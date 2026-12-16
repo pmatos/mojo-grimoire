@@ -52,13 +52,13 @@ and the reciprocal of $`2^{127}` is zero.
 ```pins
 MojoGrimoire.Core.FloatPowerMode 10750157163560175694
 
-MojoGrimoire.Core.FloatPowerMode.round 1236847287486097049
+MojoGrimoire.Core.FloatPowerMode.round 12633514521108091953
 
-MojoGrimoire.Core.ScalarFloat.round 11432510836529024296
+MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
 
-MojoGrimoire.Core.ScalarFloat.cast 8093224959181521154
+MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
 
-MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 1297060890337289007
+MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 2013227048449548065
 
 MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
 

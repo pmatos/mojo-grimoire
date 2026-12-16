@@ -30,12 +30,31 @@ private def literal (f : FloatFormat) (x : Rat) : FloatNumber :=
   let normal : Rat := tiny * f.hiddenBit
   rounded f (tiny/2) == .finite 0 &&
   rounded f (7*tiny/8) == .finite tiny &&
-  literal f (7*tiny/8) == .finite 0 &&
+  literal f (7*tiny/8) == .finite tiny &&
   literal f tiny == .finite tiny &&
   literal f (3*tiny/2) == .finite (2*tiny) &&
   literal f (5*tiny/2) == .finite (2*tiny) &&
   rounded f (normal - tiny/2) == .finite normal &&
   rounded f (normal + tiny/2) == .finite normal
+
+-- Check both sides of the very first tie and the carry into the first
+-- normal. A negative nonzero literal keeps its sign even at magnitude
+-- zero. In FNUZ that encoding means NaN, while negative zero itself is zero.
+#guard FloatFormat.all.all fun f =>
+  let half : Rat := 1 / 2^(f.bias + f.fractionBits)
+  let delta := half / 2^50
+  let cases : List (Rat × Nat) :=
+    [(half - delta, 0), (half, 0), (half + delta, 1),
+     (2*half, 1), (3*half, 2), (5*half, 2),
+     ((2*f.hiddenBit - 1)*half, f.hiddenBit), (2*f.hiddenBit*half, f.hiddenBit)]
+  (ScalarFloat.ofLiteral f (.finite 0)).bits.toNat == 0 &&
+  (ScalarFloat.ofLiteral f .negativeZero).bits.toNat == (if f.unsignedZero then 0 else f.signBit) &&
+  cases.all fun (value, bits) =>
+    let negative := if bits == 0 && f.unsignedZero then 0 else f.signBit + bits
+    (ScalarFloat.round f (.finite value)).bits.toNat == bits &&
+    (ScalarFloat.round f (.finite (-value))).bits.toNat == negative &&
+    (ScalarFloat.ofLiteral f (.finite value)).bits.toNat == bits &&
+    (ScalarFloat.ofLiteral f (.finite (-value))).bits.toNat == f.signBit + bits
 
 #guard rounded .float16 (-1 / 2^25) == .negativeZero
 #guard rounded .e4m3fnuz (-1 / 2^11) == .finite 0
@@ -80,13 +99,22 @@ private def literal (f : FloatFormat) (x : Rat) : FloatNumber :=
 -- A decimal exponent must not require building an enormous power of ten.
 #guard (ScalarFloat.ofDecimal .float64 false 2 308).value == .nan
 #guard (ScalarFloat.ofDecimal .float64 false 1 309).value == .infinity false
-#guard (ScalarFloat.ofDecimal .float64 false 4 (-324)).value == .finite 0
+#guard (ScalarFloat.ofDecimal .float64 false 1 (-324)).value == .finite 0
+#guard (ScalarFloat.ofDecimal .float64 false 25 (-325)).bits.toNat == 1
+#guard (ScalarFloat.ofDecimal .float64 false 4 (-324)).bits.toNat == 1
 #guard (ScalarFloat.ofDecimal .float64 false 5 (-324)).bits.toNat == 1
 #guard (ScalarFloat.ofDecimal .float64 true 0 (10^80)).value == .negativeZero
 #guard (ScalarFloat.ofDecimal .float64 true 9 (10^80)).value == .infinity true
 #guard (ScalarFloat.ofDecimal .float64 true 9 (-(10^80))).value == .negativeZero
 #guard (ScalarFloat.ofDecimal .e5m2fnuz true 9 (-(10^80))).value == .nan
 #guard (ScalarFloat.ofDecimal .float64 false (10^1000) (-1000)).value == .finite 1
+
+#guard FloatFormat.all.all fun f =>
+  let convert := ScalarFloat.ofDecimal f
+  (convert false 1 (10^80)).bits.toNat == f.topExponent &&
+  (convert true 1 (10^80)).bits.toNat == f.signBit + f.topExponent &&
+  (convert true 1 (-(10^80))).bits.toNat == f.signBit &&
+  (convert true 0 (-(10^80))).bits.toNat == (if f.unsignedZero then 0 else f.signBit)
 
 -- Conversion from a wider format uses its stored value. A cast to a byte
 -- format goes through Float32, so a nearby value can land exactly on a tie.
@@ -114,6 +142,44 @@ private def via64 (f : FloatFormat) (x : Rat) : FloatNumber :=
 #guard (ScalarFloat.ofLiteral .e4m3fn (.infinity true)).bits.toNat == 0xff
 #guard (ScalarFloat.ofLiteral .float16 .nan).bits.toNat == 0x7fff
 
+-- E5M2 keeps the high fraction bits without rounding the payload.
+#guard ((ScalarFloat.ofBits .float64 0x7ffbffffffffffff).cast .e5m2
+  (constantNaN := true)).bits.toNat == 0x7e
+#guard ((ScalarFloat.ofBits .float64 0x7ffc000000000000).cast .e5m2
+  (constantNaN := true)).bits.toNat == 0x7f
+
+-- One NaN from every format, including signaling NaNs. Each row gives
+-- all eight outputs in FloatFormat.all order, constant then run-time.
+private def nanCasts (source : FloatFormat) (bits : Nat) (direct runtime : List Nat) : Bool :=
+  let x := ScalarFloat.ofBits source bits
+  let constant := FloatFormat.all.map fun f => (x.cast f (constantNaN := true)).bits.toNat
+  let dynamic := FloatFormat.all.map fun f =>
+    (if f == .bfloat16 then x.runtimeBFloat16 else x.cast f).bits.toNat
+  constant == direct && dynamic == runtime
+
+#guard nanCasts .float64 0xfff0000000000001
+  [0xfff0000000000001, 0xffc00000, 0xfe00, 0xffc0, 0xff, 0x80, 0xfe, 0x80]
+  [0xfff0000000000001, 0xffc00000, 0xfe00, 0xffc0, 0x7f, 0x80, 0x7f, 0x80]
+#guard nanCasts .float32 0xffa00000
+  [0xfffc000000000000, 0xffa00000, 0xff00, 0xffe0, 0xff, 0x80, 0xff, 0x80]
+  [0xfffc000000000000, 0xffa00000, 0xff00, 0xffe0, 0x7f, 0x80, 0x7f, 0x80]
+#guard nanCasts .float16 0xfd00
+  [0xfffc000000000000, 0xffe00000, 0xfd00, 0xffe0, 0xff, 0x80, 0xff, 0x80]
+  [0xfffc000000000000, 0xffe00000, 0xfd00, 0xffe0, 0x7f, 0x80, 0x7f, 0x80]
+#guard nanCasts .bfloat16 0xff81
+  [0xfff8200000000000, 0xffc10000, 0xfe08, 0xff81, 0xff, 0x80, 0xfe, 0x80]
+  [0xfff8200000000000, 0xff810000, 0xfe08, 0xff81, 0x7f, 0x80, 0x7f, 0x80]
+#guard nanCasts .e4m3fn 0xff
+  [0xfffe000000000000, 0xfff00000, 0xff80, 0xfff0, 0xff, 0x80, 0xff, 0x80]
+  [0xfff8000000000000, 0xffc00000, 0xfe00, 0xffc0, 0xff, 0x80, 0x7f, 0x80]
+#guard nanCasts .e5m2 0xfd
+  [0xfffc000000000000, 0xffe00000, 0xff00, 0xffe0, 0xff, 0x80, 0xfd, 0x80]
+  [0xfff8000000000000, 0xffc00000, 0xfe00, 0xffc0, 0x7f, 0x80, 0xfd, 0x80]
+#guard [FloatFormat.e4m3fnuz, .e5m2fnuz].all fun f =>
+  nanCasts f 0x80
+    [0x7ff8000000000000, 0x7fc00000, 0x7e00, 0x7fc0, 0xff, 0x80, 0x7e, 0x80]
+    [0x7ff8000000000000, 0x7fc00000, 0x7e00, 0x7fc0, 0x7f, 0x80, 0x7f, 0x80]
+
 -- Every byte pattern, including both zeros, both infinities and every NaN.
 #guard [FloatFormat.e4m3fn, .e4m3fnuz, .e5m2, .e5m2fnuz].all fun f =>
   (List.range 256).all fun bits =>
@@ -132,6 +198,8 @@ private def via64 (f : FloatFormat) (x : Rat) : FloatNumber :=
 #guard ((ScalarFloat.ofBits .float32 0x7fffff).cast .bfloat16).bits.toNat == 0x80
 #guard (ScalarFloat.ofBits .float64 0x7fffffffffffffff).runtimeBFloat16.bits.toNat == 0x7fc0
 #guard (ScalarFloat.ofBits .float64 0xffffffffffffffff).runtimeBFloat16.bits.toNat == 0xffc0
+#guard ((ScalarFloat.ofBits .float64 0xffffffffffffffff).cast .bfloat16
+  (constantNaN := true)).bits.toNat == 0xffff
 #guard (ScalarFloat.ofBits .float32 0x7fffffff).runtimeBFloat16.bits.toNat == 0x7fff
 #guard (ScalarFloat.ofBits .float64 4003700068732370945).runtimeBFloat16.bits.toNat == 0
 #guard ((ScalarFloat.ofBits .float64 4003700068732370945).cast .bfloat16).bits.toNat == 1

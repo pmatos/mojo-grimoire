@@ -31,11 +31,16 @@ private def printed (f : FloatFormat) (bits : Nat) : String :=
 #guard printed .float64 0x10000000000000 == "2.2250738585072014e-308"
 #guard printed .float64 0x10000000000001 == "2.225073858507202e-308"
 #guard printed .float64 0x7fefffffffffffff == "1.7976931348623157e+308"
--- Printing uses ordinary rounding, while a literal below the least
--- subnormal takes zero magnitude before rounding.
+-- A shortest decimal can be smaller than the value it rounds to.
 #guard printed .float32 1 == "1e-45"
 #guard (ScalarFloat.round .float32 (.finite (1 / 10^45))).bits.toNat == 1
-#guard (ScalarFloat.ofDecimal .float32 false 1 (-45)).render == "0.0"
+#guard (ScalarFloat.ofDecimal .float32 false 1 (-45)).render == "1e-45"
+#guard (ScalarFloat.ofDecimal .float32 true 1 (-45)).render == "-1e-45"
+#guard (ScalarFloat.ofDecimal .float64 true 4 (-324)).render == "-5e-324"
+#guard (ScalarFloat.ofDecimal .e4m3fn true 1 (-3)).render == "-0.001953125"
+#guard (ScalarFloat.ofDecimal .e4m3fnuz true 7 (-4)).render == "-0.0009765625"
+#guard (ScalarFloat.ofDecimal .e4m3fn false 9765625 (-10)).render == "0.0"
+#guard (ScalarFloat.ofDecimal .e4m3fn false 9765626 (-10)).render == "0.001953125"
 #guard printed .float32 2 == "3e-45"
 #guard printed .float32 0x7fffff == "1.1754942e-38"
 #guard printed .float32 0x800000 == "1.1754944e-38"

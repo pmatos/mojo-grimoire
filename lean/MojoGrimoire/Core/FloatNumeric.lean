@@ -15,12 +15,6 @@ def FloatNumber.isNaN (x : FloatNumber) : Bool := x == .nan
 /-- The zero distinguished by the literal negative-zero predicate. -/
 def FloatNumber.isNegativeZero (x : FloatNumber) : Bool := x == .negativeZero
 
-/-- The normal literal category includes rational zero, but excludes
-the separate negative-zero value, the infinities and NaN. -/
-def FloatNumber.isNormalLiteral : FloatNumber → Bool
-  | .finite _ => true
-  | _ => false
-
 /-- Sign used by multiplication and division, including at a signed zero.
 A numerical NaN has no sign, unlike an encoding of a NaN. -/
 def FloatNumber.negative : FloatNumber → Bool

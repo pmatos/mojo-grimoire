@@ -39,6 +39,10 @@ takes the base type. For example, `Float16(-1) ** 2049.0` gives one
 because the exponent rounds to `2048`, whereas `Float16(-1) ** 2049`
 gives minus one.
 
+A small positive literal can round up to the least positive value.
+For example, `Float32(0.0) ** 1e-45` gives zero and
+`Float32(0.0) ** -1e-45` gives positive infinity.
+
 * For an integral exponent $`y` with $`|y| < 2^{31}`, use the integer
   power with the corresponding `Int32` value.
 * For other integral exponents and for infinities, use the logarithmic
@@ -67,7 +71,7 @@ MojoGrimoire.Core.FloatPower.logDouble 9976451866497884519
 
 MojoGrimoire.Core.FloatPower.expWide 9665612846501568758
 
-MojoGrimoire.Core.FloatPowerMode.round 1236847287486097049
+MojoGrimoire.Core.FloatPowerMode.round 12633514521108091953
 
 MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
 
@@ -75,7 +79,7 @@ MojoGrimoire.Core.ScalarFloat.powFloat? 13710591464757365532
 
 MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 7962536426904258673
+MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
 
 MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
 

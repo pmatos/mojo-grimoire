@@ -26,11 +26,13 @@ def binaryExponent (q : Rat) : Int :=
 
 /-- Round the magnitude of a rational to a biased encoding. Carrying out of
 the fraction increments the exponent. The sign bit's weight stands for any
-result that needs an exponent wider than the field. Floating literals
-flush values below the first subnormal before rounding. -/
-def FloatFormat.roundedMagnitude (f : FloatFormat) (q : Rat) (literal : Bool) : Nat :=
+result that needs an exponent wider than the field. The spacing in the
+first normal binade applies all the way down to zero. When the biased
+exponent is less than minus the number of fraction bits, the magnitude
+is below half that spacing. The midpoint still goes through nearestEven. -/
+def FloatFormat.roundedMagnitude (f : FloatFormat) (q : Rat) : Nat :=
   let e := binaryExponent q + f.bias
-  if q == 0 || (literal && e < 1 - (f.fractionBits : Int)) then 0
+  if q == 0 || e < -(f.fractionBits : Int) then 0
   else if e >= 2 ^ f.exponentBits then f.signBit
   else
     let field := max 1 e.toNat
@@ -67,7 +69,7 @@ def ScalarFloat.round (f : FloatFormat) (x : FloatNumber) (saturate : Bool := fa
   | .infinity negative => f.overflow negative saturate
   | .negativeZero => f.pack (!f.unsignedZero) 0
   | .finite q =>
-    let m := f.roundedMagnitude q false
+    let m := f.roundedMagnitude q
     if m > f.maxFinite then f.overflow (q < 0) saturate
     else f.pack (q < 0 && (m != 0 || !f.unsignedZero)) m
 
@@ -76,7 +78,7 @@ fraction intact. Once the exponent itself no longer fits, the fraction
 becomes zero. A negative nonzero literal keeps its sign on underflow. -/
 def ScalarFloat.ofLiteral (f : FloatFormat) : FloatNumber → ScalarFloat
   | .finite q =>
-    let m := f.roundedMagnitude q true
+    let m := f.roundedMagnitude q
     f.pack (q < 0) (if m >= f.signBit then f.topExponent else m)
   | other => round f other
 
@@ -84,8 +86,8 @@ def ScalarFloat.ofLiteral (f : FloatFormat) : FloatNumber → ScalarFloat
 All exponents above 308 overflow even the largest exponent field. In the
 other direction the coefficient has at most one more decimal digit than
 its binary logarithm, so an exponent beyond that length plus 324 puts
-the value below every subnormal. This bounds the allocation for a power
-of ten in terms of the coefficient's size, even for an enormous exponent. -/
+the value below half the least subnormal. This bounds the allocation for
+a power of ten by the coefficient's size, even for an enormous exponent. -/
 def ScalarFloat.ofDecimal (f : FloatFormat) (negative : Bool) (coefficient : Nat)
     (exponent : Int) : ScalarFloat :=
   if coefficient == 0 then f.pack (negative && !f.unsignedZero) 0
@@ -99,27 +101,34 @@ def ScalarFloat.ofDecimal (f : FloatFormat) (negative : Bool) (coefficient : Nat
 def ScalarFloat.ofIntLiteral (f : FloatFormat) (n : Int) : ScalarFloat :=
   round f (.finite n)
 
-/-- A cast to a byte format uses its canonical NaN. A cast from a byte
-uses a quiet NaN, keeping the sign except for the unsigned-zero formats.
-Other casts align the payload at its high end and set the quiet bit,
-except that BFloat16 widens to Float32 by appending zero bits. -/
-def ScalarFloat.castNaN (x : ScalarFloat) (f : FloatFormat) : ScalarFloat :=
-  if f.width == 8 then f.nan false
+/-- Convert a NaN to a different format. A constant cast aligns the high
+bits of the fraction and sets the quiet bit wherever NaNs have payloads.
+A format without infinities has a single NaN magnitude. In E4M3FN a
+constant cast keeps the raw sign even from an unsigned-zero format.
+
+At run time, a byte target takes its canonical NaN and a byte source
+contributes no payload. Widening BFloat16 to Float32 then just appends
+zeros. The run-time conversion to BFloat16 has its own rule below. -/
+def ScalarFloat.castNaN (x : ScalarFloat) (f : FloatFormat) (constant : Bool) : ScalarFloat :=
+  if !f.hasInfinity || (!constant && f.width == 8) then f.nan (constant && x.negative)
   else
-    let payload := if x.format.width == 8 then 0
+    let payload := if !constant && x.format.width == 8 then 0
       else (x.magnitude % x.format.hiddenBit) * f.hiddenBit / x.format.hiddenBit
-    let quiet := if x.format == .bfloat16 && f == .float32 then 0 else f.hiddenBit / 2
+    let quiet := if !constant && x.format == .bfloat16 && f == .float32 then 0
+      else f.hiddenBit / 2
     f.pack (x.negative && !x.format.unsignedZero) (f.topExponent + (payload ||| quiet))
 
 /-- A stored value converted to a different byte format passes through
 Float32 and saturates at the largest finite magnitude, including when
 the source is infinite. Other numeric casts round to nearest directly.
-Casting to the same format always preserves the original bits. -/
-def ScalarFloat.cast (x : ScalarFloat) (f : FloatFormat) : ScalarFloat :=
+Casting to the same format always preserves the original bits. Only a
+NaN changing formats can distinguish the constant encoding here. -/
+def ScalarFloat.cast (x : ScalarFloat) (f : FloatFormat)
+    (constantNaN : Bool := false) : ScalarFloat :=
   if x.format == f then x
   else
     match x.value with
-    | .nan => x.castNaN f
+    | .nan => x.castNaN f constantNaN
     | number =>
       if f.width != 8 then round f number
       else

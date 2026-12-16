@@ -22,9 +22,9 @@ $`2^{-16}` prints as `1.52587890625e-05` in `Float8_e5m2` and as
 `1.5258789e-05` in `Float16`.
 
 Use ordinary rounding to nearest with ties to even for this test.
-A floating-point literal can follow a different rule at underflow.
-The least positive `Float32` prints as `1e-45`, yet `Float32(1e-45)`
-gives zero because the literal lies below that least value.
+The least positive `Float32` prints as `1e-45`. This decimal lies
+between half that value and the value itself, so `Float32(1e-45)`
+rounds back to the least positive `Float32`.
 :::
 
 :::readable MojoGrimoire.Core.shortestDigits MojoGrimoire.Core.ScalarFloat.shortest (pin := MojoGrimoire.Core.nearestEven) (pin := MojoGrimoire.Core.ScalarFloat.scale) (pin := MojoGrimoire.Core.ScalarFloat.significand)
@@ -60,9 +60,9 @@ as `nan`.
 ```pins
 MojoGrimoire.Core.FloatFormat.printFormat 7126682835864997071
 
-MojoGrimoire.Core.ScalarFloat.round 11432510836529024296
+MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 7962536426904258673
+MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
 
 MojoGrimoire.Core.shortestDigits 15267362523937003905
 
@@ -78,7 +78,7 @@ MojoGrimoire.Core.scientificDecimal 15697764716614730796
 
 MojoGrimoire.Core.plainDecimal 9551181979219873595
 
-MojoGrimoire.Core.ScalarFloat.render 13771997636410176978
+MojoGrimoire.Core.ScalarFloat.render 6707467130514213344
 
 MojoGrimoire.Core.ScalarFloat.special? 11753297919773330496
 ```
