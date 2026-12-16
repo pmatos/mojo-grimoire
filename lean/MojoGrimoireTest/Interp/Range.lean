@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Range
+import MojoGrimoire.Interp.Loop
 
 /-!
 Access a range one element at a time, even when its size exceeds the
@@ -54,12 +54,34 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
 private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
   ((rangeList fuel r).run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1
 
+#guard rangeIntFits wide.start && rangeIntFits wide.stop
+#guard !rangeIntFits (wide.start - 1) && !rangeIntFits (wide.stop + 1)
 #guard materialize 0 ⟨0, 5, 0⟩ matches .ok (.list [] 0)
 #guard materialize 3 ⟨7, 2, -2⟩ matches .ok (.list [.int 7, .int 5, .int 3] 3)
 #guard materialize 2 ⟨7, 2, -2⟩ matches .error (.error .outOfFuel)
+#guard materialize 1 ⟨wide.stop, wide.stop + 1, 1⟩ matches
+  .ok (.list [.int 9223372036854775807] 1)
+#guard materialize 2 ⟨wide.stop, wide.stop + 2, 1⟩ matches
+  .ok (.list [.int 9223372036854775807, .int (-9223372036854775808)] 2)
+#guard materialize 1 ⟨wide.start - 1, wide.start, 1⟩ matches
+  .ok (.list [.int 9223372036854775807] 1)
+#guard materialize 1 ⟨wide.stop, wide.stop + 2, 1⟩ matches .error (.error .outOfFuel)
 #guard materialize 100000 wide matches .error (.error .outOfFuel)
 #guard match materialize 100000 ⟨0, 100000, 1⟩ with
   | .ok (.list es cap) => es.length == 100000 && cap == 100000
   | _ => false
+
+-- The final position of the private cursor is an Int, even if a
+-- one-step snapshot crosses from Int.MAX to Int.MIN (D-0032).
+private def lastStep : EvalM (Value × Value × Value) := do
+  let t := RangeType.mk .zero .int
+  let slot ← alloc (.struct t.name [("curr", .int wide.stop), ("end", .int wide.start)])
+  let env : Env := [("r", ⟨slot, true, t.ty, false⟩)]
+  let x ← rangeStep env "r" true
+  let pos ← readRef ⟨slot.loc, [.field "curr"]⟩
+  return (x, pos, ← rangeStep env "r" false)
+
+#guard (lastStep.run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1 matches
+  .ok (.int 9223372036854775807, .int (-9223372036854775808), .bool false)
 
 end MojoGrimoireTest.Interp.Range

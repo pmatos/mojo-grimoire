@@ -25,15 +25,10 @@ type, such as `List[Int]`, can fail to resolve. It then supplies no
 integer result to serve as a loop source.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.unitRangeField MojoGrimoire.Parse.TyEnv.rangeWriteOutside MojoGrimoire.Parse.TyEnv.rangeAnnotation MojoGrimoire.Parse.TyEnv.rangeArgOutside
-*Access to fields.* The subset admits reads of the fields of all
-three forms. For the one- and two-argument forms it leaves out
-writes and references to individual fields, including passing one
-to a `mut` or `ref` parameter. An ordinary read is allowed even
-when the callee borrows the value. A reference to the range itself can
-replace it with another value of the same type. A range value used
-to initialize a variable or parameter whose annotation names the
-overloaded function `range` remains outside the subset.
+:::readable MojoGrimoire.Parse.TyEnv.rangeAnnotation MojoGrimoire.Parse.TyEnv.rangeArgOutside
+*An overloaded name in a type.* A range value used to initialize a
+variable or parameter whose annotation names the overloaded function
+`range` remains outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.rangeCallOutside MojoGrimoire.Parse.rangeMemberOutside (pin := MojoGrimoire.Check.boundRangeMethod)
@@ -51,13 +46,9 @@ MojoGrimoire.Check.boundRangeMethod 5646429343656854476
 
 MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
 
-MojoGrimoire.Parse.TyEnv.unitRangeField 17869607168121762714
-
-MojoGrimoire.Parse.TyEnv.rangeWriteOutside 1349884046288188825
-
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 476553505891221697
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 16119884548179087900
 
 MojoGrimoire.Parse.TyEnv.rangeCallOutside 6016598648079759401
 

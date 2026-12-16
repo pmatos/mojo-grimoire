@@ -40,7 +40,10 @@ of type `Int`.
 
 A range is implicitly copyable and passed in registers. A transfer
 of a range has the same effect as a copy. Reading or replacing a
-range through an alias accesses the original place.
+range through an alias accesses the original place. Each field can
+be written or passed by reference under the ordinary rules for fields.
+For example, after `ref p = r.curr`, an assignment to `p` changes the
+position of `r`.
 :::
 
 ```pins

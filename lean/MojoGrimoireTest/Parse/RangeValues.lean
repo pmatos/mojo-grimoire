@@ -117,10 +117,10 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard outside ["var r = range(3)", "print(r.dtype)"] 2
 #guard outside ["var r = range(3)", "var f = r.__iter__"] 2
 #guard outside ["print(range(3).end)"] 1
-#guard outside ["var r = range(3)", "r.curr = 1"] 2
-#guard outside ["var r = range(2, 4)", "ref y = r.start"] 2
-#guard outside ["var r = range(2, 4)", "bump(r.start)"] 2 bump
-#guard outside ["var r = range(3)", "r.end[0] = 1"] 2
+#guard prints ["var r = range(3)", "r.curr = 1", "print(List[Int](r))"] ["[1, 2]"]
+#guard prints ["var r = range(2, 4)", "ref y = r.start", "y = 3", "print(r.start)"] ["3"]
+#guard prints ["var r = range(2, 4)", "bump(r.start)", "print(r.start)"] ["4"] bump
+#guard prints ["var r = range(3)", "r.end[0] = 1", "print(r.end)"] ["1"]
 #guard rejects ["var r = range(3)", "var len = 5", "print(len(r))"] "missingMethod"
 #guard outside ["var r = range(3)", "var s: range = r"] 2
 #guard outside ["var r = range(3)", "var t: range = r.__iter__()"] 2

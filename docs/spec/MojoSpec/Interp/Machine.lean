@@ -213,14 +213,19 @@ assigned one by one. The `self` of `__init__` starts as the struct
 whose fields are the blanks of their types.
 :::
 
-:::readable MojoGrimoire.Interp.rangeList
+:::readable MojoGrimoire.Interp.rangeList MojoGrimoire.Interp.rangeIntFits (pin := MojoGrimoire.Core.wrap)
 *Definition: a range's list.* The list holds the elements of the range
-in order, one `Int` for each position starting at zero. The fuel $`f` left at
-the call bounds the list's length. A range of more than $`f` elements
-stops the run with `outOfFuel` before the list is built.
+in order, one value wrapped to `Int` for each position starting at zero.
+An integer from $`-2^{63}` through $`2^{63}-1` fits in `Int` unchanged.
+When both bounds fit, every element between them fits as well.
+The fuel $`f` left at the call bounds the list's length. A range of
+more than $`f` elements stops the run with `outOfFuel` before the
+list is built.
 :::
 
 ```pins
+MojoGrimoire.Core.wrap 5192640480932598721
+
 MojoGrimoire.Interp.fieldStep 18327852823044072448
 
 MojoGrimoire.Interp.missingPart 2376858291912903050
@@ -309,7 +314,9 @@ MojoGrimoire.Interp.blankOf 5417593635760962517
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 
-MojoGrimoire.Interp.rangeList 5866932185800847786
+MojoGrimoire.Interp.rangeList 14113298785258477163
+
+MojoGrimoire.Interp.rangeIntFits 16860456495175695699
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
 

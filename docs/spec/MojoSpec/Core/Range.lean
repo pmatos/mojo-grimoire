@@ -10,9 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-An integer progression describes the elements visited by a range loop,
-those collected in `List[Int](r)` from a range `r`, and the positions
-taken by a strided slice.
+An integer progression describes the mathematical positions of a
+range loop, the elements collected in `List[Int](r)` from a range
+`r`, and the positions taken by a strided slice. See *Range values*
+for the conversion between a stored range and its progression.
 
 :::readable MojoGrimoire.Core.IntRange MojoGrimoire.Core.IntRange.ofArgs
 *Definition: the bounds of a range.* A range has a start $`a`, an end
@@ -22,19 +23,18 @@ of one. The call `range(a, b)` gives the start as well. The call
 :::
 
 :::readable MojoGrimoire.Core.IntRange.length
-*Definition: the size of a range.* A positive step counts up to but
+*Definition: the size of a progression.* A positive step counts up to but
 excludes the end. A negative step counts down to but excludes the end.
-The range is empty if the step is zero, the bounds are equal or the step
+The progression is empty if the step is zero, the bounds are equal or the step
 leads away from the end. Otherwise its size is the distance between the
 bounds divided by the magnitude of the step, rounded up. This count can
 exceed the largest $`\mathsf{Int}`.
 :::
 
 :::readable MojoGrimoire.Core.IntRange.get MojoGrimoire.Core.IntRange.get?
-*Definition: an element of a range.* At position $`k`, counting from zero,
-the element is $`a + k s`, computed with unbounded arithmetic (Appendix A).
-It lies between the bounds and never wraps around. A position at or
-beyond the size of the range has no element in a traversal. Indexing
+*Definition: an element of a progression.* At position $`k`, counting from zero,
+the mathematical value is $`a + k s`. It lies between the bounds of
+the progression. A position at or beyond its size has no element. Indexing
 a range value directly has its own arithmetic rule.
 :::
 
