@@ -136,9 +136,9 @@ MojoGrimoire.Core.FloatOp.evalRounded 4181267089588374725
 
 MojoGrimoire.Core.FloatOp.evalStored? 6681467819249665240
 
-MojoGrimoire.Core.ScalarFloat.round 11432510836529024296
+MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 7962536426904258673
+MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
 
 MojoGrimoire.Core.ScalarFloat.ofIntLiteral 12938653265497734222
 
@@ -150,11 +150,11 @@ MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
 
 MojoGrimoire.Core.FloatOp.evalRuntimeBFloat16? 17440157230137278408
 
-MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 1297060890337289007
+MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 2013227048449548065
 
 MojoGrimoire.Core.ScalarFloat.runtimeByteUnary? 14154370484919845830
 
-MojoGrimoire.Core.FloatOp.evalRuntimeByte? 15000468291161105254
+MojoGrimoire.Core.FloatOp.evalRuntimeByte? 13136143188392237323
 
-MojoGrimoire.Core.ScalarFloat.cast 8093224959181521154
+MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
 ```

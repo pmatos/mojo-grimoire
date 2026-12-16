@@ -15,10 +15,10 @@ private def pinf := FloatNumber.infinity false
 private def ninf := FloatNumber.infinity true
 private def nan := FloatNumber.nan
 
-#guard pzero.isNormalLiteral && !nzero.isNormalLiteral
-#guard !pinf.isNormalLiteral && !ninf.isNormalLiteral && !nan.isNormalLiteral
-#guard !pzero.isNegativeZero && nzero.isNegativeZero
-#guard !nzero.isNaN && nan.isNaN
+#guard !nzero.isNaN && nzero.isNegativeZero
+#guard nan.isNaN && !nan.isNegativeZero
+#guard [pzero, pinf, ninf, .finite (3/2), .finite (-3/2)].all fun x =>
+  !x.isNaN && !x.isNegativeZero
 #guard !pzero.negative && nzero.negative && ninf.negative && !pinf.negative
 #guard !pzero.toBool && !nzero.toBool && nan.toBool && pinf.toBool && ninf.toBool
 #guard pzero.neg == nzero && nzero.neg == pzero && nan.neg == nan
@@ -28,14 +28,20 @@ private def nan := FloatNumber.nan
 -- A condition uses the exact literal. Unary plus and the explicit Bool
 -- conversion first give it the default precision.
 private def tiny := FloatNumber.finite (1 / 10^500)
-#guard !pzero.literalBool && !nzero.literalBool && !tiny.neg.literalBool
+#guard !pzero.literalBool && !nzero.literalBool
 #guard nan.literalBool && pinf.literalBool && ninf.literalBool
-#guard tiny.toBool && tiny.isNormalLiteral && !tiny.literalBool
+#guard [tiny, tiny.neg].all fun x =>
+  x.toBool && !x.isNaN && !x.isNegativeZero && !x.literalBool
 #guard tiny.literalPlus.format == .float64 && tiny.literalPlus.value == pzero
 #guard tiny.neg.literalPlus.value == nzero
 #guard (FloatNumber.finite (1 / 10^323)).literalBool
-#guard !(FloatNumber.finite (4 / 10^324)).literalBool
-#guard (FloatNumber.finite (10^310)).isNormalLiteral
+#guard !(FloatNumber.finite (1 / 10^324)).literalBool
+private def least := FloatNumber.finite (4 / 10^324)
+#guard least.literalBool && least.neg.literalBool
+#guard least.literalPlus.bits.toNat == 1
+#guard least.neg.literalPlus.bits.toNat == 0x8000000000000001
+#guard [FloatNumber.finite (10^310), .finite (-(10^310))].all fun x =>
+  x.toBool && !x.isNaN && !x.isNegativeZero && x.literalBool
 #guard (FloatNumber.finite (10^310)).literalPlus.value == pinf
 #guard FloatCmp.lt.eval pzero tiny
 #guard FloatCmp.lt.eval (FloatNumber.finite (10^310)) pinf
