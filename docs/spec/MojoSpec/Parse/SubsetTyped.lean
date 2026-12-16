@@ -44,16 +44,18 @@ a value is trivial. Lists and arrays have all three flags and the types `T`,
 three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. An
 `Int` also has `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
 `device_type`, `ParamListType`, `static_value`, `is_static_value`,
-`is_tuple` and `is_value`. A struct has the move and destruction flags. It
+`is_tuple` and `is_value`. A range has all three flags, `Element`,
+`IteratorType`, `ReversedType` and `dtype`. A strided range also
+has `forward`. A struct has the move and destruction flags. It
 has the copy flag when it supports copying. A field or method that
 the struct declares keeps its own meaning, even one whose name
 matches a compile-time member.
 :::
 
-:::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside
+:::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
-members of a list or an array. A bare `__init__` or `__deinit__` on a list
+members of a list, an array or a range. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -63,7 +65,7 @@ or method of the same name. When inference gives no receiver type,
 the member stays in the subset.
 :::
 
-:::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refSliceOutside
+:::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex)
 *Definition: slices outside the subset.* A slice of a list with no step,
 or with a step of type `None`, gives a view into the list, a `Span`, and
 is outside the subset when its parts fit: each is no list literal, and its
@@ -72,36 +74,54 @@ fit, the program is checked, and rejected. A slice of an array with no
 step is outside the subset, and so is a slice of a struct that has a
 `__getitem__`, or of any other value but a $`\mathsf{Bool}`, a struct
 with no getter and a variable that is not declared, which have errors of
-their own. A `ref` bound to a strided slice is outside the subset.
+their own. A `ref` bound to a strided list slice is outside the subset.
+So is a reference bound to a field of a range with no explicit step.
+Every subscript expression on a range, including a slice, is outside
+the subset. This includes `List[i]()` when `List` names a range.
+If `var List` binds a range, the brackets in an annotation such as
+`List[Int]` still denote a subscript. Its index is checked.
 :::
 
-:::readable MojoGrimoire.Parse.TypedScope.rangeOutside MojoGrimoire.Parse.TypedScope.assigned
-*Definition: an explicit initializer.* A call of `range` as the argument
-of $`p.\mathtt{\_\_init\_\_}`, where $`p` is no list, is outside the
-subset. In the target of an assignment,
-$`q.\mathtt{\_\_init\_\_}` and $`q.\mathtt{\_\_deinit\_\_}` of a list
-$`q` stand for $`q`.
+:::readable MojoGrimoire.Parse.TypedScope.assigned
+*Assigning to a method.* In the target of an assignment to the
+initializer or destructor of a list, or to a method of a range,
+the receiver alone is examined for constructs outside the subset.
+The assignment gives `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.Stmt.ownTypedOutside
+:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.Stmt.ownTypedOutside (pin := MojoGrimoire.Parse.rangeIndexMark) (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside) (pin := MojoGrimoire.Parse.TyEnv.rangeAnnotation)
 *Definition: in an expression and a statement.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
 method, a slice, and the operands and elements within. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
-walked as `assigned` says, and a method's arguments as `rangeOutside`
-says too.
+walked as `assigned` says. Each argument is examined with its parameter
+before the next one. A write to a field of a range with no explicit
+step, or passing the field to a `mut` or `ref` parameter, lies outside
+the subset. An ordinary `read` argument can use the field.
+So does `var r: range = e`, or passing $`e` to a parameter annotated
+with `range`, when $`e` gives a range and the annotation names the
+overloaded function. A variable, parameter,
+struct or function named `range` hides the standard library's name.
+An access on a copied range, such as `r.copy().end`, has a call
+as its receiver even when the copy has been given a temporary name.
 :::
 
-:::readable MojoGrimoire.Parse.foundTyped MojoGrimoire.Parse.Stmt.typedOutside MojoGrimoire.Parse.Stmt.blockTypedOutside
+:::readable MojoGrimoire.Parse.invalidRangeResult MojoGrimoire.Parse.TypedExclusion MojoGrimoire.Parse.foundTyped MojoGrimoire.Parse.Stmt.typedOutside MojoGrimoire.Parse.Stmt.blockTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult)
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
 may extend. The condition of an `if` or a `while` is inferred as a
-condition. In a `for`, the iterable is inferred before the counter
+condition. In a `for`, the iterable must give a range, either stored or
+given by an expression. Its type is inferred before the counter
 enters scope with the range's element type. The header and its declaration
-share a source line. Each block is walked statement by statement.
+share a source line. An excluded header comes before other constructs
+in the iterable or body, even a receiver bound for the iterable.
+For other statements the receiver comes before the statement using it.
+A range constructor or method called with the wrong number of arguments
+supplies no receiver for an excluded member. Its own error remains,
+even through an alias or a copy. Each block is walked statement by statement.
 :::
 
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -113,54 +133,75 @@ when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
-:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue
-*Rule: a field of a call that gives a value.* A field, an element or a
-method is read only from a call that returns a reference. One of a call
-that returns a value, `len` included, is outside the subset. A call that
-does not resolve, such as one with the wrong number of arguments or of a
-method that the receiver lacks, is rejected. This rule applies to the
-bindings created for these calls. A user binding keeps its usual meaning
+:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue (pin := MojoGrimoire.Parse.inferStmt)
+*Rule: a field of a call that gives a value.* A call that returns a
+reference can supply the receiver of a field, element or method access.
+A successful `List.index` search also supplies fresh storage, so its
+result can serve as a receiver. Otherwise an access on a call that
+returns a value, including `len` or `range`, is outside the subset.
+A call that does not resolve, such as one with the wrong number of
+arguments or of a method that the receiver lacks, is rejected. This
+rule applies to the bindings created for these calls.
+A user binding keeps its usual meaning
 even when its name starts with `__call_ref`.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 11455627916644800603
+MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.Declared.typedOutside 7316635026832610594
+MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
+MojoGrimoire.Parse.TyEnv.collectionIndex 13930847599258766419
 
-MojoGrimoire.Parse.Stmt.typedOutside 11694513811408154201
+MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
-MojoGrimoire.Parse.foundTyped 10777154662167271852
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 3752646804174939917
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 14278260618862671322
+MojoGrimoire.Parse.rangeMemberOutside 9269265250411463010
 
-MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
+MojoGrimoire.Parse.inferStmt 8134714316082217259
 
-MojoGrimoire.Parse.Expr.typedOutside 10478422719106605240
+MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
-MojoGrimoire.Parse.Place.typedOutside 4031598914536184051
+MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
 
-MojoGrimoire.Parse.TypedScope.memberOutside 17668841676721724543
+MojoGrimoire.Parse.rangeIndexMark 4145823090117795971
+
+MojoGrimoire.Parse.typedOutsideSubset 12981929558235346168
+
+MojoGrimoire.Parse.Declared.typedOutside 17566442729088124841
+
+MojoGrimoire.Parse.Stmt.blockTypedOutside 15898366598867882527
+
+MojoGrimoire.Parse.Stmt.typedOutside 2223495211011874507
+
+MojoGrimoire.Parse.foundTyped 5648563845792448933
+
+MojoGrimoire.Parse.Stmt.ownTypedOutside 9484606677028407864
+
+MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
+
+MojoGrimoire.Parse.Expr.typedOutside 1713892700082237518
+
+MojoGrimoire.Parse.Place.typedOutside 13025742732673245785
+
+MojoGrimoire.Parse.TypedScope.memberOutside 7893319577625022488
 
 MojoGrimoire.Parse.TypedScope 4390892666444064173
 
-MojoGrimoire.Parse.compileTimeMember 9957081197577551086
+MojoGrimoire.Parse.compileTimeMember 12431564252981164512
 
 MojoGrimoire.Parse.unmodelledListMembers 17898842327390639785
 
-MojoGrimoire.Parse.TypedScope.rangeOutside 8072180992221598011
-
-MojoGrimoire.Parse.TypedScope.assigned 11228746790646011296
+MojoGrimoire.Parse.TypedScope.assigned 9531641770928818378
 
 MojoGrimoire.Parse.sliceBoundFits 8749458897152149729
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 4386562687334211615
+MojoGrimoire.Parse.TypedScope.sliceOutside 14801575233491087630
 
-MojoGrimoire.Parse.refSliceOutside 5288758122599903746
+MojoGrimoire.Parse.refBindingOutside 3729739931298013146
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 4342552644511960082
+MojoGrimoire.Parse.TypedScope.boundValue 2717696913011217853
 ```

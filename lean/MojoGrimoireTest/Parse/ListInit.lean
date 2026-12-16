@@ -179,9 +179,9 @@ private def gives (arg out : String) : Bool :=
 #guard rejects ["var xss: List[List[Int]] = [[1]]", "_ = xss[-1].__init__(5)"] noMethod
 #guard rejects ["var xs: List[Int]", "_ = xs.__init__(5)"] noMethod
 
--- A string outside `print`, and a `range` inside another, are outside the
--- subset, as in `List[T](…)`.
-#guard ["\"a\"", "[\"a\"]", "range(range(1))", "range(\"a\")"].all fun arg =>
+-- The inner range fits no outer range. Strings stay outside (#238).
+#guard argRejects "range(range(1))" noRange
+#guard ["\"a\"", "[\"a\"]", "range(\"a\")"].all fun arg =>
   (runLines (inMain [ints, "_ = xs.__init__(" ++ arg ++ ")"])).isNone
 
 -- Neither name is a field, so neither may be assigned.

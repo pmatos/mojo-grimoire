@@ -32,7 +32,7 @@ declaration that shadows a variable of an enclosing block has a name of
 its own (`unshadow`), so a name denotes one variable within its lexical
 scope. The slots that die after a
 simple statement follow from the slots it uses, moves and defines (`dying`).
-The destruction of values drops struct values, lists and arrays of them (`needsDrop`),
+The destruction of values drops user struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.
 
 :::readable MojoGrimoire.Elab.underAny MojoGrimoire.Elab.mustWrite MojoGrimoire.Elab.retained MojoGrimoire.Elab.outerOnly MojoGrimoire.Elab.outerOnly_nil MojoGrimoire.Elab.not_mem_outerOnly MojoGrimoire.Elab.mem_of_mem_outerOnly MojoGrimoire.Elab.outerOnly_filter_var MojoGrimoire.Elab.outerOnly_filter_var_mem MojoGrimoire.Elab.outerOnly_filter_singleton
@@ -133,8 +133,9 @@ it: destroying an outer value destroys its parts already.
 :::
 
 :::readable MojoGrimoire.Elab.needsDrop
-*Definition: values that are dropped.* Only values of struct type, and
-lists and arrays of values that are dropped. Values of $`\mathsf{Int}`,
+*Definition: values that are dropped.* Struct values other than ranges,
+and lists and arrays whose elements are dropped. A range has only scalar
+fields and its destruction does nothing. Values of $`\mathsf{Int}`,
 $`\mathsf{Bool}`, string and $`\mathsf{None}` type have no destruction a
 program can observe.
 :::
@@ -203,7 +204,7 @@ MojoGrimoire.Elab.movesStmt 10602604557902875788
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
-MojoGrimoire.Elab.needsDrop 15357963001146605041
+MojoGrimoire.Elab.needsDrop 2573294640090298740
 
 MojoGrimoire.Elab.drops 11491408302026872188
 

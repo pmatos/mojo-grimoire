@@ -22,7 +22,7 @@ when it is passed to a `read` parameter, and does not move it with `^`
 (#131, #217). -/
 def byValueIn (prog : Program) (t : Ty) : Bool :=
   t.byValue || match t with
-    | .struct s => (findStruct prog s).any (·.registerPassable)
+    | .struct s => (dataStruct prog s).any (·.registerPassable)
     | _ => false
 
 /-- The function named `f`, if the program declares one. -/
@@ -120,7 +120,7 @@ def typeName : Ty → Name
   | .str => "StringLiteral"
   | .noneType => "NoneType"
   | .unknown => "unknown"
-  | .struct s => s
+  | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -209,13 +209,21 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else memberCallError prog s m)
     | none => throw (.unknownVariable f)
 
+/-- The result known from a callee's declaration, including the built-in
+`len` when nothing hides it. The form of a range depends on its bounds
+and is chosen separately. -/
+def declaredResult (prog : Program) (f : Name) : Option Ty :=
+  match callSig prog f with
+  | .ok sig => some sig.result
+  | .error _ => if f == "len" then some .int else none
+
 /-- How the values of the type `t` can be copied. `Int`, `Bool`, `None`
 and functions are implicitly copyable, as in Mojo; a list or an array only
 explicitly, with `.copy()`, and only when its elements can be copied;
 string literals are never copied. -/
 def copyingOf (prog : Program) : Ty → Copying
   | .int | .bool | .noneType | .fn .. => .implicit
-  | .struct s => (findStruct prog s).elim (if Ty.struct s == errorTy prog then .implicit else .none) (·.copying)
+  | .struct s => (dataStruct prog s).elim (if Ty.struct s == errorTy prog then .implicit else .none) (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
   | .str | .unknown => .none
 
@@ -266,12 +274,13 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | some sig => pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
-    let some sd := findStruct prog s | throw (.unknownStruct s)
+    if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
+    let some sd := dataStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
-      if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)
+      if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (.notCopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
@@ -316,15 +325,15 @@ the type's name. -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .struct s => do
-    let some sd := findStruct prog s | throw (.unknownStruct s)
-    let some ft := fieldTy sd f | throw (.unknownAttribute s f)
+    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | t => throw (.unknownAttribute (typeName t) f)
 
 /-- The names of the fields of a value of type `t`: none unless `t` is a
 struct. -/
 def fieldNames (prog : Program) : Ty → List Name
-  | .struct s => (findStruct prog s).elim [] (·.fields.map (·.1))
+  | .struct s => (dataStruct prog s).elim [] (·.fields.map (·.1))
   | _ => []
 
 mutual
@@ -335,7 +344,7 @@ whose parameter types are such types and whose result is
 one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .int | .bool => true
-  | .struct s => Ty.struct s == errorTy prog || (findStruct prog s).isSome
+  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome
   | .list t | .array t _ => validTy prog t
   | .fn ps r _ =>
     !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Range
 
 /-!
 Access a range one element at a time, even when its size exceeds the

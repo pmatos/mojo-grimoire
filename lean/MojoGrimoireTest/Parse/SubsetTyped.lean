@@ -120,7 +120,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard reads (withList ["_ = xs.__init__()"])
 #guard outside (withList ["print(xs.__init__)"]) 3 (outsideListMember "__init__")
 #guard outside (withList ["xs^.__deinit__"]) 3 (outsideListMember "__deinit__")
-#guard outside (withList ["var n = 0", "n.__init__(range(1))"]) 4 outsideRange
+#guard reads (withList ["var n = 0", "n.__init__(range(1))"])
 #guard outside (withList ["print(xs._len)"]) 3 (outsideListMember "_len")
 #guard outside (withList ["xs._len = 2"]) 3 (outsideListMember "_len")
 #guard outside (withList ["print(len(xs), xs._realloc(10))"]) 3 (outsideListMember "_realloc")

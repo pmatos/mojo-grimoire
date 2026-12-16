@@ -52,10 +52,12 @@ same parameters and gives $`\mathsf{None}`.
 :::readable MojoGrimoire.Check.listInitElem MojoGrimoire.Check.evaluatedReceiver MojoGrimoire.Check.builtOperands MojoGrimoire.Check.receiverEvaluated
 *Definition: an explicit initialization.* A call of
 $`\mathtt{\_\_init\_\_}` on a value of type $`\mathsf{List}[u]`
-builds a new list of $`u`. Its receiver is evaluated only when it holds a
-subscript or a transfer. Every other method call evaluates its receiver.
-What the result of such a call is built from is its one argument, passed
-by `ref` as that of $`\mathsf{List}[u](e)` is, and not the receiver.
+builds a new list of $`u`. Its one argument supplies the elements and
+is passed by `ref`, as in $`\mathsf{List}[u](e)`.
+A list or range initializer evaluates its receiver only when that
+receiver holds a subscript or a transfer. Since a range passes by
+value, `r^.__init__(…)` has the same receiver as `r.__init__(…)`.
+Other methods evaluate their receivers.
 :::
 
 :::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
@@ -129,12 +131,30 @@ specification compares (`seqElem`). Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
 
+:::readable MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
+*Range methods.* The methods `copy` and `__iter__` each return a copy of the range.
+A call of `__init__` takes the bounds of the receiver's form,
+with an optional `idx` for the
+strided form, and returns a new range. The result of `__deinit__`
+is `None`.
+:::
+
+:::readable MojoGrimoire.Check.overloaded
+*Methods with several overloads.* A list overloads `pop`, `resize`
+and `extend`. Lists and arrays also overload `__getitem__`, which
+an index or a slice calls. A range overloads `__init__`. Their
+misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
+An index of an `Int` reports its misfit as an ordinary call does.
+:::
+
 :::readable MojoGrimoire.Check.copySig
 *Definition: the signature of copy.* The method `copy` of a value of type
 $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
+MojoGrimoire.Check.boundRangeMethod 4435470482631976952
+
 MojoGrimoire.Check.boundListMethod 15944125720758219080
 
 MojoGrimoire.Check.seqMethod 6015140552793722929
@@ -170,4 +190,8 @@ MojoGrimoire.Check.receiverEvaluated 16333347895382566542
 MojoGrimoire.Check.sliceSig 14330263577235189401
 
 MojoGrimoire.Check.sliceMethod 13289888721536085955
+
+MojoGrimoire.Check.rangeMethod 5241677316754454997
+
+MojoGrimoire.Check.overloaded 669293358476766546
 ```

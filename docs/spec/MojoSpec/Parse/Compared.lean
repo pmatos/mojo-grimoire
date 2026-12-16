@@ -66,7 +66,17 @@ These rules apply both when expressions first receive their types and
 when a comparison gives an open literal a new expectation.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts
+:::readable MojoGrimoire.Parse.TyEnv.rangeResult MojoGrimoire.Parse.TyEnv.methodResult (pin := MojoGrimoire.Parse.rangeElement)
+*Element type.* The first argument gives the scalar type, through
+the first element of any open literals around it. A Boolean argument
+gives a range of Booleans for typing the surrounding expression.
+The numeric constraint applies at instantiation. A call with the
+wrong number of bounds has no result type. A method of a range
+called with the wrong number of arguments also supplies no type
+for a later access, so the call's own error stands.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.rangeElement MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts (pin := MojoGrimoire.Check.declaredResult)
 *Rule: the fit of a compared literal.* The literal is inferred once with
 no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
@@ -79,7 +89,9 @@ Inversion uses the type given by the operand's form. The type of two
 operands of $`\mathsf{and}` or $`\mathsf{or}` that have the same tested
 type (`MojoGrimoire.Check.testedSame`) is that type. A literal, a call of
 a name that a variable hides, and a call the program does not declare,
-but `len`, have none. From these, a literal fits the type of the operand
+apart from `len` and `range`, have none. A range's form follows the
+number of arguments. The first bound determines the scalar type.
+From these, a literal fits the type of the operand
 it is compared with or not, as validation decides it
 (`MojoGrimoire.Check.literalFits`), when the comparison converts a
 literal to it, on the left only when the comparison conforms
@@ -143,6 +155,14 @@ as the two are read in turn.
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
+
+MojoGrimoire.Check.declaredResult 12604033123774688540
+
+MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
+
+MojoGrimoire.Parse.rangeElement 10875117365467975438
+
 MojoGrimoire.Parse.TyEnv.indexCall 5739823400574519771
 
 MojoGrimoire.Parse.TyEnv.printArg 9695924334834771743
@@ -155,7 +175,7 @@ MojoGrimoire.Parse.foldable 10186312172601981746
 
 MojoGrimoire.Parse.literalResult 14370620064082935418
 
-MojoGrimoire.Parse.TyEnv.leafTy 14415282446256722874
+MojoGrimoire.Parse.TyEnv.leafTy 10655185892576696874
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 

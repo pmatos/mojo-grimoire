@@ -60,6 +60,13 @@ Passing `f([1])` to a function that reads its argument would already
 use the consumed list.
 :::
 
+:::readable MojoGrimoire.Check.rangeResult
+*Temporary ranges.* A call that makes a new range gives a value
+without a memory origin.
+A `ref` binding to that result gives `escapingReference` once the
+arguments are typed.
+:::
+
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -141,7 +148,7 @@ the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
 :::
 ```pins
-MojoGrimoire.Check.checkRefCall 13993360710808558792
+MojoGrimoire.Check.checkRefCall 13253268704109375078
 
 MojoGrimoire.Check.checkRefCall_id 3823275941213167528
 
@@ -159,7 +166,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 15562962882007757334
+MojoGrimoire.Check.refTarget 12655370763271919166
 
 MojoGrimoire.Check.refCall 14310078840341709290
 
@@ -174,4 +181,6 @@ MojoGrimoire.Check.withinOrigin 5872792438211046464
 MojoGrimoire.Check.testMisfit 1918204320698322520
 
 MojoGrimoire.Check.refAccess 12460272001177069596
+
+MojoGrimoire.Check.rangeResult 4883427344699513432
 ```

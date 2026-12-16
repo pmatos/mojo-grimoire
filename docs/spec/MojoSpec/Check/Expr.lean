@@ -65,7 +65,8 @@ type:
   checked and read again, $`q` is transferred. When a variable in scope has the name
   $`f` and its type has no `__call__`, the call is rejected by
   `rejectCalledVar`, once its arguments are typed by `typeArgs`.
-  A method call $`p.m(e^*)` takes its signature from `calledMethodSig`:
+  A method call $`p.m(e^*)` resolves its arguments (`resolveMethodArgs`)
+  and takes its signature from `calledMethodSig`:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
   A call of an overloaded name that no declaration fits is
@@ -74,8 +75,9 @@ type:
   arguments are typed, so that an argument's own error comes first.
   A call checks its signature (`resolveCallee`, `lateResolution`).
   An undeclared callee is `unknownVariable`.
-  The private operations of a `for` loop follow their own types. The
-  snapshot takes range arguments (`checkRange`). Testing and advancing
+  A library call of `range` gives the range type determined by its
+  arguments (`checkRange`). A `for` loop copies this value.
+  Testing and advancing
   both read the cursor. The test gives `Bool`, and advancing gives
   the element type (`checkCursor`).
   The errors of a call come in Mojo's order (`callOrder`): each
@@ -269,9 +271,9 @@ MojoGrimoire.Check.printArg 15293924028800087010
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 16640040921595050048
+MojoGrimoire.Check.checkExprAs 6180102243585802103
 
-MojoGrimoire.Check.typeArg 3389059551530699519
+MojoGrimoire.Check.typeArg 14957456684094056262
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 

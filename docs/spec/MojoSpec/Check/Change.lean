@@ -114,7 +114,7 @@ while `var z: List[List[Int]] = [[b[0]], take(b^)]` runs.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
 
 A getter of a subscript read late is called only once every argument is
-located. So a list method also rejects a place that such a getter of an
+located. A list method or range constructor rejects a place that such a getter of an
 earlier argument invalidates: `xs.insert(m[xs], xs[0])` is rejected when
 the getter of `m` takes its list `mut`. A subscript that is itself the
 index of another getter, passed by reference, is called in its turn

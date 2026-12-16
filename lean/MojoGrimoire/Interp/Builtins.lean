@@ -2,9 +2,9 @@ import MojoGrimoire.Interp.Loop
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
-place of the call's own arms in the evaluator: `len` of a value it has a
-length for, `range` for a list or a loop and `print`, which writes its arguments' line and gives `None`,
-also as a statement.
+place of the call's own arms in the evaluator. These include `len` of a
+value it has a length for, the range constructors and `print`, which
+writes its arguments' line and gives `None`, also as a statement.
 -/
 
 namespace MojoGrimoire.Interp
@@ -38,7 +38,7 @@ def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
 cursor. Load the arguments before releasing the values last used by the
 call. List construction uses fuel to build all elements, a loop snapshots
 the same arguments and takes one element at a time. -/
-def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
+def builtinResult (env : Env) (f : Name) (args : List Expr)
     (lenArg : Expr → EvalM Value) (load : List Param → List Expr → EvalM (List Arg))
     (release : EvalM Unit) : EvalM Result := do
   match f, args with
@@ -51,11 +51,10 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     let v ← lenOf (lenArg a)
     release
     pure (.value v)
-  | "range", args | rangeSnapshot, args => do
+  | "range", args => do
     let vs ← load (MojoGrimoire.Check.rangeParams args.length) args
     release
-    if f == "range" then pure (.value (← rangeOf fuel vs))
-    else pure (.value (rangeCursor (← rangeBounds vs)))
+    pure (.value (rangeValue (RangeType.ofArity args.length .int).form (← rangeBounds vs)))
   | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] => do
     let v ← rangeStep env x (f == rangeNext)
     release

@@ -71,21 +71,14 @@ it declares and those its comparison traits supply. A function value has
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral
-*Definition: methods with several overloads.* A list overloads `pop`,
-`resize` and `extend`. Lists and arrays also overload `__getitem__`,
-which an index or a slice calls. Their misfits are
-`noMatchingMethod`, naming `__getitem__` for a slice. An index of an $`\mathsf{Int}` reports its misfit as
-an ordinary call does. An integer literal, or an expression made only of
-them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
-have several overloads too.
-:::
-
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.sameTy
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
 it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
+the range type selected by the number of bounds and the scalar type
+of the first bound of the built-in `range` (through open literals and
+including the result of a call through a function value),
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
@@ -162,9 +155,11 @@ When its argument gives a reference into a consumed `var` parameter,
 reading the argument is `uninitializedUse`.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (pin := MojoGrimoire.Check.recheckGetterChanges)
 *Rule: a method call.* For `List.index`, argument matching precedes the
 equality requirement, which in turn precedes the raising-context check.
+For a range initializer on a variable or a field of one, the receiver
+supplies only its type. No value is read from it.
 A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
@@ -189,7 +184,9 @@ to `Equatable`. The receiver and the arguments are checked again once all are re
 is what a literal argument reads late (`recheckLiterals`); the drops
 that a literal argument's build makes are checked then, before the
 places the call changes are changed, and the call gives its result.
-A struct method loads its pending arguments in parameter order of priority.
+A named range initializer checks for changes by earlier getters just
+as a direct range constructor does. A struct method loads its pending
+arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.
 Before typing the arguments, Mojo resolves the method's signature.
 For an operator method, this includes checking the operand count
@@ -218,7 +215,7 @@ only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
 :::
 
-:::readable MojoGrimoire.Check.callOrder MojoGrimoire.Check.arityMisfit
+:::readable MojoGrimoire.Check.callOrder (pin := MojoGrimoire.Check.arityMisfit)
 *Rule: the order inside a call.* Mojo reports a call's errors in
 this order: each argument's own expression, in full,
 left to right, the errors of a call nested in it included; the number of
@@ -269,22 +266,26 @@ of the method's `self`:
 
 :::readable MojoGrimoire.Check.afterMethod
 *Definition: what follows a method call.* A call of a struct's method
-instantiates its body. An assignment to a slice, plain or augmented, names
+instantiates its body. A named range constructor has the same numeric
+constraint as `range`. It rejects Boolean elements at instantiation.
+An assignment to a slice, plain or augmented, names
 a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.afterMethod 2685576274100938121
+MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
+
+MojoGrimoire.Check.declaredResult 12604033123774688540
+
+MojoGrimoire.Check.operandTy.rangeElem 13110007581073723015
+
+MojoGrimoire.Check.afterMethod 5432037830859397166
 
 MojoGrimoire.Check.hasMethod 3283900055656247309
 
-MojoGrimoire.Check.overloaded 12822699414301982654
-
-MojoGrimoire.Check.intLiteral 16946464956243170653
-
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 17229576951973225655
+MojoGrimoire.Check.operandTy.formTy 7942792200645360157
 
 MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
@@ -304,13 +305,13 @@ MojoGrimoire.Check.seqCompare.conforms 15807109581510855026
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
-MojoGrimoire.Check.seqCallMisfit 17283153053938585256
+MojoGrimoire.Check.seqCallMisfit 17000206923355195476
 
 MojoGrimoire.Check.lenMisfit 6900345083411181937
 
-MojoGrimoire.Check.lenCall 2952622642826186450
+MojoGrimoire.Check.lenCall 10751988044649234559
 
-MojoGrimoire.Check.methodCall 16953408041200928621
+MojoGrimoire.Check.methodCall 17155208901564135797
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -332,7 +333,7 @@ MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 5255665542718171764
+MojoGrimoire.Check.requireInPlace 12692440856633156020
 
-MojoGrimoire.Check.noAttributes 8122704027798622839
+MojoGrimoire.Check.noAttributes 2922389892883095249
 ```

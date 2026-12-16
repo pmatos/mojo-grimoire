@@ -34,6 +34,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
 def TyEnv.sourceVar (env : TyEnv) (x : Name) : Option (Name × Ty) :=
   env.vars.find? fun v => v.1 == x || v.1.startsWith (x ++ "$shadow")
 
+/-- The mark on a type-shaped subscript such as `List[i]()` when `List`
+is a range. In an expression the subscript lies outside the subset, even
+when the call that follows it would fail (#239). -/
+def rangeIndexMark : Name := "$rangeIndex"
+
 /-- The element in a written `List[u]` or `Array[u, n]` when the name
 `x` may denote a variable. The marked element keeps the error in the
 type phase's ordinary order (`hiddenTypeError`). A receiver without a
@@ -43,11 +48,13 @@ def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name) (u : Ty)
     (expression : Bool) : Ty := Id.run do
   let some (name, receiver) := env.sourceVar x | return u
   if !expression && env.localRefs.contains name then return hiddenTy x
+  if expression && ((rangeType? receiver).isSome || u.hidden == some rangeIndexMark) then
+    return hiddenTy rangeIndexMark
   match receiver with
   | .bool => return hiddenTy "$indexBool"
   | .noneType => return hiddenTy "$indexNone"
   | .struct s =>
-    unless hasMethod prog receiver "__getitem__" do
+    unless (rangeType? receiver).isSome || hasMethod prog receiver "__getitem__" do
       if hasMethod prog receiver "__setitem__" then return hiddenTy ("$setterOnly:" ++ s)
       return hiddenTy ("$indexStruct:" ++ s)
   | _ => pure ()

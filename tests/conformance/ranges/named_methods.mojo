@@ -1,0 +1,11 @@
+def main():
+    var a = range(2)
+    var b = range(0, 3)
+    var c = range(0, 4, 2)
+    var x = a.__init__(5)
+    var y = b.__init__(3, 5)
+    var z = c.__init__(7, 0, -2, 1)
+    var normal = c.__init__(3, 12, 4)
+    a.__deinit__()
+    print(a.end, b.start, c.step, x.end, y.start, z.idx)
+    print(List[Int](normal), List[Int](z))

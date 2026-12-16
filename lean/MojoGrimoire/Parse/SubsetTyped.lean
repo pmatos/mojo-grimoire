@@ -28,6 +28,11 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
   fit is left to the checker.
 
+The uses of a range that still need a ruling or another feature (#239)
+are identified here too. A range initializer is enough to recognize
+an annotation naming the overloaded `range`, even when it uses a stored
+range or a method that gives one.
+
 The walk follows the subset's (`MojoGrimoire.Parse.Stmt.blockOutside`),
 statement by statement in the order of the file, each before the
 statements it holds, and reports the line where the statement starts. It
@@ -78,18 +83,22 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .int => scalar || ["MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
     "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
   | .struct s =>
-    flag && (MojoGrimoire.Check.findStruct prog s).any fun sd =>
+    if let some r := rangeType? t then
+      flag || ["Element", "IteratorType", "ReversedType", "dtype"].contains m ||
+        (r.form == .strided && m == "forward")
+    else flag && (MojoGrimoire.Check.findStruct prog s).any fun sd =>
       (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
         (MojoGrimoire.Check.findMethod sd m).isNone
   | _ => false
 
-/-- A member of a place, called or not, is outside the subset if it is
-a compile-time member, a member of a list or an array whose types the
-model lacks. -/
-def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
+/-- A member outside the subset. This includes compile-time members,
+uses of a range still awaiting a ruling or another feature, and members
+of a list or array whose types the model lacks. -/
+def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name) (call : Bool) :
     Option String := do
-  let t ← env.placeTy sc.prog p
+  let t ← receiver
   if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
+  if let some r := rangeType? t then return ← rangeMemberOutside r m call
   match t with
   | .list _ =>
     -- A supported call already has its sized name (#1218).
@@ -116,7 +125,10 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
   match e with
   | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
     | .ok sig => if returnsValue args.length sig then some value else none
-    | .error _ => if f == "len" && (env.lookup f).isNone then some value else none
+    | .error _ =>
+      if (env.lookup f).isNone && (f == "len" ||
+          (MojoGrimoire.Check.builtinRange sc.prog f && rangeArity args.length))
+      then some value else none
   | .method p m args => method p m args.length
   | .copy p => method p "copy" 0
   | _ => none
@@ -131,11 +143,11 @@ with the parts `args` is (#1225). A contiguous slice of a list whose parts
 fit gives a `Span`, which the model lacks; one whose parts do not fit is
 the checker's error. The slices of an array and of other values, but for
 those that the compiler rejects for their type, are not modelled either. -/
-def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name)
-    (args : List Expr) : Option String :=
+def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receiver : Option Ty)
+    (m : Name) (args : List Expr) : Option String :=
   (sliced m).bind fun s =>
     let other := some "a slice of a value that is not a `List`"
-    match env.placeTy sc.prog p with
+    match receiver with
     | some (.list _) =>
       if (sliceOf m).isSome && !s.strided &&
           args.all fun a => !(a matches .list ..) &&
@@ -147,122 +159,170 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Nam
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 
-/-- The construct outside the subset that a `ref` bound to `e` is when `e`
-is a strided slice: it binds the list that the slice gives, a temporary,
-which the model does not bind a `ref` to yet (#124). -/
-def refSliceOutside : Expr → Option String
-  | .method _ m _ =>
-    if (sliceOf m).any (·.strided) then some "a `ref` bound to the list a slice gives" else none
-  | _ => none
-
-/-- A call of `range` outside `List[T](...)`, which is in the subset as the
-argument of `__init__` on a list too: that of the call of the method `m` on
-the place `p` with the arguments `args`, when it is `__init__` on something
-else. -/
-def TypedScope.rangeOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) :
-    List Expr → Option String
-  | [.call "range" _] =>
-    if m == "__init__" && !(env.placeTy sc.prog p matches some (.list _)) &&
-        MojoGrimoire.Check.builtinRange sc.prog "range" && (env.lookup "range").isNone then some outsideRange
+/-- A reference binding outside the subset. A strided list slice
+produces a temporary (#124). A reference to a field of an unstrided
+range can change the range's traversal (#239). -/
+def refBindingOutside (prog : Program) (env : TyEnv) : Expr → Option String
+  | .method p m _ =>
+    if (sliceOf m).any (·.strided) then
+      let t := env.placeTy prog p
+      if (t.bind rangeType?).isSome || (t.isSome && t == env.invalidRange) then none
+      else some "a `ref` bound to the list a slice gives"
     else none
+  | .place p => env.rangeWriteOutside prog p
   | _ => none
 
 mutual
-/-- The first construct outside the subset in the inferred place `p`,
-where the names of `env` are in scope. It may be a member of a value
-(`TypedScope.memberOutside`). -/
-def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
-  | .var _ => none
-  | .field p f => Place.typedOutside sc env p <|> sc.memberOutside env p f false
+/-- The first construct outside the subset and the type of the place.
+Carry the type up the path as in `TyEnv.placeTy` so each access examines
+its receiver once, even in a chain of subscripts. An unknown type
+does not stop the search in the index expressions. -/
+def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String × Option Ty
+  | .var x => (none, env.lookup x)
+  | .field p f =>
+    let (found, t) := Place.typedOutside sc env p
+    (found <|> sc.memberOutside t f false,
+      t.bind fun u => (MojoGrimoire.Check.fieldOf sc.prog u f).toOption)
   | .index p i =>
-    Place.typedOutside sc env p <|> Expr.typedOutside sc env i
+    let (found, t) := Place.typedOutside sc env p
+    (found <|> sc.memberOutside t "__getitem__" true <|> Expr.typedOutside sc env i,
+      t.bind fun u => (MojoGrimoire.Check.indexedOf u).toOption)
   | .transferred p => Place.typedOutside sc env p
 
 /-- The first construct outside the subset in the inferred expression `e`,
 in the order of its text. -/
 def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .int _ | .bool _ | .str _ => none
-  | .place p | .transfer p | .copy p => Place.typedOutside sc env p
+  | .place (.var _) | .transfer (.var _) | .copy (.var _) => none
+  | .place p | .transfer p | .copy p => (Place.typedOutside sc env p).1
   | .funRef _ => none
-  | .callValue _ c args => Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args
-  | .call _ args => Expr.listTypedOutside sc env args
+  | .callValue t c args =>
+    let params := match t with
+      | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
+      | _ => []
+    Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
+  | .call f args =>
+    let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
+    env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
-    Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>
-      sc.rangeOutside env p m args <|> sc.sliceOutside env p m args <|> Expr.listTypedOutside sc env args
+    let (found, t) := Place.typedOutside sc env p
+    let sig := t.bind fun u => (MojoGrimoire.Check.methodSig sc.prog u m args.length).toOption
+    found <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
+      Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
-  | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
+  | .list t es =>
+    if t.hidden == some rangeIndexMark then some outsideRangeIndex
+    else Expr.listTypedOutside sc env es
+  | .listInit _ es => Expr.listTypedOutside sc env es
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
 
-/-- The first construct outside the subset in the expressions `es`. -/
-def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) : List Expr → Option String
+/-- Walk the expressions and their matching parameters together so an
+earlier argument takes precedence over a later reference. -/
+def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
+    (params : List Param := []) : Option String :=
+  match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> Expr.listTypedOutside sc env es
+  | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|>
+      Expr.listTypedOutside sc env es params.tail
 end
 
-/-- What the walk looks at in the target `p` of an assignment: `q` alone
-for `q.__init__` and `q.__deinit__` of a list `q`, which the checker rejects
-(`MojoGrimoire.Check.memberTy`). -/
+/-- Assigning to `q.__init__` or `q.__deinit__` of a list or to a
+method of a range inspects only `q`. Validation rejects an assignment
+to the method itself (`MojoGrimoire.Check.memberTy`). -/
 def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
   | p@(.field q m) =>
-    if (m == "__init__" || m == "__deinit__") && env.placeTy sc.prog q matches some (.list _) then q else p
+    let t := env.placeTy sc.prog q
+    if ((m == "__init__" || m == "__deinit__") && (t matches some (.list _))) ||
+        (MojoGrimoire.Check.boundRangeMethod m && (t.bind rangeType?).isSome)
+    then q else p
   | p => p
 
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
+  | .decl _ (.struct "range") (some e) =>
+    if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
+    else Expr.typedOutside sc env e
+  | .decl x _ (some e@(.copy _)) => Expr.typedOutside sc env e <|>
+      if isRefCallName sc.bound x then sc.boundValue env e else none
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl x e => refSliceOutside e <|> Expr.typedOutside sc env e <|>
+  | .refDecl x e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e <|>
       if isRefCallName sc.bound x then sc.boundValue env e else none
   | .expr e | .discard e => Expr.typedOutside sc env e
-  | .assign p e => Place.typedOutside sc env (sc.assigned env p) <|> Expr.typedOutside sc env e
+  | .assign p e =>
+    (Place.typedOutside sc env (sc.assigned env p)).1 <|> env.rangeWriteOutside sc.prog p <|>
+      Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none
 
+/-- The result of a malformed range call during this walk alone. The
+mark follows copies and aliases without granting the result any fields
+or methods. A loop over it still allows the call's own error to surface. -/
+def invalidRangeResult : Ty := hiddenTy "$invalidRange"
+
+/-- Within a body, a non-range iterable excludes the whole `for` at its
+header, before the iterable or a body that shares its line (#239). -/
+inductive TypedExclusion where
+  | loopHeader
+  | expression (message : String)
+
 /-- Fails with the construct `found`, if any, of the statement whose index
 is `k`. -/
-def foundTyped (k : Nat) : Option String → Except (Nat × String) Unit
-  | some m => throw (k, m)
+def foundTyped (k : Nat) : Option String → Except (Nat × TypedExclusion) Unit
+  | some m => throw (k, .expression m)
   | none => pure ()
 
 mutual
-/-- Walks the statement `st`, whose index is `k`, where the names of `env`
-are in scope, as `Stmt.outside` does: fails with the index of the
+/-- Walks an ordinary statement `st`, whose index is `k`, where the names
+of `env` are in scope. A `for` and the generated bindings before its
+header are handled together in `Stmt.blockTypedOutside`. As
+`Stmt.outside` does, fails with the index of the
 statement that holds the first construct outside the subset that the
 types find, and the construct, or gives the index after `st` and those it
 holds, and the types in scope after it. The condition of an `if` or a
 loop is inferred as a condition (`inferCond`), and its blocks statement
 by statement. -/
 def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
-    Stmt → Except (Nat × String) (Nat × TyEnv)
+    Stmt → Except (Nat × TypedExclusion) (Nat × TyEnv)
   | .ifElse c a b => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
-    let k' ← Stmt.blockTypedOutside sc env (k + 1) a
-    pure (← Stmt.blockTypedOutside sc env k' b, env)
-  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) => do
-    let (source, _) := inferExpr sc.prog env .unknown source
-    foundTyped k (Expr.typedOutside sc env source)
-    let element := match source with
-      | .call "range" args => rangeElement sc.prog env args
-      | _ => Ty.unknown
-    pure (← Stmt.blockTypedOutside sc (env.counter x element) (k + 2) body, env)
+    let k' ← Stmt.blockTypedOutside sc env (k + 1) none a
+    pure (← Stmt.blockTypedOutside sc env k' none b, env)
   | .whileLoop c body => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
-    pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
+    pure (← Stmt.blockTypedOutside sc env (k + 1) none body, env)
   | st => do
     let (st', env') := inferStmt sc.prog sc.result sc.out env st
     foundTyped k (Stmt.ownTypedOutside sc env st')
     pure (k + 1, env')
 
-/-- Walks the statements `b` of a block, from the index `k`, as
-`Stmt.typedOutside` does, and gives the index after them. -/
-def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
-    List Stmt → Except (Nat × String) Nat
-  | [] => pure k
+/-- A statement can start with generated bindings for calls that supply
+receivers (#206). Keep the first exclusion in those bindings until the
+statement itself. Only a non-range `for` precedes its own bindings. -/
+def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat)
+    (pending : Option (Nat × TypedExclusion)) :
+    List Stmt → Except (Nat × TypedExclusion) Nat
+  | [] => if let some prev := pending then throw prev else pure k
+  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest => do
+    let (source, t) := inferExpr sc.prog env .unknown source
+    let elem ← match t.bind rangeType? with
+      | some r => pure r.elem
+      | none => if t == some invalidRangeResult then pure .unknown else throw (k, .loopHeader)
+    if let some prev := pending then throw prev
+    foundTyped k (Expr.typedOutside sc env source)
+    let k' ← Stmt.blockTypedOutside sc (env.counter x elem) (k + 2) none body
+    Stmt.blockTypedOutside sc env k' none rest
   | st :: rest => do
+    if let .refDecl x _ := st then
+      if isRefCallName sc.bound x then
+        let (st', env') := inferStmt sc.prog sc.result sc.out env st
+        let found := pending <|> (Stmt.ownTypedOutside sc env st').map fun m => (k, .expression m)
+        return ← Stmt.blockTypedOutside sc env' (k + 1) found rest
+    if let some prev := pending then throw prev
     let (k', env') ← Stmt.typedOutside sc env k st
-    Stmt.blockTypedOutside sc env' k' rest
+    Stmt.blockTypedOutside sc env' k' none rest
 end
 
 /-- The first construct outside the subset that the types find in the body
@@ -274,12 +334,13 @@ the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
-    (bound : List Name) : Option Outside :=
+    (bound : List Name) : Option (Nat × TypedExclusion) :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
   let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
   let (result, out, env) := FunDecl.inferStart resolved fd
-  match Stmt.blockTypedOutside ⟨prog, result, out, bound⟩ env 0 fd.body with
-  | .error (k, m) => some ⟨lines.getD k 0, m⟩
+  let env := { env with invalidRange := some invalidRangeResult }
+  match Stmt.blockTypedOutside ⟨prog, result, out, bound⟩ env 0 none fd.body with
+  | .error (k, reason) => some (lines.getD k 0, reason)
   | .ok _ => none
 
 /-- The first construct outside the subset that the types find in the
@@ -288,7 +349,7 @@ of its file: `bodies` gives each function, method, initializer and
 destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
-    (bodies : List (Declared × List Nat)) (bound : List Name) : Option Outside :=
+    (bodies : List (Declared × List Nat)) (bound : List Name) : Option (Nat × TypedExclusion) :=
   let prog := supplyComparisons (renameOverloads (unshadow (resolveSelf (markHidden raw))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines bound

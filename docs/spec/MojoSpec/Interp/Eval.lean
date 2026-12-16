@@ -33,9 +33,10 @@ destroy a temporary once they test it (`testedResult`). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
 too deep (`nested`). The standard library's
-`range` supplies the elements of a list, whose length the available
-fuel bounds, or a loop, one element at a time. The standard
-library's `print` writes its arguments and gives `None`.
+`range` gives a value without visiting any elements. A loop takes
+one element at a time. A list construction takes all the elements
+within the available fuel. The standard library's `print` writes its
+arguments and gives `None`.
 
 A strict read or destruction requires an initialized value. Conditional
 cleanup of an owned slot, by a guarded drop, at return or on assignment,
@@ -135,9 +136,12 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   rejects, gets stuck. $`\mathsf{range}(e^*)` evaluates its arguments
   as `read` arguments of type $`\mathsf{Int}`, read when the call is
   made. The end alone counts from 0. The step is 1 unless a third
-  argument gives it. In a list construction, `rangeList` builds the
-  list with the call's fuel. A loop stores the bounds in a private
-  cursor and reads one element at the start of each iteration.
+  argument gives it. The call gives a range value. A list construction
+  on that value, direct or stored, builds the list with the call's
+  fuel. A loop copies the range into a private cursor and reads one
+  element at the start of each iteration. A method of a range takes
+  a snapshot, makes a new range or gives `None`
+  on explicit destruction.
 - *Calls.* A struct with `__init__` is built in a location holding the
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
@@ -229,7 +233,7 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
-MojoGrimoire.Interp.destroy 15215581419987621034
+MojoGrimoire.Interp.destroy 16557676246799657037
 
 MojoGrimoire.Interp.runBody 1809943585811852583
 
@@ -237,7 +241,7 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 7977450573619508821
 
-MojoGrimoire.Interp.evalExpr 8717640566994891178
+MojoGrimoire.Interp.evalExpr 5018646009896952034
 
 MojoGrimoire.Interp.evalResult 3591982243460555247
 
@@ -259,7 +263,7 @@ MojoGrimoire.Interp.evalArgs 18047766975808922421
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 18375542983416985397
+MojoGrimoire.Interp.evalCall 14893914828129789024
 
 MojoGrimoire.Interp.evalListArg 11022325042683840280
 

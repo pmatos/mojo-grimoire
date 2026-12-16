@@ -204,7 +204,7 @@ whose fields are the blanks of their types.
 
 :::readable MojoGrimoire.Interp.rangeList
 *Definition: a range's list.* The list holds the elements of the range
-in order, one for each position starting at zero. The fuel $`f` left at
+in order, one `Int` for each position starting at zero. The fuel $`f` left at
 the call bounds the list's length. A range of more than $`f` elements
 stops the run with `outOfFuel` before the list is built.
 :::
@@ -290,7 +290,7 @@ MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 7306771396023103652
+MojoGrimoire.Interp.blankOf 101843392066047967
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

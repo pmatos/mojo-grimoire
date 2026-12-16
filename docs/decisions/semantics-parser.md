@@ -277,7 +277,7 @@ reads but the subset excludes end with exit 3 too
   [String literals](conformance-parse-docstrings.md#string-literals).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
-  argument that is a list or an array of `T`, or a call of `range` (see
+  argument that is a list or array of `T`, or a range of `Int` for `T = Int` (see
   [Lists](semantics-lists.md#lists)). Its one argument `p^` is read as the
   place `p^`, which the compiler borrows (#103). `List[T](capacity=n)` is outside the
   subset and a syntax error.

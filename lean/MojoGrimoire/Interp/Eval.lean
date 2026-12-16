@@ -28,7 +28,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
     match v with
     | .struct s fs => do
       unless v.initialized do stuck s!"destroying a partly built {s}"
-      let some sd := findStruct prog s | stuck s!"unknown struct {s}"
+      let some sd := dataStruct prog s | stuck s!"unknown struct {s}"
       match sd.deinit with
       | some body => do
         let r ← alloc v
@@ -106,7 +106,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .list t es => do
       let os ← es.mapM (evalOperand prog n env · (standing && (t matches .list _ | .array ..)))
       literalValue (loadOperand prog n env) os
-    | .listInit _ [a] => do pure (← evalListArg prog n env a).fromIterable
+    | .listInit _ [a] => listSource n (evalListArg prog n env ·) a
     | .funRef f => pure (.fn f)
     | e => do (← evalResult prog n env e (standing := standing)).read
 
@@ -252,6 +252,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | n + 1 => nested 1 do
     let hid := callTemps e post
     let fin := finishCall (destroy prog n) (dropAll prog n env) early discard hid
+    let load := fun ps es => evalArgs prog n env ps es >>= loadArgs prog n env
+    let finishValue (v : Value) : EvalM Result := do
+      dropAll prog n env pre
+      fin 0 [] (pure v) []
+      pure (.value v)
     let r ← match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
@@ -266,8 +271,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
           let v ← fieldwiseValue sd (evalOperand prog n env) (loadOperand prog n env) args
-          dropAll prog n env pre; fin 0 [] (pure v) []
-          pure (.value v)
+          finishValue v
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args
         let as ← loadArgs prog n env ps
@@ -276,14 +280,17 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, "print", args =>
         printResult (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [] (pure .none) [])
       | none, none, _, _ =>
-        builtinResult n env f args (evalListArg prog n env · false)
-          (fun ps es => evalArgs prog n env ps es >>= loadArgs prog n env)
+        builtinResult env f args (evalListArg prog n env · false) load
           (dropAll prog n env pre *> fin 0 [] (pure .none) [])
     | .method p m args => do
+      let range := if boundRangeMethod m then (placeTy prog env p).bind rangeType? else none
+      if let some t := range then
+        let v ← rangeCall t (← placeRef prog n env p) m args load
+        finishValue v
+      else
       if m == "__init__" then
-        let v ← listInit (placeRef prog n env) (evalListArg prog n env ·) p args
-        dropAll prog n env pre; fin 0 [] (pure v) []
-        pure (.value v)
+        let v ← listInit (placeRef prog n env) (listSource n (evalListArg prog n env ·)) p args
+        finishValue v
       else
       let r ← placeRef prog n env p
       if seqMethodCall prog env p m then do
@@ -317,7 +324,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     dropAll prog n env (post.filter (!hid.flatten.contains ·))
     pure (if discard && r matches .value _ then .value .none else r)
 
-/-- The list or `Int` that `len` reads, or the list `List[u](e)` copies. -/
+/-- The value that `len` reads or the iterable that supplies the elements
+of a new list. -/
 def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements := true) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel

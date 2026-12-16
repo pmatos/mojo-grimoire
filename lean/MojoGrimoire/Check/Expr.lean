@@ -55,8 +55,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
         checkErrorCall f es (printArgs prog es)
-      | rangeSnapshot, es, .unknownVariable _ => do
-        finishRangeLoads prog es (← checkRange prog .loop es (fun p _ => checkIndices prog p)
+      | "range", es, .unknownVariable _ => do
+        finishRangeLoads prog es (← checkRange prog .value es (fun p _ => checkIndices prog p)
           (fun a _ => typeArg prog a) (fun a _ => checkExprAs prog false a true))
       | rangeMore, [.place (.var x)], .unknownVariable _
       | rangeNext, [.place (.var x)], .unknownVariable _ =>
@@ -89,7 +89,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
       pure (.list u)
     | none, args => do
-      let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
+      let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
       let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       afterMethod prog t p m
@@ -164,7 +164,7 @@ def printArgs (prog : Program) : List Expr → CheckM (List Nat)
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before the form of `range` that fits: a place by
 `typePlace`, a call by reference (#363), and `unknown` for a value that
-holds a string or a `range` (`holdsStrOrRange`), without releases (#38).
+holds a string (`holdsStr`), without releases (#38).
 For a subscript read late (`lateGetter`), unless it is read `atOnce`, what
 its match makes in the tier of copies (`copyTier`) waits for the match of
 the operation that takes it (#1398). -/
@@ -172,9 +172,9 @@ def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a atOnce
   | e =>
-    if holdsStrOrRange prog e then do
+    if holdsStr e then do
       match e with
-      | .call _ es | .list _ es => typeArgs prog es
+      | .list _ es => typeArgs prog es
       | .unary _ a => let _ ← typeArg prog a
       | .binary _ a b => do let _ ← typeArg prog a; let _ ← typeArg prog b
       | _ => pure ()

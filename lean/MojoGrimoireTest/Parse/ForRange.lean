@@ -92,7 +92,7 @@ private def outside (body : List String) (line : Nat) : Bool :=
 -- Hand-built source programs may request an element without testing first.
 private def exhausted : Program :=
   { structs := [], funs := [⟨"main", [], .noneType, [
-      .decl "c" (.array .int 3) (some (.call rangeSnapshot [.int 0])),
+      .decl "c" (RangeType.mk .zero .int).ty (some (.call "range" [.int 0])),
       .expr (.call rangeNext [.place (.var "c")])], none, false⟩] }
 
 #guard (SourceProgram.ofCore? exhausted).isSome
@@ -101,10 +101,10 @@ private def exhausted : Program :=
 -- Outside diagnostics point at the source line despite the implicit binding.
 #guard outside ["var xs: List[Int] = [1, 2]", "for k in xs: print(k)"] 2
 #guard outside ["for i in range(1):", "    for j in [1, 2]: print(j)"] 2
-#guard outside ["for i in range(1): print(i)", "var r = range(2)"] 2
+#guard outside ["for i in range(1): print(i)", "var n = len(range(2))"] 2
 #guard outside ["var range = 1", "for i in range(3): print(i)"] 2
 #guard outside ["for range in range(3):", "    for j in range(2): print(j)"] 2
-#guard outside ["for k in range(range(3)): print(k)"] 1
+#guard rejects ["for k in range(range(3)): print(k)"] "noMatchingInit"
 #guard outside ["for k in range(1):", "    var values: List[Int] = [1]",
   "    print(values.try_index(k))"] 3
 #guard outside ["for i in range(2): print(i)", "var n = \"no\""] 2

@@ -151,13 +151,6 @@ place and gives an array of its elements followed by those of its
 argument.
 :::
 
-:::readable MojoGrimoire.Interp.rangeBounds MojoGrimoire.Interp.rangeOf
-*Definition: the list of a range.* Once all the arguments of `range`
-have been evaluated, the call reads their $`\mathsf{Int}` values to
-determine the bounds. The list constructor takes the elements of that
-range with the fuel left at the call.
-:::
-
 :::readable MojoGrimoire.Interp.logicWith
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
@@ -222,10 +215,6 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
 MojoGrimoire.Interp.listMethodOn 4561689056026670288
-
-MojoGrimoire.Interp.rangeBounds 3092705089316084256
-
-MojoGrimoire.Interp.rangeOf 12484507744306529618
 
 MojoGrimoire.Interp.logicWith 10798097086984475386
 

@@ -19,12 +19,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 How a loop runs: its test, an iteration of its body, and where a `break`
 or a `continue` in the body goes.
 
-:::readable MojoGrimoire.Interp.rangeCursor MojoGrimoire.Interp.rangeStep
-*Taking an element of a range.* The cursor holds the remaining start,
-excluded stop and step. The test succeeds when the remaining range
+:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression)
+*Taking an element of a range.* The cursor is a copy of the range
+as it was when the loop began. The test succeeds when the remaining range
 has a first element. The next iteration takes that element, then sets
 the start to the second element if there is one, or the stop otherwise.
-This avoids wrapping past either end of `Int`. By the time the body
+This avoids wrapping past either end of `Int`. A descending range
+whose step was set to zero repeats its first element. By the time the body
 starts, the cursor has advanced, so a `continue` skips no further
 element and changing an alias of the counter leaves the sequence intact.
 Taking a missing element raises `indexOutOfBounds`. A `for` loop always
@@ -63,21 +64,21 @@ clauses.
 :::
 
 ```pins
+MojoGrimoire.Interp.rangeProgression 1139947592357836862
+
 MojoGrimoire.Interp.unwindStep 12555042405427661417
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
-MojoGrimoire.Interp.runBranches 12520883099790138218
+MojoGrimoire.Interp.runBranches 4716232951693933573
 
 MojoGrimoire.Interp.runHandler 14963599478865941416
 
-MojoGrimoire.Interp.runFinally 14144106219653206711
+MojoGrimoire.Interp.runFinally 3599647086932473449
 
 MojoGrimoire.Interp.iterate 3633494977408611370
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
-MojoGrimoire.Interp.rangeCursor 1460869601668620622
-
-MojoGrimoire.Interp.rangeStep 16646807662522749429
+MojoGrimoire.Interp.rangeStep 16461645710246699548
 ```

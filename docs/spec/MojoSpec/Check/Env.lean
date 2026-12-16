@@ -82,7 +82,7 @@ either initializer the construction is rejected. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
-`len` and `print` have their own rules, with no declared signature.
+`len`, `range` and `print` have their own rules, with no declared signature.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
@@ -95,7 +95,7 @@ fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
 For a construction, a failed match names the struct and a tie names
 `__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
-a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
+a list's, a range's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. When a list's
 elements cannot be copied, `resize` with a fill value and `extend`
 with an array have no matching method. Neither does a strided slice, read or assigned. The method
@@ -156,9 +156,16 @@ parameter, and with more than three, three; validation rejects a wrong
 number of arguments itself.
 :::
 
+:::readable MojoGrimoire.Check.declaredResult
+*Result of an ordinary call.* A resolved signature supplies the type of
+the result. The built-in `len` gives an `Int` without a declaration.
+The result of `range` depends on the bounds supplied to it.
+:::
+
 :::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
-$`\mathsf{Bool}`, $`\mathsf{None}` the built-in `Error` and function types are implicitly
+$`\mathsf{Bool}`, $`\mathsf{None}`, the built-in `Error`, range types and
+function types are implicitly
 copyable, as in Mojo; a struct is copied as it declares; a list or an array is copied only
 explicitly, with `.copy()`, and only when its elements can be copied;
 string literals, and $`?`, are never copied.
@@ -171,9 +178,9 @@ list or an array of values of such a type, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
 and whose result is one or $`\mathsf{None}`,
-and no other. So may a
-function's result, unless it is `None`, and the elements of a list or an
-array type that a program writes.
+and no other. The same holds for a function's result, unless it is
+`None`, and for the elements of a list or an array type that a program
+writes. Range types are available by inference.
 :::
 
 :::readable MojoGrimoire.Check.declarableTy
@@ -192,7 +199,7 @@ its elements through any number of lists and arrays, or $`t` itself.
 :::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue
 *Definition: places passed by value.* A value of type $`t` is used by
 value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}`, $`\mathsf{None}`,
-a thin function type or a struct that declares `TrivialRegisterPassable`
+a thin function type, a range, or a struct that declares `TrivialRegisterPassable`
 (`byValueIn`): Mojo copies it where it would otherwise use its location,
 and does not move it with $`p\,\hat{}`. A place passed to a `var` or
 `deinit` parameter, or a value used by value passed to a `read` one, is
@@ -227,6 +234,8 @@ $`S` has and does not declare is an unknown attribute.
 :::
 
 ```pins
+MojoGrimoire.Check.declaredResult 12604033123774688540
+
 MojoGrimoire.Check.findFun 16270698893180978876
 
 MojoGrimoire.Check.fieldTy 7427886314054582242
@@ -235,11 +244,11 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 3710313649942607530
+MojoGrimoire.Check.fieldOf 5446192532416996700
 
-MojoGrimoire.Check.fieldNames 3171307077644248488
+MojoGrimoire.Check.fieldNames 6677315485902606248
 
-MojoGrimoire.Check.typeName 676035839018041010
+MojoGrimoire.Check.typeName 2352451959147363497
 
 MojoGrimoire.Check.asCallee 5897520497693377725
 
@@ -255,7 +264,7 @@ MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 4817741431886902858
 
-MojoGrimoire.Check.methodSig 14430144087207400268
+MojoGrimoire.Check.methodSig 9048622614425019453
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -265,15 +274,15 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 1385813849583612402
+MojoGrimoire.Check.copyingOf 5288773046733888273
 
-MojoGrimoire.Check.validTy 2894190896555545287
+MojoGrimoire.Check.validTy 15943081456495559545
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
 MojoGrimoire.Check.elemBase 4246322245103355219
 
-MojoGrimoire.Check.byValueIn 16858477290478077470
+MojoGrimoire.Check.byValueIn 3927868260576481104
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
