@@ -101,7 +101,8 @@ private def exhausted : Program :=
 -- Outside diagnostics point at the source line despite the implicit binding.
 #guard prints ["var xs: List[Int] = [1, 2]", "for k in xs: print(k)"] ["1", "2"]
 #guard outside ["for i in range(1):", "    for j in [1, 2]: print(j)"] 2
-#guard outside ["for i in range(1): print(i)", "var n = len(range(2))"] 2
+#guard prints ["for i in range(1): print(i)", "var n = len(range(2))", "print(n)"] ["0", "2"]
+#guard outside ["for i in range(1): print(i)", "var n = reversed(range(2))"] 2
 #guard outside ["var range = 1", "for i in range(3): print(i)"] 2
 #guard outside ["for range in range(3):", "    for j in range(2): print(j)"] 2
 #guard rejects ["for k in range(range(3)): print(k)"] "noMatchingInit"

@@ -83,8 +83,9 @@ Lists, `List[T]`, follow the rules of
 - For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
 - `List[T](capacity=n)` stays a syntax error: the model does not read
   keyword arguments.
-- `len` of a list or an array is its length, and of an `Int`, a SIMD
-  vector of width 1, is 1, as on the nightly. `len` of a `Bool`, `None` or
+- `len` gives the length of a list or array, the
+  [remaining length of a range](semantics-list-ranges.md#remaining-length)
+  or 1 for an `Int`, a SIMD vector of width 1. `len` of a `Bool`, `None` or
   a struct without `Sized`, even one that declares `__len__`, or with a
   wrong number of arguments, is "no matching function in call to 'len'",
   which the suite maps to `noMatchingInit` (#190). The misfit comes after

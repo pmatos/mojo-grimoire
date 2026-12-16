@@ -19,7 +19,8 @@ error, which the conformance suite compares with the compiler's:
 - 3: it has a syntax error, `syntax error: line N: MESSAGE`, or is
   outside the subset that the model covers, `outside the subset: line N:
   MESSAGE`, at the line where the statement that holds the construct starts
-  (`MojoGrimoire.Parse.Subset`);
+  (`MojoGrimoire.Parse.Subset`). A limit found only during execution
+  has no source line and retains any output already printed.
 - 4: the command line or the file could not be used.
 
 The executable's entry point, the top-level `main`, is the module
@@ -145,6 +146,10 @@ def main (args : List String) : IO UInt32 := do
     | .finished out =>
       out.forM IO.println
       pure 0
+    | .outside what out =>
+      out.forM IO.println
+      IO.eprintln s!"outside the subset: {what}"
+      pure 3
     | .failed e out =>
       out.forM IO.println
       IO.eprintln s!"run-time error: {RunError.name e}"

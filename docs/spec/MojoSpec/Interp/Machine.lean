@@ -75,6 +75,8 @@ through an alias. The variables in scope are listed innermost first.
 fuel, exceeds its call-depth budget, indexes a list out of bounds or
 propagates an error out of `main`. In the last case, `raised` carries
 the error message and the output up to the exit remains visible.
+If evaluation reaches a value outside the subset, `outside` carries
+the reason and evaluation stops with the output so far.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A call gives back a value, or a reference when its function has an origin.
@@ -242,7 +244,7 @@ MojoGrimoire.Interp.Result 16336357655891057598
 
 MojoGrimoire.Interp.Result.narrow 15232622200111818101
 
-MojoGrimoire.Interp.Signal 15013496252121818467
+MojoGrimoire.Interp.Signal 6066199510551655387
 
 MojoGrimoire.Interp.Machine 10239272993763274352
 

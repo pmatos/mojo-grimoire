@@ -33,8 +33,24 @@ or `start + i * step`, respectively. The arithmetic wraps as for
 also applies to a negative index or one beyond the last element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeCall (pin := MojoGrimoire.Interp.advanceRange)
+:::readable MojoGrimoire.Interp.rangeLength (pin := MojoGrimoire.Core.IntRange.length) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.rangeIntFits)
+*Remaining length.* Both `len(r)` and `r.__len__()` read the current
+fields once, leaving them unchanged. A unit-step range counts up to
+the excluded end, wrapping at the signed limit if needed. A strided
+range gives zero if exhausted, at the end or pointing away from it.
+Otherwise divide the distance by the magnitude of the stride and round
+up. A stride set to zero gives zero even when taking another element
+would repeat the current value.
+
+The count is exact when it fits in `Int`, even when the subtraction
+would overflow. No traversal is needed. A request above `Int.MAX` is
+outside the subset. A later count after taking an element can fit
+even if the original range was larger.
+:::
+
+:::readable MojoGrimoire.Interp.rangeCall (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.rangeLength)
 *Methods.* The call `r.__iter__()` returns a copy.
+The call `r.__len__()` gives the remaining length.
 The call `r.__next__()` takes an element from `r`.
 The call `r.__getitem__(i)` reads the range after evaluating `i`.
 Calling `__init__` makes a new range of the receiver's type, leaving
@@ -106,9 +122,13 @@ MojoGrimoire.Interp.rangeValue 3459769997387821243
 
 MojoGrimoire.Interp.rangeIndex 306499745412648273
 
-MojoGrimoire.Interp.rangeCall 16147918732047952680
+MojoGrimoire.Interp.rangeCall 2449540754704978248
+
+MojoGrimoire.Interp.rangeLength 9918333570223663771
+
+MojoGrimoire.Core.IntRange.length 674827993674443275
 
 MojoGrimoire.Interp.rangeProgression 12951418016023378603
 
-MojoGrimoire.Interp.listSource 6266585593015584162
+MojoGrimoire.Interp.listSource 6472722441952556827
 ```

@@ -60,7 +60,7 @@ A typing error in any argument comes before the misfit, which gives
 `noMatchingMethod` before instantiation.
 :::
 
-:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.rangeArgTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.passPlace) (pin := MojoGrimoire.Check.requireMutableArg)
+:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.rangeArgTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.passPlace) (pin := MojoGrimoire.Check.requireMutableArg)
 *Explicit iteration.* For a range `r`, `iter(r)` returns a copy and
 `next(r)` gives an element. Both calls type their arguments before
 testing the number supplied. Each takes one. With another number,
@@ -106,7 +106,9 @@ function, where the numeric constraint has yet to apply.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 1202886590171036205
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.operandTy.formTy 17970953319694791655
 

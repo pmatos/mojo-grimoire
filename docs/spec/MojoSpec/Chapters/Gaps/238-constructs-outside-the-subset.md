@@ -1,12 +1,12 @@
 # Constructs outside the subset
 
-The specification recognizes these constructs and marks a program that
-holds one as outside the subset, without rejecting it.
+The specification distinguishes a program outside the subset from a
+rejected program. Some limits depend on the values reached during a run.
 
 ```
 def main():
     var r = range(3)
-    print(len(r))           # an explicit range length
+    var it = reversed(r)    # a reversed iterator
     var s = "hello"         # a string literal outside print
 ```
 
@@ -17,9 +17,14 @@ def main():
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
   a list or a list iterator ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
-- The explicit length of a range
-  ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)) and a variable or parameter
-  initialized with a range and annotated with
+  A loop directly over an array, even one containing ranges, remains
+  outside the subset ([#1545](https://github.com/pmatos/mojo-grimoire/issues/1545)).
+- An evaluated `len(r)` or `r.__len__()` for a range with more
+  than `Int.MAX` elements remaining
+  ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).
+  A length that fits after taking an element is available even when
+  the initial count was larger.
+- A variable or parameter initialized with a range and annotated with
   the overloaded `range` ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
   A range can be stored, copied, indexed, iterated or passed to
   `List[Int]`. Both `iter(r)` and `r.__iter__()` make a copy.

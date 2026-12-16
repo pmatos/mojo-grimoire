@@ -61,7 +61,8 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard outside ["var r = range(2)", "var t: range = iter(r)"] 2 (raises := true)
 #guard prints ["var r = range(2)", "var t = iter(r)", "t.curr = 1", "print(next(t), next(r))"]
   ["1 0"] (raises := true)
-#guard outside ["var r = range(2)", "print(len(iter(r)))"] 2 (raises := true)
+#guard prints ["var r = range(2)", "print(len(iter(r)))"] ["2"] (raises := true)
+#guard outside ["var r = range(2)", "print(reversed(iter(r)))"] 2 (raises := true)
 #guard prints ["var r = range(2)", "ref t = iter(r)", "print(t[0])"] ["0"] (raises := true)
 #guard outside ["var r = range(2)", "print(reversed(iter(r, r)))"] 2 (raises := true)
 #guard outside ["var r = range(2)", "print(reversed(next(r.__iter__(1), 0)))"] 2 (raises := true)

@@ -42,6 +42,15 @@ corrected against the compiler's recorded results (#25):
   ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists)).
 - An index out of bounds stops the run with an error. A negative index
   is out of bounds: Mojo's `List` does not count from the end.
+- A reached [length query above `Int.MAX`](semantics-subset.md#outside-the-subset)
+  has no ruling yet (#239). The `outside` signal stops evaluation
+  immediately, including cleanup. A Mojo handler cannot catch it and a
+  `finally` block cannot override it. The outcome carries the explanation
+  and the lines printed up to that point. A branch skipped by ordinary
+  control flow never requests its length. The scalar call grammar
+  admits `len(range(-1, 9223372036854775807))`. Its `outside` result
+  does not satisfy `Allowed`, so this case remains open for soundness
+  while the proofs are parked.
 - An operand that is a place passed by value, an argument, an operator's
   operand, a list element or a printed value, is located in order but read
   only once every operand of its operation has been evaluated, as the

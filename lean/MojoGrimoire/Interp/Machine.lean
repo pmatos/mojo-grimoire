@@ -89,11 +89,12 @@ def Result.narrow : Result → Result
   | .value v => .value v.narrow
   | .ref r => .ref r
 
-/-- Why evaluation stopped going forward: an error, a `return` with its
-result, which the call catches, or a `break` or a `continue`, which the
-innermost loop catches (`iterate`). -/
+/-- A call catches its return, a loop catches its exits and a handler
+catches a raised error. A machine failure or an operation found outside
+the subset during evaluation stops the whole run. -/
 inductive Signal where
   | error (e : RunError)
+  | outside (what : String)
   | raised (message : String)
   | returned (r : Result)
   | exited (k : LoopExit)
