@@ -1,0 +1,7 @@
+{"template": "literal_load_random.template", "cases": [
+{"name": "literal_standing_0", "statements": ["var z: List[List[Int]] = [[m.n, g.n], [bump(m), s.x]]\nprint(z)"], "outcome": "finished", "stdout": ["del G 2", "del X 1", "del K 4", "del E 7", "del C 11", "del C 12", "--", "del G 1", "bump 2", "del M 2", "del R 6", "[[1, 1], [2, 6]]", "after"]},
+{"name": "literal_standing_1", "statements": ["var z: List[List[Int]] = [[s[0], m.n], [bump(m), 1]]\nprint(z)"], "outcome": "finished", "stdout": ["del G 1", "del G 2", "del X 1", "del K 4", "del E 7", "del C 11", "del C 12", "--", "getR 0", "del R 6", "bump 2", "del M 2", "[[6, 1], [2, 1]]", "after"]},
+{"name": "literal_standing_2", "statements": ["var z: List[List[Int]] = [[m.n, g.n], [m.n, h.n]]\nprint(z)"], "outcome": "finished", "stdout": ["del X 1", "del K 4", "del R 6", "del E 7", "del C 11", "del C 12", "--", "del G 1", "del M 1", "del G 2", "[[1, 1], [1, 2]]", "after"]},
+{"name": "literal_standing_3", "statements": ["q[h.n] = [[s[0], m.n], [bump(m), 1]]"], "outcome": "finished", "stdout": ["del G 1", "del X 1", "del K 4", "del E 7", "del C 11", "del C 12", "--", "getR 0", "del R 6", "bump 2", "del M 2", "del G 2", "setQ 2 [[6, 1], [2, 1]]", "after"]},
+{"name": "literal_standing_4", "statements": ["q[1] = [[m.n, g.n], [bump(m), g.n + 1]]"], "outcome": "finished", "stdout": ["del G 2", "del X 1", "del K 4", "del R 6", "del E 7", "del C 11", "del C 12", "--", "bump 2", "del M 2", "del G 1", "setQ 1 [[1, 1], [2, 2]]", "after"]}
+]}

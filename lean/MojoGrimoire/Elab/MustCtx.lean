@@ -52,6 +52,13 @@ theorem load : loadUses { ctx with mustWrite := w } = loadUses ctx := by
   funext e
   cases e <;> simp only [loadUses, places ctx w] <;> rfl
 
+theorem laterUses (es : List Expr) :
+    lateUses { ctx with mustWrite := w } es = lateUses ctx es := by
+  simp only [lateUses, places ctx w]
+  rfl
+
+theorem keeps (e : Expr) : getterKeeps { ctx with mustWrite := w } e = getterKeeps ctx e := rfl
+
 theorem op : opKeep { ctx with mustWrite := w } = opKeep ctx := by
   funext e
   simp only [opKeep, direct ctx w]
@@ -73,14 +80,16 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     simp only [copyDrops, copyGroups, load c w]
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
-    transferred c w, places c w, copies, op c w, inTurn w c, firstLoadUses, laterLoadUses,
-    load c w] <;> rfl
+    transferred c w, places c w, copies, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
+    load c w, laterUses c w] <;> rfl
 termination_by structural e
 
-theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
-    elabOps { c with mustWrite := w } es after held copies = elabOps c es after held copies := by
+theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
+    {order : OperandOrder} :
+    elabOps { c with mustWrite := w } es after held copies order = elabOps c es after held copies order := by
   cases es <;> simp only [elabOps, expr c, ops c, places c w, argLoads, load c w,
-    inTurn w c, plain w c, expr c.plain, late c.plain] <;> rfl
+    laterUses c w, keeps c w, inTurn w c, plain w c, expr c.plain,
+    late c.plain, valueOf w c, expr (c.valueOf _)] <;> rfl
 termination_by structural es
 
 theorem late (c : Ctx) (e : Expr) (after held due : List Place) :
@@ -110,7 +119,8 @@ theorem printArgs (as : List Expr) (after : List Place) :
       elabPrintOps { ctx with mustWrite := w } as a xs = elabPrintOps ctx as a xs := by
     induction xs <;> simp_all only [elabPrintOps, places ctx w, expr w ctx, late w ctx,
       laterLoadUses, load ctx w] <;> rfl
-  simp only [elabPrintArgs, ops, places ctx w]
+  have kept : getterKeeps { ctx with mustWrite := w } = getterKeeps ctx := funext (keeps ctx w)
+  simp only [elabPrintArgs, ops, places ctx w, kept]
 
 theorem ret : elabReturn { ctx with mustWrite := w } = elabReturn ctx := by
   funext e

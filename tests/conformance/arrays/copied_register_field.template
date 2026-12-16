@@ -1,0 +1,101 @@
+@fieldwise_init
+struct T(TrivialRegisterPassable):
+    var n: Int
+
+
+struct Q(ImplicitlyCopyable, RegisterPassable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del C", self.n)
+
+
+@fieldwise_init
+struct M(Movable):
+    var v: Int
+
+    def __getitem__(self, mut r: T) -> Int:
+        r.n += 1
+        print("get T", r.n)
+        return r.n
+
+    def __setitem__(mut self, mut r: T, v: Int):
+        self.v = v
+
+
+@fieldwise_init
+struct N(Movable):
+    var v: Int
+
+    def __getitem__(self, mut r: Q) raises -> Int:
+        r.n += 1
+        print("get Q", r.n)
+        if r.n == 9:
+            raise Error("bad")
+        return r.n
+
+    def __setitem__(mut self, mut r: Q, v: Int):
+        self.v = v
+
+
+@fieldwise_init
+struct PT(Movable):
+    var r: T
+    var k: Int
+    var s: T
+
+
+@fieldwise_init
+struct PQ(Movable):
+    var r: Q
+    var k: Int
+    var s: Q
+
+
+@fieldwise_init
+struct PM(Movable):
+    var r: Q
+    var c: C
+    var k: Int
+    var s: Q
+
+
+def vt(var r: T, k: Int, var s: T):
+    print("vt", r.n, k, s.n)
+
+
+def vq(var r: Q, k: Int, var s: Q):
+    print("vq", r.n, k, s.n)
+
+
+def rq(r: Q, k: Int, s: Q):
+    print("rq", r.n, k, s.n)
+
+
+def rt(r: T, k: Int, s: T):
+    print("rt", r.n, k, s.n)
+
+
+def main() raises:
+    var m = M(1)
+    var n = N(1)
+    var t = T(1)
+    var u = T(50)
+    var q = Q(1)
+    var e = Q(8)
+    var c = C(30)
+    print("--")
+#each
+    $body
+#end
+    print("after")

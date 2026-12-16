@@ -338,9 +338,10 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
 /-- How a caller obtains an argument. An ordinary call retains an operand,
 including a borrowed integer literal. Collection literals retain their
 plain operands. A built-in list method retains its operands too, but
-borrows no integer literal. -/
+borrows no integer literal. A literal `assigned` by a subscript assignment
+is built at once, as the value of a declaration is (#1421). -/
 inductive ArgLoad where
-  | call | operand | value
+  | call | operand | value | assigned
 
 /-- Whether a call borrows the argument it obtains as `load` for `prm`: an
 ordinary call's argument passed to a parameter that does not own it, so

@@ -1,5 +1,5 @@
 import MojoGrimoire.Elab.CallPlan
-import MojoGrimoire.Elab.Operands
+import MojoGrimoire.Elab.LoadUses
 import MojoGrimoire.Elab.Operations
 import MojoGrimoire.Elab.Temps
 
@@ -28,7 +28,7 @@ def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Exp
     let before := args.take (args.length - rest.length - 1)
     let earlier := (before.map fun x => literalReads ctx x).flatten
     let later := (rest.map fun x => literalReads ctx x).flatten
-    let others := union earlier later
+    let others := if late then later else union earlier later
     let live := union (union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog))))
       others
     let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later
@@ -39,9 +39,12 @@ def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Exp
     r :: elabPrintOps ctx args atLoad rest
 
 /-- Elaborates the operands `args` of `print`, given the slots live after
-it (`elabPrintOps`). -/
+it (`elabPrintOps`). What the reference that a late getter returns points
+into lives until `print` has written, as a place operand does. -/
 def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Expr :=
-  elabPrintOps ctx args (union after (placeUses ctx (args.filter (!isGetter ctx.prog ·)))) args
+  let keeps := ((args.filter (isGetter ctx.prog)).map (getterKeeps ctx)).flatten
+  elabPrintOps ctx args
+    (union after (union keeps (placeUses ctx (args.filter (!isGetter ctx.prog ·))))) args
 
 /-- Elaborates the value `e` of a `return`. A call that returns a reference
 is read once it is done, so the values it points into that the function

@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del C 2",
+    "caught bad"
+  ],
+  "class": null,
+  "diagnostic": null
+}

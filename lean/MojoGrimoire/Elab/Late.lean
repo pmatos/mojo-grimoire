@@ -19,14 +19,17 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The slots that the places among the arguments `args` of a subscript
 read late use where they are, and those of the subscripts read late among
-them, whose getters are called with it. The indices of a place are read
-when it is evaluated, before the getter is called. -/
+them, whose getters are called with it. A literal among them is built then
+too, so the places among its elements count, at any depth (#783). The
+indices of a place are read when it is evaluated, before the getter is
+called. -/
 def placeSlots (prog : Program) (sl : Slots) : List Expr → List Place
   | [] => []
   | .place p :: es => union (sl.of p) (placeSlots prog sl es)
   | .call f args :: es =>
     if lateGetter prog f then union (placeSlots prog sl args) (placeSlots prog sl es)
     else placeSlots prog sl es
+  | .list _ xs :: es => union (placeSlots prog sl xs) (placeSlots prog sl es)
   | _ :: es => placeSlots prog sl es
 
 /-- Whether `e` is a subscript that Mojo reads late, a call of a getter

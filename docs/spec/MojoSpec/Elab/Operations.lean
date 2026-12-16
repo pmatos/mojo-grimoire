@@ -56,13 +56,17 @@ literal reads `g.n` once it is built, `g` dies then, after `k()`. Among
 the elements of a literal that stands (`Ctx.inTurn`), an inner literal
 is made explicit in its turn instead, as an operation of its own: what
 it last uses dies once it is built, before the next element is
-evaluated. A `var` argument
+evaluated. The literal that a subscript assignment assigns is made
+explicit as such a value is, while what the index reads lives
+(`assigned`). The right operand of a reflected operator is read before
+what the left one reads late (`afterRest`). A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
-subscript read late whose getter returns a value is read only
+subscript read late is read only
 once every operand is evaluated: it is made explicit with the slots live
-then and those of the subscripts read late after it, so its getter
-destroys what it last uses right after it is called, while the places of
+then, those of the subscripts read late after it, those that the
+literals after it read (`lateUses`), and what a reference that its
+getter returns points into (`getterKeeps`), so its getter destroys what it last uses right after it is called, while the places of
 those read late before it, and what the later operands use, live as its
 arguments are evaluated, in operand order.
 Each operand receives the originals that its getters may release after
@@ -143,11 +147,11 @@ MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 2674638648478933594
+MojoGrimoire.Elab.elabExpr 109879987363900601
 
-MojoGrimoire.Elab.elabOps 529200279643161220
+MojoGrimoire.Elab.elabOps 17245862948684412851
 
-MojoGrimoire.Elab.elabLate 3486180844968205483
+MojoGrimoire.Elab.elabLate 10936960588329611248
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

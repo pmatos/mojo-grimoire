@@ -34,14 +34,15 @@ arguments are typed, the call is `missingMethod`.
 
 :::readable MojoGrimoire.Check.checkErrorCall
 *Raising a value.* An error carries a message. Each argument of
-`Error` must be writable as text. The operand of `raise`
+`Error` must be writable as text. The arguments are read as those of
+`print` are, so a getter among them can release what it last uses. The operand of `raise`
 can be the error itself or a value that supplies its text. A bare
 `raise` needs a current error and propagates it again. Execution cannot
 reach the next statement through a `raise`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkErrorCall 6638693525324955538
+MojoGrimoire.Check.checkErrorCall 16886577205980258353
 
 MojoGrimoire.Check.valueCallee 4461224663499496554
 

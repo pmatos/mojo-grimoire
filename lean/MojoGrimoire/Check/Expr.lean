@@ -55,7 +55,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
-        checkErrorCall f es (printArgs prog es)
+        checkErrorCall f es do finishPrint prog es (← printArgs prog es)
       | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
         checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
       | "range", es, .unknownVariable _ => do
@@ -350,21 +350,23 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
   | prm :: prms, e :: args, n, m => do
-    let l ← checkArg prog fit callee prm load (argChecked load e)
+    let obtained := argLoadOf load callee args e
+    let l ← checkArg prog fit callee prm obtained (argChecked obtained e)
       (argRest load (misfitRest (ownArgs prog args) (checkArgs prog fit callee load prms args n m)))
+    let l ← argLocs prog obtained e l
     pure (l :: (← checkArgs prog fit callee load prms args n m))
   | _, _, n, m => throw (fit.misfit (CheckError.arityMismatch callee n m))
   termination_by _ args _ _ => (sizeOf args, 2)
   decreasing_by
     all_goals
-      have h := sizeOf_argChecked_le load e
+      have h := sizeOf_argChecked_le (argLoadOf load callee args e) e
       simp only [List.cons.sizeOf_spec] at *
       apply Prod.Lex.left
       omega
 
 /-- Checks one argument against `prm` and gives the places read late
 with their mark. `rest` checks what follows (`argRest`). A string fits
-no overload. A literal with no type holding an empty literal needs a
+no overload. An untyped literal holding an empty one needs a
 list or array (#341). Its written type is checked before its convention
 (#367). For `extend`, even the literal's elements must fit the overload
 (#907). -/
@@ -376,6 +378,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
+    let stands ← literalStands callee load
     let t' ← if t == .int && es.length != 1 then do
         rejectIntElems prog fit es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
         pure prm.ty
@@ -383,18 +386,17 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        withStanding (elementCallee callee && (← get).standing) <|
+        withStanding stands <|
           checkExprAs prog false (.list t es) true none (load.borrowedBy prm)
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length
-        recheckLocs prog (literalElemLocs es
-          (← checkArgs prog elemFit (typeName t) .operand
-            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
+        withStanding stands do
+          buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
+            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
         pure t
     expectLiteralArg fit callee prm.ty es t'
-    let k ← mark
-    pure (← nestedLocs prog (.list t es), k)
+    pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
   | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e true none

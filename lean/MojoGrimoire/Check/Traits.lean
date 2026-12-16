@@ -31,11 +31,6 @@ def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
   checkFieldNames sd
   throw (.traitConformance sd.name trivialTrait)
 
-/-- Whether the struct `sd` is register-passable: it declares
-`TrivialRegisterPassable` or `RegisterPassable`. -/
-def passedInRegisters (sd : StructDecl) : Bool :=
-  sd.registerPassable || sd.conformances.contains "RegisterPassable"
-
 /-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
 def registerPassableStruct (prog : Program) (v : Name) : Bool :=
   (findStruct prog v).any passedInRegisters

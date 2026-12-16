@@ -115,15 +115,18 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   subscript of a struct that is read late (`lateGetter`)
   has its arguments evaluated then, and calls its getter, with its drops,
   when it is read. An operator, a call, a construction and `print` call
-  the getters of the subscripts read late among their operands before
-  they read the others, but the copies into `var` parameters and into
-  struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`); a `var` or `deinit` argument and receiver that are
+  the getters of the subscripts read late among their operands, and
+  build the literals, in operand order, before
+  they read the others. The copies into `var` parameters and into
+  struct fields of a `@fieldwise_init` construction (`copiedField`) are
+  made in that pass too, and a reflected operator starts with its right operand
+  (`loadFirst`, `loadPair`); if a getter raises, the values made for the
+  operation are destroyed first (`loadPending`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
   its elements in order when it is built. A literal of which a list or an
-  array type is expected, as the value of a declaration, a typed discard, an assignment or
-  a `return`, not an operand nor the argument of a list's method, builds each literal among its elements, at any depth, in its
+  array type is expected, as the value of a declaration, a typed discard, an assignment, one through
+  a setter included (`assignedOperand`), or a `return`, not an operand nor the argument of a list's method, builds each literal among its elements, at any depth, in its
   turn (`standingOperand`): `[[x], bump(x)]` reads `x` before `bump`
   changes it.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
@@ -258,29 +261,29 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 15168057980786464424
+MojoGrimoire.Interp.evalExpr 15796056580263620233
 
 MojoGrimoire.Interp.evalResult 14516617261852540033
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 10791238778266704886
+MojoGrimoire.Interp.evalOperand 10359337265572181123
 
 MojoGrimoire.Interp.loadOperand 1034608085779479766
 
-MojoGrimoire.Interp.loadGetter 16410254005165831616
+MojoGrimoire.Interp.loadGetter 6617640949640881298
 
-MojoGrimoire.Interp.loadArgs 17931424345602329905
+MojoGrimoire.Interp.loadArgs 18444698794563953665
 
 MojoGrimoire.Interp.loadArg 18238446453365895077
 
 MojoGrimoire.Interp.evalLogic 6121578416360805553
 
-MojoGrimoire.Interp.evalArgs 18047766975808922421
+MojoGrimoire.Interp.evalArgs 8039192418681628559
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 9473655214029810900
+MojoGrimoire.Interp.evalCall 4845047429548438476
 
 MojoGrimoire.Interp.evalListArg 721504338194819631
 

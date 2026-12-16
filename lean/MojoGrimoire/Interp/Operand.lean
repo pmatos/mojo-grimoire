@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Places
 
 /-!
@@ -20,7 +21,7 @@ inference makes a call of the getter (#191), is an operand of its own
 kind: Mojo locates its receiver and evaluates its index in order, but
 calls the getter only when it reads the operand
 (`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
-operands, but after it copies the arguments of `var` parameters
+operands. It copies the arguments of `var` parameters in the same pass
 (`loadFirst`). The operand of a unary operator, and those of `and` and
 `or`, are read at once. A value used by value (`byValueIn`), such as an
 `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
@@ -81,12 +82,6 @@ def Operand.ofResult : Result → Operand
   | .ref r => .loc r
   | .value v => .val v
 
-/-- Whether a literal operand reads a getter among its elements. -/
-def Operand.hasGetter : Operand → Bool
-  | .getter .. => true
-  | .literal os _ => os.any hasGetter
-  | _ => false
-
 /-- When the element `o` of a literal is read once the literal is built:
 the elements in source order, `2`, as `Operand.rank` ranks a plain
 operand, and a place that a transfer moves last, `3`, so that a nested
@@ -96,43 +91,63 @@ def Operand.literalRank : Operand → Nat
   | _ => 2
 
 /-- When the operand `o` is read among its operation's: a subscript read
-late, and a literal that reads one, `1`, before any other, `2`, and a
-place that a transfer moves, `3`, after every literal and place is read.
-The getters of a literal are called in operand order with the operation's
-own, and its value is built then. -/
+late and a literal, `1`, before any other, `2`, and a place that a transfer
+moves, `3`, after every literal and place is read. Literals are built and
+getters called in operand order (#782). -/
 def Operand.rank : Operand → Nat
-  | .getter .. => 1
-  | o@(.literal _ _) => if o.hasGetter then 1 else 2
+  | .getter .. | .literal .. => 1
   | .moved .. => 3
   | _ => 2
 
+/-- When the operand `o`, whose value is copied into a `var` parameter or a
+field of `MojoGrimoire.Check.copiedField`, is read: a place is copied as a subscript read late is
+called, `1`, in operand order (#1148), and any other as `Operand.rank`
+says. -/
+def Operand.copyRank : Operand → Nat
+  | .loc _ => 1
+  | o => o.rank
+
 /-- When the pending argument `p` is read among its call's: a copy into a
-`var` parameter first, `0`, then a subscript read late, then any other,
-and last a transfer, which moves once every argument is read. -/
+`var` parameter, a subscript read late and a literal, `1`, in operand
+order, then any other, and last a transfer, which moves once every argument
+is read. -/
 def Pending.rank : Pending → Nat
-  | .copy o => if o.rank == 1 then 1 else if o.rank == 3 then 3 else 0
+  | .copy o => o.copyRank
   | .load o | .temp o | .literal o _ => o.rank
   | .arg _ => 2
   | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
-construction is read: like an argument, copied first into a struct field,
-and a transfer last. -/
-def fieldRank (o : Operand) (t : Ty) : Nat :=
-  if o.rank == 3 then 3 else if o.rank == 1 then 1 else if t matches .struct _ then 0 else 2
+construction is read: like an argument, which the field copies if
+`MojoGrimoire.Check.copiedField` holds. -/
+def fieldRank (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : Ty) : Nat :=
+  if copiedField prog trivial t then o.copyRank else o.rank
 
-/-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo copies into
-`var` parameters, calls the getters of the subscripts read late, and reads
-the other operands, in that order (#191), then moves the places that
-transfers take, once every argument is read. -/
-def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α) :
-    EvalM (List β) := do
+/-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
+getters of the subscripts read late, builds literals and copies into `var`
+parameters (#191, #782, #1148), reads the other operands, and then moves the
+places that transfers take, once every argument is read. A `reflected`
+operator reads each rank from its right operand. -/
+def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α)
+    (reflected := false) : EvalM (List β) := do
   if xs.all (rank · == 2) then return ← xs.mapM load
+  let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
-  for r in [0, 1, 2, 3] do
-    for (x, i) in xs.zipIdx do
+  for r in [1, 2, 3] do
+    for (x, i) in order do
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
+
+/-- The values of the two operands of an operator, read with `load` as
+`loadFirst` reads them, except that a literal on the left is built once the
+getter of a subscript on the right has returned. -/
+def loadPair (load : Operand → EvalM Value) (x y : Operand) : EvalM (Value × Value) := do
+  if (x matches .literal ..) && (y matches .getter ..) then
+    let w ← load y
+    pure (← load x, w)
+  else
+    let [v, w] ← loadFirst Operand.rank load [x, y] | stuck "two operands"
+    pure (v, w)
 
 /-- The values of the elements `os` of a literal once it is built, each
 read by `load`, in source order but for a transfer (`literalRank`). -/
@@ -196,3 +211,11 @@ def standingOperand (standing : Bool) (load : Operand → EvalM Value) (o : Oper
   match o with
   | .literal .. | .loc _ => if standing then do pure (.val (← load o)) else pure o
   | o => pure o
+
+/-- The operand of the argument `e` of a call, given the arguments `rest`
+after it. In a subscript assignment, `setter`, a literal assigned, the last
+argument, is built by `eval` as it is evaluated, as a declared one is,
+before the call reads anything in the index (#1421). -/
+def assignedOperand (setter : Bool) (rest : List Expr) (eval : Expr → EvalM Value)
+    (operand : Expr → EvalM Operand) (e : Expr) : EvalM Operand :=
+  if setter && rest.isEmpty && standingLiteral e then .val <$> eval e else operand e

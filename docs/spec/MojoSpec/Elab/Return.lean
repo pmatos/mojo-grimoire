@@ -26,15 +26,18 @@ operand is made explicit with the slots live after `print`, those of its
 place operands and those that the later operands use live after it. The
 places a literal operand reads are read when `print` reads it, so every
 other operand keeps the places of the literals before and after it alive
-until then, and the places the literal itself reads and no later read
+until then, but for the getter of a subscript read late after the
+literal, which is called once the literal is built. The places the literal itself reads and no later read
 uses die once it is built, before `print` writes; its elements are
 evaluated in turn, with what the later operands use and the places of
 the operands read late before it live, as the arguments of a subscript
 read late are. A
 subscript that Mojo reads late calls its getter when `print` reads it, so
 it is made explicit with only the slots live once `print` has read its
-operands, and those of the subscripts read after it: what its getter last
-uses dies right after the getter, before `print` writes, and every other
+operands, and those of the subscripts and the literals read after it: what its getter last
+uses dies right after the getter, before `print` writes, but
+what a reference that it returns points into lives until `print` has
+written. Every other
 operand keeps the getter's places alive until then, as the places of the
 getters before it, and what the later operands use, live as its arguments
 are evaluated.
@@ -59,9 +62,9 @@ read.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabPrintOps 1025842926234251753
+MojoGrimoire.Elab.elabPrintOps 4925315395995956462
 
-MojoGrimoire.Elab.elabPrintArgs 17824418493245402072
+MojoGrimoire.Elab.elabPrintArgs 3940887599292272087
 
 MojoGrimoire.Elab.refOperands 155224387874630755
 

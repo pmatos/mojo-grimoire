@@ -55,6 +55,13 @@ theorem indexExpr_congr (ctx : Ctx) (e : Expr) {k k' : List Place} (h : SameMemb
     indexExpr ctx e k b i due defer = indexExpr ctx e k' b i due defer := by
   simp only [indexExpr, indexEarly_congr ctx e i h b]
 
+/-- What lives past an operand depends on the members of the slots live, not on their order. -/
+theorem afterRest_congr (order : OperandOrder) {A A' : List Place} (h : SameMembers A A')
+    (uses : List Place) : SameMembers (afterRest order A uses) (afterRest order A' uses) := by
+  unfold afterRest
+  split
+  · exact SameMembers.union h (SameMembers.refl _)
+  · exact h
 
 mutual
 /-- *Theorem: elaboration reads only which slots are live.* An elaborated expression depends on
@@ -93,10 +100,9 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
          ((refSlots ctx.prog ctx.sl ctx.env b).2.bind (seqCompare op)).isNone]) h
       have hu := fun X => SameMembers.union hd.2.2 (SameMembers.refl X)
       rw [hd.1, hd.2.1]
-      rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _),
-        elabLate_congr ctx b (hu (firstLoadUses ctx a b)) (SameMembers.refl _),
+      rw [elabLate_congr ctx b (hu (firstLoadUses ctx a b)) (SameMembers.refl _),
         elabExpr_congr ctx false b (hu _), elabLate_congr ctx a (hu _) (SameMembers.refl _),
-        elabLate_congr ctx a (hu (laterLoadUses ctx a [b])) (SameMembers.refl _),
+        elabLate_congr ctx a (hu (secondLoadUses ctx a b)) (SameMembers.refl _),
         elabExpr_congr ctx false a (hu _)]
   | .unary op a =>
     have hd := opDrops_congr ctx.owned (directArgs ctx [a] [true]) h
@@ -124,16 +130,17 @@ termination_by structural e
 /-- Elaborated operands depend on the members of the slots live once they are read and of those
 the subscripts read late before them use. -/
 theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h : SameMembers A A')
-    (hh : SameMembers H H') {copies : List (List Place)} :
-    elabOps ctx es A H copies = elabOps ctx es A' H' copies := by
+    (hh : SameMembers H H') {copies : List (List Place)} {order : OperandOrder} :
+    elabOps ctx es A H copies order = elabOps ctx es A' H' copies order := by
   match es with
   | [] => simp only [elabOps]
   | e :: rest =>
     simp only [elabOps]
     have hu := fun X => SameMembers.union hh (SameMembers.refl X)
+    rw [elabExpr_congr (ctx.valueOf e) false e (SameMembers.union h hh)]
     cases ht : ctx.inTurn e <;> cases hg : isGetter ctx.prog e <;>
       (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
-      (first | rw [elabOps_congr ctx rest h (hu _)] | rw [elabOps_congr ctx rest h hh]) <;>
+      (first | rw [elabOps_congr ctx rest (afterRest_congr order h _) (hu _)] | rw [elabOps_congr ctx rest (afterRest_congr order h _) hh]) <;>
       cases hl : lateValue ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       (try cases hw : (wrapLiteral e || !(copies.headD []).isEmpty)) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       first

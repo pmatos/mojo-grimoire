@@ -118,27 +118,6 @@ def Value.get (v : Value) : List Step → Option Value
     | .uninit => some .uninit
     | _ => Option.none
 
-/-- Whether a value of this type needs no destruction. A fixed array
-inherits this property from its elements. A list owns its allocation. -/
-def trivialType (trivial : List Name) : Ty → Bool
-  | .int | .bool | .fn .. | .noneType => true
-  | .struct s => trivial.contains s
-  | .array t _ => trivialType trivial t
-  | _ => false
-
-/-- Structs with no destructor whose fields need no destruction either.
-Each pass settles another level of nesting. Stop as soon as the set
-stabilizes, after at most one round per declaration. -/
-def trivialStructs (decls : List StructDecl) : List Name :=
-  collect decls.length []
-where
-  collect : Nat → List Name → List Name
-    | 0, known => known
-    | n + 1, known =>
-      let next := decls.filterMap fun sd =>
-        if sd.deinit.isNone && sd.fields.all (trivialType known ·.2) then some sd.name else none
-      if next == known then known else collect n next
-
 mutual
 /-- What is left of the value `v` once it is taken out of its location: the
 blank of a struct with fields, and `uninit` for any other value. -/

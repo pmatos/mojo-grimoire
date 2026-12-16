@@ -1,0 +1,98 @@
+import MojoGrimoire.Interp.Args
+
+/-!
+Loading the operands of an operation when a load may raise. The getter of a
+subscript read late runs once every operand is evaluated. If it raises, the
+operation never takes the values that its other operands have made, so they
+are destroyed before the error goes on (#782). Some are not destroyed yet
+(#1489): what the index of another pending subscript made, what the same
+literal has already loaded, and what a literal outside a call made.
+-/
+
+namespace MojoGrimoire.Interp
+
+open MojoGrimoire.Core
+
+/-- Values constructed while preparing an operand. An unbuilt
+literal owns only the temporaries its elements have already made, oldest
+first. Do not load a place or run a pending getter during unwinding. -/
+def searchTemps : Operand → List Value
+  | .val v => [v]
+  | .literal os _ => os.flatMap searchTemps
+  | _ => []
+
+/-- Runs `x`. If it raises, runs `release` before the error goes on, with
+the stack budget that `x` had. -/
+def releasing {α : Type} (release : EvalM Unit) (x : EvalM α) : EvalM α := do
+  let depth := (← get).depth
+  tryCatch x fun
+    | s@(.raised _) => do
+      modify ({ · with depth })
+      release
+      throw s
+    | s => throw s
+
+/-- Release search temporaries before propagating a failed lookup or
+a raise from one of the bounds. -/
+def dropOnRaise {α : Type} (drop : Value → EvalM Unit) (ts : Thunk (List Value)) (action : EvalM α) :
+    EvalM α :=
+  releasing (do ts.get.forM drop) action
+
+/-- Reads `xs` with `load` by `rank`, as `loadFirst` does. If a load raises,
+destroys what the loads before it made, the last one first, with
+`dropLoaded`, then what the evaluation of the others made, from the last
+one, with `dropPending`. -/
+def loadOrRelease {α β : Type} (rank : α → Nat) (load : α → EvalM β)
+    (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit) (xs : List α)
+    (reflected := false) : EvalM (List β) := do
+  let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
+  let mut out : Array (Option β) := xs.toArray.map fun _ => none
+  let mut made : List (α × β) := []
+  for r in [1, 2, 3] do
+    for (x, i) in order do
+      if rank x == r then
+        let release := do
+          made.forM fun (x, y) => dropLoaded x y
+          let pending := ((xs.zip out.toList).filter (·.2.isNone)).reverse
+          pending.forM fun (x, _) => dropPending x
+        let y ← releasing release (load x)
+        out := out.set! i (some y)
+        made := (x, y) :: made
+  pure (out.toList.filterMap id)
+
+/-- Destroys the argument `a` that a call was to take: a value or the
+temporary that holds it, and no place. -/
+def dropArg (destroy : Value → EvalM Unit) : Arg → EvalM Unit
+  | .value v => destroy v
+  | .temp r => do destroy (← readRef r)
+  | .place _ | .tempBack .. => pure ()
+
+/-- Destroys what the evaluation of the pending argument `p` made, the last
+made first (`searchTemps`). -/
+def dropPendingArg (destroy : Value → EvalM Unit) : Pending → EvalM Unit
+  | .arg a => dropArg destroy a
+  | .load o | .copy o | .temp o | .literal o _ => (searchTemps o).reverse.forM destroy
+  | .move _ => pure ()
+
+/-- The arguments of a call read from `ps`, by `Pending.rank`, which releases
+what the call has made if a getter raises. -/
+def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
+    (ps : List Pending) (reflected := false) : EvalM (List Arg) :=
+  if ps.any (·.rank == 1) then
+    loadOrRelease Pending.rank load (fun _ => dropArg destroy) (dropPendingArg destroy) ps
+      reflected
+  else loadFirst Pending.rank load ps reflected
+
+/-- Evaluate the operands of a fieldwise initializer in order and load
+them by field rank. Narrow the values as they enter the struct. -/
+def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
+    (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr) :
+    EvalM Value := do
+  let os ← args.mapM operand
+  let trivial := (← get).trivial
+  let ranked := os.zipWith (fun o (_, t) => (o, fieldRank prog trivial o t)) sd.fields
+  let vs ← loadOrRelease (·.2) (load ·.1) (fun _ => destroy)
+    (fun x => (searchTemps x.1).reverse.forM destroy) ranked
+  pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
+
+end MojoGrimoire.Interp
