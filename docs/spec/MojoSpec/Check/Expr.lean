@@ -76,7 +76,8 @@ type:
   A call checks its signature (`resolveCallee`, `lateResolution`).
   An undeclared callee is `unknownVariable`.
   A library call of `range` gives the range type determined by its
-  arguments (`checkRange`). A `for` loop copies this value.
+  arguments (`checkRange`). The functions `iter` and `next` on a range
+  follow the rules of `checkIteration`. A `for` loop copies the range.
   Testing and advancing
   both read the cursor. The test gives `Bool`, and advancing gives
   the element type (`checkCursor`).
@@ -271,7 +272,7 @@ MojoGrimoire.Check.printArg 15293924028800087010
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 6180102243585802103
+MojoGrimoire.Check.checkExprAs 15216575962966863240
 
 MojoGrimoire.Check.typeArg 14957456684094056262
 

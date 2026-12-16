@@ -162,6 +162,28 @@ where
     | .list .unknown es => es.attach.anyM fun ⟨e, _⟩ => containsRange e
     | e => do pure ((← operandTy prog e).any holdsRange)
 
+/-- The free iterator functions use the argument's type, even inside
+a larger expression. Arity and mutability are checked before permission
+to raise. An integer or Boolean place can change, but is no iterator.
+Leave unrelated collections to their own iteration rules (#1214).
+For them, preserve the surrounding error after typing the operands. -/
+def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : CheckM Unit)
+    (check : List Param → CheckM (List (List Place × Nat)))
+    (fallback : CheckError := .unknownVariable f) : CheckM Ty := do
+  let advance := f == "next"
+  let [a] := args |
+    rejectAfter typing (if advance then .arityMismatch f 1 args.length else .noMatchingInit .unknown)
+  let some t ← operandTy.rangeArgTy prog a | rejectAfter typing fallback
+  let result := iterationResult f t
+  if result.isNone then
+    unless iterationMisfit t do rejectAfter typing fallback
+    unless advance do rejectAfter typing (.noMatchingInit .unknown)
+  let params := [if advance then Param.mk .mutable "iterator" t else ⟨.read, "iterable", t⟩]
+  let marks ← check params
+  let some u := result | throw (.typeMismatch .unknown t)
+  checkRaises advance
+  finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
+
 /-- A cursor test reads the snapshot. Advancing also requires a mutable
 slot and has the element type of the range. Require the numeric constraint
 here too for hand-built core expressions with no range constructor. -/

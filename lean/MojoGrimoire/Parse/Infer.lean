@@ -146,9 +146,15 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
     let e' := borrowedTransfer e'
-    -- Both a successful search and a copied range have fresh mutable
-    -- storage. A copy of a field or an element is still an Int (#124).
+    -- A search result, a copied range, iter(r) and either way of
+    -- taking an element have fresh mutable storage. Binding the result
+    -- of r.__iter__() directly still fails. A copy of a field or an
+    -- element is an ordinary Int copy (#124).
     let fresh := match e' with
+      | .call f [_] =>
+        if (env.lookup f).isNone && builtinIteration prog f then t else none
+      | .method p "__next__" [] =>
+        if ((env.placeTy prog p).bind rangeType?).isSome then t else none
       | .method p m _ =>
         if listMethodName m == "index" && (env.placeTy prog p matches some (.list _))
         then some Ty.int else none

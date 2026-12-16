@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A range stores a few integers. Each traversal takes a snapshot of
-those integers. Constructing the range alone visits no element.
+A range stores a few integers. A loop or list construction takes a
+snapshot of those integers. Constructing the range alone visits no element.
 
 :::readable MojoGrimoire.Interp.rangeInt MojoGrimoire.Interp.rangeBounds MojoGrimoire.Interp.rangeValue
 *Construction.* Evaluate the bounds from left to right, then read
@@ -26,11 +26,29 @@ their values as `Int` arguments.
   and 1. The exhaustion flag `idx` starts at zero.
 :::
 
-:::readable MojoGrimoire.Interp.rangeCall
+:::readable MojoGrimoire.Interp.rangeCall (pin := MojoGrimoire.Interp.advanceRange)
 *Methods.* The call `r.__iter__()` returns a copy.
+The call `r.__next__()` takes an element from `r`.
 Calling `__init__` makes a new range of the receiver's type, leaving
 the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
+:::
+
+:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.wrap)
+*Taking one element.* Both `next(r)` and `r.__next__()` raise
+`StopIteration` if the range is empty, leaving the fields unchanged.
+The current element of a finite range is available if it lies before
+the end in the direction of the step. The position is `curr` in the
+one-argument form and `start` in the other two. The call adds one
+to `curr` or `start` for the first two forms, and adds `step` to
+`start` for the strided form. For example, the last element of
+`range(7, 0, -4)` is 3. Taking it leaves `start` equal to −1.
+
+If the sum crosses an `Int` limit, the stored sum wraps and the
+strided range sets `idx` to one. The range stays empty until a
+write clears that flag. A subsequent call reads the current fields
+again, so changing the bounds of a range with a clear flag can
+make another element available.
 :::
 
 :::readable MojoGrimoire.Interp.RangeProgression MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList)
@@ -47,6 +65,14 @@ when the source is itself a list with spare capacity.
 :::
 
 ```pins
+MojoGrimoire.Interp.writePosition 10984158372297333679
+
+MojoGrimoire.Interp.readCursor 6903838202158309552
+
+MojoGrimoire.Core.wrap 5192640480932598721
+
+MojoGrimoire.Interp.advanceRange 3164415190948506833
+
 MojoGrimoire.Interp.rangeList 5866932185800847786
 
 MojoGrimoire.Interp.Value.fromIterable 11881704025942971007
@@ -59,9 +85,9 @@ MojoGrimoire.Interp.rangeBounds 587671940273447201
 
 MojoGrimoire.Interp.rangeValue 3459769997387821243
 
-MojoGrimoire.Interp.rangeCall 16354989859477619464
+MojoGrimoire.Interp.rangeCall 18438958142601728057
 
-MojoGrimoire.Interp.rangeProgression 1139947592357836862
+MojoGrimoire.Interp.rangeProgression 9063716845151349924
 
-MojoGrimoire.Interp.listSource 12614550795881147664
+MojoGrimoire.Interp.listSource 11397632963203479208
 ```

@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "3 3 3",
+    "StopIteration 3 0",
+    "3 5"
+  ],
+  "class": null,
+  "diagnostic": null
+}

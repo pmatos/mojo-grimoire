@@ -56,6 +56,21 @@ A typing error in any argument comes before the misfit, which gives
 `noMatchingMethod` before instantiation.
 :::
 
+:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.rangeArgTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod)
+*Explicit iteration.* For a range `r`, `iter(r)` returns a copy and
+`next(r)` gives an element. Both calls type their arguments before
+testing the number supplied. Each takes one. With another number,
+`iter` gives `noMatchingInit` and `next` gives `arityMismatch`.
+An integer, a Boolean or `None` fits no overload of `iter`.
+Passing the result of a call through a function value follows
+the same rules as passing the result of a direct call.
+
+The argument of `next` must be a mutable place. Passing a temporary
+such as `iter(r)` or `print(1)` gives `immutablePlace`. A mutable integer,
+Boolean or value of type `None` gives `typeMismatch`. Once the argument matches, `next`
+requires permission to raise, even if the result is discarded.
+:::
+
 :::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor (pin := MojoGrimoire.Check.recheckGetterChanges)
 *Using a range.* A missing or fourth argument or a set of arguments
 that fits neither form gives `noMatchingInit`, after every argument
@@ -84,6 +99,20 @@ function, where the numeric constraint has yet to apply.
 :::
 
 ```pins
+MojoGrimoire.Check.rangeMethod 7971316383942189366
+
+MojoGrimoire.Check.operandTy.formTy 9213977394441112264
+
+MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
+
+MojoGrimoire.Check.iterationMisfit 12836135164046913613
+
+MojoGrimoire.Check.checkRaises 8473163036741614150
+
+MojoGrimoire.Check.iterationResult 8210781129244449919
+
+MojoGrimoire.Check.checkIteration 106564554090413844
+
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
 MojoGrimoire.Check.resolveMethodArgs.containsRange 8635822599682564065

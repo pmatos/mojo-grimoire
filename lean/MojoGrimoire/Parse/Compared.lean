@@ -99,6 +99,14 @@ invalid arity, including when a later expression uses its result. -/
 def TyEnv.rangeResult (env : TyEnv) (n : Nat) (elem : Ty) : Option Ty :=
   if rangeArity n then some (RangeType.ofArity n elem).ty else env.invalidRange
 
+/-- Iterator calls preserve the missing result of a malformed range.
+This keeps a later use from hiding the argument's own error. -/
+def TyEnv.iterationType (env : TyEnv) (f : Name) : List (Option Ty) → Option Ty
+  | [some t] => if some t == env.invalidRange then env.invalidRange else iterationResult f t
+  | ts =>
+    if ts.any (fun t => (t.bind rangeType?).isSome || (t.isSome && t == env.invalidRange))
+    then env.invalidRange else none
+
 /-- A malformed range call cannot supply a receiver. This includes
 named constructors and iterator methods with the wrong argument
 count. Retain the failed call's mark through a chain of methods. -/
@@ -116,7 +124,7 @@ made an operator or a call of a struct a call of its method: what
 compared with an array or a list. It follows the checker's
 `MojoGrimoire.Check.operandTy`, so that both find the same fit: a call
 of a name that a variable hides, and a call that the program does not
-declare, apart from `len` and `range`, have none. -/
+declare, apart from `len`, `range`, `iter` and `next`, have none. -/
 def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .funRef f => (findFun prog f).map funTy
   | .callValue (.fn _ r _) _ _ => some r
@@ -127,6 +135,8 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .call f args =>
     if (env.lookup f).isSome then none
     else if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args)
+    else if builtinIteration prog f then
+      env.iterationType f (args.attach.map fun ⟨a, _⟩ => env.leafTy prog a)
     else declaredResult prog f
   | .method p m args =>
     let receiver := env.placeTy prog p
@@ -149,11 +159,12 @@ literals. A Boolean range has this type before its numeric constraint
 is checked at instantiation (#1029). -/
 def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
   | .list .unknown es :: _ | .list .int es :: _ => rangeElement prog env es
-  | .call f _ :: _ =>
-    -- A nested range is never a Bool. Only the result of the called
-    -- function matters here, without reexamining every nested bound.
-    if (env.lookup f).isNone && declaredResult prog f == some .bool then .bool else .int
-  | e :: _ => if env.leafTy prog e == some .bool then .bool else .int
+  | e :: _ => Id.run do
+    -- Skip nested range bounds. Other calls, including next(r),
+    -- can give a Boolean and need their usual result type.
+    if let .call f _ := e then
+      if builtinRange prog f then return .int
+    return if env.leafTy prog e == some .bool then .bool else .int
   | [] => .int
 end
 

@@ -1,6 +1,5 @@
 import MojoGrimoire.Check.Elaboration
-import MojoGrimoire.Driver.Main
-import MojoGrimoire.Print.Source
+import MojoGrimoireTest.Parse.RangeProgram
 
 /-!
 Range values (#239). Exercise the source path, including the nominal
@@ -13,29 +12,10 @@ namespace MojoGrimoireTest.Parse.RangeValues
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
   MojoGrimoire.Print
 
-private def program (body : List String) (before : List String := []) : String :=
-  "\n".intercalate (before ++ ["def main():"] ++ body.map ("    " ++ ·))
-
-private def result (body : List String) (before : List String := []) : Option Outcome :=
-  (parseSubset (program body before)).toOption.map (run · 10000)
+open MojoGrimoireTest.Parse.RangeProgram
 
 private def prints (body out : List String) (before : List String := []) : Bool :=
   result body before == some (.finished out)
-
-private def rejects (body : List String) (kind : String) (before : List String := []) : Bool :=
-  match result body before with
-  | some (.rejected r) => MojoGrimoire.Driver.CheckError.className r.error == kind
-  | _ => false
-
-private def outside (body : List String) (line : Nat) (before : List String := []) : Bool :=
-  match parseSubset (program body before) with
-  | .error (.outside o) => o.line == line + before.length + 1
-  | _ => false
-
-private def roundTrip (body : List String) : Bool :=
-  match parseRaw (program body) with
-  | .ok prog => prog.roundTrips && !prog.print.contains '$'
-  | .error _ => false
 
 -- The raw syntax does not contain any inferred type or loop variable.
 #guard roundTrip ["var r = range(5)", "ref alias = r", "for i in alias: print(r[i])"]
@@ -135,7 +115,7 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard outside ["var r = range(3)", "var s = reversed(r)"] 2
 #guard outside ["var r = range(3)", "var s = r.__reversed__()"] 2
 #guard outside ["var r = range(1, 3, 1)", "print(r._signed_count())"] 2
-#guard outside ["var r = range(3)", "print(r.__next__())"] 2
+#guard rejects ["var r = range(3)", "print(r.__next__())"] "raisingCall"
 #guard outside ["var r = range(3)", "print(r.bounds())"] 2
 #guard outside ["var r = range(3)", "print(r.dtype)"] 2
 #guard outside ["var r = range(3)", "var f = r.__iter__"] 2
@@ -196,9 +176,9 @@ private def rechecks (body : List String) : Bool :=
 -- Unresolved local declarations still hide names.
 #guard outside ["ref range = nope", "for i in range(3): pass"] 2
 #guard rejects ["var r = range(3)", "ref len = nope", "print(len(r))"] "unknownVariable"
-#guard outside ["var r = range(3)", "print(next(r))"] 2
-#guard outside ["var r = range(3)", "var s = iter(r)"] 2
-#guard outside ["print(next(range(3)))"] 1
+#guard rejects ["var r = range(3)", "print(next(r))"] "raisingCall"
+#guard prints ["var r = range(3)", "var s = iter(r)"] []
+#guard rejects ["print(next(range(3)))"] "immutablePlace"
 #guard rejects ["var r = range(3)", "var next = 9", "print(next(r))"] "missingMethod"
 #guard rejects ["var r = range(3)", "print(iter(r))"] "typeMismatch"
   ["def iter(i: Int) -> Int:", "    return i"]
@@ -262,15 +242,15 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 #guard outside ["var r = range()", "for x in List[Int](r): pass"] 2
 #guard outside ["var r = range()", "var s = range(3)", "print(len(s))"] 3
 
--- A direct call to a free iterator function still uses the explicit
--- iteration boundary. A declaration of that name uses the ordinary rules.
-#guard outside ["print(iter(range()))"] 1
-#guard outside ["print(next(range()))"] 1
-#guard outside ["print(iter(range(1, 2, 3, 4)))"] 1
-#guard outside ["print(next(range(1, 2, 3, 4)))"] 1
+-- Iterator calls type their arguments before checking for a mutable
+-- place or permission to raise. Reversal remains separate (#1387).
+#guard rejects ["print(iter(range()))"] "noMatchingInit"
+#guard rejects ["print(next(range()))"] "noMatchingInit"
+#guard rejects ["print(iter(range(1, 2, 3, 4)))"] "noMatchingInit"
+#guard rejects ["print(next(range(1, 2, 3, 4)))"] "noMatchingInit"
 #guard outside ["print(reversed(range()))"] 1
-#guard outside ["var r = range(5)", "_ = iter(r.__iter__(1))"] 2
-#guard outside ["var r = range(5)", "_ = next(r.__init__())"] 2
+#guard rejects ["var r = range(5)", "_ = iter(r.__iter__(1))"] "arityMismatch"
+#guard rejects ["var r = range(5)", "_ = next(r.__init__())"] "noMatchingMethod"
 #guard outside ["var r = range(5)", "_ = reversed(r.__init__())"] 2
 #guard rejects ["var r = range(5)", "var bad = r.__iter__(1)", "_ = next(bad)"] "arityMismatch"
 #guard rejects ["var r = range()", "_ = iter(r.__iter__())"] "noMatchingInit"

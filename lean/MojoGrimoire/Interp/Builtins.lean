@@ -3,7 +3,7 @@ import MojoGrimoire.Interp.Loop
 /-!
 The value that a call of one of the standard library's builtins gives, in
 place of the call's own arms in the evaluator. These include `len` of a
-value it has a length for, the range constructors and `print`, which
+value it has a length for, range construction and iteration, and `print`, which
 writes its arguments' line and gives `None`, also as a statement.
 -/
 
@@ -34,31 +34,30 @@ def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
       | e => do pure (← eval e).show
     pure (String.join parts)
 
-/-- The result of `len` or `range`, and the two operations on a loop
-cursor. Load the arguments before releasing the values last used by the
-call. List construction uses fuel to build all elements, a loop snapshots
-the same arguments and takes one element at a time. -/
-def builtinResult (env : Env) (f : Name) (args : List Expr)
-    (lenArg : Expr → EvalM Value) (load : List Param → List Expr → EvalM (List Arg))
+/-- Load the arguments before releasing the values last used by the
+call. A range passed to `iter` is read by value. For `next` the place
+itself advances. A loop uses its own private cursor. -/
+def builtinResult (env : Env) (f : Name) (args : List Expr) (reference : Expr → EvalM Ref)
+    (read : Expr → EvalM Value) (load : List Param → List Expr → EvalM (List Arg))
     (release : EvalM Unit) : EvalM Result := do
+  let finish (v : Value) : EvalM Result := do
+    release
+    pure (.value v)
   match f, args with
   | "Error", args | "$raise", args | "$caught", args => do
-    let msg ← errorMessage env lenArg (f != "Error") args
+    let msg ← errorMessage env read (f != "Error") args
     release
     if f == "$raise" then throw (.raised msg)
     pure (.value (.error msg))
-  | "len", [a] => do
-    let v ← lenOf (lenArg a)
-    release
-    pure (.value v)
+  | "len", [a] => finish (← lenOf (read a))
+  | "iter", [a] => finish (← read a)
+  | "next", [a] => finish (← advanceRange (← reference a))
   | "range", args => do
     let vs ← load (MojoGrimoire.Check.rangeParams args.length) args
     release
     pure (.value (rangeValue (RangeType.ofArity args.length .int).form (← rangeBounds vs)))
-  | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] => do
-    let v ← rangeStep env x (f == rangeNext)
-    release
-    pure (.value v)
+  | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] =>
+    finish (← rangeStep env x (f == rangeNext))
   | _, _ => stuck s!"unknown function {f}"
 
 /-- The result of a call of the standard library's `print`: it writes its

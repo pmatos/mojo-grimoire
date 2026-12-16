@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 How a loop runs: its test, an iteration of its body, and where a `break`
 or a `continue` in the body goes.
 
-:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression)
+:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition)
 *Taking an element of a range.* The cursor is a copy of the range
 as it was when the loop began. The test succeeds when the remaining range
 has a first element. The next iteration takes that element, then sets
@@ -64,7 +64,11 @@ clauses.
 :::
 
 ```pins
-MojoGrimoire.Interp.rangeProgression 1139947592357836862
+MojoGrimoire.Interp.writePosition 10984158372297333679
+
+MojoGrimoire.Interp.readCursor 6903838202158309552
+
+MojoGrimoire.Interp.rangeProgression 9063716845151349924
 
 MojoGrimoire.Interp.unwindStep 12555042405427661417
 
@@ -74,11 +78,11 @@ MojoGrimoire.Interp.runBranches 4716232951693933573
 
 MojoGrimoire.Interp.runHandler 14963599478865941416
 
-MojoGrimoire.Interp.runFinally 3599647086932473449
+MojoGrimoire.Interp.runFinally 14144106219653206711
 
 MojoGrimoire.Interp.iterate 3633494977408611370
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
-MojoGrimoire.Interp.rangeStep 16461645710246699548
+MojoGrimoire.Interp.rangeStep 5553586626922937875
 ```

@@ -280,7 +280,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, "print", args =>
         printResult (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [] (pure .none) [])
       | none, none, _, _ =>
-        builtinResult env f args (evalListArg prog n env · false) load
+        builtinResult env f args (evalRef prog n env) (evalListArg prog n env · false) load
           (dropAll prog n env pre *> fin 0 [] (pure .none) [])
     | .method p m args => do
       let range := if boundRangeMethod m then (placeTy prog env p).bind rangeType? else none

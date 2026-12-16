@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "0",
+    "search ValueError: Given element is not in list",
+    "[14, 18] 2 14",
+    "cursor StopIteration",
+    "[] 0 22"
+  ],
+  "class": null,
+  "diagnostic": null
+}

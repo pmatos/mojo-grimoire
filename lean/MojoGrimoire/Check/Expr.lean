@@ -55,6 +55,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
         checkErrorCall f es (printArgs prog es)
+      | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
+        checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
       | "range", es, .unknownVariable _ => do
         finishRangeLoads prog es (← checkRange prog .value es (fun p _ => checkIndices prog p)
           (fun a _ => typeArg prog a) (fun a _ => checkExprAs prog false a true))
