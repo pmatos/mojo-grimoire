@@ -29,9 +29,9 @@ private def withToken (body : List String) : List String :=
   ["@fieldwise_init", "struct Token(Movable):", "    var id: Int", ""] ++ inMain body
 
 -- How `print` writes a value.
-#guard Value.show (.list [.int 1, .int (-2)]) == "[1, -2]"
-#guard Value.show (.list [.list [.bool true], .list []]) == "[[True], []]"
-#guard Value.show (.list []) == "[]"
+#guard Value.show (.list [.int 1, .int (-2)] 8) == "[1, -2]"
+#guard Value.show (.packed [.packed [.bool true], .packed []]) == "[[True], []]"
+#guard Value.show (.list [] 7) == "[]"
 
 -- Lists and arrays of `Int` and `Bool`, nested, and empty.
 #guard runLines (inMain [

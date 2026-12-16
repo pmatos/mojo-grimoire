@@ -54,12 +54,12 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
 private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
   ((rangeList fuel r).run ⟨#[], #[], 0⟩).1
 
-#guard materialize 0 ⟨0, 5, 0⟩ matches .ok (.list [])
-#guard materialize 3 ⟨7, 2, -2⟩ matches .ok (.list [.int 7, .int 5, .int 3])
+#guard materialize 0 ⟨0, 5, 0⟩ matches .ok (.list [] 0)
+#guard materialize 3 ⟨7, 2, -2⟩ matches .ok (.list [.int 7, .int 5, .int 3] 3)
 #guard materialize 2 ⟨7, 2, -2⟩ matches .error (.error .outOfFuel)
 #guard materialize 100000 wide matches .error (.error .outOfFuel)
 #guard match materialize 100000 ⟨0, 100000, 1⟩ with
-  | .ok (.list es) => es.length == 100000
+  | .ok (.list es cap) => es.length == 100000 && cap == 100000
   | _ => false
 
 end MojoGrimoireTest.Interp.Range

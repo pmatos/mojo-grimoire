@@ -51,6 +51,6 @@ def stridedSlice (s : Slice) (es vs : List Value) : EvalM Value := do
   let copies ← (slicePositions es.length start stop step).mapM fun k => do
     let some e := es[k]? | stuck "a slice out of range"
     readValue e
-  pure (.list copies)
+  pure (.packed copies)
 
 end MojoGrimoire.Interp

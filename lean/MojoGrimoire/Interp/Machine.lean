@@ -208,7 +208,7 @@ def readValue (v : Value) : EvalM Value := do
 such as locating an index, only needs the list itself to be present. -/
 def readRef (r : Ref) (elements := true) : EvalM Value := do
   let v ← inspectRef r
-  if !elements && v matches .list _ then return v
+  if !elements && v matches .list .. then return v
   readValue v
 
 /-- What a call of the function `fd` gives, from what its body returned and
@@ -277,7 +277,7 @@ lexicographically, as the comparisons of `Array` and `List` order them
 def Value.order : Value → Value → Option Ordering
   | .int x, .int y => some (compare x y)
   | .bool x, .bool y => some (compare x.toNat y.toNat)
-  | .list xs, .list ys => Value.orderList xs ys
+  | .list xs _, .list ys _ => Value.orderList xs ys
   | _, _ => Option.none
 
 /-- The lexicographic order of two lists of values (`Value.order`). -/
@@ -330,7 +330,7 @@ def truthOf : Value → Option Bool
   | .bool b => some b
   | .int x => some (x != 0)
   | .intLit x => some (x != 0)
-  | .list es => some !es.isEmpty
+  | .list es _ => some !es.isEmpty
   | _ => none
 
 /-- The truth value of `v` (`truthOf`), which `and` and `or` test. -/
@@ -410,6 +410,6 @@ of the list, even when the length is too large for any machine. -/
 def rangeList (fuel : Nat) (r : IntRange) : EvalM Value := do
   let n := r.length
   if fuel < n then fail .outOfFuel
-  pure (.list (Fin.foldr n (fun i es => Value.int (r.get i) :: es) []))
+  pure (.list (Fin.foldr n (fun i es => Value.int (r.get i) :: es) []) n)
 
 end MojoGrimoire.Interp

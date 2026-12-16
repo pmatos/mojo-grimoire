@@ -204,28 +204,27 @@ arguments: `append` adds its element at the end, and `pop` takes out the
 last element, or the one at its index, and gives it. `concat`, which only
 an array has (`concatLength`, #912), moves the array out of `r` and gives
 it with the elements of its argument after its own. -/
-def listMethodOn (r : Ref) (m : Name) (vs : List Value) : EvalM Result := do
-  let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
+def listMethodOn (r : Ref) (es : List Value) (cap : Nat) (m : Name) (vs : List Value) : EvalM Result := do
   match m, vs with
   | "append", [v] => do
-    writeRef r (.list (es ++ [v.narrow]))
+    writeRef r (.list (es ++ [v.narrow]) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "pop", [] => do
     let some v := es.getLast? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list es.dropLast)
+    writeRef r (.list es.dropLast cap)
     pure (.value w)
   | "pop", [k] => do
     let j ← position es.length (← asInt k)
     let some v := es[j]? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list (es.eraseIdx j))
+    writeRef r (.list (es.eraseIdx j) cap)
     pure (.value w)
   | m, [v] => match BinOp.ofMethod m, concatLength m, v with
-    | some op, _, _ => do pure (.value (← binary op (.list es) v))
-    | none, some _, .list fs => do
-      let .list es ← take r | stuck "concat on a value that is not an array"
-      pure (.value (Value.list (es ++ fs)).narrow)
+    | some op, _, _ => do pure (.value (← binary op (.list es cap) v))
+    | none, some _, .list fs width => do
+      let .list es _ ← take r | stuck "concat on a value that is not an array"
+      pure (.value (Value.list (es ++ fs) (cap + width)).narrow)
     | none, _, _ => stuck s!"unknown list method {m}"
   | _, _ => stuck s!"unknown list method {m}"
 
@@ -383,15 +382,15 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
     | .getter fd as p e q => do
       match ← getter fd as p e q with
       | .ref r => pure (← readRef r, some r, false)
-      | .value v@(.struct ..) | .value v@(.list _) => pure (v, some (← alloc v), true)
+      | .value v@(.struct ..) | .value v@(.list ..) => pure (v, some (← alloc v), true)
       | .value v => pure (v, none, false)
     | .loc r => do pure (← readRef r, some r, false)
     | .literal _ _ | .moved _ => do
       let v ← force o
       match v with
-      | .struct .. | .list _ => pure (v, some (← alloc v), true)
+      | .struct .. | .list .. => pure (v, some (← alloc v), true)
       | v => pure (v, none, false)
-    | .val v@(.struct ..) | .val v@(.list _) => do pure (v, some (← alloc v), true)
+    | .val v@(.struct ..) | .val v@(.list ..) => do pure (v, some (← alloc v), true)
     | .val v => pure (v, none, false)
   let decides ← match v, r with
     | .struct s _, some r => do

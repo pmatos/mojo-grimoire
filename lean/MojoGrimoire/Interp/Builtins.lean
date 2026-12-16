@@ -14,7 +14,7 @@ open MojoGrimoire.Core
 `eval` gives: the length of a list, or one of an `Int`. -/
 def lenOf (eval : EvalM Value) : EvalM Value := do
   match ← eval with
-  | .list es => pure (.int es.length)
+  | .list es _ => pure (.int es.length)
   | .int _ | .intLit _ => pure (.int 1)
   | _ => stuck "len of a value that is not a list or an Int"
 

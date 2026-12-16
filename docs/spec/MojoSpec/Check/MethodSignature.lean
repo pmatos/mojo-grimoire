@@ -71,6 +71,9 @@ argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
 a generic result: with $`n = 0`, `pop` takes no argument; with any other
 $`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
 several overloads, so a call with two arguments fits none of them.
+`capacity()` reads its list and gives an `Int`. The method `reserve`
+takes its list `mut` and one `Int` named `capacity` by `read`, and
+gives `None`. A bare name of either method cannot form a closure.
 `extend` takes the list `mut` and gives `None`. One overload consumes
 another list of the same type. A second reads an array as a span of
 elements of that type, which must be copyable. For a list of `Int`s, a
@@ -132,7 +135,7 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
-MojoGrimoire.Check.boundListMethod 11028449771813234468
+MojoGrimoire.Check.boundListMethod 15944125720758219080
 
 MojoGrimoire.Check.seqMethod 6015140552793722929
 
@@ -152,7 +155,7 @@ MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 14774910742822825947
 
-MojoGrimoire.Check.listMethod 2396538658643070399
+MojoGrimoire.Check.listMethod 13941309737221642268
 
 MojoGrimoire.Check.arrayMethod 3813775400257970312
 

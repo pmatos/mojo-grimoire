@@ -187,6 +187,30 @@ recommended; the human chose to model them now.
   `notAReference`, as for `len(xs)`, where the pin reports
   `escapingReference` (#124).
 
+## Allocated capacity
+
+`capacity()` reads the number of allocated element slots as an `Int`.
+`reserve(n)` takes the list `mut`, an `Int` by `read`, and returns
+`None`. It raises capacity to exactly `n` if larger, and leaves the
+contents and length alone. A negative request does nothing. The
+mutation invalidates existing references to elements even if storage
+does not grow. Both methods have the bare-name diagnostics of
+`index` (#935). A `ref` binding to either result is `escapingReference`
+once the call fits. Assignment through a call remains #1010.
+
+The pin at both optimization levels gives a literal, a construction
+from an iterable and a strided slice as many slots as elements.
+`xs.copy()` and a transfer preserve capacity, even for an empty list.
+`List[Int](xs)` and `xs.__init__(xs)` instead allocate for the length.
+`append`, `insert`, `extend` and `resize` keep storage if the result
+fits. Otherwise they take the larger of twice the old capacity and
+the required length. This grows zero to one on the first append.
+`pop`, `clear` and `shrink` keep storage, as do changes to individual
+elements. Spare slots contribute nothing to equality, printing,
+destruction or `byte_length()`. The model stores a count, so reserving
+space allocates no placeholder elements. See the recordings under
+`tests/conformance/list_capacity/` (#909).
+
 ## Finding the first index
 
 `index(value, start, stop)` (#1212) borrows both the list and the
@@ -243,8 +267,6 @@ compiler accepts them, until the sub-issues of #427 cover them:
 
 - `__add__`, `__iadd__`, `__mul__` and `__imul__` by name (#908), with the
   operators `+`, `+=`, `*` and `*=` of #188.
-- `capacity()` and `reserve(n)`, which need the capacity of a list and
-  the stdlib's growth policy (#909).
 - `xs.__getitem__(i)` and `xs.unsafe_get(i)` as an assigned place, changed in place, transferred
   or before a field or a method (#913, #206). The methods of an `Array`
   are on [semantics-array-methods.md](semantics-array-methods.md).

@@ -20,7 +20,7 @@ The values of execution, and how a part of a value is read and
 replaced.
 
 A value is an `Int`, an integer literal expression, a `Bool`, a struct
-with its fields, or a list with its elements. An array is a list value too: its length is fixed by its type,
+with its fields, or a list with its elements and capacity. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which validation ensures, so execution needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
@@ -37,7 +37,7 @@ int     n
 intLit  n
 bool    b
 struct  S\{f_1 = v_1, \dots, f_k = v_k\}
-list    [v^*]
+list    [v^*], c
 none    \mathsf{None}
 uninit  \bot
 fn      f
@@ -52,6 +52,17 @@ marks a location, or a field, that holds no value: before its first
 assignment, or after its value was moved out. A location of a struct type
 with fields that holds no value holds its blank instead, as the next
 blocks say.
+:::
+
+:::readable MojoGrimoire.Interp.Value.packed MojoGrimoire.Interp.Value.fromIterable MojoGrimoire.Interp.grownCapacity
+*Storage of a list.* The capacity $`c` is the number of element slots.
+Only the occupied slots hold values. A literal, a list constructed
+from an iterable and a strided slice start with one slot per element.
+An explicit copy or a transfer preserves capacity. To fit a new length
+$`n > c`, an insertion, an extension or a resize takes the greater of
+$`2c` and $`n` slots. A length that already fits leaves capacity alone.
+Changing an element preserves the capacity of the enclosing list.
+Equality, ordering, printing and destruction only visit live elements.
 :::
 
 :::readable MojoGrimoire.Interp.Value.narrow MojoGrimoire.Interp.Value.narrowList MojoGrimoire.Interp.Value.narrowFields MojoGrimoire.Interp.Value.toInt
@@ -97,35 +108,41 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 :::
 
 ```pins
-MojoGrimoire.Interp.Value 8987421499954359025
+MojoGrimoire.Interp.grownCapacity 11059263460611305980
 
-MojoGrimoire.Interp.Value.narrow 8936479034701086430
+MojoGrimoire.Interp.Value.fromIterable 11881704025942971007
+
+MojoGrimoire.Interp.Value.packed 658256562591058853
+
+MojoGrimoire.Interp.Value 3917069268733465658
+
+MojoGrimoire.Interp.Value.narrow 17156895911174661862
 
 MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 10082370813361764150
+MojoGrimoire.Interp.Value.toInt 6785920441843347944
 
 MojoGrimoire.Interp.Step 8002877376127268392
 
-MojoGrimoire.Interp.Value.get 12344575677346430733
+MojoGrimoire.Interp.Value.get 3859392859775973372
 
-MojoGrimoire.Interp.Value.set 11570157321442692588
+MojoGrimoire.Interp.Value.set 15922071635355722042
 
-MojoGrimoire.Interp.Value.blank 17653089077214201915
+MojoGrimoire.Interp.Value.blank 10565429223197303667
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 12405017776066535794
+MojoGrimoire.Interp.Value.empty 12162740100396696547
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 15085187490314009176
+MojoGrimoire.Interp.Value.initialized 974823444598784149
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 10300846292995998716
+MojoGrimoire.Interp.Value.show 15411161049778296772
 ```

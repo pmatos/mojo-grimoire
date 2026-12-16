@@ -43,7 +43,7 @@ Both struct arguments are read, so no destruction is needed. -/
 def elementsEqual (prog : Program) (call : FunDecl → List Arg → EvalM Result) :
     Nat → Bool → Ty → Side → Side → EvalM Bool
   | 0, _, _, _, _ => fail .outOfFuel
-  | n + 1, _, t, (xr, .list xs), (yr, .list ys) =>
+  | n + 1, _, t, (xr, .list xs _), (yr, .list ys _) =>
     if t matches .list _ && xr.isSome && xr == yr then pure true else
     if xs.length != ys.length then pure false else
       ((List.range xs.length).zip (xs.zip ys)).allM fun (i, x, y) =>
@@ -93,7 +93,7 @@ as Mojo destroys a temporary passed to a `read` parameter (#910). A place
 or a returned reference is read in place, and its side keeps that place. -/
 def sideOfResult : Result → EvalM (Side × Option Value)
   | .ref r => do pure ((some r, ← readRef r), none)
-  | .value v => pure ((none, v), if v matches .struct .. | .list _ then some v else none)
+  | .value v => pure ((none, v), if v matches .struct .. | .list .. then some v else none)
 
 /-- What the operand `o` gives once it is read: the place it is in, the
 reference or the value that the getter of a subscript read late returns
@@ -201,27 +201,27 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
   let found (e : Nat × Value) : EvalM Bool := do
     let some target := needle.get | stuck s!"{m} needs an element"
     equal (below (some r) (.elem e.1), ← readValue e.2) target
-  let elements : EvalM (List Value) := do
-    let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
-    pure es
+  let .list es cap ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
   match m, vs with
+  | "capacity", [] => pure (.value (.int cap))
+  | "reserve", [k] => do
+    let requested := (← asInt k).toNat
+    if cap < requested then writeRef r (.list es requested)
+    pure (.value .none)
   | "insert", [k, v] => do
-    let es ← elements
     let i ← position (es.length + 1) (← asInt k)
-    writeRef r (.list (es.insertIdx i v.narrow))
+    writeRef r (.list (es.insertIdx i v.narrow) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "clear", [] | "__deinit__", [] => do
-    let es ← elements
-    writeRef r (.list [])
+    writeRef r (.list [] (if m == "clear" then cap else 0))
     for e in es do drop e
     pure (.value .none)
   | "reverse", [] => do
-    writeRef r (.list (← elements).reverse)
+    writeRef r (.list es.reverse cap)
     pure (.value .none)
-  | "__len__", [] => do pure (.value (.int (← elements).length))
-  | "__bool__", [] => do pure (.value (.bool !(← elements).isEmpty))
+  | "__len__", [] => do pure (.value (.int es.length))
+  | "__bool__", [] => do pure (.value (.bool !es.isEmpty))
   | "index", _ :: bounds | "index$none", _ :: bounds => do
-    let es ← elements
     let len := es.length
     let bound (v : Value) : EvalM Nat := do pure (sliceBound len 1 (← asInt v)).toNat
     let start ← bounds[0]?.elim (pure 0) bound
@@ -232,60 +232,55 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
       if ← found (i, e) then return .value (.int i)
     throw (.raised "ValueError: Given element is not in list")
   | "count", [_] => do
-    let same ← (← elements).zipIdx.filterM fun (e, i) => found (i, e)
+    let same ← es.zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))
   | "__contains__", [_] => do
-    pure (.value (.bool (← (← elements).zipIdx.anyM fun (e, i) => found (i, e))))
+    pure (.value (.bool (← es.zipIdx.anyM fun (e, i) => found (i, e))))
   | "swap_elements", [a, b] => do
-    let es ← elements
     let i ← position es.length (← asInt a)
     let j ← position es.length (← asInt b)
     let (some x, some y) := (es[i]?, es[j]?) | stuck "swap_elements out of range"
-    writeRef r (.list ((es.set i y).set j x))
+    writeRef r (.list ((es.set i y).set j x) cap)
     pure (.value .none)
   | "shrink", [k] => do
-    let es ← elements
     let n ← newLength es.length (← asInt k) false
-    writeRef r (.list (es.take n))
+    writeRef r (.list (es.take n) cap)
     for e in es.drop n do drop e
     pure (.value .none)
   | "resize", [k, v] => do
-    let es ← elements
     let n ← newLength es.length (← asInt k) true
     if fuel < n - es.length then fail .outOfFuel
-    writeRef r (.list (es.take n ++ List.replicate (n - es.length) v.narrow))
+    writeRef r (.list (es.take n ++ List.replicate (n - es.length) v.narrow) (grownCapacity cap n))
     for e in es.drop n do drop e
     pure (.value .none)
   | "unsafe_get", [k] => do
-    let es ← elements
     let some e := es[← position es.length (← asInt k)]? | stuck "unsafe_get out of range"
     pure (.value (← readValue e))
   | "unsafe_set", [k, v] => do
-    let es ← elements
     let i ← position es.length (← asInt k)
     let some old := es[i]? | stuck "unsafe_set out of range"
-    writeRef r (.list (es.set i v.narrow))
+    writeRef r (.list (es.set i v.narrow) cap)
     drop old
     pure (.value .none)
-  | "extend$int", [v] => listMethodOn r "append" [v]
+  | "extend$int", [v] => listMethodOn r es cap "append" [v]
   | m, [k] =>
     if m == "extend" || (extendSpanLength m).isSome then do
-      let .list other := k | stuck "extend needs a list or an array"
-      writeRef r (.list ((← elements) ++ Value.narrowList other))
+      let .list other _ := k | stuck "extend needs a list or an array"
+      writeRef r (.list (es ++ Value.narrowList other) (grownCapacity cap (es.length + other.length)))
       pure (.value .none)
     else if m == arrayGetName then do
-      let j ← position (← elements).length (← asInt k)
+      let j ← position es.length (← asInt k)
       pure (.ref { r with path := r.path ++ [.elem j] })
     else match sliceOf m with
-      | some s => do pure (.value (← stridedSlice s (← elements) [k]))
-      | none => listMethodOn r m [k]
+      | some s => do pure (.value (← stridedSlice s es [k]))
+      | none => listMethodOn r es cap m [k]
   | m, [] =>
     match byteLengthSize m with
-    | some k => do pure (.value (.int (wrap ↑((← elements).length * k))))
-    | none => listMethodOn r m []
+    | some k => do pure (.value (.int (wrap ↑(es.length * k))))
+    | none => listMethodOn r es cap m []
   | m, vs => match sliceOf m with
-    | some s => do pure (.value (← stridedSlice s (← elements) vs))
-    | none => listMethodOn r m vs
+    | some s => do pure (.value (← stridedSlice s es vs))
+    | none => listMethodOn r es cap m vs
 
 /-- Runs `p.__init__(args)` on a list: the new list that `List[u](args)`
 gives, the elements of its one argument, read by `source`, or none. The
@@ -295,8 +290,8 @@ def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p :
     (args : List Expr) : EvalM Value := do
   if evaluatedReceiver p then discard (locate p)
   match args with
-  | [a] => source a
-  | _ => pure (.list [])
+  | [a] => do pure (← source a).fromIterable
+  | _ => pure (.packed [])
 
 /-- Runs the call of the method `m` of the list at `r` with the arguments
 `args`: reads them (`listArgs`), runs `before`, which drops the places

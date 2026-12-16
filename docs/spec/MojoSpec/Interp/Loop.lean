@@ -77,7 +77,7 @@ MojoGrimoire.Interp.iterate 3633494977408611370
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
-MojoGrimoire.Interp.rangeCursor 17526507809247873816
+MojoGrimoire.Interp.rangeCursor 1460869601668620622
 
-MojoGrimoire.Interp.rangeStep 5230602472524421478
+MojoGrimoire.Interp.rangeStep 16646807662522749429
 ```
