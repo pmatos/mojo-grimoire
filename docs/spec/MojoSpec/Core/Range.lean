@@ -38,6 +38,51 @@ the progression. A position at or beyond its size has no element. Indexing
 a range value directly has its own arithmetic rule.
 :::
 
+:::readable MojoGrimoire.Core.IntRange.unit (pin := MojoGrimoire.Core.IntKind.width)
+*Unit steps.* A range with no explicit stride stops on equality.
+A field write can put the end behind the current position. In this
+case add $`2^w` to the end of the mathematical progression, where
+$`w` is the width of the element type. For example, with `Int8`
+elements a position of 127 and an end of −127 give two positions,
+127 and 128.
+:::
+
+:::readable MojoGrimoire.Core.RangeProgression MojoGrimoire.Core.RangeProgression.strided (pin := MojoGrimoire.Core.IntKind.signed)
+*Explicit strides.* With a clear exhaustion flag, a nonzero step
+gives a finite progression. Writing zero to `step` can give an
+endless repetition of the current position. For a signed element
+type this happens when the start is greater than the end. For an
+unsigned type it happens when the start is less than the end.
+In all other cases a zero step gives no elements.
+:::
+
+:::readable MojoGrimoire.Core.IntBounds MojoGrimoire.Core.IntKind.bounds MojoGrimoire.Core.IntBounds.fits MojoGrimoire.Core.IntBounds.position MojoGrimoire.Core.IntRange.foldr (pin := MojoGrimoire.Core.IntKind.width) (pin := MojoGrimoire.Core.IntKind.signed) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.ScalarInt.toInt)
+*Emitted values.* For a signed element type a value fits in the
+interval $`[-2^{w-1}, 2^{w-1})`. For an unsigned type the interval
+is $`[0, 2^w)`. Each interval excludes its upper bound.
+A position outside the interval wraps modulo
+$`2^w` into that interval. Thus the two `Int8` positions above
+give the elements 127 and −128. If both bounds fit, every position
+of the progression already fits.
+:::
+
+:::readable MojoGrimoire.Core.IntKind.rangeIndex (pin := MojoGrimoire.Core.IntBounds.position)
+*Indexed values.* For any integer index $`i`, wrap $`a + i s` to
+the element type, even if the range has no element at that position.
+The one-argument form uses zero for $`a` even after taking a step.
+:::
+
+:::readable MojoGrimoire.Core.IntRange.hasNext MojoGrimoire.Core.RangeCursor MojoGrimoire.Core.IntRange.advance? (pin := MojoGrimoire.Core.RangeForm) (pin := MojoGrimoire.Core.IntBounds.position)
+*Taking an element.* A finite progression has another element
+when the current position lies strictly before the end in the
+direction of the step. Taking it returns the current position.
+A direct call advances by the entire step, even past the end.
+A loop advances its private copy only as far as the end. In either
+case the new position wraps to the element type. Only a direct
+call on a range with an explicit stride sets the exhaustion flag
+when the new position wraps.
+:::
+
 ```pins
 MojoGrimoire.Core.IntRange 14853974271219506241
 
@@ -48,4 +93,38 @@ MojoGrimoire.Core.IntRange.length 674827993674443275
 MojoGrimoire.Core.IntRange.get 6653265456252338281
 
 MojoGrimoire.Core.IntRange.get? 5477920206716848552
+
+MojoGrimoire.Core.IntRange.unit 16159984945676703313
+
+MojoGrimoire.Core.IntKind.width 10332485980480767677
+
+MojoGrimoire.Core.RangeProgression 9162678108600664349
+
+MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
+
+MojoGrimoire.Core.IntKind.signed 2635646626629178901
+
+MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+
+MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+
+MojoGrimoire.Core.IntKind.rangeIndex 14060903424140411381
+
+MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
+
+MojoGrimoire.Core.RangeCursor 8181615361272542955
+
+MojoGrimoire.Core.IntRange.advance? 6343130024982588761
+
+MojoGrimoire.Core.RangeForm 12828672632570302964
+
+MojoGrimoire.Core.IntRange.foldr 5779595200346373441
+
+MojoGrimoire.Core.IntBounds 6459001041082251797
+
+MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+
+MojoGrimoire.Core.IntBounds.fits 6990494559881874258
+
+MojoGrimoire.Core.IntBounds.position 13748053019653927803
 ```

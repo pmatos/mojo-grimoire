@@ -242,9 +242,9 @@ that same place after a later assignment initializes it.
 ```pins
 MojoGrimoire.Interp.lenOf 2011479396372872881
 
-MojoGrimoire.Interp.rangeLength 9918333570223663771
+MojoGrimoire.Interp.rangeLength 1222275615731334814
 
-MojoGrimoire.Interp.advanceRange 3164415190948506833
+MojoGrimoire.Interp.advanceRange 7705946447595254629
 
 MojoGrimoire.Interp.rangeCall 2449540754704978248
 

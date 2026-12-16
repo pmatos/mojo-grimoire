@@ -160,7 +160,7 @@ not empty. Any other value has no truth value here, and testing it is
 stuck.
 :::
 
-:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue
+:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (pin := MojoGrimoire.Core.wrap)
 *Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
 on two $`\mathsf{Int}`s computes its integer function, and the result is
 wrapped into $`[-2^{63}, 2^{63})` (`wrap`). An arithmetic operator on two
@@ -215,7 +215,7 @@ assigned one by one. The `self` of `__init__` starts as the struct
 whose fields are the blanks of their types.
 :::
 
-:::readable MojoGrimoire.Interp.rangeList MojoGrimoire.Interp.rangeIntFits (pin := MojoGrimoire.Core.wrap)
+:::readable MojoGrimoire.Interp.rangeList (pin := MojoGrimoire.Core.IntRange.foldr) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntKind.bounds)
 *Definition: a range's list.* The list holds the elements of the range
 in order, one value wrapped to `Int` for each position starting at zero.
 An integer from $`-2^{63}` through $`2^{63}-1` fits in `Int` unchanged.
@@ -316,11 +316,15 @@ MojoGrimoire.Interp.blankOf 5417593635760962517
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 
-MojoGrimoire.Interp.rangeList 14113298785258477163
-
-MojoGrimoire.Interp.rangeIntFits 16860456495175695699
+MojoGrimoire.Interp.rangeList 1198824301903802754
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
 
 MojoGrimoire.Check.indexedOf 8438167673047722948
+
+MojoGrimoire.Core.IntRange.foldr 5779595200346373441
+
+MojoGrimoire.Core.IntBounds.fits 6990494559881874258
+
+MojoGrimoire.Core.IntKind.bounds 17871543328869035876
 ```

@@ -51,11 +51,14 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
     .tempBack ⟨0, []⟩ ⟨1, []⟩]).run ⟨#[.int 9, .int 3], #[], 0, Thunk.mk fun _ => []⟩).1.toOption ==
     some ⟨2, 9, 3⟩
 
-private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
-  ((rangeList fuel r).run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1
+private def runEmpty {α : Type} (action : EvalM α) : Except Signal α :=
+  (action.run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1
 
-#guard rangeIntFits wide.start && rangeIntFits wide.stop
-#guard !rangeIntFits (wide.start - 1) && !rangeIntFits (wide.stop + 1)
+private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
+  runEmpty (rangeList fuel r)
+
+#guard IntKind.int.bounds.fits wide.start && IntKind.int.bounds.fits wide.stop
+#guard !IntKind.int.bounds.fits (wide.start - 1) && !IntKind.int.bounds.fits (wide.stop + 1)
 #guard materialize 0 ⟨0, 5, 0⟩ matches .ok (.list [] 0)
 #guard materialize 3 ⟨7, 2, -2⟩ matches .ok (.list [.int 7, .int 5, .int 3] 3)
 #guard materialize 2 ⟨7, 2, -2⟩ matches .error (.error .outOfFuel)
@@ -81,7 +84,35 @@ private def lastStep : EvalM (Value × Value × Value) := do
   let pos ← readRef ⟨slot.loc, [.field "curr"]⟩
   return (x, pos, ← rangeStep env "r" false)
 
-#guard (lastStep.run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1 matches
+#guard runEmpty lastStep matches
   .ok (.int 9223372036854775807, .int (-9223372036854775808), .bool false)
+
+-- Construction normalizes a zero stride before the first read.
+#guard rangeValue .strided ⟨5, 1, 0⟩ matches .struct _
+  [("start", .int 0), ("end", .int 0), ("step", .int 1), ("idx", .int 0)]
+
+-- A nonzero idx exhausts the cursor before it reads the end or step.
+#guard runEmpty (rangeLength ⟨.strided, .int⟩ [("start", .int 3), ("end", .uninit),
+    ("step", .uninit), ("idx", .int (-1))]) matches .ok (.int 0)
+
+-- A live step takes the entire stride. A reference sees the wrapped
+-- position and idx. The private copy reaches the bound and keeps idx.
+private def pairedStep : EvalM (List Value) := do
+  let t := RangeType.mk .strided .int
+  let live ← alloc (rangeValue t.form ⟨wide.stop - 1, wide.stop, 3⟩)
+  let privateSlot ← alloc (← readRef live)
+  let env : Env := [("r", ⟨privateSlot, true, t.ty, false⟩)]
+  let start (r : Ref) : Ref := ⟨r.loc, [.field "start"]⟩
+  let idx (r : Ref) : Ref := ⟨r.loc, [.field "idx"]⟩
+  let alias := start live
+  let first ← advanceRange live
+  let available ← rangeStep env "r" false
+  let second ← rangeStep env "r" true
+  return [first, ← readRef alias, ← readRef (idx live), available, second,
+    ← readRef (start privateSlot), ← readRef (idx privateSlot), ← rangeStep env "r" false]
+
+#guard runEmpty pairedStep matches
+  .ok [.int 9223372036854775806, .int (-9223372036854775807), .int 1, .bool true,
+    .int 9223372036854775806, .int 9223372036854775807, .int 0, .bool false]
 
 end MojoGrimoireTest.Interp.Range

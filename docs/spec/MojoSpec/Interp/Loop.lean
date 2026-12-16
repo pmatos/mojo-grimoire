@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 How a loop runs: its test, an iteration of its body, and where a `break`
 or a `continue` in the body goes.
 
-:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition) (pin := MojoGrimoire.Interp.rangeIntFits) (pin := MojoGrimoire.Core.wrap)
+:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntBounds.position)
 *Taking an element of a range.* The cursor is a copy of the range
 as it was when the loop began. The test succeeds when the remaining range
 has a first element. The next iteration takes that element, then sets
@@ -66,13 +66,11 @@ outside the subset bypasses these clauses.
 :::
 
 ```pins
-MojoGrimoire.Core.wrap 5192640480932598721
-
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 15569866676754632018
+MojoGrimoire.Interp.readCursor 9838412180573987270
 
-MojoGrimoire.Interp.rangeProgression 12951418016023378603
+MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
 MojoGrimoire.Interp.unwindStep 17038359003023607173
 
@@ -82,13 +80,21 @@ MojoGrimoire.Interp.runBranches 13719936726594922044
 
 MojoGrimoire.Interp.runHandler 3694463225994503270
 
-MojoGrimoire.Interp.runFinally 10119125875473856955
+MojoGrimoire.Interp.runFinally 1813790174981674075
 
 MojoGrimoire.Interp.iterate 15798433950774846022
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
-MojoGrimoire.Interp.rangeStep 6159668034697852270
+MojoGrimoire.Interp.rangeStep 10830706772456834444
 
-MojoGrimoire.Interp.rangeIntFits 16860456495175695699
+MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
+
+MojoGrimoire.Core.IntRange.advance? 6343130024982588761
+
+MojoGrimoire.Core.IntRange.unit 16159984945676703313
+
+MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
+
+MojoGrimoire.Core.IntBounds.position 13748053019653927803
 ```

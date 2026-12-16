@@ -26,14 +26,14 @@ their values as `Int` arguments.
   and 1. The exhaustion flag `idx` starts at zero.
 :::
 
-:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.wrap)
+:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.IntKind.rangeIndex) (pin := MojoGrimoire.Core.IntBounds.position)
 *An indexed value.* For index `i`, the result is `i`, `start + i`
 or `start + i * step`, respectively. The arithmetic wraps as for
 `Int`. This calculation is independent of `curr` and `idx`. It
 also applies to a negative index or one beyond the last element.
 :::
 
-:::readable MojoGrimoire.Interp.rangeLength (pin := MojoGrimoire.Core.IntRange.length) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.rangeIntFits)
+:::readable MojoGrimoire.Interp.rangeLength (pin := MojoGrimoire.Core.IntRange.length) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided)
 *Remaining length.* Both `len(r)` and `r.__len__()` read the current
 fields once, leaving them unchanged. A unit-step range counts up to
 the excluded end, wrapping at the signed limit if needed. A strided
@@ -58,7 +58,7 @@ the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
 :::
 
-:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.wrap)
+:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
 *Taking one element.* Both `next(r)` and `r.__next__()` raise
 `StopIteration` if the range is empty, leaving the fields unchanged.
 The position is `curr` in the one-argument form and `start` in the
@@ -76,7 +76,7 @@ again, so changing the bounds of a range with a clear flag can
 make another element available.
 :::
 
-:::readable MojoGrimoire.Interp.RangeProgression MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList) (pin := MojoGrimoire.Interp.rangeIntFits) (pin := MojoGrimoire.Core.wrap)
+:::readable MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntRange.foldr)
 *Traversal.* Every field of a stored range holds an `Int`.
 After construction a field write can put the end behind the current
 position. For a range without an explicit stride, add $`2^{64}` to
@@ -100,19 +100,13 @@ their current values in the direction of traversal.
 ```pins
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 15569866676754632018
+MojoGrimoire.Interp.readCursor 9838412180573987270
 
-MojoGrimoire.Core.wrap 5192640480932598721
+MojoGrimoire.Interp.advanceRange 7705946447595254629
 
-MojoGrimoire.Interp.advanceRange 3164415190948506833
-
-MojoGrimoire.Interp.rangeList 14113298785258477163
-
-MojoGrimoire.Interp.rangeIntFits 16860456495175695699
+MojoGrimoire.Interp.rangeList 1198824301903802754
 
 MojoGrimoire.Interp.Value.fromIterable 5926424936953431232
-
-MojoGrimoire.Interp.RangeProgression 14148074081694526897
 
 MojoGrimoire.Interp.rangeInt 7381177758290840517
 
@@ -120,15 +114,33 @@ MojoGrimoire.Interp.rangeBounds 587671940273447201
 
 MojoGrimoire.Interp.rangeValue 3459769997387821243
 
-MojoGrimoire.Interp.rangeIndex 306499745412648273
+MojoGrimoire.Interp.rangeIndex 14762616361542515595
 
 MojoGrimoire.Interp.rangeCall 2449540754704978248
 
-MojoGrimoire.Interp.rangeLength 9918333570223663771
+MojoGrimoire.Interp.rangeLength 1222275615731334814
 
 MojoGrimoire.Core.IntRange.length 674827993674443275
 
-MojoGrimoire.Interp.rangeProgression 12951418016023378603
+MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
-MojoGrimoire.Interp.listSource 6472722441952556827
+MojoGrimoire.Interp.listSource 10914492965520248105
+
+MojoGrimoire.Core.IntKind.rangeIndex 14060903424140411381
+
+MojoGrimoire.Core.IntRange.advance? 6343130024982588761
+
+MojoGrimoire.Core.IntRange.unit 16159984945676703313
+
+MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
+
+MojoGrimoire.Core.IntRange.foldr 5779595200346373441
+
+MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
+
+MojoGrimoire.Core.IntBounds.position 13748053019653927803
+
+MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+
+MojoGrimoire.Core.IntBounds.fits 6990494559881874258
 ```
