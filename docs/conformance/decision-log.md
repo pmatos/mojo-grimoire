@@ -258,3 +258,10 @@ subnormal input or result, or miss a negative base. The model preserves
 representable subnormals and their sign. The square root of the negative
 subnormal gives NaN.
 [The entry](decision-log-d0028.md).
+
+### D-0029: decimal literals in the exponent-only format (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). The exponent
+of `Float8_e8m0fnu(1.0)` changes with the build settings. The model
+converts decimal literals through `Float32`, giving `2**0` here.
+[The entry](decision-log-d0029.md).
