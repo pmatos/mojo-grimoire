@@ -9,8 +9,8 @@ day, with `main` frozen until the last fix had landed. Finding out what had
 changed took little of it. So the human ruled on 2026-12-15 (#1427) that the
 pin moves first and the model is fixed afterwards.
 
-The human chooses the version, and approved the wheels' hashes for the last
-move before it was installed (#1393).
+The human chooses the version. For the last move, they also approved the
+wheels' hashes before it landed (#1393).
 
 ## The move
 
@@ -40,7 +40,9 @@ One PR moves the pin. It starts only when
    agrees.
 7. Check each entry of the spec's Appendix A again, and add one for each new
    gap ([spec.md](spec.md#appendix-a)).
-8. Sort the programs that now disagree by cause, and file an issue for each
+8. Check what the comments of the tests say about the compiler again, since
+   no hook does.
+9. Sort the programs that now disagree by cause, and file an issue for each
    cause. List the programs in `behind.json`.
 
 A cause that looks like a compiler bug is a question for the human. Its
@@ -55,7 +57,7 @@ until it merges. The human had chosen that for #1392 (#1393), and the ruling
 on #1427 replaces it.
 
 Two more parts of the ruling are still to come (#1427): a scheduled run of
-the suite on new nightlies, and scripts for steps 5 to 7.
+the suite on new nightlies, and scripts for steps 5, 7 and 8.
 
 ## Programs on which the model is behind
 
@@ -83,9 +85,9 @@ These details are choices of the change that added the list, not rulings:
   Nothing checks that the issue is open.
 - The list excuses nothing in `record` and `levels`: only a ruled compiler
   bug excuses a result that differs between optimization levels.
-- A listed program cannot be renamed, and neither a fix nor a move can be
-  reverted as it is: the first two would add a name, and a revert of the
-  move is a move with a list that is not empty.
+- A listed program cannot be renamed, and the fix that took it off the list
+  cannot be reverted as it is, since both add a name. A move can be reverted
+  only once its list is empty.
 - The explorer shows a listed program as a disagreement.
 
 Gate GM needs the list empty, since it excepts only `known.json`

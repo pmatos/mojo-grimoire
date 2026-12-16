@@ -125,8 +125,9 @@ def read_pin(installer: str) -> Pin:
             raise ValueError(f"{INSTALLER} sets {name} {len(values)} times, not once")
         found.append(values[0])
     hashes = re.findall(r'\.whl ([0-9a-f]{64})"$', installer, re.MULTILINE)
-    if not hashes:
-        raise ValueError(f"{INSTALLER} pins no wheel")
+    wheels = [line for line in installer.splitlines() if ".whl " in line]
+    if not hashes or len(hashes) != len(wheels):
+        raise ValueError(f"{INSTALLER}: {len(hashes)} sha256 for {len(wheels)} wheels")
     return Pin(*found, tuple(hashes))
 
 
@@ -141,7 +142,10 @@ def move_problems(old: Pin, new: Pin, reference: str) -> list[str]:
         problems.append(f"{INSTALLER}: a wheel of {new.version} has its old sha256")
     parts = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\.dev(\d+))?", new.version)
     nightly = f"some {parts[4]}" if parts and parts[4] else "none"
-    if not parts or f"⟨{', '.join(parts.groups()[:3])}, {nightly}⟩" not in reference:
+    named = re.findall(
+        r"^def referenceMojo\b.*:= ⟨(.*)⟩$", reference, flags=re.MULTILINE
+    )
+    if not parts or named != [f"{', '.join(parts.groups()[:3])}, {nightly}"]:
         problems.append(f"{REFERENCE} does not name {new.version!r}")
     return problems
 

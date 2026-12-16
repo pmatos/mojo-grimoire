@@ -43,7 +43,7 @@ def installer(version: str, wheel: str, line: str | None = None) -> str:
 
 def reference(version: str) -> str:
     major, minor, patch, dev = version.replace("dev", "").split(".")
-    return f"def referenceMojo := ⟨{major}, {minor}, {patch}, some {dev}⟩\n"
+    return f"def referenceMojo : V := ⟨{major}, {minor}, {patch}, some {dev}⟩\n"
 
 
 V1, V2 = "1.4.0.dev2026010105", "1.4.0.dev2026020105"
@@ -164,6 +164,7 @@ class AgainstTheBase(unittest.TestCase):
             (Pin(V2, P1.line, P2.hashes), reference(V2), "version_line"),
             (Pin(V2, P2.line, P1.hashes), reference(V2), "sha256"),
             (P2, reference(V1), "Reference.lean"),
+            (P2, reference(V1) + "-- " + reference(V2), "Reference.lean"),
             (Pin(V1 + " ", f"Mojo {V1}  (a)", P2.hashes), reference(V1), "Reference"),
         ):
             with self.subTest(why):
@@ -184,7 +185,8 @@ class AgainstTheBase(unittest.TestCase):
         old = Pin("0.0.0", "", ())
         self.assertEqual(move_problems(old, pin, (root / REFERENCE).read_text()), [])
         one = installer(V1, "a")
-        for text in ("", one + one, one.replace(".whl", "")):
+        two = one + '    "mojo-libs libs.whl ' + "b" * 64 + '" # kept\n'
+        for text in ("", one + one, one.replace(".whl", ""), two):
             with self.assertRaises(ValueError):
                 read_pin(text)
 
