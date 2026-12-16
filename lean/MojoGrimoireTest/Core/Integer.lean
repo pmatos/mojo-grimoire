@@ -2,7 +2,7 @@ import MojoGrimoire.Core.Integer
 
 /-!
 Scalar names, signed and unsigned boundaries and conversions on the
-pinned x86-64 target (#1331).
+pinned x86-64 target (#1331), and decimal conversion from text (#238).
 -/
 
 namespace MojoGrimoireTest.Core.Integer
@@ -51,5 +51,37 @@ private def scalar := ScalarInt.ofInt
 #guard (scalar .int16 255).cast .int8 == scalar .int8 (-1)
 #guard (scalar .uint16 65538).cast .int == scalar .int 2
 #guard (scalar .int8 (-129)).toInt == 127
+
+-- Conversion from text has its own decimal spelling rules (#238).
+#guard (intOfString "  +0001_2_3\t").toOption == some 123
+#guard (intOfString "-0_0").toOption == some 0
+#guard (intOfString "9_223_372_036_854_775_807").toOption == some (2 ^ 63 - 1)
+#guard (intOfString "-9223372036854775808").toOption == some (-(2 ^ 63))
+#guard (intOfString ("-" ++ String.ofList (List.replicate 4096 '0') ++ "7")).toOption == some (-7)
+
+private def rejects (text : String) (overflow : Bool := false) : Bool :=
+  let suffix := if overflow then " String expresses an integer too large to store in Int." else ""
+  match intOfString text with
+  | .error msg => msg == s!"String is not convertible to integer with base 10: '{text}'{suffix}"
+  | .ok _ => false
+
+-- For each ASCII character around a signed number, the sign prevents a
+-- leading digit from turning into part of a different valid number.
+#guard (List.range 128).all fun n =>
+  let c := String.singleton (Char.ofNat n)
+  let text := c ++ "-3" ++ c
+  if [9, 10, 11, 12, 13, 28, 29, 30, 32].contains n then (intOfString text).toOption == some (-3)
+  else rejects text
+
+#guard ["", "  ", "+", "-", "- 2", "++1", "+-1", "1 2", "  7\t2 ", "_1", "+_1",
+        "0__1", "1_", "1_ ", "0x10", "0o7", "0b1", "1e2", "3.0", "１２", "٣",
+        "\u00a09", "1\x00", "7'\n", "922337203685477580a", "922337203685477580_",
+        "9223372036854775807 x"].all (rejects ·)
+
+-- A non-space after a magnitude above the multiplication cutoff can
+-- signal overflow even if the next character would be invalid.
+#guard ["9223372036854775808", "-9223372036854775809", " +922337203685477580_8 ",
+        "922337203685477581a", "9223372036854775807_", "-9223372036854775808_",
+        String.ofList (List.replicate 4096 '9')].all (rejects · true)
 
 end MojoGrimoireTest.Core.Integer
