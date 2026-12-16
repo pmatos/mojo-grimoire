@@ -153,7 +153,9 @@ an expression, so a place is copied implicitly.
 :::
 
 :::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove)
-*Rule: statements.* A statement that holds no block is checked so; an
+*Rule: statements.* Assigning to the method `xs.index` gives
+`immutablePlace` once the indices in the receiver have been checked.
+A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
@@ -321,7 +323,7 @@ MojoGrimoire.Check.checkDecl 4204852130703000528
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 13365382521705209364
+MojoGrimoire.Check.checkAssign 13963557645973616314
 
 MojoGrimoire.Check.listUnknown 5243921005290327999
 

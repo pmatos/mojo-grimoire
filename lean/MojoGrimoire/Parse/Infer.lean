@@ -154,6 +154,11 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
     let e' := borrowedTransfer e'
+    -- A successful search gives an independent mutable temporary (#1212).
+    let search := match e' with
+      | .method p m _ => listMethodName m == "index" && (env.placeTy prog p matches some (.list _))
+      | _ => false
+    if search then (.decl x .int (some e'), env.push x .int) else
     let mutable := match e' with
       | .place p =>
         let y := (splitPlace p).1

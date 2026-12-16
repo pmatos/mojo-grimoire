@@ -286,6 +286,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     let k ← mark
     pure (k, ← check fit)
   if self.conv == .read && searchMisfit prog t m then throw (.violatedConstraint t m)
+  if t matches .list _ then checkRaises (listMethodName m == "index")
   if let .struct s := t then
     checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
   recheckLocs prog (([p], k) :: ks)

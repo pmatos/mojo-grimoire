@@ -138,7 +138,10 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place)
     · split
       · have hb' := (elabBlockTree_exits ctx a x he (SameMembers.union hn h)).2
         rw [hb']
-        split <;> congr 1 <;> apply drops_congr <;> same_members
+        split <;> congr 1
+        all_goals
+          first | apply drops_congr | congr 2 <;> apply drops_congr
+          all_goals same_members
       · congr 3 <;> apply drops_congr <;> same_members
   | .whileLoop c body =>
     let entry := (treeStmt ctx.prog ctx.sl ctx.env (.whileLoop c body)).sum.toList A

@@ -242,6 +242,9 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let k ← mark
   rejectBinarySelf prog p e
   checkIndices prog p
+  if let .field q m := p then
+    if boundListMethod m then
+      if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
   unless ← throughGetter prog p do let _ ← placeTy prog p
   requireMutable p
   if listUnknown e || (wrongIntLiteral e).isSome then

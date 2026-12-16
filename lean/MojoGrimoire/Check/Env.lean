@@ -235,7 +235,7 @@ def equatable (prog : Program) : Ty → Bool
 /-- Element comparisons required by a search, after matching arguments. -/
 def searchMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
-  | .list u => (m == "count" || m == "__contains__") && !equatable prog u
+  | .list u => (listMethodName m == "index" || m == "count" || m == "__contains__") && !equatable prog u
   | .array u _ => m == "__contains__" && !equatable prog u
   | _ => false
 

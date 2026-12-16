@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop 8",
+    "drop 9",
+    "handled ValueError: Given element is not in list",
+    "drop 1",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

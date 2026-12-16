@@ -77,6 +77,7 @@ def CheckError.className : CheckError → String
   | .escapingReference .. => "escapingReference"
   | .invalidatedReference .. => "invalidatedReference"
   | .notInLoop .. => "notInLoop"
+  | .unsupportedBoundMethod .. => "unsupportedBoundMethod"
   | .raisingCall => "raisingCall"
 
 /-- The name of a run-time error, as the driver reports it. -/

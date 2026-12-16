@@ -2,6 +2,10 @@
   "note": "The first matching pattern selects the CheckError class. See ./diagnostics.md for matching rules and examples.",
   "patterns": [
     {
+      "pattern": "^member method closures are not supported; add '\\(\\)' to call '.*'$",
+      "class": "unsupportedBoundMethod"
+    },
+    {
       "pattern": "^'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'$",
       "class": "raisingCall"
     },

@@ -187,6 +187,26 @@ recommended; the human chose to model them now.
   `notAReference`, as for `len(xs)`, where the pin reports
   `escapingReference` (#124).
 
+## Finding the first index
+
+`index(value, start, stop)` (#1212) borrows both the list and the
+value. It requires equality and accepts a movable-only element. The
+first matching index is absolute. The default interval covers the
+whole list. Negative bounds count from the end, both bounds are
+clamped and the stop is exclusive. An explicit `None` also selects the
+default stop. A miss raises `ValueError: Given element is not in list`.
+Resolve argument and equality errors before the raising context (#974).
+A stop expression of type `None` is evaluated. Places are read after
+the bounds are evaluated. A temporary search value dies before the
+handler runs, including when a bound itself raises. A reference bound
+to the result owns a fresh mutable integer, just as a local declared
+with that value does. This covers the specific result of `index`.
+The general rule for temporary reference targets belongs to #124.
+
+A bare `index` gives `unsupportedBoundMethod` (#935), a printed one
+`typeMismatch` (#197) and an assignment `immutablePlace`. See the pin
+recordings in `tests/conformance/list_index/`.
+
 ## Outside the subset
 
 The human ruled on 2026-12-10 (#911) that a use of a member of `List`
@@ -194,7 +214,7 @@ whose types the model does not have yet is outside the subset (exit 3),
 until each type's own issue models it, so that the model makes no class
 claim where the compiler accepts the program; those programs stay out of
 the suite. Rejected: reporting them `unknownAttribute` until each type
-arrives. The members are `index` (which raises), `try_index` (an
+arrives. The members are `try_index` (an
 `Optional`), `__iter__` and `__reversed__` (iterators), `__hash__`,
 `write_to`, `write_repr_to`, `unsafe_ptr`,
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private

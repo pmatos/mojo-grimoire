@@ -61,9 +61,10 @@ by `ref` as that of $`\mathsf{List}[u](e)` is, and not the receiver.
 :::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
 A call of `extend` with an array carries its length in the overload name.
 A failed call of any overload reports the name `extend`.
+The `None` stop of `index` likewise keeps the name `index`.
 :::
 
-:::readable MojoGrimoire.Check.listMethod
+:::readable MojoGrimoire.Check.boundListMethod MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
 argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
@@ -88,7 +89,10 @@ copied.
 `count` and `__contains__` take one `read` $`t` and give an
 $`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` and `unsafe_get`
 take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
-list `read`. `count` and `__contains__` require an `Equatable` element
+list `read`. The raising method `index` takes the element by
+`read` and zero, one or two integer bounds and gives an `Int`.
+A stop of type `None` also selects the end of the list.
+It requires equality. `count` and `__contains__` require an `Equatable` element
 type and a `Copyable` element for list iteration. A call of `__getitem__` with one argument is the
 subscript of the list. A call of `unsafe_get` with an $`\mathsf{Int}`
 index gives a reference to the element, even for a negative constant.
@@ -128,6 +132,8 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
+MojoGrimoire.Check.boundListMethod 11028449771813234468
+
 MojoGrimoire.Check.seqMethod 6015140552793722929
 
 MojoGrimoire.Check.seqMethodSig 13330448709104539999
@@ -144,9 +150,9 @@ MojoGrimoire.Check.seqElem 9550700324545580753
 
 MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
-MojoGrimoire.Check.listMethodName 8389234363012250907
+MojoGrimoire.Check.listMethodName 14774910742822825947
 
-MojoGrimoire.Check.listMethod 11505100849178286474
+MojoGrimoire.Check.listMethod 2396538658643070399
 
 MojoGrimoire.Check.arrayMethod 3813775400257970312
 

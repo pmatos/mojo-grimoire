@@ -112,10 +112,11 @@ def equalityEvents (prog : Program) (m : Name) : Ty → List InstEvent
   | _ => []
 
 /-- Instantiating a search requires the element's equality and, for a
-list, iteration. An array's search borrows even noncopyable elements. -/
+list, iteration except for `index`. An array's search borrows even noncopyable elements. -/
 def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
   | .list u =>
-    if m == "count" || m == "__contains__" then
+    if listMethodName m == "index" then equalityEvents prog "__eq__" u
+    else if m == "count" || m == "__contains__" then
       equalityEvents prog "__eq__" u ++ iterationErrors prog m u
     else []
   | .array u _ => if m == "__contains__" then equalityEvents prog "__eq__" u else []

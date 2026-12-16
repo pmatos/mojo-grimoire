@@ -163,7 +163,9 @@ reading the argument is `uninitializedUse`.
 :::
 
 :::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
-*Rule: a method call.* A call $`p.m(e^*)` of a method of signature
+*Rule: a method call.* For `List.index`, argument matching precedes the
+equality requirement, which in turn precedes the raising-context check.
+A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
 `var self`, or to a `read self` when it is used by value (`byValueIn`),
@@ -308,7 +310,7 @@ MojoGrimoire.Check.lenMisfit 6900345083411181937
 
 MojoGrimoire.Check.lenCall 2952622642826186450
 
-MojoGrimoire.Check.methodCall 17956560182935116036
+MojoGrimoire.Check.methodCall 16953408041200928621
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 

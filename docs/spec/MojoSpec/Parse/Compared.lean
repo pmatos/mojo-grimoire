@@ -100,13 +100,20 @@ as inferred, since no type is expected of them. Otherwise the literal
 keeps what inference gave it with no type expected.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.indexCall
+On a list, `xs.index(v, start, None)` has the same bounds as
+`xs.index(v, start)`. Any expression of type `None` supplies the same
+stop but still runs before the search.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.printArg
 A literal passed to the standard library's `print` takes its element
 type from the first element. A later literal that fits takes that type,
 including at nested levels. In `print([List[Int](), []])`, both elements
 are empty lists of integers. In `print([1, []])`, the second element
 must initialize an `Int`. An argument that cannot take the required type
-leaves the argument pack unresolved.
+leaves the argument pack unresolved. So does a bound method such
+as `xs.index`. An error in the receiver comes first.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted
@@ -136,7 +143,9 @@ as the two are read in turn.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.printArg 6484697341419268766
+MojoGrimoire.Parse.TyEnv.indexCall 5739823400574519771
+
+MojoGrimoire.Parse.TyEnv.printArg 9695924334834771743
 
 MojoGrimoire.Parse.openLiteralTy 666998069780443281
 
@@ -158,11 +167,11 @@ MojoGrimoire.Parse.TyEnv.retype 629311793861328177
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
-MojoGrimoire.Parse.TyEnv.compared 13196448301208528884
+MojoGrimoire.Parse.TyEnv.compared 14454549313193883918
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
 MojoGrimoire.Parse.literalArg 7561074664785945731
 
-MojoGrimoire.Parse.literalsInTurn 6706053361763578307
+MojoGrimoire.Parse.literalsInTurn 17379126646474070470
 ```

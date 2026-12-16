@@ -109,6 +109,8 @@ returns a reference returns, keep a place as it is (`inferTarget`), so a
 subscript of a struct there is not read through its getter; the name of
 a function of the program there is the function as a value, which has no
 location to bind.
+A binding `ref x = xs.index(v)` names a mutable integer temporary.
+Changing that integer does not change the list.
 A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
 For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
@@ -204,7 +206,7 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 333222419282278427
+MojoGrimoire.Parse.inferStmt 18441045526933360814
 
 MojoGrimoire.Parse.inferBlock 10562146074479869459
 

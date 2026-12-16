@@ -24,6 +24,8 @@ kind of Mojo's diagnostics; Mojo's wording is not specified.
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
+* a bound method used as a closure (`unsupportedBoundMethod`),
+
 * a raising call or a `raise` without permission to propagate or a
   handler to catch it, or a bare `raise` without a current error
   (`raisingCall`),
@@ -118,7 +120,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 10718163626907530996
+MojoGrimoire.Check.CheckError 15539770629741381540
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

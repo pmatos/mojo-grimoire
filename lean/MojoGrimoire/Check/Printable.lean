@@ -23,6 +23,7 @@ as a list or as an `Int` already has its type. A literal that supplies
 arguments for a `Bool` initializer fails like a copy (`emptyMisfit`).
 Calls resolve their own arguments. -/
 def unresolvedPrint : Expr → Bool
+  | .list (.struct "$unresolvedMethod") [.place _] => true
   | .list .unknown [] => true
   | .list t es =>
     let u := (elemOf t).toOption.getD .unknown

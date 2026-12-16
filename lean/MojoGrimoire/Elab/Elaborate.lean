@@ -74,7 +74,8 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       if guardedHead c then
         let body := elabBlockLive ctx a (union no.1 after)
         let done := if c == .call "$try" [] then diff live after else []
-        .ifElse c'.out body.2 no.2 :: drops ctx.owned done (fun _ => true)
+        let onError := drops ctx.owned (diff done no.1) (fun _ => true)
+        .ifElse c'.out body.2 (onError ++ no.2) :: drops ctx.owned done (fun _ => true)
       else [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
       (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
@@ -153,7 +154,8 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
       if guardedHead c then
         let body := elabBlockTree ctx a t.kids.1 (union no.1 after)
         let done := if c == .call "$try" [] then diff live after else []
-        .ifElse c'.out body.2.1 no.2.1 :: drops ctx.owned done (fun _ => true)
+        let onError := drops ctx.owned (diff done no.1) (fun _ => true)
+        .ifElse c'.out body.2.1 (onError ++ no.2.1) :: drops ctx.owned done (fun _ => true)
       else [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2.1)
       (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2.1)])
