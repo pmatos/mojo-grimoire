@@ -44,6 +44,8 @@ One PR moves the pin. It starts only when
    agrees.
    Run every program and variant of each unfiled draft too, and correct the
    draft's outputs and version, since the human files that text as it is.
+   Check the state of each Modular issue and pull request that a draft
+   names, reverts included.
 7. Check each entry of the spec's Appendix A again, and add one for each new
    gap ([spec.md](spec.md#appendix-a)).
 8. Run `scripts/conformance_claims.py`, which lists the tests whose
