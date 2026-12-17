@@ -102,10 +102,11 @@ theorem dropMade_eq (destroy : Value → EvalM Unit) (drop : Place → EvalM Uni
 
 /-- Writes the line that `print` writes of its operands `args`, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
-operands are evaluated in order and then read (`loadFirst`), and a string
-literal is written as it is. -/
+operands are evaluated in order and then read (`loadFirst`, with `call`
+for the getters), and a string literal is written as it is. -/
 def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) : EvalM Unit := do
+    (args : List Expr) (call : GetterCall) :
+    EvalM Unit := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
@@ -113,6 +114,9 @@ def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value
   let parts ← loadFirst late (fun
     | .inl t => pure t
     | .inr o => do pure (Value.narrow (← load o)).show) os
+    (stage := fun
+      | .inr o => do pure ((← stageWith call o).map Sum.inr)
+      | .inl _ => pure none)
   emit (" ".intercalate parts)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,

@@ -127,26 +127,52 @@ def fieldRank (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : 
 getters of the subscripts read late, builds literals and copies into `var`
 parameters (#191, #782, #1148), reads the other operands, and then moves the
 places that transfers take, once every argument is read. A `reflected`
-operator reads each rank from its right operand. -/
+operator reads each rank from its right operand. `stage` calls the getter of
+an operand of the first rank whose reading waits for the second, in its turn
+among the other operands (#1550): what it gives is read then. -/
 def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α)
-    (reflected := false) : EvalM (List β) := do
+    (reflected := false) (stage : α → EvalM (Option α) := fun _ => pure none) :
+    EvalM (List β) := do
   if xs.all (rank · == 2) then return ← xs.mapM load
   let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
+  let mut staged : Array (Option α) := xs.toArray.map fun _ => none
   for r in [1, 2, 3] do
     for (x, i) in order do
-      if rank x == r then out := out.set! i (some (← load x))
+      if rank x == r then
+        if r == 1 then
+          match ← stage x with
+          | some y => staged := staged.set! i (some y)
+          | none => out := out.set! i (some (← load x))
+        else out := out.set! i (some (← load x))
+      else if r == 2 then
+        if let some (some y) := staged[i]? then out := out.set! i (some (← load y))
   pure (out.toList.filterMap id)
 
-/-- The values of the two operands of an operator, read with `load` as
-`loadFirst` reads them, except that a literal on the left is built once the
-getter of a subscript on the right has returned. -/
-def loadPair (load : Operand → EvalM Value) (x y : Operand) : EvalM (Value × Value) := do
+/-- A call of the getter of a subscript read late, with its arguments and its
+drops (`Operand.getter`). -/
+abbrev GetterCall := FunDecl → List Pending → List Place → List Place → List Place → EvalM Result
+
+/-- The operand `o` staged in the first round of its operation's reads
+(`loadFirst`): a subscript read late calls its getter with `call`, and what
+the getter returns is read in the second round. -/
+def stageWith (call : GetterCall) : Operand → EvalM (Option Operand)
+  | .getter fd args pre early post => do pure (some (.ofResult (← call fd args pre early post)))
+  | _ => pure none
+
+/-- The values of the two operands of an operator, read as `loadFirst`
+reads them, with `call` calling the getter of a subscript read late, which
+leaves what it returns to be read with the plain operands (#1550), except
+that a literal on the left is built once the getter of a subscript on the
+right has been called. -/
+def loadPair (call : GetterCall) (load : Operand → EvalM Value) (x y : Operand) :
+    EvalM (Value × Value) := do
+  let stage := stageWith call
   if (x matches .literal ..) && (y matches .getter ..) then
-    let w ← load y
-    pure (← load x, w)
+    let y := (← stage y).getD y
+    pure (← load x, ← load y)
   else
-    let [v, w] ← loadFirst Operand.rank load [x, y] | stuck "two operands"
+    let [v, w] ← loadFirst Operand.rank load [x, y] (stage := stage) | stuck "two operands"
     pure (v, w)
 
 /-- The values of the elements `os` of a literal once it is built, each

@@ -67,16 +67,18 @@ def builtinResult (env : Env) (f : Name) (args : List Expr) (reference : Expr �
 arguments' line, then destroys and drops what the call's surroundings say,
 and gives `None`. -/
 def printResult (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Unit) : EvalM Result := do
-  printLine operand load args
+    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Unit)
+    (call : GetterCall) : EvalM Result := do
+  printLine operand load args call
   drop
   finish
   pure (.value .none)
 
 /-- A `print` statement writes its arguments' line and keeps the variables. -/
 def printStmt (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (env : Env) (args : List Expr) : EvalM Env := do
-  printLine operand load args
+    (env : Env) (args : List Expr)
+    (call : GetterCall) : EvalM Env := do
+  printLine operand load args call
   pure env
 
 end MojoGrimoire.Interp
