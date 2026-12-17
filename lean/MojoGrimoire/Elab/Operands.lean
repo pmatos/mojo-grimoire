@@ -154,7 +154,7 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
   | .place p | .transfer p => ctx.sl.of p
   | .call f args | .withDrops (.call f args) _ _ _ =>
-    let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl args else []
+    let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
     if lateValue ctx.prog (.call f args) then index
     else union index (locSlots ctx.prog ctx.sl ctx.env (.call f args))
   | _ => []
@@ -193,12 +193,14 @@ uses what the reference points into, as a call that returns one does; its
 getter destroys what else it last uses right after it (#191). -/
 def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   match e with
-  | .place p => (ctx.sl.of p, m)
+  | .place p =>
+    let slots := ctx.sl.of p
+    (if m && slots.length > 1 then ctx.owned.filter slots.contains else slots, m)
   | .list .int [x] => directOf ctx x true
   | e =>
     match e with
     | .call _ args =>
-      if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl args, true) else locOperand ctx e m
+      if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl ctx.env args, true) else locOperand ctx e m
     | e => locOperand ctx e m
 
 /-- The receiver `p` of a call of the method `m` as an operand, read by
@@ -233,7 +235,7 @@ def placeUses (ctx : Ctx) : List Expr → List Place
   | [] => []
   | e :: es =>
     let own := match e with
-      | .call f args => if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl args else []
+      | .call f args => if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 
@@ -246,13 +248,13 @@ def wrapLiteral : Expr → Bool
 
 /-- The values that an operation destroys, given the direct uses of its
 operands, `direct`, and the slots live once it is done, `after`: those read
-by value die once the operands are read, in the order they are read, and
-those used by reference once it is done, in the order of `owned`. Also the
-slots live once every operand is evaluated. -/
+by value die once the operands are read, in the order in which they are read
+last, and those used by reference once it is done, in the order of `owned`.
+Also the slots live once every operand is evaluated. -/
 def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : List Place) :
     List Place × List Place × List Place :=
   let byRef := (direct.filter (!·.2)).foldl (fun acc d => union acc d.1) []
-  let byVal := (direct.filter (·.2)).foldl (fun acc d => union acc d.1) []
+  let byVal := (direct.filter (·.2)).foldl (fun acc d => union (diff acc d.1) d.1) []
   let atLoad := union after byRef
   (outerOnly (byVal.filter fun x => owned.contains x && !atLoad.contains x),
    outerOnly (owned.filter fun x => byRef.contains x && !after.contains x),

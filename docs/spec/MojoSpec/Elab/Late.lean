@@ -31,7 +31,8 @@ returns one does.
 *Definition: subscripts read late.* A subscript of a struct that declares
 `__getitem__` and `__setitem__` is a call of its getter that Mojo makes
 when its operation reads the operand (`lateGetter`). The places
-among the getter's arguments, those of the subscripts read late among
+among the getter's arguments, those that a reference returned by a call
+among them points into, those of the subscripts read late among
 them and those that a literal among them reads, at any depth, live until
 then, and so does what the later operands use while its
 arguments are evaluated. The indices of such a place are read when it is
@@ -41,10 +42,35 @@ reference, what the reference points into lives until the operation is
 done, as for any call that returns one.
 :::
 
+:::readable MojoGrimoire.Elab.boundOperand MojoGrimoire.Elab.refGetter MojoGrimoire.Elab.literalOrder
+*Definition: the elements of a literal in read order.* A list literal reads
+its elements in their order, except the subscripts read late whose getter
+returns a reference. It reads what these references point into after the
+other elements. If `q[0]` returns a reference into `q`, then
+`[q[0], a.n]` destroys `a` before `q`.
+:::
+
+:::readable MojoGrimoire.Elab.readStep MojoGrimoire.Elab.inLoadOrder
+*Definition: the operands of a call in read order.* A call reads the sources
+of its copies and its literals first, then its plain places, each in operand
+order (`MojoGrimoire.Check.LoadOrder`). What a getter's reference points into
+counts as a plain place, or as a copy if it fills a `var` parameter.
+:::
+
 ```pins
-MojoGrimoire.Elab.placeSlots 277860552975444241
+MojoGrimoire.Elab.placeSlots 8102282480413308560
 
 MojoGrimoire.Elab.isGetter 4040889971812839083
 
 MojoGrimoire.Elab.lateValue 13873976254594349907
+
+MojoGrimoire.Elab.boundOperand 16319946180627298869
+
+MojoGrimoire.Elab.refGetter 7505743044698456220
+
+MojoGrimoire.Elab.literalOrder 14208263041373942101
+
+MojoGrimoire.Elab.readStep 2548225960360954693
+
+MojoGrimoire.Elab.inLoadOrder 4884237121371073446
 ```

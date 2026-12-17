@@ -242,6 +242,10 @@ where its temporaries were never filled.
   the copy of `y` reaches the callee, but the original dies before the
   late getter of `x[0]` if nothing else reads it. In `f(x[0], y, z[0])`
   it dies between the getters. For several copies the last one counts.
+  The copies of a call, literals included, are made before its plain places
+  are read, so `iv(g.n, c)` destroys `c` and then `g` (#1540). A literal
+  reads its elements one by one, and releases the originals of earlier
+  copies before them.
   The getter's receiver, places still needed by another operand and
   pending transfers stay live.
 - The values that a call made die the last made first (#199). They are

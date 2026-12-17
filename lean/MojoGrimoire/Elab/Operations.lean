@@ -110,7 +110,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let gone := match callSig ctx.prog f with
       | .ok sig => transferredArgs ctx.sl false sig.params args
       | .error _ => []
-    let pre := diff d.1 gone
+    let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
     let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f)
     .opAt ctx top e (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone) r.dropped
@@ -123,7 +123,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       | none => []
     let gone := union (consumedSlot ctx p m args.length)
       (union (consumedSlot ctx p m args.length true) margs)
-    let pre := diff d.1 gone
+    let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
     let r := elabOps ctx args (union d.2.2 gone) [] copies
     let q := (elabPlaceSum ctx p (union d.2.2 r.uses) false).1
@@ -167,7 +167,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let r := elabOps ctx es (if top then union after (opKeep ctx e) else after) []
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
-    let d := opDrops ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) after
+    let d := opDrops ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (es.map fun _ => true)) after
     let r := elabOps ctx es d.2.2 []
     .opAt ctx top e (.list t r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .listInit u es =>
@@ -192,9 +192,11 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
   | .callValue t c args =>
     let d := opDrops ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t)) after
     let gone := transferredArgs ctx.sl false (valueParams t) args
-    let r := elabOps ctx args (union d.2.2 gone) []
+    let pre := copiesFirst ctx e args (diff d.1 gone)
+    let copies := copyDrops ctx e args pre
+    let r := elabOps ctx args (union d.2.2 gone) [] copies
     let rc := elabExpr ctx false c (union (union d.2.2 gone) r.uses)
-    .opAt ctx top e (.callValue t rc.out r.out) (union rc.uses r.uses) (diff d.1 gone)
+    .opAt ctx top e (.callValue t rc.out r.out) (union rc.uses r.uses) (diff pre copies.flatten)
       (diff d.2.1 gone) (rc.dropped ++ r.dropped) (union gone (union rc.transferred r.transferred))
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
@@ -262,9 +264,17 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
       let r := elabOps ctx es after held (beforeFirst ctx.prog es due)
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
-    let d := opDrops ctx.owned (directArgs ctx es (es.map fun _ => true)) after
-    let r := elabOps ctx es d.2.2 held (beforeFirst ctx.prog es due)
-    .opAt ctx false e (.list t r.out) r.uses d.1 d.2.1 r.dropped r.transferred
+    -- As a getter does, a literal releases a source that it reads with its
+    -- own elements, and any other before them.
+    let direct := directArgs ctx (literalOrder ctx.prog es) (es.map fun _ => true)
+    let reads := literalReads ctx e ++ direct.flatMap (·.1)
+    let early := diff due reads
+    let live := diff after (due.filter reads.contains)
+    let d := opDrops ctx.owned direct live
+    let inner := beforeFirst ctx.prog es early
+    let r := elabOps ctx es d.2.2 held inner
+    let pre := if inner.isEmpty then early ++ d.1 else d.1
+    .opAt ctx false e (.list t r.out) r.uses pre d.2.1 r.dropped r.transferred
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
 
