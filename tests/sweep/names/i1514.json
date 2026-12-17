@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from type value 'Int' to an instance of 'Int'; did you mean to instantiate 'Int'?"
+}

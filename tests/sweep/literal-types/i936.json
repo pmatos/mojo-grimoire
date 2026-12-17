@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "ambiguous merge: left value has type 'def inc(x: Int) thin -> Int' and right value has type 'def neg(y: Int) thin -> Int', and both convert to each other"
+}

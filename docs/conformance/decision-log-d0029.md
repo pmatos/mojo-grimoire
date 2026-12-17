@@ -61,6 +61,10 @@ with `mojo build` at each setting.
 | `-O3` | `2**65` | `2**1` | `2**0 1.0` |
 | `-D ASSERT=all` | `2**1` | `2**-63` | `2**0 1.0` |
 
+The exponent also depends on the name of the source file (2026-12-17). The
+constructor printed `2**1` in the default build and `2**-127` at `-O0` when
+it was saved as `program.mojo`, and `2**65` at both when saved as `a.mojo`.
+
 ## Evidence
 
 In the [nearest public source](../decisions/semantics.md#the-reference)

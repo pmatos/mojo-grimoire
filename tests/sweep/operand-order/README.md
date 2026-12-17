@@ -65,8 +65,11 @@ order of the steps.
 
 ## Status
 
-Every probe is recorded, and the rule above explains each result but one. The
-model follows it on 155 of the 161 probes. The other six:
+Every probe is recorded. The rule above explains each result of the `a_`,
+`b_`, `c_` and `d_` probes but one, and the model follows it on 155 of the
+171 probes. The ten others are the `iNNNN` programs of the folded issues
+below, which are not yet checked against the rule. Of the probes before
+them, six disagree:
 
 - In `d_literal_*`, `d_two_literals_first_with_ref_getter` and
   `d_getter_in_literal_index`, the compiler loads an element before it calls
@@ -76,5 +79,30 @@ model follows it on 155 of the 161 probes. The other six:
   after the next operand of `print` has run. The rule does not cover such an
   index outside an assignment yet.
 
-Next: model the order of a literal's elements, and probe the indices into an
-`Int` in every kind of operation.
+Next: check the folded issues' programs against the rule, model the order of
+a literal's elements, and probe the indices into an `Int` in every kind of
+operation.
+
+## Folded issues
+
+On 2026-12-17 these single-program issues were closed into this feature. Each `iNNNN` program is the issue's own example, recorded later with the rest.
+
+- #308, Read the places of a literal nested in a literal operand late: no whole program; its examples are still to be written as probes
+- #1131, Destroy a value before a late getter that shares its literal with a direct read: `i1131`
+- #1452, Read a place in a one-element literal in turn with late subscripts: `i1452`
+- #1463, Reject a place that a late getter invalidates in calls and operators: no whole program; its examples are still to be written as probes
+- #1464, Keep a one-element literal apart from the place it reads: no whole program; its examples are still to be written as probes
+- #1532, Copy and move one place in the same literal: `i1532.mojo.held`
+- #1533, Keep what a returned reference in a late getter's index points into: `i1533.mojo.held`
+- #1539, Build a literal that a returned reference points into when the call reads its arguments: `i1539`
+- #1541, Accept a move in the index of a subscript read late after a literal that reads the place: `i1541`
+- #1550, Read what late getters refer to once all of them have run: `i1550`
+- #1566, Read every index into an Int after the value of an assignment: `i1566_1`, `i1566_2`
+- #1574, Destroy what a list index last uses when a call returns the index by reference: `i1574`
+- #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`
+- #1577, Call the getter of a late index twice when its struct has a setter: `i1577`
+
+A `.mojo.held` program is one that the model accepts but whose
+elaboration it then rejects, so the suite's elaboration recheck, which
+reads every program under `tests/`, would fail on it. It becomes a
+`.mojo` probe in the PR that fixes the model for it.
