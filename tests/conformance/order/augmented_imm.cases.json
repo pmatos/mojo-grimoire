@@ -1,0 +1,7 @@
+{"template": "augmented_imm.template", "cases": [
+{"name": "augmented_imm_zs_idx_1_add_v_3", "statements": ["zs[idx(1)] += v(3)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_imm_zs_idx_missing_add_v_3", "statements": ["zs[idx(missing)] += v(3)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'missing'"},
+{"name": "augmented_imm_zs_b_1_add_v_3", "statements": ["zs[b(1)] += v(3)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__getitem__'"},
+{"name": "augmented_imm_zs_idx_1_add_missing", "statements": ["zs[idx(1)] += missing"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_imm_zs_1_add_v_3", "statements": ["zs[1] += v(3)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"}
+]}

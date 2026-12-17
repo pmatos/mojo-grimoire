@@ -1,0 +1,54 @@
+struct W(Copyable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, n: Int, id: Int):
+        self.n = n
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+
+struct D(Movable):
+    var k: Int
+    var w: W
+    var u: W
+    var l: List[Int]
+    var ws: List[W]
+
+    def __init__(out self, id: Int):
+        self.k = 9
+        self.w = W(0, id)
+        self.u = W(0, id + 1)
+        self.l = [0, 0]
+        self.ws = [W(0, id + 2)]
+
+    def __deinit__(deinit self):
+        print("delD")
+
+
+def num(ref w: W) -> ref [w] Int:
+    return w.n
+
+
+def same(ref w: W) -> ref [w] W:
+    return w
+
+
+def fst(ref a: W, b: W) -> ref [a] W:
+    return a
+
+
+def add(a: W, b: W) -> W:
+    print("add")
+    return W(a.n + b.n, 50)
+
+
+def rd(a: Int, b: Int) -> Int:
+    return a + b
+
+
+#each
+$body
+#end

@@ -1,0 +1,14 @@
+def pr(i: Int) -> Int:
+    print("pr", i)
+    return i
+
+def main():
+    var r = range(2, 9)
+    var rs = [range(2, 9), range(4, 9)]
+    var c = range(2)
+    var i = 0
+    var xs: List[Int] = [0, 0]
+#each
+    $body
+#end
+    print(i, xs, len(r), len(c), len(rs[0]), len(rs[1]))

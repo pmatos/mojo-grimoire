@@ -19,15 +19,38 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
-the value. The values that the operation at
-the top of $`e` last uses die with the statement's other values, in the
-order of the owned slots, but the ones a reference it returns may point
-into, which the store reads: they die after the others, with the slots
-that hold them (`keptSlots`, `dropsAfter`). A part that a dying slot
-holds dies with it, whichever group it is in. When that operation reads the old value of
+the value. An index into an $`\mathsf{Int}`, which the setter
+reads after $`e`, keeps what it reads alive until the store
+(`lateIndexSlots`). So in `k[w.n] = f()` and in `k[w.n][0] = f()`, $`w` dies
+after the store.
+
+A value that Mojo passes in registers, such as an $`\mathsf{Int}`, is stored
+once it is there. What dies at the statement then dies in this order,
+however it is declared (`dropGroups`):
+
+1. the values that the operation at the top of $`e` last uses;
+2. what the outermost index into an $`\mathsf{Int}` reads;
+3. what the store reads of $`e`: the variable of a place, or what a
+   reference that a call returns may point into (`storedSlots`);
+4. what the other indices into an $`\mathsf{Int}` read, from the outside in;
+5. the variable that holds $`p`.
+
+So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`, and
+`k[v.n][w.n] = u.n` destroys $`w`, $`u` and then $`v`. A literal of one
+element is an operation, so `d.k[w.n] = [u.n]` destroys $`u` first. Any
+other value is built in $`p`. The values that the operation at the top of
+$`e` last uses then die with the statement's other values, in the order of
+the owned slots. When that operation returns a reference, the store reads
+what it may point into, so that dies after the others, together with the
+variable that holds $`p`, in the order of the owned slots (`keptSlots`,
+`dropsAfter`). In `cs[0] = same(a)`, the one of $`a` and $`cs` that was
+declared last dies first. A part that a dying slot holds dies with it,
+whichever group it is in.
+
+When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
 `or`, and those that a call or a method call takes by reference, the
 receiver among them when the call evaluates it (`topOperands`); one it copies into a `var`
@@ -41,9 +64,9 @@ parameter dies once the operands are read, as before:
   value, when it is not live after the statement, dies after them all, as
   does a variable that holds the assigned field and is not live after the
   statement, whole: its other parts stay live while the value is
-  evaluated, even a parameter's. A variable that dies before the store,
-  or that holds a slot a reference the operation returns may point into,
-  dies where the other rules put it;
+  evaluated, even a parameter's. What a reference that the operation returns
+  may point into dies together with them. A variable that dies before the
+  store dies where the other rules put it;
 - the old value of another field, one of those operands (`topPlaces`),
   dies in the place of that field's slot, right after its variable, or
   first when the function does not own the variable, as `self` in
@@ -70,7 +93,7 @@ MojoGrimoire.Elab.topDirect 4096388019059917683
 
 MojoGrimoire.Elab.topPlaces 8383725881080497771
 
-MojoGrimoire.Elab.topReads 13214528876908946725
+MojoGrimoire.Elab.topReads 12875789238851061130
 
 MojoGrimoire.Elab.topDrops 12661915695289352622
 
@@ -80,7 +103,13 @@ MojoGrimoire.Elab.beforeStore 12025026276773327148
 
 MojoGrimoire.Elab.keptSlots 1324030290316302955
 
-MojoGrimoire.Elab.dropsAfter 10868992731084789109
+MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 17349967505875344234
+MojoGrimoire.Elab.elabAssign 13333570755864175325
+
+MojoGrimoire.Elab.lateIndexSlots 7866474302825531049
+
+MojoGrimoire.Elab.storedSlots 13839252999607316055
+
+MojoGrimoire.Elab.dropGroups 3302306815324650488
 ```

@@ -99,14 +99,6 @@ of `True`, flow reports `uninitializedUse`. With `0` instead,
 `noMatchingInit` appears only if the function is instantiated
 (`order/index_822_*`).
 
-The preliminary check for [assignment through an Int
-element](semantics-int-index.md) runs every phase. When it sees
-`noMatchingInit` of `Int` before instantiation, it leaves the
-decision to the ordinary index check that already follows. That
-check still reports a genuine type error immediately. This adds
-no walk of the indices and leaves the general error classification
-and an enclosing request for all checks unchanged.
-
 The `order/index_822_*_move` cases combine this assignment with
 `a.xs[0] = a^` (#158). The outer `True` and the move conflict are both
 type errors, so the first of them wins. With an outer `0`, even a later

@@ -108,24 +108,6 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices
-*Rule: compound assignment through an `Int` element.* In
-`p = p + e`, including `p += e`, an index is plain if it is an integer
-constant or a variable. For a lane of a range element, see *Places
-through a range subscript*. For other places through an element of
-an `Int` with a nonplain index, examine all indices before rejecting
-the assignment with `notAList`. A constant index out of the `Int`'s
-range also gives `notAList`.
-
-An error belonging to a later phase waits for that phase, unless the
-enclosing rule requests every check. A literal of integers with the
-wrong length can give `noMatchingInit` for `Int` at instantiation.
-Before then, leave this error to the ordinary check of the indices.
-For example, `n[[1, 2]][True] += 1` fails with `typeMismatch` on
-`True`. With `0` instead, the two-element literal fails when the
-assignment is instantiated.
-:::
-
 :::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.intElem) (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
 *Rule: a computed element passed `mut` or `ref`.* A range element
 passed `mut` gives `immutablePlace` before a type mismatch. Passed
@@ -214,10 +196,6 @@ MojoGrimoire.Check.resultCopyLast 15704486198995545544
 MojoGrimoire.Check.returnsRef 13123651325726545039
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
-
-MojoGrimoire.Check.rejectIntElem 3464767163005517037
-
-MojoGrimoire.Check.plainIndices 12974344958482570456
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 

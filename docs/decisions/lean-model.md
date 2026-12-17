@@ -25,7 +25,8 @@ has seven libraries and an executable:
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,
-  `MojoGrimoireGen.Shrink`. A generator is
+  `MojoGrimoireGen.Shrink`, and the tables of random statements,
+  `MojoGrimoireGen.Statements`. A generator is
   deterministic in its seed and its size. The axiom check names it as a
   root;
 - the executable `mojo-grimoire`, whose root is the one module
@@ -34,7 +35,7 @@ has seven libraries and an executable:
   executable with its own `main`, which would clash with the spec's.
   The axiom check names `MojoGrimoireCli` as a root, so it is checked like
   the rest, and every build links the executable. Its first argument
-  `generate` or `shrink` runs the generator's command instead
+  `generate`, `shrink` or `statements` runs the generator's command instead
   ([conformance-generated.md](conformance-generated.md#the-command)): one
   executable, since two top-level `main`s could not both be imported by the
   axiom check;

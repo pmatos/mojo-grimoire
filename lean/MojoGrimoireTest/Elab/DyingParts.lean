@@ -58,6 +58,13 @@ private def inMethod (ls : List String) : Option Outcome :=
     ["def main():", "    var w = W(In(C(1), C(2)), C(3))", "    w^.m()", "    print(\"end\")"]
   (parse ("\n".intercalate src)).toOption.map (run · 100000)
 
+-- #1538: at a store into an element of an `Int`, the field that holds the
+-- target dies last, though the index reads it before the value is read.
+#guard inMethod ["self.a.x.id[self.a.y.id - 2] = self.b.id", "print(\"tail\")"] ==
+  some (.finished ["drop 3", "drop 3", "drop 2", "tail", "end"])
+-- What the index reads dies before what the store reads of the value.
+#guard inMethod ["var k = 5", "k[self.b.id - 3] = self.a.x.id", "print(\"tail\", k)"] ==
+  some (.finished ["drop 3", "drop 1", "drop 2", "tail 1", "end"])
 -- #916: the old value of `self.a.x` dies at its last use, not at the assignment.
 #guard inMethod ["print(\"x\", self.a.x.id)", "print(\"mid\", self.b.id)", "self.a.x = C(9)",
   "print(\"after\", self.a.y.id)", "print(\"tail\")"] ==
@@ -104,5 +111,16 @@ private def inMethod (ls : List String) : Option Outcome :=
 #guard inMethod ["ref s = self", "if s.b.id == 3:", "    ref r = pick(True, s.a.x, s.b)",
   "    print(\"r\", r.id)", "else:", "    ref r = s.a", "    print(r.x.id)"] ==
   some (.finished ["r 1", "drop 3", "drop 1", "drop 2", "end"])
+
+-- #1538: the order of the origins of one reference. The last step decides
+-- first: none, an element of a list, a field. Then what it starts from does,
+-- so that an element of an inner list comes before one of an outer list.
+open MojoGrimoire.Elab in
+#guard
+  let a := [OriginStep.field "a"]
+  let zs := [OriginStep.field "zs"]
+  let sorted : List (List OriginStep) := [[], .element :: .element :: a, .element :: a, .element :: zs,
+    a, zs, .field "w" :: .element :: a, .field "b" :: a, .field "a" :: zs]
+  (sorted.zip sorted.tail).all fun (p, q) => compareOrigins p q == .lt && compareOrigins q p == .gt
 
 end MojoGrimoireTest.Elab.DyingParts

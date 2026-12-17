@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Block
 import MojoGrimoire.Elab.Assign
-import MojoGrimoire.Elab.Dying
+import MojoGrimoire.Elab.ReadOrder
 import MojoGrimoire.Elab.Flat
 import MojoGrimoire.Elab.MustCtx
 import MojoGrimoire.Elab.LiveTree
@@ -105,7 +105,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   let sl := ctx.sl
   let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
   let rest (s' : Stmt) (inner : List Place) (kept : List Place := []) : List Place × List Stmt :=
-    here (s' :: dropsAfter ctx kept (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
+    here (s' :: dropsAfter ctx [kept] (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
@@ -340,7 +340,7 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let elaborated := elabBody prog { slots with kept } env
     (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
   let ordered := if dying.isEmpty then elaborated else
-    readBlock ⟨dying.map (·.1), prog, slots, env⟩ [] elaborated
+    readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name ordered
       | none => ordered }
@@ -359,7 +359,7 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
   let slots := callSlots prog base env base body
   let elaborated := elabBody prog slots env
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body (paramParts [.deinit] [self] parts)
-  readBlock ⟨["self"], prog, slots, env⟩ [] elaborated
+  readBlock { dying := ["self"], prog, slots, env } [] elaborated
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=

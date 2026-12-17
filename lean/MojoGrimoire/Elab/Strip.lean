@@ -109,12 +109,18 @@ theorem stripBlock_drops (owned d : List Place) (ifPresent : Place → Bool) :
   unfold drops
   exact stripBlock_dropList _ ifPresent
 
+/-- The drops of groups of slots erase to nothing. -/
+theorem stripBlock_dropGroups (owned : List Place) (ifPresent : Place → Bool) (kept : List (List Place))
+    (d : List Place) : stripBlock (dropGroups owned ifPresent kept d) = [] := by
+  induction kept generalizing d with
+  | nil => exact stripBlock_drops ..
+  | cons k rest ih => simp [dropGroups, stripBlock_drops, stripBlock_append, ih]
+
 /-- The drops of a statement's values, the kept ones last, erase to
 nothing. -/
-theorem stripBlock_dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool) :
-    stripBlock (dropsAfter ctx kept d ifPresent) = [] := by
-  unfold dropsAfter
-  split <;> simp [stripBlock_drops, stripBlock_append]
+theorem stripBlock_dropsAfter (ctx : Ctx) (kept : List (List Place)) (d : List Place) (ifPresent : Place → Bool) :
+    stripBlock (dropsAfter ctx kept d ifPresent) = [] :=
+  stripBlock_dropGroups ..
 
 /-- Erasing the drops of an operation leaves the operation. -/
 theorem stripExpr_withDropsOf (e : Expr) (pre early post : List Place) :
@@ -239,8 +245,7 @@ theorem stripExpr_beforeStore (e : Expr) (ds : List Place) :
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
-  split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-    stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
+  split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
     stripExpr_elabExpr, stripPlace_elabPlace]
 
 mutual

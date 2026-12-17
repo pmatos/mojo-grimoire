@@ -164,6 +164,44 @@ they disagree. `scripts/test_conformance_differ.py` tests the command
 against stand-ins for the model and the compiler, `scripts/fake_model.py`
 and `scripts/fake_mojo.py`.
 
-Generated programs are not committed. A disagreement that a run finds
-becomes an issue, and its shrunk program joins the suite with the PR that
-fixes it.
+A disagreement that a run finds becomes an issue, and its shrunk program
+joins the suite with the PR that fixes it. The human ruled on 2026-12-15
+that random programs that find a bug are kept, and do not repeat a setup
+that they share (#1427).
+
+## Random statements
+
+The programs above are accepted by construction, or break one rule on
+purpose. Moving the pin to 1.4 (#1392) needed others: short statements that
+mix errors, to show which one the compiler reports first, and valid ones
+that show the order of evaluation and destruction. `MojoGrimoireGen.Statements`
+makes them (#1427). Each kind is a table of snippets, such as
+`print({I} {op} {E})`, whose holes other rows of the table fill. A statement
+is a function of its kind and its seed, and stands alone in its kind's
+setup, a template of `tests/conformance/generated/`: `errors` in
+`error.template`, `runs` in `run.template`. Nothing makes a statement valid
+or defined. Every build checks that each hole has rows to fill it, and that
+400 seeds of each kind leave no hole open and repeat few statements.
+
+`mojo-grimoire statements --kind errors|runs --seed S --count N` prints the
+statements, one JSON string to a line. `scripts/conformance_statements.py`
+compares them, where the compiler is installed; no CI job runs it:
+
+- `fresh` runs new statements on the model and the compiler, and lists those
+  that disagree. With `--base`, another build of the model runs them first,
+  and only those whose result the change altered go to the compiler. With
+  `--out` it writes the disagreements whose diagnostic has a class as a
+  `.cases.json` file. Many
+  disagreements have a known cause: compare them with the open gaps before
+  filing one.
+- `corpus` runs the model on the recorded statements below. With `--base`, it
+  fails when the other build was right about one that this build has wrong.
+  Run it on a change of the order of errors.
+- `record` records the recorded statements again with the compiler. It
+  replaces the corpus as a whole, and only when each has a class.
+
+`tests/corpus/` holds about 31,800 rejected statements of the setup
+`error.template` from the reviews of the move to 1.4, each with the class of
+the compiler's first error. A file holds statements of one class, one to a
+line, so they take 1.3 MB. They are no suite programs: no hook or CI job runs
+them, and the model has 153 of them wrong (#1429).

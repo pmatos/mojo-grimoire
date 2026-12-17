@@ -1,0 +1,22 @@
+@fieldwise_init
+struct W(Copyable):
+    var id: Int
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+def same(ref w: W) -> ref[w] W:
+    print("same", w.id)
+    return w
+
+def two() -> Int:
+    return 0
+
+def main():
+    var u = W(2)
+    var ws: List[W] = [W(1)]
+    var nn: List[List[W]] = [[W(5)]]
+#each
+    $body
+#end
+    print("end")

@@ -1,0 +1,8 @@
+{"template": "whole_self_f.template", "cases": [
+{"name": "whole_self_d1_0005", "statements": ["self.d.k = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0010", "statements": ["self.d.k = self.peek()"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0014", "statements": ["print(self.whole().n)"], "outcome": "finished", "stdout": ["s", "0", "del 1", "del 9", "del 2"]},
+{"name": "whole_self_d1_0015", "statements": ["print(self.wi(self.a.n).n)"], "outcome": "finished", "stdout": ["s", "0", "del 1", "del 9", "del 2"]},
+{"name": "whole_self_d1_0016", "statements": ["print(self.wk(self.a).n)"], "outcome": "finished", "stdout": ["s", "0", "del 1", "del 9", "del 2"]},
+{"name": "whole_self_d1_0017", "statements": ["self.d.k = self.wk(self.a).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]}
+]}

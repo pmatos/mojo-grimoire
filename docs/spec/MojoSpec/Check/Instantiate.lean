@@ -123,9 +123,9 @@ MojoGrimoire.Check.instCond 7988724150259226191
 
 MojoGrimoire.Check.instBlock 14110905710407031663
 
-MojoGrimoire.Check.instStmt 9024009342266918897
+MojoGrimoire.Check.instStmt 11696566547023327674
 
-MojoGrimoire.Check.instBody 14429705305280110048
+MojoGrimoire.Check.instBody 193913763183050265
 
 MojoGrimoire.Check.instReturnDrops 14744008215413898597
 

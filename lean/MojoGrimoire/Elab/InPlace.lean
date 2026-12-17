@@ -31,9 +31,9 @@ references it goes through; the places that a call or a method returning a
 reference points into; a nested literal `[x]` of type `Int` like `x`. -/
 def borrowOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   match e with
-  | .place p => (expandPlace ctx.sl p, m)
+  | .place p => ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place), m)
   | .list .int [x] => borrowOf ctx x true
-  | .call .. | .method .. | .withDrops .. => (refPlaces ctx.prog ctx.sl ctx.env e, m)
+  | .call .. | .method .. | .withDrops .. => ((refPlaces ctx.prog ctx.sl ctx.env e).map (·.place), m)
   | _ => ([], m)
 
 /-- The operands among `es` that are not passed by value, with the places
@@ -59,7 +59,7 @@ def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
   match e with
   | .copy p =>
     match placeTyOf ctx.prog ctx.env p with
-    | some t => if needsDrop t then some (expandPlace ctx.sl p) else none
+    | some t => if needsDrop t then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
     | none => none
   | e =>
     match refCallee ctx.prog ctx.env e with
@@ -74,8 +74,8 @@ other place is a whole slot, which the assignment defines, or a field,
 whose old value dies where `elabAssign` places it. -/
 def replacePlaces (ctx : Ctx) (p : Place) : Option (List Place) :=
   match p with
-  | .var x => ctx.sl.binds.lookup x
-  | p => if splitPlace.indexed p then some (expandPlace ctx.sl p) else none
+  | .var x => (ctx.sl.binds.lookup x).map (·.map (·.place))
+  | p => if splitPlace.indexed p then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
 
 /-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
 When `e` builds a dropped value in place, as a call, a method, an

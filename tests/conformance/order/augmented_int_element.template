@@ -1,0 +1,13 @@
+def pr(i: Int) -> Int:
+    print("pr", i)
+    return i
+
+def main():
+    var k = 7
+    var i = 0
+    var xs: List[Int] = [0, 0]
+    var ys: List[List[Int]] = [[1], [2]]
+#each
+    $body
+#end
+    print(k, i, xs, ys)

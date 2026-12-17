@@ -1,0 +1,74 @@
+@fieldwise_init
+struct W(Copyable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def __getitem__(self, i: Int) -> Int:
+        print("get", self.n, i)
+        return self.n
+
+    def val(self) -> Int:
+        print("val", self.n)
+        return self.n
+
+    def __add__(self, o: Int) -> Int:
+        print("add", self.n)
+        return self.n + o
+
+@fieldwise_init
+struct G(Copyable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("delG", self.n)
+
+    def __getitem__(mut self, i: Int) -> Int:
+        self.n += 1
+        print("getG", self.n)
+        return self.n
+
+@fieldwise_init
+struct B(Movable):
+    var xs: List[Int]
+    var k: Int
+
+    def __deinit__(deinit self):
+        print("delB", self.k)
+
+def idx(i: Int) -> Int:
+    print("idx", i)
+    return i
+
+def v(i: Int) -> Int:
+    print("v", i)
+    return i
+
+def rd(w: W) -> Int:
+    print("rd", w.n)
+    return w.n
+
+def eat(var w: W) -> Int:
+    print("eat", w.n)
+    return w.n
+
+def mk(i: Int) -> W:
+    print("mk", i)
+    return W(i)
+
+def same(ref b: B) -> ref [b] B:
+    print("same")
+    return b
+
+def main():
+    var xs: List[Int] = [10, 20, 30]
+    var ps: List[List[Int]] = [[1, 2], [3, 4]]
+    var r = W(1)
+    var u = W(2)
+    var g = G(0)
+    var b = B([5, 6, 7], 1)
+#each
+    $body
+#end
+    print(xs, ps)

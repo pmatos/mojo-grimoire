@@ -181,8 +181,7 @@ abbrev LoopEdge := List VarState × List Name
 /-- The checker's state: the variables in scope, innermost first, whether
 the current point can be reached, the references bound with `ref` that are
 invalidated, and the places changed as a whole so far in the current
-statement, in order, the phase and the stage of the flow phase, whether
-every check runs, whatever the phase (`allChecks`), whether implicit
+statement, in order, the phase and the stage of the flow phase, whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
 arguments are matched again before their copies, `copyLast`), whether a
 temporary origin argument is rejected (`strictOrigins`), whether the test
@@ -205,7 +204,6 @@ structure State where
   changes : ChangeLog
   phase : Phase := .flow
   stage : Stage := .ends
-  allChecks : Bool := false
   copyChecks : Bool := true
   strictOrigins : Bool := false
   folds : Bool := false
@@ -252,12 +250,12 @@ def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α := do
   pure r
 
 /-- Runs a check of the flow stage `k` on a reachable path, in the
-flow phase from that stage onward or when all checks are requested. After
+flow phase from that stage onward. After
 every incoming path returns, the suffix is still typed but has no
 reachable ownership state to validate. -/
 def flowCheckAt (k : Stage) (check : CheckM Unit) : CheckM Unit := do
   let s ← get
-  if s.live && (s.phase == .flow || s.allChecks) && (k == .uses || s.stage == .ends) then check
+  if s.live && s.phase == .flow && (k == .uses || s.stage == .ends) then check
 
 /-- Runs `check`, a check of a use in the flow phase (`flowCheckAt`). -/
 def flowCheck (check : CheckM Unit) : CheckM Unit := flowCheckAt .uses check
@@ -277,32 +275,26 @@ def restoreKeeping (s : State) : CheckM Unit :=
 
 /-- Runs `x` in the type phase, as the compiler types what it checks, and
 then goes on in the phase it was in: what only a later phase checks, a use
-of an uninitialized value or a constant index out of range, is skipped,
-even under a check that has every check on (`allChecks`). -/
+of an uninitialized value or a constant index out of range, is skipped. -/
 def inTypePhase {α : Type} (x : CheckM α) : CheckM α := do
   let s ← get
-  modify ({ · with phase := .type, allChecks := false })
+  modify ({ · with phase := .type })
   let r ← x
-  modify ({ · with phase := s.phase, allChecks := s.allChecks })
+  modify ({ · with phase := s.phase })
   pure r
-
 
 /-- Runs `check`, a check of the instantiation phase, only in that phase. -/
 def instCheck (check : CheckM Unit) : CheckM Unit := do
-  let s ← get
-  if s.phase == .inst || s.allChecks then check
+  if (← get).phase == .inst then check
 
 /-- Rejects with `err`, an error of the instantiation phase in the body
 being checked, which comes before its calls. -/
 def instThrow (err : CheckError) : CheckM Unit := instCheck (throw err)
 
-/-- Records the event `e` in the instantiation phase, the latest first;
-with every check on, an error that fails as a call is thrown at once. -/
+/-- Records the event `e` in the instantiation phase, the latest first. -/
 def instRecord (e : InstEvent) : CheckM Unit := do
   let s ← get
-  if s.allChecks then
-    if let .fail err := e then throw err
-  else if s.phase == .inst then set { s with events := e :: s.events }
+  if s.phase == .inst then set { s with events := e :: s.events }
 
 /-- The variable a place starts from, and the path from it to the place.
 The elements of a list or an array are not parts that the checker follows:

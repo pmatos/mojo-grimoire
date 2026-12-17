@@ -30,6 +30,10 @@ One PR moves the pin. It starts only when
    of refused programs: each is a compiler bug or a program to change.
 3. Add a pattern for each diagnostic that has no class. A message that fits
    no class of the model is a question for the human.
+   Then record
+   [the random statements](conformance-generated.md#random-statements) again
+   with `scripts/conformance_statements.py record`, which took 40 minutes for
+   this pin. It writes nothing while a diagnostic has no class.
 4. Run the [level sweep](conformance.md#optimization-levels),
    `scripts/conformance.py levels`.
 5. Run `scripts/conformance_rejections.py record`, which builds each program
@@ -38,6 +42,10 @@ One PR moves the pin. It starts only when
 6. Run the reproducers of `docs/conformance/compiler-bugs/` again. A bug
    that is fixed leaves `known.json`, since `check` fails on an entry that
    agrees.
+   Run every program and variant of each unfiled draft too, and correct the
+   draft's outputs and version, since the human files that text as it is.
+   Check the state of each Modular issue and pull request that a draft
+   names, reverts included.
 7. Run `scripts/conformance_appendix.py`, which lists the
    [examples of Appendix A](#the-examples-of-appendix-a) that are out of date
    or whose result changed. Correct or remove their entries, and add one for

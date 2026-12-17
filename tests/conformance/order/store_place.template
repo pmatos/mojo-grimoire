@@ -1,0 +1,49 @@
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct H(Movable):
+    var u: C
+    var v: C
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.u = C(id + 1)
+        self.v = C(id + 2)
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("delH", self.id)
+
+
+def pick(ref a: C, ref b: C) -> ref [a, b] C:
+    if a.n > b.n:
+        return a
+    return b
+
+
+def fst(ref a: C, b: C) -> ref [a] C:
+    print("fst", a.n, b.n)
+    return a
+
+
+def same(ref a: C) -> ref [a] C:
+    print("same", a.n)
+    return a
+
+
+def mk(a: C, b: C) -> C:
+    print("mk", a.n, b.n)
+    return C(a.n + 300)
+
+
+def main():
+#each
+    $body
+#end

@@ -1,0 +1,9 @@
+{"template": "whole_self_d.template", "cases": [
+{"name": "whole_self_d1_0001", "statements": ["self.d.k = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0004", "statements": ["self.d.k = self.wi(self.a.n).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0008", "statements": ["self.d.w = self.whole()"], "outcome": "finished", "stdout": ["s", "del 9", "del 1", "del 1"]},
+{"name": "whole_self_d1_0024", "statements": ["self.a.n = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 9", "del 1"]},
+{"name": "whole_self_d1_0025", "statements": ["self.a = self.whole()"], "outcome": "finished", "stdout": ["s", "del 1", "del 9", "del 1"]},
+{"name": "whole_self_d1_0027", "statements": ["self.d.k = same(self.a).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0028", "statements": ["self.d.k = pick(self.a, self.d.w).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]}
+]}

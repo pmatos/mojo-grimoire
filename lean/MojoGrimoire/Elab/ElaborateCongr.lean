@@ -110,9 +110,14 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     rw [hd.1, hd.2.1, elabExpr_congr ctx false a hd.2.2]
   | .list t es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) h
+    have hk : SameMembers (if top then union A (opKeep ctx (.list t es)) else A)
+        (if top then union A' (opKeep ctx (.list t es)) else A') := by
+      split
+      · exact SameMembers.union h (SameMembers.refl _)
+      · exact h
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 (SameMembers.refl []),
-      elabOps_congr ctx es h (SameMembers.refl [])]
+      elabOps_congr ctx es hk (SameMembers.refl [])]
   | .listInit u es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx es []) h
     simp only [elabExpr]
@@ -212,10 +217,10 @@ theorem drops_congr (owned : List Place) {d d' : List Place} (h : SameMembers d 
   simp only [drops]; rw [List.filter_congr fun x _ => h x]
 
 /-- The drops after a statement depend on the members of the set of dying slots. -/
-theorem dropsAfter_congr (ctx : Ctx) (kept : List Place) {d d' : List Place} (h : SameMembers d d')
+theorem dropsAfter_congr (ctx : Ctx) (kept : List (List Place)) {d d' : List Place} (h : SameMembers d d')
     (f : Place → Bool) : dropsAfter ctx kept d f = dropsAfter ctx kept d' f := by
   simp only [dropsAfter]
-  rw [drops_congr _ h, List.filter_congr fun x _ => h x]
+  rw [List.filter_congr fun x _ => h x]
 
 /-- The operands of `print` depend on the members of the slots live once it reads them. -/
 theorem elabPrintOps_congr (ctx : Ctx) (args : List Expr) {A A' : List Place} (h : SameMembers A A') :
@@ -243,12 +248,13 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
     elabAssign ctx p e A = elabAssign ctx p e A' := by
   simp only [elabAssign]
   rw [any_congr_contains h]
-  have hlive := SameMembers.union (SameMembers.union (SameMembers.diff h (SameMembers.refl
+  have hlive := SameMembers.union (SameMembers.union (SameMembers.union (SameMembers.diff h (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.defines p else []))) (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p))) (SameMembers.refl
     (if (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p).isEmpty ||
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
-      (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r))
+      (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
+    (SameMembers.refl (lateIndexSlots ctx p).flatten)
   rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e hlive,
     dying_congr _ _ _ h, retained_congr _ _ h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)

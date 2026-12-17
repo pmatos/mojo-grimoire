@@ -65,10 +65,25 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
 - `k[0]` passed to a `read` parameter that the callee's origin names is a
   signature the compiler rejects. Passed `read` or owned otherwise,
   `k[0]` is copied, as the ruling allows.
-- `p op= e` is read as `p = p op e`, which evaluates the indices of `p`
-  twice where the compiler evaluates them once, a gap for list elements
-  too (#198). Into the element of an `Int`, such an assignment keeps its
-  result from before #127, `notAList`, unless every index of `p` is a
-  constant or a variable, so that no index runs twice. The indices
-  are checked first. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
+- The slots that the indices into an `Int` of an assigned element read late
+  live until the store (`lateIndexSlots`), so `k[w.n] = w.n + 1` and
+  `k[w.n][0] = 1` destroy `w` after it, as the compiler does. An index may also be a call that returns a reference,
+  such as `k[num(w)]`: the call runs before the value, and the reference is
+  read after it. For a target of any type passed in registers, the
+  order at the store does not depend on the declarations: what the value
+  used dies first, then what the outermost late index reads, then what the
+  store reads of the value, then what the other late indices read, from the
+  outside in, then the variable that holds the target (`elabAssign`, #1538). A literal `[u.n]` is an operation, so what it
+  reads is used by the value (`keptLiteral`). The fields of a `deinit`
+  parameter follow the same order, with one turn before it for what the
+  indices of the target read, except an index into an `Int`
+  (`targetIndexReads`, `assignOps`). A field dies in the last turn that reads
+  it, a part of it or the whole parameter (`lastRead`). Every operation has turns of its own (`opTurns`): what its
+  operands' indices read, the operands taken by value, those taken by
+  reference, and what a returned reference points into. A struct that is not passed in
+  registers is copied by one call, so its source and the target share the last turn.
+- `p op= e` evaluates the indices of `p` once
+  ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
+  runs `f` once. `p = p op e`, written out, evaluates them twice, as the
+  compiler does. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
   can fail only at instantiation (#822).

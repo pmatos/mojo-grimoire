@@ -1,0 +1,6 @@
+{"template": "store_literal.template", "cases": [
+{"name": "store_literal_kw_rl_k_w_u", "statements": ["var k = 7\nvar w = W(0, 1)\nvar u = W(0, 2)\nprint(\"start\")\nk[w.n] = [rd(u)]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "start", "rd 2", "del 2", "del 1", "end"]},
+{"name": "store_literal_kw_rl_w_k_u", "statements": ["var w = W(0, 1)\nvar k = 7\nvar u = W(0, 2)\nprint(\"start\")\nk[w.n] = [rd(u)]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "start", "rd 2", "del 2", "del 1", "end"]},
+{"name": "store_literal_kw_ru_k_w_u", "statements": ["var k = 7\nvar w = W(0, 1)\nvar u = W(0, 2)\nprint(\"start\")\nk[w.n] = rd(u)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "start", "rd 2", "del 2", "del 1", "end"]},
+{"name": "store_literal_kw_ru_w_k_u", "statements": ["var w = W(0, 1)\nvar k = 7\nvar u = W(0, 2)\nprint(\"start\")\nk[w.n] = rd(u)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "start", "rd 2", "del 2", "del 1", "end"]}
+]}

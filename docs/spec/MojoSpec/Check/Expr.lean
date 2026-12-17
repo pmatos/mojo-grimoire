@@ -319,5 +319,5 @@ MojoGrimoire.Check.listIndexOrder 14514557277036112596
 
 MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
 
-MojoGrimoire.Check.checkDeref 14617529561183839935
+MojoGrimoire.Check.checkDeref 8751387670346203170
 ```

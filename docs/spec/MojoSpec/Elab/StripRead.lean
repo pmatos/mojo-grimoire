@@ -50,7 +50,7 @@ program making destruction explicit changes only when values are destroyed.
 ```pins
 MojoGrimoire.Elab.stripStmt_drop 5189997553897179271
 
-MojoGrimoire.Elab.stripBlock_insertRead 11443322785921783238
+MojoGrimoire.Elab.stripBlock_insertRead 9754658408875114245
 
 MojoGrimoire.Elab.stripPlace_readPlace 5467608111060819928
 
@@ -62,9 +62,9 @@ MojoGrimoire.Elab.stripExpr_comp_readExpr 6889954105800240162
 
 MojoGrimoire.Elab.stripStmt_readStmt 18422602127280314297
 
-MojoGrimoire.Elab.stripBlock_readBlock 4614310249999440026
+MojoGrimoire.Elab.stripBlock_readBlock 12005631933568370899
 
-MojoGrimoire.Elab.stripBlock_ordered 6435832148093878043
+MojoGrimoire.Elab.stripBlock_ordered 4235430591030261988
 
 MojoGrimoire.Elab.stripProgram_elabProgram 18027251158332834446
 ```

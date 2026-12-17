@@ -76,7 +76,7 @@ private def wide := ["var r = range(2, 7)", "r.start = 3", "r.end = 1"]
 
 -- A write through an array index takes it before the source expression.
 -- The same order holds when adding through a reference to the field.
--- An augmented assignment directly to a computed index is #1134.
+-- So does an augmented assignment directly to a computed index (#1134).
 private def selected (body : List String) :=
   ["var rs = [range(2, 9), range(2, 9)]", "rs[0].start = 2", "rs[1].start = 4",
     "var counter = range(2)"] ++ body ++ ["print(rs[0].start, rs[1].start, counter.curr)"]
@@ -86,6 +86,8 @@ private def selected (body : List String) :=
     ["4 5 2"] (raises := true)
 #guard prints (selected ["ref p = same(rs[next(counter)].start)", "p += next(rs[next(counter)])"])
   ["6 5 2"] ["def same(ref x: Int) -> ref[x] Int:", "    return x"] true
+#guard prints (selected ["rs[next(counter)].start += next(rs[next(counter)])"]) ["6 5 2"]
+  (raises := true)
 
 -- Source cannot name the private range type. A borrowed range parameter
 -- in Core protects its fields just as it protects the whole value.

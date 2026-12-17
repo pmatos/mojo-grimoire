@@ -1,0 +1,97 @@
+def idx(i: Int) -> Int:
+    print("idx", i)
+    return i
+
+def v(i: Int) -> Int:
+    print("v", i)
+    return i
+
+def bump(mut i: Int) -> Int:
+    i += 1
+    print("bump", i)
+    return i
+
+@fieldwise_init
+struct M(Movable):
+    var n: Int
+
+    def __getitem__(mut self, i: Int) -> Int:
+        self.n += 1
+        print("get", i, self.n)
+        return self.n
+
+    def __setitem__(mut self, i: Int, x: Int):
+        print("set", i, x)
+        self.n = x
+
+@fieldwise_init
+struct R(Movable):
+    var n: Int
+
+    def __getitem__(self, i: Int) -> Int:
+        print("rget", i)
+        return self.n + i
+
+@fieldwise_init
+struct P(Copyable):
+    var a: Int
+    var b: Int
+
+@fieldwise_init
+struct L(Movable):
+    var xs: List[Int]
+    var p: P
+
+@fieldwise_init
+struct F(Movable):
+    var n: Int
+
+    def __getitem__(ref self, i: Int) -> ref [self] Int:
+        print("fget", i)
+        return self.n
+
+def b(i: Int) -> Bool:
+    print("b", i)
+    return True
+
+def nothing(i: Int):
+    print("n", i)
+
+@fieldwise_init
+struct W(Movable):
+    var n: Int
+
+    def __iadd__(mut self, o: Int):
+        print("iadd", o)
+        self.n += o
+
+    def __add__(self, o: Int) -> Int:
+        print("add", o)
+        return self.n + o
+
+def eat(var w: W) -> Int:
+    print("eat", w.n)
+    return w.n
+
+def ro(imm zs: List[Int]):
+#each
+    $body
+#end
+
+def main():
+    var i = 0
+    var m = M(0)
+    var r = R(0)
+    var f = F(5)
+    var xs: List[Int] = [10, 20, 30]
+    var ar = [10, 20, 30]
+    var ys = [[1, 2], [3, 4]]
+    var ps = [P(1, 2), P(3, 4)]
+    var q = L([5, 6, 7], P(8, 9))
+    var w = W(1)
+    var ws: List[W] = [W(1), W(2)]
+    var big: List[List[Int]] = [[1], [2]]
+    var ls: List[Bool] = [True, False]
+    ro(xs)
+    print(i, m.n, xs, ar, ys, f.n)
+    print(ps[0].a, ps[0].b, ps[1].a, ps[1].b, q.xs, q.p.a)

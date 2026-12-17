@@ -35,6 +35,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-10-1833](2026-12-10-1833-functions-are-thin-values-called-through-their-type.md) | [semantics](../decisions/semantics.md) | Functions are thin values, called through their type | this ADR |
 | [ADR-2026-12-13-1320](2026-12-13-1320-a-complete-model-comes-before-the-soundness-proofs.md) | [process](../decisions/process.md) | A complete model comes before the soundness proofs | this ADR |
 | [ADR-2026-12-13-1321](2026-12-13-1321-proofs-build-nightly-in-their-own-package.md) | [lean-model](../decisions/lean-model.md) | Proofs build nightly in their own package, outside the PR gate | this ADR |
+| [ADR-2026-12-17-0750](2026-12-17-0750-each-feature-is-settled-by-a-rule-its-probes-confirm.md) | [process](../decisions/process.md) | Each feature is settled by a rule its probes confirm | this ADR |
 
 ## Implementation
 

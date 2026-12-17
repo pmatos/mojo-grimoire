@@ -1,0 +1,146 @@
+struct W(ImplicitlyCopyable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.n = 0
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+
+struct Q(ImplicitlyCopyable, RegisterPassable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("delQ", self.id)
+
+
+struct D(Movable):
+    var w: W
+    var q: Q
+    var k: Int
+    var u: W
+    var ys: List[Int]
+    var ws: List[W]
+
+    def __init__(out self):
+        self.w = W(11)
+        self.q = Q(15)
+        self.k = 5
+        self.u = W(12)
+        self.ys = [0, 0]
+        self.ws = [W(13)]
+
+
+def v1(a: W) -> Int:
+    return a.n
+
+
+def i1(a: Int) -> Int:
+    return 0
+
+
+def fRR(p0: W, p1: W) -> Int:
+    return 0
+
+
+def gRR(ref p0: W, ref p1: W) -> ref [p0, p1] W:
+    return p0
+
+
+def fRI(p0: W, p1: Int) -> Int:
+    return 0
+
+
+def fIR(p0: Int, p1: W) -> Int:
+    return 0
+
+
+def fII(p0: Int, p1: Int) -> Int:
+    return 0
+
+
+def fRRR(p0: W, p1: W, p2: W) -> Int:
+    return 0
+
+
+def gRRR(ref p0: W, ref p1: W, ref p2: W) -> ref [p0, p1, p2] W:
+    return p0
+
+
+def fRRI(p0: W, p1: W, p2: Int) -> Int:
+    return 0
+
+
+def fRIR(p0: W, p1: Int, p2: W) -> Int:
+    return 0
+
+
+def fRII(p0: W, p1: Int, p2: Int) -> Int:
+    return 0
+
+
+def fIRR(p0: Int, p1: W, p2: W) -> Int:
+    return 0
+
+
+def fIRI(p0: Int, p1: W, p2: Int) -> Int:
+    return 0
+
+
+def fIIR(p0: Int, p1: Int, p2: W) -> Int:
+    return 0
+
+
+def q1(ref a: Q) -> ref [a] Q:
+    return a
+
+
+def q2(ref a: Q, ref b: Q) -> ref [a, b] Q:
+    return a
+
+
+def n2(ref a: W, ref b: W) -> ref [a, b] Int:
+    return a.n
+
+
+def iq(i: Int, q: Q) -> Int:
+    return 0
+
+
+struct S(Movable):
+    var qs: List[Q]
+    var q: Q
+    var d: D
+    var xs: List[Int]
+    var ar: Array[W, 1]
+    var ws: List[W]
+    var b: W
+    var a: W
+
+    def __init__(out self):
+        self.qs = [Q(7)]
+        self.q = Q(6)
+        self.d = D()
+        self.xs = [0, 0]
+        self.ar = [W(5)]
+        self.ws = [W(3)]
+        self.b = W(2)
+        self.a = W(1)
+
+    def go(deinit self):
+        print("go")
+#each
+        $body
+#end
+        print("end")
+
+
+def main():
+    var s = S()
+    s^.go()
