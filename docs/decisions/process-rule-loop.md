@@ -64,16 +64,16 @@ the rule, back to step 3, or is a compiler bug with a decision-log entry.
 
 ## The compiler's source
 
-The compiler at the pinned version is the judge. Agents may read its
-source, the standard library included, when that helps: to find the
-members of a type, the cases worth probing, or why a probe gives the
-result it does. The human ruled this on 2026-12-17, relaxing a ruling of
-the same day that kept the source closed. The model is not a
-reimplementation of the compiler. It states what the language does, so
-every rule still comes from recorded probes, which confirm whatever the
-source suggests, and is written in the language's terms, never as a copy
-of the compiler's code. A question that probes cannot settle still goes
-to the human as a `human-ready` issue.
+The compiler at the pinned version is the judge. For the syntax of the
+language and the names it declares, such as the members of a type, read
+the Mojo docs first, then, where they fall short, the compiler's source,
+the standard library included. Semantics come only from probing the
+compiler: every rule is one that generalizes over its recorded probes,
+written in the language's terms, never a copy of the compiler's code. The
+model is not a reimplementation of the compiler. The human ruled this on
+2026-12-17, relaxing a ruling of the same day that kept the source
+closed. A question that probes cannot settle still goes to the human as a
+`human-ready` issue.
 
 Rejected: never reading the source. Probes alone could not find members
 that the docs leave out, such as the private members of `String`, which

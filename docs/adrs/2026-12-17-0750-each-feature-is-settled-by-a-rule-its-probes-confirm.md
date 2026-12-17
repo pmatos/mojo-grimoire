@@ -15,8 +15,9 @@ disagree. Each feature goes through the rule loop
    and combined with features already settled.
 2. **Compiler.** Record every probe on the pinned compiler.
 3. **Rule.** State one rule, in plain words, that explains every recorded
-   result. The Mojo docs and the compiler's source, the standard library
-   included, may help; the probes confirm whatever they suggest.
+   result. The rule comes from the probes, never from the compiler's
+   source. For syntax and declared names, read the Mojo docs first, then
+   the source, the standard library included.
 4. **Model.** Implement the rule once, where it belongs, never as a case
    for one program.
 5. **Differential test.** Run the feature's probes and generated programs
@@ -49,5 +50,6 @@ still grows with every discovery, and fixes stay per program. Taking
 rules from the compiler's source without probes was rejected: the spec
 would copy the implementation, its bugs included, and change with every
 nightly. Never reading the source was rejected too: the human ruled on
-2026-12-17 that agents may read it, the standard library included, to
-find members and cases to probe, so long as the probes confirm the rule.
+2026-12-17 that agents may read it, after the docs, for the syntax of the
+language and the names it declares, since probes alone make syntax very
+hard to learn; semantics still come from probes.
