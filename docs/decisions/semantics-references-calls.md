@@ -21,8 +21,8 @@ field, element or method of the location the reference names.
   that its value is still checked before the program runs. So does a place
   that is the index of an element of an `Int`, which the pin reads after the
   value (`indexStays`); of one that runs a call, only the call and its own
-  indices are saved (`indexLate`), a reference that the call returns as a
-  reference. An element of an `Int` needs no reference of
+  indices are saved (`indexLate`), a reference that the call, or the
+  getter of a struct (`getsReference`), returns as a reference. An element of an `Int` needs no reference of
   its own. An element that a later saved index subscripts is bound to a
   reference before that index, or a call in a late one, runs: in `rows[f()][g()] += 1`, the pin
   checks the bounds of `rows[f()]` before `g()`, and rejects a `g` that

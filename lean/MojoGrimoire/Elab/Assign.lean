@@ -120,28 +120,30 @@ def storedSlots (ctx : Ctx) : Expr → List Place
   | .place q => locSlots ctx.prog ctx.sl ctx.env (.place q)
   | e => keptSlots ctx e
 
-/-- The slots that the index of the target `p` reads after the value of the
-assignment is evaluated: `p` is an element of an `Int`, whose setter takes
-the index as an argument (#127). -/
-def lateIndexSlots (ctx : Ctx) (p : Place) : List Place :=
-  match p with
-  | .index q i =>
-    if placeTyOf ctx.prog ctx.env q == some .int then
-      ((leaves i).map (loadPlaces ctx)).flatten
-    else []
-  | _ => []
+/-- The slots that the indices of the target `p` read after the value of the
+assignment is evaluated, the outermost index first: each is an index into an
+`Int`, whose setter takes it as an argument (#127, #1538). -/
+def lateIndexSlots (ctx : Ctx) : Place → List (List Place)
+  | .var _ | .deref .. => []
+  | .field p _ | .transferred p => lateIndexSlots ctx p
+  | .index p i =>
+    let inner := lateIndexSlots ctx p
+    if placeTyOf ctx.prog ctx.env p == some .int then
+      ((leaves i).map (loadPlaces ctx)).flatten :: inner
+    else inner
 
 /-- The elaboration of the assignment `p = e`, given the slots live after
 it. The indices of `p` are evaluated first, and a slot whose last use is
-one of them dies there (#306), but what the index of an element of an `Int`
-reads late (`lateIndexSlots`) dies after the store. The old value dies with
+one of them dies there (#306), but what an index into an `Int` reads late
+(`lateIndexSlots`) dies after the store. The old value dies with
 the values `e` last uses, before or at the store, unless it dies at the top
 of `e` too (`storeSplit`).
 
 A value passed in registers, such as an `Int`, is stored once it is there.
 So the slots that die after it die in this order, however they are declared:
-what `e` used, what the index reads late, what the store reads of `e`
-(`storedSlots`), and the variable that holds the target (#1538). Any other
+what `e` used, what the outermost late index reads, what the store reads of
+`e` (`storedSlots`), what the other late indices read, from the outside in,
+and the variable that holds the target (#1538). Any other
 value is built in the target, and its slots die in the order of `owned`. When
 `e` reads the old value or returns a reference, the target dies after the
 other slots, together with what such a reference may point into: a whole slot
@@ -155,10 +157,11 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let x := (splitPlace p).1
   let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
     (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
-  let read := lateIndexSlots ctx p
+  let late := lateIndexSlots ctx p
+  let read := late.flatten
   let live := union (union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held) read
-  let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
-  let (q, pending) := elabPlace ctx p (union after (union (uses sl e) read)) late
+  let defer := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
+  let (q, pending) := elabPlace ctx p (union after (union (uses sl e) read)) defer
   let e' := elabExpr (ctx.valueOf e) true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx q e e'.out
@@ -168,7 +171,7 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   let stored := (placeTyOf ctx.prog ctx.env p).any (byValueIn ctx.prog)
   let returned := keptSlots ctx e
-  let kept := if stored then [p :: target, storedSlots ctx e, read] else [p :: target ++ returned]
+  let kept := if stored then (p :: target) :: (late.drop 1).reverse ++ storedSlots ctx e :: late.take 1 else [p :: target ++ returned]
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
   | none =>
     .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded

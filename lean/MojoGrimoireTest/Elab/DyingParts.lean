@@ -112,4 +112,15 @@ private def inMethod (ls : List String) : Option Outcome :=
   "    print(\"r\", r.id)", "else:", "    ref r = s.a", "    print(r.x.id)"] ==
   some (.finished ["r 1", "drop 3", "drop 1", "drop 2", "end"])
 
+-- #1538: the order of the origins of one reference. The last step decides
+-- first: none, an element of a list, a field. Then what it starts from does,
+-- so that an element of an inner list comes before one of an outer list.
+open MojoGrimoire.Elab in
+#guard
+  let a := [OriginStep.field "a"]
+  let zs := [OriginStep.field "zs"]
+  let sorted : List (List OriginStep) := [[], .element :: .element :: a, .element :: a, .element :: zs,
+    a, zs, .field "w" :: .element :: a, .field "b" :: a, .field "a" :: zs]
+  (sorted.zip sorted.tail).all fun (p, q) => compareOrigins p q == .lt && compareOrigins q p == .gt
+
 end MojoGrimoireTest.Elab.DyingParts

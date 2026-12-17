@@ -22,21 +22,24 @@ stores the value; the drops that end a statement follow it.
 :::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
-the value. The index of an element of an $`\mathsf{Int}`, which the setter
+the value. An index into an $`\mathsf{Int}`, which the setter
 reads after $`e`, keeps what it reads alive until the store
-(`lateIndexSlots`). So in `k[w.n] = f()`, $`w` dies after the store.
+(`lateIndexSlots`). So in `k[w.n] = f()` and in `k[w.n][0] = f()`, $`w` dies
+after the store.
 
 A value that Mojo passes in registers, such as an $`\mathsf{Int}`, is stored
 once it is there. What dies at the statement then dies in this order,
 however it is declared (`dropGroups`):
 
 1. the values that the operation at the top of $`e` last uses;
-2. what the index reads late;
+2. what the outermost index into an $`\mathsf{Int}` reads;
 3. what the store reads of $`e`: the variable of a place, or what a
    reference that a call returns may point into (`storedSlots`);
-4. the variable that holds $`p`.
+4. what the other indices into an $`\mathsf{Int}` read, from the outside in;
+5. the variable that holds $`p`.
 
-So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`. A literal of one
+So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`, and
+`k[v.n][w.n] = u.n` destroys $`w`, $`u` and then $`v`. A literal of one
 element is an operation, so `d.k[w.n] = [u.n]` destroys $`u` first. Any
 other value is built in $`p`. The values that the operation at the top of
 $`e` last uses then die with the statement's other values, in the order of
@@ -102,9 +105,9 @@ MojoGrimoire.Elab.keptSlots 1324030290316302955
 
 MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 2125871134769207988
+MojoGrimoire.Elab.elabAssign 13333570755864175325
 
-MojoGrimoire.Elab.lateIndexSlots 1532479093833643320
+MojoGrimoire.Elab.lateIndexSlots 7866474302825531049
 
 MojoGrimoire.Elab.storedSlots 13839252999607316055
 

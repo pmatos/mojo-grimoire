@@ -15,6 +15,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 private def lines (body : List String) : List String :=
   ["struct C(Copyable):", "    var n: Int", "    def __init__(out self):", "        self.n = 0",
     "    def __getitem__(self, i: Int) -> Int:", "        return self.n",
+    "struct R(Copyable):", "    var c: C", "    def __init__(out self):", "        self.c = C()",
+    "    def __getitem__(ref self, i: Int) -> ref [self] Int:", "        return self.c.n",
     "def same(ref c: C) -> ref [c] C:", "    return c",
     "def num(ref c: C) -> ref [c] Int:", "    return c.n",
     "def idx(i: Int) -> Int:", "    return i", "def main():", "    var i = 0",
@@ -50,7 +52,10 @@ private def names (body : List String) : Option (List Name) :=
 #guard (written ["var c = C()", "i[num(c)] += 1"]).any (·.any (· matches .refDecl "$index4_0" _))
 -- The element of a list that such an index subscripts is bound first.
 #guard names ["xs[0][xs[idx(0)]] += 1"] == some ["$at3_0", "$index3_0_0"]
--- A subscript of a struct is a call, so its result is saved.
+-- A subscript of a struct is a call: the reference that its getter returns
+-- is saved as one, and so is a value.
+#guard names ["var r = R()", "i[r[0]] += 1"] == some ["r", "$got4_0"]
+#guard (written ["var r = R()", "i[r[0]] += 1"]).any (·.any (· matches .refDecl "$got4_0" _))
 #guard names ["var c = C()", "i[c[0]] += 1"] == some ["c", "$index4_0"]
 -- Two targets in one block have different names.
 #guard names ["xs[idx(1)] += 1", "xs[idx(0)] += 1"] == some ["$index3_0", "$index4_0"]

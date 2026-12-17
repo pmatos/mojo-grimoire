@@ -98,7 +98,8 @@ theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
 theorem lateIndexSlots_exits (p : Place) :
     lateIndexSlots (ctx.withExits x) p = lateIndexSlots ctx p := by
   have loads : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
-  cases p <;> simp only [lateIndexSlots, loads] <;> rfl
+  have typed (q : Place) : placeTyOf (ctx.withExits x).prog (ctx.withExits x).env q = placeTyOf ctx.prog ctx.env q := rfl
+  induction p using lateIndexSlots.induct (ctx := ctx) <;> simp_all only [lateIndexSlots] <;> rfl
 
 theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
     elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by

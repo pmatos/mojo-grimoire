@@ -76,22 +76,23 @@ def inElement (prog : Program) (env : TyEnv) : Place → Bool
   | .field p _ | .transferred p => inElement prog env p
   | .index p _ => env.placeTy prog p != some .int
 
-/-- Whether the index `i` is written as a place, in a literal of one element
-too. -/
-def writtenPlace : Expr → Bool
-  | .place _ => true
-  | .list .unknown [e] => writtenPlace e
-  | _ => false
-
 /-- Whether the write to `p[i]` reads the index `i` after the value: `p` is
 an `Int`, whose setter takes the index as an argument, and `i` is an `Int`
-place or a call that returns a reference to one. A subscript of a struct is
-a call, as its inferred form shows, and is read before the value. -/
+place or a call that returns a reference to one, such as the getter of a
+struct. -/
 def indexLate (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
   env.placeTy prog p == some .int && match inferExpr prog env .int i with
     | (.place _, some .int) => true
-    | (e, some .int) => !writtenPlace i && env.refResult prog e
+    | (e, some .int) => env.refResult prog e
     | _ => false
+
+/-- Whether `p[i]` is a place that the getter of the struct `p` returns by
+reference. A struct with a setter too is read and written through both. -/
+def getsReference (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
+  match env.placeTy prog p with
+  | some t => (declaredMethod prog t "__setitem__").isNone &&
+      env.refResult prog (.method p "__getitem__" [i])
+  | none => false
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
 place that the write reads late and that runs no call. -/
@@ -112,8 +113,8 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env p then some (toString env.vars.length) else none
     let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
-    let (bindings, q, _) := saveDestination key generic (inElement prog env) (indexStays prog env)
-      (indexLate prog env) p
+    let (bindings, q, _) := saveDestination key generic (inElement prog env) (getsReference prog env)
+      (indexStays prog env) (indexLate prog env) p
     pure (bindings, .expr (.call f [.place q, rhs]))
   | _ => none
 

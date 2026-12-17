@@ -65,18 +65,21 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
 - `k[0]` passed to a `read` parameter that the callee's origin names is a
   signature the compiler rejects. Passed `read` or owned otherwise,
   `k[0]` is copied, as the ruling allows.
-- The slots that the index of an assigned element reads late live until the
-  store (`lateIndexSlots`), so `k[w.n] = w.n + 1` destroys `w` after it, as
-  the compiler does. An index may also be a call that returns a reference,
+- The slots that the indices into an `Int` of an assigned element read late
+  live until the store (`lateIndexSlots`), so `k[w.n] = w.n + 1` and
+  `k[w.n][0] = 1` destroy `w` after it, as the compiler does. An index may also be a call that returns a reference,
   such as `k[num(w)]`: the call runs before the value, and the reference is
   read after it. For a target of any type passed in registers, the
   order at the store does not depend on the declarations: what the value
-  used dies first, then what the late index reads, then what the store
-  reads of the value, then the variable that holds the target
-  (`elabAssign`, #1538). A literal `[u.n]` is an operation, so what it
+  used dies first, then what the outermost late index reads, then what the
+  store reads of the value, then what the other late indices read, from the
+  outside in, then the variable that holds the target (`elabAssign`, #1538). A literal `[u.n]` is an operation, so what it
   reads is used by the value (`keptLiteral`). The fields of a `deinit`
-  parameter follow the same order, and a field read in several of these turns
-  dies in the last one (`assignOps`).
+  parameter follow the same order, with one turn before it for what the
+  indices of the target read, except an index into an `Int`. An index in an
+  operand counts with the operands, before any of them is loaded. The indices
+  of the target take the same turns (`targetIndexReads`). A field read in
+  several of these turns dies in the last one (`assignOps`).
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the

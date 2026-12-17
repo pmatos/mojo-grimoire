@@ -254,7 +254,7 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
     (if (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p).isEmpty ||
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
-    (SameMembers.refl (lateIndexSlots ctx p))
+    (SameMembers.refl (lateIndexSlots ctx p).flatten)
   rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e hlive,
     dying_congr _ _ _ h, retained_congr _ _ h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)

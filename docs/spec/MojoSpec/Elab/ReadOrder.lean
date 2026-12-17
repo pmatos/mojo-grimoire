@@ -27,40 +27,52 @@ returned reference can point. Drops around a binding leave those places
 and the type of the reference unchanged.
 :::
 
-:::readable MojoGrimoire.Elab.inListElement MojoGrimoire.Elab.originOrder MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
-*Definition: the places an operation reads.* An operation reads its
-operands in order. A call through a value reads its callee first. A method reads its receiver before its arguments when the receiver is evaluated.
-A nested operation that produces a value reads its operands itself.
-A statement reads the places of the operation at its top. An assignment to a
-target passed in registers, such as an $`\mathsf{Int}`, has four turns: what
-that operation uses, what the index reads when the target is an element of an
-$`\mathsf{Int}`, what the store reads of the value, which is a place or what
-a returned reference may point into, and the target. A field that is read in
-several turns counts in the last of them. So `self.k[self.u.n] = self.w.n`
-reads `self.u` before `self.w`, and `self.d.k[self.d.u.n] = self.w.n` reads
-`self.w` before `self.d`, which holds the target. A slot's rank
-is the first position at which one of those places overlaps it.
+:::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.originSteps MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.originOrder
+*Definition: the order of origins.* A read through a reference reads its
+possible origins together, in the position of that operand. Among fields of
+one parameter, the last step that leads to each origin decides: the parameter
+itself comes first, then an element of a list, then a field. Origins whose
+last steps are of the same kind are ordered by the places that these steps
+start from, in the same way, and then by the names of the fields. An element
+of an array is no step of its own.
 
-A read through a reference reads its possible origins together, in the
-position of that operand. Among fields of one parameter, places in an
-element of a list come first, then the shortest paths. Paths with the same number of fields follow the
-lexicographic order of their field names, starting at the parameter.
 For example, a reference returned with origins `self.a.x` and `self.b`
 reads `self.b` first. With origins `self.z` and `self.b` it also reads
 `self.b` first, even if `z` was declared first. With origins `self.b` and
-`self.ws[0]`, where `ws` is a list, it reads `self.ws` first. An element of
-an array has no such precedence. This order applies
-whether the caller binds the reference to a name or passes it directly
-to another operation.
+`self.ws[0]`, where `ws` is a list, it reads `self.ws` first, but with
+`self.b` and `self.ds[0].w` it reads `self.b` first, since both end in a
+field. This order applies whether the caller binds the reference to a name or
+passes it directly to another operation.
 
 Separate operands keep their own positions. With `ref r = self`,
 `print(r.z.id, r.b.id)` reads `self.z` before `self.b`.
 :::
 
+:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.lastTurns MojoGrimoire.Elab.loadedPlaces MojoGrimoire.Elab.targetIndexReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
+*Definition: the places an operation reads.* An operation reads its
+operands in order. A call through a value reads its callee first. A method reads its receiver before its arguments when the receiver is evaluated.
+The indices in its operands are read before any of the operands is.
+A nested operation that produces a value reads its operands itself.
+A statement reads the places of the operation at its top. An assignment to a
+target passed in registers, such as an $`\mathsf{Int}`, has six turns: what
+the indices of the target read, what that operation uses, what the outermost
+index into an $`\mathsf{Int}` in the target reads, what the store reads of
+the value, which is a place or what a returned reference may point into, what
+the other indices into an $`\mathsf{Int}` read, from the outside in, and the
+target. The first turn leaves out the indices into an $`\mathsf{Int}`. A field that is read in
+several turns counts in the last of them, and one that several operands load
+before an operation runs counts in the last of those. What a returned
+reference may point into is read after the operands, in the order of its
+origins. So `self.k[self.u.n] = self.w.n`
+reads `self.u` before `self.w`, and `self.d.k[self.d.u.n] = self.w.n` reads
+`self.w` before `self.d`, which holds the target. A slot's rank
+is the first position at which one of those places overlaps it.
+:::
+
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
 *Definition: read order.* Two fields of the same parameter that dies
 field by field, and that die at one operation, die in the order that the
-operation reads them, the first read first. The fields it does not read
+operation reads them, by their rank. The fields it does not read
 die after those it reads, in the order of the struct's fields, and a slot
 of any other kind keeps its place.
 :::
@@ -83,19 +95,19 @@ drops and `pass` statements reads nothing, so its drops keep their order.
 ```pins
 MojoGrimoire.Elab.boundOperand 16319946180627298869
 
-MojoGrimoire.Elab.originOrder 15713678944076174325
+MojoGrimoire.Elab.originOrder 4351018330773681137
 
-MojoGrimoire.Elab.opPlaces 16181099808956485851
+MojoGrimoire.Elab.opPlaces 10359675929142540197
 
-MojoGrimoire.Elab.stmtOps 10365777229683653623
+MojoGrimoire.Elab.stmtOps 3773109076784686703
 
-MojoGrimoire.Elab.lateReads 10404301018815100764
+MojoGrimoire.Elab.lateReads 12015979795026676957
 
-MojoGrimoire.Elab.assignOps 4313000507030282925
+MojoGrimoire.Elab.assignOps 2685904778538042357
 
 MojoGrimoire.Elab.readRank 5995714170468072917
 
-MojoGrimoire.Elab.sameDying 2837929186048654751
+MojoGrimoire.Elab.sameDying 1242432397677862252
 
 MojoGrimoire.Elab.insertRead 4531272809547625557
 
@@ -105,7 +117,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 17227610135257198204
+MojoGrimoire.Elab.readExpr 12236746496965563748
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -129,5 +141,23 @@ MojoGrimoire.Elab.Reads.bind 8784547492503916543
 
 MojoGrimoire.Elab.Reads 10069846558736983217
 
-MojoGrimoire.Elab.inListElement 15748124730908550953
+MojoGrimoire.Elab.OriginStep 13585085015584802815
+
+MojoGrimoire.Elab.originSteps 7721039689032541699
+
+MojoGrimoire.Elab.compareOrigins 10605118461944660042
+
+MojoGrimoire.Elab.indexReads 12467357111047062634
+
+MojoGrimoire.Elab.valueIndexReads 12752732313034598697
+
+MojoGrimoire.Elab.operandsOf 1317699165910466302
+
+MojoGrimoire.Elab.opTurns 13069899507315291121
+
+MojoGrimoire.Elab.lastTurns 8726391073101560014
+
+MojoGrimoire.Elab.loadedPlaces 16591113021235161301
+
+MojoGrimoire.Elab.targetIndexReads 3990719266225224799
 ```

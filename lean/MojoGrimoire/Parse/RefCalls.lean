@@ -30,19 +30,24 @@ An index that `stays` tells is left in place: a constant, whose value is
 checked before the program runs, or one that the write reads late. Of an
 index that the write reads `late` and that runs a call, the call and the
 indices in it are saved, the reference that the call returns as a reference,
-and the place itself is left. -/
-def saveDestination (key : Name) (generic element : Place → Bool) (stays late : Place → Expr → Bool) :
+and the place itself is left. A subscript of a struct whose getter returns a
+reference, as `getter` tells, is such a call. -/
+def saveDestination (key : Name) (generic element : Place → Bool) (getter stays late : Place → Expr → Bool) :
     Place → List Stmt × Place × Bool
   | .var x => ([], .var x, false)
   | .deref x e => ([.refDecl x e], .var x, false)
   | .field p f =>
-    let (bs, q, stop) := saveDestination key generic element stays late p
+    let (bs, q, stop) := saveDestination key generic element getter stays late p
     (bs, .field q f, stop)
   | .transferred p =>
-    let (bs, q, stop) := saveDestination key generic element stays late p
+    let (bs, q, stop) := saveDestination key generic element getter stays late p
     (bs, .transferred q, stop)
   | .index p i =>
-    let (bs, q, stop) := saveDestination key generic element stays late p
+    if getter p i then
+      let held := "$got" ++ key
+      ([.refDecl held (.method p "__getitem__" [i])], .var held, false)
+    else
+    let (bs, q, stop) := saveDestination key generic element getter stays late p
     let stop := stop || generic p
     if stop || stays p i then (bs, .index q i, stop) else
     let suffix := key ++ "_" ++ toString bs.length
@@ -50,19 +55,19 @@ def saveDestination (key : Name) (generic element : Place → Bool) (stays late 
     let (bs, q) := if element p then (bs ++ [.refDecl held (.place q)], .var held) else (bs, q)
     let x := "$index" ++ suffix
     if late p i then
-      let (inner, i) := saveLate suffix generic element stays late i
+      let (inner, i) := saveLate suffix generic element getter stays late i
       (bs ++ inner, .index q i, false)
     else (bs ++ [.decl x .int (some i)], .index q (.place (.var x)), false)
 
 /-- What of the index `i`, which a write reads late, is saved before the
 value, and what is left of `i`. An index may be written as a literal of one
 element, at any depth. -/
-def saveLate (key : Name) (generic element : Place → Bool) (stays late : Place → Expr → Bool) :
+def saveLate (key : Name) (generic element : Place → Bool) (getter stays late : Place → Expr → Bool) :
     Expr → List Stmt × Expr
   | .place r =>
-    let (inner, r, _) := saveDestination key generic element stays late r
+    let (inner, r, _) := saveDestination key generic element getter stays late r
     (inner, .place r)
-  | .list .unknown [e] => saveLate key generic element stays late e
+  | .list .unknown [e] => saveLate key generic element getter stays late e
   | e => ([.refDecl ("$index" ++ key) e], .place (.var ("$index" ++ key)))
 end
 
