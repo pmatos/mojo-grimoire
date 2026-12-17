@@ -1,0 +1,22 @@
+{"template": "augmented_range.template", "cases": [
+{"name": "augmented_range_r_pr_0_add_1", "statements": ["r[pr(0)] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_range_r_pr_0_0_add_1", "statements": ["r[pr(0)][0] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'Int'"},
+{"name": "augmented_range_r_pr_0_add_true", "statements": ["r[pr(0)] += True"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_range_r_pr_true_add_1", "statements": ["r[pr(True)] += 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'pr': value passed to 'i' cannot be converted from 'Bool' to 'Int'"},
+{"name": "augmented_range_r_i_add_1", "statements": ["r[i] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_range_r_pr_0_pr_0_add_pr_1", "statements": ["r[pr(0)][pr(0)] += pr(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'Int'"},
+{"name": "augmented_range_r_pr_0_add_1_2", "statements": ["r[[pr(0)]] += 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from list literal to 'I', argument type 'Array[Int, Int(1)]' does not conform to trait 'Indexer'"},
+{"name": "augmented_range_r_pr_0_true_add_1", "statements": ["r[pr(0)][True] += 1"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'idx' cannot be converted from 'Bool' to 'Int'"},
+{"name": "augmented_range_rs_pr_1_start_add_1", "statements": ["rs[pr(1)].start += 1"], "outcome": "finished", "stdout": ["pr 1", "0 [0, 0] 7 2 7 4"]},
+{"name": "augmented_range_rs_next_c_start_add_next_rs_next_c", "statements": ["rs[next(c)].start += next(rs[next(c)])"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "augmented_range_rs_pr_1_0_add_1", "statements": ["rs[pr(1)][0] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_range_rs_pr_1_pr_0_add_1", "statements": ["rs[pr(1)][pr(0)] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_range_rs_pr_1_pr_0_pr_0_add_1", "statements": ["rs[pr(1)][pr(0)][pr(0)] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'Int'"},
+{"name": "augmented_range_xs_next_c_add_1", "statements": ["xs[next(c)] += 1"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "augmented_range_xs_r_0_less_2_add_1", "statements": ["xs[r[0] - 2] += 1"], "outcome": "finished", "stdout": ["0 [1, 0] 7 2 7 5"]},
+{"name": "augmented_range_xs_r_pr_0_less_2_add_r_1", "statements": ["xs[r[pr(0)] - 2] += r[1]"], "outcome": "finished", "stdout": ["pr 0", "0 [3, 0] 7 2 7 5"]},
+{"name": "augmented_range_xs_len_r_less_7_add_1", "statements": ["xs[len(r) - 7] += 1"], "outcome": "finished", "stdout": ["0 [1, 0] 7 2 7 5"]},
+{"name": "augmented_range_rs_pr_1_end_sub_pr_2", "statements": ["rs[pr(1)].end -= pr(2)"], "outcome": "finished", "stdout": ["pr 1", "pr 2", "0 [0, 0] 7 2 7 3"]},
+{"name": "augmented_range_rs_pr_1_add_1", "statements": ["rs[pr(1)] += 1"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'_SequentialRange' does not implement the '__iadd__' method"},
+{"name": "augmented_range_xs_next_rs_pr_0_less_2_add_next_rs_0", "statements": ["xs[next(rs[pr(0)]) - 2] += next(rs[0])"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"}
+]}

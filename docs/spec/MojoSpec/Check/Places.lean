@@ -146,7 +146,7 @@ MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 9045430444349224769
 
-MojoGrimoire.Check.setVar 417848315376420875
+MojoGrimoire.Check.setVar 13186417606285146008
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
@@ -194,7 +194,7 @@ MojoGrimoire.Check.inPlace 11467068653535356658
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.checkAssign 17314519170984167306
+MojoGrimoire.Check.checkAssign 14856156634064777919
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 

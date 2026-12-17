@@ -74,11 +74,9 @@ element of an `Int`,
 it locates the `Int` before it evaluates the value, as `__setitem__` takes
 it as `self`, so the value may not invalidate that location, and reads
 the index, an argument of `__setitem__`, once the value is evaluated, so
-the value may not invalidate a place the index is read from (#127). As
-`p op= e` is read as `p = p op e`, which evaluates the indices of `p`
-twice where the compiler evaluates them once (#198), `p = p op e` into the
-element of an `Int` is rejected as `notAList`, as before #127, unless each
-index of `p` is a constant or a variable. A loop whose body can reach
+the value may not invalidate a place the index is read from (#127). `p op= e`
+is checked as `p = p op e`, with the indices of `p` that run a call saved
+before (`bindTarget`, #1538). A loop whose body can reach
 its end and leaves a part moved out, a part that may hold a value, a
 touched part, a piece or an invalidated reference that the state before
 the loop lacks is checked once more from the state before it with those
@@ -223,16 +221,6 @@ def listUnknown : Expr → Bool
   | .list .unknown _ => true
   | _ => false
 
-/-- The check of an assignment to `p` whose value `e` reads `p` itself as
-the left operand of a binary operator: the value is located before the
-place, so the indices of `p` are checked twice and an element of an `Int`
-may not be `p` (#198, #127). -/
-def rejectBinarySelf (prog : Program) (p : Place) (e : Expr) : CheckM Unit :=
-  match e with
-  | .binary _ (.place q) _ =>
-    if q == p && !plainIndices p then rejectIntElem prog p (checkIndices prog p) else pure ()
-  | _ => pure ()
-
 /-- Checks the assignment of the value `e` to the place `p`. An
 initializer's `return e` is checked as the assignment of `e` to its
 `self` (#437): the compiler converts the value to the struct's type and
@@ -253,7 +241,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       checkIndices prog p
       if base == .int then checkInitValue prog .int e value) (.immutablePlace p)
   let k ← mark
-  rejectBinarySelf prog p e
   checkIndices prog p
   if let .field q m := p then
     if boundListMethod m then

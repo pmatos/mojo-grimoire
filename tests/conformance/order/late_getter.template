@@ -1,0 +1,28 @@
+@fieldwise_init
+struct G(Movable):
+    var n: Int
+
+    def __getitem__(ref self, i: Int) -> ref [self] Int:
+        print("get", i)
+        return self.n
+
+
+def f(i: Int) -> Int:
+    print("f", i)
+    return i
+
+
+def g(i: Int) -> Int:
+    print("g", i)
+    return i
+
+
+def main():
+    var g0 = G(0)
+    var gs: List[G] = [G(0), G(0)]
+    var k = 7
+    var xs: List[Int] = [1, 2]
+#each
+    $body
+#end
+    print(k, xs)

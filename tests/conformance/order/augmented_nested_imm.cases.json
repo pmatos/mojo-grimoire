@@ -1,0 +1,5 @@
+{"template": "augmented_nested_imm.template", "cases": [
+{"name": "augmented_nested_imm_zs_idx_1_idx_1_add_v_1", "statements": ["zs[idx(1)][idx(1)] += v(1)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_nested_imm_zs_idx_5_idx_1_add_missing", "statements": ["zs[idx(5)][idx(1)] += missing"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "augmented_nested_imm_zs_idx_1_missing_1_add_v_1", "statements": ["zs[idx(1)][missing(1)] += v(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'missing'"}
+]}

@@ -95,13 +95,13 @@ effects are checked where the call occurs.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 16089790431321714100
+MojoGrimoire.Check.checkGuarded 3392704879647749770
 
 MojoGrimoire.Check.guardedHead 15292486185939633997
 
 MojoGrimoire.Check.checkCond 6836905371045433280
 
-MojoGrimoire.Check.checkStmt 17468145906122241075
+MojoGrimoire.Check.checkStmt 874436667329039153
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
@@ -127,5 +127,5 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 12465132871617733124
+MojoGrimoire.Check.prepareRefs 13922887113805366998
 ```

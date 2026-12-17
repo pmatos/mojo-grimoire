@@ -23,6 +23,23 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- A step from a place to a part of it that another parameter, a local
+variable or a returned reference can name. An element of an array is none. -/
+inductive OriginStep where
+  | element | field (name : Name)
+  deriving DecidableEq
+
+/-- An origin of a reference: the place that the reference points to or into,
+and the steps that the program writes to get there, the last one first. A call
+may return a reference to something inside a place. A part of it then has the
+same path in that place, by name, so in `self.whole().n` the place is `self.n`,
+even if `self` has no such field (#1538). The steps tell an element of a list
+from one of an array, which the types on that path cannot (`compareOrigins`). -/
+structure Origin where
+  place : Place
+  steps : List OriginStep
+  deriving BEq
+
 /-- The slots of a function: `fieldwise` maps each parameter that dies in
 it, `self` in a `__deinit__` or a `deinit` parameter of a method, to its
 fields, which are slots of their own (#842). `parts` are the proper parts
@@ -44,7 +61,7 @@ structure Slots where
   fieldwise : List (Name × List Name)
   parts : List Place
   aliases : List (Name × List Place)
-  binds : List (Name × List Place)
+  binds : List (Name × List Origin)
   targets : List (Name × Place)
   kept : List Place
   exits : List Place × List Place := ([], [])

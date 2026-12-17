@@ -59,13 +59,10 @@ integer lane, such as `ref x = r.end[0]`, still gives
 In `var r = range(2, 20)` followed by `r.start += next(r)`, the call
 returns 2 and changes the start to 3 before the addition reads it.
 The assignment stores 5. The same holds for a reference to the field.
-An effectful array index in an augmented target can still be
-evaluated twice in the model
-([#1134](https://github.com/pmatos/mojo-grimoire/issues/1134)).
-For example, after `var counter = range(2)` and
-`var rs = [range(2, 9), range(4, 9)]`, the pin visits slots 0 and 1
-in `rs[next(counter)].start += next(rs[next(counter)])`. The extra
-read of the target index in the model exhausts the counter.
+An index in an augmented target is evaluated once. After
+`var counter = range(2)` and `var rs = [range(2, 9), range(4, 9)]`,
+`rs[next(counter)].start += next(rs[next(counter)])` visits slots 0 and 1
+([references](semantics-references-calls.md)).
 
 Only construction clamps the end of a one- or two-argument range.
 After a write, these ranges advance by one until `curr` or `start`

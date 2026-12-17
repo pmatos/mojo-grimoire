@@ -1,0 +1,135 @@
+struct W(Copyable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, n: Int, id: Int):
+        self.n = n
+        self.id = id
+        print("new", id)
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+    def get(self) -> Int:
+        print("get", self.id)
+        return self.n
+
+    def dup(self) -> W:
+        print("dup", self.id)
+        return W(self.n, self.id + 500)
+
+    def __getitem__(self, i: Int) -> Int:
+        print("at", self.id, i)
+        return self.n
+
+@fieldwise_init
+struct R(TrivialRegisterPassable):
+    var a: Int
+    var b: Int
+
+struct D(Movable):
+    var k: Int
+    var f: Bool
+    var w: W
+    var u: W
+    var r: R
+    var l: List[Int]
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.k = 9
+        self.f = True
+        self.w = W(0, id + 1)
+        self.u = W(0, id + 2)
+        self.r = R(0, 1)
+        self.l = [0, 0]
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("delD", self.id)
+
+@fieldwise_init
+struct P(Movable):
+    var w: W
+    var u: W
+    var k: Int
+    var f: Bool
+    var r: R
+
+@fieldwise_init
+struct O(Movable):
+    var p: P
+    var w: W
+
+def v(i: Int) -> Int:
+    print("v", i)
+    return i
+
+def idx(i: Int) -> Int:
+    print("idx", i)
+    return i
+
+def bad(i: Int) raises -> Int:
+    print("bad", i)
+    if i > 1:
+        raise Error("no")
+    return i
+
+def badw(w: W) raises -> W:
+    print("badw", w.id)
+    if w.n > 1:
+        raise Error("no")
+    return W(0, w.id + 700)
+
+def rd(w: W) -> Int:
+    print("rd", w.id)
+    return w.n
+
+def eat(var w: W) -> Int:
+    print("eat", w.id)
+    return w.n
+
+def set(mut w: W) -> Int:
+    print("set", w.id)
+    w.n = 0
+    return 0
+
+def same(ref w: W) -> ref [w] W:
+    print("same", w.id)
+    return w
+
+def num(ref w: W) -> ref [w] Int:
+    print("num", w.id)
+    return w.n
+
+def mk(i: Int) -> W:
+    return W(0, i)
+
+def keep(var w: W) -> W:
+    print("keep", w.id)
+    return w^
+
+def cat(a: W, b: W) -> W:
+    print("cat", a.id, b.id)
+    return W(a.n + b.n, a.id + b.id + 200)
+
+def mix(var a: W, b: W) -> W:
+    print("mix", a.id, b.id)
+    return a^
+
+def flag(w: W) -> Bool:
+    print("flag", w.id)
+    return True
+
+def lst(w: W) -> List[Int]:
+    print("lst", w.id)
+    return [w.n, 0]
+
+def rr(w: W, u: W) -> R:
+    print("rr", w.id, u.id)
+    return R(w.n, u.n)
+
+def main() raises:
+#each
+    $body
+#end

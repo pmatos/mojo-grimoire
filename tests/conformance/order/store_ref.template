@@ -1,0 +1,78 @@
+@fieldwise_init
+struct C(ImplicitlyCopyable):
+    var id: Int
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+@fieldwise_init
+struct R(TrivialRegisterPassable):
+    var n: Int
+
+@fieldwise_init
+struct P(Copyable):
+    var a: C
+    var b: C
+    var r: R
+    var s: R
+    var l: List[C]
+
+def pa(ref p: P) -> ref [p] C:
+    print("pa")
+    return p.a
+
+def pb(ref p: P) -> ref [p] C:
+    print("pb")
+    return p.b
+
+def pr(ref p: P) -> ref [p] R:
+    print("pr")
+    return p.r
+
+def pick(ref p: P, c: C) -> ref [p] C:
+    print("pick", c.id)
+    return p.b
+
+def pickr(ref p: P, c: C) -> ref [p] R:
+    print("pickr", c.id)
+    return p.r
+
+def same(ref c: C) -> ref [c] C:
+    print("same", c.id)
+    return c
+
+def two(ref c: C, x: C) -> ref [c] C:
+    print("two", c.id, x.id)
+    return c
+
+def mix(x: C, y: C) -> C:
+    print("mix", x.id, y.id)
+    return C(x.id * 10 + y.id)
+
+def mixr(x: R, y: C) -> R:
+    print("mixr", y.id)
+    return R(x.n + y.id)
+
+def ch(ref a: C, ref b: C) -> ref [a, b] C:
+    print("ch", a.id, b.id)
+    return a
+
+def chr(ref a: R, ref b: R) -> ref [a, b] R:
+    print("chr", a.n, b.n)
+    return a
+
+def ch3(ref a: C, ref b: C, c: C) -> ref [a, b] C:
+    print("ch3", a.id, b.id, c.id)
+    return b
+
+def chp(ref a: P, ref b: C) -> ref [a, b] C:
+    print("chp", b.id)
+    return b
+
+def chl(ref a: List[C], ref b: C) -> ref [a, b] C:
+    print("chl", b.id)
+    return b
+
+#each
+$body
+#end

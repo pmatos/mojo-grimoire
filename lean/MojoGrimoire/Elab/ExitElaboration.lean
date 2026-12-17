@@ -87,15 +87,24 @@ theorem keptSlots_exits : keptSlots (ctx.withExits x) = keptSlots ctx := by
   funext e
   cases e <;> simp only [keptSlots, withExits_sl, locSlots_exits] <;> rfl
 
+theorem storedSlots_exits (e : Expr) : storedSlots (ctx.withExits x) e = storedSlots ctx e := by
+  cases e <;> simp only [storedSlots, keptSlots_exits, withExits_sl, locSlots_exits] <;> rfl
+
 theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
     storeSplit (ctx.withExits x) p e e' d = storeSplit ctx p e e' d := by
   simp only [storeSplit, topDirect, topReads, withExits_sl, locSlots_exits, refPlaces_exits]
   rfl
 
+theorem lateIndexSlots_exits (p : Place) :
+    lateIndexSlots (ctx.withExits x) p = lateIndexSlots ctx p := by
+  have loads : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
+  have typed (q : Place) : placeTyOf (ctx.withExits x).prog (ctx.withExits x).env q = placeTyOf ctx.prog ctx.env q := rfl
+  induction p using lateIndexSlots.induct (ctx := ctx) <;> simp_all only [lateIndexSlots] <;> rfl
+
 theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
     elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
-  simp only [elabAssign, storeSplit_exits, buildInPlace_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
-    keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
+  simp only [elabAssign, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
+    storedSlots_exits, keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]
   rfl
 

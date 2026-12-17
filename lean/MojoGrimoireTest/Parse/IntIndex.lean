@@ -149,14 +149,18 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 #guard rejects ["var a = [1, 2]", "inc(a[5][0])", "var b: Bool = 1"] (.typeMismatch .bool .int)
 #guard rejects ["inc(k[zz])"] (.unknownVariable "zz")
 
--- `p op= e` is read as `p = p op e`, which evaluates the indices of `p`
--- twice where the compiler evaluates them once (#198). Into the element
--- of an `Int`, it keeps its result from before #127, `notAList`, unless
--- each index is a constant or a variable.
-#guard rejects ["var xs: List[Int] = [0, 0]", "k[xs.pop()] += 1"] (.notAList .int)
-#guard rejects ["k[pr(0)] += 3"] (.notAList .int)
-#guard rejects ["var xs: List[Int] = [1]", "xs[pr(0)][0] += 1"] (.notAList .int)
-#guard rejects ["k[pr(0)] = k[pr(0)] * 2"] (.notAList .int)
+-- `p op= e` evaluates the indices of `p` once (#1538), and `p = p op e`
+-- twice.
+#guard prints ["var xs: List[Int] = [0, 0]", "k[xs.pop()] += 1", "print(k, xs)"] ["8 [0]"]
+#guard prints ["k[pr(0)] += 3", "print(k)"] ["eval 0", "10"]
+#guard prints ["var xs: List[Int] = [1]", "xs[pr(0)][0] += 1", "print(xs)"] ["eval 0", "[2]"]
+#guard prints ["k[pr(0)] = k[pr(0)] * 2", "print(k)"] ["eval 0", "eval 0", "14"]
+-- A literal of one element is an index too (#1241), and an outer index's
+-- type error comes before a constant out of range (#1240).
+#guard prints ["k[[0]][0] += 1", "k[[0]][0] = k[[0]][0] + 1", "print(k)"] ["9"]
+#guard rejects ["k[1][True] += 1"] (.typeMismatch .int .bool)
+#guard rejects ["k[1][True] = k[1][True] + 1"] (.typeMismatch .int .bool)
+#guard rejects ["k[1] += 1"] (.constantIndexOutOfBounds (kAt 1))
 #guard prints ["var i = 0", "k[i] += 1", "k[0] *= 2", "print(k)"] ["16"]
 #guard prints ["var xs: List[Int] = [1]", "var i = 0", "xs[i][0] -= 3", "print(xs)"] ["[-2]"]
 

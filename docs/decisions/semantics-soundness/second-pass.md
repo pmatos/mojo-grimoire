@@ -40,7 +40,8 @@ source fails", and `typedFirst`, `copyLast`, `resultCopyLast`,
 `rejectAfter` and `rejectMisfit` fail whenever their check fails. The
 class is left out on purpose, for two reasons found while proving:
 
-- `rejectIntElem` reruns a check with every check on. There
+- `rejectIntElem`, which the model no longer has since #1538, reruns a
+  check with every check on. There
   `rejectIntLiteral`'s `instThrow` fires `noMatchingInit .int`, which
   `CheckError.phase` ranks as a type-phase error, so the handler rethrows
   it into the quiet state. So `noMatchingInit .int` does reach quiet
@@ -196,11 +197,11 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   `noMatchingInit .int` in its typing of the indices of an inferred
   `S.__getitem__` call. In a type-phase state without every check, that
   error comes only from `rejectIntLiteral`'s `instThrow`, which then
-  fires only inside `rejectIntElem`'s every-check rerun (`lenMisfit`
-  gives none for `Int`, and no fit `.init .int` is built). So the class
-  question for `typeFirst` reduces to the rerun (part 5): the premise
-  that the call step takes for a rerun must also say that the rerun
-  fails with `noMatchingInit .int` in both checks or in neither.
+  fired only inside the every-check rerun of `rejectIntElem`, which #1538
+  removed (`lenMisfit` gives none for `Int`, and no fit `.init .int` is
+  built). So the class question for `typeFirst` was one about that rerun
+  (part 5). It has to be settled anew without the rerun when the proofs come
+  back.
 - **`rejectIntElemArg` in `checkArg`'s place arm.** A place through the
   element of an `Int` passed `mut` or `ref` reruns `checkIndices` with
   every check on, outside `Start`. The place arm takes that rerun's

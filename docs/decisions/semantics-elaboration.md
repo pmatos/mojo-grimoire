@@ -207,9 +207,13 @@ where its temporaries were never filled.
   `self.a` even when the struct declares `a` first.
   A read through one returned reference groups its origins at that
   operand (#1001). As in liveness analysis, `scopeAfter` and `refPlaces`
-  identify those places. Then `originOrder` orders the places for that
-  operand. The pin reads shallower field paths first, then
-  equal-depth paths in lexicographic order from the root. Thus
+  identify those places, and the steps that the program writes to get there
+  (`Origin`). Then `originOrder` orders the places for that
+  operand. The pin compares the last step of each place first: a parameter
+  itself, then an element of a list, then a field (#1538). Places with the
+  same kind of last step are ordered by what they are parts of, in the same
+  way, and then by name. An element of an array is no step. The rule is
+  fitted to probes: it gives the order of all 202 with two origins. Thus
   `pick(c, self.a.x, self.b)` keeps both fields alive through the
   last use of its result and `b` dies first. A four-origin probe with
   fields declared `a, z, e, b` gave `b, z, a.x, e.x` in every argument

@@ -98,16 +98,21 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
   | .place p => (sl.of p, placeTyOf prog env p)
   | e => (locSlots prog sl env e, (refCallee prog env e).map (·.1.result))
 
-/-- The place `p` with each reference variable in it replaced by the places
-that reference may point into (`Slots.binds`). -/
-def expandPlace (sl : Slots) : Place → List Place
+/-- The place `p` as origins, with each reference variable in it replaced by
+what that reference may point into (`Slots.binds`). A part of a reference has
+the same path in its origin, by name, whatever part a call returned. -/
+def expandPlace (prog : Program) (sl : Slots) (env : TyEnv) : Place → List Origin
   | .var x | .deref x _ =>
     match sl.binds.lookup x with
-    | some ps => ps
-    | none => [.var x]
-  | .field p f => (expandPlace sl p).map (.field · f)
-  | .index p i => (expandPlace sl p).map (.index · i)
-  | .transferred p => (expandPlace sl p).map (.transferred ·)
+    | some os => os
+    | none => [⟨.var x, []⟩]
+  | .field p f => (expandPlace prog sl env p).map fun o =>
+    ⟨.field o.place f, .field f :: o.steps⟩
+  | .index p i =>
+    let inArray := (placeTyOf prog env p) matches some (.array ..)
+    (expandPlace prog sl env p).map fun o =>
+      ⟨.index o.place i, if inArray then o.steps else .element :: o.steps⟩
+  | .transferred p => (expandPlace prog sl env p).map fun o => { o with place := .transferred o.place }
 
 /-- Whether the place `p` holds a list. -/
 def isListPlace (prog : Program) (env : TyEnv) (p : Place) : Bool :=
@@ -119,8 +124,8 @@ mutual
 /-- The places that the located operand `e` may point into, through
 references: those of a place, or those of the origin arguments of a call or
 a method that returns a reference, the receiver of a method among them. -/
-def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
-  | .place p => expandPlace sl p
+def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
+  | .place p => expandPlace prog sl env p
   | .call f args =>
     match callSig prog f with
     | .ok sig => originPlaces prog sl env (sig.origin.getD []) sig.params args
@@ -129,23 +134,23 @@ def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
       let os := sig.origin.getD []
-      union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace sl p else [])
+      union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
         (originPlaces prog sl env os sig.params args)
     | none => []
   | .withDrops e _ _ _ => refPlaces prog sl env e
-  | .temp x _ => expandPlace sl (.var x)
+  | .temp x _ => expandPlace prog sl env (.var x)
   | _ => []
 
 /-- The places among the arguments `args` passed to the parameters named
 `os` among `params`, `p` for a transfer `p^` passed `var` (#888). A copy
 passed `var` contributes no source place. -/
 def originPlaces (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
-    List Param → List Expr → List Place
+    List Param → List Expr → List Origin
   | prm :: prms, a :: args =>
     let rest := originPlaces prog sl env os prms args
     if os.contains prm.name then
       union (match prm.conv, a with
-        | .owned, .transfer p => expandPlace sl p
+        | .owned, .transfer p => expandPlace prog sl env p
         | .owned, _ => []
         | _, _ => refPlaces prog sl env a) rest
     else rest

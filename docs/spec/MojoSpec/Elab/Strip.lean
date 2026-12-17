@@ -49,7 +49,7 @@ with its drops erased. The initializers a struct declares before its last (`repl
 Skipping the entry drop of an `out` result erases no statement.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops MojoGrimoire.Elab.stripBlock_dropList MojoGrimoire.Elab.stripBlock_dropsAfter
+:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops MojoGrimoire.Elab.stripBlock_dropList MojoGrimoire.Elab.stripBlock_dropGroups MojoGrimoire.Elab.stripBlock_dropsAfter
 *Lemma.* Erasing drops distributes over concatenation, erases the drops
 that the destruction of values adds to nothing, those of a statement's
 values, the kept ones last, included, and erases a list of drops to
@@ -128,7 +128,7 @@ MojoGrimoire.Elab.stripBlock_append 10596474743498736055
 
 MojoGrimoire.Elab.stripBlock_drops 10018745421357345256
 
-MojoGrimoire.Elab.stripBlock_dropsAfter 13433474299241191825
+MojoGrimoire.Elab.stripBlock_dropsAfter 3157284798814314818
 
 MojoGrimoire.Elab.stripExpr_withDropsOf 11387281384387750448
 
@@ -183,4 +183,6 @@ MojoGrimoire.Elab.stripBlock_dropList 14643996863697002483
 MojoGrimoire.Elab.tempArgs_length 10783419280807511771
 
 MojoGrimoire.Elab.stripExprs_wrapLateGetters 12266609235485498050
+
+MojoGrimoire.Elab.stripBlock_dropGroups 13023193329286608957
 ```

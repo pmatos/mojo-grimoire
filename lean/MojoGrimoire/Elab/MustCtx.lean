@@ -142,12 +142,17 @@ theorem build : buildInPlace { ctx with mustWrite := w } = buildInPlace ctx := b
   funext p e out
   cases e <;> simp only [buildInPlace, buildPlaces, byRefPlaces, borrowed ctx w] <;> rfl
 
+theorem lateIndices (p : Place) :
+    lateIndexSlots { ctx with mustWrite := w } p = lateIndexSlots ctx p := by
+  have loads : loadPlaces { ctx with mustWrite := w } = loadPlaces ctx := rfl
+  induction p using lateIndexSlots.induct (ctx := ctx) <;> simp_all only [lateIndexSlots] <;> rfl
+
 /-- An assignment sees only which parts stay with their variable. -/
 theorem assign (p : Place) (e : Expr) (after : List Place)
     (h : retained ctx.sl w after (.assign p e) = retained ctx.sl ctx.mustWrite after (.assign p e)) :
     elabAssign { ctx with mustWrite := w } p e after = elabAssign ctx p e after := by
   simp only [elabAssign, h, place w ctx, valueOf w ctx, expr w (ctx.valueOf _), consumed ctx w, index ctx w,
-    moved ctx w, build ctx w]
+    moved ctx w, build ctx w, lateIndices ctx w]
   rfl
 
 end MustCtx

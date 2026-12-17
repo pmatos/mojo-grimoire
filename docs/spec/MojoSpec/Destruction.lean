@@ -20,6 +20,7 @@ import MojoSpec.Elab.OperationFacts
 import MojoSpec.Elab.OperationTransfers
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Dying
+import MojoSpec.Elab.ReadOrder
 import MojoSpec.Elab.Parts
 import MojoSpec.Elab.Assign
 import MojoSpec.Elab.ExitOperands
@@ -104,6 +105,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.ElaborateCongr "Only which slots are live" MojoSpec.Elab.ElaborateCongr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Dying "Parameters that die field by field" MojoSpec.Elab.Dying (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ReadOrder "The order in which fields die" MojoSpec.Elab.ReadOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.MustWrite "What each suffix assigns" MojoSpec.Elab.MustWrite (level := 1)}
 
