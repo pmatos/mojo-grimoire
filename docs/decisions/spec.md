@@ -105,7 +105,9 @@ checking and running, and the conformance runner's own patterns.
 
 The appendix follows the work in the same PR. A PR that fixes a gap or a
 divergence removes or narrows its entry; a PR that files a conformance
-gap, or adds a decision-log entry, adds one. An entry may hold several
+gap, or adds a decision-log entry, adds one, with a
+[companion program](conformance-pin.md#the-examples-of-appendix-a) when its
+example leaves out a declaration. An entry may hold several
 issues of one shape; it goes when the last of them closes.
 
 Each entry is a Markdown file of its own, in the directory named as its
