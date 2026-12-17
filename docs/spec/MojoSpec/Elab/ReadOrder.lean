@@ -19,14 +19,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 Fields of one parameter that die at the same operation die in the order in
 which the operation reads them.
 
-:::readable MojoGrimoire.Elab.Reads MojoGrimoire.Elab.boundOperand MojoGrimoire.Elab.Reads.bind
+:::readable MojoGrimoire.Elab.Reads MojoGrimoire.Elab.boundOperand MojoGrimoire.Elab.bindTurns MojoGrimoire.Elab.Reads.bind
 *Definition: the origins in scope.* A declaration applies to the rest of
 its own block. The types in scope determine which function or method a
 call names. Its declared origins determine the places into which a
 returned reference can point. Drops around a binding leave those places
-and the type of the reference unchanged. A binding with `ref` reads what its
-call reads, and each later statement in its scope reads those places again,
-before its own turns.
+and the type of the reference unchanged. A binding with `ref` reads only what
+locates its place, or what its call reads, and each later statement in its
+scope reads those places again, before its own turns.
 :::
 
 :::readable MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.knownPlace MojoGrimoire.Elab.originOrder
@@ -72,11 +72,11 @@ first.
 
 A call through a value reads its callee first, and a method its receiver,
 when the receiver is evaluated. A method copies the arguments that it owns
-before it reads the others by value, so `xs.insert(i, v)` reads `v` before `i`. A list
-literal reads its elements in their order, except subscripts that are read
-late, those of a struct that declares `__setitem__` too, whose `__getitem__`
-returns a reference: it reads what these point into after the other elements. So `[self.q[0], self.a.n]` reads `self.a` before
-`self.q`. The operands of `and` and `or` destroy what they read themselves.
+before it reads the others by value, so `xs.insert(i, v)` reads `v` before
+`i`. A list literal reads its elements in their order, except subscripts that
+are read late, those of a struct that declares `__setitem__` too, whose
+`__getitem__` returns a reference: it reads what these point into after the
+other elements. So `[self.q[0], self.a.n]` reads `self.a` before `self.q`. The operands of `and` and `or` destroy what they read themselves.
 
 An index that is a subscript read late reads the operands of its
 `__getitem__`, in the turns above, before what it points into. So
@@ -138,7 +138,7 @@ MojoGrimoire.Elab.originOrder 17378047027078290283
 
 MojoGrimoire.Elab.opPlaces 15792581707881666654
 
-MojoGrimoire.Elab.stmtOps 15454267136721911209
+MojoGrimoire.Elab.stmtOps 12593462450092151292
 
 MojoGrimoire.Elab.assignOps 18288635818824349103
 
@@ -174,7 +174,7 @@ MojoGrimoire.Elab.operandReads 10853718197818539198
 
 MojoGrimoire.Elab.operandsReads 15015938402266796280
 
-MojoGrimoire.Elab.Reads.bind 6906577729484599774
+MojoGrimoire.Elab.Reads.bind 7696708888255369068
 
 MojoGrimoire.Elab.Reads 14546183419426745166
 
@@ -205,4 +205,6 @@ MojoGrimoire.Elab.bareIndex 4180848361363531840
 MojoGrimoire.Elab.lateTurns 12697806126013883138
 
 MojoGrimoire.Elab.loadTurns 7778425794092440527
+
+MojoGrimoire.Elab.bindTurns 4433360768263437393
 ```

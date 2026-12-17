@@ -22,9 +22,11 @@ An expression can release places at several points during its evaluation.
 *Definition: releases around an operation.* An expression that is no call
 or method call may hold places that die once its operands are read, before
 it runs, places that die once it is done, and places that die after the
-temporaries it borrows end. A copy first locates its source, which runs any
-call that returns a reference to it, then runs the first group, reads the
-source, and runs the second and third groups; every other expression reads
+temporaries it borrows end. A copy first locates its source, which evaluates
+the indices in it and runs any call that returns a reference to it, then runs
+the first group, reads the source, and runs the second and third groups. If
+locating the source raises, the first group does not run. Every other
+expression reads
 itself first and then runs all three groups in that order.
 :::
 

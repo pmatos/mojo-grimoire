@@ -172,6 +172,13 @@ def opTurns (xs : Reads) (e : Expr) : List (List Place) :=
   let evaluated := if shortCircuits e then es.filter (·.1 matches .place _) else es
   evaluated.flatMap (valueIndexReads xs ·.1) ++ loadTurns xs e
 
+/-- What binding a reference to `e` with `ref` reads, in turns. It reads
+nothing through the reference: of a place, only what locates it. -/
+def bindTurns (xs : Reads) (e : Expr) : List (List Place) :=
+  match boundOperand e with
+  | .place p => indexReads xs p
+  | _ => opTurns xs e
+
 /-- The scope after the statement `s`. -/
 def Reads.bind (xs : Reads) (s : Stmt) : Reads :=
   let s := match s with
@@ -179,7 +186,7 @@ def Reads.bind (xs : Reads) (s : Stmt) : Reads :=
     | _ => s
   let (sl, env) := scopeAfter xs.prog xs.slots xs.env s
   let bound := match s with
-    | .refDecl _ e => xs.bound ++ opTurns xs e
+    | .refDecl _ e => xs.bound ++ bindTurns xs e
     | _ => xs.bound
   { xs with slots := sl, env, bound }
 
@@ -233,8 +240,7 @@ def stmtOps (xs : Reads) : Stmt → List (List Place)
   | .print args => xs.bound ++ [operandsReads xs args]
   | .assign p e => xs.bound ++ assignOps xs p e
   | .decl _ _ (some e) | .expr e | .discard e => xs.bound ++ opPlaces xs e
-  -- Binding a reference reads nothing through it.
-  | .refDecl _ e => xs.bound ++ opTurns xs e
+  | .refDecl _ e => xs.bound ++ bindTurns xs e
   | _ => []
 
 /-- Where the turns `ops` read the slot `q`: at its first place in the last

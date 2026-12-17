@@ -6,8 +6,9 @@ Releases around expressions, including a call’s argument temporaries.
 An expression that is no call or method call may hold a group of places that
 die once its operands are read, before it runs, a second that dies once it
 is done, and a third that dies after the temporaries it borrows end. A copy
-locates its source, calls that return a reference included, then runs the
-first group before it reads that source, and the other two after;
+locates its source, its indices and the calls that return a reference to it
+included, then runs the first group before it reads that source, and the
+other two after;
 every other expression reads itself first and then runs all three, which is
 why the releases are separate from `MojoGrimoire.Interp.Eval`.
 -/

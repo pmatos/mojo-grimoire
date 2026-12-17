@@ -24,5 +24,8 @@
 {"name": "ref_part_nok_22", "statements": ["self.wv().k = self.v.k"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 10", "del 11", "del 3", "e", "end"]},
 {"name": "ref_part_nok_23", "statements": ["self.wv().z.n = self.c.n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 10", "del 11", "del 3", "e", "end"]},
 {"name": "ref_part_nok_24", "statements": ["print(self.wv().b.n, self.wv().k)"], "outcome": "finished", "stdout": ["s", "0 0", "del 2", "del 1", "del 10", "del 11", "del 3", "e", "end"]},
-{"name": "ref_part_nok_26", "statements": ["print(self.c.n + self.wv().b.n)"], "outcome": "finished", "stdout": ["s", "del 1", "del 10", "del 11", "del 3", "del 2", "0", "e", "end"]}
+{"name": "ref_part_nok_26", "statements": ["print(self.c.n + self.wv().b.n)"], "outcome": "finished", "stdout": ["s", "del 1", "del 10", "del 11", "del 3", "del 2", "0", "e", "end"]},
+{"name": "ref_part_nok_bind_0", "statements": ["ref r = self.wv().b\nprint(self.a.n)"], "outcome": "finished", "stdout": ["s", "del 2", "del 10", "del 11", "del 3", "0", "del 1", "e", "end"]},
+{"name": "ref_part_nok_bind_1", "statements": ["ref r = self.wv().b\nprint(\"x\")"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 10", "del 11", "del 3", "x", "e", "end"]},
+{"name": "ref_part_nok_bind_2", "statements": ["ref r = self.b\nprint(self.a.n)"], "outcome": "finished", "stdout": ["del 2", "del 10", "del 11", "del 3", "s", "0", "del 1", "e", "end"]}
 ]}
