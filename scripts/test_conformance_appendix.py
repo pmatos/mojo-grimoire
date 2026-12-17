@@ -30,6 +30,8 @@ class Appendix(unittest.TestCase):
             (self.root / name).mkdir()
         self.compiler = {}
         self.model = finished("1")
+        self.binary = self.root / "model"
+        self.binary.touch()
 
     def entry(self, name, *examples, text="Text."):
         path = self.root / "entries" / f"{name}.md"
@@ -42,6 +44,8 @@ class Appendix(unittest.TestCase):
 
     def build_at(self, _path, mojo, _patterns, level):
         found = self.compiler[mojo]
+        if isinstance(found, list):
+            found = found.pop(0)
         return found[bool(level)] if isinstance(found, tuple) else found
 
     def run_tool(self, *args):
@@ -59,7 +63,8 @@ class Appendix(unittest.TestCase):
             redirect_stdout(out),
             redirect_stderr(out),
         ):
-            return appendix.main(["--new", "new", *args]), out.getvalue()
+            args = ["--new", "new", "--model", str(self.binary), *args]
+            return appendix.main(args), out.getvalue()
 
     def test_an_example_that_still_differs_is_not_listed(self):
         self.entry("1-a", MAIN)
@@ -78,12 +83,58 @@ class Appendix(unittest.TestCase):
         self.compiler = {"new": (finished("1"), finished("2"))}
         self.assertEqual(self.run_tool()[0], 0)
 
-    def test_a_crash_and_a_rejection_without_a_class_differ(self):
+    def test_a_rejection_without_a_class_differs(self):
         self.entry("1-a", MAIN)
         self.model = rejected("duplicate")
-        for result in (Result("error", (), None, "build exit -11"), rejected(None)):
-            self.compiler = {"new": result}
+        self.compiler = {"new": rejected(None)}
+        self.assertEqual(self.run_tool()[0], 0)
+
+    def test_a_crash_counts_only_for_an_entry_about_one(self):
+        self.compiler = {"new": Result("error", (), None, "build exit -11")}
+        self.entry("1-a", MAIN)
+        code, out = self.run_tool()
+        self.assertEqual(code, 1)
+        self.assertIn("the compiler gave no result: build exit -11", out)
+        self.entry("1-a", MAIN, text="The compiler crashes.")
+        self.assertEqual(self.run_tool()[0], 0)
+        self.compiler = {"new": Result("error", (), None, "timed out: mojo")}
+        self.assertEqual(self.run_tool()[0], 1)
+
+    def test_a_model_that_gives_no_result_fails(self):
+        self.entry("1-a", MAIN)
+        self.compiler = {"new": finished("2")}
+        self.model = Result("error", (), None, "exit 1", 1)
+        code, out = self.run_tool()
+        self.assertEqual(code, 1)
+        self.assertIn("the model gave no result: exit 1", out)
+        self.binary.unlink()
+        self.assertEqual(self.run_tool()[0], 2)
+
+    def test_syntax_errors_on_the_same_line_agree(self):
+        self.entry("1-a", MAIN)
+        self.model = Result("error", (), None, "syntax error: line 2: no", 3)
+        self.compiler = {"new": rejected(None)}
+        for problem, code in ((None, 1), ("line 1", 0)):
+            with mock.patch.multiple(
+                appendix,
+                compiled=lambda *_: {"line": 2, "diagnostic": "no"},
+                case_problem=lambda *_, problem=problem: problem,
+            ):
+                self.assertEqual(self.run_tool()[0], code)
+        for other in (finished("2"), rejected("unknownAttribute")):
+            self.compiler = {"new": other}
             self.assertEqual(self.run_tool()[0], 0)
+
+    def test_a_result_that_differs_from_run_to_run_is_no_change(self):
+        self.entry("1-a", MAIN)
+        self.compiler = {
+            "new": finished("3"),
+            "old": [finished(x) for x in "4567"],
+        }
+        code, out = self.run_tool("--old", "old")
+        self.assertEqual(code, 0)
+        self.assertIn("the compiler changed 0", out)
+        self.assertIn("example 1: the old compiler's result differs from run", out)
 
     def test_a_changed_result_is_listed_with_both(self):
         self.entry("1-a", MAIN)
@@ -105,6 +156,13 @@ class Appendix(unittest.TestCase):
         self.assertIn("example 1: no `main`, so it needs 1-a.mojo", out)
         self.companion("1-a", "def main():\n    var x = 0\n    x = 1\n")
         self.assertEqual(self.run_tool()[0], 0)
+
+    def test_an_ellipsis_needs_a_companion(self):
+        self.entry("1-a", "struct C: ...  # prints\n\n" + MAIN)
+        self.compiler = {"new": finished("2")}
+        code, out = self.run_tool()
+        self.assertEqual(code, 1)
+        self.assertIn("example 1: has an ellipsis, so it needs 1-a.mojo", out)
 
     def test_an_unknown_name_needs_a_companion_unless_the_entry_is_about_it(self):
         self.entry("1-a", MAIN, MAIN)

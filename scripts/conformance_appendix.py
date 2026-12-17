@@ -5,7 +5,8 @@ made out of date (docs/decisions/conformance-pin.md#the-examples-of-appendix-a).
 
 It runs each example with the model and with the new compiler, at the default
 level and at -O0, and lists each on which the two agree. With --old it also
-lists each whose result changed between the compilers. Read the text of a
+lists each whose result changed between the compilers. Two syntax errors agree
+when they name the same line. Read the text of a
 listed entry against the results: the script does not read what it claims.
 
 An example that is no whole program needs a companion in
@@ -18,7 +19,9 @@ Usage:
       [--model MODEL] [ENTRY...]
 
 An ENTRY is a file under docs/spec/MojoSpec/Chapters/; with none it takes all
-of them. It exits with 1 when an example agrees or cannot be compared.
+of them. The model must be built. It exits with 1 when an example agrees, or
+cannot be compared: it is incomplete, a run timed out, or the compiler ended
+without an error of its own, unless the entry says that it crashes.
 """
 
 from __future__ import annotations
@@ -35,12 +38,15 @@ from conformance import MODEL, compare, load_patterns, run_model
 from conformance_claims import limited_memory, shown
 from conformance_compiler import Result, build_at, wrapper_problem
 from conformance_lists import ROOT
+from conformance_rejections import case_problem, compiled
 
 ENTRIES = ROOT / "docs" / "spec" / "MojoSpec" / "Chapters"
 COMPANIONS = ROOT / "docs" / "conformance" / "appendix"
 EXAMPLE = re.compile(r"^```[^\n]*\n(.*?)^```", re.MULTILINE | re.DOTALL)
 COMMENT = re.compile(r"(^|\s+)#.*$")
 MAIN = re.compile(r"^def main\(", re.MULTILINE)
+ELLIPSIS = re.compile(r"\.\.\.(\s+#.*)?$", re.MULTILINE)
+UNREADABLE = 3  # the model's exit code for a syntax error
 LEVELS = ((), ("-O0",))
 
 
@@ -95,8 +101,9 @@ def load(entries: list[Path]) -> tuple[list[Example], list[str]]:
                     problems.append(f"{example}: {path.name} lacks the line {line!r}")
                     continue
                 example = example._replace(program=program, companion=True)
-            elif not MAIN.search(text):
-                problems.append(f"{example}: no `main`, so it needs {path.name}")
+            elif not MAIN.search(text) or ELLIPSIS.search(text):
+                why = "has an ellipsis" if MAIN.search(text) else "no `main`"
+                problems.append(f"{example}: {why}, so it needs {path.name}")
                 continue
             examples.append(example)
     return examples, problems
@@ -127,6 +134,30 @@ def undeclared(example: Example, result: Result) -> bool:
         and result.error_class == "unknownVariable"
         and "`unknownVariable`" not in example.entry.read_text()
     )
+
+
+def broken(example: Example, ours: Result, theirs: list[Result]) -> str | None:
+    """Why the runs say nothing about the example, if they do not. A compiler
+    that crashes does, when the entry is about that."""
+    if ours.outcome == "error" and ours.exit_code != UNREADABLE:
+        return f"the model gave no result: {ours.detail}"
+    crashes = "crash" in example.entry.read_text()
+    for result in theirs:
+        timed_out = (result.detail or "").startswith("timed out")
+        if result.outcome == "error" and (timed_out or not crashes):
+            return f"the compiler gave no result: {result.detail}"
+    return None
+
+
+def agrees(example: Example, ours: Result, theirs: list[Result], mojo: str, model):
+    """Whether the model's result is the compiler's at both levels. An error
+    of the compiler that has no class may be a syntax error."""
+    unclassed = all(r.outcome == "rejected" and not r.error_class for r in theirs)
+    if ours.exit_code == UNREADABLE and unclassed:
+        found = compiled(example.program, mojo)
+        case = {"program": example.program, **(found or {})}
+        return found is not None and case_problem(case, model, "") is None
+    return not any(compare(result, ours) for result in theirs)
 
 
 def results(example: Example, mojos: list[str], model: Path, patterns) -> tuple:
@@ -160,6 +191,7 @@ def check(
     mojos = [new] + ([old] if old else [])
     patterns = load_patterns()
     agreeing = changed = 0
+    unstable = []
     with limited_memory(), ThreadPoolExecutor(jobs) as pool:
         found = pool.map(lambda e: results(e, mojos, model, patterns), examples)
         for example, (ours, theirs) in zip(examples, found, strict=True):
@@ -167,12 +199,20 @@ def check(
                 name = companion(example.entry, example.number).name
                 problems.append(f"{example}: {theirs[0][0].detail}; it needs {name}")
                 continue
+            if why := broken(example, ours, [r for rs in theirs for r in rs]):
+                problems.append(f"{example}: {why}")
+                continue
             now = described(theirs[0])
             before = described(theirs[1]) if old else now
-            if not any(compare(result, ours) for result in theirs[0]):
+            if agrees(example, ours, theirs[0], new, model):
                 agreeing += 1
                 print(f"\n=== {example}\nthe model agrees: {now}", flush=True)
-            if before != now:
+            if (
+                before != now
+                and described(results(example, [old], model, patterns)[1][0]) != before
+            ):
+                unstable.append(example)
+            elif before != now:
                 changed += 1
                 print(
                     f"\n=== {example}\n  old: {before}\n  new: {now}\n  model: {shown(ours)}",
@@ -180,6 +220,8 @@ def check(
                 )
     print(f"\n{len(examples)} examples: the model agrees on {agreeing}", end="")
     print(f", and the compiler changed {changed}" if old else "")
+    for example in unstable:
+        print(f"{example}: the old compiler's result differs from run to run")
     for problem in problems:
         print(problem, file=sys.stderr)
     return 1 if agreeing or problems else 0
@@ -209,6 +251,9 @@ def main(argv: list[str]) -> int:
             print(why, file=sys.stderr)
             return 2
     model = Path(options["--model"]).absolute()
+    if not model.is_file():
+        print(f"no model at {model}: run scripts/build-lean.sh", file=sys.stderr)
+        return 2
     jobs = max(1, int(options["--jobs"]))
     return check(mojos[0], mojos[1], jobs, model, entries, not rest)
 

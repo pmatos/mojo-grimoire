@@ -68,7 +68,7 @@ Each entry of the [appendix](spec.md#appendix-a) shows a program on which the
 spec and the compiler differ. A move of the pin, or a fix of the model, can
 make an entry out of date, and no build notices. On its first run, on
 2026-12-17, `scripts/conformance_appendix.py` found four entries whose gap was
-closed, and one that was half closed.
+closed, and two that were half closed.
 
 The script runs each example with the model and with the new compiler, at the
 default level and at `-O0`. It lists each example on which the two agree, and
@@ -84,8 +84,13 @@ the example's lines, in order, named as the entry. The companions are not under
 pass the recheck after elaboration: some entries show that the model fails it. The script fails when a
 companion lacks a line of its example, when an example needs a companion and
 has none, and when a companion has no example. An example counts as incomplete
-when it has no `main`, or when the compiler reports an unknown name and the
+when it has no `main`, when one of its lines ends in `...`, or when the compiler reports an unknown name and the
 entry does not name the class `unknownVariable`.
+
+The script also fails when a run gives no result: one that times out, a model
+that does not start, or a compiler that ends without an error of its own. Only
+an entry that says that the compiler crashes allows the last. Two syntax
+errors agree when they name the same line.
 
 No hook runs it, since it needs the compiler.
 

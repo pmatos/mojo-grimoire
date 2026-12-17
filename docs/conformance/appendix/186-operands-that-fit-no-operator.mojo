@@ -6,5 +6,4 @@ struct S(Movable):
 def main():
     var x = 1
     var s = S(1)        # S is a Movable struct with no methods
-    var a = [2]
-    print(x + s, a < x)
+    print(x + s)
