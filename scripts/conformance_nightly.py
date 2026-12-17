@@ -20,8 +20,9 @@ Usage:
       compiler goes into a code block, and the report is cut to fit in one
       comment.
 
-It records nothing, and it fails only when its arguments or a share's file
-are unsound: a report of changes is no failure.
+It records nothing, and it fails only when its arguments are unsound: a
+report of changes is no failure, and a share whose file is unsound counts
+as one that did not report.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from conformance_compiler import (
     level_differences,
     wrapper_problem,
 )
-from conformance_lists import COMPILER_BUGS
+from conformance_lists import COMPILER_BUGS, ruled_bugs
 
 SHOWN = 200
 TEXT = 300
@@ -66,10 +67,14 @@ def summary(result: Result) -> dict:
     }
 
 
-def compare(name: str, old: Result | None, new: Result, at_o0: Result) -> dict | None:
+def compare(
+    name: str, old: Result | None, new: Result, at_o0: Result, ruled: bool = False
+) -> dict | None:
     """The entry of a program whose result changed, or None. The pin's
     result is compared by outcome, output and class, as the suite compares
-    the model's; a new message of the same class is no change."""
+    the model's; a new message of the same class is no change. A level
+    difference of a program that a ruled compiler bug names (`ruled`) is
+    no change, as recording excuses it."""
     entry = {
         "name": name,
         "pin": None if old is None else summary(old),
@@ -79,7 +84,7 @@ def compare(name: str, old: Result | None, new: Result, at_o0: Result) -> dict |
         detail = new.detail if new.outcome == "error" else at_o0.detail
         return entry | {"kind": "no result", "detail": detail}
     levels = level_differences(new, at_o0, "-O0")
-    if levels:
+    if levels and not ruled:
         return entry | {"kind": "levels differ", "detail": "; ".join(levels)}
     if old is None:
         return entry | {"kind": "unrecorded", "detail": None}
@@ -92,10 +97,11 @@ def compare(name: str, old: Result | None, new: Result, at_o0: Result) -> dict |
     return None
 
 
-def run_program(program: Path, mojo: str, patterns) -> dict | None:
+def run_program(program: Path, mojo: str, patterns, ruled: dict) -> dict | None:
     new = build_at(program, mojo, patterns, ())
     at_o0 = build_at(program, mojo, patterns, LEVELS["-O0"])
-    return compare(name_of(program), recorded(program), new, at_o0)
+    name = name_of(program)
+    return compare(name, recorded(program), new, at_o0, name in ruled)
 
 
 def bug_entries() -> list[tuple[str, str]]:
@@ -157,11 +163,14 @@ def run(args: list[str]) -> int:
             return 2
     jobs = int(opts.get("--jobs", "4"))
     patterns = load_patterns()
+    ruled = ruled_bugs()
     mine = share(programs(), index, count)
     with ThreadPoolExecutor(jobs) as pool:
         found = [
             e
-            for e in pool.map(lambda p: run_program(p, opts["--mojo"], patterns), mine)
+            for e in pool.map(
+                lambda p: run_program(p, opts["--mojo"], patterns, ruled), mine
+            )
             if e
         ]
     bugs = []
@@ -274,8 +283,11 @@ def checked_entry(value) -> dict:
 
 def load_share(path: Path) -> dict:
     data = json.loads(path.read_text())
-    if not isinstance(data, dict) or not isinstance(data.get("programs"), int):
+    count = data.get("programs") if isinstance(data, dict) else None
+    if type(count) is not int or not 0 <= count <= 1_000_000:
         raise TypeError(f"{path} is not a share's file")
+    if not all(isinstance(data.get(k, []), list) for k in ("changed", "bugs")):
+        raise TypeError(f"{path} does not list its changes")
     return {
         "version": text(data.get("version"), 80) or "",
         "shard": text(data.get("shard"), 20),
@@ -346,7 +358,10 @@ def render(shares: list[dict], expected: int, link: str | None) -> str:
     ]
     if len(shares) != expected:
         out += [
-            f"Only {len(shares)} of {expected} shares reported: the rest gave no result.",
+            (
+                f"{len(shares)} of {expected} shares reported:"
+                " the rest gave no result, or a file that could not be read."
+            ),
             "",
         ]
     tail = [f"[The run and its data]({link})"] if link else []
@@ -381,11 +396,12 @@ def report(args: list[str]) -> int:
     if not opts["--shards"].isdigit():
         print(f"--shards must be a number\n{__doc__}", file=sys.stderr)
         return 2
-    try:
-        shares = [load_share(Path(f)) for f in opts["*"]]
-    except (OSError, ValueError, TypeError) as e:
-        print(f"cannot read a share: {e}", file=sys.stderr)
-        return 1
+    shares = []
+    for f in opts["*"]:
+        try:
+            shares.append(load_share(Path(f)))
+        except (OSError, ValueError, TypeError, RecursionError) as e:
+            print(f"cannot read the share {f}: {e}", file=sys.stderr)
     link = opts.get("--link")
     if link is not None and not re.fullmatch(
         r"https://github\.com/[\w.-]+/[\w.-]+/actions/runs/\d+", link

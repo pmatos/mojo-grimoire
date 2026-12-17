@@ -205,9 +205,9 @@ class Report(unittest.TestCase):
     def test_says_when_shares_are_missing(self):
         code, text = self.report([self.share("a", self.data())], shards=4)
         self.assertEqual(code, 0)
-        self.assertIn("Only 1 of 4 shares reported", text)
+        self.assertIn("1 of 4 shares reported", text)
         code, text = self.report([], shards=4)
-        self.assertIn("Only 0 of 4 shares reported", text)
+        self.assertIn("0 of 4 shares reported", text)
 
     def test_compiler_text_stays_in_a_code_block(self):
         hostile = "~~~~~~\n```\n@someone </details> <script>"
@@ -263,13 +263,32 @@ class Report(unittest.TestCase):
             text.rstrip().endswith("(https://github.com/o/r/actions/runs/1)")
         )
 
-    def test_refuses_an_unsound_share_or_link(self):
-        code, _ = self.report([self.share("a", self.data([{"kind": "made up"}]))])
-        self.assertEqual(code, 1)
+    def test_an_unsound_share_counts_as_missing(self):
+        good = self.share("good", self.data())
+        unsound = [
+            self.data([{"kind": "made up"}]),
+            self.data() | {"programs": True},
+            self.data() | {"programs": 10**12},
+            self.data() | {"changed": {"a": 1}},
+            "not an object",
+        ]
+        files = [self.share(f"bad{i}", d) for i, d in enumerate(unsound)]
+        (self.root / "broken.json").write_text("{")
+        code, text = self.report(
+            [good, *files, str(self.root / "broken.json")], shards=7
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("1 of 7 shares reported", str(text))
+
+    def test_refuses_a_link_that_is_not_a_run(self):
         code, _ = self.report(
             [self.share("a", self.data())], link="https://example.com/x"
         )
         self.assertEqual(code, 2)
+
+    def test_a_ruled_level_difference_is_no_change(self):
+        one, other = Result("finished", ("1",)), Result("finished", ("2",))
+        self.assertIsNone(nightly.compare("p", one, one, other, ruled=True))
 
 
 if __name__ == "__main__":
