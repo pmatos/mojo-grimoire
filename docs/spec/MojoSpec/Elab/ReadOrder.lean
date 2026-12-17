@@ -122,7 +122,8 @@ of any other kind keeps its place.
 
 Two kinds of slot that an operation drops before it runs are not its own
 reads. A literal or a late getter first destroys the originals of the copies
-made before it, in the order in which the operation around it reads them.
+made before it, in the order in which the operation around it reads them,
+after what the references in scope read, as every statement reads them first.
 The old value of an element that the operation builds its result into dies
 last.
 :::
@@ -163,7 +164,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 12356515441507933156
+MojoGrimoire.Elab.readExpr 1659835976840730919
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -217,5 +218,5 @@ MojoGrimoire.Elab.bindTurns 4433360768263437393
 
 MojoGrimoire.Elab.Reads.within 11206918086317938203
 
-MojoGrimoire.Elab.loadOrder 6676848028447636059
+MojoGrimoire.Elab.loadOrder 8278706564579152303
 ```

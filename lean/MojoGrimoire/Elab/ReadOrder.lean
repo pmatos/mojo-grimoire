@@ -276,16 +276,18 @@ def readOrder (xs : List Name) (ops : List (List Place)) (ds : List Place) : Lis
   ds.foldr (insertRead xs ops some) []
 
 /-- The slots `pre` that `e` drops once it has loaded its operands, in the
-order in which it reads them, as `ops`. A literal or a getter first releases
-the sources of the copies made before it (`copyDrops`), which it does not
-read: they come first, in the order of the operations around it. The old value
-of an element that `e` is built into dies last (`buildInPlace`). -/
+order in which it reads them, as `ops`, after what the references in scope
+read. A literal or a getter first releases the sources of the copies made
+before it (`copyDrops`), which `ops` do not read: they come first, in the
+order of the operations around it. The old value of an element that `e` is
+built into dies last (`buildInPlace`). -/
 def loadOrder (xs : Reads) (e : Expr) (ops : List (List Place)) (pre : List Place) : List Place :=
   let (replaced, pre) := pre.partition splitPlace.indexed
   if e matches .list .. || isGetter xs.prog e then
     let (released, own) := pre.span fun q => !ops.any (·.any (placeOverlaps · q))
-    readOrder xs.dying xs.outer released ++ readOrder xs.dying ops own ++ replaced
-  else readOrder xs.dying ops pre ++ replaced
+    readOrder xs.dying (xs.bound ++ xs.outer) released ++ readOrder xs.dying (xs.bound ++ ops) own ++
+      replaced
+  else readOrder xs.dying (xs.bound ++ ops) pre ++ replaced
 
 /-- The scope of the operands `es` of the operation `e`. Only a literal or a
 getter among them needs what `e` reads (`loadOrder`). -/
@@ -323,7 +325,7 @@ def readExpr (xs : Reads) : Expr → Expr
   | .listInit u es => .listInit u (readExprs xs es)
   | .withDrops e pre early post =>
     let ops := xs.bound ++ opPlaces xs e
-    .withDrops (readExpr xs e) (loadOrder xs e ops pre) (readOrder xs.dying ops early)
+    .withDrops (readExpr xs e) (loadOrder xs e (opPlaces xs e) pre) (readOrder xs.dying ops early)
       (readOrder xs.dying ops post)
   | .temp x v => .temp x (readExpr xs v)
   | .int k => .int k
