@@ -56,6 +56,18 @@ class Compare(unittest.TestCase):
         new = Result("rejected", (), "invalidType", "m")
         self.assertEqual(nightly.compare("p", old, new, new)["kind"], "result changed")
 
+    def test_a_new_first_error_without_a_class_is_a_change(self):
+        old = Result("rejected", (), None, "error: one")
+        self.assertIsNone(nightly.compare("p", old, old, old))
+        new = Result("rejected", (), None, "error: two")
+        self.assertEqual(nightly.compare("p", old, new, new)["kind"], "result changed")
+
+    def test_a_ruled_program_compares_its_o0_result_with_the_pins(self):
+        one, two = Result("finished", ("1",)), Result("finished", ("2",))
+        self.assertIsNone(nightly.compare("p", one, one, two, ruled=True, pin_o0=two))
+        entry = nightly.compare("p", one, one, one, ruled=True, pin_o0=two)
+        self.assertEqual((entry["kind"], entry["detail"]), ("result changed", "at -O0"))
+
     def test_shares_cover_every_program_once(self):
         items = list(range(23))
         shares = [nightly.share(items, i, 4) for i in range(4)]
@@ -132,13 +144,32 @@ class Run(unittest.TestCase):
         )
         self.assertEqual(data["bugs"], [])
 
-    def test_only_the_first_share_runs_the_bugs(self):
-        prog = self.program(
-            "p", "# PRINT a\n", {"outcome": "finished", "stdout": ["a"], "class": None}
+    def test_bugs_writes_only_the_reproducers(self):
+        out = self.root / "bugs.json"
+        args = ["--mojo", str(self.mojo), "--pin", str(self.mojo), "--out", str(out)]
+        with mock.patch.object(
+            nightly, "bug_entries", return_value=[("D-1", "# PRINT a\n")]
+        ):
+            code, _ = quietly(nightly.bugs, args)
+        data = json.loads(out.read_text())
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            (data["shard"], data["programs"], data["changed"]), ("bugs", 0, [])
         )
-        with mock.patch.object(nightly, "run_bug") as run_bug:
-            self.run_share([prog], [("D-0001", "# PRINT a\n")], shard="1/2")
-        run_bug.assert_not_called()
+        self.assertEqual(data["bugs"], [])
+
+    def test_a_build_that_raises_gives_no_result(self):
+        prog = self.program(
+            "p", "# PRINT a\n", {"outcome": "finished", "stdout": ["a"]}
+        )
+        with mock.patch.object(
+            nightly,
+            "build_at",
+            side_effect=UnicodeDecodeError("utf-8", b"", 0, 1, "bad"),
+        ):
+            entry = nightly.run_program(prog, "new", "pin", [], {})
+        self.assertEqual(entry["kind"], "no result")
+        self.assertIn("UnicodeDecodeError", entry["detail"])
 
     def test_refuses_a_bad_shard(self):
         code, data = self.run_share([], [], shard="2/2")
@@ -169,10 +200,15 @@ def entry(name="p", kind="result changed", **fields):
 
 class Bugs(unittest.TestCase):
     def check(self, pin_runs, new):
-        runs = iter(pin_runs)
+        """run_bug's entries when the pin gives `pin_runs` in turn at each
+        level and the newest nightly gives `new`."""
+        runs = {}
 
-        def build(_program, mojo, _patterns, _flags):
-            return new if mojo == "new" else next(runs)
+        def build(_program, mojo, _patterns, flags):
+            if mojo == "new":
+                return new
+            runs[flags] = runs.get(flags, iter(pin_runs))
+            return next(runs[flags])
 
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -180,15 +216,17 @@ class Bugs(unittest.TestCase):
         ):
             return nightly.run_bug("D-1", "src", "new", "pin", [], Path(tmp))
 
-    def test_a_stable_reproducer_reports_a_new_output(self):
+    def test_a_stable_reproducer_reports_a_new_output_at_each_level(self):
         one, two = Result("finished", ("1",)), Result("finished", ("2",))
-        self.assertEqual(self.check([one, one], two)["kind"], "bug")
+        found = self.check([one, one], two)
+        self.assertEqual([e["detail"] for e in found], ["at default", "at -O0"])
+        self.assertEqual(self.check([two, two], two), [])
 
     def test_an_unstable_reproducer_reports_only_a_new_outcome(self):
         one, two, three = (Result("finished", (x,)) for x in "123")
-        self.assertIsNone(self.check([one, two], three))
+        self.assertEqual(self.check([one, two], three), [])
         rejected = Result("rejected", (), "typeMismatch", "m")
-        self.assertEqual(self.check([one, two], rejected)["kind"], "bug")
+        self.assertEqual(len(self.check([one, two], rejected)), 2)
 
 
 class Report(unittest.TestCase):
@@ -229,9 +267,9 @@ class Report(unittest.TestCase):
     def test_says_when_shares_are_missing(self):
         code, text = self.report([self.share("a", self.data())], shards=4)
         self.assertEqual(code, 0)
-        self.assertIn("1 of 4 shares reported", text)
+        self.assertIn("1 of 4 files reported", text)
         code, text = self.report([], shards=4)
-        self.assertIn("0 of 4 shares reported", text)
+        self.assertIn("0 of 4 files reported", text)
 
     def test_compiler_text_stays_in_a_code_block(self):
         hostile = "~~~~~~\n```\n@someone </details> <script>"
@@ -262,6 +300,31 @@ class Report(unittest.TestCase):
         self.assertEqual(opened, 0)
         self.assertNotIn("@someone", "\n".join(outside))
         self.assertNotIn("<script>", "\n".join(outside))
+
+    def test_many_versions_are_cut(self):
+        files = [
+            self.share(f"v{i}", self.data(version=f"Mojo {i} x")) for i in range(40)
+        ]
+        code, text = self.report(files, shards=40)
+        self.assertEqual(code, 0)
+        self.assertIn("… 35 more", str(text))
+
+    def test_text_outside_the_bmp_counts_twice(self):
+        wide = [
+            entry(
+                name=f"p{i}",
+                pin={
+                    "outcome": "finished",
+                    "stdout": ["😀" * 290] * 12,
+                    "class": None,
+                    "diagnostic": None,
+                },
+            )
+            for i in range(400)
+        ]
+        code, text = self.report([self.share("a", self.data(wide))])
+        self.assertEqual(code, 0)
+        self.assertLess(len(str(text).encode("utf-16-le")) // 2, 65_536)
 
     def test_fits_in_one_comment(self):
         big = [
@@ -302,7 +365,7 @@ class Report(unittest.TestCase):
             [good, *files, str(self.root / "broken.json")], shards=7
         )
         self.assertEqual(code, 0)
-        self.assertIn("1 of 7 shares reported", str(text))
+        self.assertIn("1 of 7 files reported", str(text))
 
     def test_refuses_a_link_that_is_not_a_run(self):
         code, _ = self.report(

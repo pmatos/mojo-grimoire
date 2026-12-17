@@ -1,10 +1,14 @@
 # Runs the conformance suite on the newest Mojo nightly each week, and posts
 # what changed from the pin to issue #1606 (#1503; human's ruling of
-# 2026-12-17). The nightly's wheels have no approved sha256, so only the
-# suite job installs it: that job holds no secrets and may only read. The
-# report job never runs a compiler. It reads the suite job's files as data
-# and comments on one issue. Nothing here records results or moves the pin
+# 2026-12-17). Nothing here records results or moves the pin
 # (docs/decisions/conformance-pin.md#the-weekly-run).
+#
+# The nightly's wheels have no approved sha256, so its code is not trusted.
+# Only the suite job installs and runs it, as the user `nightly`, which has
+# no sudo: it cannot read the runner's token or memory, so it cannot write
+# to the Actions cache or upload artifacts. The runner reads that user's
+# result as that user, and kills every process of it before it uploads.
+# The report job runs no compiler: it reads the suite job's files as data.
 name: Mojo nightly
 
 on:
@@ -19,12 +23,34 @@ concurrency:
 permissions: {}
 
 env:
-  SHARES: 8
+  # The eight shares of the suite, and the compiler bugs' reproducers.
+  FILES: 9
 
 jobs:
-  suite:
-    name: Suite share ${{ matrix.share }}
+  pick:
+    name: Pick the nightly
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Every share installs this one version, so a release during the run
+      # changes nothing.
+      - id: pick
+        run: |
+          version=$(scripts/install-mojo.sh --newest-nightly)
+          [[ $version =~ ^[0-9][0-9a-z.]*$ ]]
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+  suite:
+    name: Suite ${{ matrix.part }}
+    needs: pick
     runs-on: ubuntu-26.04
     timeout-minutes: 150
     permissions:
@@ -32,43 +58,66 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        share: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: ["0", "1", "2", "3", "4", "5", "6", "7", bugs]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The newest nightly runs in this job: it saves no cache that a later
-      # job could restore.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - name: Install the pinned compiler
-        run: scripts/install-mojo.sh "$RUNNER_TEMP/pin"
-      - name: Install the newest nightly
-        run: scripts/install-mojo.sh --newest "$RUNNER_TEMP/newest"
-      - name: Run the share
+      - name: Make the user that runs the compilers
+        run: |
+          sudo useradd --create-home --shell /bin/bash nightly
+          sudo install -m 755 "$(command -v uv)" /usr/local/bin/uv
+          sudo cp -r "$GITHUB_WORKSPACE" /home/nightly/repo
+          sudo chown -R nightly:nightly /home/nightly/repo
+      - name: Install the pin and the nightly, as that user
         env:
-          SHARE: ${{ matrix.share }}
+          NIGHTLY: ${{ needs.pick.outputs.version }}
         run: >-
-          python3 scripts/conformance_nightly.py run
-          --mojo "$RUNNER_TEMP/newest/mojo" --pin "$RUNNER_TEMP/pin/mojo"
-          --shard "$SHARE/$SHARES" --jobs 4 --out "$RUNNER_TEMP/share-$SHARE.json"
+          sudo -u nightly -H bash -c 'cd ~/repo && scripts/install-mojo.sh ~/pin &&
+          scripts/install-mojo.sh --nightly "$1" ~/newest' _ "$NIGHTLY"
+      - name: Run the part, as that user
+        env:
+          PART: ${{ matrix.part }}
+        run: >-
+          sudo -u nightly -H bash -c 'cd ~/repo &&
+          if [[ $1 == bugs ]]; then set -- bugs; else set -- run --shard "$1/$2" --jobs 4; fi &&
+          python3 scripts/conformance_nightly.py "$@" --mojo ~/newest/mojo --pin ~/pin/mojo
+          --out ~/part.json' _ "$PART" "$((FILES - 1))"
+      - name: Stop that user's processes and take its result
+        if: always()
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          for _ in $(seq 30); do
+            sudo pkill -KILL -u nightly || true
+            pgrep -u nightly >/dev/null || break
+            sleep 1
+          done
+          if pgrep -u nightly >/dev/null; then
+            echo "Processes of the user nightly still run." >&2
+            exit 1
+          fi
+          sudo -u nightly cat /home/nightly/part.json | head -c 50000000 >"$RUNNER_TEMP/part-$PART.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: share-${{ matrix.share }}
-          path: ${{ runner.temp }}/share-${{ matrix.share }}.json
+          name: part-${{ matrix.part }}
+          path: ${{ runner.temp }}/part-${{ matrix.part }}.json
           if-no-files-found: error
           retention-days: 30
 
   report:
     name: Report
     needs: suite
-    # A share that failed or timed out gives no file; the report says so.
-    if: always() && github.ref == 'refs/heads/main'
+    # A part that failed or timed out gives no file; the report says so.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
+      # To comment on #1606; this job runs no compiler.
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,16 +126,16 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          pattern: share-*
-          path: ${{ runner.temp }}/shares
+          pattern: part-*
+          path: ${{ runner.temp }}/parts
           merge-multiple: true
       - name: Write the report
         env:
           LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           shopt -s nullglob
-          python3 scripts/conformance_nightly.py report --shards "$SHARES" --link "$LINK" \
-            --out "$RUNNER_TEMP/report.md" "$RUNNER_TEMP"/shares/share-*.json
+          python3 scripts/conformance_nightly.py report --shards "$FILES" --link "$LINK" \
+            --out "$RUNNER_TEMP/report.md" "$RUNNER_TEMP"/parts/part-*.json
       - name: Post the report
         env:
           GH_TOKEN: ${{ github.token }}
