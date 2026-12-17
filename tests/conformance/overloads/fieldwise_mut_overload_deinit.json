@@ -1,0 +1,23 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "4",
+    "d 4",
+    "4",
+    "d 4",
+    "3",
+    "d 3",
+    "4",
+    "d 4",
+    "d 4",
+    "4",
+    "d 4",
+    "4",
+    "1",
+    "d 1",
+    "4",
+    "d 4"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -81,9 +81,10 @@ a move initializer for a struct that declares no conformance.
   $`\mathsf{\_\_del\_\_}`, its older name;
 * its other methods;
 * the initializers it declares before the last, which nothing calls: two
-  initializers are overloads, outside the subset, or an invalid pair;
-  only the check for a repeat of the synthesized initializer reads
-  them. The destructor declarations follow them, in source order, and
+  initializers are overloads, outside the subset, or an invalid pair.
+  The checks of the initializers read them, such as the check for a
+  repeat of the synthesized initializer, and construction reads whether
+  there are any. The destructor declarations follow them, in source order, and
   `deinitDecls` gives them; a struct that makes two is invalid;
 * whether it declares `TrivialRegisterPassable`, in which case its values
   are used by value, as an $`\mathsf{Int}`'s are;
@@ -96,6 +97,11 @@ Copy and move initializers are always the ones Mojo synthesizes.
 *Definition: destructor declarations.* The destructor declarations of a
 struct, `__deinit__` and its older name `__del__`, in source order. A
 struct makes at most one: a second declaration is invalid.
+:::
+
+:::readable MojoGrimoire.Core.StructDecl.earlierInits
+*Definition: earlier initializers.* The initializers a struct declares
+before its last, in source order, without its destructor declarations.
 :::
 
 :::readable MojoGrimoire.Core.Member MojoGrimoire.Core.Decl
@@ -202,4 +208,6 @@ MojoGrimoire.Core.passedInRegisters 11356006267537604992
 MojoGrimoire.Core.trivialType 14308962841808034030
 
 MojoGrimoire.Core.trivialStructs 5541452789240339145
+
+MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
 ```

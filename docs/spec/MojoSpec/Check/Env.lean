@@ -58,17 +58,16 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.crashFieldTy MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise
+:::readable MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise
 *Definition: a repeat of the fieldwise initializer.* An initializer of a
 `@fieldwise_init` struct $`S` repeats the one that Mojo
 synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
 then one parameter per field, of the field's type, in the order of the
-fields, whatever their names, and returns nothing; and either each of
-those parameters is `imm` or `var`, in any mix, or each is `imm` or `mut`
-and every field is an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None`
-(`crashFieldTy`). The second shape with a `mut` parameter is rejected
-as the first is, which Appendix A lists as a divergence. Mojo takes any other initializer as an overload of
-the synthesized one, `var` beside `mut` and any `ref` included. A struct
+fields, whatever their names, and returns nothing, and each of those
+parameters is `imm` or `var`, in any mix. Mojo takes any other initializer
+as an overload of the synthesized one, `mut`, `var` beside `mut` and any
+`ref` included. Appendix A lists the `mut` overloads whose fields are each
+an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None` as a divergence. A struct
 repeats it when it is `@fieldwise_init` and one of its initializers,
 in declaration order, equals it.
 :::
@@ -278,9 +277,7 @@ MojoGrimoire.Check.findCallee 3746906990843329930
 
 MojoGrimoire.Check.lateGetter 42637902341149441
 
-MojoGrimoire.Check.crashFieldTy 11681332380103729411
-
-MojoGrimoire.Check.repeatsFieldwise 3450832246128255959
+MojoGrimoire.Check.repeatsFieldwise 4532087744486843499
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 

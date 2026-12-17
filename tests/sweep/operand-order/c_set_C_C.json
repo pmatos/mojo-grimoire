@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "bump 2",
+    "bump 3",
+    "[0, 0, 3, 0, 0, 0]",
+    "k 3"
+  ],
+  "class": null,
+  "diagnostic": null
+}
