@@ -33,9 +33,8 @@ human ruled on 2026-12-02 that these three, the identical signature,
 the argument conventions and the fieldwise initializer, are `duplicate`,
 matched whole,
 as the model reports them (#319, #449); the rejected alternative was a
-new class. Where the pin crashes on such an initializer with `mut`
-parameters, the model rejects it so too, as the fixed compiler would
-(D-0016).
+new class. An initializer with `mut` parameters is an overload, not a
+repeat, also where the pin crashes on it (D-0016).
 
 A second initializer of one signature, two `__init__`s whose parameters
 but the `out` ones match in type and in the kind of their convention, is a

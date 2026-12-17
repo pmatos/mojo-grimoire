@@ -85,27 +85,20 @@ def declaresDestructor (sd : StructDecl) : Bool :=
   sd.deinit.isSome || (findMethod sd "__del__").isSome
 
 
-/-- Whether the field type `t` is one of those whose `@fieldwise_init`
-initializer the pin crashes on when an explicit `__init__` repeats it
-with `mut` (D-0016): `Int`, `Bool` or `None`, a field type that the
-checker rejects before it looks for a repeat (#183). -/
-def crashFieldTy (t : Ty) : Bool := t == .int || t == .bool || t == .noneType
-
 /-- Whether the initializer `fd` of the struct `sd`, which is
 `@fieldwise_init`, repeats the initializer that the compiler synthesizes,
 which the compiler rejects: "'S' has an explicitly declared fieldwise
 initializer" (#449). It takes `out self`, then one parameter per field, of
 the field's type, in the order of the fields, whatever their names, and
-returns nothing. Each of those parameters is `imm` or `var`, in any mix; or
-each is `imm` or `mut` and every field is an `Int`, a `Bool` or `None`,
-a shape on which the pin crashes, and which the fixed compiler rejects so
-(D-0016). Any other initializer is an overload of the synthesized one. -/
+returns nothing, and each of those parameters is `imm` or `var`, in any mix.
+Any other initializer is an overload of the synthesized one, one with
+`mut` parameters too, on which the pin crashes when every field is an
+`Int`, a `Bool` or `None` (D-0016). -/
 def repeatsFieldwise (sd : StructDecl) (fd : FunDecl) : Bool :=
   match fd.params with
   | ⟨.out, "self", .struct s⟩ :: ps =>
     s == sd.name && fd.result == .noneType && ps.map (·.ty) == sd.fields.map (·.2) &&
-      (ps.all (fun p => p.conv == .read || p.conv == .owned) ||
-        (sd.fields.all (crashFieldTy ·.2) && ps.all fun p => p.conv == .read || p.conv == .mutable))
+      ps.all fun p => p.conv == .read || p.conv == .owned
   | _ => false
 
 /-- Whether the struct `sd` is `@fieldwise_init` and one of its
