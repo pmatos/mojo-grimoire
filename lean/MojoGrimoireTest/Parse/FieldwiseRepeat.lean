@@ -5,10 +5,11 @@ import MojoGrimoire.Interp.Run
 Tests of an explicit `__init__` of a `@fieldwise_init` struct (#449). One that
 repeats the initializer the compiler synthesizes from the fields is rejected,
 "'S' has an explicitly declared fieldwise initializer", which is `duplicate`;
-any other is an overload of the synthesized one, which the model does not
-support yet (#417). Each verdict is the pinned compiler's, but the `mut`
-repeats of `Int` and `Bool` fields, on which the pin crashes: the model
-follows the fixed compiler, which rejects them as repeats (D-0016, #423). The
+any other is an overload of the synthesized one. Each verdict is the pinned
+compiler's, but the `mut` overloads whose fields are each an `Int` or a
+`Bool`, on which the pin crashes: the model follows the nightly
+1.4.0.dev2026121615, which accepts them as overloads, but ranks them as the
+pin ranks the shapes that it runs (D-0016, #1584). The
 model rejects a `None` field before it looks for a repeat (#183). Suite
 programs in `tests/conformance/rejected/fieldwise_init_*` and
 `tests/conformance/order/type_*fieldwise_repeated*` hold the shapes that the
@@ -76,19 +77,28 @@ private def repeated : Option Outcome := some (.rejected ⟨"S", .duplicate "__i
 #guard runLines (fieldwise [] "" ["print(0)"]) == repeated
 #guard runLines (fieldwise ["var xs: List[Int]"] ", var xs: List[Int]"
   ["self.xs = List[Int]()"]) == repeated
--- The pin crashes on a repeat with `mut` when every parameter is `imm` or
--- `mut` and every field an `Int` or a `Bool`; the fixed compiler rejects
--- it (D-0016).
-#guard runLines (oneInt ", mut x: Int") == repeated
-#guard runLines (intBool ", mut x: Int, mut y: Bool") == repeated
-#guard runLines (intBool ", mut x: Int, y: Bool") == repeated
-#guard runLines (intBool ", x: Int, mut y: Bool") == repeated
-#guard runLines (fieldwise ["var b: Bool"] ", mut b: Bool" ["self.b = False"]) == repeated
+-- The pin crashes on an overload with `mut` when every parameter is `imm` or
+-- `mut` and every field an `Int` or a `Bool`; the nightly 1.4.0.dev2026121615
+-- accepts it as an overload (D-0016).
+#guard overload (oneInt ", mut x: Int")
+#guard overload (intBool ", mut x: Int, mut y: Bool")
+#guard overload (intBool ", mut x: Int, y: Bool")
+#guard overload (intBool ", x: Int, mut y: Bool")
+#guard overload (fieldwise ["var b: Bool"] ", mut b: Bool" ["self.b = False"])
+
+-- The reproducer of #1584 ranks the two initializers as the pin does for the
+-- shapes that it runs, such as `mut x: Int, xs: List[Int]`: the synthesized
+-- one takes an `Int` like `imm`, so a variable takes it too. That nightly
+-- ranks it like `var` and prints `7 4`; the human ruled on 2026-12-17 to keep
+-- the pin's ranking until the pin moves (#1584).
+#guard runLines ["@fieldwise_init", "struct S:", "    var x: Int",
+  "    def __init__(out self, mut x: Int):", "        self.x = 7",
+  "def main():", "    var s = S(4)", "    print(s.x)", "    var k = 4",
+  "    var t = S(k)", "    print(t.x, k)"] == some (.finished ["4", "4 4"])
 
 -- Overloads of the synthesized initializer, which the pin accepts, are no
 -- repeat: other types, another number of parameters, `ref`, `var` beside
--- `mut`, and `mut` with a field of another type. Supporting them, or
--- excluding them, is #417's.
+-- `mut`, and `mut` with a field of another type.
 #guard overload (oneInt ", x: Bool")
 #guard overload (oneInt ", ref x: Int")
 #guard overload (oneInt ", x: Int, k: Int")

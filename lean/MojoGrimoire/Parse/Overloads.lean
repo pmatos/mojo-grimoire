@@ -185,7 +185,7 @@ def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   | none => (f, funCandidates prog f)
   | some sd => match sd.init with
     | some fd =>
-      if !sd.replacedInits.isEmpty || !synthesizesFieldwise sd then (f, []) else
+      if !sd.earlierInits.isEmpty || !synthesizesFieldwise sd then (f, []) else
         let ps := sd.fields.map fun (x, t) =>
           Param.mk (if byValueIn prog t then .read else .owned) x t
         let name := overloadName f 1

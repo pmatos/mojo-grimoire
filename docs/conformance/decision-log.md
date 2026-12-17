@@ -162,7 +162,10 @@ model destroys it once.
 
 Compiler bug, ruled on 2026-12-02 (#423), provisional: a `@fieldwise_init`
 struct whose explicit `__init__` takes the fields `mut` crashes the
-compiler; the model rejects it as `duplicate`.
+compiler. The nightly 1.4.0.dev2026121615 accepts it as an overload, and
+the human ruled on 2026-12-17 to follow it (#1584): the model takes it as
+an overload of the synthesized initializer, ranked as the pin ranks the
+shapes that it runs. It rejected it as `duplicate` until then.
 [The entry](decision-log-d0016.md).
 
 ### D-0017: a list element passed mutably beside its `read` list is accepted (provisional)
