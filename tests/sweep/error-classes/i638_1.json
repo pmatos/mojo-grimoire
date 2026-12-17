@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "structs only conform to traits or trait compositions; remove the struct type from the conformance list"
+}
