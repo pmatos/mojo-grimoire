@@ -1,8 +1,8 @@
 /-!
 The names, types, argument conventions and operators of the core calculus,
 the subset of Mojo that Phase 1 models: structs and their methods, the
-argument conventions, moves and copies, control flow, `Int`, lists and
-arrays (`docs/decisions/process.md`). They are the leaves of the abstract syntax,
+argument conventions, moves and copies, control flow, `Int`, `Bool`,
+`String`, lists, arrays and ranges (`docs/decisions/process.md`). They are the leaves of the abstract syntax,
 which the next sections build from them.
 
 The core calculus is designed in this project's own terms
@@ -105,8 +105,8 @@ inductive ListTraversal where
   deriving DecidableEq, Repr
 
 mutual
-/-- The types of the core calculus. `str` is the type of string literals,
-which may only be printed, and `noneType` the type of a call that returns
+/-- The types of the core calculus. `str` describes a quoted literal and
+`string` a stored `String`. `noneType` is the type of a call that returns
 nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
 change, and `array t n` is Mojo's `Array[t, n]`, which holds exactly `n`
 elements. `unknown` is no Mojo type: it stands for a type that the parser
@@ -120,6 +120,7 @@ inductive Ty where
   | int
   | bool
   | str
+  | string
   | noneType
   | struct (name : Name)
   | list (elem : Ty)
@@ -146,6 +147,7 @@ def Ty.reprTerm : Ty → Std.Format
   | .int => "Ty.int"
   | .bool => "Ty.bool"
   | .str => "Ty.str"
+  | .string => "Ty.string"
   | .noneType => "Ty.noneType"
   | .struct n => "Ty.struct " ++ repr n
   | .listIter t traversal => "Ty.listIter (" ++ Ty.reprTerm t ++ ") " ++ repr traversal
@@ -177,7 +179,7 @@ def Ty.hidden : Ty → Option Name
   | .struct s => if s.startsWith "$" then some (s.drop 1).toString else none
   | .list t | .listIter t _ | .array t _ => t.hidden
   | .fn ps r _ => ps.hidden <|> r.hidden
-  | .int | .bool | .str | .noneType | .unknown => none
+  | .int | .bool | .str | .string | .noneType | .unknown => none
 
 /-- The first name that a variable hides in the types of the parameters
 `ps`. -/
@@ -224,7 +226,8 @@ mutual
 too: Lean's `induction` tactic takes no mutual type, and `induction t using
 Ty.ind` takes this one. -/
 theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
-    (str : motive .str) (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
+    (str : motive .str) (string : motive .string)
+    (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
     (list : ∀ t, motive t → motive (.list t))
     (listIter : ∀ t traversal, motive t → motive (.listIter t traversal))
     (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
@@ -233,19 +236,21 @@ theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
   | .int => int
   | .bool => bool
   | .str => str
+  | .string => string
   | .noneType => noneType
   | .struct s => struct s
-  | .list t => list t (Ty.ind int bool str noneType struct list listIter array unknown fn t)
-  | .listIter t traversal => listIter t traversal (Ty.ind int bool str noneType struct list listIter array unknown fn t)
-  | .array t n => array t n (Ty.ind int bool str noneType struct list listIter array unknown fn t)
+  | .list t => list t (Ty.ind int bool str string noneType struct list listIter array unknown fn t)
+  | .listIter t traversal => listIter t traversal (Ty.ind int bool str string noneType struct list listIter array unknown fn t)
+  | .array t n => array t n (Ty.ind int bool str string noneType struct list listIter array unknown fn t)
   | .unknown => unknown
-  | .fn ps r raises => fn ps r raises (FnParams.ind int bool str noneType struct list listIter array unknown fn ps)
-      (Ty.ind int bool str noneType struct list listIter array unknown fn r)
+  | .fn ps r raises => fn ps r raises (FnParams.ind int bool str string noneType struct list listIter array unknown fn ps)
+      (Ty.ind int bool str string noneType struct list listIter array unknown fn r)
 termination_by structural t => t
 
 /-- The motive of `Ty.ind` holds for the type of every parameter of `ps`. -/
 theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
-    (str : motive .str) (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
+    (str : motive .str) (string : motive .string)
+    (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
     (list : ∀ t, motive t → motive (.list t))
     (listIter : ∀ t traversal, motive t → motive (.listIter t traversal))
     (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
@@ -253,8 +258,8 @@ theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .
     ∀ ps : FnParams, ∀ t ∈ ps.types, motive t
   | .nil => fun _ h => by simp at h
   | .cons _ _ u ps =>
-    have hu := Ty.ind int bool str noneType struct list listIter array unknown fn u
-    have hps := FnParams.ind int bool str noneType struct list listIter array unknown fn ps
+    have hu := Ty.ind int bool str string noneType struct list listIter array unknown fn u
+    have hps := FnParams.ind int bool str string noneType struct list listIter array unknown fn ps
     fun t h => by
       simp only [FnParams.types_cons, List.mem_cons] at h
       rcases h with rfl | h
@@ -264,7 +269,7 @@ termination_by structural ps => ps
 end
 
 /-- The unary operators: `-e` on `Int`, and `not e` on a `Bool`, an `Int`
-or a list. `truth e` is the test of an `Int` or a list by its
+a `String` or a list. `truth e` is the test of an `Int`, a `String` or a list by its
 `__bool__`, Mojo's `e.__bool__()`, which only inference inserts, for an
 operand of `and` or `or` beside one of another type and for the
 condition of an `if` or a loop (#187). -/

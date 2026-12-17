@@ -1,0 +1,78 @@
+import MojoGrimoire.Parse.Defaults
+import MojoGrimoire.Parse.String
+
+/-!
+Selection of a binary operation from its two inferred operands.
+Keep the original literals for choosing each operand's expected type.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Short circuiting and ordinary operator resolution. A source
+method takes priority over built-in arithmetic and comparisons when
+it accepts the other operand. A String operation borrows both sides. -/
+def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
+    (left right : Expr × Option Ty) : Expr × Option Ty :=
+  let (a₀, ta) := left
+  let (b₀, tb) := right
+  if op == .and || op == .or then
+    if ta == tb && ta.any testedSame then (.binary op a₀ b₀, ta)
+    else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
+  else
+  -- Resolve the leaves once, but leave an open literal free to take
+  -- its type from a candidate in either direction.
+  let ta₀ := if a matches .list .unknown _ then none else ta
+  let tb₀ := if b matches .list .unknown _ then none else tb
+  let atA (t : Ty) := if a matches .list .unknown _ then env.retype prog t a₀ else left
+  let atB (t : Ty) := if b matches .list .unknown _ then env.retype prog t b₀ else right
+  -- For a list or array expectation, literalResult fixes the outer
+  -- type before the elements matter. Retype them only after selection.
+  let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
+    (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
+      (typed p.ty).2.any fun u => u == p.ty || nameConverts u p.ty
+  match chooseBinary prog env.resolved op ta₀ tb₀
+    (fits a₀ atA) (fits b₀ atB)
+    (env.canPass prog a₀) (env.canPass prog b₀)
+    (fun s fd reflected => env.comparisonTarget prog s fd reflected left right)
+  with
+  | some (s, fd, reflected) =>
+    let other := otherParam fd
+    let prm := other.getD ⟨.read, "", .unknown⟩
+    let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
+    let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
+    let m := fd.name
+    let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
+    let sig := funSig fd true
+    let (ra, rb) := if reflected then (reads other, reads sig.self)
+      else (reads sig.self, reads other)
+    (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
+      some sig.result)
+  | none =>
+  if ta₀ == some .string && (op == .add || compares op) then
+    stringCall (binaryMethod op) a₀ [b₀]
+  else
+  let before := compares op &&
+    (env.heldCopy prog a && !(converts op tb₀ true &&
+      tb₀.any (env.literalFit prog · a₀ == some true)) ||
+    env.heldCopy prog b && !(converts op ta₀ &&
+      ta₀.any (env.literalFit prog · b₀ == some false)))
+  let (a', ta) := if a matches .list .. then
+      if tb₀ == some .int && !(env.heldCopy prog a &&
+          env.literalFit prog .int a₀ == some false) then
+        atA .int
+      else if before then left
+      else env.compared prog op tb₀ true left
+    else (a₀, ta₀)
+  let b' := if b matches .list .. then
+      if ta == some .int then (atB .int).1
+      else if before then (atB (match ta with
+        | some t@(.list _) => if op == .eq || op == .ne then t else .unknown
+        | _ => .unknown)).1
+      else (env.compared prog op ta false right).1
+    else b₀
+  (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
+    some (binaryResult op))
+
+end MojoGrimoire.Parse

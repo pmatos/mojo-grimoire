@@ -134,6 +134,24 @@ def rangeResult (prog : Program) : Expr → CheckM Bool
 where
   isRange (e : Expr) : CheckM Bool := do pure ((← operandTy prog e).bind rangeType?).isSome
 
+/-- A predicate on a String or its byte count gives no memory origin.
+A method that fails to resolve, notably a positional access with no
+unit, reports its own error first. The constructor and the conversion
+to Int already have slots when bound. -/
+def stringNoOrigin (prog : Program) : Expr → CheckM Bool
+  | .withDrops e .. => stringNoOrigin prog e
+  | .call "len" (a :: _) => do
+    pure (builtinName prog "len" && (← findVar "len").isNone &&
+      (← operandTy.argumentTy prog a) == some .string)
+  | .call f _ => pure (stringMethod f).isSome
+  | .unary .not a | .unary .truth a => do
+    if (← operandTy.argumentTy prog a) == some .string then return true
+    stringNoOrigin prog a
+  | .binary .and a b | .binary .or a b => do
+    if ← stringNoOrigin prog a then return true
+    stringNoOrigin prog b
+  | _ => pure false
+
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
 whose releases, if any, are checked with it. A place through the element of
@@ -184,7 +202,7 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
         | _ => pure false
       if getter then discard (typeArg prog e)
     | _ => pure ()
-    if ← rangeResult prog e then
+    if (← rangeResult prog e) || (← stringNoOrigin prog shape) then
       let t ← typeArg prog e
       if let some r := expected then expect r t
       throw (CheckError.escapingReference fn)
@@ -223,13 +241,6 @@ def refReturn (prog : Program) (fn : Name) (e : Expr) (expected : Ty) :
     else do
       let (t, os, m) ← refTarget prog fn e (some expected)
       pure (t, some (os, m))
-
-/-- Whether `e` is `None`, the value, where no variable has that name. A
-function returning a reference that returns it returns a value of type
-`None`, which has no memory origin (#835). -/
-def noneValue : Expr → CheckM Bool
-  | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
-  | _ => pure false
 
 /-- Whether the expression `e` that a function returning a reference
 returns is a value: neither a place, nor `p^`, nor a call that returns a

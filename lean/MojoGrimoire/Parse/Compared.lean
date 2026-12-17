@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Check.Compare
+import MojoGrimoire.Check.String
 
 /-!
 The types that inference expects of literals, and of a literal compared
@@ -124,7 +125,8 @@ made an operator or a call of a struct a call of its method: what
 compared with an array or a list. It follows the checker's
 `MojoGrimoire.Check.operandTy`, so that both find the same fit: a call
 of a name that a variable hides, and a call that the program does not
-declare, apart from `len`, `range`, `iter` and `next`, have none. -/
+declare, apart from `String` and its methods, `len`, `range`, `iter`
+and `next`, have none. -/
 def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .funRef f => (findFun prog f).map funTy
   | .callValue (.fn _ r _) _ _ => some r
@@ -221,15 +223,18 @@ def TyEnv.retypeList (prog : Program) (env : TyEnv) (u : Ty) :
   | e :: es => env.retype prog u e :: env.retypeList prog u es
 end
 
-/-- A nested literal passed to the built-in `print`. The first element
+/-- A nested literal passed to the built-in `print` or `String`. The first element
 supplies the type for the others at each depth, even for an empty
 literal (#1158). A misfit stays open. When a conversion to `Bool` is
 undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
-initializer (`MojoGrimoire.Check.emptyMisfit`). -/
+initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a list or
+of a String named without a call leaves the pack unresolved too. -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) : Expr × Option Ty → Expr
   | (e@(.place (.field p m)), _) =>
-    if boundListMethod m && (env.placeTy prog p matches some (.list _)) then
+    let t := env.placeTy prog p
+    if boundListMethod m && (t matches some (.list _)) ||
+        (StringOp.ofMethod m).isSome && t == some .string then
       -- The argument pack is unresolved. Keep its receiver as the
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]

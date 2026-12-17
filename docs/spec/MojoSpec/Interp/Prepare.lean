@@ -88,7 +88,7 @@ MojoGrimoire.Interp.callParams 5302248982974667824
 
 MojoGrimoire.Interp.inPlace 4724891439204805953
 
-MojoGrimoire.Interp.prepareArg 5571665800319871589
+MojoGrimoire.Interp.prepareArg 16545389541473495915
 
 MojoGrimoire.Interp.intElemAt 8698936210793900520
 
@@ -98,12 +98,13 @@ MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
 
 MojoGrimoire.Interp.intElemArg_var 13850770513778929785
 
-MojoGrimoire.Interp.seqMethodCall 15482143194569003250
+MojoGrimoire.Interp.seqMethodCall 8153389470594418602
 
 MojoGrimoire.Interp.readMethodArg 17267423928797190947
 
-MojoGrimoire.Interp.seqMethodValue 13450449254334187177
-MojoGrimoire.Interp.indexedRef 6647614234217393681
+MojoGrimoire.Interp.seqMethodValue 7751113127428188423
+
+MojoGrimoire.Interp.indexedRef 10610137245394960339
 
 MojoGrimoire.Interp.placePart 11611937876996807550
 

@@ -83,6 +83,7 @@ def indexErrorType : CheckError → Ty
   | .missingMethod .int "__call__" => hiddenTy "$callInt"
   | .missingMethod t m => hiddenTy (indexMissing t ++ m)
   | .noMatchingMethod m => hiddenTy (indexNoMatch ++ m)
+  | .ambiguousStringIndex => hiddenTy "$indexString"
   | .arityMismatch m n k => hiddenTy s!"{indexCall}arity:{m}:{n}:{k}"
   | .immutablePlace (.var x) => hiddenTy (indexCall ++ "immutable:" ++ x)
   | .traitConformance s t => hiddenTy s!"{indexCall}trait:{s}:{t}"
@@ -106,6 +107,7 @@ def hiddenTypeError (x : Name) : CheckError :=
   | "$indexType" => .typeMismatch .int .unknown
   | "$indexPair" => .arityMismatch "__getitem__" 1 2
   | "$indexList" => .noMatchingMethod "__getitem__"
+  | "$indexString" => .ambiguousStringIndex
   | "$indexArray" => .noMatchingMethod "__getitem_param__"
   | "$indexBool" => .notAList .bool
   | "$indexNone" => .notAList .noneType

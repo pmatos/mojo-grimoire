@@ -73,7 +73,7 @@ repeats it when it is `@fieldwise_init` and one of its initializers,
 in declaration order, equals it.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
 parameters of `__init__` after `self` or, for fieldwise construction, one
@@ -82,7 +82,9 @@ either initializer the construction is rejected. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
-`len`, `range`, `iter`, `next` and `print` have their own rules, with no declared signature.
+`len`, `range`, `iter`, `next`, `String` and `print` have their own rules,
+with no declared signature. A String operation has a signature that
+takes the receiver as its first argument.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
@@ -95,25 +97,27 @@ fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
 For a construction, a failed match names the struct and a tie names
 `__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
-a list's, a range's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. When a list's
+a list's, a range's or an array's methods, or a method of a struct,
+whose `self` takes $`p`. A method of a struct with no parameter at all
+is rejected. When a list's
 elements cannot be copied, `resize` with a fill value and `extend`
 with an array have no matching method. Neither does a strided slice, read or assigned. The method
 `copy` takes `self` `read` and nothing else. Lists and arrays have it
-whatever their element type, as do $`\mathsf{Int}`, $`\mathsf{Bool}`
+whatever their element type, as do $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`
 and a copyable struct that declares no member of that name.
 $`p.\mathtt{copy}()` reads as a copy, so a call of the method has
 arguments, which validation reports as `arityMismatch` once it has typed
 them, as Mojo does. A struct that cannot be copied has no
 `copy`: `notCopyable`. An array has its comparisons beside its own
-methods, and no other type has more: a method that the type lacks, and `copy` on `None` or a function value, is an unknown
+methods. A method that the type lacks, and `copy` on `None` or a
+function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
-*Equality of fields and elements.* `Int` and `Bool` conform to `Equatable`.
+*Equality of fields and elements.* `Int`, `Bool` and `String` conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
 array conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
@@ -166,12 +170,13 @@ and `None` fit neither function.
 :::readable MojoGrimoire.Check.declaredResult
 *Result of an ordinary call.* A resolved signature supplies the type of
 the result. The built-in `len` gives an `Int` without a declaration.
-The result of `range` depends on the bounds supplied to it.
+The result of `range` depends on the bounds supplied to it. The
+prelude `String` constructor gives a String.
 :::
 
 :::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
-$`\mathsf{Bool}`, $`\mathsf{None}`, the built-in `Error`, range types and
+$`\mathsf{Bool}`, `String`, $`\mathsf{None}`, the built-in `Error`, range types and
 function types and borrowed list iterators are implicitly
 copyable. A consuming iterator cannot be copied. Otherwise, a struct is copied as it declares; a list or an array is copied only
 explicitly, with `.copy()`, and only when its elements can be copied;
@@ -180,7 +185,7 @@ string literals, and $`?`, are never copied.
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type $`\mathsf{Int}`, $`\mathsf{Bool}`, the built-in `Error`, a struct of the program, a
+type $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
 list or an array of values of such a type, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
@@ -245,13 +250,13 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.iterationMisfit 3329406785492288687
+MojoGrimoire.Check.iterationMisfit 13971779453600262106
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
 MojoGrimoire.Check.builtinIteration 8364736684392711597
 
-MojoGrimoire.Check.declaredResult 12604033123774688540
+MojoGrimoire.Check.declaredResult 15085948307730834526
 
 MojoGrimoire.Check.findFun 16270698893180978876
 
@@ -261,11 +266,11 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 18100895997722581808
+MojoGrimoire.Check.fieldOf 12605342341838622652
 
-MojoGrimoire.Check.fieldNames 14929994554387657125
+MojoGrimoire.Check.fieldNames 17736899084459155307
 
-MojoGrimoire.Check.typeName 10227050114542903971
+MojoGrimoire.Check.typeName 6307104819785726403
 
 MojoGrimoire.Check.asCallee 5897520497693377725
 
@@ -275,13 +280,13 @@ MojoGrimoire.Check.lateGetter 42637902341149441
 
 MojoGrimoire.Check.crashFieldTy 11681332380103729411
 
-MojoGrimoire.Check.repeatsFieldwise 10404446728342298710
+MojoGrimoire.Check.repeatsFieldwise 3450832246128255959
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 4817741431886902858
+MojoGrimoire.Check.callSig 10846261250341419431
 
-MojoGrimoire.Check.methodSig 14396937741617581915
+MojoGrimoire.Check.methodSig 11488291267562462247
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -291,21 +296,21 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 13354560881136262147
+MojoGrimoire.Check.copyingOf 16473911539271301622
 
-MojoGrimoire.Check.validTy 8493139996758003296
+MojoGrimoire.Check.validTy 11871868715246599883
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.elemBase 18307889416518274590
+MojoGrimoire.Check.elemBase 1068433119493411059
 
-MojoGrimoire.Check.byValueIn 1966958800366103065
+MojoGrimoire.Check.byValueIn 7881622690026053058
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 17144924994766742651
 
-MojoGrimoire.Check.equatable 13231897537761595222
+MojoGrimoire.Check.equatable 12620795958334129769
 
 MojoGrimoire.Check.fieldEquality 6402555823403147589
 
@@ -322,4 +327,6 @@ MojoGrimoire.Check.lackedMember 7853473889590277913
 MojoGrimoire.Check.memberCallError 5741964707538953742
 
 MojoGrimoire.Check.validParams 13586021599146582437
+
+MojoGrimoire.Check.StringOp.signature 18298473371551741986
 ```

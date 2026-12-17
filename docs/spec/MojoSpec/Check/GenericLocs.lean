@@ -42,11 +42,11 @@ is not.
 :::
 
 ```pins
-MojoGrimoire.Check.elementMisfit 7380537884831326159
+MojoGrimoire.Check.elementMisfit 8542793715352866452
 
 MojoGrimoire.Check.fillLoc 17050770717028634081
 
-MojoGrimoire.Check.resizesByValue 17089369004095301498
+MojoGrimoire.Check.resizesByValue 14174290037532684613
 
 MojoGrimoire.Check.methodLocs 15034028839709079656
 

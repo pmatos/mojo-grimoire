@@ -140,7 +140,7 @@ MojoGrimoire.Elab.opPlaces 15792581707881666654
 
 MojoGrimoire.Elab.stmtOps 12593462450092151292
 
-MojoGrimoire.Elab.assignOps 18288635818824349103
+MojoGrimoire.Elab.assignOps 3836714596262181617
 
 MojoGrimoire.Elab.readRank 3817662166371591492
 
@@ -182,7 +182,7 @@ MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
 MojoGrimoire.Elab.indexReads 1620728514520206091
 
-MojoGrimoire.Elab.valueIndexReads 330537965521930396
+MojoGrimoire.Elab.valueIndexReads 11072779186462629270
 
 MojoGrimoire.Elab.operandsOf 2885326743446898694
 
@@ -200,7 +200,7 @@ MojoGrimoire.Elab.lastRead 7670641419483827663
 
 MojoGrimoire.Elab.knownPlace 8295427021359087804
 
-MojoGrimoire.Elab.bareIndex 4180848361363531840
+MojoGrimoire.Elab.bareIndex 12498907774533288505
 
 MojoGrimoire.Elab.lateTurns 12697806126013883138
 

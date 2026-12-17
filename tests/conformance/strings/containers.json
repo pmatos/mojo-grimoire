@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "True [356, 7]",
+    "True [356, 7] [3569, 7]",
+    "1",
+    "ValueError: Given element is not in list"
+  ],
+  "class": null,
+  "diagnostic": null
+}

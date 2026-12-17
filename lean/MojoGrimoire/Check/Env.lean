@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Check.PreludeNames
-import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Check.String
 
 /-!
 What the checker looks up in a program: its structs and functions, the
@@ -118,6 +118,7 @@ def typeName : Ty → Name
   | .int => "Int"
   | .bool => "Bool"
   | .str => "StringLiteral"
+  | .string => "String"
   | .noneType => "NoneType"
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
@@ -178,7 +179,7 @@ struct type, including a call by an internal overload name. Other calls
 select the function `f` or the method it names, with its receiver as its first
 argument. A struct wins over a function of the same name. An undeclared
 function is `unknownVariable` (#126). The built-in `len`, `print`,
-`range`, `iter` and `next` have no declared signature either, and
+`range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
@@ -188,6 +189,7 @@ function or a static call, `noMatchingMethod` for an operator. A call
 that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
+  if let some op := stringOp f then pure op.signature else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct f, none, false⟩
@@ -212,19 +214,19 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | none => throw (.unknownVariable f)
 
 /-- The result known from a callee's declaration, including the built-in
-`len` when nothing hides it. The form of a range depends on its bounds
+`len` or `String` when nothing hides it. The form of a range depends on its bounds
 and is chosen separately. -/
 def declaredResult (prog : Program) (f : Name) : Option Ty :=
   match callSig prog f with
   | .ok sig => some sig.result
-  | .error _ => if f == "len" then some .int else none
+  | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
 
-/-- How the values of the type `t` can be copied. `Int`, `Bool`, `None`
+/-- How the values of the type `t` can be copied. `Int`, `Bool`, `String`, `None`
 and functions are implicitly copyable, as in Mojo; a list or an array only
 explicitly, with `.copy()`, and only when its elements can be copied;
 string literals are never copied. -/
 def copyingOf (prog : Program) : Ty → Copying
-  | .int | .bool | .noneType | .fn .. => .implicit
+  | .int | .bool | .string | .noneType | .fn .. => .implicit
   | .listIter _ k => if k == .consuming then .none else .implicit
   | .struct s => (dataStruct prog s).elim (if Ty.struct s == errorTy prog then .implicit else .none) (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
@@ -237,7 +239,7 @@ def fieldEquality : Name := "$fieldEquality"
 /-- Whether the type `t` implements Equatable. Comparable inherits
 Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
-  | .int | .bool => true
+  | .int | .bool | .string => true
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
@@ -257,7 +259,7 @@ overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
   let noMethod : Except CheckError Signature :=
-    if m == "copy" && t matches .list _ | .array .. | .int | .bool then pure (copySig t)
+    if m == "copy" && t matches .list _ | .array .. | .int | .bool | .string then pure (copySig t)
     else throw (.unknownAttribute (typeName t) m)
   match t with
   | .listIter u k => match iteratorMethod u k m with
@@ -355,12 +357,12 @@ def fieldNames (prog : Program) : Ty → List Name
 
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-`Int`, `Bool`, a struct of the program, a list or an array of such values,
+`Int`, `Bool`, `String`, a struct of the program, a list or an array of such values,
 or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
 one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
-  | .int | .bool => true
+  | .int | .bool | .string => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome
   | .list t | .listIter t _ | .array t _ => validTy prog t
   | .fn ps r _ =>

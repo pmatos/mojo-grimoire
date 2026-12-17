@@ -142,7 +142,7 @@ reported as the call's fit says.
 :::readable MojoGrimoire.Check.typeFirst
 *Rule: what a call types first.* Before a call reads its first argument,
 a place, the receiver of an in-place method that inference made is typed,
-its indices included. A subscript of a struct, which inference makes a
+its indices included. This includes the receiver of `s += e` on a String. A subscript of a struct, which inference makes a
 call of its getter, has its index typed against the getter's parameter,
 as any subscript's index is, so that an unknown name or a type that does
 not fit in it comes before a use of a moved or uninitialized receiver. So does an implicit copy in the index, or of a place it passes to
@@ -167,7 +167,7 @@ The destruction sites inside an expression include the sites in indexed places, 
 :::
 
 ```pins
-MojoGrimoire.Check.Below 3845292820845849125
+MojoGrimoire.Check.Below 17717748454410056147
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -179,19 +179,19 @@ MojoGrimoire.Check.lateErrors 13804378650955664163
 
 MojoGrimoire.Check.Phase.rank 9661724467150907106
 
-MojoGrimoire.Check.CheckError.phase 7257160450804327730
+MojoGrimoire.Check.CheckError.phase 8939754633584423674
 
 MojoGrimoire.Check.calleeBody 2328447951143615790
 
 MojoGrimoire.Check.instCall 16735523814207871652
 
-MojoGrimoire.Check.destructorOf 9711490059350895250
+MojoGrimoire.Check.destructorOf 9562756665406121151
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 15704486198995545544
+MojoGrimoire.Check.resultCopyLast 6152311602000067165
 
 MojoGrimoire.Check.returnsRef 13123651325726545039
 
@@ -215,7 +215,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
 MojoGrimoire.Check.passPlace 10710725025330973808
 
-MojoGrimoire.Check.typeFirst 5217489033469170691
+MojoGrimoire.Check.typeFirst 12089391300680913371
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 

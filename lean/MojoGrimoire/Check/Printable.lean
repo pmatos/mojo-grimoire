@@ -1,18 +1,17 @@
 import MojoGrimoire.Check.Binary
 
 /-!
-Which types `print` can write: an `Int`, a `Bool`, or a list or an array
-of values it can write, nested ones included.
+`print` and `String` write integers, Booleans, Strings, Error messages
+and nested lists or arrays of writable values.
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
-list or an array of values it can write. -/
+/-- Whether the prelude can write a value of type `t` as text. -/
 def printable (prog : Program) : Ty → Bool
-  | .int | .bool => true
+  | .int | .bool | .string => true
   | .struct s => Ty.struct s == errorTy prog
   | .list t | .array t _ => printable prog t
   | _ => false

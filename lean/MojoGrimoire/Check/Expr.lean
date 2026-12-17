@@ -1,8 +1,7 @@
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Binary
 import MojoGrimoire.Check.ListInit
-import MojoGrimoire.Check.PrintDrops
-import MojoGrimoire.Check.Printable
+import MojoGrimoire.Check.Invocation
 import MojoGrimoire.Check.ValueCall
 import MojoGrimoire.Check.RefCall
 
@@ -45,12 +44,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
     | .ok sig =>
-      let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
-      let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args)
-        (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
-        (checkArgs prog fit f .call sig.params args sig.params.length args.length)
-      finishCall prog asRef late f (project sig) args ks
+      checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
+        (fun fit => checkArgs prog fit f .call sig.params args sig.params.length args.length)
+        (finishCall prog asRef late f (project sig) args)
     | .error err =>
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
@@ -72,13 +68,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           else checkExprAs prog false e
         | e => do checkExprAs prog (← locOf prog e).isSome e)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownVariable _ => do
-        let ks ← deferMatch? (some fun _ => pure ()) (ownArgs prog ps) (printArgs prog ps)
-        finishPrint prog ps ks
-        pure .noneType
+      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
+        let construct := f == "String"
+        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
       | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
         rejectAfter (typeArgs prog args) err
-      | _, _, _ => throw err
+      | _, _, _ => rejectStringMethod prog f args (typeArgs prog args) err
   | .method p m args => do
     checkIndices prog p
     let t ← placeTy prog p
@@ -148,22 +143,22 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       (ownArgs prog (c :: args)) (checkArgs prog .call valueCallee .call · (c :: args) · ·)
   termination_by (sizeOf e, 0)
 
-/-- Checks a value that `print` writes in an expression. -/
-def printArg (prog : Program) : Expr → CheckM Unit
+/-- The writable values of a call are read by reference. -/
+def printArg (prog : Program) (e : Expr) (construct := false) : CheckM Unit :=
+  match e with
   | .str _ => pure ()
-  | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner
-  | e => if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
-    let t ← checkExprAs prog true e true
-    unless printable prog t do throw (CheckError.notPrintable t)
-  termination_by e => (sizeOf e, 4)
+  | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner construct
+  | e => writableArg prog construct e (checkExprAs prog true e true)
+  termination_by (sizeOf e, 4)
 
-/-- Checks, and marks, the arguments of `print` used as a value. -/
-def printArgs (prog : Program) : List Expr → CheckM (List Nat)
+/-- Check and mark each argument of a writing operation. -/
+def printArgs (prog : Program) (es : List Expr) (construct := false) : CheckM (List Nat) :=
+  match es with
   | [] => pure []
   | e :: es => do
-    printArg prog e
-    pure ((← mark) :: (← printArgs prog es))
-  termination_by es => (sizeOf es, 3)
+    printArg prog e construct
+    pure ((← mark) :: (← printArgs prog es construct))
+  termination_by (sizeOf es, 3)
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before the form of `range` that fits: a place by
@@ -207,15 +202,18 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 compiler does before it matches them with the parameters (#89): a literal
 by its elements, any other by `typeArg`, without the releases (#38).
 Those of a literal that initializes a value come `atOnce`. -/
-def ownArgs (prog : Program) (es : List Expr) (atOnce := false) : CheckM Unit :=
+def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := false) :
+    CheckM Unit :=
   match es with
   | [] => pure ()
   | .list t es :: rest => do
     rejectHiddenIndex prog t
     ownArgs prog es atOnce
-    ownArgs prog rest atOnce
-  | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce
-  | e :: rest => do let _ ← typeArg prog e atOnce; ownArgs prog rest atOnce
+    ownArgs prog rest atOnce construct
+  | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce construct
+  | e :: rest => do
+    unless construct && (← noneValue e) do discard (typeArg prog e atOnce)
+    ownArgs prog rest atOnce construct
   termination_by (sizeOf es, 2)
 
 /-- Types the elements of `e`, a literal (`ownArgs`), or `e` itself if `any`. -/
@@ -276,7 +274,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     (if typed then do
       let t ← placeTy prog p
       rejectMissingGetter prog (some t)
-      let _ ← lift (indexedOf t) else pure () : CheckM Unit)
+      checkSubscriptType prog t i (typeArg prog i) else pure () : CheckM Unit)
     let base ← operandTy prog (.place p)
     rejectMissingGetter prog base
     let k ← mark
@@ -328,7 +326,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
     typePlace prog p
     let t ← placeTy prog p
     rejectMissingGetter prog (some t)
-    let _ ← lift (indexedOf t)
+    checkSubscriptType prog t i (typeArg prog i)
     checkIndex prog (some t) i
     let _ ← placeTy prog (.index p i)
   | .transferred p => do

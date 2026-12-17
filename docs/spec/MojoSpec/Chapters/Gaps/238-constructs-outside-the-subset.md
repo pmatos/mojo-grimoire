@@ -12,7 +12,8 @@ def main():
 
 - A string literal outside a message in `raise` or `Error` or an argument of
   `print`. Single and double quotes, ordinary and triple, all follow this
-  rule. A docstring supplies no value
+  rule. A docstring supplies no value. A stored String can supply
+  values, so `var s = String(42)` is allowed
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
@@ -79,5 +80,6 @@ def main():
   `var f = xs.byte_length`, which makes a method a value
   ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,
   `xs.byte_length()`, is defined, except on a list whose element type
-  has no layout, such as `List[String]`
+  has no known layout. In particular `List[String]` now has a known
+  layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).

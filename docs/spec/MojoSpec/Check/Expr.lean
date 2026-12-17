@@ -152,6 +152,12 @@ type:
   argument on its own (`ownArgs`), without reading a place or a subscript
   read late, and is then rejected as `noMatchingInit` $`\mathsf{List}[u]`:
   no initializer of `List` takes its elements;
+* a call of the prelude `String` constructor borrows the same writable
+  arguments as `print` and gives a stored String. A bare `None` is a
+  known but unwritable argument here. An undeclared variable in any
+  argument is diagnosed before this mismatch. A String operation
+  checks the receiver first, then its operands in order. A positional
+  index or contiguous slice requires a unit, including on assignment.
 * a call of the standard library's `print`, when the program declares no
   function or struct `print` and no variable of that name hides it, types
   its arguments, checks and marks them (`printArg`, `printArgs`),
@@ -165,6 +171,7 @@ type:
   operand, is borrowed for reading. A $`\mathsf{Bool}`, `None`, a user-defined
   struct or another number of arguments fits no overload of `len`.
   This gives `noMatchingInit` at `lenCall` before any argument is read.
+  A length request on a String gives `ambiguousStringLength`.
   A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
@@ -273,41 +280,41 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 16322376998307739407
+MojoGrimoire.Check.lenMisfit 13298391793095684942
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.printArg 4384614892042078080
+MojoGrimoire.Check.printArg 12373966877653756199
 
-MojoGrimoire.Check.printArgs 2881642885578557092
+MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 17631487211768997156
+MojoGrimoire.Check.checkExprAs 17206685670328356094
 
-MojoGrimoire.Check.typeArg 15035538952028381830
+MojoGrimoire.Check.typeArg 12439168435207663747
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
-MojoGrimoire.Check.ownArgs 2716356269219544601
+MojoGrimoire.Check.ownArgs 10916291352525104419
 
-MojoGrimoire.Check.literalElems 12693191289644148271
+MojoGrimoire.Check.literalElems 10465791350149298016
 
-MojoGrimoire.Check.lenLiteral 1644529526188542079
+MojoGrimoire.Check.lenLiteral 939850171766000031
 
-MojoGrimoire.Check.lenFirst 17232280586366103206
+MojoGrimoire.Check.lenFirst 13192119168246857315
 
-MojoGrimoire.Check.checkArgs 8676732775400180892
+MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 9624884089745900663
+MojoGrimoire.Check.checkArg 17384707929014502957
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
-MojoGrimoire.Check.indicesOf 7537164363970270672
+MojoGrimoire.Check.indicesOf 16055509282884754082
 
 MojoGrimoire.Check.checkIndex 16934724144315263977
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 15825116014065804896
+MojoGrimoire.Check.typePlace 16579293624792521951
 
 MojoGrimoire.Check.checkConstantIndex 14322305353298654788
 
@@ -315,9 +322,9 @@ MojoGrimoire.Check.passIntElem 14818249571147026229
 
 MojoGrimoire.Check.subscript 2603744989080683653
 
-MojoGrimoire.Check.listIndexOrder 14514557277036112596
+MojoGrimoire.Check.listIndexOrder 5522751971678830130
 
-MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
+MojoGrimoire.Check.rejectHiddenIndex 16085985585755867843
 
 MojoGrimoire.Check.checkDeref 8751387670346203170
 ```

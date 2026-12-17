@@ -76,6 +76,7 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
   | .list _ | .array .. =>
     flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
+  | .string => flag
   | .bool => scalar
   | .int => scalar || ["MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
     "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
@@ -216,7 +217,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
-    env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+    let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some .string) · true)
+    member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
   | .unary _ a => Expr.typedOutside sc env a

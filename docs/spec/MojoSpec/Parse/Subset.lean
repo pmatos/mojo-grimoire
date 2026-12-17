@@ -92,8 +92,8 @@ a function's bare name is a value of its function type.
 :::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a string
-literal outside a call of the standard library's `print`, a function
-of the program used as the root
+literal outside the message of `raise` or `Error` or an argument of the
+prelude `print`, a function of the program used as the root
 of a place, at any depth, also in the index of a place, or the bare name
 of a function whose value the subset does not cover. The bare name of
 any other function is its value, which the subset covers, and so are the
@@ -163,7 +163,7 @@ MojoGrimoire.Parse.Place.outside 6528137929580577597
 
 MojoGrimoire.Parse.Place.outsideTarget 13974361813865701308
 
-MojoGrimoire.Parse.Expr.outside 5052838790367188103
+MojoGrimoire.Parse.Expr.outside 13312143638017606687
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 

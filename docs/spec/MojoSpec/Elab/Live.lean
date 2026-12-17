@@ -138,7 +138,7 @@ it: destroying an outer value destroys its parts already.
 and lists and arrays whose elements are dropped. A consuming list
 iterator drops the remaining elements. A borrowed one owns none. A range has only scalar
 fields and its destruction does nothing. Values of $`\mathsf{Int}`,
-$`\mathsf{Bool}`, string and $`\mathsf{None}` type have no destruction a
+$`\mathsf{Bool}`, $`\mathsf{String}` and $`\mathsf{None}` type have no destruction a
 program can observe.
 :::
 
@@ -206,7 +206,7 @@ MojoGrimoire.Elab.movesStmt 18218118709301498322
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
-MojoGrimoire.Elab.needsDrop 14044323753911700278
+MojoGrimoire.Elab.needsDrop 857152720421359756
 
 MojoGrimoire.Elab.drops 11491408302026872188
 

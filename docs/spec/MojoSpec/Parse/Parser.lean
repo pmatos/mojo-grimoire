@@ -54,7 +54,7 @@ field or a parameter cannot be named `_` (`nonDiscardName`).
 *Definition: types.*
 
 $$`\begin{array}{lcl}
-\mathit{type} & ::= & \mathsf{Int} \mid \mathsf{Bool} \mid \mathsf{None} \\
+\mathit{type} & ::= & \mathsf{Int} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathit{name} \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
@@ -77,7 +77,8 @@ declaration, and so are a parameter with the convention `ref`, `out` or
 
 The size $`n` of an array is an integer literal. When a local value
 hides `List` or `Array`, the brackets denote a subscript on that
-value, as described under expressions. Any other name is the
+value, as described under expressions. A type used as an index operand
+has the same spelling, `String` included. Any other name is the
 name of a struct, which validation looks up. In the syntax, $`?` stands
 for a type that the program leaves to inference. $`\mathsf{None}` as the
 type argument of a list or an array is a value where Mojo expects a
@@ -102,11 +103,11 @@ MojoGrimoire.Parse.declName 6990126213935249565
 
 MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
-MojoGrimoire.Parse.namedType 7753297957549421163
+MojoGrimoire.Parse.namedType 8635920972929320224
 
 MojoGrimoire.Parse.ty 18331035607889101644
 
-MojoGrimoire.Parse.typeArgument 10616547268695844493
+MojoGrimoire.Parse.typeArgument 2562076679177395779
 
 MojoGrimoire.Parse.reservedWords 16679267944137123501
 

@@ -68,6 +68,17 @@ while keyword arguments are outside the subset (#352).
   `` 'T' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods ``
   (#182).
 
+## Lengths and positions in UTF-8
+
+The four complete messages for String ambiguity contain no program
+names. Match the fixed examples and unit choices in each message.
+
+- Both `len(s)` and `s.__len__()` give `ambiguousStringLength`.
+- Direct positional indexing like `s[i]` gives `ambiguousStringIndex`.
+- Direct positional slicing like `s[a:b]` gives `ambiguousStringSlice`,
+  including an assignment to the slice. An explicit integer stride
+  fits no getter and gives `noMatchingMethod`.
+
 ## Calls and arguments
 
 - [Indirect calls](../../docs/decisions/semantics-function-values.md#indirect-call-diagnostics)

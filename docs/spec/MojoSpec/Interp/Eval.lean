@@ -45,7 +45,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read) (pin := MojoGrimoire.Interp.lenOf) (pin := MojoGrimoire.Interp.rangeLength)
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.writingResult) (pin := MojoGrimoire.Interp.stringResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read) (pin := MojoGrimoire.Interp.lenOf) (pin := MojoGrimoire.Interp.rangeLength)
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -72,6 +72,11 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   and restores their call order before loading them. The first test of a
   loop uses the fuel remaining on entry to the statement. Each subsequent
   iteration spends one further unit.
+- *Strings.* A call of `String` reads its writable arguments as `print`
+  does. It joins them without separators or a line break. A call of
+  a String method takes the receiver first. Its argument locations
+  stay live through the last argument. The conversion to `Int` may
+  raise an error, in which case pending temporaries are released.
 - *Comparison methods called by name.* The operand of a comparison method
   is read as a `read` parameter reads it: a transfer $`p\hat{}` borrows
   $`p`, and any other expression is evaluated to a value. The receiver
@@ -94,7 +99,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   `__bool__` tests as a call would pass it, by reference, or a copy to a
   `var self`: a place is copied, and a temporary is
   moved out when it decides and destroyed when it does not; so on
-  two $`\mathsf{Int}`s or two lists, which `truthOf` tests. A
+  two $`\mathsf{Int}`s, two Strings or two lists, which `truthOf` tests. A
   test of the left operand that inference made gives a `var self` a copy
   (`copiedTest`), and destroys a temporary once it is copied. What
   the left operand last uses dies once it is tested, after what the right
@@ -199,8 +204,10 @@ uses the same loading order and fills its hidden slot then. A literal
   arguments by the conventions of the callee's function type, as the
   section "Running a call of a value" says; the callee is a function of
   the program, which the call calls.
-- *References.* A `ref` binding, and the `return` of a function with an
-  origin, give a reference: to a place, or the one a call returns. Used as
+- *References.* A `ref` binding can name a temporary, such as a
+  computed String, in which case the binding owns a new location.
+  In other cases it gives a reference to a place or one returned
+  by a call, as does a `return` in a function with an origin. Used as
   a value, such a call's result is read where a place would be. A call gives what it returns, a
   reference or a value, and any other expression its value.
 - *Statements.* A declaration puts its value, or the blank of its type
@@ -226,7 +233,7 @@ uses the same loading order and fills its hidden slot then. A literal
   destroys any other value $`e` gives, leaving a returned reference
   intact (`discardWith`). In `r[i][0]` with a range `r`, both indices
   run. The discarded integer requires no storage.
-  `print` writes its arguments separated by spaces (`printLine`). `if`,
+  `print` writes its arguments separated by spaces (`writtenParts`). `if`,
   `while` and `for` run their blocks in scopes of their own, each iteration of a
   loop in one (`loopTest`). `break` and `continue` leave the body of the
   innermost loop: the first ends the loop, and the second goes on to its
@@ -243,17 +250,17 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
-MojoGrimoire.Interp.lenOf 2011479396372872881
+MojoGrimoire.Interp.lenOf 8174873477249386517
 
 MojoGrimoire.Interp.rangeLength 1222275615731334814
 
 MojoGrimoire.Interp.advanceRange 7705946447595254629
 
-MojoGrimoire.Interp.rangeCall 2449540754704978248
+MojoGrimoire.Interp.rangeCall 4902755472712098734
 
-MojoGrimoire.Interp.builtinResult 16139265193668903725
+MojoGrimoire.Interp.builtinResult 4206347276311991764
 
-MojoGrimoire.Interp.destroy 219863335999787195
+MojoGrimoire.Interp.destroy 9791684265657896471
 
 MojoGrimoire.Interp.runBody 11325067527954547192
 
@@ -261,13 +268,13 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 15796056580263620233
+MojoGrimoire.Interp.evalExpr 4552330854558330991
 
 MojoGrimoire.Interp.evalResult 11916280403992017867
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 10359337265572181123
+MojoGrimoire.Interp.evalOperand 279199290278120357
 
 MojoGrimoire.Interp.loadOperand 1034608085779479766
 
@@ -283,7 +290,7 @@ MojoGrimoire.Interp.evalArgs 8039192418681628559
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 4845047429548438476
+MojoGrimoire.Interp.evalCall 1792011809452117611
 
 MojoGrimoire.Interp.evalListArg 721504338194819631
 
@@ -297,7 +304,7 @@ MojoGrimoire.Interp.execWhile 1588876001168448887
 
 MojoGrimoire.Interp.execBlock 13633316431282431523
 
-MojoGrimoire.Interp.indexedRef 6647614234217393681
+MojoGrimoire.Interp.indexedRef 10610137245394960339
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
@@ -310,4 +317,8 @@ MojoGrimoire.Interp.discardWith 4365430262028165106
 MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
+
+MojoGrimoire.Interp.writingResult 15612662652141409292
+
+MojoGrimoire.Interp.stringResult 651675014669443278
 ```

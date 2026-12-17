@@ -111,6 +111,28 @@ class Compare(unittest.TestCase):
         self.assertIn("could not run", compare(Result("finished", ()), act)[0])
 
 
+class StringDiagnostics(unittest.TestCase):
+    def test_only_the_ambiguous_utf8_diagnostics(self):
+        from conformance import load_patterns
+
+        patterns = load_patterns()
+        for case, kind in (
+            ("length", "Length"),
+            ("length_method", "Length"),
+            ("positional_index", "Index"),
+            ("contiguous_slice", "Slice"),
+        ):
+            with self.subTest(case=case):
+                path = SUITE / "rejected" / f"string_{case}.json"
+                message = json.loads(path.read_text())["diagnostic"]
+                classify = conformance_compiler.classify
+                self.assertEqual(classify(message, patterns), "ambiguousString" + kind)
+                self.assertIsNone(
+                    classify(message.replace("UTF-8", "UTF-16"), patterns)
+                )
+                self.assertIsNone(classify(f"unrelated '{message}'", patterns))
+
+
 class Reports(unittest.TestCase):
     def test_known_disagreement_is_distinct_from_a_new_failure(self):
         cases = ["area/pass", "area/known", "area/fail", "area/missing"]
