@@ -74,7 +74,7 @@ that a first scan of its body leaves.
 ```pins
 MojoGrimoire.Elab.underField 17596869438939597041
 
-MojoGrimoire.Elab.orderPaths 4574078772678009106
+MojoGrimoire.Elab.orderPaths 2910488261550170173
 
 MojoGrimoire.Elab.Scan 12541922720513358550
 

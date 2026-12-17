@@ -121,9 +121,9 @@ MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
 
 MojoGrimoire.Check.PendingStruct 6802589160569996315
 
-MojoGrimoire.Check.fieldwiseCycle 7027155983345594713
+MojoGrimoire.Check.fieldwiseCycle 13934594174153649405
 
-MojoGrimoire.Check.resolveStruct 6612095918722371728
+MojoGrimoire.Check.resolveStruct 3082097746298505128
 
 MojoGrimoire.Check.resolveRoot 1518442268437831661
 
@@ -135,7 +135,7 @@ MojoGrimoire.Check.queueBound 2107343105475545807
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 10556813977735575867
+MojoGrimoire.Check.checkTyNames 12097543482799434844
 
 MojoGrimoire.Check.checkParamNames 13535014048046944775
 

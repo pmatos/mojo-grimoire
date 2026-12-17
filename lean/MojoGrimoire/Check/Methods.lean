@@ -19,7 +19,7 @@ or `__bool__`, a struct its declared and supplied methods, and `None` none.
 A call of a variable or a field requires a function value or a type
 with `__call__`. In `p.m(…)`, when the receiver's struct has no method
 `m`, this rule applies to the field `m` (#196). Inside its scope a variable, or a parameter, hides a
-function, `len`, `range`, `print` or a struct of the same name in a call,
+function, `len`, `range`, `String`, `print` or a struct of the same name in a call,
 and a type of its name in a type (`valueAsType`, #193). An operator or a call whose
 operand is a struct that declares the method is a call of the method,
 which inference makes (`MojoGrimoire.Parse.Dispatch`, #191): it reaches
@@ -50,21 +50,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether a value of type `t` has the method `m`, of those that the
-model's operators and calls need. A struct has those it declares; the
-defaults of its traits are supplied before inference (#194). A string literal is
-only printed: the model claims nothing of its methods. -/
-def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
-  match t with
-  | .int => m != "__call__"
-  | .bool => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__", "__bool__"].contains m
-  | .list _ => ["__add__", "__mul__", "__eq__", "__ne__", "__bool__"].contains m
-  | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m
-  | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
-  | .noneType | .unknown | .listIter .. => false
-  | .fn .. => m == "__call__"
-  | .str => true
-
 /-- The type suggested by the operand and the places it names, without
 reading them. A literal with no type expected needs the same known type
 for every element. Otherwise leave it to checking, which reports a
@@ -72,55 +57,55 @@ mismatch inside the literal first. -/
 def operandTy (prog : Program) (e : Expr) : CheckM (Option Ty) :=
   tryCatch (formTy false e) fun _ => pure none
 where
-  /-- Range bounds and iterator arguments also use the result of a
-  call through a function value or of the builtin print. -/
-  formTy (rangeArg : Bool) : Expr → CheckM (Option Ty)
+  /-- Range bounds, iterator arguments and String positions also use
+  the result of a call through a function value or the builtin print. -/
+  formTy (inArgument : Bool) : Expr → CheckM (Option Ty)
     | .int _ => pure (some .int)
     | .bool _ => pure (some .bool)
     | .str _ => pure (some .str)
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
-    | .callValue (.fn _ t _) _ _ => pure (if rangeArg then some t else none)
+    | .callValue (.fn _ t _) _ _ => pure (if inArgument then some t else none)
     | .call f args => do
       if (← findVar f).isSome then pure none
-      else if rangeArg && f == "print" && builtinPrint prog then pure (some .noneType)
+      else if inArgument && f == "print" && builtinPrint prog then pure (some .noneType)
       else if builtinRange prog f then pure (some (RangeType.ofArity args.length (← rangeElem args)).ty)
       else if builtinIteration prog f then
         let [a] := args | pure none
-        pure ((← rangeArgTy a).bind (iterationResult f))
+        pure ((← argumentTy a).bind (iterationResult f))
       else pure (declaredResult prog f)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
-    | .unary .invert a => do pure ((← formTy rangeArg a).bind fun t => (invertTy prog t).toOption)
+    | .unary .invert a => do pure ((← formTy inArgument a).bind fun t => (invertTy prog t).toOption)
     | .unary op _ => pure (some (if op == .neg then .int else .bool))
     | .binary op a b => do
       if op == .and || op == .or then
-        let tb ← formTy rangeArg b
+        let tb ← formTy inArgument b
         if !(tb.any testedSame) then return some .bool
-        pure (if (← formTy rangeArg a) == tb then tb else some .bool)
+        pure (if (← formTy inArgument a) == tb then tb else some .bool)
       else pure (some (binaryResult op))
     | .list .unknown (e :: es) => do
-      let u ← formTy rangeArg e
-      pure (if ← sameTy rangeArg u es then u.map (.array · (es.length + 1)) else none)
+      let u ← formTy inArgument e
+      pure (if ← sameTy inArgument u es then u.map (.array · (es.length + 1)) else none)
     | .list .int [_] => pure (some .int)
     | .list t@(.list _) _ | .list t@(.array ..) _ => pure (some t)
     | .listInit u _ => pure (some (.list u))
-    | .withDrops e _ _ _ => formTy rangeArg e
+    | .withDrops e _ _ _ => formTy inArgument e
     | _ => pure none
   /-- Keep the argument context through nested operations. -/
-  rangeArgTy (e : Expr) : CheckM (Option Ty) := tryCatch (formTy true e) fun _ => pure none
+  argumentTy (e : Expr) : CheckM (Option Ty) := tryCatch (formTy true e) fun _ => pure none
   /-- The first bound determines the range's scalar type. -/
   rangeElem : List Expr → CheckM Ty
     | .list .unknown es :: _ | .list .int es :: _ => rangeElem es
     | e :: _ => do
       if let .call f _ := e then
         if builtinRange prog f then return .int
-      let first ← rangeArgTy e
+      let first ← argumentTy e
       pure (if first == some .bool then .bool else .int)
     | [] => pure .int
   /-- Whether the form of each of `es` gives the type `u`. -/
-  sameTy (rangeArg : Bool) (u : Option Ty) : List Expr → CheckM Bool
+  sameTy (inArgument : Bool) (u : Option Ty) : List Expr → CheckM Bool
     | [] => pure true
-    | e :: es => do pure ((← formTy rangeArg e) == u && (← sameTy rangeArg u es))
+    | e :: es => do pure ((← formTy inArgument e) == u && (← sameTy inArgument u es))
 
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
 and lacks `m`. -/
@@ -132,7 +117,7 @@ def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
 /-- Whether the comparison `op` of two arrays, or two lists, of type `t` is
 modelled, and then whether `t`'s element type conforms to the trait that
 `op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. `Int`,
-`Bool` and arrays of them conform, and lists of them for `==` and `!=`;
+`Bool`, `String` and arrays of them conform, and lists of them for `==` and `!=`;
 `None` and a function type do not. A list has no order: it lacks the methods (`hasMethod`),
 and does not conform as an element. An element type that holds a struct
 is not modelled yet (#166). -/
@@ -145,7 +130,7 @@ where
   modelled (u : Ty) : Bool := compares op && !(elemBase u matches .struct _)
   /-- Whether the element type `u` conforms, when that is modelled. -/
   conforms : Ty → Option Bool
-    | .int | .bool => some true
+    | .int | .bool | .string => some true
     | .array u _ => conforms u
     | .list u => if op == .eq || op == .ne then conforms u else some false
     | .noneType | .fn .. => some false
@@ -184,10 +169,13 @@ gives, when it is known: the method that the type lacks. -/
 def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckError :=
   lacks prog (unaryMethod op) ta
 
-/-- Built-in `len` accepts a list, an array, a range or a one-lane
-`Int`. Leave strings to the subset and unknown types to checking.
-User-defined structs still lack `Sized` support (#190, #230). -/
+/-- The misfit of the built-in `len` whose one argument has the type `t`.
+A list, an array, a range and an `Int`, a SIMD vector of width 1, fit; a stored String
+requires a choice of length unit. Leave a quoted literal and an unknown
+type to checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
+struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
+  | .string => some .ambiguousStringLength
   | .list _ | .array .. | .int | .str | .unknown => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
@@ -310,12 +298,14 @@ def lenCall (prog : Program) (args : List Expr) (typing : CheckM Unit)
   pure .int
 
 /-- Rejects the call of the in-place method `f` of a struct, `p += e`
-(`MojoGrimoire.Core.inPlaceCallee`), whose receiver `p` may not change,
+(`MojoGrimoire.Core.inPlaceCallee`), or of `p += e` on a String
+(`stringInPlace`), whose receiver `p` may not change,
 once its indices are checked, before the method is looked up or its
 arguments checked: the compiler requires a destination that may change
 then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
-  if let (true, .place p :: _) := (inPlaceCallee f, args) then requireMutable p
+  if let (true, .place p :: _) := (inPlaceCall f, args) then
+    requireMutable p
 
 /-- Whether a value of the type `t` has no attributes, not even
 `.copy()`: `None`, and a function value (#418). -/

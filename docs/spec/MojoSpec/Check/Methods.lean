@@ -30,7 +30,7 @@ and `None` none.
 A call of a variable or a field requires a function value or a type
 with `__call__`. In `p.m(…)`, when the receiver's struct has no method
 `m`, this rule applies to the field `m`. Inside its scope a variable, or a parameter, hides a
-function, `len`, `range`, `print` or a struct of the same name in a call,
+function, `len`, `range`, `String`, `print` or a struct of the same name in a call,
 and a type of its name in a type (`valueAsType`). An operator or a call whose
 operand is a struct that declares the method is a call of the method,
 which inference makes (`MojoGrimoire.Parse.Dispatch`): it reaches
@@ -60,18 +60,7 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.hasMethod
-*Definition: the methods of a type.* Of the methods that operators and
-calls need, an $`\mathsf{Int}` has every one but `__call__`. A
-$`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
-or negation. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
-`__bool__`. An array has the comparisons only. A struct has the methods
-it declares and those its comparison traits supply. A function value has
-`__call__` only. `None` has none, nor has $`?`. A string literal, used for output or an error message, is
-taken to have them all: the model claims nothing of it.
-:::
-
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeArgTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.argumentTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -85,15 +74,18 @@ even through inversion), the element type for a range's `__getitem__`,
 `Int` for its `__len__`,
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
-on operands whose forms give the same struct type, $`\mathsf{Int}`
-or list type, that type, an
-array of its first element's type for a
+on operands whose forms give the same struct type, $`\mathsf{Int}`,
+String or list type, that type, an array of its first element's type for a
 literal with no type expected each of whose elements' forms gives that
 type (one whose element's form gives none, or another type, is left to
 checking), a list or an array literal's type, an $`\mathsf{Int}` for $`[e]` of type $`\mathsf{Int}`, and
 $`\mathsf{List}[u]` for $`\mathsf{List}[u](\ldots)`. A call of a name
 that a variable hides, and any other form, gives none, and so does a
-lookup that fails: checking the operand then reports why.
+lookup that fails. The operand itself then reports the error.
+Bounds of a range, iterator arguments and String positions also use
+the result type of a call through a function value, or `None` for
+a call of the prelude `print`. For example, when `f` stores a function
+that gives an `Int`, the index in `s[f(s)]` is an integer.
 :::
 
 :::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
@@ -114,7 +106,7 @@ the subscript's receiver is typed, before its index
 *Definition: comparable arrays and lists.* Two arrays compare when their
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
-element type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}`
+element type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`
 and arrays of them conform, and lists of them to `Equatable`. Neither
 `None` nor a function type conforms. A list has no order. It lacks
 the methods and does not conform to `Comparable` as an element. Direct
@@ -147,7 +139,9 @@ the misfit of that literal (`sliceMisfit`), found in the same way.
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
 *Rule: a call of `len`.* The built-in `len` takes one list, array, range or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
-A string is left to the check of a string outside `print`. Any other type,
+A stored String needs an explicit unit. Its length is ambiguous
+between UTF-8 bytes, Unicode scalar values and grapheme clusters, so
+`len` gives `ambiguousStringLength`. Any other type,
 a $`\mathsf{Bool}`, `None` or a user-defined struct, fits none of its overloads:
 `noMatchingInit` of that type. A struct's `Sized` conformance
 has no effect in this subset. The misfit is
@@ -267,7 +261,9 @@ $`p \mathrel{+}= e`, $`p \mathrel{-}= e` or $`p \mathrel{\times}= e`,
 needs a receiver $`p` that may change, once its indices are typed, before
 the method is looked up and its arguments checked, whatever the convention
 of the method's `self`:
-`immutablePlace` otherwise, as Mojo reports it.
+`immutablePlace` otherwise, as Mojo reports it. The operator `s += e` on
+a String has the same requirement before $`e` is typed. An explicit call
+`s.__iadd__(e)` instead types $`e` first.
 :::
 
 :::readable MojoGrimoire.Check.afterMethod
@@ -283,23 +279,21 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
+MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
 MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
-MojoGrimoire.Check.declaredResult 12604033123774688540
+MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.operandTy.rangeElem 13963608058005027106
+MojoGrimoire.Check.operandTy.rangeElem 8869299167038930353
 
-MojoGrimoire.Check.afterMethod 16406985540868627387
-
-MojoGrimoire.Check.hasMethod 4681687897471423050
+MojoGrimoire.Check.afterMethod 1562795685326401878
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 17970953319694791655
+MojoGrimoire.Check.operandTy.formTy 9671925341388425421
 
 MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
 
@@ -311,21 +305,21 @@ MojoGrimoire.Check.rejectMissingGetter 6615094851704890768
 
 MojoGrimoire.Check.unaryMisfit 10563125007175787331
 
-MojoGrimoire.Check.seqCompare 14358031646238663778
+MojoGrimoire.Check.seqCompare 6752893134162809636
 
-MojoGrimoire.Check.seqCompare.modelled 1616033875544968716
+MojoGrimoire.Check.seqCompare.modelled 338311506489819401
 
-MojoGrimoire.Check.seqCompare.conforms 6305864698360366630
+MojoGrimoire.Check.seqCompare.conforms 5687351719334019353
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
 MojoGrimoire.Check.seqCallMisfit 462575356461561053
 
-MojoGrimoire.Check.lenMisfit 16322376998307739407
+MojoGrimoire.Check.lenMisfit 13298391793095684942
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 10695469684136812977
+MojoGrimoire.Check.methodCall 18378311091590209379
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -347,7 +341,7 @@ MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 3046817532055870178
+MojoGrimoire.Check.requireInPlace 14675013059962902020
 
-MojoGrimoire.Check.noAttributes 11810268149831174219
+MojoGrimoire.Check.noAttributes 10861895099950995466
 ```

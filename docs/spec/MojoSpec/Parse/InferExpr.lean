@@ -102,12 +102,12 @@ A subscript of a user-defined struct passed `mut` or `ref`, bound with
 `ref` or returned as a reference stays a place. A range subscript gives
 an element by value in all these positions.
 
-A bare `p^` on an operand of a comparison that borrows it, an array's or
-a list's, or a struct's method whose parameter for it is `read` or `ref`,
+A bare `p^` in a comparison that borrows it, on Strings, arrays,
+lists or a struct whose method takes it by `read` or `ref`,
 is the place `transferred p`: Mojo warns that the transfer has no effect,
 and `p` stays usable (`borrowedOperand`). One passed to a `var`
-parameter stays a transfer, which moves the value. Built-in `print`
-and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
+parameter stays a transfer, which moves the value. The prelude
+operations `String`, `print` and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
 the left even for a `var` or `deinit self`, which takes a copy. On the
 right and under `not`, the call follows the convention of `self`.
 
@@ -123,17 +123,23 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
 A place supplied by a call has the result type of the call.
+A String operation takes a computed receiver directly, including a
+String returned by a function. Its signature determines the expected
+types of the arguments. The prelude String constructor accepts writable
+arguments and gives a stored String. A conversion of that value by
+`Bool` or `Int` selects its truth or integer method.
 A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list, array or range, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
 `p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
-binary operator the type of its result, as above. Inversion `~x` of an
+binary operator the type given in *Choosing a binary operation*.
+Inversion `~x` of an
 $`\mathsf{Int}` or a $`\mathsf{Bool}` borrows the operand, even `x^`,
 and keeps its type. On a struct, `~x` calls its `__invert__` and has
 that method's result type. A struct's `not x` inverts the result of
@@ -163,14 +169,14 @@ still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by
 `inferLenArgs`. It borrows a bare `p^`, as does each argument of the
-built-in `print`. A literal left open is converted as Mojo converts it to `len`'s
+built-in `print` or `String`. A literal left open is converted as Mojo converts it to `len`'s
 parameter, by `inferLenLiteral`. Its first element is inferred
 once, by this rule in turn when it is a literal left open, and the
 literal is $`\mathsf{Array}[t, n]` of that element's type $`t`, which
 each other element is expected to have (`lenConverted`). An empty
 literal, or one whose first element is, has no type, and stays open.
-In a call to the standard library's `print` used as a value, a nested
-literal argument takes the same type as in the statement (`TyEnv.printArg`).
+In `String` and `print` used as a value, a nested literal takes the
+same type as in a `print` statement (`TyEnv.printArg`).
 A call of `range`, when the program declares no
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams`. The number of bounds and the scalar type determine the
@@ -212,10 +218,10 @@ gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
 struct type, which the operator then gives. The mixed test borrows
 a bare `p^` on the left before passing it to `__bool__`. They convert an
-$`\mathsf{Int}` or a list too, with $`\mathsf{truth}`, unless both
+$`\mathsf{Int}`, a `String` or a list too, with $`\mathsf{truth}`, unless both
 operands have the same such type, which they then give, and `not` and
-$`\mathsf{truth}` borrow a bare $`p\,\hat{}` of an $`\mathsf{Int}` or
-a list (`borrowedTransfer`). A comparison borrows a
+$`\mathsf{truth}` borrow a bare $`p\,\hat{}` of an $`\mathsf{Int}`,
+a `String` or a list (`borrowedTransfer`). A comparison borrows a
 bare operand $`p\,\hat{}` that it takes by `read` or `ref`, which becomes
 the place $`p\,\hat{}` (`borrowedOperand`): either operand of an
 array's or a list's comparison (`seqTy`), and one of a struct's method
@@ -246,23 +252,8 @@ them; validation rejects it. A function that returns
 a reference expects no type of the values it returns. An index of a list,
 array or `Int` is expected to be
 an $`\mathsf{Int}`, and so is either operand of an operator other than
-`and` and `or` whose other operand is an $`\mathsf{Int}`, as Mojo reads it. A literal compared with an array or a list is expected to have
-that operand's type when it fits it: on the right, of the left operand,
-and on the left, of a right operand that is no literal and whose
-comparison conforms, and beside a literal that has a type of its own,
-such as `List[u]()`, of that type. A comparison with a literal that
-holds a place whose value is not implicitly copyable keeps the
-expectations that its fit gives (`keepsBefore`): such
-a literal on the left that fits is converted, and one on the right,
-beside an operand that is no literal, that does not fit keeps no type.
-Beside a literal on the left, an array, the right one is expected to
-have no type either way. The right operand of $`==` or $`!=` whose
-left operand is a list is expected to have the list's type unless it
-does not fit it, as the argument of its `__eq__` or `__ne__`. Each
-operand that is not a literal is inferred first, with no type expected,
-and a literal operand once, with $`\mathsf{Int}` expected when the rules
-above say so, and otherwise with no type expected, and then given the
-other operand's type when the rules above say so (`TyEnv.compared`).
+`and` and `or` whose other operand is an $`\mathsf{Int}`, as Mojo reads it. The section on choosing
+a binary operation gives the expectations for literals in comparisons.
 $`\mathsf{List}[u](e^+)` is a list of $`u`, whose arguments are expected
 to have no type. Its one argument $`p\,\hat{}` becomes the place
 $`p\,\hat{}` (`borrowedTransfer`), which Mojo borrows, since the
@@ -292,15 +283,15 @@ MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
+MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.inferPlace 7421615274588424245
 
-MojoGrimoire.Parse.inferExpr 9047108700466931312
+MojoGrimoire.Parse.inferExpr 17189655604508845456
 
-MojoGrimoire.Parse.literalResult 4703434776306969546
+MojoGrimoire.Parse.literalResult 16921558543697870678
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
@@ -308,7 +299,7 @@ MojoGrimoire.Parse.inferArg 14351042560695651518
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
-MojoGrimoire.Parse.inferLenLiteral 17604919750778599985
+MojoGrimoire.Parse.inferLenLiteral 11993660340279046360
 
 MojoGrimoire.Parse.inferList 748304814689087742
 
@@ -323,4 +314,10 @@ MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
 MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
+
+MojoGrimoire.Parse.TyEnv.stringConversion 18168936351842861564
+
+MojoGrimoire.Parse.TyEnv.binary 11418887387010123028
+
+MojoGrimoire.Parse.stringReceiver 12208058626008464052
 ```

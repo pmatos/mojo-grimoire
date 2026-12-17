@@ -23,6 +23,9 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   the ruling on #912 extends to an array. A member of that name of a
   struct, or of a value whose type inference does not give, is checked as
   usual;
+- a use of a member of a String that the model has no operation for yet,
+  such as `s.find(t)` or `s * 2`, by the human's ruling of 2026-12-17 on
+  #243 (`MojoGrimoire.Check.unmodelledStringMembers`);
 - a slice that the model does not run (#1225): a slice of a list with no
   step, which gives a `Span`; one of any other value that may have it; and a
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
@@ -76,6 +79,7 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
   | .list _ | .array .. =>
     flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
+  | .string => flag
   | .bool => scalar
   | .int => scalar || ["MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
     "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
@@ -103,6 +107,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
         (!call && (m == "__init__" || m == "__deinit__")) then some (outsideListMember m) else none
   | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
+  | .string =>
+    if MojoGrimoire.Check.unmodelledStringMembers.contains m then some (outsideStringMember m)
+    else none
   | _ => none
 
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns
@@ -216,7 +223,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
-    env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+    let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some .string) · true)
+    member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
   | .unary _ a => Expr.typedOutside sc env a

@@ -10,11 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Which types `print` can write, nested lists and arrays included.
+Which types `print` and `String` can write, nested lists and arrays included.
 
 :::readable MojoGrimoire.Check.printable
-*Definition: printable types.* A value that `print` can write is an
-$`\mathsf{Int}`, a $`\mathsf{Bool}`, an `Error`, or a list or an array of values that
+*Definition: printable types.* A value that `print` or `String` can write is an
+$`\mathsf{Int}`, a $`\mathsf{Bool}`, a `String`, an `Error`, or a list or an array of values that
 `print` can write, nested ones included. A string literal is written as it
 is. A user declaration named `Error` does not acquire the built-in
 type's ability to print. A handler still receives the built-in type.
@@ -35,7 +35,7 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.unresolvedPrint 18028460253026758785
+MojoGrimoire.Check.unresolvedPrint 14579683182386110599
 
-MojoGrimoire.Check.printable 9590901930132152412
+MojoGrimoire.Check.printable 381323562250717760
 ```

@@ -8,6 +8,7 @@ import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.Unwind
+import MojoSpec.Interp.String
 import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.Prepare
@@ -46,6 +47,7 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Thunk "Running a call of a value" MojoSpec.Interp.Thunk (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
+{includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Unwind "Reading operands when a getter raises" MojoSpec.Interp.Unwind (level := 1)}
 

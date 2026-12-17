@@ -21,7 +21,9 @@ of the slice fit, the error is that no initializer fits an
 $`\mathsf{Int}`. In every other case with a list literal as the start or
 the end, the error is that no method `__getitem__` fits. A part fits when
 its type is $`\mathsf{Int}` or `None`, or is not known from the form of
-the expression.
+the expression. For a String, the ambiguity of an otherwise matching
+contiguous slice comes before this initializer failure. A strided
+slice fits no String getter.
 :::
 
 :::readable MojoGrimoire.Check.sliceMisfit_plain
@@ -30,7 +32,7 @@ is a list literal has no error of this kind.
 :::
 
 ```pins
-MojoGrimoire.Check.sliceMisfit 6472936877256618309
+MojoGrimoire.Check.sliceMisfit 7419434682897875604
 
 MojoGrimoire.Check.sliceMisfit_plain 3058520203863923240
 ```

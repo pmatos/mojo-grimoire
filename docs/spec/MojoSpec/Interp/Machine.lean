@@ -29,8 +29,8 @@ change through them is a change to that place. Locations are never reused.
 as in Mojo. Both give 0 for a zero divisor, as Mojo's standard library
 defines them. An expression made only of integer literals keeps its exact
 value and narrows to 64 bits when it becomes an `Int`.
-Two `Bool`s compare with `False` first, and two arrays or two lists
-lexicographically, element by element.
+Two `Bool`s compare with `False` first. Strings compare by their
+text. Arrays and lists compare lexicographically, element by element.
 
 The evaluator (`MojoGrimoire.Interp.Eval`) destroys values as follows.
 A value is destroyed where the destruction of values put a `drop` or a `withDrops`, when
@@ -46,8 +46,8 @@ destroys its fields in order, and a list its elements. A value that holds
 nothing, a blank included, is skipped by conditional cleanup; a struct partly built is never
 destroyed, since validation rejects a program that would (Appendix A). A
 value taken out of a place leaves its blank there, and a variable declared
-without a value starts as the blank of its type. A value that `print`
-writes holds only `Int`s and `Bool`s, so it needs nothing.
+without a value starts as the blank of its type. A String has no destructor with an observable effect. Writing a
+borrowed value as text leaves it in place.
 
 Calls nest no deeper than the run allows. Execution runs a
 Mojo call on the native stack of its own executable, and so would a
@@ -145,7 +145,8 @@ returns.
 :::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered
 *Definition: the order of array and list elements.* $`\mathsf{Int}`s
 are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
-and list values, which hold arrays and lists, lexicographically: the first elements that differ
+and Strings by their text. The list values that hold arrays and lists
+use lexicographic order. The first elements that differ
 decide, and a list that is a prefix of the other comes first. A
 comparison holds of two values in an order as its operator says: $`<`
 when the first comes first, $`\le` unless it comes after, and $`==`
@@ -153,10 +154,10 @@ when neither comes first.
 :::
 
 :::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth
-*Definition: truth values.* The $`\texttt{\_\_bool\_\_}` that the model gives
-a value tests it: a $`\mathsf{Bool}` is itself, an $`\mathsf{Int}` and an
-integer literal are true when they are not zero, and a list when it is
-not empty. Any other value has no truth value here, and testing it is
+*Definition: truth values.* Under $`\texttt{\_\_bool\_\_}` a $`\mathsf{Bool}`
+is itself. An $`\mathsf{Int}` and an
+integer literal are true when they are nonzero. A String or a list is
+true when it is nonempty. Any other value has no truth value here, and testing it is
 stuck.
 :::
 
@@ -170,7 +171,7 @@ first, and the result is wrapped.
 A comparison of two integer literals is exact; when either operand is an
 $`\mathsf{Int}`, both become $`\mathsf{Int}`s first. Comparisons give a
 $`\mathsf{Bool}`, and also compare two $`\mathsf{Bool}`s,
-$`\mathsf{False}` first, and two arrays or two lists, in their order.
+$`\mathsf{False}` first, and two Strings, arrays or lists in their order.
 Negation and inversion $`\sim v = -v - 1` are exact on integer literals
 and wrap on $`\mathsf{Int}`. Inversion of a $`\mathsf{Bool}` negates it.
 `not` negates the truth value of a built-in operand, and $`\mathsf{truth}`
@@ -228,7 +229,7 @@ list is built.
 ```pins
 MojoGrimoire.Core.wrap 5192640480932598721
 
-MojoGrimoire.Interp.fieldStep 882439704444725785
+MojoGrimoire.Interp.fieldStep 14826024361840228202
 
 MojoGrimoire.Interp.missingPart 2376858291912903050
 
@@ -264,7 +265,7 @@ MojoGrimoire.Interp.inspectRef 5625021147320758108
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
-MojoGrimoire.Interp.readRef 16339268394836541708
+MojoGrimoire.Interp.readRef 6619592385193934337
 
 MojoGrimoire.Interp.writeRef 11796235141560622804
 
@@ -274,19 +275,19 @@ MojoGrimoire.Interp.outResult 9426034087132900715
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.Value.order 14912610504595748576
+MojoGrimoire.Interp.Value.order 14566138980201560139
 
 MojoGrimoire.Interp.Value.orderList 12970016925139765584
 
 MojoGrimoire.Interp.ordered 5801649952603190874
 
-MojoGrimoire.Interp.truthOf 9899534644626094439
+MojoGrimoire.Interp.truthOf 11820036289292215472
 
-MojoGrimoire.Interp.asTruth 4365823344829355595
+MojoGrimoire.Interp.asTruth 966796576642970996
 
-MojoGrimoire.Interp.binary 10094700478069400092
+MojoGrimoire.Interp.binary 10795548046606183241
 
-MojoGrimoire.Interp.unary 11305938369216784822
+MojoGrimoire.Interp.unary 195847731887783590
 
 MojoGrimoire.Interp.placeTy 15136248330832339330
 
@@ -304,13 +305,13 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 10520506996585076080
+MojoGrimoire.Interp.initBody 3827777718309015327
 
 MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 5417593635760962517
+MojoGrimoire.Interp.blankOf 4189500740827405156
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

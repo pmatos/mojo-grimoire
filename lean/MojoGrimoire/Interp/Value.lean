@@ -4,7 +4,7 @@ import MojoGrimoire.Core.Program
 The values of the interpreter, and how a part of a value is read and
 replaced.
 
-A value is an `Int`, a `Bool`, a struct with its fields, a list with its
+A value is an `Int`, a `Bool`, a `String`, a struct with its fields, a list with its
 elements and capacity, or a function of the program. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which the checker ensures, so the
 interpreter needs no value of its own for it. A location, or a part of
@@ -44,6 +44,7 @@ inductive Value where
   | int (value : Int)
   | intLit (value : Int)
   | bool (value : Bool)
+  | string (text : String)
   | struct (name : Name) (fields : List (Name × Value))
   | list (elems : List Value) (capacity : Nat)
   /-- A borrowed traversal retains the source location and its original
@@ -198,10 +199,10 @@ def Value.initializedElems : List Value → Bool
 end
 
 /-- How `print` writes a value: an `Int` in decimal, a `Bool` as `True` or
-`False`, and a list or an array as its elements between brackets,
+`False`, a `String` as its text, and a list or an array as its elements between brackets,
 separated by `, `. -/
 def Value.show : Value → String
-  | .error msg => msg
+  | .string text | .error text => text
   | .int n => toString n
   | .intLit n => toString (wrap n)
   | .bool true => "True"

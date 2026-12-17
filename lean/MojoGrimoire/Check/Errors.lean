@@ -78,6 +78,9 @@ inductive CheckError where
   | noMatchingInit (ty : Ty)
   | noMatchingMethod (method : Name)
   | ambiguousCall (callee : Name)
+  | ambiguousStringLength
+  | ambiguousStringIndex
+  | ambiguousStringSlice
   | missingMethod (ty : Ty) (method : Name)
   | violatedConstraint (ty : Ty) (method : Name)
   | invalidConvention (name : Name)

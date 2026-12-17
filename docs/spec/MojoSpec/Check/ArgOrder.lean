@@ -128,11 +128,11 @@ MojoGrimoire.Check.retryCopies 11655958956741196682
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
-MojoGrimoire.Check.listIndexOrder 14514557277036112596
+MojoGrimoire.Check.listIndexOrder 5522751971678830130
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
-MojoGrimoire.Check.deferList? 12997361209237370803
+MojoGrimoire.Check.deferList? 3681557048699797757
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
@@ -142,13 +142,13 @@ MojoGrimoire.Check.lateArg 2671909682318583818
 
 MojoGrimoire.Check.lateCheck 15775867953415330720
 
-MojoGrimoire.Check.copyTier 5782003109226014354
+MojoGrimoire.Check.copyTier 7957619774529201719
 
 MojoGrimoire.Check.misfitRest 15026639345792910397
 
 MojoGrimoire.Check.argRest 12667048810601651099
 
-MojoGrimoire.Check.resultError 7426336504218101548
+MojoGrimoire.Check.resultError 1991780516756325484
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 

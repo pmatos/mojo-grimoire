@@ -43,7 +43,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) : Ty → Except Rej
     if isIndexInvalid ps raises then throw ⟨sd.name, .invalidType r⟩
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t r
-  | .int | .bool | .str | .noneType | .unknown => pure ()
+  | .int | .bool | .str | .string | .noneType | .unknown => pure ()
 
 /-- Checks the parameters `ps` of a function type within the type `t` of a
 field of the struct `sd` (`checkTyNames`), given the names `seen` of the

@@ -60,7 +60,7 @@ A typing error in any argument comes before the misfit, which gives
 `noMatchingMethod` before instantiation.
 :::
 
-:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.rangeArgTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.passPlace) (pin := MojoGrimoire.Check.requireMutableArg)
+:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.passPlace) (pin := MojoGrimoire.Check.requireMutableArg)
 *Explicit iteration.* For a range `r`, `iter(r)` returns a copy and
 `next(r)` gives an element. Both calls type their arguments before
 testing the number supplied. Each takes one. With another number,
@@ -110,17 +110,17 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.operandTy.formTy 17970953319694791655
+MojoGrimoire.Check.operandTy.formTy 9671925341388425421
 
-MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
+MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
-MojoGrimoire.Check.iterationMisfit 3329406785492288687
+MojoGrimoire.Check.iterationMisfit 13971779453600262106
 
 MojoGrimoire.Check.checkRaises 8473163036741614150
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Check.checkIteration 82152727926206781
+MojoGrimoire.Check.checkIteration 15585912457028368643
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
@@ -128,27 +128,27 @@ MojoGrimoire.Check.passPlace 10710725025330973808
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
-MojoGrimoire.Check.resolveMethodArgs.containsRange 12675643563311359619
+MojoGrimoire.Check.resolveMethodArgs.containsRange 14610070491909051871
 
-MojoGrimoire.Check.resolveMethodArgs.holdsRange 6602774384059829372
+MojoGrimoire.Check.resolveMethodArgs.holdsRange 4853007999464828128
 
-MojoGrimoire.Check.resolveMethodArgs 1309770633366700429
+MojoGrimoire.Check.resolveMethodArgs 3297436125443950114
 
 MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
-MojoGrimoire.Check.boolForm 2033817962640741073
+MojoGrimoire.Check.boolForm 1150256975390920441
 
-MojoGrimoire.Check.typeLiteral 14608403429592405003
+MojoGrimoire.Check.typeLiteral 10367875132786270151
 
-MojoGrimoire.Check.typeRangeArgs 12438930084246145769
+MojoGrimoire.Check.typeRangeArgs 1011432780025663085
 
-MojoGrimoire.Check.readRangeArgs 13519049183551574352
+MojoGrimoire.Check.readRangeArgs 10390888363492488552
 
-MojoGrimoire.Check.boolRange 17913732729145519978
+MojoGrimoire.Check.boolRange 14657353413493203184
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 186888069164191374
+MojoGrimoire.Check.checkRange 11964646750949422009
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
 

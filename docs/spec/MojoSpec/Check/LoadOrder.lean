@@ -15,7 +15,7 @@ An operand with a deferred getter is loaded after every operand is evaluated, an
 :::
 
 :::readable MojoGrimoire.Check.copiedField
-A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
+A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct or a String. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
 :::
 
 :::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.isReflected MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
@@ -42,15 +42,15 @@ The literal that a subscript assignment assigns is built as it is evaluated. Onc
 :::
 
 ```pins
-MojoGrimoire.Check.getterOperand 15276787338121427754
+MojoGrimoire.Check.getterOperand 7566308281616784585
 
-MojoGrimoire.Check.literalOperand 2335455943299175444
+MojoGrimoire.Check.literalOperand 13247065708009787836
 
 MojoGrimoire.Check.LoadOrder 13533596954942619402
 
 MojoGrimoire.Check.LoadOrder.param 13194433254438571194
 
-MojoGrimoire.Check.LoadOrder.rank 3682491992113219441
+MojoGrimoire.Check.LoadOrder.rank 18394515612457939136
 
 MojoGrimoire.Check.callLoadOrder 6389167221859545472
 
@@ -64,5 +64,5 @@ MojoGrimoire.Check.LoadOrder.steps 10080312230002779511
 
 MojoGrimoire.Check.LoadOrder.step 15179276083792772962
 
-MojoGrimoire.Check.copiedField 17004756667136254338
+MojoGrimoire.Check.copiedField 15814711231204013946
 ```

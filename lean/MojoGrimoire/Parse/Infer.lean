@@ -166,7 +166,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- taking an element have fresh mutable storage. Binding the result
     -- of r.__iter__() directly still fails. A copy of a field or an
     -- element is an ordinary Int copy (#124).
-    let fresh := match e' with
+    let fresh := if env.stringTemporary prog e' t then t else match e' with
       | .call f [_] =>
         if (env.lookup f).isNone && builtinIteration prog f then t else none
       | .method p "__next__" [] =>
@@ -209,6 +209,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
       let ⟨p', t, _⟩ := inferPlace prog env p
+      if t == some .string && op == .add then
+        let rhs := (inferExpr prog env .string e).1
+        (.expr (stringCall "+=" (stringReceiver p') [rhs]).1, env)
+      else
       match t with
       | some (.struct s) =>
         let m := inPlaceMethod op

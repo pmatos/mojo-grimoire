@@ -19,9 +19,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The values of execution, and how a part of a value is read and
 replaced.
 
-A value is an `Int`, an integer literal expression, a `Bool`, a struct
-with its fields, a list with its elements and capacity, or a borrowed list iterator. An array is a list value too: its length is fixed by its type,
-`Array[T, N]` holding `N` elements, which validation ensures, so execution needs no value of its own for it. A location, or a part of
+Values include an `Int`, an integer literal expression, a `Bool`, a
+`String`, a struct with its fields, a list with its elements and
+capacity, and a borrowed list iterator. An array uses a list value
+whose length is fixed by its type. For example, `Array[T, N]` holds
+exactly `N` elements. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
 keeps the shape of the struct, so that its fields can be assigned one by
@@ -36,6 +38,7 @@ v
 int     n
 intLit  n
 bool    b
+string  \mathsf{String}(s)
 struct  S\{f_1 = v_1, \dots, f_k = v_k\}
 list    [v^*], c
 listIter \mathsf{Iter}(r,n,b)
@@ -45,7 +48,8 @@ fn      f
 error   \mathsf{Error}(m)
 ```
 
-$`f` is the function $`f` of the program as a value. An error carries its message $`m`.
+$`f` is the function $`f` of the program as a value. A String carries its text $`s`.
+An error carries its message $`m`.
 A borrowed iterator keeps a reference $`r` to its list, the length $`n`
 at creation and the direction $`b`. Copies visit the same positions and
 see updates to the elements. Adding elements does not extend an existing
@@ -110,7 +114,7 @@ $`\bot` has no value to read.
 
 :::readable MojoGrimoire.Interp.Value.show
 *Definition: printing.* `print` writes an $`\mathsf{Int}` in decimal, a
-$`\mathsf{Bool}` as `True` or `False`, and a list or an array as its
+$`\mathsf{Bool}` as `True` or `False`, a String as its text without quotes, and a list or an array as its
 elements written so, separated by `, ` between brackets: `[1, 2]`,
 `[[True], []]`, and `[]` when it is empty. An error prints its message.
 :::
@@ -120,39 +124,39 @@ MojoGrimoire.Interp.Ref 10512971760788017639
 
 MojoGrimoire.Interp.grownCapacity 11059263460611305980
 
-MojoGrimoire.Interp.Value.fromIterable 5926424936953431232
+MojoGrimoire.Interp.Value.fromIterable 14058194490248659001
 
 MojoGrimoire.Interp.Value.packed 658256562591058853
 
-MojoGrimoire.Interp.Value 11879573391209547180
+MojoGrimoire.Interp.Value 7662923779262758137
 
-MojoGrimoire.Interp.Value.narrow 7116945087595741044
+MojoGrimoire.Interp.Value.narrow 10168356057431437336
 
 MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 3406266201247642036
+MojoGrimoire.Interp.Value.toInt 9765736270420210796
 
 MojoGrimoire.Interp.Step 11790838311114371513
 
-MojoGrimoire.Interp.Value.get 11579111492460418551
+MojoGrimoire.Interp.Value.get 8058634058104922921
 
-MojoGrimoire.Interp.Value.set 6042449424022305964
+MojoGrimoire.Interp.Value.set 10888339853646701596
 
-MojoGrimoire.Interp.Value.blank 18231134254725429467
+MojoGrimoire.Interp.Value.blank 6822829170817074806
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 14987716485111169941
+MojoGrimoire.Interp.Value.empty 6844494480965822029
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 14454911315561051073
+MojoGrimoire.Interp.Value.initialized 8159674337162097959
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 16058968665834896962
+MojoGrimoire.Interp.Value.show 8908731192590476917
 ```

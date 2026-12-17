@@ -19,7 +19,9 @@ arguments. A local declaration of the same name takes precedence.
 `r.__getitem__(i)`, even where a reference is expected. The type
 of the receiver determines this choice. An integer result alone
 could also be a list element or an integer lane. The range index
-is inferred without an expected type. When a range hides the name
+is inferred without an expected type. So is an index into a String.
+In particular, `s[[0]]` fails to match the positional getter even in
+an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
 type, such as `List[Int]`, can fail to resolve. It then supplies no
 integer result to serve as a loop source.
@@ -47,7 +49,7 @@ MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
+MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
@@ -63,7 +65,7 @@ MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
 
 MojoGrimoire.Parse.TyEnv.indexInfo 16357417819368912908
 
-MojoGrimoire.Check.subscriptType 15978025323898062930
+MojoGrimoire.Check.subscriptType 13948437741318472942
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 

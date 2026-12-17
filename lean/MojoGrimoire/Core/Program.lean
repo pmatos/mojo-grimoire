@@ -173,7 +173,8 @@ def passedInRegisters (sd : StructDecl) : Bool :=
   sd.registerPassable || sd.conformances.contains "RegisterPassable"
 
 /-- Whether a value of this type needs no destruction. A fixed array
-inherits this property from its elements. A list owns its allocation. -/
+inherits this property from its elements. A String and a list each own
+their allocation. -/
 def trivialType (trivial : List Name) : Ty → Bool
   | .int | .bool | .fn .. | .noneType => true
   | .struct s => trivial.contains s

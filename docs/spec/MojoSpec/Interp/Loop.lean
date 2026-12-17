@@ -68,7 +68,7 @@ outside the subset bypasses these clauses.
 ```pins
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 9838412180573987270
+MojoGrimoire.Interp.readCursor 6375926315479187441
 
 MojoGrimoire.Interp.rangeProgression 14123367396329351154
 

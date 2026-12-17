@@ -25,12 +25,14 @@ def literalOperand : Expr → Bool
 
 /-- Whether a fieldwise construction copies a place into a field of type
 `t` in the pass that calls its late getters (#1148), as a call does for a
-`var` parameter. It reads any other field with the plain operands: a type
-that is no struct, and a register-passable struct that needs no
-destruction. `trivial` holds `trivialStructs` of the program. -/
+`var` parameter. A String field is copied so too (#238). It reads any
+other field with the plain operands: another type that is no struct, and
+a register-passable struct that needs no destruction. `trivial` holds
+`trivialStructs` of the program. -/
 def copiedField (prog : Program) (trivial : Thunk (List Name)) : Ty → Bool
   | .struct s => !(dataStruct prog s).any fun sd =>
       sd.registerPassable || passedInRegisters sd && trivial.get.contains s
+  | .string => true
   | _ => false
 
 /-- The order of explicit operand loads. A call loads its pending getters,

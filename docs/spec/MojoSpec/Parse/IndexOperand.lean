@@ -20,6 +20,9 @@ annotation. Take the type of each operand, without moving or reading
 its value. Apply the ordinary operator rules to these types before
 checking whether the index fits the getter. Thus `i + missing` with
 an integer `i` and an undeclared `missing` gives `unknownVariable`.
+A type operand that declares the method, as `String` declares `__mul__`
+in `String * 2`, gives `typeMismatch`. One that lacks it gives
+`missingMethod`.
 
 An operator declared by a struct contributes the result of its
 signature. For a binary operator, try the forward and then the
@@ -68,19 +71,19 @@ MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
-MojoGrimoire.Parse.declaredMethod 8167934019846238743
+MojoGrimoire.Parse.declaredMethod 1498771214216349971
 
 MojoGrimoire.Parse.IndexOperand 17369199180871963182
 
-MojoGrimoire.Parse.IndexOperand.receiverTy 7366099717208376557
+MojoGrimoire.Parse.IndexOperand.receiverTy 11077922165867668564
 
-MojoGrimoire.Parse.namedType 7753297957549421163
+MojoGrimoire.Parse.namedType 8635920972929320224
 
-MojoGrimoire.Parse.Ty.bindBuiltin 7765214858295024557
+MojoGrimoire.Parse.Ty.bindBuiltin 78298867631049299
 
 MojoGrimoire.Check.typeNameError 17412471109579406270
 
-MojoGrimoire.Check.hasMethod 4681687897471423050
+MojoGrimoire.Check.hasMethod 18357235628782225899
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 
@@ -96,11 +99,11 @@ MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
 MojoGrimoire.Parse.TyEnv.canPass 13317343803704573756
 
-MojoGrimoire.Check.nameConverts 13751133612936644019
+MojoGrimoire.Check.nameConverts 14010404579132408349
 
 MojoGrimoire.Check.rightParam 4835505971228234285
 
-MojoGrimoire.Check.Fit.misfit 8203895886784930568
+MojoGrimoire.Check.Fit.misfit 14682689820390280974
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
@@ -116,7 +119,7 @@ MojoGrimoire.Check.arityMisfit 10957337802406929653
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
-MojoGrimoire.Check.fnConverts 7698627870379235540
+MojoGrimoire.Check.fnConverts 11069989860576709134
 
-MojoGrimoire.Check.sameShape 495311701488045798
+MojoGrimoire.Check.sameShape 1622290302533267404
 ```
