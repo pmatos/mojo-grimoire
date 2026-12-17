@@ -63,8 +63,8 @@ open MojoGrimoire.Core
 field, an element of a list, an element of an array, or the element of an
 `Int`, which is no location of its own (#127). `part r` is the part of an
 origin that the reference `r`, which a call returned, points to: a path of
-fields that the callee chose and its signature does not name, possibly
-empty (#1404, #1589). -/
+fields and elements of arrays that the callee chose and its signature does
+not name, possibly empty (#1404, #1589). -/
 inductive ShapeStep where
   | field (f : Name)
   | listElem

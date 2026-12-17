@@ -32,7 +32,14 @@ a list containing `p`, or if the operation borrows, even immutably, such
 a list or an element of a list held by `p`. Changing a list invalidates
 references into its elements (`invalidates`). Places reached through
 references take the shapes of what they point to (`placeShapes`), and a
-call's result those of its origin arguments (`refShapes`).
+call's result those of its origin arguments (`refShapes`). Here a
+reference that a call returned stands for its whole origin: $`\ast_r`
+and the fields and elements of arrays after it are left out
+(`wholeOrigin`). So with `wv` and `wvs` returning `ref [self]`,
+`s.ws[0] = s.wv().z.copy()` fails, as the copy borrows all of `s`, while
+`s.wvs()[0] = s.b.copy()` builds into an element of a list that `s.b`
+does not hold. An explicit copy `q.copy()` builds its result in `p` and
+borrows `q`.
 
 A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic
@@ -75,7 +82,15 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 15693183428001891136
+MojoGrimoire.Check.checkStringDestination 14344488469718600377
+
+MojoGrimoire.Check.placeShapes 15821696981922980376
+
+MojoGrimoire.Check.refShapes 17617246697659978020
+
+MojoGrimoire.Check.shapesOverlap 16177482885940651296
+
+MojoGrimoire.Check.checkConstructed 2078230642401016858
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
@@ -84,12 +99,4 @@ MojoGrimoire.Check.changedArgs 11474144562223063670
 MojoGrimoire.Check.consumedArgs 9417830777206749430
 
 MojoGrimoire.Check.consumedReceiver 17144924994766742651
-
-MojoGrimoire.Check.checkStringDestination 14344488469718600377
-
-MojoGrimoire.Check.placeShapes 15821696981922980376
-
-MojoGrimoire.Check.refShapes 17617246697659978020
-
-MojoGrimoire.Check.shapesOverlap 16177482885940651296
 ```

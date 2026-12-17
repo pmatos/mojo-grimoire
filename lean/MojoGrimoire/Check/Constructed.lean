@@ -42,7 +42,9 @@ includes a struct initializer. `List[u](e)` takes `e` by `ref` (#103).
 A call through a thin function takes its arguments by the conventions
 of the function type. Its callee is passed by value.
 The implicit move constructor takes the transferred place mutably
-and builds its result in `p` (#158).
+and builds its result in `p` (#158). An explicit copy `q.copy()` builds
+its result in `p` and borrows `q`. Here a reference that a call returned
+stands for its whole origin (`wholeOrigin`), as the compiler takes it.
 A call that builds its result in place also changes each place that it
 takes by `q^`, as an argument or as its receiver (#1272). Other calls
 move those places without that (`changedArgs`). -/
@@ -79,17 +81,21 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       | .ok sig => if builds sig then pure (borrowingArgs prog sig.allParams (.place q :: args)) else pure []
       | .error _ => pure []
     | .listInit _ [a] => pure [a]
+    | .copy q => pure [.place q]
     | _ => pure []
   let dest ← placeShapes prog p
   checkStringDestination prog p dest e
+  let whole (ms : Shape) : Shape := (ms.1, wholeOrigin ms.2)
+  let dest := dest.map whole
   for q in changed do
     for ms in ← placeShapes prog q do
-      if dest.any (invalidates ms) then throw (CheckError.argumentExclusivity q)
+      if dest.any (invalidates (whole ms)) then throw (CheckError.argumentExclusivity q)
   for a in borrowed do
     let located ← match a with
       | .place q | .transfer q => do pure ((← placeShapes prog q).map (q, ·))
       | _ => do pure ((← refShapes prog a).map ((← locsOf prog a).headD (.var ""), ·))
     for (m, ms) in located do
+      let ms := whole ms
       if dest.any fun ts => invalidates ts ms || invalidates ms ts then
         throw (CheckError.argumentExclusivity m)
 

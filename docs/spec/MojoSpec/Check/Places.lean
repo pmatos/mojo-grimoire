@@ -87,7 +87,7 @@ checks the type of the value passed to the lane setter. This rule
 also applies to augmented assignments with a computed index.
 :::
 
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.dropFields MojoGrimoire.Check.fieldEnds MojoGrimoire.Check.stepRests MojoGrimoire.Check.stepRests.go MojoGrimoire.Check.invalidates MojoGrimoire.Check.throughPart MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.dropFields MojoGrimoire.Check.fieldEnds MojoGrimoire.Check.stepRests MojoGrimoire.Check.stepRests.go MojoGrimoire.Check.wholeOrigin MojoGrimoire.Check.wholeOrigin.go MojoGrimoire.Check.invalidates MojoGrimoire.Check.throughPart MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
 $`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
@@ -113,17 +113,21 @@ what the reference points to, each followed by the steps below the
 reference, which the reference's own type gives. A reference $`r` bound to
 a call that returns one points to a part of its origins that only the
 callee knows: each of their shapes followed by $`\ast_r`. Its origin is the
-whole origin, so against a place not reached through $`r`, a shape with
-$`\ast_r` may be any part of the origin: either may name a part of the
-other, and what is left of it holds a $`[\cdot]_{\mathsf{list}}` when
-the steps below $`\ast_r` hold one. Two places reached through $`r`
-compare by their steps below $`\ast_r`. So with
-`def f(mut a: W) -> ref [a] List[Int]: return a.x`, the shape of
-`ref e = f(w)[0]` is $`(w, \ast_r\,[\cdot]_{\mathsf{list}})`, where
-$`r` is the reference that `f(w)` returns. A change of `w`, or of any part
-of it, such as `w.b.append(4)`, invalidates `e`, and so does a change made
-through another such reference into `w`. A change of another element of
-the list through $`r` itself, such as `f(w)[1] = 5`, leaves `e` valid.
+whole origin, so against a place not reached through $`r`, $`\ast_r` and
+the fields after it may be any path of fields and elements of arrays in
+the origin: either place may name a part of the other, and what is left
+of it holds a $`[\cdot]_{\mathsf{list}}` when the steps below $`\ast_r`
+hold one. Two places reached through $`r` compare by their steps below
+$`\ast_r`. Shapes carry no types, so a part of any type may be any such
+path. So with `def f(mut a: W) -> ref [a] List[Int]: return a.x` and
+`ref l = f(w)`, the shape of `ref e = l[0]` is
+$`(w, \ast_l\,[\cdot]_{\mathsf{list}})`. A change of `w`, or of any part
+of it, such as `w.b.append(4)` or `w.k = 5`, invalidates `e`, and so does
+a change made through another such reference into `w`. A store into an
+element, such as `l[1] = 5` or `w.b[0] = 7`, changes no list and leaves
+`e` valid. Where a value is built in place, $`\ast_r` stands for the
+whole origin instead: it and the fields and elements of arrays after it
+are left out (`wholeOrigin`).
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
@@ -205,9 +209,9 @@ MojoGrimoire.Check.shapeOf 1638385791286451995
 
 MojoGrimoire.Check.inPlace 11467068653535356658
 
-MojoGrimoire.Check.dropFields 16282233837946355957
+MojoGrimoire.Check.dropFields 4783515101020986294
 
-MojoGrimoire.Check.fieldEnds 5235048911966100766
+MojoGrimoire.Check.fieldEnds 13708607953497980669
 
 MojoGrimoire.Check.stepRests 7525714105302539004
 
@@ -220,4 +224,8 @@ MojoGrimoire.Check.throughPart 3320049401028115810
 MojoGrimoire.Check.placeShapes 15821696981922980376
 
 MojoGrimoire.Check.intIndexed 15155628736128652149
+
+MojoGrimoire.Check.wholeOrigin 18101323711107388607
+
+MojoGrimoire.Check.wholeOrigin.go 7352033134882306320
 ```

@@ -355,6 +355,8 @@
         "ownership/returned_part_change_through_part_other",
         "ownership/returned_part_mut_same_list",
         "ownership/returned_part_mut_other_list",
+        "ownership/returned_part_mut_array_element",
+        "ownership/returned_part_change_int_field",
         "ownership/by_origin_mut_read_other",
         "ownership/by_origin_mut_read_same",
         "ownership/by_origin_mut_read_sibling"

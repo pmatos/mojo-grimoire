@@ -10,4 +10,4 @@ def main():
     var w = W([1], [2])
     ref r = f(w)[0]
     w.x = [5]
-    print(r)
+    print(r == 1)

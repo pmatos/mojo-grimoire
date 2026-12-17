@@ -337,5 +337,5 @@ MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 
 MojoGrimoire.Check.printable 381323562250717760
 
-MojoGrimoire.Check.checkConstructed 15693183428001891136
+MojoGrimoire.Check.checkConstructed 2078230642401016858
 ```

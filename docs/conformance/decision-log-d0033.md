@@ -29,8 +29,8 @@ the same name.
 - Decision and rationale: the signature `-> ref [self] V` says only that
   the result lies somewhere in `self`, so a fixed compiler keeps and
   reads all of it, and does not build a value in place in it while such
-  a part is read. The compiler already does so when the origin
-  has no part of that name (see [the compiler's own rule](#the-compilers-own-rule)),
+  a part is read. The compiler already does so for the whole reference
+  (see [where the origin has no part of that name](#where-the-origin-has-no-part-of-that-name)),
   and the model orders the destruction of the fields as it does there.
 - Upstream report: [draft](compiler-bugs/d0033.json) awaiting the human.
 
@@ -101,11 +101,11 @@ of `self`, then `self.c` again. With `a`, `b`, `c` and `v.b` holding 1,
 `del 10`, `3 10`, `del 3`, `del 2`, and the model `3 10`, `del 3`,
 `del 1`, `del 2`, `del 10`.
 
-## The compiler's own rule
+## Where the origin has no part of that name
 
 When `S` has no field `b`, the compiler cannot take `self.wv().b` by
-name, and it takes the whole of `self`. It then keeps every field alive
-to the read, and orders their destruction as the model does:
+name. For a read, it then takes the whole of `self`, keeps every field
+alive to the read, and orders their destruction as the model does:
 
 | Program | Compiler and model |
 | --- | --- |
@@ -113,12 +113,29 @@ to the read, and orders their destruction as the model does:
 | `order/by_origin_deinit_name_missing_second`: `print(self.c.id, self.wv().b.id)` | `3 10`, `del 3`, `del 1`, `del 10` |
 | `order/by_origin_deinit_name_missing_first`: `print(self.wv().b.id, self.c.id)` | `10 3`, `del 1`, `del 3`, `del 10` |
 
+For a value built in place from such a part, or copied from it, the
+compiler does not do what it does for the whole reference, even with no
+part of that name. The model follows the compiler's whole form, which is
+the rule by origin that the ruling asks for:
+
+- `order/by_origin_element_name_missing`, `s.ws[0] = mk(s.inner().z)`
+  where `S` has no field `z`: the compiler builds in place; it rejects
+  `s.ws[0] = mk(s.wz())`, and so does the model on both.
+- `order/by_origin_copy_into_field`, `s.c = s.wv().ws[0].copy()` where
+  `S` has no field `ws`: the compiler prints `del 2`, `del 1`; with the
+  whole reference, `s.c = s.wq().copy()` where `wq` returns
+  `ref [self] W`, it prints `del 1`, `del 2`, as the model does on both.
+- Nine cases of the `order/ref_part_*` families name only parts that `S`
+  lacks: `ref_part_deinit_05`, `08`, `11`, `24` and `ref_part_plain_06`,
+  `10`, `14`, `19`, `24`.
+
 ## A store through a part
 
 `order/by_origin_store_through_part` binds `ref q = s.wv().b` and
 assigns `q = s.v.b.copy()`, where `S` has its own field `b`. The compiler
 destroys `s.v.b` and then copies from it, which prints nothing that
-shows it. Before this entry the model took `q` to be `s.b`, destroyed the
+shows it. It does the same through the whole reference, `ref q = s.wb()`,
+so this is no effect of the rule by name. Before this entry the model took `q` to be `s.b`, destroyed the
 old value before the copy and stopped reading it. It now copies first
 and agrees with the compiler's output.
 
@@ -127,7 +144,9 @@ and agrees with the compiler's output.
 The families `order/ref_part_plain`, `ref_part_kn`, `ref_part_kzn`,
 `ref_part_nok`, `ref_part_deinit` and `ref_part_c4`, and
 `order/bind_part_copy_literal`, were written for the by-name rule (#1572).
-103 of their programs depart under D-0033: in each, a field is ordered
+108 of their programs depart under D-0033: in each, a field is ordered
 against a part of a reference that a call returned, or a value is built
-in place from one, which the model rejects. The rule decides nothing
+or copied in place from one, which the model rejects. The compiler
+rejects each of those builds and copies when the call returns the part
+itself, as `s.ws[0] = s.wb().copy()`. The rule decides nothing
 else, so a program with no such part keeps its result.

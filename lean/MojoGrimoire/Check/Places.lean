@@ -255,25 +255,40 @@ where
 def rangeIndexed (prog : Program) (p : Place) : CheckM Bool := do
   pure (← rangeIndexBase prog p).isSome
 
-/-- The steps `ts` with the fields at their start left out. -/
+/-- The steps `ts` with the fields and elements of arrays at their start
+left out. -/
 def dropFields : List ShapeStep → List ShapeStep
-  | .field _ :: ts => dropFields ts
+  | .field _ :: ts | .arrayElem :: ts => dropFields ts
   | ts => ts
 
-/-- The steps `ts` and each end of them that leaves out only fields and
-parts that references returned by calls point to (`ShapeStep.part`):
-what may follow such a part, which is a path of fields. -/
+/-- The steps `ss` with each part that a reference returned by a call
+points to (`ShapeStep.part`) taken as its whole origin: the part, and the
+fields and elements of arrays after it, left out. -/
+def wholeOrigin (ss : List ShapeStep) : List ShapeStep :=
+  go false ss
+where
+  go : Bool → List ShapeStep → List ShapeStep
+    | _, [] => []
+    | _, .part _ :: ts => go true ts
+    | true, .field _ :: ts | true, .arrayElem :: ts => go true ts
+    | _, t :: ts => t :: go false ts
+
+/-- The steps `ts` and each end of them that leaves out only fields,
+elements of arrays and parts that references returned by calls point to
+(`ShapeStep.part`): what may follow such a part, which is a path of fields
+and elements of arrays. -/
 def fieldEnds : List ShapeStep → List (List ShapeStep)
-  | t :: ts => if t matches .field _ | .part _ then (t :: ts) :: fieldEnds ts else [t :: ts]
+  | t :: ts =>
+    if t matches .field _ | .arrayElem | .part _ then (t :: ts) :: fieldEnds ts else [t :: ts]
   | [] => [[]]
 
 /-- The steps left of `b` once the steps `a` name a part of it, for each
 way that `a` may do so: none when `a` names no part of `b`. A place reached
 through a reference that a call returned (`ShapeStep.part`) lies in a part
-of its origins that only the callee knows, a path of fields. Against a
-place not reached through that same reference, the fields that follow the
-part are in it too, and it may be any such path: a field path of the other
-steps, or one that ends inside the other part. Two places reached through
+of its origins that only the callee knows, a path of fields and elements
+of arrays. Against a place not reached through that same reference, the
+fields that follow the part are in it too, and it may be any such path of
+the other steps, or one that ends inside the other part. Two places reached through
 the same reference compare by their steps below it. -/
 def stepRests (a b : List ShapeStep) : List (List ShapeStep) :=
   go (a.length + b.length + 1) a b

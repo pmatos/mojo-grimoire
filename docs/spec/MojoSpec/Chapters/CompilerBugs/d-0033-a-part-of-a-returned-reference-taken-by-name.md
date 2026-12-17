@@ -25,5 +25,5 @@ prints `a 1`, `r 10`, `del 1`, `del 2`, `del 10`. A part of a reference
 that a call returns is read where all of its origin is read, and a value
 is not built in place in that origin from such a part: with `inner`
 returning `ref [self] V`, `s.ws[0] = mk(s.inner().z)` is rejected
-(`argumentExclusivity`), as `s.ws[0] = mk(s.inner())` is, since `mk`
-may read the old element.
+(`argumentExclusivity`), as `s.ws[0] = mk(s.wz())` is when `wz` returns
+`ref [self] W`, since `mk` may read the old element.
