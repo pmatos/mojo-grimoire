@@ -300,5 +300,18 @@ takes a part of a reference that a call returns to be the part of the
 same name in the reference's origin. It can then destroy the value that
 the reference points to before the reference's last use, and read it
 after. The model takes such a part to lie anywhere in the origin: the
-whole origin stays alive, is read, and is never built into in place.
+whole origin stays alive and is read where the part is read, and building
+a value in place in the origin from such a part is rejected.
 [The entry](decision-log-d0033.md).
+
+### D-0034: a change inside the origin of a returned part (provisional)
+
+The human ruled this a compiler bug on 2026-12-15 (#1404). The compiler
+takes a reference that a call returns into a part of `w` to be `w`
+itself, with the path below it taken by name. A change of the part that
+really holds a list then leaves a reference into its elements valid, and
+the program reads freed memory; two `mut` arguments may be the same list.
+The model invalidates a reference into an element reached through such a
+part when anything inside `w` changes, and rejects two arguments, one
+`mut`, that may be the same place by origin.
+[The entry](decision-log-d0034.md).

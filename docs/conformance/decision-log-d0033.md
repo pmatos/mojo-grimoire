@@ -11,7 +11,8 @@ the same name.
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
 - Programs: `tests/conformance/order/by_origin_*`, and the families
   `order/ref_part_*` and `order/bind_part_copy_literal`, which
-  `known.json` lists under D-0033.
+  `known.json` lists under D-0033, with
+  `ownership/returned_part_build_sibling`.
 - Compiler: takes `self.wv().b`, where `wv(ref self) -> ref [self] V`
   returns `self.v`, to be `self.b`. It keeps `self.b` alive until the
   reference's last use, destroys the rest of `self` earlier, reads
@@ -20,13 +21,15 @@ the same name.
   before the reference reads it.
 - Model: a part of a reference that a call returns is the whole origin,
   `self` here. All of `self` stays alive until the reference's last use,
-  all of it is read where the part is read, and no value is built in
-  place in a part of it while the reference reads it.
+  all of it is read where the part is read, and building a value in
+  place in it from such a part is rejected (`argumentExclusivity`), as
+  building from the whole reference is.
 - Classification: compiler bug, [ruled by the human](https://github.com/pmatos/mojo-grimoire/issues/1589)
   on 2026-12-17 (#1589), provisional.
 - Decision and rationale: the signature `-> ref [self] V` says only that
-  the result lies somewhere in `self`, so a fixed compiler keeps, reads
-  and protects all of it. The compiler already does so when the origin
+  the result lies somewhere in `self`, so a fixed compiler keeps and
+  reads all of it, and does not build a value in place in it while such
+  a part is read. The compiler already does so when the origin
   has no part of that name (see [the compiler's own rule](#the-compilers-own-rule)),
   and the model orders the destruction of the fields as it does there.
 - Upstream report: [draft](compiler-bugs/d0033.json) awaiting the human.
@@ -61,7 +64,7 @@ The compiler destroys `self.v.b` first and then prints it through `r`.
 
 ## A value built in place in what the reference may point into
 
-`order/by_origin_element_built_after_read`, where `S` holds `ws: List[W]`,
+`order/by_origin_element_built_from_part`, where `S` holds `ws: List[W]`,
 `z: W` and `v: V`, `inner` returns `ref [self] V`, and `mk` prints the
 id of its argument and returns a new `W`:
 
@@ -73,13 +76,19 @@ def main():
 ```
 
 The compiler destroys the old `s.ws[0]` first, then runs `mk`: `del 1`,
-`mk 10`. By name, `s.inner().z` is `s.z`, apart from `s.ws`. The model
-runs `mk` first and destroys the old element at the store: `mk 10`,
-`del 1`. The reference may point into `s.ws`, so the old element must
-outlive the read. The compiler builds in place in the same way when `S`
-has no field `z` (`order/by_origin_element_name_missing`). The model
-reads first there too. `order/by_origin_copy_into_field` is the same
-case for an explicit copy into a field.
+`mk 10`. By name, `s.inner().z` is `s.z`, apart from `s.ws`. The
+reference may point into `s.ws`, so `mk` may read the element that the
+store destroys. The model rejects the program (`argumentExclusivity`),
+as the compiler rejects `s.ws[0] = mk(s.wz())`, where `wz` returns
+`ref [self] W`. The compiler builds in place in the same way when `S`
+has no field `z` (`order/by_origin_element_name_missing`), and the model
+rejects that program too. `ownership/returned_part_build_sibling` is the
+same case through a reference bound with `ref`.
+`order/by_origin_copy_into_field`, an explicit copy into a field,
+`s.c = s.wv().ws[0].copy()`, builds nothing in place. It departs in the
+order in which the old `s.c` and the unused `s.b` die: the compiler
+prints `del 2`, `del 1`, and the model `del 1`, `del 2`, as the read of
+the part keeps all of `s` alive until the copy.
 
 ## The order in which the fields die
 
@@ -118,7 +127,7 @@ and agrees with the compiler's output.
 The families `order/ref_part_plain`, `ref_part_kn`, `ref_part_kzn`,
 `ref_part_nok`, `ref_part_deinit` and `ref_part_c4`, and
 `order/bind_part_copy_literal`, were written for the by-name rule (#1572).
-103 of their programs depart under D-0033: in each, a value is built in
-place in, or a field is ordered against, a part of a reference that a
-call returned. The rule decides nothing else, so a program with no such
-part keeps its result.
+103 of their programs depart under D-0033: in each, a field is ordered
+against a part of a reference that a call returned, or a value is built
+in place from one, which the model rejects. The rule decides nothing
+else, so a program with no such part keeps its result.

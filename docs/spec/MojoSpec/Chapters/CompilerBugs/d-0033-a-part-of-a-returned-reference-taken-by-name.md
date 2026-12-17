@@ -22,7 +22,8 @@ and prints `del 10`, `a 1`, `del 1`, `r 10`, `del 2`.
 The signature says only that `r` points somewhere in `self`, so the
 specification keeps all of `self` alive until the last use of `r`, and
 prints `a 1`, `r 10`, `del 1`, `del 2`, `del 10`. A part of a reference
-that a call returns is read where all of its origin is read, and no value
-is built in place in a part of that origin while the reference is read:
-in `s.ws[0] = mk(s.inner().z)`, with `inner` returning `ref [self] V`,
-`mk` runs before the old element is destroyed.
+that a call returns is read where all of its origin is read, and a value
+is not built in place in that origin from such a part: with `inner`
+returning `ref [self] V`, `s.ws[0] = mk(s.inner().z)` is rejected
+(`argumentExclusivity`), as `s.ws[0] = mk(s.inner())` is, since `mk`
+may read the old element.

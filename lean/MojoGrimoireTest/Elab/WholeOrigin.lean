@@ -5,10 +5,11 @@ import MojoGrimoire.Interp.Run
 Tests of a part of a reference that a call returns (#1589). The call's
 signature says only that the reference points somewhere in its origin, so a
 part of it may lie anywhere there: all of the origin stays alive until the
-reference's last use, is read where the part is read, and no value is built
-in place in a part of it while the reference reads it. The compiler takes
-the part by name instead. The first and third programs depart from it
-(D-0033). The second agrees with it, and the model used to stop on it.
+reference's last use, and is read where the part is read. A value built in
+place in a part of the origin may alias the part, so building one from the
+part is rejected, as it is from the whole reference. The compiler takes the
+part by name instead. The first and third programs depart from it (D-0033).
+The second agrees with it, and the model used to stop on it.
 -/
 
 namespace MojoGrimoireTest.Elab.WholeOrigin
@@ -84,7 +85,7 @@ private def storeThroughPart : List String := [
 #guard runLines storeThroughPart == some (.finished ["del 10", "end 1 10", "del 1", "del 10"])
 
 /-- `s.ws[0] = mk(s.inner().z)`, where `inner` returns `ref [self] V`. -/
-private def builtAfterRead : List String := [
+private def builtFromPart : List String := [
   "struct W(Copyable, Movable):",
   "    var id: Int",
   "    def __init__(out self, id: Int):",
@@ -113,8 +114,7 @@ private def builtAfterRead : List String := [
   "    s.ws[0] = mk(s.inner().z)",
   "    print(\"end\", s.ws[0].id)"]
 
--- `mk` reads before the old element dies: it is not built in place.
-#guard runLines builtAfterRead ==
-  some (.finished ["mk 10", "del 1", "end 110", "del 110", "del 2", "del 10"])
+-- The new element would be built in place in what `mk` reads.
+#guard runLines builtFromPart matches some (.rejected ⟨"main", .argumentExclusivity _⟩)
 
 end MojoGrimoireTest.Elab.WholeOrigin

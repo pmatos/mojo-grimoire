@@ -78,8 +78,9 @@ the places that its origin names, whatever part the callee returns, so each
 of them is whole (`wholeOrigins`), and a part of the reference is the whole
 place. So when `wv(ref self) -> ref [self] V` returns `self.v`, the part
 `self.wv().b` may lie anywhere in `self`: it keeps all of `self` alive, it
-is read where all of `self` is read, and no value is built in place in a
-part of `self` while it is read. Its steps are still the ones the program
+is read where all of `self` is read, and building a value in place in
+`self` from it, as in `s.ws[0] = mk(s.wv().b)`, is rejected
+(`argumentExclusivity`). Its steps are still the ones the program
 writes, `.field b`, which order the origins of one reference among
 themselves.
 :::
@@ -200,9 +201,9 @@ MojoGrimoire.Elab.originArgs 7573207587848168039
 
 MojoGrimoire.Elab.refSlots 5364540370457631229
 
-MojoGrimoire.Elab.expandPlace 14576391184691639800
+MojoGrimoire.Elab.expandPlace 3603776742005799129
 
-MojoGrimoire.Elab.isListPlace 11318113993925918700
+MojoGrimoire.Elab.isListPlace 12797188746315805649
 
 MojoGrimoire.Elab.refPlaces 10778462594950731135
 
@@ -210,9 +211,9 @@ MojoGrimoire.Elab.originPlaces 6452934129526406718
 
 MojoGrimoire.Elab.rootOf 11309250586572055590
 
-MojoGrimoire.Elab.placeSteps 9521821102611064567
+MojoGrimoire.Elab.placeSteps 839417287222774322
 
-MojoGrimoire.Elab.apartSteps 5249469370858648056
+MojoGrimoire.Elab.apartSteps 10290526190436487275
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
@@ -240,7 +241,7 @@ MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
 
 MojoGrimoire.Elab.valueModes 4717339407805522386
 
-MojoGrimoire.Elab.valueParams 13159387025916479553
+MojoGrimoire.Elab.valueParams 5275346504120219358
 
 MojoGrimoire.Elab.callSlots 12744956148055825175
 

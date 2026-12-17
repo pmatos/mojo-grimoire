@@ -87,14 +87,14 @@ checks the type of the value passed to the lane setter. This rule
 also applies to augmented assignments with a computed index.
 :::
 
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.invalidates MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.dropFields MojoGrimoire.Check.fieldEnds MojoGrimoire.Check.stepRests MojoGrimoire.Check.stepRests.go MojoGrimoire.Check.invalidates MojoGrimoire.Check.throughPart MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
 $`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
 $`[\cdot]_{\mathsf{array}}` otherwise, and $`p\,\hat{}` has
 the shape of $`p`. Changing a place of
 shape $`(x, \mu)` as a whole invalidates a reference into a place of
-shape $`(y, \omega)` when $`x = y`, $`\mu` is a prefix of $`\omega`,
+shape $`(y, \omega)` when $`x = y`, $`\mu` names a part of $`\omega`,
 and the rest of $`\omega` holds a $`[\cdot]_{\mathsf{list}}`: the
 reference points into an element of a list that the changed place holds.
 Both shapes are compared with the elements of arrays left out, since an
@@ -110,17 +110,20 @@ checking that reports its error.
 
 A place reached through a reference bound with `ref` has the shapes of
 what the reference points to, each followed by the steps below the
-reference, which the reference's own type gives. A reference bound to a
-call that returns one points to its origins, each followed by $`\ast`
-when the reference's type is not the origin's. So with
+reference, which the reference's own type gives. A reference $`r` bound to
+a call that returns one points to a part of its origins that only the
+callee knows: each of their shapes followed by $`\ast_r`. Its origin is the
+whole origin, so against a place not reached through $`r`, a shape with
+$`\ast_r` may be any part of the origin: either may name a part of the
+other, and what is left of it holds a $`[\cdot]_{\mathsf{list}}` when
+the steps below $`\ast_r` hold one. Two places reached through $`r`
+compare by their steps below $`\ast_r`. So with
 `def f(mut a: W) -> ref [a] List[Int]: return a.x`, the shape of
-`ref r = f(w)[0]` is $`(w, \ast\,[\cdot]_{\mathsf{list}})`, and changing
-`w` as a whole invalidates `r`. A change made through a reference changes
-what it points to. A change of a whole part $`\ast` changes the whole
-origin, so its last step is left out, while a change below it, such as
-of an element of the list it is, changes only that place. A reference
-returned within an origin may not have a $`[\cdot]_{\mathsf{list}}` in
-its shape, also below $`\ast`.
+`ref e = f(w)[0]` is $`(w, \ast_r\,[\cdot]_{\mathsf{list}})`, where
+$`r` is the reference that `f(w)` returns. A change of `w`, or of any part
+of it, such as `w.b.append(4)`, invalidates `e`, and so does a change made
+through another such reference into `w`. A change of another element of
+the list through $`r` itself, such as `f(w)[1] = 5`, leaves `e` valid.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
@@ -172,12 +175,6 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.shapeOf 1638385791286451995
-
-MojoGrimoire.Check.invalidates 4157518586562438280
-
-MojoGrimoire.Check.intIndexed 15155628736128652149
-
 MojoGrimoire.Check.memberTy 14844585453016149726
 
 MojoGrimoire.Check.rejectLackedMember 18317324354543260983
@@ -188,13 +185,9 @@ MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.placeShapes 15821696981922980376
-
 MojoGrimoire.Check.requireReadable 157817181503805683
 
 MojoGrimoire.Check.typedPrefix 2457486223890529553
-
-MojoGrimoire.Check.inPlace 11467068653535356658
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
@@ -207,4 +200,24 @@ MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 MojoGrimoire.Check.subscriptType 13948437741318472942
 
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+
+MojoGrimoire.Check.shapeOf 1638385791286451995
+
+MojoGrimoire.Check.inPlace 11467068653535356658
+
+MojoGrimoire.Check.dropFields 16282233837946355957
+
+MojoGrimoire.Check.fieldEnds 5235048911966100766
+
+MojoGrimoire.Check.stepRests 7525714105302539004
+
+MojoGrimoire.Check.stepRests.go 6977691853703113929
+
+MojoGrimoire.Check.invalidates 16014885344346949589
+
+MojoGrimoire.Check.throughPart 3320049401028115810
+
+MojoGrimoire.Check.placeShapes 15821696981922980376
+
+MojoGrimoire.Check.intIndexed 15155628736128652149
 ```
