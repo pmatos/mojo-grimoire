@@ -81,9 +81,10 @@ a move initializer for a struct that declares no conformance.
   $`\mathsf{\_\_del\_\_}`, its older name;
 * its other methods;
 * the initializers it declares before the last, which nothing calls: two
-  initializers are overloads, outside the subset, or an invalid pair;
-  only the check for a repeat of the synthesized initializer reads
-  them. The destructor declarations follow them, in source order, and
+  initializers are overloads, outside the subset, or an invalid pair.
+  The checks of the initializers read them, such as the check for a
+  repeat of the synthesized initializer, and construction reads whether
+  there are any. The destructor declarations follow them, in source order, and
   `deinitDecls` gives them; a struct that makes two is invalid;
 * whether it declares `TrivialRegisterPassable`, in which case its values
   are used by value, as an $`\mathsf{Int}`'s are;
