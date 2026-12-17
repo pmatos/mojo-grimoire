@@ -64,10 +64,16 @@ the rule, back to step 3, or is a compiler bug with a decision-log entry.
 
 ## The compiler's source
 
-The compiler at the pinned version is the judge. Whether agents may read
-its source to choose what to probe is an open direction question, asked
-on 2026-12-17. Until the human rules, rules come from probes and the Mojo
-docs only. A rule never enters the spec because the source says so.
+The compiler at the pinned version is the judge, and it stays a black
+box: agents do not read its source, not even to choose what to probe.
+Rules come from probes and the Mojo docs only. The human ruled this on
+2026-12-17, to see how far probing alone goes; a question that probes and
+docs cannot settle goes to the human as a `human-ready` issue, not to the
+source.
+
+Rejected: reading the source to find the cases to probe. It would find
+case distinctions sooner, but it pulls the rule towards the
+implementation, its accidents included.
 
 Rejected: one issue per disagreement, ranked by a triage bar. The count
 still grew with every discovery, and each fix stayed one program wide.

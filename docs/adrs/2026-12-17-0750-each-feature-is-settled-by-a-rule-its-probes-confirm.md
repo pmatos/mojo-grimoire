@@ -45,6 +45,7 @@ constructs broke the model again.
 
 One issue per disagreement with a triage bar was rejected: the count
 still grows with every discovery, and fixes stay per program. Taking
-rules from the compiler's source was rejected as the judge: the spec
-would copy the implementation, its bugs included, and change with every
-nightly. Probes decide.
+rules from the compiler's source was rejected: the spec would copy the
+implementation, its bugs included, and change with every nightly. The
+human ruled on 2026-12-17 that agents do not read the source at all, not
+even to choose probes, to see how far probes and the docs go.
