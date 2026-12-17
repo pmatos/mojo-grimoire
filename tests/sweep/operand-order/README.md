@@ -50,7 +50,7 @@ recorded yet.
   that changes `k` (`r[k]`).
 - `b_two_X_Y`: two operands over two values, `t1` and `t2`, whose
   destructors print. Kinds: `VC` copies into a `var` parameter, `VM`
-  moves into one, `RD` borrows, `PN` reads a field, `LN` is a literal
+  moves into one, `RD` borrows, `FD` reads a field, `LN` is a literal
   of a field, `GT` is a late getter indexed by a field, `CT` is a call
   that reads the value. The order of `del` lines shows when each value's
   last use happened.
