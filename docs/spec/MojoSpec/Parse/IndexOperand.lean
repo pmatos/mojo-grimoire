@@ -20,6 +20,9 @@ annotation. Take the type of each operand, without moving or reading
 its value. Apply the ordinary operator rules to these types before
 checking whether the index fits the getter. Thus `i + missing` with
 an integer `i` and an undeclared `missing` gives `unknownVariable`.
+A type operand that declares the method, as `String` declares `__mul__`
+in `String * 2`, gives `typeMismatch`. One that lacks it gives
+`missingMethod`.
 
 An operator declared by a struct contributes the result of its
 signature. For a binary operator, try the forward and then the
@@ -72,7 +75,7 @@ MojoGrimoire.Parse.declaredMethod 1498771214216349971
 
 MojoGrimoire.Parse.IndexOperand 17369199180871963182
 
-MojoGrimoire.Parse.IndexOperand.receiverTy 7366099717208376557
+MojoGrimoire.Parse.IndexOperand.receiverTy 11077922165867668564
 
 MojoGrimoire.Parse.namedType 8635920972929320224
 
@@ -80,7 +83,7 @@ MojoGrimoire.Parse.Ty.bindBuiltin 78298867631049299
 
 MojoGrimoire.Check.typeNameError 17412471109579406270
 
-MojoGrimoire.Check.hasMethod 5008433039410981011
+MojoGrimoire.Check.hasMethod 18357235628782225899
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 

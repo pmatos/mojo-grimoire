@@ -11,12 +11,6 @@ be unrecognized.
   This also affects `len(range(Int8(-128), Int8(127), 1))`, whose
   remaining count is 255.
 - The operators `/`, `**`, `&`, `|`, `^`, `<<`, `>>`, `is` and `in`.
-- The methods of `String` beyond those that the String chapter defines.
-  A call such as `s.find(t)`, `s.strip()`, `s.replace(a, b)` or
-  `s.join(xs)` gives `unknownAttribute`, and the repetition `s * 2` gives
-  `typeMismatch`, where the compiler runs them
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238),
-  [#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
 - Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
   standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the

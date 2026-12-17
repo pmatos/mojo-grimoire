@@ -235,6 +235,9 @@ The excluded constructs, each temporary:
   type's own issue models it (#975). The members, and a name that `List`
   lacks, which stays `unknownAttribute`, are listed in
   [semantics-list-methods.md](semantics-list-methods.md#outside-the-subset).
+- A use of a String member that the model has no operation for yet,
+  such as `s.find(t)` or `s * 2`, by the human's ruling of 2026-12-17
+  on #243 ([semantics-strings.md](semantics-strings.md#not-yet-modelled)).
 
 A separate walk (`MojoGrimoire.Parse.typedOutsideSubset`) infers each
 statement from the types declared before it and reports the line of the
@@ -246,8 +249,7 @@ outside the subset as any other, where the compiler reports that error.
 Constructs that the checker still rejects with a class where the compiler
 accepts them, and that no ruling puts outside the subset, are not
 excluded: they wait for the human's ruling. The remaining
-standard-library calls, and the String members that the model lacks,
-are tracked in #243. The other constructs are
+standard-library calls are tracked in #243. The other constructs are
 tracked in #183, #198 and #222.
 
 The suite cannot compare exit 3, so it holds no program with one of

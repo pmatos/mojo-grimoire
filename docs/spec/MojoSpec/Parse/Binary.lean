@@ -22,8 +22,9 @@ by the required convention. A selected call evaluates both operands
 from left to right, including when its receiver is the second operand.
 Comparisons borrow transfers when the method borrows them.
 
-If no declared method applies, addition and comparisons on a String
-use the String receiver and borrow both operands. An integer operand
+If no declared method applies, addition, repetition with `*` and
+comparisons on a String use the String receiver and borrow both
+operands. An integer operand
 can require a literal on the other side to supply an `Int`.
 
 For comparisons of arrays and lists, a literal on the right can take
@@ -48,7 +49,7 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 13987911974359216626
+MojoGrimoire.Parse.TyEnv.binary 11418887387010123028
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 

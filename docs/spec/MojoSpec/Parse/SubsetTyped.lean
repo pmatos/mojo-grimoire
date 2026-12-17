@@ -55,7 +55,8 @@ matches a compile-time member.
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
-members of a list, an array or a range. A bare `__init__` or `__deinit__` on a list
+members of a list, an array or a range, and the members of a String
+that are not specified yet, such as `find`, `strip` or `__mul__`. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -191,7 +192,7 @@ MojoGrimoire.Parse.Expr.typedOutside 7137991232344939528
 
 MojoGrimoire.Parse.Place.typedOutside 14644426253639220812
 
-MojoGrimoire.Parse.TypedScope.memberOutside 13420543971978536920
+MojoGrimoire.Parse.TypedScope.memberOutside 15063318210653754729
 
 MojoGrimoire.Parse.TypedScope 9703588380887879933
 

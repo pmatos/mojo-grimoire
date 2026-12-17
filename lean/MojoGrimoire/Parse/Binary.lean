@@ -50,7 +50,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
       some sig.result)
   | none =>
-  if ta₀ == some .string && (op == .add || compares op) then
+  -- Repetition is a String member that the model lacks (#243).
+  if ta₀ == some .string && (op == .add || op == .mul || compares op) then
     stringCall (binaryMethod op) a₀ [b₀]
   else
   let before := compares op &&

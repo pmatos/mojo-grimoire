@@ -15,18 +15,11 @@ has no class yet. Only a name that String lacks gives `unknownAttribute`.
 
 ## Probes
 
-- `find_call`, `strip_call`, `replace_call`, `join_call`, `count_call`
-  and `repeat_method`: the compiler runs them. The model gives
-  `unknownAttribute`, since it has no operation for them.
-- `repeat`: `s * 2` runs on the compiler. The model gives
-  `typeMismatch`.
-- `find_bound`: a method that the model lacks, named without a call.
-  The compiler gives `unsupportedBoundMethod` and the model
-  `unknownAttribute`.
+- `find_call`, `strip_call`, `replace_call`, `join_call`, `count_call`,
+  `repeat`, `repeat_method` and `find_bound`: the compiler runs or
+  classes them. They are outside the subset (exit 3) by the human's
+  ruling of 2026-12-17 on #243, until each member is modelled.
 - `eq_bound`: the compiler reports a reference to an overloaded
   declaration, which has no class. The model gives
   `unsupportedBoundMethod`.
 - `ne_bound_print` and `lacked_member` agree.
-
-Whether the members the model lacks are modelled, or put outside the
-subset until they are, waits for the human's ruling on #243.

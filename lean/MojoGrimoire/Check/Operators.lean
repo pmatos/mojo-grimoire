@@ -20,13 +20,12 @@ open MojoGrimoire.Core
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
 defaults of its traits are supplied before inference (#194). A String
-has the stored-value operations and `__mul__`, which the model does not
-run yet (#243). Quoted literals can supply print or
+has the stored-value operations. Quoted literals can supply print or
 an error message, which ask nothing of their methods. -/
 def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
   | .int => m != "__call__"
-  | .string => (StringOp.ofMethod m).isSome || m == "__mul__"
+  | .string => (StringOp.ofMethod m).isSome
   | .bool => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__", "__bool__"].contains m
   | .list _ => ["__add__", "__mul__", "__eq__", "__ne__", "__bool__"].contains m
   | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m

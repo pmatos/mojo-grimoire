@@ -125,10 +125,15 @@ call gives `unknownVariable`.
 ## Not yet modelled
 
 The pin's String has many more members, such as `find`, `strip`,
-`replace`, `join`, `split` and repetition with `*`. A call of one gives
-`unknownAttribute`, and `s * 2` gives `typeMismatch`, where the compiler
-runs them. They stay rejected until the human rules on #243 whether
-they are modelled or put outside the subset. Appendix A lists the gap.
+`replace`, `join`, `split` and repetition with `*`. The human ruled on
+2026-12-17 (#243) that a use of one, called or named without a call, is
+[outside the subset](semantics-subset.md#outside-the-subset) until it is
+modelled, as for a list (#911). The members, each probed on the pin, are
+`MojoGrimoire.Check.unmodelledStringMembers`. Rejected: keeping them rejected with a
+class as a documented gap. A name that String lacks, such as
+`s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,
+since String has no `__imul__`. A type operand such as `String * 2`
+gives `typeMismatch`, since the type declares `__mul__`.
 
 The recordings under `tests/conformance/strings` and
 `tests/conformance/rejected/string_*` exercise these operations.

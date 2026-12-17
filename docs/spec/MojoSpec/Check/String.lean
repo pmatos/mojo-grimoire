@@ -24,6 +24,13 @@ explicit calls of `__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`
 and `__ge__`.
 :::
 
+:::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
+String declares further members that this specification does not
+define yet, such as `find`, `strip`, `replace`, `join` and the
+repetition `__mul__`. A use of one is outside the subset. A name that
+String does not declare at all is `unknownAttribute`.
+:::
+
 :::readable MojoGrimoire.Check.stringCallee MojoGrimoire.Check.stringMethod MojoGrimoire.Check.stringOp
 Once a method has been selected on a String, the call takes its receiver
 first. A local name or a method of another type with the same spelling
@@ -60,4 +67,8 @@ MojoGrimoire.Check.StringOp.signature 18298473371551741986
 MojoGrimoire.Check.stringInPlace 14021357899251519646
 
 MojoGrimoire.Check.inPlaceCall 17462459582327573873
+
+MojoGrimoire.Check.unmodelledStringMembers 6986172381661799352
+
+MojoGrimoire.Check.stringHasMember 17046889133059410005
 ```

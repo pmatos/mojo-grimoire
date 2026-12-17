@@ -23,6 +23,9 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   the ruling on #912 extends to an array. A member of that name of a
   struct, or of a value whose type inference does not give, is checked as
   usual;
+- a use of a member of a String that the model has no operation for yet,
+  such as `s.find(t)` or `s * 2`, by the human's ruling of 2026-12-17 on
+  #243 (`MojoGrimoire.Check.unmodelledStringMembers`);
 - a slice that the model does not run (#1225): a slice of a list with no
   step, which gives a `Span`; one of any other value that may have it; and a
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
@@ -104,6 +107,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
         (!call && (m == "__init__" || m == "__deinit__")) then some (outsideListMember m) else none
   | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
+  | .string =>
+    if MojoGrimoire.Check.unmodelledStringMembers.contains m then some (outsideStringMember m)
+    else none
   | _ => none
 
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns

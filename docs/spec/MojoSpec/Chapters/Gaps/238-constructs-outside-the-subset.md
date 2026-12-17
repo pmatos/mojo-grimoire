@@ -58,6 +58,11 @@ def main():
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
+- A member of `String` that the specification does not define yet, such
+  as `s.find(t)`, `s.strip()`, `s.replace(a, b)`, `s.join(xs)` or the
+  repetition `s * 2`, called or named without a call. A name that
+  `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
+  ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
 - Overloads of `print`, `len` or `range`, of multiple explicit initializers, or of a
   method that an operator, a subscript, a test, a call of a value or a
   copy calls

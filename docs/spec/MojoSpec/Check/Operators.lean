@@ -32,7 +32,7 @@ and any result requirement when it resolves an operator method's signature
 calls need, an $`\mathsf{Int}` has every one but `__call__`. A
 $`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
 or negation. A stored String has its methods for text and conversions,
-its comparisons and additions, and the repetition `__mul__`. A request for a positional length,
+its comparisons and additions. A request for a positional length,
 index or slice receives its own diagnostic. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
 `__bool__`. An array has the comparisons only. A struct has the methods
 it declares and those its comparison traits supply. A function value has
@@ -163,7 +163,7 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 5008433039410981011
+MojoGrimoire.Check.hasMethod 18357235628782225899
 
 MojoGrimoire.Check.binaryMethod 1928938296895439520
 
