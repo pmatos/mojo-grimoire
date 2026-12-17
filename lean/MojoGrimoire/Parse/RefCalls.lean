@@ -16,12 +16,24 @@ def callPlace (e : Expr) : P Place := do
   modify fun s => { s with nextRef := k + 1 }
   pure (.deref ("$ref" ++ toString k) e)
 
+/-- Bind the element in which the place `p` lies, as `element` tells, to the
+reference `held`, and name it in `q`, what is left of `p`: `p` itself, or the
+base of an element of an `Int`, which has no memory origin of its own. An
+element that is bound already stays. -/
+def bindElement (element : Place → Bool) (held : Name) : Place → Place → List Stmt × Place
+  | _, .var x => ([], .var x)
+  | .index p i, .index q j =>
+    if element (.index p i) then ([.refDecl held (.place (.index q j))], .var held) else
+    let (bs, q) := bindElement element held p q
+    (bs, .index q j)
+  | p, q => if element p then ([.refDecl held (.place q)], .var held) else ([], q)
+
 mutual
 /-- Save each call root and each computed index once, in source order.
 The read and write of an augmented assignment then share the same
 destination even for an Int element, which has no memory origin.
-An element that a saved index subscripts, as `element` tells, is bound to
-a reference before the index is evaluated: its own index is checked first,
+An element that a saved index subscripts is bound to a reference before the
+index is evaluated (`bindElement`): its own index is checked first,
 and the index may not invalidate it (#1538).
 A range has no setter. Once its generic index is reached, leave
 that and every following index in place. Otherwise an integer
@@ -46,8 +58,8 @@ def saveDestination (key : Name) (generic element : Place → Bool) (stays late 
     let stop := stop || generic p
     if stop || stays p i then (bs, .index q i, stop) else
     let suffix := key ++ "_" ++ toString bs.length
-    let held := "$at" ++ suffix
-    let (bs, q) := if element p then (bs ++ [.refDecl held (.place q)], .var held) else (bs, q)
+    let (bound, q) := bindElement element ("$at" ++ suffix) p q
+    let bs := bs ++ bound
     let x := "$index" ++ suffix
     if late p i then
       let (inner, i) := saveLate suffix generic element stays late i

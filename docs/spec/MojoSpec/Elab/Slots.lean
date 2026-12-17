@@ -57,6 +57,17 @@ loop and those live at its next test are where a `break` and a
 `continue` go.
 :::
 
+:::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.Origin
+*Definition: origins.* An origin of a reference has a place that the
+reference points to, or to something inside, and the steps that the program
+writes to get there: a field, or an element of a list. An element of an array
+is no step. With `ref r = self.a`, the origin `r.n` has the place `self.a.n`
+and the steps `a` and `n`. The two differ when a call returns a reference to
+something inside a place. If `whole(ref self) -> ref [self] V` returns
+`self.v`, then `self.whole().w` has the step `w`, but all that is known of its
+place is that it lies in `self`.
+:::
+
 :::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
 *Definition: parts and overlaps.* Two places overlap when
 their roots are the same and one path is a prefix of the other; a place

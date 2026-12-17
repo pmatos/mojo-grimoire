@@ -49,8 +49,8 @@ Two kinds of index are never saved (`indexStays`). A constant such as `1` or
 the index of an element of an `Int`, such as `i` in `k[i] += f()`, is an
 argument of `__setitem__`, which reads it after the value (`indexLate`). So
 when $`i` is a reference, the program is rejected if `f` invalidates it. If
-such a place runs a call or has an index of its own, only the call and the
-indices in the place are saved: in `k[xs[i]][f()] += 1`, `xs[i]` is read
+such a place runs a call or has an index of its own that is not a constant,
+only the call and the indices in the place are saved: in `k[xs[i]][f()] += 1`, `xs[i]` is read
 after the value, but with the old $`i`, and in `k[ys[g()]] += f()`, `g` runs once, before `f`, and the element of
 `ys` is read after `f`. An index that is itself a call that returns a
 reference is read late too, through that reference. A subscript of a struct
@@ -75,8 +75,9 @@ method, such as `__iadd__`, takes it once.
 index that is read late, as in `xs[f()][ys[g()]] += 1`. So its index is checked
 against the bounds first, and `g` does not run when it is out of bounds. If
 `g` may remove elements from `rows`, the reference is no longer valid and
-the program is rejected. An element of an `Int` has no memory origin, so no
-reference is bound to it.
+the program is rejected. An element of an `Int` has no memory origin, so the
+reference is bound to the element that holds the `Int`: in
+`xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
 ```pins

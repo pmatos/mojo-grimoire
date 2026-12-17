@@ -16,7 +16,7 @@ theorem stripStmt_drop (s : Stmt) (hs : (dropOf s).isSome) : stripStmt s = [] :=
   cases s <;> simp_all [dropOf, stripStmt]
 
 /-- Inserting a drop among drops erases to the same block. -/
-theorem stripBlock_insertRead (xs : List Name) (ops : List Place) (s : Stmt) (hs : (dropOf s).isSome)
+theorem stripBlock_insertRead (xs : List Name) (ops : List (List Place)) (s : Stmt) (hs : (dropOf s).isSome)
     (l : List Stmt) : stripBlock (insertRead xs ops dropOf s l) = stripBlock (s :: l) := by
   induction l with
   | nil => rfl
@@ -78,7 +78,7 @@ theorem stripStmt_readStmt (xs : Reads) (s : Stmt) : stripStmt (readStmt xs s) =
 termination_by structural s
 
 /-- Reordering the drops of a block erases to the block. -/
-theorem stripBlock_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
+theorem stripBlock_readBlock (xs : Reads) (ops : List (List Place)) (b : List Stmt) :
     stripBlock (readBlock xs ops b) = stripBlock b := by
   match b with
   | [] => simp [readBlock]

@@ -58,7 +58,7 @@ or receiver is copied into a `var` parameter, the result points into the
 copy. The original can die as soon as the copy is made.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
+:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.partWithin MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
 *Definition: what a reference points into, as places.* A place that a
 reference is bound to, or one reached through the origin arguments of a
 call or a method that returns a reference, may itself go through a
@@ -70,6 +70,13 @@ receiver of a method among them (`refPlaces`, `originPlaces`).
 For a transfer $`p\,\hat{}` to a `var` origin parameter, the expanded
 places of $`p` contribute to the result reference. A copy passed to a `var`
 parameter contributes no place from its source.
+
+A part of a reference, such as `r.n`, is the same part of a place that the
+reference may point into, if both have one type. If they do not, the
+reference points to something inside that place, and no more is known about
+where. So when `whole(ref self) -> ref [self] W` returns a `W`,
+`self.whole().n` lies somewhere in `self`, and not in a field `self.n`
+(`partWithin`).
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces

@@ -93,7 +93,7 @@ end
 
 /-- Binding the reference `x` changes no slot but those of `x`, and none
 when `x` already names a reference. -/
-theorem isSlot_bind (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Place))
+theorem isSlot_bind (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Origin))
     (ts : List (Name × Place)) (p : Place)
     (h : (splitPlace p).1 ≠ x ∨ (sl.aliases.lookup x).isSome = true) :
     ({ sl with aliases := (x, os) :: sl.aliases, binds := bs, targets := ts } : Slots).isSlot p =
@@ -108,7 +108,7 @@ theorem isSlot_bind (sl : Slots) (x : Name) (os : List Place) (bs : List (Name �
 /-- What the rest of a block assigns on every path is the same before and
 after binding the reference `x`, when `x` already named a reference or the
 rest assigns no place of `x`. -/
-theorem mustWriteBlock_refDecl (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Place))
+theorem mustWriteBlock_refDecl (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Origin))
     (ts : List (Name × Place)) (b : List Stmt)
     (after : List Place) (h : (sl.aliases.lookup x).isSome = true ∨ assignsToBlock x b = false) :
     mustWriteBlock { sl with aliases := (x, os) :: sl.aliases, binds := bs, targets := ts } b after =

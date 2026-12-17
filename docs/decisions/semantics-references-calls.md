@@ -23,8 +23,8 @@ field, element or method of the location the reference names.
   value (`indexStays`); of one that runs a call, only the call and its own
   indices are saved (`indexLate`), a reference that the call returns as a
   reference. A struct's getter that returns a reference is such a call, in
-  an index and in the target itself (`getterCalls`). An element of an `Int` needs no reference of
-  its own. An element that a later saved index subscripts is bound to a
+  an index and in the target itself (`getterCalls`). An element of an `Int` has no reference of
+  its own: the element that holds the `Int` gets one (`bindElement`). An element that a later saved index subscripts is bound to a
   reference before that index, or a call in a late one, runs: in `rows[f()][g()] += 1`, the pin
   checks the bounds of `rows[f()]` before `g()`, and rejects a `g` that
   removes elements from `rows`. A target without a reference call stays as it

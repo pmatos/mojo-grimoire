@@ -77,11 +77,11 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   reads is used by the value (`keptLiteral`). The fields of a `deinit`
   parameter follow the same order, with one turn before it for what the
   indices of the target read, except an index into an `Int`
-  (`targetIndexReads`). A field read in several turns dies in the last one
-  (`assignOps`). Every operation has turns of its own (`opTurns`): what its
+  (`targetIndexReads`, `assignOps`). A field dies in the last turn that reads
+  it, a part of it or the whole parameter (`lastRead`). Every operation has turns of its own (`opTurns`): what its
   operands' indices read, the operands taken by value, those taken by
-  reference, and what a returned reference points into. A struct is copied by
-  one call, so its source and the target share the last turn.
+  reference, and what a returned reference points into. A struct that is not passed in
+  registers is copied by one call, so its source and the target share the last turn.
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the

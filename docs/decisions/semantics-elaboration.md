@@ -207,7 +207,8 @@ where its temporaries were never filled.
   `self.a` even when the struct declares `a` first.
   A read through one returned reference groups its origins at that
   operand (#1001). As in liveness analysis, `scopeAfter` and `refPlaces`
-  identify those places. Then `originOrder` orders the places for that
+  identify those places, and the steps that the program writes to get there
+  (`Origin`). Then `originOrder` orders the places for that
   operand. The pin compares the last step of each place first: a parameter
   itself, then an element of a list, then a field (#1538). Places with the
   same kind of last step are ordered by what they are parts of, in the same

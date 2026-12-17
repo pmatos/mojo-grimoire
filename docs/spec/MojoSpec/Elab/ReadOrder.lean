@@ -27,7 +27,7 @@ returned reference can point. Drops around a binding leave those places
 and the type of the reference unchanged.
 :::
 
-:::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.originSteps MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.originOrder
+:::readable MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.originOrder
 *Definition: the order of origins.* A read through a reference reads its
 possible origins together, in the position of that operand. Among fields of
 one parameter, the last step that leads to each origin decides: the parameter
@@ -42,13 +42,15 @@ reads `self.b` first. With origins `self.z` and `self.b` it also reads
 `self.ws[0]`, where `ws` is a list, it reads `self.ws` first, but with
 `self.b` and `self.ds[0].w` it reads `self.b` first, since both end in a
 field. This order applies whether the caller binds the reference to a name or
-passes it directly to another operation.
+passes it directly to another operation. The steps are those that the program
+writes: if `whole(ref self) -> ref [self] V` returns `self.v`, the origin
+`self.whole().w` ends in the field `w`, so it comes after `self.b`.
 
 Separate operands keep their own positions. With `ref r = self`,
 `print(r.z.id, r.b.id)` reads `self.z` before `self.b`.
 :::
 
-:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.lastTurns
+:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.literalOrder MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces
 *Definition: the places an operation reads.* An operation reads in turns:
 
 1. what is read to evaluate its operands, such as the indices in them, from
@@ -58,7 +60,9 @@ Separate operands keep their own positions. With `ref r = self`,
 4. what a reference that it returns may point into, in the order of its
    origins.
 
-A field that is read in several turns counts in the last of them. So
+A field that is read in several turns counts in the last of them. A read of
+the whole parameter reads each of its fields: in `self.at(self.b.n)`, the
+index reads `self.b`, but the call reads all of `self` later. So
 `f(self.ws[self.b.n], self.b)`, where `f` takes both by reference, reads
 `self.ws` before `self.b`: the index reads `self.b` too, but the call reads
 it later. With `self.a` in place of the second operand, `self.b` comes
@@ -66,11 +70,14 @@ first.
 
 A call through a value reads its callee first, and a method its receiver,
 when the receiver is evaluated. A method copies the arguments that it owns
-before it reads the others by value, so `xs.insert(i, v)` reads `v` before `i`. The operands of `and` and
-`or` destroy what they read themselves.
+before it reads the others by value, so `xs.insert(i, v)` reads `v` before `i`. A list
+literal reads its elements in their order, except those that are subscripts
+whose `__getitem__` returns a reference: it reads what these point into after
+the other elements. So `[self.q[0], self.a.n]` reads `self.a` before
+`self.q`. The operands of `and` and `or` destroy what they read themselves.
 :::
 
-:::readable MojoGrimoire.Elab.targetIndexReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
+:::readable MojoGrimoire.Elab.targetIndexReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.lastRead MojoGrimoire.Elab.readRank
 *Definition: the places a statement reads.* A statement reads the places of
 the operation at its top. An assignment has six turns: what the indices of
 the target read, what the operation of the value reads, in its own turns,
@@ -88,7 +95,9 @@ its place to the target by one call. So the store reads the value and the
 target in one turn, in that order: `self.d.w = self.ws[0]` reads `self.ws`
 before `self.d`.
 
-A slot's rank is the first position at which one of those places overlaps it.
+A slot's rank is its position in the last turn with a place that overlaps it,
+and there the first such place counts. Two parts of one field that die apart,
+such as `self.d.w` and `self.d.u`, have a rank each.
 :::
 
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
@@ -163,10 +172,6 @@ MojoGrimoire.Elab.Reads.bind 8784547492503916543
 
 MojoGrimoire.Elab.Reads 10069846558736983217
 
-MojoGrimoire.Elab.OriginStep 13585085015584802815
-
-MojoGrimoire.Elab.originSteps 7721039689032541699
-
 MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
 MojoGrimoire.Elab.indexReads 2944250320497538391
@@ -176,8 +181,6 @@ MojoGrimoire.Elab.valueIndexReads 6618278223137343123
 MojoGrimoire.Elab.operandsOf 11957103969094472724
 
 MojoGrimoire.Elab.opTurns 10367233411517649728
-
-MojoGrimoire.Elab.lastTurns 8726391073101560014
 
 MojoGrimoire.Elab.targetIndexReads 11493181280669905797
 

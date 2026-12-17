@@ -87,7 +87,8 @@ def indexLate (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
     | _ => false
 
 /-- Whether `p[i]` is a place that the getter of the struct `p` returns by
-reference. A struct with a setter too is read and written through both. -/
+reference. A struct that has a setter too is left to the read and the write
+(#1577). -/
 def getsReference (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
   match env.placeTy prog p with
   | some t => (declaredMethod prog t "__setitem__").isNone &&
@@ -122,8 +123,9 @@ def variableIndex : Place → Bool
   | .index p i => (constInt i).isNone || variableIndex p
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
-place that the write reads late and that runs no call. An index within that
-place is evaluated before the value, so the place may have constants only. -/
+place that the write reads late, that runs no call and whose own indices are
+constants. Of any other late place, what is evaluated before the value is
+saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
   (constInt i).isSome || (indexLate prog env p i && match (inferExpr prog env .int i).1 with
     | .place q => !placeRunsCall q && !variableIndex q

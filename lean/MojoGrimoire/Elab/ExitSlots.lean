@@ -39,9 +39,9 @@ theorem originArgs_exits (prog : Program) (env : TyEnv) (os : List Name)
 termination_by structural es
 end
 
-theorem expandPlace_exits (p : Place) :
-    expandPlace {sl with exits := x} p = expandPlace sl p := by
-  induction p using expandPlace.induct sl <;> simp only [expandPlace, *]
+theorem expandPlace_exits (prog : Program) (env : TyEnv) (p : Place) :
+    expandPlace prog {sl with exits := x} env p = expandPlace prog sl env p := by
+  induction p using expandPlace.induct prog sl env <;> simp only [expandPlace, *]
 
 mutual
 theorem refPlaces_exits (prog : Program) (env : TyEnv) (e : Expr) :

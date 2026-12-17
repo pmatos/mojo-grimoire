@@ -50,7 +50,7 @@ def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
 reference among them, a variable bound with `ref` or a call that returns a
 reference, replaced by the places it may point into (`refPlaces`). -/
 def topReads (ctx : Ctx) (e : Expr) : List Place :=
-  (topOperands ctx e).foldl (fun acc o => union acc (refPlaces ctx.prog ctx.sl ctx.env o)) []
+  (topOperands ctx e).foldl (fun acc o => union acc ((refPlaces ctx.prog ctx.sl ctx.env o).map (·.place))) []
 
 /-- The places that the operation at the top of the elaborated `e`
 destroys once it is done. -/
