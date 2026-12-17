@@ -1,6 +1,3 @@
-# A copy through a reference into two fields
-
-```
 struct W(ImplicitlyCopyable):
     var n: Int
 
@@ -31,10 +28,3 @@ struct S(Movable):
 def main():
     var s = S()
     s^.f()
-```
-
-The reference that `pick` returns may point into both fields. The compiler
-destroys them in the order of the reference's origins: `del 1`, `del 2`,
-`z 2`, `del 2`. The specification destroys them in the order of the
-arguments: `del 2`, `del 1`, `z 2`, `del 2`
-([#1579](https://github.com/pmatos/mojo-grimoire/issues/1579)).

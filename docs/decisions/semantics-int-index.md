@@ -76,10 +76,12 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   outside in, then the variable that holds the target (`elabAssign`, #1538). A literal `[u.n]` is an operation, so what it
   reads is used by the value (`keptLiteral`). The fields of a `deinit`
   parameter follow the same order, with one turn before it for what the
-  indices of the target read, except an index into an `Int`. An index in an
-  operand counts with the operands, before any of them is loaded. The indices
-  of the target take the same turns (`targetIndexReads`). A field read in
-  several of these turns dies in the last one (`assignOps`).
+  indices of the target read, except an index into an `Int`
+  (`targetIndexReads`). A field read in several turns dies in the last one
+  (`assignOps`). Every operation has turns of its own (`opTurns`): what its
+  operands' indices read, the operands taken by value, those taken by
+  reference, and what a returned reference points into. A struct is copied by
+  one call, so its source and the target share the last turn.
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the

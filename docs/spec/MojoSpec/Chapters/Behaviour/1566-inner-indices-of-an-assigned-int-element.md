@@ -17,6 +17,10 @@ The compiler reads `r` after the value and reports
 `invalidatedReference`. The specification reads only the last index then,
 so it accepts the program, which prints `5`.
 
+The same holds for a value moved away: in `k[w.n][0] = eat(w^)`, the
+compiler reads `w.n` after the move and reports `uninitializedUse`. The
+specification accepts the statement.
+
 In `k[i] += zero(i)`, where `zero` sets `i` to 0, the compiler also reads the
 old element with the new `i`. The specification reads it with the old one,
 so with `i = 1` it fails with `indexOutOfBounds`

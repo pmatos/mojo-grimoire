@@ -36,7 +36,7 @@ variable. An error in that index precedes an error in a following lane
 index. Calls in the assigned value remain in their own operands.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.indexLate
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.indexLate
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -49,13 +49,17 @@ Two kinds of index are never saved (`indexStays`). A constant such as `1` or
 the index of an element of an `Int`, such as `i` in `k[i] += f()`, is an
 argument of `__setitem__`, which reads it after the value (`indexLate`). So
 when $`i` is a reference, the program is rejected if `f` invalidates it. If
-such a place runs a call, only the call and the indices in the place are
-saved: in `k[ys[g()]] += f()`, `g` runs once, before `f`, and the element of
+such a place runs a call or has an index of its own, only the call and the
+indices in the place are saved: in `k[xs[i]][f()] += 1`, `xs[i]` is read
+after the value, but with the old $`i`, and in `k[ys[g()]] += f()`, `g` runs once, before `f`, and the element of
 `ys` is read after `f`. An index that is itself a call that returns a
 reference is read late too, through that reference. A subscript of a struct
 is a call of its getter (`getsReference`): in `k[g[0]] += f()`, the getter runs
 once, before `f`, and the reference that it returns is read after `f`. If the
-getter returns a value, that value is saved.
+getter returns a value, that value is saved. The same holds for a subscript
+of a struct in the destination itself (`getterCalls`): in
+`f(p)[0][i] += g()`, where the getter returns a reference, the getter runs
+once, and the rest of the destination follows the rules above.
 
 When no index runs a call, none is saved, since evaluating them again has no
 effect of its own. Nothing is saved either when the destination has no type
@@ -78,9 +82,9 @@ reference is bound to it.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 15912399584422247429
+MojoGrimoire.Parse.bindTarget 16776619897335859227
 
-MojoGrimoire.Parse.saveDestination 10391985658808489850
+MojoGrimoire.Parse.saveDestination 3041743122835334469
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
@@ -96,9 +100,15 @@ MojoGrimoire.Parse.anyRunsCall 13367656444485889751
 
 MojoGrimoire.Parse.inElement 10098900668185722379
 
-MojoGrimoire.Parse.indexStays 3801538752724469917
+MojoGrimoire.Parse.indexStays 5031922692799223385
 
 MojoGrimoire.Parse.indexLate 16054372146424356465
 
 MojoGrimoire.Parse.getsReference 13622856785225628886
+
+MojoGrimoire.Parse.variableIndex 13763125530212456806
+
+MojoGrimoire.Parse.getterCalls 15075796348996784120
+
+MojoGrimoire.Parse.getterCallsIn 12033236920168204997
 ```

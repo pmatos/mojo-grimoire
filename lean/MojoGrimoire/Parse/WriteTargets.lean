@@ -94,10 +94,40 @@ def getsReference (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :
       env.refResult prog (.method p "__getitem__" [i])
   | none => false
 
+mutual
+/-- The place `p` with each subscript whose getter returns a reference, in
+`p` or in an index that a write reads late, as a call of that getter, whose
+result has a name that starts with `key`. -/
+def getterCalls (prog : Program) (env : TyEnv) (key : Name) : Place → Place
+  | .field p f => .field (getterCalls prog env key p) f
+  | .index p i =>
+    let q := getterCalls prog env (key ++ "$") p
+    if getsReference prog env q i then .deref ("$got" ++ key) (.method q "__getitem__" [i])
+    else if indexLate prog env q i then .index q (getterCallsIn prog env (key ++ "$i") i)
+    else .index q i
+  | .transferred p => .transferred (getterCalls prog env key p)
+  | p => p
+
+/-- The late index `i` with the getters in it as calls. -/
+def getterCallsIn (prog : Program) (env : TyEnv) (key : Name) : Expr → Expr
+  | .place p => .place (getterCalls prog env key p)
+  | .list .unknown [e] => .list .unknown [getterCallsIn prog env key e]
+  | e => e
+end
+
+/-- Whether the place `p` has an index that is not a constant. -/
+def variableIndex : Place → Bool
+  | .var _ | .deref .. => false
+  | .field p _ | .transferred p => variableIndex p
+  | .index p i => (constInt i).isNone || variableIndex p
+
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
-place that the write reads late and that runs no call. -/
+place that the write reads late and that runs no call. An index within that
+place is evaluated before the value, so the place may have constants only. -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (constInt i).isSome || (indexLate prog env p i && !exprRunsCall (inferExpr prog env .int i).1)
+  (constInt i).isSome || (indexLate prog env p i && match (inferExpr prog env .int i).1 with
+    | .place q => !placeRunsCall q && !variableIndex q
+    | e => !exprRunsCall e)
 
 /-- Save the call's location before a write. An augmented assignment
 also saves computed indices for the read and write. Their names end in the
@@ -113,8 +143,8 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env p then some (toString env.vars.length) else none
     let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
-    let (bindings, q, _) := saveDestination key generic (inElement prog env) (getsReference prog env)
-      (indexStays prog env) (indexLate prog env) p
+    let (bindings, q, _) := saveDestination key generic (inElement prog env)
+      (indexStays prog env) (indexLate prog env) (getterCalls prog env key p)
     pure (bindings, .expr (.call f [.place q, rhs]))
   | _ => none
 

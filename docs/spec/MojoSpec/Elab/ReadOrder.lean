@@ -48,25 +48,47 @@ Separate operands keep their own positions. With `ref r = self`,
 `print(r.z.id, r.b.id)` reads `self.z` before `self.b`.
 :::
 
-:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.lastTurns MojoGrimoire.Elab.loadedPlaces MojoGrimoire.Elab.targetIndexReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
-*Definition: the places an operation reads.* An operation reads its
-operands in order. A call through a value reads its callee first. A method reads its receiver before its arguments when the receiver is evaluated.
-The indices in its operands are read before any of the operands is.
-A nested operation that produces a value reads its operands itself.
-A statement reads the places of the operation at its top. An assignment to a
-target passed in registers, such as an $`\mathsf{Int}`, has six turns: what
-the indices of the target read, what that operation uses, what the outermost
-index into an $`\mathsf{Int}` in the target reads, what the store reads of
-the value, which is a place or what a returned reference may point into, what
-the other indices into an $`\mathsf{Int}` read, from the outside in, and the
-target. The first turn leaves out the indices into an $`\mathsf{Int}`. A field that is read in
-several turns counts in the last of them, and one that several operands load
-before an operation runs counts in the last of those. What a returned
-reference may point into is read after the operands, in the order of its
-origins. So `self.k[self.u.n] = self.w.n`
-reads `self.u` before `self.w`, and `self.d.k[self.d.u.n] = self.w.n` reads
-`self.w` before `self.d`, which holds the target. A slot's rank
-is the first position at which one of those places overlaps it.
+:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.lastTurns
+*Definition: the places an operation reads.* An operation reads in turns:
+
+1. what is read to evaluate its operands, such as the indices in them, from
+   the inside out,
+2. the operands that it takes by value, one after the other,
+3. the operands that it takes by reference, all together, in their order, and
+4. what a reference that it returns may point into, in the order of its
+   origins.
+
+A field that is read in several turns counts in the last of them. So
+`f(self.ws[self.b.n], self.b)`, where `f` takes both by reference, reads
+`self.ws` before `self.b`: the index reads `self.b` too, but the call reads
+it later. With `self.a` in place of the second operand, `self.b` comes
+first.
+
+A call through a value reads its callee first, and a method its receiver,
+when the receiver is evaluated. A method copies the arguments that it owns
+before it reads the others by value, so `xs.insert(i, v)` reads `v` before `i`. The operands of `and` and
+`or` destroy what they read themselves.
+:::
+
+:::readable MojoGrimoire.Elab.targetIndexReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
+*Definition: the places a statement reads.* A statement reads the places of
+the operation at its top. An assignment has six turns: what the indices of
+the target read, what the operation of the value reads, in its own turns,
+what the outermost index into an $`\mathsf{Int}` in the target reads, what
+the store reads of the value, which is a place or what a returned reference
+may point into, what the other indices into an $`\mathsf{Int}` read, from
+the outside in, and the target. The first turn leaves out the indices into an
+$`\mathsf{Int}`. A field that is read in several turns counts in the last.
+So `self.k[self.u.n] = self.w.n` reads `self.u` before `self.w`, and
+`self.d.k[self.d.u.n] = self.w.n` reads `self.w` before `self.d`, which holds
+the target.
+
+A value that is not passed in registers, such as most structs, is copied from
+its place to the target by one call. So the store reads the value and the
+target in one turn, in that order: `self.d.w = self.ws[0]` reads `self.ws`
+before `self.d`.
+
+A slot's rank is the first position at which one of those places overlaps it.
 :::
 
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
@@ -97,13 +119,13 @@ MojoGrimoire.Elab.boundOperand 16319946180627298869
 
 MojoGrimoire.Elab.originOrder 4351018330773681137
 
-MojoGrimoire.Elab.opPlaces 10359675929142540197
+MojoGrimoire.Elab.opPlaces 16591113021235161301
 
-MojoGrimoire.Elab.stmtOps 3773109076784686703
+MojoGrimoire.Elab.stmtOps 17566864334865256326
 
 MojoGrimoire.Elab.lateReads 12015979795026676957
 
-MojoGrimoire.Elab.assignOps 2685904778538042357
+MojoGrimoire.Elab.assignOps 8981838909450625671
 
 MojoGrimoire.Elab.readRank 5995714170468072917
 
@@ -117,7 +139,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 12236746496965563748
+MojoGrimoire.Elab.readExpr 17227610135257198204
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -147,17 +169,19 @@ MojoGrimoire.Elab.originSteps 7721039689032541699
 
 MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
-MojoGrimoire.Elab.indexReads 12467357111047062634
+MojoGrimoire.Elab.indexReads 2944250320497538391
 
-MojoGrimoire.Elab.valueIndexReads 12752732313034598697
+MojoGrimoire.Elab.valueIndexReads 6618278223137343123
 
-MojoGrimoire.Elab.operandsOf 1317699165910466302
+MojoGrimoire.Elab.operandsOf 11957103969094472724
 
-MojoGrimoire.Elab.opTurns 13069899507315291121
+MojoGrimoire.Elab.opTurns 10367233411517649728
 
 MojoGrimoire.Elab.lastTurns 8726391073101560014
 
-MojoGrimoire.Elab.loadedPlaces 16591113021235161301
+MojoGrimoire.Elab.targetIndexReads 11493181280669905797
 
-MojoGrimoire.Elab.targetIndexReads 3990719266225224799
+MojoGrimoire.Elab.argIndexReads 15140583744154343154
+
+MojoGrimoire.Elab.shortCircuits 3718395286589517752
 ```
