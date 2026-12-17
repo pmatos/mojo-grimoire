@@ -59,9 +59,10 @@ name `__del__(deinit self)`, its other methods, the `__init__`s it
 declares before the last, `replacedInits`, and the destructor
 declarations, which `replacedInits` holds too, after the initializers.
 The model calls none of those initializers: two are overloads, outside the
-subset (#417), or a pair the compiler rejects (#419). Only the check that
-an initializer repeats the one that `@fieldwise_init` synthesizes reads
-them (#449).
+subset (#417), or a pair the compiler rejects (#419). The checks of the
+initializers read them, such as the check that one repeats the initializer
+that `@fieldwise_init` synthesizes (#449), and construction reads whether
+there are any (`earlierInits`, #1405).
 `registerPassable` holds when it declares `TrivialRegisterPassable`: Mojo
 then uses its values by value, as it does an `Int`'s (#217).
 `conformances` holds the traits the struct declares, in the order written,
@@ -85,6 +86,11 @@ name `__del__`, in source order; the parser keeps them in `replacedInits`,
 after the initializers declared before the last. -/
 def StructDecl.deinitDecls (sd : StructDecl) : List FunDecl :=
   sd.replacedInits.filter fun fd => fd.name == "__deinit__" || fd.name == "__del__"
+
+/-- The `__init__`s the struct declares before the last, which the parser
+keeps in `replacedInits` without its destructor declarations. -/
+def StructDecl.earlierInits (sd : StructDecl) : List FunDecl :=
+  sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__"
 
 /-- A member of a struct, where its declaration stands in the source: its
 `i`-th field, its `__init__`, its `__deinit__`, or its `i`-th other

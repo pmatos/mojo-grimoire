@@ -8,6 +8,7 @@ struct S:
         self.x = 7
 ```
 
-The compiler crashes. The specification rejects the struct as
-`duplicate`, as the compiler does when the parameter is `x: Int` or
-`var x: Int`: the struct declares its fieldwise initializer twice.
+The compiler crashes. The specification takes the explicit `__init__` as
+an overload of the fieldwise initializer, as for a field of another type,
+such as `List[Int]`. The fieldwise initializer takes an `Int` as
+`imm`, so `S(4)` takes it, and so does `S(k)` of a variable `k`.
