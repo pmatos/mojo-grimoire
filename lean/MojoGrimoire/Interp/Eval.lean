@@ -121,7 +121,9 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
       match e with
         | .call .. | .method .. | .callValue .. => evalCall prog n env e pre early post discard
-        | e => evalReleased (evalExpr prog n env · standing) (dropAll prog n env) e pre early post
+        | e =>
+          let locate (p : Place) : EvalM (EvalM Value) := do pure (← placeResult prog n env p).read
+          evalReleased (evalExpr prog n env · standing) locate (dropAll prog n env) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
 /-- Takes and destroys the values in the places `ps`, in order. -/

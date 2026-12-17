@@ -1,0 +1,208 @@
+struct W(ImplicitlyCopyable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.n = 0
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+    def __iadd__(mut self, o: W):
+        print("iadd", self.id, o.id)
+
+    def __eq__(self, o: W) -> Bool:
+        return self.id == o.id
+
+    def val(self) -> Int:
+        return 0
+
+struct D(Movable):
+    var w: W
+    var u: W
+    var k: Int
+    var ys: List[Int]
+
+    def __init__(out self, id: Int):
+        self.w = W(id)
+        self.u = W(id + 1)
+        self.k = 0
+        self.ys = [0, 1, 0]
+
+    def at(self, i: Int) -> Int:
+        return i
+
+    def rw(ref self) -> ref [self] W:
+        return self.u
+
+    def rk(ref self, i: Int) -> ref [self] Int:
+        return self.k
+
+struct E(Movable):
+    var z: W
+    var d: D
+    var k: Int
+
+    def __init__(out self, id: Int):
+        self.d = D(id)
+        self.z = W(id + 2)
+        self.k = 0
+
+    def rd(ref self) -> ref [self] D:
+        return self.d
+
+struct G(Movable):
+    var n: Int
+    var w: W
+
+    def __init__(out self, id: Int):
+        self.n = 0
+        self.w = W(id)
+
+    def __getitem__(ref self, i: Int) -> ref [self] Int:
+        return self.n
+
+struct H(Movable):
+    var n: Int
+    var w: W
+
+    def __init__(out self, id: Int):
+        self.n = 0
+        self.w = W(id)
+
+    def __getitem__(ref self, i: Int) -> ref [self] Int:
+        return self.n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        self.n = v
+
+struct T(Movable):
+    var w: W
+
+    def __init__(out self, id: Int):
+        self.w = W(id)
+
+    def __getitem__(self, i: Int) -> Int:
+        return i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        pass
+
+def num(w: W) -> Int:
+    return 0
+
+def two(a: W, b: W) -> Int:
+    return 1
+
+def mix(a: W, i: Int, b: W) -> Int:
+    return 0
+
+def same(ref w: W) -> ref [w] W:
+    return w
+
+def samed(ref d: D) -> ref [d] D:
+    return d
+
+def pick(ref a: W, ref b: W) -> ref [a, b] W:
+    return a
+
+def piki(ref a: Int, ref b: Int) -> ref [a, b] Int:
+    return a
+
+def inn(ref d: D) -> ref [d] W:
+    return d.w
+
+def eat(var w: W) -> Int:
+    return 0
+
+def sm(xs: List[Int]) -> Int:
+    return 0
+
+def s2(xs: List[List[Int]]) -> Int:
+    return 0
+
+def it(i: Int, xs: List[Int], w: W) -> Int:
+    return 0
+
+def bump(mut i: Int) -> Int:
+    i = 0
+    return 0
+
+def rz(i: Int) raises -> Int:
+    if i > 0:
+        raise Error("x")
+    return i
+
+struct S(Movable):
+    var b: W
+    var q: H
+    var a: W
+    var e: E
+    var d: D
+    var t: T
+    var ws: List[W]
+    var g: G
+    var k: Int
+    var c: W
+
+    def __init__(out self):
+        self.a = W(1)
+        self.b = W(2)
+        self.c = W(3)
+        self.d = D(10)
+        self.e = E(20)
+        self.ws = [W(30), W(31)]
+        self.q = H(40)
+        self.g = G(41)
+        self.t = T(42)
+        self.k = 0
+
+    def at(self, i: Int) -> Int:
+        return i
+
+    def on(self, w: W, i: Int) -> Int:
+        return 0
+
+    def own(self, var w: W) -> Int:
+        return 0
+
+    def put(mut self, i: Int) -> Int:
+        self.k = i
+        return i
+
+    def whole(ref self) -> ref [self] W:
+        return self.a
+
+    def part(ref self, i: Int) -> ref [self] W:
+        return self.b
+
+    def wd(ref self) -> ref [self] D:
+        return self.e.d
+
+    def ri(ref self) -> ref [self] Int:
+        return self.k
+
+    def or_(ref self, ref w: W) -> ref [self, w] W:
+        return self.a
+
+    def __getitem__(self, i: Int) -> Int:
+        return i
+
+    def __call__(self, i: Int) -> Int:
+        return i
+
+    def __add__(self, i: Int) -> Int:
+        return i
+
+    def go(deinit self):
+        print("s")
+#each
+        $body
+#end
+        print("e")
+
+def main():
+    var s = S()
+    s^.go()
+    print("end")

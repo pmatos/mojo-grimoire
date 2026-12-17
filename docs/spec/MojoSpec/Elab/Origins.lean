@@ -58,7 +58,7 @@ or receiver is copied into a `var` parameter, the result points into the
 copy. The original can die as soon as the copy is made.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.partWithin MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
+:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
 *Definition: what a reference points into, as places.* A place that a
 reference is bound to, or one reached through the origin arguments of a
 call or a method that returns a reference, may itself go through a
@@ -71,12 +71,11 @@ For a transfer $`p\,\hat{}` to a `var` origin parameter, the expanded
 places of $`p` contribute to the result reference. A copy passed to a `var`
 parameter contributes no place from its source.
 
-A part of a reference, such as `r.n`, is the same part of a place that the
-reference may point into, if both have one type. If they do not, the
-reference points to something inside that place, and no more is known about
-where. So when `whole(ref self) -> ref [self] W` returns a `W`,
-`self.whole().n` lies somewhere in `self`, and not in a field `self.n`
-(`partWithin`).
+A part of a reference, such as `r.n`, has the same path in each place that
+the reference may point into, by name, whatever part a call returned. So when
+`wv(ref self) -> ref [self] V` returns `self.v`, the part `self.wv().b` is the
+place `self.b`. If that place has no part of that name, the part lies
+somewhere in it (`knownPlace`).
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -195,7 +194,7 @@ MojoGrimoire.Elab.originArgs 7573207587848168039
 
 MojoGrimoire.Elab.refSlots 5364540370457631229
 
-MojoGrimoire.Elab.expandPlace 2151816435284593623
+MojoGrimoire.Elab.expandPlace 13283435050907743237
 
 MojoGrimoire.Elab.isListPlace 11318113993925918700
 
@@ -240,6 +239,4 @@ MojoGrimoire.Elab.valueParams 13159387025916479553
 MojoGrimoire.Elab.callSlots 12744956148055825175
 
 MojoGrimoire.Elab.nestedSlots 16028778720898819376
-
-MojoGrimoire.Elab.partWithin 4395019675257283399
 ```

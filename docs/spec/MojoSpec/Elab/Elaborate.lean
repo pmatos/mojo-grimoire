@@ -306,9 +306,9 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 10025246179117797643
+MojoGrimoire.Elab.elabFun 9635861417007983216
 
-MojoGrimoire.Elab.elabDeinit 12241827072312006868
+MojoGrimoire.Elab.elabDeinit 17288730057975064732
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

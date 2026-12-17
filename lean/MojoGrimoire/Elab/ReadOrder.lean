@@ -19,26 +19,20 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The scope for ordering drops. The slots and types are the same ones
-that identify the origins of a reference during liveness analysis. -/
+that identify the origins of a reference during liveness analysis. `bound` is
+what the bindings of the references in scope read, in turns. -/
 structure Reads where
   dying : List Name
   prog : Program
   slots : Slots
   env : TyEnv
+  bound : List (List Place) := []
 
 /-- The operand that binds a reference, without the drops added around
 it. The signature of that operand gives the type of the reference. -/
 def boundOperand : Expr → Expr
   | .withDrops e _ _ _ => boundOperand e
   | e => e
-
-/-- The slots and types in scope after the statement `s`. -/
-def Reads.bind (xs : Reads) (s : Stmt) : Reads :=
-  let s := match s with
-    | .refDecl x e => .refDecl x (boundOperand e)
-    | _ => s
-  let (sl, env) := scopeAfter xs.prog xs.slots xs.env s
-  { xs with slots := sl, env }
 
 /-- How the compiler orders two origins, given their steps: a parameter comes
 before an element of a list, and that before a field. Two of one kind compare
@@ -52,58 +46,34 @@ def compareOrigins : List OriginStep → List OriginStep → Ordering
   | .field _ :: _, .element :: _ => .gt
   | .field f :: a, .field g :: b => (compareOrigins a b).then (compare f g)
 
+/-- The innermost place on the path `p` that exists. A part of a reference that
+a call returned may have a name that its origin does not have (`Origin`). A
+read of it can then be anywhere in the origin. -/
+def knownPlace (prog : Program) (env : TyEnv) (p : Place) : Place :=
+  if (placeTyOf prog env p).isSome then p else
+  match p with
+  | .field q _ | .index q _ | .transferred q => knownPlace prog env q
+  | .var _ | .deref .. => p
+
 /-- The places of the origins `os` of one reference, which are read together,
 in their order (#1001, #1538). Only fields of the same parameter compete. -/
-def originOrder (os : List Origin) : List Place :=
+def originOrder (xs : Reads) (os : List Origin) : List Place :=
   let sorted := match os with
     | [] | [_] => os
     | _ => os.mergeSort fun a b => (compareOrigins a.steps b.steps).isLE
-  sorted.map (·.place)
+  sorted.map (knownPlace xs.prog xs.env ·.place)
 
 /-- The places the operand `e` reads where it is. A place or a returned
 reference reads its origins together. A nested operation that produces
 a value reads its operands at that operation alone. -/
 def operandReads (xs : Reads) : Expr → List Place
-  | .transfer p | .copy p => originOrder (expandPlace xs.prog xs.slots xs.env p)
+  | .transfer p | .copy p => originOrder xs (expandPlace xs.prog xs.slots xs.env p)
   | .withDrops e _ _ _ => operandReads xs e
-  | e => originOrder (refPlaces xs.prog xs.slots xs.env e)
-
-/-- The places that the index `e` reads where it is. -/
-def lateReads (xs : Reads) : Expr → List Place
-  | .list .int [e] | .withDrops e .. => lateReads xs e
-  | e => operandReads xs e
+  | e => originOrder xs (refPlaces xs.prog xs.slots xs.env e)
 
 /-- The places that the operands `es` read where they are, in order. -/
 def operandsReads (xs : Reads) (es : List Expr) : List Place :=
   es.flatMap (operandReads xs)
-
-mutual
-/-- What the indices in the place `p` read, in turns: an index that is a
-place, or a reference that a call returns, after the indices in it. -/
-def indexReads (xs : Reads) : Place → List (List Place)
-  | .var _ | .deref .. => []
-  | .field p _ | .transferred p => indexReads xs p
-  | .index p i => indexReads xs p ++ valueIndexReads xs i ++ [lateReads xs i]
-
-/-- What is read to evaluate the value `e`, before its own operation reads
-it: the indices in a place, and the operands of a call or an operator, after
-the indices in them. -/
-def valueIndexReads (xs : Reads) : Expr → List (List Place)
-  | .place p => indexReads xs p
-  | .list .int [e] | .withDrops e .. => valueIndexReads xs e
-  | .call _ args => argIndexReads xs args ++ args.map (operandReads xs)
-  | .callValue _ c args =>
-    valueIndexReads xs c ++ argIndexReads xs args ++ (c :: args).map (operandReads xs)
-  | .method p _ args => indexReads xs p ++ argIndexReads xs args ++ (.place p :: args).map (operandReads xs)
-  | .unary _ a => valueIndexReads xs a ++ [operandReads xs a]
-  | .binary _ a b => valueIndexReads xs a ++ valueIndexReads xs b ++ [operandReads xs a, operandReads xs b]
-  | _ => []
-
-/-- What is read to evaluate each of the values `es`. -/
-def argIndexReads (xs : Reads) : List Expr → List (List Place)
-  | [] => []
-  | e :: es => valueIndexReads xs e ++ argIndexReads xs es
-end
 
 /-- Whether the operation at the top of `e` is `and` or `or`, whose operands
 destroy what they read themselves. -/
@@ -145,14 +115,73 @@ where
   withModes (args : List Expr) (modes : List Bool) : List (Expr × Bool) :=
     args.zipIdx.map fun (a, i) => (a, modes.getD i false || a matches .list .int [_])
 
+/-- What the operation at the top of `e` reads once its operands are
+evaluated, in turns: each operand that it takes by value, as it loads them, and
+those that it takes by reference, all at once. -/
+def loadTurns (xs : Reads) (e : Expr) : List (List Place) :=
+  let es := operandsOf xs e
+  (es.filter (·.2)).map (operandReads xs ·.1) ++ [(es.filter (!·.2)).flatMap (operandReads xs ·.1)]
+
+/-- The index `e` without what surrounds it. -/
+def bareIndex : Expr → Expr
+  | .list .int [e] | .withDrops e .. => bareIndex e
+  | e => e
+
+/-- What the index `e` reads once the indices in it are evaluated, in turns: the
+place it is, the operands of the call that it is, and what a reference that this
+call returns points into. -/
+def lateTurns (xs : Reads) (e : Expr) : List (List Place) :=
+  let e := bareIndex e
+  (if isGetter xs.prog e then loadTurns xs e else []) ++ [operandReads xs e]
+
+mutual
+/-- What is read to find the place `p`, in turns: an index that is a place, or
+a reference that a call returns, after the indices in it, and the operands of a
+call that returns a reference to what holds `p`. -/
+def indexReads (xs : Reads) : Place → List (List Place)
+  | .var _ => []
+  | .deref _ e => valueIndexReads xs e
+  | .field p _ | .transferred p => indexReads xs p
+  | .index p i => indexReads xs p ++ valueIndexReads xs i ++ [operandReads xs (bareIndex i)]
+
+/-- What is read to evaluate the value `e`, before its own operation reads
+it: the indices in a place, and the operands of a call or an operator, after
+the indices in them. -/
+def valueIndexReads (xs : Reads) : Expr → List (List Place)
+  | .place p | .copy p | .transfer p => indexReads xs p
+  | .list .int [e] | .withDrops e .. => valueIndexReads xs e
+  | .call f args => argIndexReads xs args ++ loadTurns xs (.call f args)
+  | .callValue t c args =>
+    valueIndexReads xs c ++ argIndexReads xs args ++ loadTurns xs (.callValue t c args)
+  | .method p m args => indexReads xs p ++ argIndexReads xs args ++ loadTurns xs (.method p m args)
+  | .unary op a => valueIndexReads xs a ++ loadTurns xs (.unary op a)
+  | .binary op a b => valueIndexReads xs a ++ valueIndexReads xs b ++ loadTurns xs (.binary op a b)
+  | _ => []
+
+/-- What is read to evaluate each of the values `es`. -/
+def argIndexReads (xs : Reads) : List Expr → List (List Place)
+  | [] => []
+  | e :: es => valueIndexReads xs e ++ argIndexReads xs es
+end
+
 /-- What the operation at the top of `e` reads, in turns: the indices in its
 operands, as these are evaluated; each operand that it takes by value, as it
 loads them; and those that it takes by reference, all at once. -/
 def opTurns (xs : Reads) (e : Expr) : List (List Place) :=
   let es := operandsOf xs e
   let evaluated := if shortCircuits e then es.filter (·.1 matches .place _) else es
-  evaluated.flatMap (valueIndexReads xs ·.1) ++ (es.filter (·.2)).map (operandReads xs ·.1) ++
-    [(es.filter (!·.2)).flatMap (operandReads xs ·.1)]
+  evaluated.flatMap (valueIndexReads xs ·.1) ++ loadTurns xs e
+
+/-- The scope after the statement `s`. -/
+def Reads.bind (xs : Reads) (s : Stmt) : Reads :=
+  let s := match s with
+    | .refDecl x e => .refDecl x (boundOperand e)
+    | _ => s
+  let (sl, env) := scopeAfter xs.prog xs.slots xs.env s
+  let bound := match s with
+    | .refDecl _ e => xs.bound ++ opTurns xs e
+    | _ => xs.bound
+  { xs with slots := sl, env, bound }
 
 /-- The places that the operation at the top of `e` reads, in turns. What a
 reference that it returns points into is read last, with its result. -/
@@ -161,14 +190,14 @@ def opPlaces (xs : Reads) (e : Expr) : List (List Place) := opTurns xs e ++ [ope
 /-- What the indices of the target `p` read before the value is there, and
 what each one reads after it, the outermost first: an index into an `Int` is
 an argument of the setter, which takes it late. -/
-def targetIndexReads (xs : Reads) : Place → List (List Place) × List (List Place)
-  | .var _ | .deref .. => ([], [])
+def targetIndexReads (xs : Reads) : Place → List (List Place) × List (List (List Place))
+  | .var _ => ([], [])
+  | .deref _ e => (valueIndexReads xs e, [])
   | .field p _ | .transferred p => targetIndexReads xs p
   | .index p i =>
     let (early, late) := targetIndexReads xs p
-    let early := early ++ valueIndexReads xs i
-    if placeTyOf xs.prog xs.env p == some .int then (early, lateReads xs i :: late)
-    else (early ++ [lateReads xs i], late)
+    if placeTyOf xs.prog xs.env p == some .int then (early ++ valueIndexReads xs i, lateTurns xs i :: late)
+    else (early ++ valueIndexReads xs i ++ [operandReads xs (bareIndex i)], late)
 
 /-- The places that the assignment `p = e` reads, in turns:
 
@@ -181,27 +210,31 @@ def targetIndexReads (xs : Reads) : Place → List (List Place) × List (List Pl
 5. what the other indices into an `Int` read, from the outside in, and
 6. the target.
 
-A value that is not passed in registers is copied by one call, which takes what 4
-reads and the target together, in that order. -/
+A value that is not passed in registers is built in the target by one call: one
+that copies it takes what 4 reads and the target together, in that order, and
+one that returns it takes the target after its arguments. -/
 def assignOps (xs : Reads) (p : Place) (e : Expr) : List (List Place) :=
   let (early, late) := targetIndexReads xs p
   let source := operandReads xs e
-  let target := originOrder (expandPlace xs.prog xs.slots xs.env p)
+  let target := originOrder xs (expandPlace xs.prog xs.slots xs.env p)
   let inRegisters := (placeTyOf xs.prog xs.env p).any fun t =>
     byValueIn xs.prog t || match t with
       | .struct n => (findStruct xs.prog n).any passedInRegisters
       | _ => false
-  early ++ opTurns xs e ++
-    if inRegisters then late.take 1 ++ source :: late.drop 1 ++ [target] else [source ++ target]
+  let used := opTurns xs e
+  let built := !inRegisters && source.isEmpty
+  if built then early ++ used.dropLast ++ [used.getLastD [] ++ target] else
+  early ++ used ++
+    if inRegisters then (late.take 1).flatten ++ source :: (late.drop 1).flatten ++ [target] else [source ++ target]
 
 /-- The places that the operation at the top of the statement `s` reads,
-in turns. -/
+in turns, after what the references in scope read when they were bound. -/
 def stmtOps (xs : Reads) : Stmt → List (List Place)
-  | .print args => [operandsReads xs args]
-  | .assign p e => assignOps xs p e
-  | .decl _ _ (some e) | .expr e | .discard e => opPlaces xs e
+  | .print args => xs.bound ++ [operandsReads xs args]
+  | .assign p e => xs.bound ++ assignOps xs p e
+  | .decl _ _ (some e) | .expr e | .discard e => xs.bound ++ opPlaces xs e
   -- Binding a reference reads nothing through it.
-  | .refDecl _ e => opTurns xs e
+  | .refDecl _ e => xs.bound ++ opTurns xs e
   | _ => []
 
 /-- Where the turns `ops` read the slot `q`: at its first place in the last
@@ -264,7 +297,7 @@ def readExpr (xs : Reads) : Expr → Expr
   | .list t es => .list t (readExprs xs es)
   | .listInit u es => .listInit u (readExprs xs es)
   | .withDrops e pre early post =>
-    let ops := opPlaces xs e
+    let ops := xs.bound ++ opPlaces xs e
     .withDrops (readExpr xs e) (readOrder xs.dying ops pre) (readOrder xs.dying ops early)
       (readOrder xs.dying ops post)
   | .temp x v => .temp x (readExpr xs v)

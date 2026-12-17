@@ -24,10 +24,12 @@ which the operation reads them.
 its own block. The types in scope determine which function or method a
 call names. Its declared origins determine the places into which a
 returned reference can point. Drops around a binding leave those places
-and the type of the reference unchanged.
+and the type of the reference unchanged. A binding with `ref` reads what its
+call reads, and each later statement in its scope reads those places again,
+before its own turns.
 :::
 
-:::readable MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.originOrder
+:::readable MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.knownPlace MojoGrimoire.Elab.originOrder
 *Definition: the order of origins.* A read through a reference reads its
 possible origins together, in the position of that operand. Among fields of
 one parameter, the last step that leads to each origin decides: the parameter
@@ -50,7 +52,7 @@ Separate operands keep their own positions. With `ref r = self`,
 `print(r.z.id, r.b.id)` reads `self.z` before `self.b`.
 :::
 
-:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.literalOrder MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces
+:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.bareIndex MojoGrimoire.Elab.lateTurns MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.literalOrder MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.loadTurns MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces
 *Definition: the places an operation reads.* An operation reads in turns:
 
 1. what is read to evaluate its operands, such as the indices in them, from
@@ -71,10 +73,15 @@ first.
 A call through a value reads its callee first, and a method its receiver,
 when the receiver is evaluated. A method copies the arguments that it owns
 before it reads the others by value, so `xs.insert(i, v)` reads `v` before `i`. A list
-literal reads its elements in their order, except those that are subscripts
-whose `__getitem__` returns a reference: it reads what these point into after
-the other elements. So `[self.q[0], self.a.n]` reads `self.a` before
+literal reads its elements in their order, except subscripts that are read
+late, those of a struct that declares `__setitem__` too, whose `__getitem__`
+returns a reference: it reads what these point into after the other elements. So `[self.q[0], self.a.n]` reads `self.a` before
 `self.q`. The operands of `and` and `or` destroy what they read themselves.
+
+An index that is a subscript read late reads the operands of its
+`__getitem__`, in the turns above, before what it points into. So
+`self.k[self.t[self.a.n]] = 5`, where `self.k` is an $`\mathsf{Int}`, reads
+`self.a` before `self.t`.
 :::
 
 :::readable MojoGrimoire.Elab.targetIndexReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.lastRead MojoGrimoire.Elab.readRank
@@ -93,7 +100,8 @@ the target.
 A value that is not passed in registers, such as most structs, is copied from
 its place to the target by one call. So the store reads the value and the
 target in one turn, in that order: `self.d.w = self.ws[0]` reads `self.ws`
-before `self.d`.
+before `self.d`. A call that returns such a value builds it in the target,
+so its last turn reads the target too.
 
 A slot's rank is its position in the last turn with a place that overlaps it,
 and there the first such place counts. Two parts of one field that die apart,
@@ -126,15 +134,13 @@ drops and `pass` statements reads nothing, so its drops keep their order.
 ```pins
 MojoGrimoire.Elab.boundOperand 16319946180627298869
 
-MojoGrimoire.Elab.originOrder 10346020195814599424
+MojoGrimoire.Elab.originOrder 17378047027078290283
 
 MojoGrimoire.Elab.opPlaces 15792581707881666654
 
-MojoGrimoire.Elab.stmtOps 425554530245874340
+MojoGrimoire.Elab.stmtOps 15454267136721911209
 
-MojoGrimoire.Elab.lateReads 12015979795026676957
-
-MojoGrimoire.Elab.assignOps 14912978093908531897
+MojoGrimoire.Elab.assignOps 18288635818824349103
 
 MojoGrimoire.Elab.readRank 3817662166371591492
 
@@ -148,7 +154,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 7803960197737744207
+MojoGrimoire.Elab.readExpr 16313101983369134221
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -164,25 +170,25 @@ MojoGrimoire.Elab.readBlock_drops 12385181695099701070
 
 MojoGrimoire.Elab.readBlock_drops_passes 9607608096600275818
 
-MojoGrimoire.Elab.operandReads 308348697615800693
+MojoGrimoire.Elab.operandReads 10853718197818539198
 
 MojoGrimoire.Elab.operandsReads 15015938402266796280
 
-MojoGrimoire.Elab.Reads.bind 8784547492503916543
+MojoGrimoire.Elab.Reads.bind 6906577729484599774
 
-MojoGrimoire.Elab.Reads 10069846558736983217
+MojoGrimoire.Elab.Reads 14546183419426745166
 
 MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
-MojoGrimoire.Elab.indexReads 2944250320497538391
+MojoGrimoire.Elab.indexReads 1620728514520206091
 
-MojoGrimoire.Elab.valueIndexReads 6618278223137343123
+MojoGrimoire.Elab.valueIndexReads 330537965521930396
 
-MojoGrimoire.Elab.operandsOf 7747315740889977122
+MojoGrimoire.Elab.operandsOf 2885326743446898694
 
-MojoGrimoire.Elab.opTurns 10367233411517649728
+MojoGrimoire.Elab.opTurns 8274290754963329743
 
-MojoGrimoire.Elab.targetIndexReads 11493181280669905797
+MojoGrimoire.Elab.targetIndexReads 14834903108476923244
 
 MojoGrimoire.Elab.argIndexReads 15140583744154343154
 
@@ -191,4 +197,12 @@ MojoGrimoire.Elab.shortCircuits 3718395286589517752
 MojoGrimoire.Elab.literalOrder 17361386601111558357
 
 MojoGrimoire.Elab.lastRead 7670641419483827663
+
+MojoGrimoire.Elab.knownPlace 8295427021359087804
+
+MojoGrimoire.Elab.bareIndex 4180848361363531840
+
+MojoGrimoire.Elab.lateTurns 12697806126013883138
+
+MojoGrimoire.Elab.loadTurns 7778425794092440527
 ```

@@ -98,25 +98,20 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
   | .place p => (sl.of p, placeTyOf prog env p)
   | e => (locSlots prog sl env e, (refCallee prog env e).map (·.1.result))
 
-/-- What the part `step p` of the place `p` is in `q`, a place that a
-reference in `p` points to or into: the same part of `q` when both have one
-type, and `q` itself otherwise (`Origin`). -/
-def partWithin (prog : Program) (env : TyEnv) (p : Place) (step : Place → Place) (q : Place) : Place :=
-  if placeTyOf prog env q == placeTyOf prog env p then step q else q
-
 /-- The place `p` as origins, with each reference variable in it replaced by
-what that reference may point into (`Slots.binds`). -/
+what that reference may point into (`Slots.binds`). A part of a reference has
+the same path in its origin, by name, whatever part a call returned. -/
 def expandPlace (prog : Program) (sl : Slots) (env : TyEnv) : Place → List Origin
   | .var x | .deref x _ =>
     match sl.binds.lookup x with
     | some os => os
     | none => [⟨.var x, []⟩]
   | .field p f => (expandPlace prog sl env p).map fun o =>
-    ⟨partWithin prog env p (.field · f) o.place, .field f :: o.steps⟩
+    ⟨.field o.place f, .field f :: o.steps⟩
   | .index p i =>
     let inArray := (placeTyOf prog env p) matches some (.array ..)
     (expandPlace prog sl env p).map fun o =>
-      ⟨partWithin prog env p (.index · i) o.place, if inArray then o.steps else .element :: o.steps⟩
+      ⟨.index o.place i, if inArray then o.steps else .element :: o.steps⟩
   | .transferred p => (expandPlace prog sl env p).map fun o => { o with place := .transferred o.place }
 
 /-- Whether the place `p` holds a list. -/

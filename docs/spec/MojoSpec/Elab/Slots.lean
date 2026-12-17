@@ -63,9 +63,10 @@ reference points to, or to something inside, and the steps that the program
 writes to get there: a field, or an element of a list. An element of an array
 is no step. With `ref r = self.a`, the origin `r.n` has the place `self.a.n`
 and the steps `a` and `n`. The two differ when a call returns a reference to
-something inside a place. If `whole(ref self) -> ref [self] V` returns
-`self.v`, then `self.whole().w` has the step `w`, but all that is known of its
-place is that it lies in `self`.
+something inside a place. A part of it then has the same path in that place,
+by name: if `wv(ref self) -> ref [self] V` returns `self.v`, then
+`self.wv().b` has the place `self.b` and the step `b`, even when `self` has
+no field `b`.
 :::
 
 :::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
