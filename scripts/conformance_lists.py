@@ -6,6 +6,9 @@
 - tests/conformance/behind.json lists those on which the model is behind
   since the last move of the pin, each with the number of its open issue
   (docs/decisions/conformance-pin.md#programs-on-which-the-model-is-behind).
+- tests/sweep/behind.json lists the probes on which the model is behind, each
+  with the number of its feature's issue
+  (docs/decisions/process-rule-loop.md#the-probe-guard).
 
 Usage:
   scripts/conformance_lists.py
@@ -14,7 +17,8 @@ Usage:
       origin/main and HEAD, with the merge that is being committed, if any.
       It fails when a program is added and the pin did not move, when the
       pin moves and the base's list is not empty, or when the version changes
-      without the rest of the pin.
+      without the rest of the pin. It also fails when tests/sweep/behind.json
+      adds a probe whose recorded result the change does not write.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ SUITE = ROOT / "tests" / "conformance"
 DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
 COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
 BEHIND = "tests/conformance/behind.json"
+SWEEP_BEHIND = "tests/sweep/behind.json"
 INSTALLER = "scripts/install-mojo.sh"
 REFERENCE = "lean/MojoGrimoire/Reference.lean"
 
@@ -168,6 +173,30 @@ def base_problems(
     ]
 
 
+def recorded_here(name: str, changed: set[str]) -> bool:
+    """Whether the change writes the recorded result of the probe `name`: its
+    own `.json`, or a cases file in its folder."""
+    folder = f"tests/sweep/{Path(name).parent.as_posix()}/"
+    return f"tests/sweep/{name}.json" in changed or any(
+        c.startswith(folder) and c.endswith(".cases.json") for c in changed
+    )
+
+
+def sweep_problems(
+    old: dict[str, int], new: dict[str, int], changed: set[str], moved: bool
+) -> list[str]:
+    """What is wrong with the change of tests/sweep/behind.json: a probe joins
+    it only with its recorded result, as a new probe or a move of the pin
+    records one, so that no change can excuse a probe that it breaks."""
+    if moved:
+        return []
+    return [
+        f"{SWEEP_BEHIND} adds {name}, but this change does not record its result"
+        for name in sorted(new.keys() - old.keys())
+        if not recorded_here(name, changed)
+    ]
+
+
 def git(*args: str) -> str:
     return subprocess.run(
         ["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True
@@ -205,9 +234,27 @@ def main(argv: list[str]) -> int:
         print(f"{type(e).__name__}: {e}", file=sys.stderr)
         return 1
     problems = base_problems(old, new, old_pin, new_pin, reference)
+    try:
+        listed = git("ls-tree", "--name-only", base, "--", SWEEP_BEHIND)
+        old_sweep = (
+            parse_behind(git("show", f"{base}:{SWEEP_BEHIND}")) if listed else {}
+        )
+        path = ROOT / SWEEP_BEHIND
+        new_sweep = parse_behind(path.read_text()) if path.exists() else {}
+        changed = set(git("diff", "--name-only", base, "--", "tests/sweep").split())
+    except subprocess.CalledProcessError as e:
+        print(f"no base to compare with: {e.stderr.strip()}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as e:
+        print(f"{type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    # The change that brings the list lists what `main` disagrees on.
+    moved = old_pin.version != new_pin.version or not listed
+    problems += sweep_problems(old_sweep, new_sweep, changed, moved)
     for p in problems:
         print(p, file=sys.stderr)
     print(f"behind.json: {len(new)} programs, {len(old)} at the base {base[:9]}")
+    print(f"{SWEEP_BEHIND}: {len(new_sweep)} probes, {len(old_sweep)} at the base")
     return 1 if problems else 0
 
 

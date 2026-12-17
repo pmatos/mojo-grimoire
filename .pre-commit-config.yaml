@@ -97,6 +97,17 @@ repos:
         stages: [manual]
         pass_filenames: false
         files: ^(lean/|tests/conformance/|docs/conformance/decision-log\.md$|scripts/(conformance(_compiler|_cases|_lists)?\.py|junit_report\.py|build-lean\.sh)$)
+      # Runs the model on every recorded probe of tests/sweep/ and fails on a
+      # disagreement that tests/sweep/behind.json does not list, or on a
+      # listed probe that agrees
+      # (docs/decisions/process-rule-loop.md#the-probe-guard).
+      - id: probes
+        name: The model agrees with the compiler on the probes, but for those behind
+        entry: scripts/sweep.py check
+        language: unsupported_script
+        stages: [manual]
+        pass_filenames: false
+        files: ^(lean/|tests/sweep/|scripts/(sweep|conformance(_compiler|_cases|_lists)?)\.py$|scripts/build-lean\.sh$)
       # Builds the proofs in proofs/ with their tests and axiom check. Slow,
       # and the proofs may lag the model, so only the nightly workflow
       # proofs.yml runs it, on main (ADR-2026-12-13-1321).
@@ -145,11 +156,11 @@ repos:
       # pin, or that moves the pin before the list is empty
       # (docs/decisions/conformance-pin.md#programs-on-which-the-model-is-behind).
       - id: behind-list
-        name: Only a move of the pin adds programs on which the model is behind
+        name: Only a move of the pin adds programs on which the model is behind, and only a recording adds probes
         entry: scripts/conformance_lists.py
         language: unsupported_script
         pass_filenames: false
-        files: ^(tests/conformance/behind\.json|scripts/(install-mojo\.sh|conformance_lists\.py)|lean/MojoGrimoire/Reference\.lean)$
+        files: ^(tests/(conformance|sweep)/behind\.json|scripts/(install-mojo\.sh|conformance_lists\.py)|lean/MojoGrimoire/Reference\.lean)$
       - id: conformance-test
         name: The conformance runner passes its tests
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py
