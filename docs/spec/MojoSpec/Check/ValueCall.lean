@@ -46,5 +46,5 @@ MojoGrimoire.Check.checkErrorCall 12948658697824308677
 
 MojoGrimoire.Check.valueCallee 4461224663499496554
 
-MojoGrimoire.Check.checkValueCall 2373118811660692112
+MojoGrimoire.Check.checkValueCall 1379066947838988521
 ```

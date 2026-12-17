@@ -98,17 +98,15 @@ statement.
 checked by `checkExprAs`, not as a reference, and has the type it gives.
 :::
 
-:::readable MojoGrimoire.Check.checkPrintArg
-*Rule: printing.* `print` takes string literals, and values it can write:
-those of type $`\mathsf{Int}` or $`\mathsf{Bool}`, and lists and arrays
-of values it can write, nested ones included. It reads a place by
-reference, after checking its indices, so it copies nothing: a list may be
-printed from a `read` parameter or a reference. Any other argument is
-checked as an expression, and a call that returns a reference gives the
-value it points to, uncopied. Anything else, a struct or a list of
-structs, is $`\mathsf{notPrintable}`. Drops that the destruction of values puts around
-a literal argument are checked once the operation's operands are read,
-when the literal is built and before `print` writes
+:::readable MojoGrimoire.Check.checkPrintArg (pin := MojoGrimoire.Check.printable)
+*Rule: printing.* `print` takes string literals and writable values
+(`printable`), including stored Strings. Other values give `notPrintable`.
+After checking its indices it reads a place by reference, so a list can
+be printed from a `read` parameter or a reference. It checks every other
+argument as an expression. A call returning a reference supplies the
+value it points to without copying it. The drops of a literal argument
+are checked once the operands are read, when the literal is built and
+before `print` writes
 (`checkPrintLiteralDrops`). An empty literal that leaves the argument
 pack unresolved gives `typeMismatch` (`unresolvedPrint`). The arguments'
 own expressions are typed first. For example, `print([], zz)` reports
@@ -152,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
@@ -218,9 +216,9 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   typed first. When $`e` is a call or a method call
   that would be copied implicitly, its type, read by reference, must first
   fit $`p`, or the assignment is a type mismatch, as Mojo reports
-  it before the copy. It then needs $`p` of $`e`'s type, and that $`e`
-  does not build its result into $`p` while changing the list that holds
-  it. An error of a later pass than typing in an index comes in its own
+  it before the copy. It then needs $`p` of $`e`'s type. Building the
+  result into $`p` must respect the location rules of `checkConstructed`.
+  An error of a later pass than typing in an index comes in its own
   phase, after these. $`p` is changed as a
   whole, its old value ends, and $`p` is initialized. The old value may
   not end, as at the end of a variable, with the parts of $`p` taken as
@@ -311,29 +309,33 @@ MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
 MojoGrimoire.Check.checkExpr 7065650413709393334
 
-MojoGrimoire.Check.checkPrintArg 17644301985235032824
+MojoGrimoire.Check.checkPrintArg 14598011620925971849
 
-MojoGrimoire.Check.argOwn 16175614431617211028
+MojoGrimoire.Check.argOwn 3931781442493440444
 
-MojoGrimoire.Check.valueOwn 18254672744115346114
+MojoGrimoire.Check.valueOwn 15368699554088964795
 
-MojoGrimoire.Check.checkInitValue 16449008503852017249
+MojoGrimoire.Check.checkInitValue 1301424359924453421
 
 MojoGrimoire.Check.checkReturnValue 16263001174950432114
 
-MojoGrimoire.Check.checkDeclInput 12360943897765031339
+MojoGrimoire.Check.checkDeclInput 9853425648267282597
 
 MojoGrimoire.Check.checkDecl 5277572649797568610
 
 MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 14856156634064777919
+MojoGrimoire.Check.checkAssign 11113294124299812357
 
-MojoGrimoire.Check.listUnknown 3192217245936991186
+MojoGrimoire.Check.listUnknown 16060963894069300776
 
 MojoGrimoire.Check.checkSimple 2304734197511588239
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+
+MojoGrimoire.Check.printable 381323562250717760
+
+MojoGrimoire.Check.checkConstructed 15693183428001891136
 ```

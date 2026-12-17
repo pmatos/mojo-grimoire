@@ -1,0 +1,72 @@
+import VersoManual
+import MojoGrimoire.Check.Invocation
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Validating a call" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.checkInvocation (pin := MojoGrimoire.Check.callOrder)
+For a call with a signature, find the locations passed to its
+parameters. Check each operand's own type before reporting an arity
+error, then match the arguments in order. A String equality or
+inequality with an operand of the wrong type has no matching method.
+An ordering has a single candidate, so the same operand gives
+`typeMismatch`. After matching,
+a mutable argument must be disjoint from all other borrowed places.
+Conversion of a String to `Int` must be allowed to raise, even if its
+argument is known to represent an integer. Finally apply the changes
+to the borrowed places and return the result type.
+:::
+
+:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
+`String` and `print` both take a sequence of writable values. Each
+argument is evaluated before the borrowed places are read together.
+A value lacking the writing operation gives `notPrintable` in `print`
+and `noMatchingInit` in `String`. The latter also has no initializer
+for `None`. A variable named `None` is an ordinary argument instead. `String` gives a stored string and `print` gives `None`.
+:::
+
+:::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
+String positions require a unit. A positional integer index in a read,
+reference or assignment gives `ambiguousStringIndex`. This also applies
+when a function value supplies the integer. A contiguous
+positional slice gives `ambiguousStringSlice`, including on assignment.
+This ambiguity comes before converting a nonempty literal of integers
+into an optional bound. For example, `s[[0]:1]` gives the ambiguity,
+while an empty literal or one containing a Boolean fits no getter.
+An argument that fails to match a getter, such as a Boolean index or a
+strided slice, gives `noMatchingMethod`. An error in the expression for
+the index comes first. The call `s.__len__()` gives
+`ambiguousStringLength`, like `len(s)`.
+:::
+
+```pins
+MojoGrimoire.Check.checkInvocation 17388811085846217412
+
+MojoGrimoire.Check.callOrder 9754292265316904619
+
+MojoGrimoire.Check.writableArg 5530356322954203488
+
+MojoGrimoire.Check.checkWriting 6562941376672738685
+
+MojoGrimoire.Check.printable 381323562250717760
+
+MojoGrimoire.Check.finishPrint 16252076961625599815
+
+MojoGrimoire.Check.checkSubscriptType 12053605657217346749
+
+MojoGrimoire.Check.sliceMisfit 7419434682897875604
+
+MojoGrimoire.Check.stringIndexError 6871042375633108097
+
+MojoGrimoire.Check.rejectStringMethod 14721947076411584565
+
+MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
+
+MojoGrimoire.Check.noneValue 2182746160941848280
+```

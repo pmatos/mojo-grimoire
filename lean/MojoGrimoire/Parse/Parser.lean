@@ -130,11 +130,12 @@ resolved. A type used as an operand has the same spelling. -/
 def namedType : Name → Ty
   | "Int" => .int
   | "Bool" => .bool
+  | "String" => .string
   | "None" => .noneType
   | s => .struct s
 
 mutual
-/-- Reads a type: `Int`, `Bool`, `None`, `List[T]`, `Array[T, N]` with
+/-- Reads a type: `Int`, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
 `def(…) thin -> T` (#418). The argument reader
 distinguishes a subscript on a local name from a type application. -/

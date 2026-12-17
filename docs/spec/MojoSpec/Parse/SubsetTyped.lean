@@ -39,7 +39,7 @@ attribute.
 *Definition: compile-time members.* The flags
 `__unsafe_is_trivially_movable`, `__unsafe_is_trivially_copyable` and
 `__unsafe_is_trivially_deinitable` say whether moving, copying or destroying
-a value is trivial. Lists and arrays have all three flags and the types `T`,
+a value is trivial. A String has all three flags. Lists and arrays have all three flags and the types `T`,
 `IteratorType` and `IteratorOwnedType`. An `Int` and a `Bool` have all
 three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. An
 `Int` also has `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
@@ -55,7 +55,8 @@ matches a compile-time member.
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
-members of a list, an array or a range. A bare `__init__` or `__deinit__` on a list
+members of a list, an array or a range, and the members of a String
+that are not specified yet, such as `find`, `strip` or `__mul__`. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -74,8 +75,10 @@ fit, the program is checked, and rejected. A slice of an array with no
 step is outside the subset, and so is a slice of a user-defined struct
 that declares `__getitem__`. A $`\mathsf{Bool}`, a struct with no getter
 and an undeclared variable have errors of their own. Slicing a range
-gives `typeMismatch`, even in a reference binding. Slices of other
-values lie outside the subset. So does a `ref` bound to a strided
+gives `typeMismatch`, even in a reference binding. String slices
+also have their own diagnostics. A contiguous slice needs an explicit
+unit and a strided slice fits no getter. Slices of other values lie
+outside the subset. So does a `ref` bound to a strided
 list slice.
 If `var List` binds a range, the brackets in `List[i]()` and in an
 annotation such as `List[Int]` denote a subscript. Its index is checked.
@@ -96,7 +99,8 @@ method, a slice, and the operands and elements within. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. Each argument is examined with its parameter
-before the next one.
+before the next one. Calling a compile-time flag on a String
+also lies outside the subset.
 When $`e` gives a range and the annotation names the overloaded
 function, `var r: range = e` and passing $`e` to a parameter annotated
 with `range` lie outside the subset. A variable, parameter,
@@ -156,7 +160,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 1408841932283957442
+MojoGrimoire.Parse.TyEnv.collectionIndex 13487357191344449368
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
@@ -174,41 +178,41 @@ MojoGrimoire.Parse.typedOutsideSubset 17999068738277014849
 
 MojoGrimoire.Parse.Declared.typedOutside 2294072401338696727
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 4243959023041982200
+MojoGrimoire.Parse.Stmt.blockTypedOutside 3289878272472549604
 
 MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 6694781008962983987
+MojoGrimoire.Parse.Stmt.ownTypedOutside 1857338708099537361
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 8478700061571682581
+MojoGrimoire.Parse.Expr.typedOutside 7137991232344939528
 
 MojoGrimoire.Parse.Place.typedOutside 14644426253639220812
 
-MojoGrimoire.Parse.TypedScope.memberOutside 7586368702058987755
+MojoGrimoire.Parse.TypedScope.memberOutside 15063318210653754729
 
 MojoGrimoire.Parse.TypedScope 9703588380887879933
 
-MojoGrimoire.Parse.compileTimeMember 2167405373081838723
+MojoGrimoire.Parse.compileTimeMember 10681394553848771661
 
 MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
 
-MojoGrimoire.Parse.TypedScope.assigned 6871454289383410646
+MojoGrimoire.Parse.TypedScope.assigned 12093285830739646787
 
-MojoGrimoire.Parse.sliceBoundFits 2034031839966948191
+MojoGrimoire.Parse.sliceBoundFits 769828037516996188
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 10797397628292768282
+MojoGrimoire.Parse.TypedScope.sliceOutside 18263805676640500404
 
 MojoGrimoire.Parse.refBindingOutside 17385129380937550269
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 7543765720434300416
+MojoGrimoire.Parse.TypedScope.boundValue 6053485667457495763
 
-MojoGrimoire.Check.resolveMethodArgs 1309770633366700429
+MojoGrimoire.Check.resolveMethodArgs 3297436125443950114
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
@@ -216,15 +220,15 @@ MojoGrimoire.Parse.outsideValueCall 16140336875826237791
 
 MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
-MojoGrimoire.Parse.collectionApplication 7909392902398819577
+MojoGrimoire.Parse.collectionApplication 15780163256143148661
 
 MojoGrimoire.Parse.primary 161574923993125411
 
-MojoGrimoire.Parse.TyEnv.collectionUse 3754037756410901607
+MojoGrimoire.Parse.TyEnv.collectionUse 10309422665936455686
 
-MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
+MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
-MojoGrimoire.Parse.inferExpr 9047108700466931312
+MojoGrimoire.Parse.inferExpr 17189655604508845456
 
-MojoGrimoire.Parse.inferSimpleStmt 11566547433018108759
+MojoGrimoire.Parse.inferSimpleStmt 1400780036444160272
 ```

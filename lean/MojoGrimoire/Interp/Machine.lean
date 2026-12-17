@@ -17,7 +17,7 @@ change through them is a change to that place. Locations are never reused.
 as in Mojo. Both give 0 for a zero divisor, as Mojo's standard library
 defines them. An expression made only of integer literals stays at full
 precision (`Value.intLit`) and narrows to 64 bits when it becomes an `Int`.
-Two `Bool`s compare with `False` first, and two arrays or two lists
+Two `Bool`s compare with `False` first. Strings, arrays and lists compare
 lexicographically, element by element (#166, #185).
 
 The evaluator (`MojoGrimoire.Interp.Eval`) destroys values as follows.
@@ -34,8 +34,9 @@ destroys its fields in order, and a list its elements. A value that holds
 nothing, a blank included, is skipped by conditional cleanup; a struct partly built is never
 destroyed, since the checker rejects a program that would (R, D-0003). A
 value taken out of a place leaves its blank there, and a variable declared
-without a value starts as the blank of its type. A value that `print`
-writes holds only `Int`s and `Bool`s, so it needs nothing.
+without a value starts as the blank of its type. A String has no
+destructor with an observable effect. Writing a borrowed value as text
+leaves it in place.
 
 Calls nest no deeper than the run allows (#246). The interpreter runs a
 Mojo call on the native stack of its own executable, and so would a
@@ -278,12 +279,13 @@ def emit (line : String) : EvalM Unit :=
 
 mutual
 /-- The order of two values that an array or a list may hold and compare:
-`Int`s by value, `Bool`s with `False` first, and arrays and lists
+`Int`s by value, `Bool`s with `False` first, and Strings, arrays and lists
 lexicographically, as the comparisons of `Array` and `List` order them
 (#166, #185); `none` for any other pair. -/
 def Value.order : Value → Value → Option Ordering
   | .int x, .int y => some (compare x y)
   | .bool x, .bool y => some (compare x.toNat y.toNat)
+  | .string x, .string y => some (compare x y)
   | .list xs _, .list ys _ => Value.orderList xs ys
   | _, _ => Option.none
 
@@ -311,7 +313,7 @@ def ordered (op : BinOp) (o : Ordering) : Option Bool :=
 
 /-- The result of the arithmetic or comparison operator `op` on `Int`s, of
 a comparison of two `Bool`s, `False` first (#185), or of a comparison of
-two arrays or two lists, in their order (`Value.order`). `and` and `or`
+two Strings, arrays or lists, in their order (`Value.order`). `and` and `or`
 are evaluated elsewhere, since they short-circuit. -/
 def binary (op : BinOp) (a b : Value) : EvalM Value :=
   match op.arith, op, a, b with
@@ -331,12 +333,13 @@ def binary (op : BinOp) (a b : Value) : EvalM Value :=
       | none => stuck "operands of the wrong type"
 
 /-- The truth value of `v` that its `__bool__` gives, of the types whose
-`__bool__` the model gives: a `Bool`, an `Int` that is not zero, and a
-list that is not empty (#187). -/
+`__bool__` the model gives: a `Bool`, an `Int` that is not zero, or a
+nonempty String or list (#187). -/
 def truthOf : Value → Option Bool
   | .bool b => some b
   | .int x => some (x != 0)
   | .intLit x => some (x != 0)
+  | .string text => some !text.isEmpty
   | .list es _ => some !es.isEmpty
   | _ => none
 
@@ -344,7 +347,7 @@ def truthOf : Value → Option Bool
 def asTruth (v : Value) : EvalM Bool :=
   match truthOf v with
   | some b => pure b
-  | none => stuck "expected a Bool, an Int or a list"
+  | none => stuck "expected a Bool, an Int, a String or a list"
 
 /-- The result of the unary operator `op`: `not` and `truth` test their
 operand (`truthOf`). -/

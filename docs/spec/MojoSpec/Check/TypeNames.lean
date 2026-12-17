@@ -60,7 +60,9 @@ unwritable operand for `immutablePlace`.
 A successful subscript in a type position gives `valueAsType`, even
 inside a further subscript.
 A type as an index of an `Int` is `typeMismatch`, and two arguments
-to its getter are `arityMismatch`. A list or array has no matching
+to its getter are `arityMismatch`. An integer index of a String is
+`ambiguousStringIndex`, and any other index of a String has no
+matching getter. A list or array has no matching
 getter for a type argument. A value with no subscript is `notAList`,
 and one with a setter alone lacks the getter. A subscript yielding
 an `Int` used as a callee lacks `__call__`. A name of a struct the
@@ -86,13 +88,13 @@ MojoGrimoire.Check.errorTy 15367958385890727234
 
 MojoGrimoire.Check.findStruct 2093697652801618961
 
-MojoGrimoire.Check.hiddenTypeError 11505078822177964051
+MojoGrimoire.Check.hiddenTypeError 12641879649255952509
 
-MojoGrimoire.Check.annotationError 1510466329604246746
+MojoGrimoire.Check.annotationError 9200027125947198433
 
 MojoGrimoire.Check.paramNameError 9240895051848282162
 
-MojoGrimoire.Check.badParamOrder 4349000947373409020
+MojoGrimoire.Check.badParamOrder 4452633578394090129
 
 MojoGrimoire.Check.badOrderInParams 1276016758679812390
 
@@ -116,5 +118,5 @@ MojoGrimoire.Check.indexCall 7653225048271249266
 
 MojoGrimoire.Check.indexCallError 4603405835060040812
 
-MojoGrimoire.Check.indexErrorType 17749050580651486967
+MojoGrimoire.Check.indexErrorType 18241325049852493347
 ```

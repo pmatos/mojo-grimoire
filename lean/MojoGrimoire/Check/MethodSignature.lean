@@ -48,11 +48,11 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- Whether the element type `u` is one that the model's comparison of two
-sequences covers: `Int`, `Bool`, `None`, a thin function type or a
+sequences covers: `Int`, `Bool`, `String`, `None`, a thin function type or a
 sequence of such. `None` and functions fail the comparison constraint. An
 element type that holds a struct is the next part of #166. -/
 def seqElem : Ty → Bool
-  | .int | .bool | .noneType | .fn .. => true
+  | .int | .bool | .string | .noneType | .fn .. => true
   | .list u | .array u _ => seqElem u
   | _ => false
 

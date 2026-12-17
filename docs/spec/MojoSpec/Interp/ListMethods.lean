@@ -26,9 +26,9 @@ list its receiver locates.
 *Definition: equal elements.* An operand of an equality is a value, and
 the place that it is read from when it is one: a field or an element of
 a place is the place below it. Two elements of a list are equal as their
-`__eq__` says: two $`\mathsf{Int}`s or two $`\mathsf{Bool}`s when they
-hold the same value, and two arrays or two lists when they have the
-same length and equal elements in order. A list read from the same place
+`__eq__` says. Two $`\mathsf{Int}`s, two $`\mathsf{Bool}`s or two Strings
+are equal when they hold the same value, and two arrays or two lists
+are equal when they have the same length and equal elements in order. A list read from the same place
 on both sides is equal to itself, and none of its elements is compared,
 so `a == a` calls no `__eq__` of the elements of a list field of `a`. An
 array compares its elements all the same. A search calls the struct
@@ -154,13 +154,13 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listSource 10914492965520248105
+MojoGrimoire.Interp.listSource 15139238250207602993
 
-MojoGrimoire.Interp.listCall 9014211587613587887
+MojoGrimoire.Interp.listCall 18103391996351357879
 
-MojoGrimoire.Interp.elementsEqual 6946343940900476693
+MojoGrimoire.Interp.elementsEqual 16625529571330370564
 
-MojoGrimoire.Interp.listMethodRun 4265462614186632336
+MojoGrimoire.Interp.listMethodRun 3608057337848222133
 
 MojoGrimoire.Interp.listArgs 17111831035070185338
 
@@ -170,15 +170,15 @@ MojoGrimoire.Interp.readsInPlace 11421068798535458854
 
 MojoGrimoire.Interp.listOperand 12501787111824405488
 
-MojoGrimoire.Interp.sideOfResult 5471062684836948217
+MojoGrimoire.Interp.sideOfResult 17598956643704822197
 
 MojoGrimoire.Interp.loadResult 15424246921907515141
 
-MojoGrimoire.Interp.listArgRank 14219826307462421621
+MojoGrimoire.Interp.listArgRank 6497820216637732653
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 
-MojoGrimoire.Interp.compareFields 6774801703139271475
+MojoGrimoire.Interp.compareFields 13529898717498851290
 
 MojoGrimoire.Interp.Side 3677809626924116692
 
@@ -186,5 +186,5 @@ MojoGrimoire.Interp.below 872641678235261379
 
 MojoGrimoire.Interp.sideOf 623568082681348569
 
-MojoGrimoire.Interp.seqElem 17285118544643990234
+MojoGrimoire.Interp.seqElem 7999011671058548273
 ```

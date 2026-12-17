@@ -35,12 +35,14 @@ def IndexOperand.computed (annotation : Option Name) (ty : Ty) (constant : Bool)
   pure (.value ty constant)
 
 /-- A type used as an operator's receiver can lack the method
-altogether or fail to supply its instance parameter. -/
+altogether or fail to supply its instance parameter. The String type
+declares methods that the model does not run, such as `__mul__`. -/
 def IndexOperand.receiverTy (prog : Program) (m : Name) :
     IndexOperand → Except CheckError (Ty × Bool)
   | .value t c => pure (t, c)
   | .typeValue t =>
-    if hasMethod prog t m then throw (.typeMismatch t .unknown)
+    if hasMethod prog t m || t == .string && stringHasMember m then
+      throw (.typeMismatch t .unknown)
     else throw (.missingMethod .unknown m)
 
 /-- The place of a scalar index operand in the current scope.

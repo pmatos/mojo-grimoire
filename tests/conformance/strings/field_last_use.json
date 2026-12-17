@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "get 34 1",
+    "end 12",
+    "get 349 2",
+    "end 3499",
+    "values 12 3491 12 34992"
+  ],
+  "class": null,
+  "diagnostic": null
+}

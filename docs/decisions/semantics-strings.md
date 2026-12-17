@@ -1,0 +1,142 @@
+# Current decisions about Strings and printing
+
+This page continues [the static checker](semantics.md#the-static-checker).
+The reference is the [pinned compiler](semantics.md#the-reference).
+The storage part of #238 covers the String operations in #243 on
+programs the language already reads.
+
+## Constructing and writing text
+
+`String()` creates the empty String. With arguments, the constructor
+joins the text of the values without a separator. For example,
+`String(1, True, 2)` gives `1True2`. A String writes its own text
+without quotes and an Error writes its message. Integers and Booleans
+use their usual representations. Lists and arrays of writable values
+use brackets and comma-space separators at every depth (#41).
+A place is borrowed for reading, so the constructor and `print` can
+both use a list reached through a `read` parameter or a `ref` binding.
+A struct that cannot be written, or a list or array of such structs,
+gives `notPrintable` in `print` and `noMatchingInit` in `String`.
+The constructor also gives `noMatchingInit` for `None`.
+
+A call of `print` writes its arguments with spaces between them and
+ends the line. A function, struct or local named `print` hides the
+prelude call (#244). As a value, `print` gives `None`. It can initialize
+a variable, be assigned, be returned from a function returning `None`
+or supply a literal element. The bare name `None` still supplies no
+value (#442, #183). In particular `s == None` still reports the
+unresolved name. The pin reports `noMatchingMethod` there (#183).
+
+A quoted literal can supply printed text or a message in `Error` or
+`raise`. The [existing exclusion](semantics-subset.md#outside-the-subset)
+still applies elsewhere (#180, #238). A String produced by a constructor
+or a function is a stored value. A variable named `String` hides the
+type at a later annotation and hides the constructor in a call.
+A user declaration of the same name takes precedence over the prelude.
+
+## Stored values and calls
+
+A String is implicitly copyable and can be transferred. A copy has
+independent contents. A variable declared without an initializer must
+receive a value before it is read. An empty String is initialized.
+A String occupies 24 bytes with alignment 8. This size is independent
+of its text. For example, a list containing three Strings has a
+`byte_length()` of 72, whatever its capacity. A String itself supplies
+no elements to the list initializer. With `s = String(12)`, the call
+`List[String]([s])` gives a list containing `12`. The call
+`List[String](s)` gives `noMatchingInit`. A String field also prevents
+a struct from conforming to either register-passing trait.
+
+A `ref` bound to a String place or a returned reference aliases the
+existing slot. A binding to a computed String, such as `s.copy()`,
+`s + s` or a call returning a String by value, instead gives it
+independent mutable storage (#124). A conversion `Int(s)` also gets
+its own slot. A byte count or predicate gives `escapingReference`
+once the call itself resolves.
+
+A String operation takes its receiver first. An expression such as
+`String(False).lower().byte_length()` evaluates the calls in order.
+A borrowed place is read after evaluating the remaining arguments.
+With `s = String(12)` and `change(mut x: String)` appending `9` and
+returning `3`, `print(s, change(s), s)` writes `129 3 129`. From the
+same initial value, `String(s, change(s), s)` gives `1293129`, while
+`s.byte_length()` evaluated before the change gives `2`. A call that
+raises stops evaluation at that operand (#974).
+
+In a fieldwise initializer, each String field is copied in source
+order among the pending getters and list literals. With initial text
+`12` and a getter that appends `9`, `Snapshot(r.text, r[3], r.text)`
+therefore captures `12` and `129`. An ordinary call in the same position
+runs before either copy. A copy that is the last use of a different
+owner can release that owner before the next getter. A later use
+retains it until that use. The recordings `field_copies.mojo` and
+`field_last_use.mojo` distinguish these orders.
+
+Addition concatenates. In `s += t`, the destination must be mutable
+and cannot also supply the borrowed argument. Thus `s += s` gives
+`argumentExclusivity` and `s += s.copy()` doubles the text. A direct
+assignment of a sum can build it in its left operand, so `s = s + s`
+also doubles the text. If the right operand has the destination's
+shape, the left must overlap that shape. Compare the places through
+the origins of references, including returned references. Distinct
+fields have different shapes. For example, `w.left = w.right + w.left`
+gives `argumentExclusivity`. Indices into the same list or array have
+the same shape, so `w[0] = w[1] + w[0]` passes. An explicit copy has
+separate storage. A reference returned with an entire struct as its
+origin overlaps its fields, but its shape differs from theirs.
+
+The destination of `+=` is checked after its indices and before its
+right operand. With a read-only parameter `s`, `s += missing` gives
+`immutablePlace`, as does `xs[0] += missing` through a read-only list.
+An unknown name in the index still gives `unknownVariable`. In an
+explicit `s.__iadd__(missing)` the argument is typed first, so that
+call gives `unknownVariable`.
+
+## Operations
+
+- Comparisons order the text lexicographically. A String is true
+  when it is nonempty. The same truth test applies under `Bool(s)`,
+  `not`, `and`, `or` and in conditions.
+- `upper()` and `lower()` apply the Unicode case mappings in
+  `Core.StringCase`. A mapping can give multiple scalar values.
+- `byte_length()` counts UTF-8 bytes. The [String diagnostic
+  classes](conformance-classes.md#string-units) distinguish
+  `len(s)`, integer indices and contiguous positional slices. A
+  [strided read](semantics-slices.md#string-slices) fits no getter.
+- `startswith` and `endswith` accept a String and optional start and
+  end offsets in bytes. Positions in the text must be code point
+  boundaries. The default end, `-1`, means the end of the text.
+  Other negative offsets count back from that end. The selected
+  interval must contain the entire affix (`Core.StringAffix`).
+- `Int(s)` and `s.__int__()` both call the raising decimal conversion
+  in `Core.Integer`. A caller must handle the error or be allowed to
+  propagate it, even for known numeric text. The message quotes the
+  original input and distinguishes overflow.
+- `==` and `!=` are overloaded, so an operand of another type gives
+  `noMatchingMethod`. Each ordering has a single candidate, so the
+  same operand gives `typeMismatch`, as in `s < 1`
+  ([classes](conformance-classes.md)).
+- A String method named without a call gives `unsupportedBoundMethod`,
+  as in `var f = s.upper`, and `s.__len__` gives
+  `ambiguousStringLength`. As an argument of `print` it leaves the pack
+  unresolved (`typeMismatch`), and in `String(...)` it gives
+  `noMatchingInit`.
+
+## Not yet modelled
+
+The pin's String has many more members, such as `find`, `strip`,
+`replace`, `join`, `split` and repetition with `*`. The human ruled on
+2026-12-17 (#243) that a use of one, called or named without a call, is
+[outside the subset](semantics-subset.md#outside-the-subset) until it is
+modelled, as for a list (#911). The members, each probed on the pin, are
+`MojoGrimoire.Check.unmodelledStringMembers`. Rejected: keeping them rejected with a
+class as a documented gap. A name that String lacks, such as
+`s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,
+since String has no `__imul__`. A type operand such as `String * 2`
+gives `typeMismatch`, since the type declares `__mul__`.
+
+The recordings under `tests/conformance/strings` and
+`tests/conformance/rejected/string_*` exercise these operations.
+`MojoGrimoireTest.Parse.StringStorage`, `StringEffects`,
+`StringReferences` and `StringFields` also exercise error order,
+reference aliases and calls with side effects.

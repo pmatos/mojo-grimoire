@@ -12,7 +12,8 @@ def main():
 
 - A string literal outside a message in `raise` or `Error` or an argument of
   `print`. Single and double quotes, ordinary and triple, all follow this
-  rule. A docstring supplies no value
+  rule. A docstring supplies no value. A stored String can supply
+  values, so `var s = String(42)` is allowed
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
@@ -57,6 +58,11 @@ def main():
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
+- A member of `String` that the specification does not define yet, such
+  as `s.find(t)`, `s.strip()`, `s.replace(a, b)`, `s.join(xs)` or the
+  repetition `s * 2`, called or named without a call. A name that
+  `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
+  ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
 - Overloads of `print`, `len` or `range`, of multiple explicit initializers, or of a
   method that an operator, a subscript, a test, a call of a value or a
   copy calls
@@ -79,5 +85,6 @@ def main():
   `var f = xs.byte_length`, which makes a method a value
   ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,
   `xs.byte_length()`, is defined, except on a list whose element type
-  has no layout, such as `List[String]`
+  has no known layout. In particular `List[String]` now has a known
+  layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).

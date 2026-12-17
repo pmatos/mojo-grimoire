@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 The argument and operand helpers of the evaluator that need no
 evaluation of their own: the order in which the values that a call made
-die, the line that `print` writes, what `_ = e` evaluates, the helpers
+die, the text that `print` and `String` write, what `_ = e` evaluates, the helpers
 for values and places, the indices of an assigned place, evaluated before
 its value, and `and` and `or`.
 
@@ -69,11 +69,12 @@ A list of arguments none of which is the temporary of an element of an
 $`\mathsf{Int}` writes nothing back.
 :::
 
-:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
+:::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
 *Definition: four statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
-by spaces.
+by spaces. The String constructor reads the same writable operands
+with the same timing and joins their text with no separator.
 $`\_ = e` resolves a place with all its indices. This preserves
 the effects of each index without requiring a reference to a computed
 integer. For any other expression it evaluates $`e` and destroys
@@ -159,7 +160,7 @@ argument.
 *Definition: `and` and `or`.* `a and b`, or `a or b`, tests `a` and runs
 `b` only when `a` does not decide; it gives the operand that decides,
 which a struct's `__bool__` tests and `truthOf` tests otherwise,
-and a temporary struct or list on the left is moved out when it decides
+and a temporary String, struct or list on the left is moved out when it decides
 and destroyed when it does not, as the evaluation section says. If the
 left operand decides, temporary origins that would have been made in
 `b` have no value to destroy. The evaluator passes its own functions for
@@ -170,7 +171,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.explicitBuiltinCopy 13462687485300542523
+MojoGrimoire.Interp.explicitBuiltinCopy 8286990766476393072
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
@@ -184,8 +185,6 @@ MojoGrimoire.Interp.dropMade_eq 10905765895368348995
 
 MojoGrimoire.Interp.writeBacks_eq_pure 97137220968781352
 
-MojoGrimoire.Interp.printLine 1216475413522517116
-
 MojoGrimoire.Interp.declareWith 12240146041192731514
 
 MojoGrimoire.Interp.discardWith 4365430262028165106
@@ -194,9 +193,9 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 5234959762510127644
+MojoGrimoire.Interp.asInt 16404248425125625035
 
-MojoGrimoire.Interp.asBool 4993538740154041322
+MojoGrimoire.Interp.asBool 8388465836745754242
 
 MojoGrimoire.Interp.lookupVar 8435818687206724036
 
@@ -218,17 +217,19 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 4490313807699174263
+MojoGrimoire.Interp.listMethodOn 17706680664330809607
 
-MojoGrimoire.Interp.logicWith 7578555737548073678
+MojoGrimoire.Interp.logicWith 17243611304812988231
 
 MojoGrimoire.Interp.tempNumber 10798074635257308341
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
 
-MojoGrimoire.Interp.readRef 16339268394836541708
+MojoGrimoire.Interp.readRef 6619592385193934337
 
 MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
+
+MojoGrimoire.Interp.writtenParts 9329643915389637248
 ```

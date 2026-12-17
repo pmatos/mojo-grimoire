@@ -27,6 +27,19 @@ of the operands before they are read. Mojo checks the operand count
 and any result requirement when it resolves an operator method's signature
 (`operatorMisfit`).
 
+:::readable MojoGrimoire.Check.hasMethod (pin := MojoGrimoire.Check.StringOp.ofMethod)
+*Definition: the methods of a type.* Of the methods that operators and
+calls need, an $`\mathsf{Int}` has every one but `__call__`. A
+$`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
+or negation. A stored String has its methods for text and conversions,
+its comparisons and additions. A request for a positional length,
+index or slice receives its own diagnostic. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
+`__bool__`. An array has the comparisons only. A struct has the methods
+it declares and those its comparison traits supply. A function value has
+`__call__` only. `None` has none, nor has $`?`. A quoted literal supplies
+output or an error message. Neither use calls a method on the literal.
+:::
+
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
 *Definition: the method of an operator.* $`a + b` calls `__add__` on
 $`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`
@@ -67,9 +80,10 @@ $`\mathsf{and}` and $`\mathsf{or}` on two operands of the same tested type.
 :::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable
 *Definition: tested operands.* $`\mathsf{and}` and $`\mathsf{or}` on two
 operands of the same type give the operand that decides, of that type,
-when it is a struct, an $`\mathsf{Int}` or a list. The model
-gives the $`\texttt{\_\_bool\_\_}` of an $`\mathsf{Int}` and of a list, which
-$`\mathsf{not}` and $`\mathsf{truth}` take beside a $`\mathsf{Bool}`.
+when it is a struct, an $`\mathsf{Int}`, a `String` or a list.
+The truth tests of an integer, a String and a list depend on whether
+the integer is nonzero, the String contains text or the list contains
+elements.
 :::
 
 :::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
@@ -80,7 +94,7 @@ and give a $`\mathsf{Bool}`; $`\mathsf{and}` and $`\mathsf{or}` give
 the type of two operands of the same tested type (`testedSame`), and
 otherwise take and give $`\mathsf{Bool}`. Negation takes an
 $`\mathsf{Int}`; $`\mathsf{not}` and $`\mathsf{truth}` take a
-$`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
+$`\mathsf{Bool}`, an $`\mathsf{Int}`, a `String` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
@@ -149,6 +163,8 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
+MojoGrimoire.Check.hasMethod 18357235628782225899
+
 MojoGrimoire.Check.binaryMethod 1928938296895439520
 
 MojoGrimoire.Check.reflectedMethod 2889999009294061668
@@ -157,13 +173,13 @@ MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.compares 4667244952484152006
 
-MojoGrimoire.Check.boolLiteralMisfit 9182775359944855899
+MojoGrimoire.Check.boolLiteralMisfit 13901191015623717417
 
 MojoGrimoire.Check.binaryResult 7037857992261783058
 
-MojoGrimoire.Check.testedSame 9853857923690667791
+MojoGrimoire.Check.testedSame 15259162937752737982
 
-MojoGrimoire.Check.builtinTested 4794044591260629936
+MojoGrimoire.Check.builtinTested 10995514675326286267
 
 MojoGrimoire.Check.testable 12644706905414962643
 
@@ -179,9 +195,9 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.constInt 16235623766525045990
 
-MojoGrimoire.Check.invertible 4355186793110337333
+MojoGrimoire.Check.invertible 14090929566609518244
 
-MojoGrimoire.Check.invertTy 3155744372230395303
+MojoGrimoire.Check.invertTy 15840303503228201365
 
 MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
@@ -190,4 +206,6 @@ MojoGrimoire.Check.inPlaceOperator 12707545562986700499
 MojoGrimoire.Check.repeatMisfit 5158641432899890082
 
 MojoGrimoire.Check.malformedRepeat 9456314396589147337
+
+MojoGrimoire.Check.StringOp.ofMethod 16542935439389090126
 ```

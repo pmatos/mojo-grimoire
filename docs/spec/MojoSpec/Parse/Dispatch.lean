@@ -28,7 +28,7 @@ A binary operator `a op b` calls the method of `a`'s struct that `op`
 names, such as `__add__` or `__lt__`, when `b` fits its parameter.
 Otherwise it calls the reflected method of `b`'s struct, such as
 `__radd__` for `+`, or `__gt__` for `<`, when `a` fits its parameter, so
-also when `a` is an `Int`, a `Bool`, a list or an array, or a struct that
+also when `a` is an `Int`, a `Bool`, a String, a list, an array or a struct that
 lacks the method, of any type, its own too; `==` and `!=` reflect to
 themselves. When neither fits,
 the method of `a`'s struct is called, and validation reports its misfit.
@@ -37,23 +37,24 @@ than its operator is called as one that fits, so that its misfit is the
 error where Mojo reports it.
 A method fits only when its receiver and its other operand can be passed
 with their conventions: a `mut` parameter, `self` among them, takes only
-what may change, a place or a returned reference (`TyEnv.mutableAt`);
-with no such method, the operator stays as it is, and validation
-reports the method that `a`'s type lacks, or the misfit of its built-in
-operator. `!=` never falls back to `__eq__`, nor `>` to `__lt__` of the
+a mutable place or a mutable returned reference (`TyEnv.mutableAt`).
+When a declared method cannot be used, String addition and comparisons
+borrow their operands. Other operators keep their built-in form.
+Validation reports any missing method or ill-typed operand. `!=` never falls back to `__eq__`, nor `>` to `__lt__` of the
 left operand. Comparison traits supply methods before lookup.
 
 `-a` calls `__neg__`, and `not a` negates what `__bool__` gives. `a and b`
-and `a or b` convert each struct operand with `__bool__`, and each `Int`
-or list operand with `truth`, unless both operands have the same type:
-then the operator gives the operand that decides, as validation and
-execution say. `p += e`, `p -= e` and
+and `a or b` convert each struct operand with `__bool__`, and each `Int`,
+String or list operand with `truth`. With two operands of the same
+tested type, the operator instead gives the operand that decides.
+`p += e`, `p -= e` and
 `p *= e` call `__iadd__`, `__isub__` and `__imul__` of `p`'s struct,
 with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
-calls it: the variable hides a function, `len`, `range`, `print` or a
-struct of its name. So does a call `p.f(…)` of a field `f` whose struct
+calls that method. The variable hides a function or struct of the
+same name, including a prelude name such as `len`, `range`, `print` or
+`String`. So does a call `p.f(…)` of a field `f` whose struct
 declares `__call__`, when the receiver's struct has no method `f`.
 
 :::readable MojoGrimoire.Parse.callOfCallable
@@ -87,7 +88,8 @@ a range's `__getitem__` or an array's `unsafe_get`, an index is
 inferred without an expected type. A range constructor
 called with the wrong number of arguments supplies no result type.
 This fact follows its uses, including subscripts, when identifying
-excluded constructs.
+excluded constructs. A call of the prelude `String` gives a String
+regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
@@ -137,8 +139,8 @@ checked as a transfer but borrowed becomes the place $`p\,\hat{}`: the
 one argument of $`\mathsf{List}[u](p\,\hat{})`, the target of
 `ref r = p^`, the value of
 $`\_ = p\,\hat{}`, an operand of a comparison that borrows it
-(`borrowedOperand`), a built-in `print` or `len` argument,
-the left operand of a mixed `and` or `or`, and an $`\mathsf{Int}` or a list that
+(`borrowedOperand`), a built-in `String`, `print` or `len` argument,
+the left operand of a mixed `and` or `or`, and an $`\mathsf{Int}`, a String or a list that
 $`\mathsf{not}`, a mixed $`\mathsf{and}` or $`\mathsf{or}`, or a
 condition tests. Any other expression
 stays as it is.
@@ -154,7 +156,7 @@ are unchanged.
 :::readable MojoGrimoire.Parse.toBool
 *Definition: converting to a Bool.* An operand of $`\mathsf{not}`,
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
-call of it. An $`\mathsf{Int}`, a list or a function value is its test
+call of it. An $`\mathsf{Int}`, a String, a list or a function value is its test
 $`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`; a function
 value has no `__bool__`, so validation rejects that test.
 :::
@@ -180,7 +182,8 @@ signature, for the number of arguments of the call, and those of a call
 with no signature nothing. So `append` takes an element of its list,
 `pop()` nothing and `pop(i)` an $`\mathsf{Int}`, and a struct that cannot
 be built takes nothing. A call with no signature has the type of a
-struct the program declares, the built-in `Error` of a message or handler, `len`'s $`\mathsf{Int}`, `print`'s
+struct the program declares, the prelude `String` constructor's `String`,
+the built-in `Error` of a message or handler, `len`'s $`\mathsf{Int}`, `print`'s
 $`\mathsf{None}`, or none.
 :::
 
@@ -199,11 +202,11 @@ the body, so that `continue` reaches the next element.
 :::
 
 ```pins
-MojoGrimoire.Parse.borrowedIterator 12883949747242823396
+MojoGrimoire.Parse.borrowedIterator 1113572080325321607
 
-MojoGrimoire.Parse.TyEnv.forLoop 14856980755449042084
+MojoGrimoire.Parse.TyEnv.forLoop 18235186744848402903
 
-MojoGrimoire.Parse.TyEnv.listLoop 2709266779374301639
+MojoGrimoire.Parse.TyEnv.listLoop 12875757933185886348
 
 MojoGrimoire.Parse.ForLoop 6623826328940930753
 
@@ -213,7 +216,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
-MojoGrimoire.Parse.declaredMethod 8167934019846238743
+MojoGrimoire.Parse.declaredMethod 1498771214216349971
 
 MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
@@ -227,7 +230,7 @@ MojoGrimoire.Parse.TyEnv.push 12408593705291347068
 
 MojoGrimoire.Parse.TyEnv.freePlace 4999974923280166166
 
-MojoGrimoire.Parse.TyEnv.placeTy 18138148687718514959
+MojoGrimoire.Parse.TyEnv.placeTy 291641973154535562
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 7827798371898882473
 
@@ -245,13 +248,13 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
 
-MojoGrimoire.Parse.toBool 16959728030208668786
+MojoGrimoire.Parse.toBool 16911108948872583183
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
-MojoGrimoire.Parse.seqTy 1649132695957400888
+MojoGrimoire.Parse.seqTy 7323575367229630357
 
-MojoGrimoire.Parse.unsignedResult 7864754841861302839
+MojoGrimoire.Parse.unsignedResult 12045875649350821552
 
 MojoGrimoire.Parse.borrowedSource 9709780713391748732
 
@@ -259,7 +262,7 @@ MojoGrimoire.Parse.TyEnv.counter 14453369594498289799
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Check.subscriptType 15978025323898062930
+MojoGrimoire.Check.subscriptType 13948437741318472942
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 

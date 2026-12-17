@@ -29,7 +29,9 @@ that wait until their own expressions have been typed.
 :::
 
 :::readable MojoGrimoire.Check.Probe.Args.finish MojoGrimoire.Check.Probe.Args.finish_eq MojoGrimoire.Check.Probe.Args.call MojoGrimoire.Check.Probe.Args.call_eq
-After the arguments are evaluated, a call follows the same completion
+The same call rules govern signatures for String operations and
+functions of the program. After the arguments are evaluated, a call
+follows the same completion
 rule whether its origins are saved or determined anew. It reads its
 locations, loads pending getters, releases literal cleanup, consumes its
 transferred arguments and then determines and records its changes.
@@ -62,13 +64,13 @@ MojoGrimoire.Check.Probe.Node.pass 6427582015013418529
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 8600801410200063435
+MojoGrimoire.Check.Probe.Node.cons 1046413663457710472
 
 MojoGrimoire.Check.Probe.Args.finish 6330781009326129579
 
 MojoGrimoire.Check.Probe.Args.finish_eq 16604520706737950064
 
-MojoGrimoire.Check.Probe.Args.call 11647512011503094690
+MojoGrimoire.Check.Probe.Args.call 5358593983904728305
 
 MojoGrimoire.Check.Probe.Args.call_eq 2666198273100094695
 

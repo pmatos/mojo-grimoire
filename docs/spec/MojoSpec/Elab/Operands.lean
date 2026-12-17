@@ -140,13 +140,13 @@ MojoGrimoire.Elab.leavesList 6835056094732959290
 
 MojoGrimoire.Elab.literalReads 325146575586955792
 
-MojoGrimoire.Elab.wrapLiteral 7099676819568300528
+MojoGrimoire.Elab.wrapLiteral 13747055584893165110
 
-MojoGrimoire.Elab.directOf 475424090025966371
+MojoGrimoire.Elab.directOf 18290095167812587980
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 
-MojoGrimoire.Elab.directArgs 16590205999562096091
+MojoGrimoire.Elab.directArgs 7967435644582690168
 
 MojoGrimoire.Elab.placeUses 15367321687477620070
 

@@ -166,7 +166,7 @@ declares `TrivialRegisterPassable` or `RegisterPassable`.
 *Trivial destruction.* An integer, a Boolean, a function or `None` needs
 no destruction. An array inherits this property from its element type.
 A struct needs no destruction if it has no destructor and each field
-needs none. A list owns its storage. A moved element has already left
+needs none. A String and a list each own their storage. A moved element has already left
 its slot.
 :::
 
@@ -205,7 +205,7 @@ MojoGrimoire.Core.deinitDecl 1544425248407019917
 
 MojoGrimoire.Core.passedInRegisters 11356006267537604992
 
-MojoGrimoire.Core.trivialType 7535250337892419479
+MojoGrimoire.Core.trivialType 14308962841808034030
 
 MojoGrimoire.Core.trivialStructs 5541452789240339145
 

@@ -19,12 +19,13 @@ start at a multiple of eight bytes. Rounding an offset up gives the
 least aligned offset at or beyond it.
 :::
 
-:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.list
+:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.string MojoGrimoire.Core.Layout.list
 *Definition: size and alignment.* The size of a value is the distance
 in bytes between successive elements of its type in an array. This
 distance is a multiple of the alignment. A `Bool` takes one byte.
-An `Int` takes eight bytes and a list header takes 24. Both start at
-word boundaries. The elements of a list occupy separate storage.
+An `Int` takes eight bytes. A String slot and a list header each take
+24 bytes. Integers, Strings and lists have word alignment. A String
+slot keeps its size whatever the UTF-8 length. A list stores its elements separately.
 :::
 
 :::readable MojoGrimoire.Core.Layout.array MojoGrimoire.Core.Layout.array_element
@@ -81,7 +82,7 @@ MojoGrimoire.Core.Layout.int 11442114448990648511
 
 MojoGrimoire.Core.Layout.bool 7113578237706781114
 
-MojoGrimoire.Core.Layout.list 7246175037936543276
+MojoGrimoire.Core.Layout.list 9260134332652505062
 
 MojoGrimoire.Core.Layout.array 9651915459401416141
 
@@ -116,4 +117,6 @@ MojoGrimoire.Core.Layout.occupiedBytes 5119902049017568827
 MojoGrimoire.Core.Layout.occupiedBytes_eq 15119040549258125506
 
 MojoGrimoire.Core.wrap 5192640480932598721
+
+MojoGrimoire.Core.Layout.string 9260134332652505062
 ```

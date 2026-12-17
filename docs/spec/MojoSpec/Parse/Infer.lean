@@ -98,7 +98,7 @@ condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.stringTemporary) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
 *Definition: statements.* A written type resolves its collection
 names in the scope before the declaration (`collectionType`).
 `var x = e` declares $`x` with the type of $`e`,
@@ -119,7 +119,9 @@ A range subscript gives an element without a memory origin. The name
 of a function of the program there is the function as a value, which has no
 location to bind.
 A binding `ref x = xs.index(v)` names a mutable integer temporary.
-Changing that integer does not change the list.
+Changing that integer does not change the list. A computed String
+and the result of its conversion to `Int` also have mutable storage
+in such a binding.
 A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
 For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
@@ -129,8 +131,10 @@ value of a declaration of the setter's type is (`standing`); with a getter and n
 it stays an assignment, which validation rejects.
 $`p \mathrel{\mathit{op}{=}} e` calls the in-place method of $`p`'s
 struct (`inPlaceMethod`), which validation reports when the struct lacks
-it, and is otherwise `p = p op e`, with no method of $`e`'s struct
-reflected. `print(…)` calls the `__call__` of a variable named `print`
+it. For a String `s`, `s += e` borrows `s` for mutation and `e` for
+reading. It calls the operator's own append, which requires a mutable
+`s` before it types `e`. Other augmented assignments give `p = p op e`, with no
+method of $`e`'s struct reflected. `print(…)` calls the `__call__` of a variable named `print`
 whose struct declares one; with no variable of that name in scope,
 it calls the program's own struct or function named `print`, which hides
 the standard library's (`inferPrint`, `builtinPrint`).
@@ -152,7 +156,7 @@ hides an outer name even if it has no inferred type. In an annotation
 that name still denotes a local reference when its binding gives fresh
 storage, as with a copied range or the result of a list search.
 The condition of an `if` or a `while` is
-inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list.
+inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
 value, then a loop that tests the cursor for another element. Each
@@ -219,13 +223,13 @@ MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
 MojoGrimoire.Parse.eagerValue 2096269100902916600
 
-MojoGrimoire.Parse.keptLiteral 182921880831624728
+MojoGrimoire.Parse.keptLiteral 7450654859991931216
 
 MojoGrimoire.Parse.eagerElems 1675798900515978793
 
-MojoGrimoire.Parse.eagerList 467488637200469059
+MojoGrimoire.Parse.eagerList 15350859997706106992
 
-MojoGrimoire.Parse.standing 17341608730846990906
+MojoGrimoire.Parse.standing 12686430920662289251
 
 MojoGrimoire.Parse.writtenSetter 6928292950326490282
 
@@ -253,7 +257,7 @@ MojoGrimoire.Parse.inferRaw 13608148263022240627
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
-MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
+MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
 MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
 
@@ -261,5 +265,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 11566547433018108759
+MojoGrimoire.Parse.inferSimpleStmt 1400780036444160272
+
+MojoGrimoire.Parse.TyEnv.stringTemporary 16709403379735359353
 ```

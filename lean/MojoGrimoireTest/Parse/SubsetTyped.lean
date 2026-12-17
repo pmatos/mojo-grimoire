@@ -114,8 +114,9 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["xs.byte_length += 1"]) 3 (outsideListMember "byte_length")
 #guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0].byte_length)"]) 4
   (outsideListMember "byte_length")
--- So is a call on a list whose element type has no layout.
-#guard outside ["def f(xs: List[String]):", "    print(xs.byte_length())", "def main():", "    pass"] 2
+-- String elements occupy a known slot. An unknown type has no layout.
+#guard reads ["def f(xs: List[String]):", "    print(xs.byte_length())", "def main():", "    pass"]
+#guard outside ["def f(xs: List[Unknown]):", "    print(xs.byte_length())", "def main():", "    pass"] 2
   (outsideListMember "byte_length")
 #guard reads (withList ["_ = xs.__init__()"])
 #guard outside (withList ["print(xs.__init__)"]) 3 (outsideListMember "__init__")
