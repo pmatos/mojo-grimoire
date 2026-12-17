@@ -81,6 +81,9 @@ errors that it orders wrongly inside the tier. Each such program that
 Part 4 changed is listed on its PR with the open issue of its rejection,
 as [process.md](process.md#one-issue-several-prs) allows.
 
+Inside a phase, an operand's errors come first
+([operands first](semantics-error-order-place.md#operands-first)).
+
 ## The order of the flow phase
 
 Flow checks apply only on

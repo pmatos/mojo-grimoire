@@ -41,7 +41,9 @@ private def shadow (name receiver : String) := ["var " ++ name ++ " = " ++ recei
   rejects [decl, "ref x = List[missing]()"] "unknownVariable" &&
   rejects [decl, "ref x = List[Int]()"] "noMatchingMethod"
 
-#guard rejects ["ref x = List[missing]()"] "notAReference"
+-- The unknown index is the bound call's own error, before the binding
+-- (#1595; probe error-order/ref_list_unknown_param).
+#guard rejects ["ref x = List[missing]()"] "unknownVariable"
 
 -- A failed getter produces no integer that could exclude the loop.
 -- Check the same source as written and after binding its result.
