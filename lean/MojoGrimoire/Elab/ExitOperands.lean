@@ -60,9 +60,9 @@ theorem mustWriteBlock_exits (b : List Stmt) (after : List Place) :
 termination_by structural b
 end
 
-theorem placeSlots_exits (prog : Program) (es : List Expr) :
-    placeSlots prog {sl with exits := x} es = placeSlots prog sl es := by
-  induction es using placeSlots.induct prog <;> simp only [placeSlots, *] <;> rfl
+theorem placeSlots_exits (prog : Program) (env : TyEnv) (es : List Expr) :
+    placeSlots prog {sl with exits := x} env es = placeSlots prog sl env es := by
+  induction es using placeSlots.induct prog sl env <;> simp only [placeSlots, locSlots_exits, *]
 
 theorem transferredArgs_exits (b : Bool) (ps : List Param) (es : List Expr) :
     transferredArgs {sl with exits := x} b ps es = transferredArgs sl b ps es := by

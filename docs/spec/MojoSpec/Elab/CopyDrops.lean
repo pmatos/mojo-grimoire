@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Copies before late getters" =>
+#doc (Manual) "The order of a call's copies" =>
 
 :::moduleDocs
 :::
@@ -16,6 +16,31 @@ and the type of `x` declares a setter. If the copy is the last use of
 `gv`. Without a setter, the getter runs as the argument is evaluated,
 before the original dies.
 
+In `iv(g.n, c)`, suppose `iv` takes an `Int` and then a `var` struct.
+The call copies `c` first and reads `g.n` afterwards. If both are last
+uses, `c` dies before `g`, although `g.n` is written first.
+
+:::readable MojoGrimoire.Elab.Load MojoGrimoire.Elab.operandLoads MojoGrimoire.Elab.pendingLoads MojoGrimoire.Elab.copiesFirst
+A call loads its operands once all of them are evaluated. It makes the
+copies and builds the literals first, in operand order, and reads the
+plain places after them, also in operand order. A reflected operator
+takes its right operand first. What the call last uses in these loads
+dies in the order of the loads. A variable that several operands load
+dies at the last of them: `f(v.n, w.n, v.n)` destroys `w` and then `v`.
+A literal loads its elements one by one, so `f(a, b, [a.n, b.n])` destroys
+`a` and then `b`. A returned reference that may point into several
+variables is one load. What it last uses dies in the order of the owned
+slots: the `var` parameters before the local variables, each the last
+declared first. A late getter that returns a reference runs before the
+plain places are read, but what the reference points into is read with
+them, or with the copies if it fills a `var` parameter. So
+`f(z[0], b)`, where both parameters are `var` ones, copies from `z` and
+then from `b`.
+
+A call of a function value follows the same rule, as in `g(a.n, b)` after
+`var g = f`, and so do its literals and late getters below.
+:::
+
 :::readable MojoGrimoire.Elab.loadsGetter MojoGrimoire.Elab.beforeFirst
 A subscript read late can supply an operand directly, through a
 temporary or inside a literal. If its index also calls a late getter,
@@ -23,17 +48,21 @@ the innermost getter runs first. The originals due for destruction
 pass to that first getter.
 :::
 
-:::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.copyDrops
+:::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.releasesCopies MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.copyDrops
 A method taking its receiver by value may copy it first. A call may
 copy arguments into `var` parameters, or into those struct fields of a
 `@fieldwise_init` construction that `MojoGrimoire.Check.copiedField`
 selects. Consider these copies in operand order,
 from the right for a reflected operator,
 counting each source at its last copy. The next late getter releases
-the originals in that order. A literal that copies a place as it is
-built counts as such a copy. In `f(x[0], y, z[0])` a last copy of `y`
-therefore ends its lifetime between the two getters. The receiver of a
-getter must survive its call. An index passed by value need only survive
+the originals in that order. In `f(x[0], y, z[0])` a last copy of `y`
+therefore ends its lifetime between the two getters. A literal releases
+the originals of the copies before it too, before its own elements are
+read. A literal inside it releases them first, as in `f(a, [[b.n, 7]])`.
+An original that the literal reads itself dies with its elements. The
+literal that a subscript assignment assigns releases none, since it is
+built in its own turn. The receiver of a
+getter that returns a reference must survive its call. An index passed by value need only survive
 the read of that index. A getter that still needs a copied source
 releases it at its own last use, even in a nested index. A later use,
 including a plain argument read
@@ -51,17 +80,27 @@ preserves the exclusion.
 ```pins
 MojoGrimoire.Elab.loadsGetter 386868708717604015
 
-MojoGrimoire.Elab.beforeFirst 15679191578967543852
+MojoGrimoire.Elab.beforeFirst 10320865365379553799
 
-MojoGrimoire.Elab.copyInputs 14765781207415157130
+MojoGrimoire.Elab.copyInputs 4290246554661063605
 
-MojoGrimoire.Elab.copyGroups 7949886783237421871
+MojoGrimoire.Elab.copyGroups 8085397639872713568
 
-MojoGrimoire.Elab.copyDrops 12746599603933944818
+MojoGrimoire.Elab.copyDrops 13993459398244343941
 
 MojoGrimoire.Elab.copyDrops_nil 15015801302710908953
 
 MojoGrimoire.Elab.beforeFirst_excludes 10890311514765748371
 
 MojoGrimoire.Elab.copyDrops_excludes 4494808213209662577
+
+MojoGrimoire.Elab.pendingLoads 7118619482912864204
+
+MojoGrimoire.Elab.copiesFirst 18388228776897432818
+
+MojoGrimoire.Elab.releasesCopies 240640341541422329
+
+MojoGrimoire.Elab.operandLoads 2534054070401517657
+
+MojoGrimoire.Elab.Load 2016257905210583879
 ```

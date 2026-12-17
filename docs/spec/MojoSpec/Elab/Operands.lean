@@ -132,7 +132,7 @@ MojoGrimoire.Elab.Ctx 1540719505571266329
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
-MojoGrimoire.Elab.loadPlaces 16202460107929307721
+MojoGrimoire.Elab.loadPlaces 16533018519921574194
 
 MojoGrimoire.Elab.leaves 14434677367085417397
 
@@ -142,15 +142,15 @@ MojoGrimoire.Elab.literalReads 325146575586955792
 
 MojoGrimoire.Elab.wrapLiteral 13747055584893165110
 
-MojoGrimoire.Elab.directOf 7316128317467018566
+MojoGrimoire.Elab.directOf 18290095167812587980
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 
 MojoGrimoire.Elab.directArgs 7967435644582690168
 
-MojoGrimoire.Elab.placeUses 1956601739605173236
+MojoGrimoire.Elab.placeUses 15367321687477620070
 
-MojoGrimoire.Elab.opDrops 16749124000995550216
+MojoGrimoire.Elab.opDrops 5170919276120496627
 
 MojoGrimoire.Elab.splitPost 1772963807828366225
 

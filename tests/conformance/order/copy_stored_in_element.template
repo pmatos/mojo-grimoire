@@ -1,0 +1,30 @@
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def f(x: Int) -> C:
+    print("f", x)
+    return C(x + 30)
+
+
+def h(x: Int, var y: C) -> C:
+    print("h", x, y.n)
+    return C(x + 40)
+
+
+struct D(Movable):
+    var c: C
+
+    def __init__(out self):
+        self.c = C(25)
+
+
+#each
+$body
+#end
