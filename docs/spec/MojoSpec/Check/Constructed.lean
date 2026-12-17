@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.checkStringDestination (pin := MojoGrimoire.Check.placeShapes) (pin := MojoGrimoire.Check.refShapes) (pin := MojoGrimoire.Check.shapesOverlap)
+:::readable MojoGrimoire.Check.checkStringDestination (pin := MojoGrimoire.Check.wholeOrigin) (pin := MojoGrimoire.Check.placeShapes) (pin := MojoGrimoire.Check.refShapes) (pin := MojoGrimoire.Check.shapesOverlap)
 When a String sum is built into a place borrowed by the right operand,
 the left operand must overlap that place. Thus `s = s + s` doubles
 the text, while `s = t + s` for two distinct variables gives
@@ -22,7 +22,10 @@ elements of the same list or array have the same shape, even at
 different indices. A reference returned with an entire struct as its
 origin overlaps its fields, but its shape differs from theirs. On
 the left such an origin overlaps a destination in the struct. On the
-right it does not name the destination itself.
+right it does not name the destination itself. A place below such a
+reference has the shape of the whole origin, followed by the elements
+of lists below it (`wholeOrigin`), so `s.ts[0] = s.wts()[1] + s.ts[0]`,
+where `wts` returns `ref [self] List[String]`, fails.
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.consumedArgs) (pin := MojoGrimoire.Check.consumedReceiver)
@@ -85,7 +88,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkStringDestination 14344488469718600377
+MojoGrimoire.Check.checkStringDestination 17848969031760584241
 
 MojoGrimoire.Check.placeShapes 15821696981922980376
 
@@ -93,7 +96,7 @@ MojoGrimoire.Check.refShapes 17617246697659978020
 
 MojoGrimoire.Check.shapesOverlap 16177482885940651296
 
-MojoGrimoire.Check.checkConstructed 14795148089236518142
+MojoGrimoire.Check.checkConstructed 13585031171828920209
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
@@ -102,4 +105,6 @@ MojoGrimoire.Check.changedArgs 11474144562223063670
 MojoGrimoire.Check.consumedArgs 9417830777206749430
 
 MojoGrimoire.Check.consumedReceiver 17144924994766742651
+
+MojoGrimoire.Check.wholeOrigin 18101323711107388607
 ```

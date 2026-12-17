@@ -20,15 +20,17 @@ def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : Li
 
 /-- When the right operand of a String sum borrows the destination
 itself, the left must already overlap that storage. The origin of a
-returned reference may be the enclosing owner. As in other checks of
-exclusivity, shapes distinguish fields and leave out index values. -/
+returned reference may be the enclosing owner, and stands for all of it
+(`wholeOrigin`). As in other checks of exclusivity, shapes distinguish
+fields and leave out index values. -/
 def checkStringDestination (prog : Program) (p : Place) (dest : List Shape) : Expr → CheckM Unit
   | .withDrops e .. => checkStringDestination prog p dest e
   | .call f [left, right] => do
     unless stringOp f matches some .add do return
-    let shared := dest.filter (← refShapes prog right).contains
+    let whole (ms : Shape) : Shape := (ms.1, wholeOrigin ms.2)
+    let shared := dest.filter ((← refShapes prog right).map whole).contains
     if shared.isEmpty then return
-    let sources ← refShapes prog left
+    let sources := (← refShapes prog left).map whole
     if shared.any (fun d => !sources.any (shapesOverlap d)) then
       throw (CheckError.argumentExclusivity p)
   | _ => pure ()
@@ -85,10 +87,9 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     | .listInit _ [a] => pure [a]
     | .copy q => pure [.place q]
     | _ => pure []
-  let dest ← placeShapes prog p
-  checkStringDestination prog p dest e
   let whole (ms : Shape) : Shape := (ms.1, wholeOrigin ms.2)
-  let dest := dest.map whole
+  let dest := (← placeShapes prog p).map whole
+  checkStringDestination prog p dest e
   for q in changed do
     for ms in ← placeShapes prog q do
       if dest.any (invalidates (whole ms)) then throw (CheckError.argumentExclusivity q)
