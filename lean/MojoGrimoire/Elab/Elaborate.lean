@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Block
 import MojoGrimoire.Elab.Assign
-import MojoGrimoire.Elab.Dying
+import MojoGrimoire.Elab.ReadOrder
 import MojoGrimoire.Elab.Flat
 import MojoGrimoire.Elab.MustCtx
 import MojoGrimoire.Elab.LiveTree

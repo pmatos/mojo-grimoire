@@ -36,7 +36,7 @@ variable. An error in that index precedes an error in a following lane
 index. Calls in the assigned value remain in their own operands.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.indexLate
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.writtenPlace MojoGrimoire.Parse.indexLate
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -53,7 +53,8 @@ such a place runs a call, only the call and the indices in the place are
 saved: in `k[ys[g()]] += f()`, `g` runs once, before `f`, and the element of
 `ys` is read after `f`. An index that is itself a call that returns a
 reference is read late too, through that reference. A subscript of a struct
-is a call itself, so its result is saved.
+is a call of its getter, so its result is saved, also when the getter returns
+a reference.
 
 When no index runs a call, none is saved, since evaluating them again has no
 effect of its own. Nothing is saved either when the destination has no type
@@ -76,7 +77,7 @@ reference is bound to it.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 79375367642965370
+MojoGrimoire.Parse.bindTarget 11011964485407169261
 
 MojoGrimoire.Parse.saveDestination 3041743122835334469
 
@@ -94,7 +95,9 @@ MojoGrimoire.Parse.anyRunsCall 13367656444485889751
 
 MojoGrimoire.Parse.inElement 10098900668185722379
 
+MojoGrimoire.Parse.writtenPlace 6290656484211228744
+
 MojoGrimoire.Parse.indexStays 3801538752724469917
 
-MojoGrimoire.Parse.indexLate 16054372146424356465
+MojoGrimoire.Parse.indexLate 8721637012917364162
 ```

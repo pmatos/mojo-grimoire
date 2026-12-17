@@ -76,14 +76,21 @@ def inElement (prog : Program) (env : TyEnv) : Place → Bool
   | .field p _ | .transferred p => inElement prog env p
   | .index p _ => env.placeTy prog p != some .int
 
+/-- Whether the index `i` is written as a place, in a literal of one element
+too. -/
+def writtenPlace : Expr → Bool
+  | .place _ => true
+  | .list .unknown [e] => writtenPlace e
+  | _ => false
+
 /-- Whether the write to `p[i]` reads the index `i` after the value: `p` is
 an `Int`, whose setter takes the index as an argument, and `i` is an `Int`
 place or a call that returns a reference to one. A subscript of a struct is
-a call, as its inferred form shows. -/
+a call, as its inferred form shows, and is read before the value. -/
 def indexLate (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
   env.placeTy prog p == some .int && match inferExpr prog env .int i with
     | (.place _, some .int) => true
-    | (e, some .int) => env.refResult prog e
+    | (e, some .int) => !writtenPlace i && env.refResult prog e
     | _ => false
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a

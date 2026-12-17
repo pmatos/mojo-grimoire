@@ -208,7 +208,8 @@ where its temporaries were never filled.
   A read through one returned reference groups its origins at that
   operand (#1001). As in liveness analysis, `scopeAfter` and `refPlaces`
   identify those places. Then `originOrder` orders the places for that
-  operand. The pin reads shallower field paths first, then
+  operand. The pin reads places in an element of a list first (#1538),
+  then shallower field paths, then
   equal-depth paths in lexicographic order from the root. Thus
   `pick(c, self.a.x, self.b)` keeps both fields alive through the
   last use of its result and `b` dies first. A four-origin probe with

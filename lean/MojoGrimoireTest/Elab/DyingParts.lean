@@ -58,6 +58,13 @@ private def inMethod (ls : List String) : Option Outcome :=
     ["def main():", "    var w = W(In(C(1), C(2)), C(3))", "    w^.m()", "    print(\"end\")"]
   (parse ("\n".intercalate src)).toOption.map (run · 100000)
 
+-- #1538: at a store into an element of an `Int`, the field that holds the
+-- target dies last, though the index reads it before the value is read.
+#guard inMethod ["self.a.x.id[self.a.y.id - 2] = self.b.id", "print(\"tail\")"] ==
+  some (.finished ["drop 3", "drop 3", "drop 2", "tail", "end"])
+-- What the index reads dies before what the store reads of the value.
+#guard inMethod ["var k = 5", "k[self.b.id - 3] = self.a.x.id", "print(\"tail\", k)"] ==
+  some (.finished ["drop 3", "drop 1", "drop 2", "tail 1", "end"])
 -- #916: the old value of `self.a.x` dies at its last use, not at the assignment.
 #guard inMethod ["print(\"x\", self.a.x.id)", "print(\"mid\", self.b.id)", "self.a.x = C(9)",
   "print(\"after\", self.a.y.id)", "print(\"tail\")"] ==

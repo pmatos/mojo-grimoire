@@ -75,7 +75,8 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   reads of the value, then the variable that holds the target
   (`elabAssign`, #1538). A literal `[u.n]` is an operation, so what it
   reads is used by the value (`keptLiteral`). The fields of a `deinit`
-  parameter follow the same order (`assignOps`).
+  parameter follow the same order, and a field read in several of these turns
+  dies in the last one (`assignOps`).
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the
