@@ -110,11 +110,11 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.operandTy.formTy 9671925341388425421
+MojoGrimoire.Check.operandTy.formTy 13890978342322260484
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
-MojoGrimoire.Check.iterationMisfit 13971779453600262106
+MojoGrimoire.Check.iterationMisfit 12904154991161356543
 
 MojoGrimoire.Check.checkRaises 8473163036741614150
 
@@ -128,27 +128,27 @@ MojoGrimoire.Check.passPlace 10710725025330973808
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
-MojoGrimoire.Check.resolveMethodArgs.containsRange 14610070491909051871
+MojoGrimoire.Check.resolveMethodArgs.containsRange 1889025402111795968
 
-MojoGrimoire.Check.resolveMethodArgs.holdsRange 4853007999464828128
+MojoGrimoire.Check.resolveMethodArgs.holdsRange 4661484572940296781
 
-MojoGrimoire.Check.resolveMethodArgs 3297436125443950114
+MojoGrimoire.Check.resolveMethodArgs 330174319530433374
 
 MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
-MojoGrimoire.Check.boolForm 1150256975390920441
+MojoGrimoire.Check.boolForm 12209205519177669131
 
-MojoGrimoire.Check.typeLiteral 10367875132786270151
+MojoGrimoire.Check.typeLiteral 16545112587966406760
 
-MojoGrimoire.Check.typeRangeArgs 1011432780025663085
+MojoGrimoire.Check.typeRangeArgs 16899492668270921326
 
-MojoGrimoire.Check.readRangeArgs 10390888363492488552
+MojoGrimoire.Check.readRangeArgs 13403923452468317858
 
-MojoGrimoire.Check.boolRange 14657353413493203184
+MojoGrimoire.Check.boolRange 16574716483794422324
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 11964646750949422009
+MojoGrimoire.Check.checkRange 16801890628871240555
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
 

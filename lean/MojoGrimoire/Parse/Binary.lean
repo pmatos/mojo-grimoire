@@ -18,7 +18,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let (a₀, ta) := left
   let (b₀, tb) := right
   if op == .and || op == .or then
-    if ta == tb && ta.any testedSame then (.binary op a₀ b₀, ta)
+    if ta.map textual == tb.map textual && (ta.map textual).any testedSame then
+      (.binary op a₀ b₀, ta.map textual)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
   else
   -- Resolve the leaves once, but leave an open literal free to take
@@ -51,8 +52,12 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       some sig.result)
   | none =>
   -- Repetition is a String member that the model lacks (#243).
-  if ta₀ == some .string && (op == .add || op == .mul || compares op) then
-    stringCall (binaryMethod op) a₀ [b₀]
+  -- The sum of two literals is the literal of their joined text (#238).
+  if let (.add, .str x, .str y) := (op, a₀, b₀) then (.str (x ++ y), some (.str (x ++ y))) else
+  if textTy ta₀ && (op == .add || op == .mul || compares op) then
+    match receiverCall ta₀ (binaryMethod op) a₀ [b₀], ta₀, tb₀ with
+    | (e, _), some (.str x), some (.str y) => if op == .add then (e, some (.str (x ++ y))) else (e, some .bool)
+    | r, _, _ => r
   else
   let before := compares op &&
     (env.heldCopy prog a && !(converts op tb₀ true &&

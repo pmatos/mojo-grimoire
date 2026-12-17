@@ -36,8 +36,8 @@ its comparisons and additions. A request for a positional length,
 index or slice receives its own diagnostic. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
 `__bool__`. An array has the comparisons only. A struct has the methods
 it declares and those its comparison traits supply. A function value has
-`__call__` only. `None` has none, nor has $`?`. A quoted literal supplies
-output or an error message. Neither use calls a method on the literal.
+`__call__` only. `None` has none, nor has $`?`. A quoted literal has
+the members of its own type (`literalHasMember`).
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
@@ -77,10 +77,12 @@ whatever its operands: inference types an expression by it, but for
 $`\mathsf{and}` and $`\mathsf{or}` on two operands of the same tested type.
 :::
 
-:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable
+:::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable MojoGrimoire.Check.textual
 *Definition: tested operands.* $`\mathsf{and}` and $`\mathsf{or}` on two
 operands of the same type give the operand that decides, of that type,
-when it is a struct, an $`\mathsf{Int}`, a `String` or a list.
+when it is a struct, an $`\mathsf{Int}`, a `String` or a list. A quoted
+literal is tested as the `String` that it becomes when it is chosen
+(`textual`), so two text operands give a `String`.
 The truth tests of an integer, a String and a list depend on whether
 the integer is nonzero, the String contains text or the list contains
 elements.
@@ -94,8 +96,8 @@ and give a $`\mathsf{Bool}`; $`\mathsf{and}` and $`\mathsf{or}` give
 the type of two operands of the same tested type (`testedSame`), and
 otherwise take and give $`\mathsf{Bool}`. Negation takes an
 $`\mathsf{Int}`; $`\mathsf{not}` and $`\mathsf{truth}` take a
-$`\mathsf{Bool}`, an $`\mathsf{Int}`, a `String` or a list, and give a $`\mathsf{Bool}`
-(`testable`).
+$`\mathsf{Bool}`, an $`\mathsf{Int}`, a `String`, a quoted literal or a
+list, and give a $`\mathsf{Bool}` (`testable`).
 :::
 
 :::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
@@ -163,7 +165,7 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 18357235628782225899
+MojoGrimoire.Check.hasMethod 14710253532040340486
 
 MojoGrimoire.Check.binaryMethod 1928938296895439520
 
@@ -173,17 +175,17 @@ MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.compares 4667244952484152006
 
-MojoGrimoire.Check.boolLiteralMisfit 13901191015623717417
+MojoGrimoire.Check.boolLiteralMisfit 12889788870872336146
 
 MojoGrimoire.Check.binaryResult 7037857992261783058
 
-MojoGrimoire.Check.testedSame 15259162937752737982
+MojoGrimoire.Check.testedSame 7750292160799278099
 
-MojoGrimoire.Check.builtinTested 10995514675326286267
+MojoGrimoire.Check.builtinTested 13317901627013916048
 
 MojoGrimoire.Check.testable 12644706905414962643
 
-MojoGrimoire.Check.binaryTy 15317665164565800057
+MojoGrimoire.Check.binaryTy 9915463034041948995
 
 MojoGrimoire.Check.unaryTy 5400209897731373785
 
@@ -195,9 +197,9 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.constInt 16235623766525045990
 
-MojoGrimoire.Check.invertible 14090929566609518244
+MojoGrimoire.Check.invertible 5856204712358519076
 
-MojoGrimoire.Check.invertTy 15840303503228201365
+MojoGrimoire.Check.invertTy 588388896554536820
 
 MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
@@ -208,4 +210,6 @@ MojoGrimoire.Check.repeatMisfit 5158641432899890082
 MojoGrimoire.Check.malformedRepeat 9456314396589147337
 
 MojoGrimoire.Check.StringOp.ofMethod 16542935439389090126
+
+MojoGrimoire.Check.textual 5526573059715558765
 ```

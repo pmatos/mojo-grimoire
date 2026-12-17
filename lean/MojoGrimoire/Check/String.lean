@@ -93,14 +93,55 @@ def stringInPlace : Name := stringCallee "+="
 String. -/
 def inPlaceCall (f : Name) : Bool := inPlaceCallee f || f == stringInPlace
 
-/-- The method of a receiver-first String call, including one whose
-arguments or name will be rejected. -/
-def stringMethod (f : Name) : Option Name :=
-  if f.startsWith "$String$" then some (f.drop "$String$".length).toString else none
+/-- The callee of the method `method` of a literal receiver. A literal
+has its own members, and its operators are overloaded. -/
+def stringLiteralCallee (method : Name) : Name := "$StringLiteral$" ++ method
 
-/-- The operation of a named String call, when it has one. -/
+/-- Whether `f` is the callee of a method of a literal receiver. -/
+def stringLiteralCall (f : Name) : Bool := f.startsWith "$StringLiteral$"
+
+/-- Whether a literal has the String operation of the method `m`: all
+but the in-place append, which a literal lacks. -/
+def literalModelled (m : Name) : Bool :=
+  (StringOp.ofMethod m).isSome && m != "__iadd__" && m != "+="
+
+/-- The members of a literal, each probed on the pin, that the model
+has no operation for yet. A use of one is outside the subset until it
+is modelled (#238). -/
+def unmodelledLiteralMembers : List Name :=
+  ["_From", "_is_identical", "__init__", "__mul__", "__float__", "__fspath__",
+   "__iter__", "__reversed__", "__deinit__", "__unsafe_is_trivially_copyable",
+   "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable",
+   "ConversionToPythonErrorType", "value", "to_python_object",
+   "count_codepoints", "ptr", "as_c_string_span", "as_string_slice",
+   "as_bytes", "write_to", "write_repr_to", "find", "rfind", "count",
+   "ascii_rjust", "ascii_ljust", "ascii_center", "is_ascii_digit", "isupper",
+   "islower", "strip", "rstrip", "lstrip", "codepoint_slices",
+   "codepoint_slices_reversed", "codepoints", "graphemes",
+   "graphemes_reversed", "format", "join", "split"]
+
+/-- Whether a literal declares the member `m`, modelled or not. -/
+def literalHasMember (m : Name) : Bool :=
+  literalModelled m || unmodelledLiteralMembers.contains m
+
+/-- The method of a receiver-first call on a String or a literal,
+including one whose arguments or name will be rejected. -/
+def stringMethod (f : Name) : Option Name :=
+  if f.startsWith "$String$" then some (f.drop "$String$".length).toString
+  else if stringLiteralCall f then some (f.drop "$StringLiteral$".length).toString
+  else none
+
+/-- The operation of a named call on a String or a literal, when it has
+one. -/
 def stringOp (f : Name) : Option StringOp :=
-  (stringMethod f).bind StringOp.ofMethod
+  (stringMethod f).bind fun m =>
+    if stringLiteralCall f && !literalModelled m then none else StringOp.ofMethod m
+
+/-- Whether the operation `op` is an operator, which a literal
+overloads: a misfit is then `noMatchingMethod`. -/
+def StringOp.overloaded : StringOp → Bool
+  | .add | .compare _ => true
+  | _ => false
 
 /-- The parameter types and conventions of each operation. Inference
 supplies any omitted bounds of an affix test, in bytes. -/

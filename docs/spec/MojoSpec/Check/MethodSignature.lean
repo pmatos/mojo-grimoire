@@ -189,7 +189,7 @@ MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.boundListMethod 1099747018193951242
 
-MojoGrimoire.Check.seqMethod 13878712082451787119
+MojoGrimoire.Check.seqMethod 15933090678426525716
 
 MojoGrimoire.Check.seqMethodSig 13330448709104539999
 
@@ -201,7 +201,7 @@ MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
-MojoGrimoire.Check.seqElem 13049393185325598487
+MojoGrimoire.Check.seqElem 1935372561946154541
 
 MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
@@ -211,7 +211,7 @@ MojoGrimoire.Check.listMethod 10688546947887849359
 
 MojoGrimoire.Check.arrayMethod 2401848739853392404
 
-MojoGrimoire.Check.listInitElem 12887782634715279724
+MojoGrimoire.Check.listInitElem 7477083383846350567
 
 MojoGrimoire.Check.evaluatedReceiver 8517119212576591818
 
@@ -227,7 +227,7 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.overloaded 12588176791383190133
+MojoGrimoire.Check.overloaded 6688176900333689320
 
-MojoGrimoire.Check.searchResult 15370880463564425941
+MojoGrimoire.Check.searchResult 10927956911153159990
 ```

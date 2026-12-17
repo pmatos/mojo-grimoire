@@ -89,7 +89,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   A range subscript computes an integer. A read or copy uses that value.
   Where a reference is required it points to a temporary.
   $`p\,\hat{}` names the reference of $`p`.
-- *Expressions.* Literals are values, and $`[e]_{\mathsf{Int}}` is the value
+- *Expressions.* Literals are values, a quoted literal the String of its
+  text, and $`[e]_{\mathsf{Int}}` is the value
   of $`e`; a place is read, a transfer takes its value out, leaving its
   blank behind, and a built-in `.copy()` reads its initialized value
   including every element. Both forms of a built-in copy run the drops due
@@ -268,13 +269,13 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 4552330854558330991
+MojoGrimoire.Interp.evalExpr 10350431720518455588
 
 MojoGrimoire.Interp.evalResult 11916280403992017867
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 279199290278120357
+MojoGrimoire.Interp.evalOperand 5684430648689235447
 
 MojoGrimoire.Interp.loadOperand 1034608085779479766
 

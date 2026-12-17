@@ -75,7 +75,7 @@ even through inversion), the element type for a range's `__getitem__`,
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`,
-String or list type, that type, an array of its first element's type for a
+String or list type, that type, where a quoted literal counts as a String, an array of its first element's type for a
 literal with no type expected each of whose elements' forms gives that
 type (one whose element's form gives none, or another type, is left to
 checking), a list or an array literal's type, an $`\mathsf{Int}` for $`[e]` of type $`\mathsf{Int}`, and
@@ -139,7 +139,7 @@ the misfit of that literal (`sliceMisfit`), found in the same way.
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
 *Rule: a call of `len`.* The built-in `len` takes one list, array, range or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
-A stored String needs an explicit unit. Its length is ambiguous
+A String or a quoted literal needs an explicit unit. Its length is ambiguous
 between UTF-8 bytes, Unicode scalar values and grapheme clusters, so
 `len` gives `ambiguousStringLength`. Any other type,
 a $`\mathsf{Bool}`, `None` or a user-defined struct, fits none of its overloads:
@@ -287,13 +287,13 @@ MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.operandTy.rangeElem 8869299167038930353
+MojoGrimoire.Check.operandTy.rangeElem 92332713337820739
 
-MojoGrimoire.Check.afterMethod 1562795685326401878
+MojoGrimoire.Check.afterMethod 1361144187837469816
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 9671925341388425421
+MojoGrimoire.Check.operandTy.formTy 13890978342322260484
 
 MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
 
@@ -305,21 +305,21 @@ MojoGrimoire.Check.rejectMissingGetter 6615094851704890768
 
 MojoGrimoire.Check.unaryMisfit 10563125007175787331
 
-MojoGrimoire.Check.seqCompare 6752893134162809636
+MojoGrimoire.Check.seqCompare 3892518995276390010
 
-MojoGrimoire.Check.seqCompare.modelled 338311506489819401
+MojoGrimoire.Check.seqCompare.modelled 17584152736452307794
 
-MojoGrimoire.Check.seqCompare.conforms 5687351719334019353
+MojoGrimoire.Check.seqCompare.conforms 9516442609144321337
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
 MojoGrimoire.Check.seqCallMisfit 462575356461561053
 
-MojoGrimoire.Check.lenMisfit 13298391793095684942
+MojoGrimoire.Check.lenMisfit 12547697510968782271
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 18378311091590209379
+MojoGrimoire.Check.methodCall 14056057007440627358
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -343,5 +343,5 @@ MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
 MojoGrimoire.Check.requireInPlace 14675013059962902020
 
-MojoGrimoire.Check.noAttributes 10861895099950995466
+MojoGrimoire.Check.noAttributes 11434473392230766661
 ```

@@ -126,21 +126,14 @@ def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option Str
   | p => Place.outside prog vs p
 
 /-- The first construct outside the subset in the expression `e`, in the
-order of its text, where the names `vs` are in scope. A call of the
-standard library's `print`, whichever value it is, may
-have string literals as arguments. -/
+order of its text, where the names `vs` are in scope. A quoted literal
+is in the subset (#238). -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
-  | .int _ | .bool _ => none
-  | .str _ => some outsideString
+  | .int _ | .bool _ | .str _ => none
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
-  | .call f args =>
-    if f == "$raise" || (f == "Error" && !vs.contains f &&
-        (MojoGrimoire.Check.findStruct prog f).isNone && (MojoGrimoire.Check.findFun prog f).isNone) ||
-        (f == "print" && MojoGrimoire.Check.builtinPrint prog && !vs.contains "print") then
-      Expr.listOutsidePrint prog vs args
-    else Expr.listOutside prog vs args
+  | .call _ args => Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b
@@ -155,15 +148,6 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
 def Expr.listOutside (prog : Program) (vs : List Name) : List Expr → Option String
   | [] => none
   | e :: es => Expr.outside prog vs e <|> Expr.listOutside prog vs es
-
-/-- The first construct outside the subset in the arguments `es` of a call
-of the standard library's `print`, a statement or a value: its string
-literals are arguments that `print` writes, and each other argument is
-checked as any expression. -/
-def Expr.listOutsidePrint (prog : Program) (vs : List Name) : List Expr → Option String
-  | [] => none
-  | .str _ :: es => Expr.listOutsidePrint prog vs es
-  | e :: es => Expr.outside prog vs e <|> Expr.listOutsidePrint prog vs es
 end
 
 /-- Fails with the construct `found`, if any, of the statement whose index
@@ -178,11 +162,7 @@ in scope: fails with the index of the statement that holds the first
 construct outside the subset, and the construct, or gives the index of the
 statement after `st` and those it holds, and the names in scope after it.
 A variable declared with `var` or bound with `ref` is in scope after its
-declaration in its block, not in its own initializer. The arguments of a
-call of the standard library's `print`, a statement or a value, may be
-string literals, also in `_ = print(…)`, which is the statement (#250),
-unless a variable in scope, or a struct or a function of the program,
-named `print` makes it a call (#244). -/
+declaration in its block, not in its own initializer. -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => pure (k + 1, vs)
@@ -202,11 +182,7 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
       foundIn k (Place.outsideTarget prog vs p <|> Expr.outside prog vs rhs)
     | none => do foundIn k (Expr.outside prog vs e)
     pure (k + 1, vs)
-  | .discard (.call "print" args) | .print args => do
-    foundIn k (Expr.listOutside prog vs
-      (if vs.contains "print" || !MojoGrimoire.Check.builtinPrint prog then args
-        else args.filter (!· matches .str _)))
-    pure (k + 1, vs)
+  | .print args => do foundIn k (Expr.listOutside prog vs args); pure (k + 1, vs)
   | .discard e => do foundIn k (Expr.outside prog vs e); pure (k + 1, vs)
   | .ifElse c a b => do
     foundIn k (Expr.outside prog vs c)

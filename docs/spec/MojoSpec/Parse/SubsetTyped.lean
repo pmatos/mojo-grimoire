@@ -56,7 +56,8 @@ matches a compile-time member.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-that are not specified yet, such as `find`, `strip` or `__mul__`. A bare `__init__` or `__deinit__` on a list
+or of a quoted literal that are not specified yet, such as `find`,
+`strip` or `__mul__`. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -160,7 +161,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 13487357191344449368
+MojoGrimoire.Parse.TyEnv.collectionIndex 496757323201199850
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
@@ -178,41 +179,41 @@ MojoGrimoire.Parse.typedOutsideSubset 17999068738277014849
 
 MojoGrimoire.Parse.Declared.typedOutside 2294072401338696727
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 3289878272472549604
+MojoGrimoire.Parse.Stmt.blockTypedOutside 13228473183051771044
 
 MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 1857338708099537361
+MojoGrimoire.Parse.Stmt.ownTypedOutside 11292219920300398658
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 7137991232344939528
+MojoGrimoire.Parse.Expr.typedOutside 2583195418783260713
 
 MojoGrimoire.Parse.Place.typedOutside 14644426253639220812
 
-MojoGrimoire.Parse.TypedScope.memberOutside 15063318210653754729
+MojoGrimoire.Parse.TypedScope.memberOutside 14583121229688162963
 
 MojoGrimoire.Parse.TypedScope 9703588380887879933
 
-MojoGrimoire.Parse.compileTimeMember 10681394553848771661
+MojoGrimoire.Parse.compileTimeMember 7439707908744760719
 
 MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
 
-MojoGrimoire.Parse.TypedScope.assigned 12093285830739646787
+MojoGrimoire.Parse.TypedScope.assigned 7901157628215696754
 
-MojoGrimoire.Parse.sliceBoundFits 769828037516996188
+MojoGrimoire.Parse.sliceBoundFits 15079204702448156853
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 18263805676640500404
+MojoGrimoire.Parse.TypedScope.sliceOutside 3728593815288704801
 
 MojoGrimoire.Parse.refBindingOutside 17385129380937550269
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 6053485667457495763
+MojoGrimoire.Parse.TypedScope.boundValue 7048415475732297049
 
-MojoGrimoire.Check.resolveMethodArgs 3297436125443950114
+MojoGrimoire.Check.resolveMethodArgs 330174319530433374
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
@@ -220,15 +221,15 @@ MojoGrimoire.Parse.outsideValueCall 16140336875826237791
 
 MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
-MojoGrimoire.Parse.collectionApplication 15780163256143148661
+MojoGrimoire.Parse.collectionApplication 9032840124276450570
 
 MojoGrimoire.Parse.primary 161574923993125411
 
-MojoGrimoire.Parse.TyEnv.collectionUse 10309422665936455686
+MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
 
 MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
-MojoGrimoire.Parse.inferExpr 17189655604508845456
+MojoGrimoire.Parse.inferExpr 4718575938626353642
 
-MojoGrimoire.Parse.inferSimpleStmt 1400780036444160272
+MojoGrimoire.Parse.inferSimpleStmt 7682395131146952751
 ```

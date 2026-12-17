@@ -23,7 +23,6 @@ neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
 These constructs are outside the subset today.
 
-- a string literal outside a message in `Error` or `raise` or an argument of `print`.
 - reversal or a private count of a range, an annotation naming the
   overloaded `range` on a range initializer or parameter, a call of
   `bounds` or a bare method name used as a value on a range.
@@ -61,7 +60,6 @@ outside the subset, and one named `range` hides the standard library's
 `range`. A destructor's body has `self` alone in scope. The rules
 that need no types apply to the program as written, before inference
 rewrites `p += e` and a `print` statement that is a call into other forms.
-Docstrings are no string literals of the program.
 
 The program is outside the subset wherever one of these constructs stands, whatever
 other error it has. The first construct in the order of the file is
@@ -89,20 +87,18 @@ overload, no `ref` parameter and no reference result (`thinValue`): such
 a function's bare name is a value of its function type.
 :::
 
-:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside MojoGrimoire.Parse.Expr.listOutsidePrint
+:::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside
 *Definition: constructs in an expression.* The first construct outside
-the subset in an expression, in the order of its text, is a string
-literal outside the message of `raise` or `Error` or an argument of the
-prelude `print`, a function of the program used as the root
+the subset in an expression, in the order of its text, is a function of
+the program used as the root
 of a place, at any depth, also in the index of a place, or the bare name
 of a function whose value the subset does not cover. The bare name of
 any other function is its value, which the subset covers, and so are the
 callee and the arguments of a call of a value, which are walked in turn. The target of an
 assignment is no such construct, since a name may be a function there and
 the assignment is rejected as an immutable place; a field, a subscript or a
-transfer of one is still walked. The arguments of a
-call of the standard library's `print` or `Error`, and the operand of
-`raise`, are walked with string literals left out (`listOutsidePrint`). A call of `range` is walked like any
+transfer of one is still walked. A quoted literal is no
+such construct. A call of `range` is walked like any
 other call, also inside a list construction. $`\mathsf{List}[T](\ldots)`
 of a function type $`T` with arguments is itself outside the subset.
 :::
@@ -115,12 +111,7 @@ $`\mathsf{var}~x` or $`\mathsf{ref}~x` brings $`x` into scope after its
 initializer, for the rest of its block. The iterable of a `for`
 is walked before the counter
 enters scope, so a counter named `range` hides the
-builtin only inside the loop. The arguments of a call of the
-standard library's `print` may be string literals, also in
-$`\_ = \mathsf{print}(\ldots)`, which is that statement, unless a
-variable named `print`, or a struct or a function of the program of that
-name, makes the call a call of it. So may the arguments of a `print` call
-used as a value. The target of an augmented assignment is walked as the
+builtin only inside the loop. The target of an augmented assignment is walked as the
 target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
 statement holds no construct.
 :::
@@ -163,15 +154,14 @@ MojoGrimoire.Parse.Place.outside 6528137929580577597
 
 MojoGrimoire.Parse.Place.outsideTarget 13974361813865701308
 
-MojoGrimoire.Parse.Expr.outside 13312143638017606687
+MojoGrimoire.Parse.Expr.outside 18057738418479298567
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 
-MojoGrimoire.Parse.Expr.listOutsidePrint 12986042949983159642
 
 MojoGrimoire.Parse.foundIn 5896131624561175104
 
-MojoGrimoire.Parse.Stmt.outside 2356003855168715776
+MojoGrimoire.Parse.Stmt.outside 11924869206023873621
 
 MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 

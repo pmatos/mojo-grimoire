@@ -58,7 +58,8 @@ the location that a call names, at the point of use. Any other value
 is `message`. -/
 def Term.asPlace (message : String) : Term → P Place
   | .place p => pure p
-  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) => callPlace e
+  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _)
+  | .expr e@(.binary ..) => callPlace e
   | .expr _ => fail message
 
 /-- The comparison operators. -/

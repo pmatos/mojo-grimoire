@@ -25,18 +25,17 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
-and the kind of construct. It can be a string literal outside a message
-or `print`, a private range count, a bare `__len__` on a range,
+and the kind of construct. It can be a private range count, a bare `__len__` on a range,
 a reversal or overloaded type name, a range
 member outside the subset, a `for` over anything other than a range,
 a list or a list iterator, a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
-types are not specified yet, a member of a String that is not specified
+types are not specified yet, a member of a String or of a string literal that is not specified
 yet or a compile-time member of a value. A type argument applied to
 a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
@@ -56,7 +55,6 @@ MojoGrimoire.Parse.outsideArrayMember 16165854554840627418
 
 MojoGrimoire.Parse.ReadError 14870188863103296761
 
-MojoGrimoire.Parse.outsideString 12462135805764742399
 
 MojoGrimoire.Parse.outsideOutSelf 6757449440262919945
 
@@ -77,4 +75,6 @@ MojoGrimoire.Parse.outsideFnListInit 17419434637530095998
 MojoGrimoire.Parse.outsideFor 17325325092213112968
 
 MojoGrimoire.Parse.outsideStringMember 9920917354204897769
+
+MojoGrimoire.Parse.outsideLiteralMember 17920949533077242946
 ```

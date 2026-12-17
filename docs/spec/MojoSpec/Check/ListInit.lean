@@ -74,13 +74,13 @@ construct the range ends once its arguments are read (`wrappedDrops`).
 :::
 
 ```pins
-MojoGrimoire.Check.iterableFits 16287461966525747151
+MojoGrimoire.Check.iterableFits 876783525143839080
 
 MojoGrimoire.Check.readInitReceiver 6760113957842122373
 
 MojoGrimoire.Check.misfitFirstIn 10696798792215552895
 
-MojoGrimoire.Check.checkListSource 10779305854151288345
+MojoGrimoire.Check.checkListSource 5202719701304373224
 
 MojoGrimoire.Check.finishRangeLoads 8400948346430529613
 ```

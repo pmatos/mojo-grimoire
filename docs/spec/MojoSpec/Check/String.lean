@@ -31,9 +31,21 @@ repetition `__mul__`. A use of one is outside the subset. A name that
 String does not declare at all is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.stringCallee MojoGrimoire.Check.stringMethod MojoGrimoire.Check.stringOp
-Once a method has been selected on a String, the call takes its receiver
-first. A local name or a method of another type with the same spelling
+:::readable MojoGrimoire.Check.unmodelledLiteralMembers MojoGrimoire.Check.literalHasMember MojoGrimoire.Check.literalModelled MojoGrimoire.Check.StringOp.overloaded
+A quoted literal has a member set of its own. It shares most of the
+String's operations, but lacks some, such as `replace`, `__iadd__`,
+`__getitem__` and `__len__`, and a use of a name that it lacks is
+`unknownAttribute`, even when String has it. The members it declares
+that this specification does not define yet, such as `find`, `join` and
+`format`, are outside the subset. A literal's `+` and its comparisons
+are overloaded, so an operand that fits none of them is
+`noMatchingMethod`.
+:::
+
+:::readable MojoGrimoire.Check.stringCallee MojoGrimoire.Check.stringLiteralCallee MojoGrimoire.Check.stringLiteralCall MojoGrimoire.Check.stringMethod MojoGrimoire.Check.stringOp
+Once a method has been selected on a String or a quoted literal, the
+call takes its receiver first. A literal's methods are named apart from
+a String's. A local name or a method of another type with the same spelling
 cannot change which operation this call performs.
 :::
 
@@ -58,9 +70,9 @@ MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
 
 MojoGrimoire.Check.stringCallee 15686672487407731769
 
-MojoGrimoire.Check.stringMethod 11749422761635668100
+MojoGrimoire.Check.stringMethod 3178256860566731928
 
-MojoGrimoire.Check.stringOp 11311672989145499246
+MojoGrimoire.Check.stringOp 4563316536124320658
 
 MojoGrimoire.Check.StringOp.signature 18298473371551741986
 
@@ -71,4 +83,16 @@ MojoGrimoire.Check.inPlaceCall 17462459582327573873
 MojoGrimoire.Check.unmodelledStringMembers 6986172381661799352
 
 MojoGrimoire.Check.stringHasMember 17046889133059410005
+
+MojoGrimoire.Check.unmodelledLiteralMembers 8530321739289868019
+
+MojoGrimoire.Check.literalHasMember 2386881309374165369
+
+MojoGrimoire.Check.literalModelled 655742879451786541
+
+MojoGrimoire.Check.StringOp.overloaded 13934478784563464754
+
+MojoGrimoire.Check.stringLiteralCallee 13466633754096337528
+
+MojoGrimoire.Check.stringLiteralCall 8190248511666017829
 ```

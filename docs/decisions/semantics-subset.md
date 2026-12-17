@@ -23,8 +23,7 @@ For those exclusions the driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
-names the construct: `` a string literal outside `print` ``,
-`` a range length, reversal or overloaded type name ``,
+names the construct: `` a range length, reversal or overloaded type name ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
 `` a `for` loop over an iterable other than `range`, a list or a list iterator ``,
 `` the function `f` used as a value ``,
@@ -61,14 +60,6 @@ and `def f(out r: S)` are overloads, and `def f(out r: Int)` and
 
 The excluded constructs, each temporary:
 
-- A string literal outside a message in `raise` or `Error` (#974) or a
-  call of the standard library's `print`, such as `P("a")` (#175),
-  `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The [Phase 1 subset](process.md#phase-1-the-core-calculus-in-lean)
-  had no string type. A [stored String](semantics-strings.md) can now
-  supply a value. The exclusion concerns quoted literals. A variable or a
-  parameter named `print`, or a function or a struct of the program of
-  that name, makes a `print` call a call of it, so its string literals are
-  outside the subset too (#244). Covering them is #238.
 - A `for` loop over anything but a range value, stored or direct
   ([range loops](semantics-loop-exits.md#range-loops), #1029),
   a list or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
@@ -261,8 +252,8 @@ compiler rejects as `noMatchingInit`, and
 `rejected/no_matching_method_index_string` and
 `rejected/no_matching_method_pop_string`, as `noMatchingMethod`.
 The range work (#239) restored `rejected/range_of_range` as
-`noMatchingInit`. The other
-three still await strings (#238).
+`noMatchingInit`, and the [quoted literals](semantics-strings.md#quoted-literals)
+(#238) the other three.
 
 Every exclusion is temporary. The goal is a model of the whole of Mojo, so
 each excluded construct is future work, not a boundary of the design. Only

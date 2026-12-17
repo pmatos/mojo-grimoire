@@ -94,6 +94,11 @@ def fnConverts : Ty → Ty → Bool
   | .fn ps r x, .fn qs u y => paramsRenamed ps qs && r == u && x == y
   | _, _ => false
 
+/-- Whether a value of type `actual` converts implicitly to `expected`:
+a function as `fnConverts` says, or a literal to a `String` (#238). -/
+def converts (actual expected : Ty) : Bool :=
+  fnConverts actual expected || (actual matches .str _) && expected == .string
+
 /-- Every type has a positive size, for the termination of checks that
 recurse into the parts of a call of a value. -/
 theorem Ty.sizeOf_pos (t : Ty) : 0 < sizeOf t := by

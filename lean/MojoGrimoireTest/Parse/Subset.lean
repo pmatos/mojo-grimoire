@@ -2,14 +2,13 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the check of the constructs outside the subset (#180): a string
-literal outside the `print` statement and a reversed range, and
-of the statements `break` and
-`continue`, which were outside it until #276. The driver reports such a program as
-`outside the subset: line N: MESSAGE` with exit 3, at the line where the
-statement that holds the first construct starts, in the order of the file,
-and a free function with an `out` parameter named `self` at its
-declaration.
+Tests of the check of the constructs outside the subset (#180), such as a
+reversed range; of string literals, outside it beyond `print` until #238;
+and of `break` and `continue`, outside it until #276. The driver reports
+such a program as `outside the subset: line N: MESSAGE` with exit 3, at the
+line where the statement that holds the first construct starts, in the
+order of the file, and a free function with an `out` parameter named
+`self` at its declaration.
 -/
 
 namespace MojoGrimoireTest.Parse.Subset
@@ -38,6 +37,13 @@ private def runLines (ls : List String) : Option Outcome :=
   | .ok prog => some (run prog 100000)
   | .error _ => none
 
+/-- Whether `main` of the program of the lines `ls` is rejected with `e`. -/
+private def rejects (ls : List String) (e : CheckError) : Bool :=
+  runLines ls == some (.rejected ⟨"main", e⟩)
+
+/-- A member of a String that the model lacks. -/
+private def findMember : String := outsideStringMember "find"
+
 /-- A struct and a function, on lines 1 to 5, then `main`, on line 6,
 whose body is `body`, from line 7. -/
 private def inMain (body : List String) : List String :=
@@ -45,16 +51,16 @@ private def inMain (body : List String) : List String :=
    "def f(x: Int) -> Int:", "    return x",
    "def main():"] ++ body.map ("    " ++ ·)
 
--- String literals as arguments of the `print` statement are in the subset,
--- also in parentheses; docstrings are skipped by the parser.
+-- String literals are in the subset (#238): in `print`, in parentheses, a
+-- declaration, a call, a list printed, an index, a condition or a returned
+-- value. Docstrings are skipped.
 #guard runLines (inMain ["\"\"\"Docs.\"\"\"", "print(\"a\", (\"b\"), 1)"]) ==
   some (.finished ["a b 1"])
--- A string literal anywhere else is not: in a declaration, a call, a list
--- literal printed, an index, a condition or a returned value.
-#guard outside (inMain ["var s = \"a\""]) 7 outsideString
+#guard runLines (inMain ["var s = \"a\""]) == some (.finished [])
 #guard outside (inMain ["for i in [1, 2]: var s = \"a\""]) 7 outsideFor
 #guard outside (inMain ["for i in \"abc\": pass"]) 7 outsideFor
-#guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: var s = \"a\""]) 8 outsideString
+#guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(reversed(range(1)))"]) 8
+  outsideRange
 #guard outside (inMain ["for i in f(\"a\"): pass"]) 7 outsideFor
 #guard outside (inMain ["for i in P(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor
@@ -65,17 +71,19 @@ private def inMain (body : List String) : List String :=
   "a field, element or method of a call that returns a value"
 #guard outside ["@fieldwise_init", "struct List(Copyable):", "    var n: Int",
   "def main():", "    for i in List[Int](): pass"] 5 (outsideShadow "List")
-#guard outside (inMain ["var xs = [1]", "var s = \"a\"", "for i in xs: pass"]) 8 outsideString
-#guard outside (inMain ["var r = range(2)", "for i in r: var s = \"a\""]) 8 outsideString
-#guard outside (inMain ["for i in range(\"a\"): pass"]) 7 outsideString
-#guard outside (inMain ["var p = P(\"a\")"]) 7 outsideString
-#guard outside (inMain ["print(f(\"a\"))"]) 7 outsideString
-#guard outside (inMain ["print([\"a\"])"]) 7 outsideString
-#guard outside (inMain ["var xs: List[Int] = [1]", "print(xs.pop(\"a\"))"]) 8 outsideString
-#guard outside (inMain ["var xs: List[Int] = [1]", "xs[\"a\"] = 2"]) 8 outsideString
-#guard outside (inMain ["while \"a\" == \"b\":", "    pass"]) 7 outsideString
-#guard outside ["def g() -> Int:", "    return len(\"ab\")", "def main():", "    pass"]
-  2 outsideString
+#guard outside (inMain ["var xs = [1]", "print(reversed(range(1)))", "for i in xs: pass"]) 8
+  outsideRange
+#guard outside (inMain ["var r = range(2)", "for i in r: print(reversed(range(1)))"]) 8
+  outsideRange
+#guard rejects (inMain ["for i in range(\"a\"): pass"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
+#guard rejects (inMain ["var p = P(\"a\")"]) (.noMatchingInit (.struct "P"))
+#guard rejects (inMain ["print(f(\"a\"))"]) (.typeMismatch .int (.str "a"))
+#guard runLines (inMain ["print([\"a\"])"]) == some (.finished ["[a]"])
+#guard rejects (inMain ["var xs: List[Int] = [1]", "print(xs.pop(\"a\"))"]) (.noMatchingMethod "pop")
+#guard rejects (inMain ["var xs: List[Int] = [1]", "xs[\"a\"] = 2"]) (.noMatchingMethod "__getitem__")
+#guard runLines (inMain ["while \"a\" == \"b\":", "    pass"]) == some (.finished [])
+#guard runLines ["def g() -> Int:", "    return len(\"ab\")", "def main():", "    pass"] ==
+  some (.rejected ⟨"g", .ambiguousStringLength⟩)
 
 -- Ranges can be stored, or supplied directly to a list (#239).
 #guard runLines (inMain ["print(List[Int](range(f(1), 3)))"]) == some (.finished ["[1, 2]"])
@@ -114,58 +122,55 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- parameter's annotation that puts the argument outside the subset.
 #guard rangeArguments "y: range, n: Int" "r, r.dtype" outsideRange
 #guard rangeArguments "n: Int, y: range" "r.dtype, r" "the compile-time member `dtype`"
-#guard runLines (inMain ["var xs = List[Int](range(3), 4)"]) ==
-  some (.rejected ⟨"main", .noMatchingInit (.list .int)⟩)
-#guard runLines (inMain ["var xs = List[Int](range(range(3)))"]) ==
-  some (.rejected ⟨"main", .noMatchingInit (.list .int)⟩)
-#guard outside (inMain ["var xs = List[Int](range(\"a\"))"]) 7 outsideString
-#guard runLines (inMain ["var x = f(1) + range(2)"]) ==
-  some (.rejected ⟨"main", .typeMismatch .int (RangeType.mk .zero .int).ty⟩)
+#guard rejects (inMain ["var xs = List[Int](range(3), 4)"]) (.noMatchingInit (.list .int))
+#guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
+#guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (.list .int))
+#guard rejects (inMain ["var x = f(1) + range(2)"]) (.typeMismatch .int (RangeType.mk .zero .int).ty)
 
 -- The line is where the statement that holds the construct starts: in an
 -- `if`'s condition, a block, an `elif`, an `else`, a `while`, a block on the
 -- line of its `:`, and a statement that goes on over several lines.
 #guard runLines (inMain ["if len(range(2)) == 2:", "    print(1)"]) == some (.finished ["1"])
 #guard outside (inMain ["if reversed(range(2)):", "    pass"]) 7 outsideRange
-#guard outside (inMain ["if True:", "    pass", "elif \"a\" == \"a\":", "    pass"]) 9
-  outsideString
+#guard outside (inMain ["if True:", "    pass", "elif reversed(range(1)):", "    pass"]) 9
+  outsideRange
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
-  "    var s = \"a\""]) 12 outsideString
-#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(f(\"a\"))"]) 10
-  outsideString
+  "    var s = reversed(range(1))"]) 12 outsideRange
+#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(reversed(range(1)))"])
+  10 outsideRange
 #guard runLines (inMain ["if True: var r = len(range(1))"]) == some (.finished [])
 #guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideRange
-#guard outside (inMain ["print(1,", "  f(\"a\"))"]) 7 outsideString
+#guard outside (inMain ["print(1,", "  reversed(range(1)))"]) 7 outsideRange
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
 -- initializer.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
-  "        return reversed(range(1))", "    def __init__(out self):", "        self.n = len(\"a\")",
-  "def main():", "    var s = \"a\""] 4 outsideRange
+  "        return reversed(range(1))", "    def __init__(out self):",
+  "        self.n = String(1).find(String(2))", "def main():", "    print(String(1).find(String(2)))"] 4 outsideRange
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(f(\"a\"))",
-  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 outsideString
--- A length in those positions leaves the string as the first exclusion.
+  "    def __deinit__(deinit self):", "        print(String(1).find(String(2)))",
+  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 findMember
+-- A length in those positions leaves the other as the first exclusion.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
-  "        return len(range(1))", "    def __init__(out self):", "        self.n = len(\"a\")",
-  "def main():", "    var s = \"a\""] 6 outsideString
+  "        return len(range(1))", "    def __init__(out self):",
+  "        self.n = String(1).find(String(2))", "def main():", "    print(reversed(range(1)))"] 6 findMember
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(f(\"a\"))",
-  "    def __init__(out self):", "        self.n = len(range(1))"] 6 outsideString
+  "    def __deinit__(deinit self):", "        print(String(1).find(String(2)))",
+  "    def __init__(out self):", "        self.n = len(range(1))"] 6 findMember
 -- Whatever other error the program has, before the construct or after it.
-#guard outside (inMain ["print(nope)", "var s = \"a\"", "var t: Int = True"]) 8 outsideString
+#guard outside (inMain ["print(nope)", "var s = reversed(range(1))", "var t: Int = True"]) 8
+  outsideRange
 -- A syntax error anywhere comes first, since the program is parsed whole.
-#guard readError (inMain ["var s = \"a\"", "var = 1"]) == some (.syntax ⟨8, "expected a name"⟩)
+#guard readError (inMain ["var s = reversed(range(1))", "var = 1"]) ==
+  some (.syntax ⟨8, "expected a name"⟩)
 
 -- A variable or a parameter named `print` makes the `print` statement a
--- call of it, whose string literals are outside the subset; without them,
--- the checker reports that an `Int` cannot be called (#176).
-#guard outside (inMain ["var print = 5", "print(\"a\")"]) 8 outsideString
-#guard outside ["def g(print: Int):", "    print(\"a\")", "def main():", "    g(1)"] 2
-  outsideString
-#guard runLines (inMain ["var print = 5", "print(1)"]) ==
-  some (.rejected ⟨"main", .missingMethod .int "__call__"⟩)
+-- call of it: the checker reports that an `Int` cannot be called (#176).
+#guard rejects (inMain ["var print = 5", "print(\"a\")"]) (.missingMethod .int "__call__")
+#guard runLines ["def g(print: Int):", "    print(\"a\")", "def main():", "    g(1)"] ==
+  some (.rejected ⟨"g", .missingMethod .int "__call__"⟩)
+#guard rejects (inMain ["var print = 5", "print(1)"]) (.missingMethod .int "__call__")
 -- A variable is in scope after its declaration in its block only.
 #guard runLines (inMain ["print(\"a\")", "var print = 5"]) == some (.finished ["a"])
 #guard runLines (inMain ["if True:", "    var print = 5", "print(\"a\")"]) ==
@@ -173,8 +178,7 @@ private def rangeArguments (params args : String) (message : Option String := no
 
 -- A variable, a parameter, a struct or a function named `range` hides the
 -- standard library's: the call is the program's own (#176).
-#guard runLines (inMain ["var range = 5", "var x = range(3)"]) ==
-  some (.rejected ⟨"main", .missingMethod .int "__call__"⟩)
+#guard rejects (inMain ["var range = 5", "var x = range(3)"]) (.missingMethod .int "__call__")
 #guard runLines ["def g(range: Int) -> Int:", "    return range(1)", "def main():",
   "    print(g(1))"] == some (.rejected ⟨"g", .missingMethod .int "__call__"⟩)
 #guard runLines ["def main():", "    print(range(3))", "def range(n: Int) -> Int:",
@@ -202,16 +206,16 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- the suite cannot compare exit 3. The compiler rejects each one: the first
 -- two as `noMatchingInit`, "no matching function in call to 'range'", and
 -- the others as `noMatchingMethod`, "no matching method in call to
--- '__getitem__'" and "… 'pop'". The nested range returns in #239. The
--- rest still require strings (#238).
-#guard outside ["def main():", "    var xs = List[Int](range(\"a\"))", "    print(len(xs))"] 2
-  outsideString
-#guard runLines ["def main():", "    var xs = List[Int](range(range(3)))", "    print(len(xs))"] ==
-  some (.rejected ⟨"main", .noMatchingInit (.list .int)⟩)
-#guard outside ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs[\"a\"])"] 3
-  outsideString
-#guard outside ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs.pop(\"a\"))"] 3
-  outsideString
+-- '__getitem__'" and "… 'pop'". The nested range returns in #239, the
+-- string literals in #238.
+#guard rejects ["def main():", "    var xs = List[Int](range(\"a\"))", "    print(len(xs))"]
+  (.noMatchingInit (.list .int))
+#guard rejects ["def main():", "    var xs = List[Int](range(range(3)))", "    print(len(xs))"]
+  (.noMatchingInit (.list .int))
+#guard rejects ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs[\"a\"])"]
+  (.noMatchingMethod "__getitem__")
+#guard rejects ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs.pop(\"a\"))"]
+  (.noMatchingMethod "pop")
 
 -- `break` and `continue` are statements (#276): the first leaves the
 -- innermost loop and the second goes on to its next test, also on the line
@@ -225,13 +229,12 @@ private def rangeArguments (params args : String) (message : Option String := no
   "print(i)"]) == some (.finished ["3"])
 -- Outside any loop, either is rejected as `notInLoop`, with the missing
 -- returns and before the other errors of the flow phase.
-#guard runLines (inMain ["break"]) == some (.rejected ⟨"main", .notInLoop "break"⟩)
+#guard rejects (inMain ["break"]) (.notInLoop "break")
 #guard runLines (inMain ["if True:", "    pass", "else:", "    continue"]) == some (.finished [])
-#guard runLines (inMain ["if False:", "    pass", "else:", "    continue"]) ==
-  some (.rejected ⟨"main", .notInLoop "continue"⟩)
--- A string literal outside print still excludes the program beside them.
-#guard outside (inMain ["var s = \"a\"", "while True:", "    break"]) 7 outsideString
-#guard outside (inMain ["while True:", "    if \"a\" == \"b\": break"]) 8 outsideString
+#guard rejects (inMain ["if False:", "    pass", "else:", "    continue"]) (.notInLoop "continue")
+-- A construct outside the subset still excludes the program beside them.
+#guard outside (inMain ["var s = reversed(range(1))", "while True:", "    break"]) 7 outsideRange
+#guard outside (inMain ["while True:", "    if reversed(range(1)): break"]) 8 outsideRange
 -- A syntax error anywhere comes first, and nothing may follow either on
 -- its line but a `;`, as after any simple statement: `;;` is a syntax
 -- error, as the compiler fails to parse it.
@@ -285,9 +288,8 @@ private def keywordMethod (k : String) : List String :=
 private def methodKeywords : List String := keywords ++ ["mut", "out", "deinit", "raises"]
 #guard methodKeywords.all fun k => runLines (keywordMethod k) == some (.finished ["1", "2"])
 #guard methodKeywords.all fun k =>
-  runLines ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
-    "    var s = S(1)", s!"    print(s.{k})"] ==
-    some (.rejected ⟨"main", .unknownAttribute "S" k⟩)
+  rejects ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
+    "    var s = S(1)", s!"    print(s.{k})"] (.unknownAttribute "S" k)
 -- A function, a variable and a field still may not be named after a
 -- keyword. The pin fails to parse each: "'pass' cannot be used as a
 -- function name in this context", "unexpected token in expression" and

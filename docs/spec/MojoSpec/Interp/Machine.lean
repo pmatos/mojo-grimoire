@@ -229,7 +229,7 @@ list is built.
 ```pins
 MojoGrimoire.Core.wrap 5192640480932598721
 
-MojoGrimoire.Interp.fieldStep 14826024361840228202
+MojoGrimoire.Interp.fieldStep 11473618764891578733
 
 MojoGrimoire.Interp.missingPart 2376858291912903050
 
@@ -305,13 +305,13 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 3827777718309015327
+MojoGrimoire.Interp.initBody 3910774403073451446
 
 MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 4189500740827405156
+MojoGrimoire.Interp.blankOf 8341775200961369009
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

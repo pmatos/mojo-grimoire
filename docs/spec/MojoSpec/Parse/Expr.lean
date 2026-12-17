@@ -49,8 +49,9 @@ place used where an expression is expected is read as a value.
 
 :::readable MojoGrimoire.Parse.Term.asPlace
 *Definition: the place a postfix form reads.* A field, an index or a
-transfer reads from a place. After a call, it reads from the location that
-the call names. Any other value has none,
+transfer reads from a place. After a call, a quoted literal or an
+operator expression in parentheses, it reads from the location that
+the value names. Any other value has none,
 and the program is outside the subset.
 :::
 
@@ -212,13 +213,13 @@ MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 2710762110542700896
 
-MojoGrimoire.Parse.Term.asPlace 11407862617578430447
+MojoGrimoire.Parse.Term.asPlace 17634867645575081356
 
 MojoGrimoire.Parse.annotation 18355931077935998248
 
 MojoGrimoire.Parse.ty 18331035607889101644
 
-MojoGrimoire.Parse.collectionApplication 15780163256143148661
+MojoGrimoire.Parse.collectionApplication 9032840124276450570
 
 MojoGrimoire.Parse.atListField 194946800711876591
 
@@ -234,5 +235,5 @@ MojoGrimoire.Parse.collectionArgument 9828335445638459204
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 8458352193000522326
+MojoGrimoire.Parse.writtenIndex 7203574075775902124
 ```

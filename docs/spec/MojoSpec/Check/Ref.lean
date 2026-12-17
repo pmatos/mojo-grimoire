@@ -177,13 +177,13 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 13935174492746457059
+MojoGrimoire.Check.refTarget 9785489873398530779
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
 MojoGrimoire.Check.refReturn 12333517112430342791
 
-MojoGrimoire.Check.structMisfit 8569610609959615926
+MojoGrimoire.Check.structMisfit 4241350108818488828
 
 MojoGrimoire.Check.withinOrigin 5872792438211046464
 
@@ -193,9 +193,9 @@ MojoGrimoire.Check.rangeResult 15365145947573504385
 
 MojoGrimoire.Check.rangeResult.isRange 2943213659104202950
 
-MojoGrimoire.Check.rejectHiddenIndex 16085985585755867843
+MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
 
-MojoGrimoire.Check.checkValueCall 1379066947838988521
+MojoGrimoire.Check.checkValueCall 12084540116360781491
 
 MojoGrimoire.Core.calleeMethod 12376173765103263475
 

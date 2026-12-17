@@ -62,7 +62,7 @@ where
   formTy (inArgument : Bool) : Expr → CheckM (Option Ty)
     | .int _ => pure (some .int)
     | .bool _ => pure (some .bool)
-    | .str _ => pure (some .str)
+    | .str s => pure (some (.str s))
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
     | .callValue (.fn _ t _) _ _ => pure (if inArgument then some t else none)
     | .call f args => do
@@ -80,8 +80,9 @@ where
     | .binary op a b => do
       if op == .and || op == .or then
         let tb ← formTy inArgument b
+        let tb := tb.map textual
         if !(tb.any testedSame) then return some .bool
-        pure (if (← formTy inArgument a) == tb then tb else some .bool)
+        pure (if (← formTy inArgument a).map textual == tb then tb else some .bool)
       else pure (some (binaryResult op))
     | .list .unknown (e :: es) => do
       let u ← formTy inArgument e
@@ -175,8 +176,8 @@ requires a choice of length unit. Leave a quoted literal and an unknown
 type to checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
-  | .string => some .ambiguousStringLength
-  | .list _ | .array .. | .int | .str | .unknown => none
+  | .string | .str _ => some .ambiguousStringLength
+  | .list _ | .array .. | .int | .unknown => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
 /-- Rejects with `err`, found from the types of operands, once `typing`

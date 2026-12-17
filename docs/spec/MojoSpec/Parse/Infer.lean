@@ -121,7 +121,7 @@ location to bind.
 A binding `ref x = xs.index(v)` names a mutable integer temporary.
 Changing that integer does not change the list. A computed String
 and the result of its conversion to `Int` also have mutable storage
-in such a binding.
+in such a binding, and so does a quoted literal, which becomes a `String`.
 A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
 For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
@@ -223,13 +223,13 @@ MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
 MojoGrimoire.Parse.eagerValue 2096269100902916600
 
-MojoGrimoire.Parse.keptLiteral 7450654859991931216
+MojoGrimoire.Parse.keptLiteral 7299815955385792324
 
 MojoGrimoire.Parse.eagerElems 1675798900515978793
 
-MojoGrimoire.Parse.eagerList 15350859997706106992
+MojoGrimoire.Parse.eagerList 6816369364459151562
 
-MojoGrimoire.Parse.standing 12686430920662289251
+MojoGrimoire.Parse.standing 6761066919288675574
 
 MojoGrimoire.Parse.writtenSetter 6928292950326490282
 
@@ -265,7 +265,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 1400780036444160272
+MojoGrimoire.Parse.inferSimpleStmt 7682395131146952751
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 16709403379735359353
+MojoGrimoire.Parse.TyEnv.stringTemporary 6971079449752427660
 ```

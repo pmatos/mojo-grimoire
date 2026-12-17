@@ -11,7 +11,7 @@ open MojoGrimoire.Core
 
 /-- Whether the prelude can write a value of type `t` as text. -/
 def printable (prog : Program) : Ty → Bool
-  | .int | .bool | .string => true
+  | .int | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog
   | .list t | .array t _ => printable prog t
   | _ => false

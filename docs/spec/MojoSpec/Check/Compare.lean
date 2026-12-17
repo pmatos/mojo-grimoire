@@ -208,9 +208,9 @@ method, on the place $`p.m`.
 ```pins
 MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
-MojoGrimoire.Check.convertsTo 1480244206271853241
+MojoGrimoire.Check.convertsTo 18027102462181251413
 
-MojoGrimoire.Check.literalFits 14814618982220678140
+MojoGrimoire.Check.literalFits 9088288660110067879
 
 MojoGrimoire.Check.elemsFit 3247666015039114751
 
@@ -226,9 +226,9 @@ MojoGrimoire.Check.operandFit 10358241085922294244
 
 MojoGrimoire.Check.fitTy 10411612434990089336
 
-MojoGrimoire.Check.operandMisfit 973404613562494684
+MojoGrimoire.Check.operandMisfit 11910348548311735112
 
-MojoGrimoire.Check.byRef 16640565239493862584
+MojoGrimoire.Check.byRef 3426856689532851778
 
 MojoGrimoire.Check.literalPlaces 698387390222132577
 
@@ -236,19 +236,19 @@ MojoGrimoire.Check.placesOf 9578347882953329643
 
 MojoGrimoire.Check.heldCopy 13593589774262645560
 
-MojoGrimoire.Check.emptyList 14444451966588688801
+MojoGrimoire.Check.emptyList 12031702309553040873
 
 MojoGrimoire.Check.keepsBefore 13764784426919855300
 
-MojoGrimoire.Check.Before.holdsLiteral 16681663350578820639
+MojoGrimoire.Check.Before.holdsLiteral 4005316607324943791
 
-MojoGrimoire.Check.Before.convertsLiteral 3102705952256308787
+MojoGrimoire.Check.Before.convertsLiteral 3465404309073577475
 
-MojoGrimoire.Check.Before.operandMisfit 16764882171636953438
+MojoGrimoire.Check.Before.operandMisfit 5112335200379864473
 
 MojoGrimoire.Check.Before.byRef 4261525148402296500
 
-MojoGrimoire.Check.Before.rightParam 5263525160941173048
+MojoGrimoire.Check.Before.rightParam 628596600772630180
 
 MojoGrimoire.Check.rightParam 4835505971228234285
 
@@ -256,7 +256,7 @@ MojoGrimoire.Check.rightParamOf 7886158151512438097
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
-MojoGrimoire.Check.calledMethodSig 2149129694520339126
+MojoGrimoire.Check.calledMethodSig 4412098412031392453
 
-MojoGrimoire.Check.rejectSliceReceiver 16616482051716145003
+MojoGrimoire.Check.rejectSliceReceiver 2878507604634029940
 ```

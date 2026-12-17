@@ -32,7 +32,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
   | .noneType | .unknown | .listIter .. => false
   | .fn .. => m == "__call__"
-  | .str => true
+  | .str _ => literalHasMember m
 
 /-- The method that the binary operator `op` calls: on its left operand,
 or `__bool__` on each operand of `and` and `or`. -/
@@ -75,7 +75,13 @@ def unaryMethod : UnOp → Name
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: an `Int`, a `String` or a list (#187). -/
 def builtinTested (t : Ty) : Bool :=
-  t == .int || t == .string || t matches .list _
+  t == .int || t == .string || t matches .str _ | .list _
+
+/-- The type `t`, with a literal taken as the `String` that it becomes
+where a value is stored or chosen, as by `and` and `or` (#238). -/
+def textual : Ty → Ty
+  | .str _ => .string
+  | t => t
 
 /-- Whether `and` and `or` on two operands of the type `t` give the
 operand that decides, of that type, as the compiler's do: a struct,
@@ -105,7 +111,7 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
     unless b == a do throw (.typeMismatch a b)
     pure .bool
   | .and | .or => do
-    if a == b && testedSame a then return a
+    if textual a == textual b && testedSame (textual a) then return textual a
     unless a == .bool do throw (.typeMismatch .bool a)
     unless b == .bool do throw (.typeMismatch .bool b)
     pure .bool

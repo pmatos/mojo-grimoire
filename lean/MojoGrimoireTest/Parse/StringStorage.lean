@@ -104,13 +104,14 @@ private def hiddenList (ty kind : String) : Bool :=
 #guard rejects ["var List = String(12)", "var i = 1", "var Array = String(23)",
   "var x: Array[List[i], 1]"] "ambiguousStringIndex"
 
--- Existing declarations and deferred literals keep precedence over prelude calls.
+-- Existing declarations keep precedence over prelude calls. A String takes
+-- a literal (#238).
 #guard prints ["print(String(4))"] ["7"] ["def String(x: Int) -> Int:", "    return x + 3"]
 #guard prints ["var s: String = String(1)", "print(s.num)"] ["1"]
   ["@fieldwise_init", "struct String:", "    var num: Int"]
 #guard rejects ["var String = 4", "print(String(7))"] "missingMethod"
-#guard outside ["var s = String(\"later\")"] 1
-#guard outside ["var s = String(1)", "print(s.startswith(\"x\"))"] 2
+#guard prints ["var s = String(\"later\")", "print(s)"] ["later"]
+#guard prints ["var s = String(1)", "print(s.startswith(\"x\"))"] ["False"]
 #guard prints ["print(\"earlier\")", "try:", "    raise Error(\"kept\")", "except err:", "    print(err)"]
   ["earlier", "kept"]
 

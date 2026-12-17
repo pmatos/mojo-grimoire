@@ -171,7 +171,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.explicitBuiltinCopy 8286990766476393072
+MojoGrimoire.Interp.explicitBuiltinCopy 9208634152778050213
 
 MojoGrimoire.Interp.Made 13073804950842764741
 

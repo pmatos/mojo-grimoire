@@ -91,7 +91,7 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
     | es => (.list .int (es.map (·.1)), some .int)
   else
     let t' := match t, es.head?.bind (·.2) with
-      | .unknown, some u => .array u es.length
+      | .unknown, some u => .array (textual u) es.length
       | t, _ => t
     (.list t (es.map (·.1)), if t' == .unknown then none else some t')
 
@@ -132,7 +132,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .callValue (.fn _ r _) _ _ => some r
   | .int _ => some .int
   | .bool _ => some .bool
-  | .str _ => some .str
+  | .str s => some (.str s)
   | .place p | .copy p | .transfer p => env.placeTy prog p
   | .call f args =>
     if (env.lookup f).isSome then none
@@ -149,8 +149,8 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .unary op _ => some (if op == .neg then .int else .bool)
   | .binary op a b =>
     if op == .and || op == .or then
-      let tb := env.leafTy prog b
-      if tb.any testedSame && env.leafTy prog a == tb then tb else some .bool
+      let tb := (env.leafTy prog b).map textual
+      if tb.any testedSame && (env.leafTy prog a).map textual == tb then tb else some .bool
     else some (binaryResult op)
   | .listInit u _ => some (.list u)
   | .withDrops e _ _ _ => env.leafTy prog e

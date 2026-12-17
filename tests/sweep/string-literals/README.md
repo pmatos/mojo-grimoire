@@ -35,7 +35,9 @@ The rule that explains every recorded probe:
    `"ab" * n` repeats by an `Int`, and a count of zero or less gives
    empty text; `n * "ab"` and `"ab" * True` give `noMatchingMethod`.
    Negation and subtraction give `missingMethod`. `not`, `and`, `or`,
-   `if` and `while` use the truth of the text, as for a `String`.
+   `if` and `while` use the truth of the text, as for a `String`, and
+   `and` or `or` on two text values gives a `String` (`and_type`,
+   `and_string_type`).
 4. **Methods of a literal.** A method that a literal shares with a
    `String` gives the same result, except that `copy()` gives the literal
    type: `upper`, `lower`, `byte_length`, `startswith`, `endswith`,
@@ -44,7 +46,8 @@ The rule that explains every recorded probe:
    even when `String` has it, such as `replace` or `__iadd__`
    (`concat_replace`). A method named without a call gives
    `unsupportedBoundMethod`. A subscript, a slice or `len` gives the
-   `String` diagnostic.
+   `String` diagnostic. A parenthesized operator expression may be the
+   receiver (`concat_receiver`).
 5. **A literal is not a place.** Passing it to a `mut` parameter gives
    `immutablePlace` (`arg_to_mut_string`).
 6. **Escapes.** The escapes `\t`, `\n`, `\"`, `\\` and `\xHH` give their

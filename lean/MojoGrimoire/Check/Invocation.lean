@@ -21,12 +21,27 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
   let fit := if (findStruct prog f).isSome then Fit.init (.struct f)
-    else if op matches some (.compare .eq) | some (.compare .ne) then .overload f else .call
+    else if op matches some (.compare .eq) | some (.compare .ne) then .overload f
+    else if stringLiteralCall f && op.any (·.overloaded) then .overload f else .call
   let locs ← locations
   let marks ← callOrder typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
   if op matches some .toInt then checkRaises true
   finish marks
+
+/-- The result of a method of a literal: its copy is a literal of the
+same text, and so is the sum of two literals (#238). -/
+def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
+    CheckM Signature := do
+  unless stringLiteralCall f do return sig
+  match stringOp f, args with
+  | some .copy, [r] =>
+    if let some t@(.str _) ← operandTy prog r then return { sig with result := t }
+  | some .add, [a, b] =>
+    if let (some (.str x), some (.str y)) := (← operandTy prog a, ← operandTy prog b) then
+      return { sig with result := .str (x ++ y) }
+  | _, _ => pure ()
+  return sig
 
 /-- Whether `e` is `None`, the value, where no variable has that name. A
 function returning a reference that returns it returns a value of type
@@ -75,6 +90,7 @@ def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (err : CheckError) : CheckM Ty := do
   let some m := stringMethod f | throw err
   inTypePhase typing
+  if stringLiteralCall f && !literalHasMember m then throw (.unknownAttribute "StringLiteral" m)
   let _ :: actual := args | throw err
   if m == "__len__" then
     if actual.isEmpty then throw .ambiguousStringLength

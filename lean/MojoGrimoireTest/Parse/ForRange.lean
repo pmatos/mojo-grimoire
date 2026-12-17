@@ -108,8 +108,8 @@ private def exhausted : Program :=
 #guard rejects ["for k in range(range(3)): print(k)"] "noMatchingInit"
 #guard outside ["for k in range(1):", "    var values: List[Int] = [1]",
   "    print(values.try_index(k))"] 3
-#guard outside ["for i in range(2): print(i)", "var n = \"no\""] 2
-#guard outside ["for i in range(1):", "    \"ignored\"", "var n = \"no\""] 3
+#guard outside ["for i in range(2): print(i)", "var n = reversed(range(1))"] 2
+#guard outside ["for i in range(1):", "    \"ignored\"", "var n = reversed(range(1))"] 3
 
 -- A function bearing the name of the builtin supplies another iterable.
 #guard match parseSubset ("def range(n: Int) -> List[Int]: return [n]\n" ++

@@ -67,7 +67,7 @@ def TyEnv.indexMethod (prog : Program) (env : TyEnv) (callee : Name) (fd : FunDe
   for (arg, t) in args, p in sig.params do
     pass arg p
     let bound := (p.conv == .ref || p.conv == .mutable) && arg.any (· matches .place _)
-    unless t == p.ty || fnConverts t p.ty || (bound && sameShape t p.ty true) do
+    unless t == p.ty || converts t p.ty || (bound && sameShape t p.ty true) do
       throw (.typeMismatch p.ty t)
   pure sig.result
 

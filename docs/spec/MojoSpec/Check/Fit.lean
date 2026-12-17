@@ -58,9 +58,8 @@ which fails as a call. Between
 a literal and a constant index into an array Mojo's order depends
 on the optimization level and is left undefined, and the constant index
 is reported first, `-O3`'s order. A range is a value in its own right.
-A stored integer range fits `List[Int]` too. A string literal outside
-`print` or an error message gives `stringOutsidePrint` and places
-the program outside the subset (`MojoGrimoire.Parse.Subset`).
+A stored integer range fits `List[Int]` too. A quoted literal fits
+where a `String` is expected, and fits no other type.
 
 :::readable MojoGrimoire.Check.arityMisfit
 *Argument count.* When the number of arguments differs from the number
@@ -84,12 +83,15 @@ written in the call, including
 `extend` for all three of its overloads. An argument whose type is not its parameter's, and does not convert to it
 as a function value converts to another function type (`fnConverts`), is
 such a misfit, except where a function name could convert but a value
-cannot (`lateFnConversion`). Differences in nested names, adding `raises`
+cannot (`lateFnConversion`). A quoted literal converts to `String`
+(`converts`). Differences in nested names, adding `raises`
 and changing a read parameter to `mut` or `var` give `typeMismatch` once
 every other argument fits. A place or a
 returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
-depth, including in collection elements. Array lengths must agree.
+depth, including in collection elements. Array lengths must agree. A
+value of a literal's type bound to a `mut` `String` parameter does not
+fit, since it does not convert to a place.
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
@@ -213,11 +215,6 @@ The element type `None` differs from `Int`, so `List[Int]([g()])`
 gives `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Check.holdsStr MojoGrimoire.Check.holdsStrList
-*String arguments.* A string literal, also inside an operator or
-a list literal at any depth, fits none of the forms of `range`.
-:::
-
 :::readable MojoGrimoire.Check.callForm
 *Definition: a call form.* An expression is a call form when it is a
 call or a method call, also one with releases around it.
@@ -275,17 +272,17 @@ MojoGrimoire.Check.intLiteral 168840959895092160
 
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.extendShape 15717590639104871745
+MojoGrimoire.Check.extendShape 7319919693201404687
 
-MojoGrimoire.Check.extendParams 266096477889512675
+MojoGrimoire.Check.extendParams 1341742852552899136
 
-MojoGrimoire.Check.extendConversion 5125675592813543280
+MojoGrimoire.Check.extendConversion 15861166502374501329
 
-MojoGrimoire.Check.Fit.misfit 14682689820390280974
+MojoGrimoire.Check.Fit.misfit 18261651404777606129
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
-MojoGrimoire.Check.expectArg 346089966916098145
+MojoGrimoire.Check.expectArg 403840745123551540
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
@@ -293,15 +290,15 @@ MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 16668492717418467642
 
-MojoGrimoire.Check.iterableFits 16287461966525747151
+MojoGrimoire.Check.iterableFits 876783525143839080
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 4675009152399970508
+MojoGrimoire.Check.literalElem 14034298269430224871
 
-MojoGrimoire.Check.emptyFirst 9907359769493729181
+MojoGrimoire.Check.emptyFirst 9576481189280226362
 
-MojoGrimoire.Check.holdsEmpty 8853014575327789918
+MojoGrimoire.Check.holdsEmpty 1976175165087097038
 
 MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
@@ -311,23 +308,21 @@ MojoGrimoire.Check.RangeArgs 3457604473947082599
 
 MojoGrimoire.Check.RangeArgs.append 10367455246310416024
 
-MojoGrimoire.Check.wrongIntLiteral 4256958667404453553
+MojoGrimoire.Check.wrongIntLiteral 8493998402182362754
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
-MojoGrimoire.Check.expectBound 17071040789372915734
+MojoGrimoire.Check.expectBound 17254844543397314727
 
 MojoGrimoire.Check.lateFnConversion 14240115337639807620
 
-MojoGrimoire.Check.holdsStr 5425761988182417421
 
-MojoGrimoire.Check.holdsStrList 8575525907742286413
 
 MojoGrimoire.Check.checkConstantIndex 14322305353298654788
 
-MojoGrimoire.Check.fixedLength 14781464148162696954
+MojoGrimoire.Check.fixedLength 8075184518158005818
 
-MojoGrimoire.Check.rejectHiddenIndex 16085985585755867843
+MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
@@ -342,5 +337,5 @@ MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 
 MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
 
-MojoGrimoire.Check.typeName 6307104819785726403
+MojoGrimoire.Check.typeName 6643147020984015051
 ```

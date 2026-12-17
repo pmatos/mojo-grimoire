@@ -340,7 +340,7 @@ MojoGrimoire.Check.mutableBinding 9711192400452154725
 
 MojoGrimoire.Check.withStanding 2673255047832780539
 
-MojoGrimoire.Check.standingLiteral 6185144059363172589
+MojoGrimoire.Check.standingLiteral 12337656160461970539
 
-MojoGrimoire.Check.builtInTurn 11780989522087511930
+MojoGrimoire.Check.builtInTurn 887753491703453170
 ```

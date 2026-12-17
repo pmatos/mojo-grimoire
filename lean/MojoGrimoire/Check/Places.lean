@@ -70,7 +70,8 @@ that reaches the checker without a call is as the target of an assignment,
 or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives
 `immutablePlace` (#239). A String method named without a call is
-`unsupportedBoundMethod`, but its length needs a unit (#238). -/
+`unsupportedBoundMethod`, but its length needs a unit, and so is a
+method of a literal (#238). -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
   | .list _ =>
@@ -81,6 +82,8 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
     if f == "__len__" then .error .ambiguousStringLength
     else if (StringOp.ofMethod f).isSome then .error (.unsupportedBoundMethod f)
     else fieldOf prog t f
+  | .str _ =>
+    if literalModelled f then .error (.unsupportedBoundMethod f) else fieldOf prog t f
   | t =>
     if boundRangeMethod f && (rangeType? t).isSome then
       .error (.immutablePlace (.var f))

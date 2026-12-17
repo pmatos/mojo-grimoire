@@ -294,8 +294,9 @@ its type is matched (#884). -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) (typing : CheckM Unit := pure ())
     (rest : Option (CheckError → CheckM Unit) := none) : CheckM (List Place × Nat) := do
-  if e matches .str _ && fit matches .overload _ then
-    deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty .str)))
+  if let .str s := e then
+    if fit matches .overload _ && !converts (.str s) prm.ty then
+      deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty (.str s))))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
   let check := fun r => lateArg prog rest typing e fit prm (asElement callee e (check r))

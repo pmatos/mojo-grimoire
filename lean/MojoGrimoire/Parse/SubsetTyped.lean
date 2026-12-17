@@ -110,6 +110,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .string =>
     if MojoGrimoire.Check.unmodelledStringMembers.contains m then some (outsideStringMember m)
     else none
+  | .str _ =>
+    if MojoGrimoire.Check.unmodelledLiteralMembers.contains m then some (outsideLiteralMember m)
+    else none
   | _ => none
 
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns
@@ -223,7 +226,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
-    let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some .string) · true)
+    let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
+    let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
