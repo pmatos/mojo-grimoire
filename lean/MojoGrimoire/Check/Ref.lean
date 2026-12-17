@@ -174,32 +174,16 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
         if let some r := expected then expect r t
         throw (CheckError.escapingReference fn)
     | .list t _ => rejectHiddenIndex prog t
-    | .callValue _ c _ =>
-      let getter ← match c with
-        | .place p => do
-          rejectHiddenBase prog p
-          intIndexed prog p
-        | .method _ "__getitem__" _ => rangeResult prog c
-        | .call f _ => pure (calleeMethod f matches some (_, "__getitem__", false))
-        | _ => pure false
-      if getter then discard (typeArg prog e)
+    | .callValue _ (.place p) _ => rejectHiddenBase prog p
     | _ => pure ()
     if ← rangeResult prog e then
       let t ← typeArg prog e
       if let some r := expected then expect r t
       throw (CheckError.escapingReference fn)
-    checkIterator e
+    -- The bound value's own errors come before the binding's verdict on
+    -- it: check the whole expression, then reject it as no reference.
+    discard (typeArg prog e (atOnce := true))
     throw CheckError.notAReference
-where
-  /-- A free iterator call that failed to resolve supplied no fresh
-  slot. Report its own error first, even inside another argument. -/
-  checkIterator : Expr → CheckM Unit
-    | .withDrops inner .. => checkIterator inner
-    | .call f args => do
-      if builtinIteration prog f then
-        discard (checkIteration prog f args (ownArgs prog args)
-          (checkArgs prog .call f .call · args 1 1) .notAReference)
-    | _ => pure ()
 
 /-- The type of the reference that the returned expression `e` gives, in
 the function `fn`, and the location it names once the result type is

@@ -130,3 +130,16 @@ unchanged, and a by-value result keeps the error of the later use of
 the moved value.
 A list literal and list `+` are not calls in the model and are tracked
 apart, in #1303 and #188. See `ownership/built_in_place_*`.
+
+## Operands first
+
+Inside a phase, an expression's own errors, of its callee, its arguments
+and its indices, come before the error of the operation that uses it.
+The verdict that an expression gives no reference, `notAReference`, is
+such an operation's error: a `ref` binding, and a field, subscript or
+method that needs a place, check the whole expression first (#1595,
+[the feature's rule](../../tests/sweep/error-order/README.md#rule)).
+This one check replaced the special cases that let iterator and range
+calls and getter results report their own errors first, and fixed the
+24 `__NI` sweep programs and the examples of #887, #1135, #1524 and
+#1544.
