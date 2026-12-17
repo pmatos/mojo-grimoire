@@ -38,23 +38,34 @@ def dropOnRaise {α : Type} (drop : Value → EvalM Unit) (ts : Thunk (List Valu
     EvalM α :=
   releasing (do ts.get.forM drop) action
 
-/-- Reads `xs` with `load` by `rank`, as `loadFirst` does. If a load raises,
-destroys what the loads before it made, the last one first, with
-`dropLoaded`, then what the evaluation of the others made, from the last
-one, with `dropPending`. -/
+/-- Reads `xs` with `load` by `rank`, as `loadFirst` does, `stage` included. If
+a load raises, destroys what the loads before it made, the last one first,
+with `dropLoaded`, then what the evaluation of the others made, from the last
+one, with `dropPending`, a staged one as its getter left it. -/
 def loadOrRelease {α β : Type} (rank : α → Nat) (load : α → EvalM β)
     (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit) (xs : List α)
-    (reflected := false) : EvalM (List β) := do
+    (reflected := false) (stage : α → EvalM (Option α) := fun _ => pure none) :
+    EvalM (List β) := do
   let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
+  let mut staged : Array (Option α) := xs.toArray.map fun _ => none
   let mut made : List (α × β) := []
   for r in [1, 2, 3] do
     for (x, i) in order do
-      if rank x == r then
-        let release := do
-          made.forM fun (x, y) => dropLoaded x y
-          let pending := ((xs.zip out.toList).filter (·.2.isNone)).reverse
-          pending.forM fun (x, _) => dropPending x
+      let now := if rank x == r then (if r == 1 then none else some x)
+        else if r == 2 then (staged[i]?).bind id else none
+      let release := do
+        made.forM fun (x, y) => dropLoaded x y
+        let pending := ((xs.zipIdx.zip out.toList).filter (·.2.isNone)).reverse
+        pending.forM fun ((x, i), _) => dropPending ((staged[i]?).bind id |>.getD x)
+      if rank x == r && r == 1 then
+        match ← releasing release (stage x) with
+        | some y => staged := staged.set! i (some y)
+        | none =>
+          let y ← releasing release (load x)
+          out := out.set! i (some y)
+          made := (x, y) :: made
+      else if let some x := now then
         let y ← releasing release (load x)
         out := out.set! i (some y)
         made := (x, y) :: made
@@ -75,24 +86,33 @@ def dropPendingArg (destroy : Value → EvalM Unit) : Pending → EvalM Unit
   | .move _ => pure ()
 
 /-- The arguments of a call read from `ps`, by `Pending.rank`, which releases
-what the call has made if a getter raises. -/
+what the call has made if a getter raises. `call` calls the getter of an
+argument that is read, not copied, in the first round (`loadFirst`). -/
 def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
-    (ps : List Pending) (reflected := false) : EvalM (List Arg) :=
+    (ps : List Pending) (reflected := false)
+    (call : GetterCall) : EvalM (List Arg) :=
+  let stage := fun
+    | Pending.load o => do pure ((← stageWith call o).map .load)
+    | _ => pure none
   if ps.any (·.rank == 1) then
     loadOrRelease Pending.rank load (fun _ => dropArg destroy) (dropPendingArg destroy) ps
-      reflected
-  else loadFirst Pending.rank load ps reflected
+      reflected stage
+  else loadFirst Pending.rank load ps reflected stage
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
-them by field rank. Narrow the values as they enter the struct. -/
+them by field rank. Narrow the values as they enter the struct. A getter
+whose field takes no copy is called with `call`, as a call's is. -/
 def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
-    (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr) :
-    EvalM Value := do
+    (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
+    (call : GetterCall) : EvalM Value := do
   let os ← args.mapM operand
   let trivial := (← get).trivial
-  let ranked := os.zipWith (fun o (_, t) => (o, fieldRank prog trivial o t)) sd.fields
-  let vs ← loadOrRelease (·.2) (load ·.1) (fun _ => destroy)
+  let ranked := os.zipWith (fun o (_, t) =>
+    (o, fieldRank prog trivial o t, Check.copiedField prog trivial t)) sd.fields
+  let vs ← loadOrRelease (·.2.1) (load ·.1) (fun _ => destroy)
     (fun x => (searchTemps x.1).reverse.forM destroy) ranked
+    (stage := fun x => do
+      if x.2.2 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false)))
   pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
 
 end MojoGrimoire.Interp

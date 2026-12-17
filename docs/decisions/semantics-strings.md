@@ -162,7 +162,10 @@ The pin's String has many more members, such as `find`, `strip`,
 2026-12-17 (#243) that a use of one, called or named without a call, is
 [outside the subset](semantics-subset.md#outside-the-subset) until it is
 modelled, as for a list (#911). The members, each probed on the pin, are
-`MojoGrimoire.Check.unmodelledStringMembers`. Rejected: keeping them rejected with a
+`MojoGrimoire.Check.unmodelledStringMembers`. The docs list most of
+them. The private members and constants that the docs leave out, such
+as `_add`, `ASCII_LETTERS` and `niche_count`, came from the standard
+library's source, which the human ruled on 2026-12-17 may be read. Rejected: keeping them rejected with a
 class as a documented gap. A name that String lacks, such as
 `s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,
 since String has no `__imul__`. A type operand such as `String * 2`

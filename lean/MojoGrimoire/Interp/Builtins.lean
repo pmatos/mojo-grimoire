@@ -72,9 +72,9 @@ def builtinResult (env : Env) (f : Name) (args : List Expr) (reference : Expr �
 /-- The same argument pack supplies a line of output, with spaces, or
 a String value with no separators. Reading precedes cleanup. -/
 def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Value → List Arg → EvalM Unit) :
-    EvalM Result := do
-  let parts ← writtenParts operand load args
+    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Value → List Arg → EvalM Unit)
+    (call : GetterCall) : EvalM Result := do
+  let parts ← writtenParts operand load args call
   let v ← if f == "String" then pure (.string (String.join parts))
     else do emit (" ".intercalate parts); pure Value.none
   drop
@@ -83,8 +83,8 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
 
 /-- A `print` statement writes its arguments' line and keeps the variables. -/
 def printStmt (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (env : Env) (args : List Expr) : EvalM Env := do
-  emit (" ".intercalate (← writtenParts operand load args))
+    (env : Env) (args : List Expr) (call : GetterCall) : EvalM Env := do
+  emit (" ".intercalate (← writtenParts operand load args call))
   pure env
 
 end MojoGrimoire.Interp

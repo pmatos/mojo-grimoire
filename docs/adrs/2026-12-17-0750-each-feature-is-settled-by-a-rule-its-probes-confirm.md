@@ -10,12 +10,14 @@ that governs it, never one program on which the model and the compiler
 disagree. Each feature goes through the rule loop
 ([process-rule-loop.md](../decisions/process-rule-loop.md)):
 
-1. **Probes.** Write the expected rule as a hypothesis, then a family of
+1. **Probes.** Guided by the Mojo docs, write the expected rule as a hypothesis, then a family of
    small programs in `tests/sweep/FEATURE/` that try to break it, alone
    and combined with features already settled.
 2. **Compiler.** Record every probe on the pinned compiler.
 3. **Rule.** State one rule, in plain words, that explains every recorded
-   result. The Mojo docs may help.
+   result. The rule comes from the probes, never from the compiler's
+   source. For syntax and declared names, read the Mojo docs first, then
+   the source, the standard library included.
 4. **Model.** Implement the rule once, where it belongs, never as a case
    for one program.
 5. **Differential test.** Run the feature's probes and generated programs
@@ -45,7 +47,9 @@ constructs broke the model again.
 
 One issue per disagreement with a triage bar was rejected: the count
 still grows with every discovery, and fixes stay per program. Taking
-rules from the compiler's source was rejected: the spec would copy the
-implementation, its bugs included, and change with every nightly. The
-human ruled on 2026-12-17 that agents do not read the source at all, not
-even to choose probes, to see how far probes and the docs go.
+rules from the compiler's source without probes was rejected: the spec
+would copy the implementation, its bugs included, and change with every
+nightly. Never reading the source was rejected too: the human ruled on
+2026-12-17 that agents may read it, after the docs, for the syntax of the
+language and the names it declares, since probes alone make syntax very
+hard to learn; semantics still come from probes.
