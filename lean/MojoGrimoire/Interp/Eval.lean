@@ -96,7 +96,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .binary .or a b => evalLogic prog n env true a b [] []
     | .binary op a b => do
       let x ← evalOperand prog n env a
-      let (x, y) ← loadPair (loadOperand prog n env) x (← evalOperand prog n env b)
+      let y ← evalOperand prog n env b
+      let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env) x y
       binary op x y
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
@@ -190,7 +191,7 @@ def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
     (reflected := false) : EvalM (List Arg) :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps reflected
+  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps reflected (loadGetter prog n env)
 
 /-- The argument that the pending argument `p` gives once it is read. -/
 def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg :=
@@ -244,7 +245,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     fin r args
     pure r.narrow
 
-/-- Evaluates a call, construction or method call, releasing its temporaries and made values (`madeBy`, #199). -/
+/-- Evaluates a call, construction or method call, releasing what it made (`madeBy`, #199). -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
@@ -253,6 +254,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     let hid := callTemps e post
     let fin := finishCall (destroy prog n) (dropAll prog n env) early discard hid
     let load := fun ps es => evalArgs prog n env ps es >>= loadArgs prog n env
+    let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let finishValue (v : Value) : EvalM Result := do
       dropAll prog n env pre
       fin 0 [] (pure v) []
@@ -270,7 +272,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
-          let v ← fieldwiseValue prog sd (evalOperand prog n env) (loadOperand prog n env) (destroy prog n) args
+          let v ← fieldwiseValue prog sd ev ld (destroy prog n) args get
           finishValue v
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args [] (setterCallee f)
@@ -278,7 +280,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "print", args | none, none, "String", args =>
-        writingResult f (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [])
+        writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>
         builtinResult env f args (evalRef prog n env) (evalListArg prog n env · false)
           (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
@@ -302,8 +304,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       let equal := elementsEqual prog (callFun prog n · ·) n
       match ← readRef r (elements := false) with
       | .list .. | .listIter .. =>
-        listCall (equal false) (placeTy prog env p) (evalOperand prog n env)
-          (loadResult (loadOperand prog n env) (loadGetter prog n env)) (destroy prog n)
+        listCall (equal false) (placeTy prog env p) ev (loadResult ld get) (destroy prog n)
           (dropAll prog n env pre) (fin 0 [] · []) n r m args
       | .struct s _ => do
         if m == fieldEquality then
@@ -373,6 +374,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       discardWith (placeResult prog n env) (evalResult prog n env) (destroy prog n) e
       pure env
     | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args
+      (loadGetter prog n env)
     | .ifElse c a b => runBranches env (evalExpr prog n env) (execBlock prog n refs) c a b
     | .whileLoop c body => nested 1 do
       -- This statement spent the first iteration's unit of fuel.

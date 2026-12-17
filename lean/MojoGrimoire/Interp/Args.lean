@@ -101,10 +101,10 @@ theorem dropMade_eq (destroy : Value → EvalM Unit) (drop : Place → EvalM Uni
 
 /-- Render the arguments of `print` or `String` separately, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
-operands are evaluated in order and then read (`loadFirst`), and a string
-literal is written as it is. -/
+operands are evaluated in order and then read (`loadFirst`, with `call`
+for the getters), and a string literal is written as it is. -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) : EvalM (List String) := do
+    (args : List Expr) (call : GetterCall) : EvalM (List String) := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
@@ -112,6 +112,9 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
   loadFirst late (fun
     | .inl t => pure t
     | .inr o => do pure (Value.narrow (← load o)).show) os
+    (stage := fun
+      | .inr o => do pure ((← stageWith call o).map Sum.inr)
+      | .inl _ => pure none)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the
