@@ -15,7 +15,8 @@ disagree. Each feature goes through the rule loop
    and combined with features already settled.
 2. **Compiler.** Record every probe on the pinned compiler.
 3. **Rule.** State one rule, in plain words, that explains every recorded
-   result. The Mojo docs may help.
+   result. The Mojo docs and the compiler's source, the standard library
+   included, may help; the probes confirm whatever they suggest.
 4. **Model.** Implement the rule once, where it belongs, never as a case
    for one program.
 5. **Differential test.** Run the feature's probes and generated programs
@@ -45,7 +46,8 @@ constructs broke the model again.
 
 One issue per disagreement with a triage bar was rejected: the count
 still grows with every discovery, and fixes stay per program. Taking
-rules from the compiler's source was rejected: the spec would copy the
-implementation, its bugs included, and change with every nightly. The
-human ruled on 2026-12-17 that agents do not read the source at all, not
-even to choose probes, to see how far probes and the docs go.
+rules from the compiler's source without probes was rejected: the spec
+would copy the implementation, its bugs included, and change with every
+nightly. Never reading the source was rejected too: the human ruled on
+2026-12-17 that agents may read it, the standard library included, to
+find members and cases to probe, so long as the probes confirm the rule.
