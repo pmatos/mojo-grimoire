@@ -104,6 +104,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   operands in another order (#1429), or, where a literal starts with
   `c.v`, a value dies at another time, which looks like #1131. The
   `error_*` programs report another error first (#1429).
+- `operand-order/`: the probes of the first feature taken through the rule
+  loop (#1582), the order of an operation's operands. Its README states
+  the hypothesis they test.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.

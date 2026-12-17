@@ -64,7 +64,8 @@ both levels agree on every program:
   once, as the model prints;
 - the outer loop also storing `w.a`: the build does not finish, a hang
   recorded with #846's in
-  [compiler-bugs/issue-846.json](compiler-bugs/issue-846.json).
+  [compiler-bugs/issue-846.json](compiler-bugs/issue-846.json);
+  1.4.0.dev2026121305 builds it, and each value is destroyed once.
 
 ## Evidence
 

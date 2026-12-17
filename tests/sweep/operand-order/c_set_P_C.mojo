@@ -1,0 +1,32 @@
+def bump(mut k: Int) -> Int:
+    k += 1
+    print("bump", k)
+    return k
+
+
+struct R(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, mut k: Int) -> Int:
+        k += 1
+        print("get", k)
+        return k
+
+    def __setitem__(mut self, mut k: Int, v: Int):
+        self.a = v
+
+
+def idr(ref x: Int) -> ref[x] Int:
+    return x
+
+
+def main():
+    var k = 1
+    var r = R()
+    var xs: List[Int] = [0, 0, 0, 0, 0, 0]
+    xs[k] = bump(k)
+    print(xs)
+    print("k", k)

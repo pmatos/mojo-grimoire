@@ -25,7 +25,8 @@
   },
   "notes": [
     "2026-12-10: the four suite programs are #861's probes n1, n2, n9 and n10: ownership/assign_field_moved_before_nested_loops, _print, _three and _unread. Three controls on which the pin and the model agree: ownership/assign_field_moved_before_loop_in_if (s_if), ownership/assign_field_moved_before_if_in_loop (n5) and ownership/assign_local_moved_before_nested_loops (n7). The one-loop shape is ownership/assign_field_loop_moved_before. A one-loop twin of n10, with no read of `w.a` after the loop, prints `took 1`, `drop 1`, `drop 620`, `drop 621`, `drop 699`, `drop 2`, `after 2`, `drop 2` on the pin at both levels, the order the model gives n10.",
-    "2026-12-10: with the outer loop also storing `w.a`, before the inner loop (n4) or after it, `mojo build` does not finish at either level (killed after 120 s). That hang is added to the draft in compiler-bugs/issue-846.json, as the ruling says; the human may move it to this comment instead. With no store after the loops (n3, n6), the pin rejects the move and the model rejects the program as `partiallyDestroyed`; they are not part of this entry."
+    "2026-12-10: with the outer loop also storing `w.a`, before the inner loop (n4) or after it, `mojo build` does not finish at either level (killed after 120 s). That hang is added to the draft in compiler-bugs/issue-846.json, as the ruling says; the human may move it to this comment instead. With no store after the loops (n3, n6), the pin rejects the move and the model rejects the program as `partiallyDestroyed`; they are not part of this entry.",
+    "2026-12-17: the hang with the outer loop also storing `w.a` (n4, n_after_inner) is gone on 1.4.0.dev2026121305, so it is no longer in the draft in compiler-bugs/issue-846.json."
   ],
   "confirmation": {
     "status": "pending",

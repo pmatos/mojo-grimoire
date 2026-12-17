@@ -3,7 +3,9 @@
 This page says what holds today for how mojo-grimoire is built and changed. It
 is the record: when this page and an ADR it cites disagree, the page wins, and
 the ADR is fixed or deleted (ADR-2026-11-15-1902).
-[process-ci.md](process-ci.md) continues it with CI and its checks.
+[process-ci.md](process-ci.md) continues it with CI and its checks, and
+[process-rule-loop.md](process-rule-loop.md) with how a feature's rule is
+found and settled.
 
 ## Who decides what
 

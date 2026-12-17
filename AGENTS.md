@@ -59,7 +59,9 @@ work, and we set out to achieve what looks impossible. In practice:
 - Large work gets a plan, not a smaller target. Break it into issues and a
   sequence of reviewable PRs, then deliver all of them.
 - No stubs, placeholder implementations or "out of scope for now" to make work
-  look finished. Anything left is tracked in an issue that says what remains.
+  look finished. Anything left is tracked: a disagreement with the compiler
+  as a probe of its feature (below), other work in an issue that says what
+  remains.
 - A real blocker is a contradiction in the spec, a missing direction call, or
   a technical limit you have evidence for. Name it, with what would unblock
   it. Effort is never a blocker.
@@ -98,6 +100,18 @@ work, and we set out to achieve what looks impossible. In practice:
   `utting/mojo-semantics` is a reference point only. Never import, vendor,
   translate or generate code from it, and never copy its test programs or
   expected outputs (ADR-2026-11-15-1908).
+
+## The rule loop
+
+Work on the model is a feature and its rule, never one program. Write the
+expected rule, probe it in `tests/sweep/FEATURE/`, record the probes on
+the compiler, state the rule that explains them all, implement that rule
+once, then test it with the probes and generated programs. A disagreement
+found anywhere, a review included, becomes a recorded probe of the feature
+whose rule it breaks and a line in that feature's issue, never an issue of
+its own; a review judges only what its PR changes. Fix the rule, never one
+case ([process-rule-loop.md](docs/decisions/process-rule-loop.md),
+ADR-2026-12-17-0750).
 
 ## ADRs
 
