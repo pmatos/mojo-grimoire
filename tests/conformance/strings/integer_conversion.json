@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "7 -4 12",
+    "String is not convertible to integer with base 10: '92233720368547758070' String expresses an integer too large to store in Int.",
+    "String is not convertible to integer with base 10: 'False'",
+    "92233720368547758070"
+  ],
+  "class": null,
+  "diagnostic": null
+}

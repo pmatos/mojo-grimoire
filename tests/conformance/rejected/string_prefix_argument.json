@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'startswith': value passed to 'prefix' cannot be converted from 'IntLiteral[3]' to 'StringSpan[prefix.origin]', it depends on an unresolved parameter 'origin_of(prefix.origin)'"
+}

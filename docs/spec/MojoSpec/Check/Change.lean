@@ -131,7 +131,7 @@ MojoGrimoire.Check.changePlace 3853496585359292706
 
 MojoGrimoire.Check.consumedArgs 9417830777206749430
 
-MojoGrimoire.Check.builtMoves 4855729184557040021
+MojoGrimoire.Check.builtMoves 16661837861052820293
 
 MojoGrimoire.Check.builtMovesList 16193645068885311019
 
@@ -155,13 +155,13 @@ MojoGrimoire.Check.lateLocsList 11594815996987112189
 
 MojoGrimoire.Check.locsOf 11630131341737458085
 
-MojoGrimoire.Check.nestedLocs 4339295167737615652
+MojoGrimoire.Check.nestedLocs 6991362956978434223
 
 MojoGrimoire.Check.literalLocs 3218962287063236897
 
 MojoGrimoire.Check.recheckPlaces 4165201836783349210
 
-MojoGrimoire.Check.recheckLiterals 7140152595648876557
+MojoGrimoire.Check.recheckLiterals 6894134055314913484
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
 

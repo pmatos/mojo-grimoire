@@ -19,7 +19,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The checking of references: what a `ref` binding or a returned reference may
 point into, and whether it may be changed.
 
-A reference is bound with `ref x = e`, where `e` is a located operand
+A value that gets its own storage in a binding, such as a String copy,
+initializes a fresh variable. Otherwise `ref x = e` needs a located operand
 (`MojoGrimoire.Check.locOf`): a place, or a call of a function or method
 that returns a reference. Borrowed temporary arguments are left out.
 A consumed temporary leaves an uninitialized origin. The other
@@ -51,6 +52,16 @@ the possible origins, their shapes, mutability and any temporary or
 consumed storage.
 :::
 
+:::readable MojoGrimoire.Check.stringNoOrigin (pin := MojoGrimoire.Check.refTarget) (pin := MojoGrimoire.Check.operandTy.argumentTy)
+*Predicates and byte counts.* A String test or byte count has no
+memory origin. Binding a reference to `s.byte_length()` therefore gives
+`escapingReference`. A negation or a short-circuited test on a String
+also gives a result without an origin. When both operands are Strings,
+`and` or `or` gives a String with fresh storage instead. A failed
+operation reports its own error first.
+For instance, `ref t = s.__getitem__(0)` still requires a unit.
+:::
+
 :::readable MojoGrimoire.Check.rangeResult MojoGrimoire.Check.rangeResult.isRange (pin := MojoGrimoire.Check.refTarget)
 *Temporary range values.* A new range, an indexed element and the
 result of `len(r)` or `r.__len__()` on a range have no memory origin.
@@ -59,7 +70,7 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -148,7 +159,7 @@ the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
 :::
 ```pins
-MojoGrimoire.Check.checkIteration 82152727926206781
+MojoGrimoire.Check.checkIteration 15585912457028368643
 
 MojoGrimoire.Check.checkRefCall 6378790719656851073
 
@@ -158,8 +169,6 @@ MojoGrimoire.Check.locateResult 4226718317025954438
 
 MojoGrimoire.Check.valueReturn 5806545280938355999
 
-MojoGrimoire.Check.noneValue 13567368356377771026
-
 MojoGrimoire.Check.locatePlace 4817931817081091556
 
 MojoGrimoire.Check.readOuterIndexBase 14243025954051369555
@@ -168,13 +177,13 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 246812256354259311
+MojoGrimoire.Check.refTarget 13935174492746457059
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refReturn 2762132114588863477
+MojoGrimoire.Check.refReturn 12333517112430342791
 
-MojoGrimoire.Check.structMisfit 7980383158209648268
+MojoGrimoire.Check.structMisfit 8569610609959615926
 
 MojoGrimoire.Check.withinOrigin 5872792438211046464
 
@@ -184,13 +193,17 @@ MojoGrimoire.Check.rangeResult 15365145947573504385
 
 MojoGrimoire.Check.rangeResult.isRange 2943213659104202950
 
-MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
+MojoGrimoire.Check.rejectHiddenIndex 16085985585755867843
 
-MojoGrimoire.Check.checkValueCall 2373118811660692112
+MojoGrimoire.Check.checkValueCall 1379066947838988521
 
 MojoGrimoire.Core.calleeMethod 12376173765103263475
 
 MojoGrimoire.Check.bindReference 1236006416488278974
 
 MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
+
+MojoGrimoire.Check.stringNoOrigin 11023098585089253186
+
+MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 ```

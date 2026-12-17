@@ -5,8 +5,7 @@ The argument and operand helpers of the evaluator
 (`MojoGrimoire.Interp.Eval`) that need no evaluation of their own: the
 order in which the values a call made die (#199), the write-backs of the
 temporaries of the elements of `Int`s passed `mut` before they do (#222),
-the line that `print`
-writes, what `_ = e` evaluates, the helpers for values and places, the
+the text that `print` and `String` write, what `_ = e` evaluates, the helpers for values and places, the
 indices of an assigned place, evaluated before its value, and `and` and
 `or`.
 -/
@@ -100,20 +99,19 @@ theorem dropMade_eq (destroy : Value → EvalM Unit) (drop : Place → EvalM Uni
   | _ :: _, [], noBack => by simp [dropMade, writeBacks_eq_pure _ noBack]
   | _ :: _, _ :: _, noBack => by simp [dropMade, writeBacks_eq_pure _ noBack]
 
-/-- Writes the line that `print` writes of its operands `args`, given
+/-- Render the arguments of `print` or `String` separately, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
 operands are evaluated in order and then read (`loadFirst`), and a string
 literal is written as it is. -/
-def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) : EvalM Unit := do
+def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) : EvalM (List String) := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  let parts ← loadFirst late (fun
+  loadFirst late (fun
     | .inl t => pure t
     | .inr o => do pure (Value.narrow (← load o)).show) os
-  emit (" ".intercalate parts)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the
@@ -168,8 +166,7 @@ def Result.owned : Result → Value
   | .value v => v
   | .ref _ => .none
 
-/-- The value of an `Int` or `Bool` written by `print`, or of a literal.
-An integer literal becomes an `Int` here, narrowed to 64 bits. -/
+/-- The value of an integer argument. Narrow a literal to 64 bits. -/
 def asInt : Value → EvalM Int
   | .int n => pure n
   | .intLit n => pure (wrap n)
@@ -372,15 +369,15 @@ def logicWith (prog : Program) (operand : Expr → EvalM Operand)
     | .getter fd as p e q => do
       match ← getter fd as p e q with
       | .ref r => pure (← readRef r, some r, false)
-      | .value v@(.struct ..) | .value v@(.list ..) => pure (v, some (← alloc v), true)
+      | .value v@(.struct ..) | .value v@(.list ..) | .value v@(.string _) => pure (v, some (← alloc v), true)
       | .value v => pure (v, none, false)
     | .loc r => do pure (← readRef r, some r, false)
     | .literal _ _ | .moved _ => do
       let v ← force o
       match v with
-      | .struct .. | .list .. => pure (v, some (← alloc v), true)
+      | .struct .. | .list .. | .string _ => pure (v, some (← alloc v), true)
       | v => pure (v, none, false)
-    | .val v@(.struct ..) | .val v@(.list ..) => do pure (v, some (← alloc v), true)
+    | .val v@(.struct ..) | .val v@(.list ..) | .val v@(.string _) => do pure (v, some (← alloc v), true)
     | .val v => pure (v, none, false)
   let decides ← match v, r with
     | .struct s _, some r => do

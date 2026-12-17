@@ -63,11 +63,9 @@ The excluded constructs, each temporary:
 
 - A string literal outside a message in `raise` or `Error` (#974) or a
   call of the standard library's `print`, such as `P("a")` (#175),
-  `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The Phase 1 subset
-  that the human approved
-  ([process.md](process.md#phase-1-the-core-calculus-in-lean)) has no
-  string type
-  ([semantics.md](semantics.md#the-static-checker)). A variable or a
+  `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The [Phase 1 subset](process.md#phase-1-the-core-calculus-in-lean)
+  had no string type. A [stored String](semantics-strings.md) can now
+  supply a value. The exclusion concerns quoted literals. A variable or a
   parameter named `print`, or a function or a struct of the program of
   that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
@@ -181,9 +179,8 @@ The excluded constructs, each temporary:
   compiler accepts for the program's struct and for the standard library's
   type with an elided element type; it stays unread for the same reason.
   A `List[…]` or an `Array[…]` whose name the program does not declare a
-  struct of keeps the builtin type, and `Int` or `Bool` in any type of the
-  program is the struct when one of that name is declared (`Int` and
-  `Bool` above).
+  struct of keeps the builtin type. In a type, `Int`, `Bool` and
+  `String` name the struct when the program declares one of that name.
 - The human ruled on 2026-12-11 (#977) that a compile-time member on any
   receiver is outside the subset until compile-time parameters are
   modelled in Phase 6. This applies to reads, calls and assignments.
@@ -196,6 +193,7 @@ The excluded constructs, each temporary:
     The 1.4 nightly renamed them from `__copy_ctor_is_trivial`,
     `__move_ctor_is_trivial` and `__del__is_trivial`, which are now
     unknown attributes (#1399). Array-specific members are tracked in #982.
+  - A `String` has the three flags (#238).
   - `Int` and `Bool` have the flags, `MIN`, `MAX` and
     `ConversionToPythonErrorType`. An `Int` also has `MIN_FINITE`,
     `MAX_FINITE`, `DTYPE`, `dtype`, `device_type`, `length`,
@@ -237,6 +235,9 @@ The excluded constructs, each temporary:
   type's own issue models it (#975). The members, and a name that `List`
   lacks, which stays `unknownAttribute`, are listed in
   [semantics-list-methods.md](semantics-list-methods.md#outside-the-subset).
+- A use of a String member that the model has no operation for yet,
+  such as `s.find(t)` or `s * 2`, by the human's ruling of 2026-12-17
+  on #243 ([semantics-strings.md](semantics-strings.md#not-yet-modelled)).
 
 A separate walk (`MojoGrimoire.Parse.typedOutsideSubset`) infers each
 statement from the types declared before it and reports the line of the
@@ -247,9 +248,9 @@ outside the subset as any other, where the compiler reports that error.
 
 Constructs that the checker still rejects with a class where the compiler
 accepts them, and that no ruling puts outside the subset, are not
-excluded: they wait for the human's ruling. The type `String` and the
-standard-library calls that the model lacks are #243; the others are
-#183, #198 and #222.
+excluded: they wait for the human's ruling. The remaining
+standard-library calls are tracked in #243. The other constructs are
+tracked in #183, #198 and #222.
 
 The suite cannot compare exit 3, so it holds no program with one of
 these constructs. The human ruled on 2026-11-21 (#180) that the four suite

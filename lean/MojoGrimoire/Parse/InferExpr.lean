@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
-import MojoGrimoire.Parse.Defaults
+import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.InferFn
 
 /-!
@@ -127,6 +127,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .str s => (.str s, some .str)
   | .place (.index q i) =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
+    if qt == some .string then
+      stringCall "__getitem__" (stringReceiver q') [(inferExpr prog env .unknown i).1]
+    else
     match declaredMethod prog qt "__getitem__" with
     | some (s, fd) =>
       let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
@@ -141,6 +144,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     if q.ty.any (byValueIn prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
+    if let some e := env.stringGetter prog p' then stringCall "copy" e [] else
+    if t == some .string then stringCall "copy" (stringReceiver p') [] else
     match t.bind fun t => (fieldOf prog t "copy").toOption with
     | some ft =>
       (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
@@ -155,6 +160,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | none =>
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
+      if let some r := (if hidden then none else env.stringConversion prog f typed) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -170,6 +176,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let args' := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
+        else if params.isEmpty then typed.get.map (·.1)
         else inferArgs prog env params args
       (.call f args', if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
@@ -180,6 +187,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
+    let getter := env.stringGetter prog p'
+    if pt == some .string || getter.isSome then
+      let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
+      stringCall m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)
+    else
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
@@ -222,64 +234,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
-    let left := inferExpr prog env .unknown a
-    let right := inferExpr prog env .unknown b
-    let (a₀, ta) := left
-    let (b₀, tb) := right
-    if op == .and || op == .or then
-      if ta == tb && ta.any testedSame then (.binary op a₀ b₀, ta)
-      else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
-    else
-    -- Resolve the leaves once, but leave an open literal free to take
-    -- its type from a candidate in either direction.
-    let ta₀ := if a matches .list .unknown _ then none else ta
-    let tb₀ := if b matches .list .unknown _ then none else tb
-    let atA (t : Ty) := if a matches .list .unknown _ then env.retype prog t a₀ else left
-    let atB (t : Ty) := if b matches .list .unknown _ then env.retype prog t b₀ else right
-    -- For a list or array expectation, literalResult fixes the outer
-    -- type before the elements matter. Retype them only after selection.
-    let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
-      (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
-        (typed p.ty).2.any fun u => u == p.ty || nameConverts u p.ty
-    match chooseBinary prog env.resolved op ta₀ tb₀
-      (fits a₀ atA) (fits b₀ atB)
-      (env.canPass prog a₀) (env.canPass prog b₀)
-      (fun s fd reflected => env.comparisonTarget prog s fd reflected left right)
-    with
-    | some (s, fd, reflected) =>
-      let other := otherParam fd
-      let prm := other.getD ⟨.read, "", .unknown⟩
-      let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
-      let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
-      let m := fd.name
-      let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
-      let sig := funSig fd true
-      let (ra, rb) := if reflected then (reads other, reads sig.self)
-        else (reads sig.self, reads other)
-      (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
-        some sig.result)
-    | none =>
-    let before := compares op &&
-      (env.heldCopy prog a && !(converts op tb₀ true &&
-        tb₀.any (env.literalFit prog · a₀ == some true)) ||
-      env.heldCopy prog b && !(converts op ta₀ &&
-        ta₀.any (env.literalFit prog · b₀ == some false)))
-    let (a', ta) := if a matches .list .. then
-        if tb₀ == some .int && !(env.heldCopy prog a &&
-            env.literalFit prog .int a₀ == some false) then
-          atA .int
-        else if before then left
-        else env.compared prog op tb₀ true left
-      else (a₀, ta₀)
-    let b' := if b matches .list .. then
-        if ta == some .int then (atB .int).1
-        else if before then (atB (match ta with
-          | some t@(.list _) => if op == .eq || op == .ne then t else .unknown
-          | _ => .unknown)).1
-        else (env.compared prog op ta false right).1
-      else b₀
-    (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
-      some (binaryResult op))
+    env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
   | .list t es =>
     let t := env.collectionType prog true t
     literalResult t exp (fun u => inferList prog env (List.replicate es.length u) es)

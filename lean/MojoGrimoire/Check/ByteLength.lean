@@ -21,6 +21,7 @@ elements. -/
 def typeLayout (table : List (Name × Layout)) : Ty → Option Layout
   | .int | .fn .. => some .int
   | .bool => some .bool
+  | .string => some .string
   | .list _ => some .list
   | .array t n => (typeLayout table t).map (·.array n)
   | .struct s => table.lookup s

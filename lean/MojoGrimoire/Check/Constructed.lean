@@ -18,6 +18,21 @@ def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : Li
   (params.zip args).filterMap fun (prm, a) =>
     if passedByValue prog prm || prm.conv == .out then none else some a
 
+/-- When the right operand of a String sum borrows the destination
+itself, the left must already overlap that storage. The origin of a
+returned reference may be the enclosing owner. As in other checks of
+exclusivity, shapes distinguish fields and leave out index values. -/
+def checkStringDestination (prog : Program) (p : Place) (dest : List Shape) : Expr → CheckM Unit
+  | .withDrops e .. => checkStringDestination prog p dest e
+  | .call f [left, right] => do
+    unless stringOp f matches some .add do return
+    let shared := dest.filter (← refShapes prog right).contains
+    if shared.isEmpty then return
+    let sources ← refShapes prog left
+    if shared.any (fun d => !sources.any (shapesOverlap d)) then
+      throw (CheckError.argumentExclusivity p)
+  | _ => pure ()
+
 /-- A call building its result in `p` may not change a list whose
 element holds `p`, nor borrow it, even immutably, nor borrow from a list
 that `p` holds. Its result is
@@ -66,6 +81,7 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     | .listInit _ [a] => pure [a]
     | _ => pure []
   let dest ← placeShapes prog p
+  checkStringDestination prog p dest e
   for q in changed do
     for ms in ← placeShapes prog q do
       if dest.any (invalidates ms) then throw (CheckError.argumentExclusivity q)

@@ -5,7 +5,7 @@ pages cover [references](semantics-references.md),
 [references invalidated by a change](semantics-references-invalidation.md),
 [lists and
 arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
-[slices](semantics-slices.md),
+[slices](semantics-slices.md), [Strings and printing](semantics-strings.md),
 [operators and calls on structs](semantics-operators.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
 move](semantics-transfers.md), [the parser and
@@ -229,19 +229,10 @@ two disagree, the model follows the compiler.
   place may be moved away or never initialized, and only a later use of
   the reference is `uninitializedUse`, as the compiler does (#523). The
   container of a subscript is read while locating its element.
-- `print` takes string literals and values it can write: `Int`, `Bool`,
-  and lists and arrays of them, nested ones included (#41); other
-  strings are outside the subset (#180). It reads a place by reference,
-  so it copies nothing: a list may be printed from a `read` parameter or a
-  `ref` binding. A struct, or a list or an array of
-  structs, is rejected as `notPrintable`, as the compiler rejects a value
-  that does not conform to `Writable`. A function or a struct of the
-  program named `print` hides it, as a variable of that name does, and
-  `print(…)` is then a call of it (#244). A call of `print` used where a
-  value is expected has the type `None`, as the compiler types it: it may
-  initialize a variable, be assigned, be returned from a `None`-returning
-  function, and in a literal; `None` itself is still no value
-  (#442, #183).
+- The prelude `String` constructor joins writable values. A call of
+  `print` reads them in the same order and adds spaces and a line break.
+  [Strings and printing](semantics-strings.md) covers the stored type,
+  its operations, the writing rules and the remaining literal restriction.
 - Returns, the state at a return, and the receiver of a method that
   declares its `self` `out` are on
   [semantics-returns.md](semantics-returns.md).
@@ -256,12 +247,12 @@ two disagree, the model follows the compiler.
   it initialized. What a loop's body must leave initialized, and how
   `break` and `continue` join states, is on
   [semantics-loop-exits.md](semantics-loop-exits.md#the-state-at-a-loop).
-- Only a struct has fields; a struct, a list and an array have methods,
-  but `copy`, which a list and an array have whatever their elements, as
-  do an `Int`, a `Bool` and a struct that can be copied; a list's or an
-  array's copy of elements that cannot be copied fails the element
-  constraint, `violatedConstraint`, and a struct that cannot be copied
-  lacks it as `notCopyable`, and `None` as `unknownAttribute` (#410,
+- Lists and arrays have `copy` whatever their elements. So do an
+  `Int`, a `Bool`, a `String`, a range and a struct that can be copied.
+  A list or array of elements that cannot be copied fails the element
+  constraint, `violatedConstraint`. Calling `copy` on a struct that
+  cannot be copied gives `notCopyable`, and on `None` gives
+  `unknownAttribute` (#410,
   #428, [semantics-lists.md](semantics-lists.md#lists)). An array and a
   list also have the comparison
   methods of their operators, which they may call by name with the same
@@ -294,7 +285,7 @@ two disagree, the model follows the compiler.
   `missingMethod`: an operator's on its operand's type, such as `+` on a
   `Bool`, a struct or an array, and `__call__` on a variable that is
   called. Within its scope a variable or a parameter hides, in a call, a
-  function, `len`, `range`, `print` or a struct of its name, also before
+  function, `len`, `range`, `print`, `String` or a struct of its name, also before
   it is initialized (#176), and calls the struct's `__call__` when it
   declares one. In a type, it hides a type of its name: `valueAsType`
   (#193). A method call `p.f(…)` whose receiver's struct has no method

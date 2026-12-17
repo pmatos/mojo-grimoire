@@ -89,7 +89,7 @@ MojoGrimoire.Parse.saveDestination 13912730154525202335
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
-MojoGrimoire.Parse.savesIndices 6600139317194820455
+MojoGrimoire.Parse.savesIndices 11413882378842412217
 
 MojoGrimoire.Parse.intIndices 9780660089505867754
 
@@ -103,7 +103,7 @@ MojoGrimoire.Parse.inElement 10098900668185722379
 
 MojoGrimoire.Parse.indexStays 5031922692799223385
 
-MojoGrimoire.Parse.indexLate 16054372146424356465
+MojoGrimoire.Parse.indexLate 4688178024586236253
 
 MojoGrimoire.Parse.getsReference 13622856785225628886
 
@@ -111,5 +111,5 @@ MojoGrimoire.Parse.variableIndex 13763125530212456806
 
 MojoGrimoire.Parse.getterCalls 15075796348996784120
 
-MojoGrimoire.Parse.getterCallsIn 12033236920168204997
+MojoGrimoire.Parse.getterCallsIn 9326766334520367241
 ```

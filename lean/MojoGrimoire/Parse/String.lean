@@ -1,0 +1,66 @@
+import MojoGrimoire.Parse.Overloads
+
+/-!
+Select operations of the prelude String using the type of the receiver.
+Only inference knows whether a call under a postfix gives a String
+value or a location. Keep such a call at the point where it is used.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- A call used as a receiver stays a call. Its result need not have
+a location. A place stays a place, to be read with the other arguments. -/
+def stringReceiver : Place → Expr
+  | .deref _ e => e
+  | p => .place p
+
+/-- A subscript on a user type can itself supply a String to a
+postfix. Preserve its getter as the operand, with the same timing
+as a subscript in the argument list. -/
+def TyEnv.stringGetter (prog : Program) (env : TyEnv) : Place → Option Expr
+  | .index p i => do
+    let (s, fd) ← declaredMethod prog (env.placeTy prog p) "__getitem__"
+    guard (fd.result == .string)
+    return .call (methodCallee s "__getitem__") [.place p, i]
+  | _ => none
+
+/-- Supply the byte bounds left implicit in an affix test. Retain the
+written arguments of a malformed call for its arity check. -/
+def affixBounds : List Expr → List Expr
+  | [word] => [word, .int 0, .int (-1)]
+  | [word, start] => [word, start, .int (-1)]
+  | args => args
+
+/-- Borrow the receiver and arguments, including a bare transfer.
+The mutable receiver of an append is a location. -/
+def stringCall (m : Name) (receiver : Expr) (args : List Expr) : Expr × Option Ty :=
+  let op := StringOp.ofMethod m
+  let args := match op with
+    | some .startsWith | some .endsWith => affixBounds args
+    | _ => args
+  (.call (stringCallee m) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
+
+/-- The prelude String joins writable values. A conversion in the other
+direction is a method of its String operand. Resolve the name first so
+a declaration named `String`, `Int` or `Bool` takes precedence. -/
+def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
+    (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (f == "String" || f == "Int" || f == "Bool")
+  guard (builtinName prog f)
+  if f == "String" then
+    return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
+  let [(e, some .string)] := args.get | none
+  return stringCall (if f == "Int" then "__int__" else "__bool__") e []
+
+/-- A computed String or its raising conversion to Int supplies
+fresh mutable storage for a reference binding. A String place or a
+reference returned by a call still aliases the original location. -/
+def TyEnv.stringTemporary (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Bool :=
+  let converted := match e with
+    | .call f _ => (stringOp f matches some .toInt)
+    | _ => false
+  converted || (t == some .string && !(e matches .place _) && !env.refResult prog e)
+
+end MojoGrimoire.Parse

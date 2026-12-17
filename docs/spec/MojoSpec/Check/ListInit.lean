@@ -41,8 +41,10 @@ are evaluated, and what each last uses is destroyed then.
 $`e` is passed by `ref`, as `len` takes its list: a place is located, its
 type must fit by `iterableFits`, and then it must be initialized; a call
 that returns a reference and is a located operand is passed as a location,
-and any other expression is checked as a value, whose type must fit. A
-string fits no initializer. A literal with no type expected is checked as
+and any other expression is checked as a value, whose type must fit.
+A String on its own does not supply elements. For a String `s`,
+`List[String](s)` fails and `List[String]([s])` gives a one-element list.
+A literal with no type expected is checked as
 the section on the elements of literals says (`checkIterableElems`), and
 typed by `iterableLiteralTy`: Mojo infers its type while it looks for an
 initializer, so a literal with no elements, or elements of different
@@ -72,13 +74,13 @@ construct the range ends once its arguments are read (`wrappedDrops`).
 :::
 
 ```pins
-MojoGrimoire.Check.iterableFits 14188845057894883106
+MojoGrimoire.Check.iterableFits 16287461966525747151
 
 MojoGrimoire.Check.readInitReceiver 6760113957842122373
 
 MojoGrimoire.Check.misfitFirstIn 10696798792215552895
 
-MojoGrimoire.Check.checkListSource 18249472387853203713
+MojoGrimoire.Check.checkListSource 10779305854151288345
 
 MojoGrimoire.Check.finishRangeLoads 8400948346430529613
 ```

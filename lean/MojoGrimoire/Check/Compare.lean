@@ -8,8 +8,8 @@ operator found from the types of its operands (#166, #185).
 Two arrays compare with `<`, `<=`, `>`, `>=`, `==` and `!=`, which `Array`
 declares, and two lists with `==` and `!=`, which `List` declares, when
 they have the same type and their element type conforms to `Comparable`,
-or for `==` and `!=` to `Equatable`: `Int`, `Bool`, arrays of them and,
-for `==` and `!=`, lists of them (`seqCompare`). Each operand is passed
+or for `==` and `!=` to `Equatable`: `Int`, `Bool`, `String`, arrays of them
+and, for `==` and `!=`, lists of them (`seqCompare`). Each operand is passed
 by reference, as these methods take a `read` argument: a place is read,
 uncopied (`byRef`). Another type is a type mismatch, found from the
 operands' types, as an `Int` or a `Bool` compared with an array or a list

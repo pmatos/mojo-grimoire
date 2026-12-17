@@ -18,7 +18,7 @@ def Ty.sourceNames : Ty → Bool
   | .struct n => !isTempName n
   | .list t | .listIter t _ | .array t _ => t.sourceNames
   | .fn ps r _ => ps.sourceNames && r.sourceNames
-  | .int | .bool | .str | .noneType | .unknown => true
+  | .int | .bool | .str | .string | .noneType | .unknown => true
 
 /-- The types of a function type's parameters cannot name an elaboration
 temporary either. -/

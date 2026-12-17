@@ -47,6 +47,9 @@ def int : Layout := ⟨8, .word, rfl⟩
 /-- The layout of a `Bool`, including in an array. -/
 def bool : Layout := ⟨1, .byte, rfl⟩
 
+/-- A `String` occupies three aligned words regardless of its UTF-8 length. -/
+def string : Layout := ⟨24, .word, rfl⟩
+
 /-- The layout of a list header, independent of the allocation it owns. -/
 def list : Layout := ⟨24, .word, rfl⟩
 

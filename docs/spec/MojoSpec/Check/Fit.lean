@@ -275,13 +275,13 @@ MojoGrimoire.Check.intLiteral 168840959895092160
 
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.extendShape 8355852283514098248
+MojoGrimoire.Check.extendShape 15717590639104871745
 
-MojoGrimoire.Check.extendParams 4192336895167069882
+MojoGrimoire.Check.extendParams 266096477889512675
 
-MojoGrimoire.Check.extendConversion 9441369594553509873
+MojoGrimoire.Check.extendConversion 5125675592813543280
 
-MojoGrimoire.Check.Fit.misfit 8203895886784930568
+MojoGrimoire.Check.Fit.misfit 14682689820390280974
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
@@ -293,15 +293,15 @@ MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 16668492717418467642
 
-MojoGrimoire.Check.iterableFits 14188845057894883106
+MojoGrimoire.Check.iterableFits 16287461966525747151
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 5882387572117972654
+MojoGrimoire.Check.literalElem 4675009152399970508
 
-MojoGrimoire.Check.emptyFirst 11915419701791907843
+MojoGrimoire.Check.emptyFirst 9907359769493729181
 
-MojoGrimoire.Check.holdsEmpty 5607251225923783602
+MojoGrimoire.Check.holdsEmpty 8853014575327789918
 
 MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
@@ -311,7 +311,7 @@ MojoGrimoire.Check.RangeArgs 3457604473947082599
 
 MojoGrimoire.Check.RangeArgs.append 10367455246310416024
 
-MojoGrimoire.Check.wrongIntLiteral 16998680468771296485
+MojoGrimoire.Check.wrongIntLiteral 4256958667404453553
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
@@ -325,9 +325,9 @@ MojoGrimoire.Check.holdsStrList 8575525907742286413
 
 MojoGrimoire.Check.checkConstantIndex 14322305353298654788
 
-MojoGrimoire.Check.fixedLength 3706087916435022318
+MojoGrimoire.Check.fixedLength 14781464148162696954
 
-MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
+MojoGrimoire.Check.rejectHiddenIndex 16085985585755867843
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
@@ -342,5 +342,5 @@ MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 
 MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
 
-MojoGrimoire.Check.typeName 10227050114542903971
+MojoGrimoire.Check.typeName 6307104819785726403
 ```

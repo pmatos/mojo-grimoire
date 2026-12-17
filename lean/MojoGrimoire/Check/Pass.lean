@@ -293,7 +293,7 @@ state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
   let s0 ← get
-  if inPlaceCallee f then inTypePhase recv
+  if inPlaceCall f then inTypePhase recv
   else if let (some (_, "__getitem__", false), .ok sig) := (calleeMethod f, callSig prog f) then
     try inTypePhase do
       for (prm, a, t) in sig.params.drop 1 |>.zip rest do

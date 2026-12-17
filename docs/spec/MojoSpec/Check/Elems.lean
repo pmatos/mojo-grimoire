@@ -64,11 +64,11 @@ MojoGrimoire.Check.recheckElements 1428140791131989837
 
 MojoGrimoire.Check.lateLocs 17313296163421726645
 
-MojoGrimoire.Check.checkIterableElems 2265233941318601572
+MojoGrimoire.Check.checkIterableElems 13486124883668165631
 
-MojoGrimoire.Check.intMisfit 683030197320766009
+MojoGrimoire.Check.intMisfit 17946283033804662706
 
-MojoGrimoire.Check.readIntElems 3602435907326966940
+MojoGrimoire.Check.readIntElems 9200259245779236943
 
-MojoGrimoire.Check.rejectIntElems 18369805725426848701
+MojoGrimoire.Check.rejectIntElems 7094734724448789561
 ```

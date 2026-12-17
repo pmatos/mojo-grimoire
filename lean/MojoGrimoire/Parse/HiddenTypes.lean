@@ -32,7 +32,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Resolve an application of a collection name. Keep the written
 type or its error, and the type of the value supplied as an index
 to an enclosing subscript. A receiver without a getter fails before
-the index. Otherwise an unknown index comes first. -/
+the index. Otherwise an unknown index comes first. A String receiver
+then rejects an integer position as ambiguous and any other index as
+no overload. -/
 def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name)
     (arg : Ty × Option Ty) (expression : Bool) : Ty × Option Ty := Id.run do
   let (u, index) := arg
@@ -59,6 +61,8 @@ def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name)
     | .ok (.value t _) => pure (indexErrorType (.valueAsType x), some t)
   else pure (u, index)
   if index.isNone && (typeNameError prog u).isSome then return (u, none)
+  if receiver == .string then
+    return mark (if x == "List" && index == some .int then "$indexString" else "$indexList")
   if let some t := index then
     if x == "List" then
       if let some (s, fd) := getter then
@@ -151,6 +155,7 @@ it that one of them has marked as hidden. -/
 def Ty.markHidden (vs : List Name) : Ty → Ty
   | .int => if vs.contains "Int" then hiddenTy "Int" else .int
   | .bool => if vs.contains "Bool" then hiddenTy "Bool" else .bool
+  | .string => if vs.contains "String" then hiddenTy "String" else .string
   | .struct s => if s != "Self" && vs.contains s then hiddenTy s else .struct s
   | .list t => .list (Ty.markHidden vs t)
   | .array t n => .array (Ty.markHidden vs t) n

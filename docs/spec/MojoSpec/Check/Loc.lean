@@ -198,7 +198,7 @@ MojoGrimoire.Check.lateCall 5308248928486849450
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 13468041941681783415
+MojoGrimoire.Check.locOfAs 3727410075170065587
 
 MojoGrimoire.Check.placeOf 17012244079496180796
 
