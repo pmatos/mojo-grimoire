@@ -82,16 +82,22 @@ probe and the issue of its feature, as in
 
 ## The compiler's source
 
-The compiler at the pinned version is the judge, and it stays a black
-box: agents do not read its source, not even to choose what to probe.
-Rules come from probes and the Mojo docs only. The human ruled this on
-2026-12-17, to see how far probing alone goes; a question that probes and
-docs cannot settle goes to the human as a `human-ready` issue, not to the
-source.
+The compiler at the pinned version is the judge. The Mojo docs are the
+main guide to what to probe: they are what a person reads to learn the
+language. For the syntax of the
+language and the names it declares, such as the members of a type, read
+the Mojo docs first, then, where they fall short, the compiler's source,
+the standard library included. Semantics come only from probing the
+compiler: every rule is one that generalizes over its recorded probes,
+written in the language's terms, never a copy of the compiler's code. The
+model is not a reimplementation of the compiler. The human ruled this on
+2026-12-17, relaxing a ruling of the same day that kept the source
+closed. A question that probes cannot settle still goes to the human as a
+`human-ready` issue.
 
-Rejected: reading the source to find the cases to probe. It would find
-case distinctions sooner, but it pulls the rule towards the
-implementation, its accidents included.
+Rejected: never reading the source. Probes alone could not find members
+that the docs leave out, such as the private members of `String`, which
+the model must know to tell a real member from a missing one (#238).
 
 Rejected: one issue per disagreement, ranked by a triage bar. The count
 still grew with every discovery, and each fix stayed one program wide.

@@ -231,5 +231,5 @@ MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
-MojoGrimoire.Interp.writtenParts 10893035495091569882
+MojoGrimoire.Interp.writtenParts 9329643915389637248
 ```

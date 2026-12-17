@@ -62,14 +62,21 @@ order of the steps.
   index and a value that read or change `k`.
 - `d_*`: programs that the reviews of #1538 and #1540 found, on which `main`
   and the compiler differed.
+- `e_ref_getters_CTX`: two subscripts of one struct whose getter changes it
+  and returns a reference into it, as the operands of a call (`call`), a
+  method call (`method`), `print`, a `@fieldwise_init` construction
+  (`init`), a literal (`literal`) and a chain of operators (`chain`). The
+  rule says that both getters run before either reference is read, as
+  #1550 showed for an operator.
 
 ## Status
 
-Every probe is recorded. The rule above explains each result of the `a_`,
-`b_`, `c_` and `d_` probes but one, and the model follows it on 155 of the
-171 probes. The ten others are the `iNNNN` programs of the folded issues
-below, which are not yet checked against the rule. Of the probes before
-them, six disagree:
+Every probe but the `e_` ones is recorded. The rule above explains each
+result of the `a_`, `b_`, `c_` and `d_` probes but one, and the model
+follows it on 156 of the 171 recorded probes. Of the `iNNNN` programs of the
+folded issues below, nine still disagree; `i1550` agrees since the model
+reads what a getter returns in the read step. Of the probes before them,
+six disagree:
 
 - In `d_literal_*`, `d_two_literals_first_with_ref_getter` and
   `d_getter_in_literal_index`, the compiler loads an element before it calls

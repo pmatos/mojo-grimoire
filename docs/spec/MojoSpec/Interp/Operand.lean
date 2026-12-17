@@ -112,7 +112,7 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.loadPair
+:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
 three rounds, each in order. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
@@ -124,7 +124,11 @@ is built before the getter of `w` is called, and in `f(w[i], [a])` after
 it. The two operands of an operator are read in the same rounds, but a
 literal on the left is built after the getter of a subscript read late on
 the right (`loadPair`): `[x.n, 8] == x[0]` compares with the `x.n` that
-the getter leaves.
+the getter leaves. A getter called in the first round leaves what it
+returns to be read in the second, in its turn among the other operands
+(`stageWith`): in `w[0] + w[0]`, where each call of the getter changes `w` and
+returns a reference into it, both getters are called before either
+reference is read, so both operands read the second change.
 :::
 
 :::readable MojoGrimoire.Interp.assignedOperand
@@ -152,11 +156,11 @@ MojoGrimoire.Interp.Pending.rank 18051535137587745592
 
 MojoGrimoire.Interp.fieldRank 9172634002903865936
 
-MojoGrimoire.Interp.loadFirst 4521535254080677873
+MojoGrimoire.Interp.loadFirst 7215901749399444801
 
 MojoGrimoire.Interp.Operand.literalRank 10517400050444779038
 
-MojoGrimoire.Interp.literalValues 6737774333943732913
+MojoGrimoire.Interp.literalValues 16851141311943941744
 
 MojoGrimoire.Interp.literalValue 18109538120776277915
 
@@ -164,9 +168,14 @@ MojoGrimoire.Interp.lateTemp 1522411562071128990
 
 MojoGrimoire.Interp.standingOperand 15857592660111827329
 
-MojoGrimoire.Interp.loadPair 3958926803478303354
+MojoGrimoire.Interp.loadPair 9793559647142575305
 
 MojoGrimoire.Interp.assignedOperand 5250674995682874849
 
 MojoGrimoire.Interp.Operand.copyRank 11596029457856042705
+
+MojoGrimoire.Interp.GetterCall 8261095385587875308
+
+MojoGrimoire.Interp.stageWith 558572591567625140
+
 ```

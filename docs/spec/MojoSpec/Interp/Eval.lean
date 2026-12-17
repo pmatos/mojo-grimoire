@@ -125,7 +125,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   they read the others. The copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction (`copiedField`) are
   made in that pass too, and a reflected operator starts with its right operand
-  (`loadFirst`, `loadPair`); if a getter raises, the values made for the
+  (`loadFirst`, `loadPair`); a getter whose result the operation reads
+  rather than copies leaves it to be read with the other operands
+  (`stageWith`); if a getter raises, the values made for the
   operation are destroyed first (`loadPending`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
@@ -268,7 +270,7 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 4552330854558330991
+MojoGrimoire.Interp.evalExpr 6077350375496390418
 
 MojoGrimoire.Interp.evalResult 11916280403992017867
 
@@ -280,7 +282,7 @@ MojoGrimoire.Interp.loadOperand 1034608085779479766
 
 MojoGrimoire.Interp.loadGetter 6617640949640881298
 
-MojoGrimoire.Interp.loadArgs 18444698794563953665
+MojoGrimoire.Interp.loadArgs 12070622380817695803
 
 MojoGrimoire.Interp.loadArg 18238446453365895077
 
@@ -290,13 +292,13 @@ MojoGrimoire.Interp.evalArgs 8039192418681628559
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 1792011809452117611
+MojoGrimoire.Interp.evalCall 11034747555323491872
 
 MojoGrimoire.Interp.evalListArg 721504338194819631
 
 MojoGrimoire.Interp.evalRef 3085405710417500688
 
-MojoGrimoire.Interp.execStmt 9865717310394895877
+MojoGrimoire.Interp.execStmt 1426418194226658097
 
 MojoGrimoire.Interp.evalReturn 2696899726323311300
 
@@ -318,7 +320,7 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.writingResult 15612662652141409292
+MojoGrimoire.Interp.writingResult 9295380939880481194
 
 MojoGrimoire.Interp.stringResult 651675014669443278
 ```
