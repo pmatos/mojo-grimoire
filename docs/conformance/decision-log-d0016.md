@@ -25,7 +25,10 @@ when it came to keep one line for each entry and the fields moved here
   provisional.
 - Decision and rationale: Modular's own fix decides
   ([2026-12-17](#modulars-fix)). The nightly 1.4.0.dev2026121615 accepts the
-  program as an overload, and the model follows it. The ruling of
+  program as an overload, and the model follows it. That nightly also ranks
+  the two initializers in another way; by the human's ruling, the model
+  ranks them as the pin does until the pin moves, so `S(k)` of a variable
+  departs from that nightly. The ruling of
   2026-12-02 had chosen "'S' has an explicitly declared fieldwise
   initializer", as the pin reports for `imm` and `var`
   ([evidence](#evidence)).
@@ -89,8 +92,9 @@ as `invalidReturn`, and the entry's `notes` leave it to the human.
 
 ## Evidence
 
-The fixed compiler reports "'S' has an explicitly declared fieldwise
-initializer" for each crashing shape:
+This is the evidence of 2026-12-02, which [Modular's fix](#modulars-fix)
+has since replaced. It held that the fixed compiler reports "'S' has an
+explicitly declared fieldwise initializer" for each crashing shape:
 - a crash with no diagnostic cannot be intended;
 - the same initializer with `imm` or `var` in place of `mut` is that
   error, for the same fields.

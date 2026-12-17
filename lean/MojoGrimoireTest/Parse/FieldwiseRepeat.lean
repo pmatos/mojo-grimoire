@@ -8,7 +8,8 @@ repeats the initializer the compiler synthesizes from the fields is rejected,
 any other is an overload of the synthesized one. Each verdict is the pinned
 compiler's, but the `mut` overloads whose fields are each an `Int` or a
 `Bool`, on which the pin crashes: the model follows the nightly
-1.4.0.dev2026121615, which accepts them as overloads (D-0016, #1584). The
+1.4.0.dev2026121615, which accepts them as overloads, but ranks them as the
+pin ranks the shapes that it runs (D-0016, #1584). The
 model rejects a `None` field before it looks for a repeat (#183). Suite
 programs in `tests/conformance/rejected/fieldwise_init_*` and
 `tests/conformance/order/type_*fieldwise_repeated*` hold the shapes that the

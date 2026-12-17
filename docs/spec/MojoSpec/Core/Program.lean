@@ -98,6 +98,11 @@ struct, `__deinit__` and its older name `__del__`, in source order. A
 struct makes at most one: a second declaration is invalid.
 :::
 
+:::readable MojoGrimoire.Core.StructDecl.earlierInits
+*Definition: earlier initializers.* The initializers a struct declares
+before its last, in source order, without its destructor declarations.
+:::
+
 :::readable MojoGrimoire.Core.Member MojoGrimoire.Core.Decl
 *Definition: the order of declarations.* Where a declaration stands in the
 source:
@@ -202,4 +207,6 @@ MojoGrimoire.Core.passedInRegisters 11356006267537604992
 MojoGrimoire.Core.trivialType 7535250337892419479
 
 MojoGrimoire.Core.trivialStructs 5541452789240339145
+
+MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
 ```

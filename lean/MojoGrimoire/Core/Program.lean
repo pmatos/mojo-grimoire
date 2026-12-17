@@ -86,6 +86,11 @@ after the initializers declared before the last. -/
 def StructDecl.deinitDecls (sd : StructDecl) : List FunDecl :=
   sd.replacedInits.filter fun fd => fd.name == "__deinit__" || fd.name == "__del__"
 
+/-- The `__init__`s the struct declares before the last, which the parser
+keeps in `replacedInits` without its destructor declarations. -/
+def StructDecl.earlierInits (sd : StructDecl) : List FunDecl :=
+  sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__"
+
 /-- A member of a struct, where its declaration stands in the source: its
 `i`-th field, its `__init__`, its `__deinit__`, or its `i`-th other
 method. -/

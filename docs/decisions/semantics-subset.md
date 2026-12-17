@@ -221,8 +221,8 @@ The excluded constructs, each temporary:
   field's type in order, each `imm` or `var`, is "'S' has an explicitly
   declared fieldwise initializer", and the checker rejects it as
   `duplicate` when it resolves the struct (`repeatsFieldwise`). Any other
-  is an overload of the synthesized one, which the compiler accepts, such
-  as `x: Bool`, `ref x: Int`, `mut x: Int` or `var x: Int, mut y: Bool`.
+  is an overload of the synthesized one, such as `x: Bool`, `ref x: Int`
+  or `var x: Int, mut y: Bool`, which the compiler accepts, or `mut x: Int`.
   The pin crashes on the `mut` ones whose fields are each an `Int`, a
   `Bool` or `None`, and a later nightly accepts them as overloads (D-0016). A single
   explicit initializer beside the synthesized one is in the subset
