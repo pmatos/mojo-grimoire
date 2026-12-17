@@ -34,7 +34,7 @@ both take `t` as receiver and return an integer.
 
 :::readable MojoGrimoire.Check.seqElem
 *Definition: compared elements.* The element types that the comparison of
-two sequences covers are $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, thin
+two sequences covers are $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`, `None`, thin
 function types, and arrays and lists of them. Function values and `None`
 fail the comparison constraint even when the method is called by name. An element type that holds a struct is not yet
 specified.
@@ -189,7 +189,7 @@ MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.boundListMethod 1099747018193951242
 
-MojoGrimoire.Check.seqMethod 13268325531531260012
+MojoGrimoire.Check.seqMethod 13878712082451787119
 
 MojoGrimoire.Check.seqMethodSig 13330448709104539999
 
@@ -201,7 +201,7 @@ MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
-MojoGrimoire.Check.seqElem 12399277689089730708
+MojoGrimoire.Check.seqElem 13049393185325598487
 
 MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
@@ -211,7 +211,7 @@ MojoGrimoire.Check.listMethod 10688546947887849359
 
 MojoGrimoire.Check.arrayMethod 2401848739853392404
 
-MojoGrimoire.Check.listInitElem 14626897085985886382
+MojoGrimoire.Check.listInitElem 12887782634715279724
 
 MojoGrimoire.Check.evaluatedReceiver 8517119212576591818
 
@@ -227,7 +227,7 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.overloaded 16994271365108574871
+MojoGrimoire.Check.overloaded 12588176791383190133
 
-MojoGrimoire.Check.searchResult 3103829980267513484
+MojoGrimoire.Check.searchResult 15370880463564425941
 ```

@@ -13,7 +13,7 @@ A binary operator `a op b` calls the method of `a`'s struct that `op`
 names, such as `__add__` or `__lt__`, when `b` fits its parameter.
 Otherwise it calls the reflected method of `b`'s struct, such as
 `__radd__` for `+`, or `__gt__` for `<`, when `a` fits its parameter, so
-also when `a` is an `Int`, a `Bool`, a list or an array, or a struct that
+also when `a` is an `Int`, a `Bool`, a String, a list, an array or a struct that
 lacks the method, of any type, its own too; `==` and `!=` reflect to
 themselves. When neither fits,
 the method of `a`'s struct is called, and the checker reports its misfit.
@@ -33,29 +33,24 @@ before lookup (`supplyComparisons`, #194).
 `-a` calls `__neg__`, and `not a` negates what `__bool__` gives, or
 calls the `__invert__` of its result, whose type it gives (`invertTy`,
 #420). `a and b`
-and `a or b` convert each struct operand with `__bool__`, and each `Int`
-or list operand with `truth` (#187), unless both operands have the same
-type: then the operator gives the operand that decides, as the checker
-and the interpreter say. `p += e`, `p -= e` and
+and `a or b` convert each struct operand with `__bool__`, and each `Int`,
+String or list operand with `truth` (#187). With two operands of the same
+tested type, the operator instead gives the operand that decides.
+`p += e`, `p -= e` and
 `p *= e` call `__iadd__`, `__isub__` and `__imul__` of `p`'s struct,
 with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
-calls it: the variable hides a function, `len`, `range`, `print` or a
-struct of its name. So does a call `p.f(…)` of a field `f` whose struct
+calls that method. The variable hides a function or struct of the
+same name, including a prelude name such as `len`, `range`, `print` or
+`String`. So does a call `p.f(…)` of a field `f` whose struct
 declares `__call__`, when the receiver's struct has no method `f` (#196).
 
-A bare `p^` on an operand of a comparison that borrows it, an array's or
-a list's, or a struct's method whose parameter for it is `read` or `ref`,
+A bare `p^` on an operand of a comparison that borrows it, a String's,
+an array's, a list's or a struct's whose parameter is `read` or `ref`,
 is the place `transferred p`: Mojo warns that the transfer has no effect,
 and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
-parameter stays a transfer, which moves the value.
-
-A bare `p^` on an operand of a comparison that borrows it, an array's or
-a list's, or a struct's method whose parameter for it is `read` or `ref`,
-is the place `transferred p`: Mojo warns that the transfer has no effect,
-and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
-parameter stays a transfer, which moves the value. Built-in `print`
+parameter stays a transfer, which moves the value. Built-in `String`, `print`
 and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
 the left even for a `var` or `deinit self`, which takes a copy. On the
 right and under `not`, the call follows the convention of `self`.
@@ -118,6 +113,7 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange
+    else if f == "String" && (env.lookup f).isNone && builtinName prog f then some .string
     else (callSig prog f).toOption.map (·.result)
   | .deref _ (.method p m args) => do
     let t ← env.placeTy prog p
@@ -245,8 +241,8 @@ def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : O
 compiler checks as a transfer and borrows: the argument of `List[u](p^)`
 (#103), the target of `ref r = p^` (#102), the value of `_ = p^` (#250),
 an operand of a comparison
-that borrows it (`borrowedOperand`), a built-in `print` or `len` argument,
-the left operand of a mixed `and` or `or` (#84), and an `Int` or a list that
+that borrows it (`borrowedOperand`), a built-in `String`, `print` or `len` argument,
+the left operand of a mixed `and` or `or` (#84), and an `Int`, String or list that
 `not`, a mixed `and` or `or`, or a condition tests (#187). -/
 def borrowedTransfer : Expr → Expr
   | .transfer p => .place (.transferred p)
@@ -259,21 +255,22 @@ def borrowedSource (init : Option Ty) : List Expr → List Expr
   | as => as
 
 /-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
-converted with `__bool__` when it is a struct that declares it, an `Int`
-or a list, whose test borrows a transfer (`truth`, `borrowedTransfer`,
-#187). A function value is tested too, and has no `__bool__` (#418). -/
+converted with `__bool__` when it is a struct that declares it. For an
+`Int`, a String or a list the test borrows a transfer (`truth`,
+`borrowedTransfer`, #187). A function value is tested too, and has no `__bool__` (#418). -/
 def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   match declaredMethod prog t "__bool__" with
   | some (s, _) => .call (methodCallee s "__bool__") [e]
   | none =>
     if t.any builtinTested || t.any (· matches .fn ..) then .unary .truth (borrowedTransfer e) else e
 
-/-- The type of a call of `f` with no signature: a struct's, even when it
-cannot be built, so that the checker reports why; `len`'s `Int`; the
-standard library's `print`, whose value is `None`; and otherwise none. -/
+/-- A call without a signature may still have the type of a declared
+struct or the built-in result of `Error`, `String`, `len` or `print`.
+Keep a declared type even when construction fails. -/
 def unsignedResult (prog : Program) (f : Name) : Option Ty :=
   if (findStruct prog f).isSome then some (.struct f)
   else if f == "Error" || f == "$caught" then some (errorTy prog)
+  else if f == "String" then some .string
   else if f == "len" then some .int
   else if f == "print" then some .noneType
   else none

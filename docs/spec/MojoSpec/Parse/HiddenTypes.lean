@@ -24,7 +24,7 @@ Inside its scope, a variable or a parameter hides a type of its name, as
 it hides a function in a call, so the name is invalid in a type: "cannot
 use a dynamic value in type specification" for a whole type, and "cannot
 use a dynamic value in a parameter list" inside `List[…]` or `Array[…]`.
-The hidden name is `Int`, `Bool`, a struct of the program, or any other
+The hidden name is `Int`, `Bool`, `String`, a struct of the program, or any other
 name, which no struct declares. Each such name is marked with
 `hiddenTy` in the types that the program writes, before `Self` is
 resolved and before inference, which writes types that the program does
@@ -70,13 +70,16 @@ and gives `valueAsType`. The same rule applies before converting
 the argument of `List[i + 1]` to the type of the getter’s parameter.
 A plain name or a constant expression such as `1 + 2 * 3` reaches
 the getter’s conversion or arity check. A list or array has no
-overload for an index that is a type. The error stays at the position
+overload for an index that is a type. With a String named `List`,
+`List[i]` and `List[1 + 1]` give `ambiguousStringIndex`. With a String
+named `List` or `Array`, a type or Boolean index, or two indices,
+fit no getter. The error stays at the position
 of the written type, even inside another type (`hiddenTypeError`).
 :::
 
 :::readable MojoGrimoire.Parse.Ty.markHidden MojoGrimoire.Parse.FnParams.markHidden
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
-type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
+type $`\mathsf{Int}`, $`\mathsf{Bool}`, `String` or a struct $`S` other than
 `Self`, also inside a list, an array or a function type, is marked as hidden
 (`hiddenTy`) when one of $`vs` has its name. This leaves `List` and
 `Array` to `collectionType` and leaves `None` alone. Each named parameter
@@ -129,7 +132,7 @@ checks the type of an index.
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.markHidden 16949611227334568968
+MojoGrimoire.Parse.Ty.markHidden 7191534049333924647
 
 MojoGrimoire.Parse.Place.markHidden 8892787930051238261
 
@@ -149,7 +152,7 @@ MojoGrimoire.Parse.markHidden 8208458225527550175
 
 MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 1408841932283957442
+MojoGrimoire.Parse.TyEnv.collectionIndex 13487357191344449368
 
 MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 
@@ -159,17 +162,17 @@ MojoGrimoire.Parse.FunDecl.collectionTypes 16694234110553770107
 
 MojoGrimoire.Parse.FnParams.markHidden 14018898468835371637
 
-MojoGrimoire.Check.hiddenTypeError 11505078822177964051
+MojoGrimoire.Check.hiddenTypeError 12641879649255952509
 
-MojoGrimoire.Check.checkValueCall 2373118811660692112
+MojoGrimoire.Check.checkValueCall 1379066947838988521
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Parse.declaredMethod 8167934019846238743
+MojoGrimoire.Parse.declaredMethod 1498771214216349971
 
-MojoGrimoire.Parse.TyEnv.collectionUse 3754037756410901607
+MojoGrimoire.Parse.TyEnv.collectionUse 10309422665936455686
 
-MojoGrimoire.Parse.collectionApplication 7909392902398819577
+MojoGrimoire.Parse.collectionApplication 15780163256143148661
 
 MojoGrimoire.Parse.CollectionLookup 2065390320427201758
 
@@ -177,7 +180,7 @@ MojoGrimoire.Parse.FunDecl.lookupCollections 4905431115831227315
 
 MojoGrimoire.Parse.TyEnv.collectionParam 18416474855608906694
 
-MojoGrimoire.Check.indexErrorType 17749050580651486967
+MojoGrimoire.Check.indexErrorType 18241325049852493347
 
 MojoGrimoire.Parse.TyEnv.indexMethod 14154543368500392360
 
@@ -185,7 +188,7 @@ MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
 
 MojoGrimoire.Check.methodResolution 4610985746920235862
 
-MojoGrimoire.Parse.writtenIndex 13718649508869410719
+MojoGrimoire.Parse.writtenIndex 8458352193000522326
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
@@ -195,11 +198,11 @@ MojoGrimoire.Parse.StructDecl.signatureTypes 4041445506042081119
 
 MojoGrimoire.Parse.StructDecl.collectionTypes 4797776935651686556
 
-MojoGrimoire.Parse.resolveCollections 12705752698518800766
+MojoGrimoire.Parse.resolveCollections 5966566921223968368
 
 MojoGrimoire.Parse.FunDecl.withSelfSignature 522592300948015895
 
-MojoGrimoire.Check.badParamOrder 4349000947373409020
+MojoGrimoire.Check.badParamOrder 4452633578394090129
 
-MojoGrimoire.Parse.Ty.withSelf 9816617646141734342
+MojoGrimoire.Parse.Ty.withSelf 791378264000803419
 ```

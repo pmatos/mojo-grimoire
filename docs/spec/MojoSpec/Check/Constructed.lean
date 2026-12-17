@@ -10,6 +10,21 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Check.checkStringDestination (pin := MojoGrimoire.Check.placeShapes) (pin := MojoGrimoire.Check.refShapes) (pin := MojoGrimoire.Check.shapesOverlap)
+When a String sum is built into a place borrowed by the right operand,
+the left operand must overlap that place. Thus `s = s + s` doubles
+the text, while `s = t + s` for two distinct variables gives
+`argumentExclusivity`. An explicit copy has its own storage.
+
+Compare the shapes of the places, following references to their
+origins. Different fields of one struct have different shapes. Two
+elements of the same list or array have the same shape, even at
+different indices. A reference returned with an entire struct as its
+origin overlaps its fields, but its shape differs from theirs. On
+the left such an origin overlaps a destination in the struct. On the
+right it does not name the destination itself.
+:::
+
 :::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.consumedArgs) (pin := MojoGrimoire.Check.consumedReceiver)
 An assignment `p = e` can construct its result directly in `p`. The
 assignment fails with `argumentExclusivity` if an argument may change
@@ -60,7 +75,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 8775042235909004910
+MojoGrimoire.Check.checkConstructed 15693183428001891136
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
@@ -69,4 +84,12 @@ MojoGrimoire.Check.changedArgs 11474144562223063670
 MojoGrimoire.Check.consumedArgs 9417830777206749430
 
 MojoGrimoire.Check.consumedReceiver 17144924994766742651
+
+MojoGrimoire.Check.checkStringDestination 14344488469718600377
+
+MojoGrimoire.Check.placeShapes 15821696981922980376
+
+MojoGrimoire.Check.refShapes 17617246697659978020
+
+MojoGrimoire.Check.shapesOverlap 10434191539006809805
 ```

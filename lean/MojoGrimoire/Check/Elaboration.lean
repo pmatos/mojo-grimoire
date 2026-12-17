@@ -45,14 +45,14 @@ theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copy
   induction t using Ty.ind with
   | struct s => simp [copyingOf, dataStruct, errorTy, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
-  | int | bool | str | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
+  | int | bool | str | string | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
 
 theorem equatable_eq (p : Program) (t : Ty) :
     equatable (elabProgram p) t = equatable p t := by
   induction t using Ty.ind with
   | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp only [equatable, ih]
-  | int | bool | str | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
+  | int | bool | str | string | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves both nested comparisons and list iteration errors. -/
 theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :
@@ -81,7 +81,7 @@ theorem destructorOf_elabProgram (p : Program) (t : Ty) :
     | some sd => simp [elabStruct]
   | list _ ih | array _ _ ih => exact ih
   | listIter _ k ih => cases k <;> first | rfl | exact ih
-  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
+  | int | bool | str | string | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves the synthesized destructor bodies, including
 the order in which they invoke their fields' destructors. -/

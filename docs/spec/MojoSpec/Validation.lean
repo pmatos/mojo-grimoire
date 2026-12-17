@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.MethodSignature
+import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
@@ -47,6 +48,7 @@ import MojoSpec.Check.LiteralConvert
 import MojoSpec.Check.RefCall
 import MojoSpec.Check.Expr
 import MojoSpec.Check.PrintDrops
+import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
@@ -87,6 +89,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.MethodSignature "Signatures and the methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
+{includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
@@ -170,6 +173,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PrintDrops "The drops around a printed literal" MojoSpec.Check.PrintDrops (level := 1)}
+{includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
 

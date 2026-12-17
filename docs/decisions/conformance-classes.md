@@ -277,3 +277,19 @@ about member method closures (#935), applied to the List methods as
 their tickets model them. An unresolved argument pack of `print` keeps
 the class `typeMismatch` (#197). An assignment to a method requires a
 mutable place.
+
+## String units
+
+On 2026-12-13 the human chose separate classes for the UTF-8
+ambiguities of [length](https://github.com/pmatos/mojo-grimoire/issues/238#issuecomment-7681947856)
+(`ambiguousStringLength`) and [ordinal position](https://github.com/pmatos/mojo-grimoire/issues/238#issuecomment-7682178062)
+(`ambiguousStringIndex`) in #238. A byte count is explicit in
+`s.byte_length()`. The length class covers `len(s)` and `s.__len__()`.
+The index class covers a positional integer index in a read, a
+reference binding or an assignment. A Boolean index already fails
+overload resolution with `noMatchingMethod`.
+
+On 2026-12-16 the human [chose `ambiguousStringSlice`](https://github.com/pmatos/mojo-grimoire/issues/238#issuecomment-7763584340)
+for contiguous String slices, including assignments (#238, #1289).
+A strided read gives `noMatchingMethod`. The patterns match each
+complete diagnostic, including the examples of explicit units.

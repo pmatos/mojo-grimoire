@@ -48,9 +48,10 @@ call does. Between a literal and a constant index into an array the
 compiler's order depends on the optimization level and is left undefined
 (#331); the model follows `-O3`'s, which reports the index first whichever
 of the two is written first (#339). Elsewhere a call of `range` produces
-its own value (#239). A string literal outside `print`
-is `stringOutsidePrint`; the driver finds such a program outside the
-subset before the checker runs (`MojoGrimoire.Parse.Subset`, #180).
+its own value (#239). A quoted literal may supply printed text or a
+message in `Error` or `raise`. Elsewhere `stringOutsidePrint` applies.
+Such a program is outside the subset before checking begins
+(`MojoGrimoire.Parse.Subset`, #180, #238).
 
 An argument that does not fit is reported here, with the rules of literals,
 of `List[u](…)` and of its `range` argument; the elements of some literals

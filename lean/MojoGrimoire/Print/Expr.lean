@@ -32,7 +32,8 @@ parser reads `None` so (`typeArgument`). A function type is written
 def tyText : Ty → String
   | .int => "Int"
   | .bool => "Bool"
-  | .str => "String"
+  | .str => "StringLiteral"
+  | .string => "String"
   | .noneType | .unknown => "None"
   | .struct s => s
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"

@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Checksum
+import MojoGrimoire.Core.Slice
 
 /-!
 Rejected programs (#503): for each class of rejection that
@@ -13,8 +14,9 @@ fits. Every class of the file is reached:
 - `duplicate`, `typeMismatch`, `invalidType`, `unknownVariable`, `unknownAttribute`,
   `notAList`, `noMatchingMethod`, `violatedConstraint`, `implicitCopy`,
   `uninitializedUse`, `invalidatedReference`, `transferFromElement`,
-  `negativeIndex` and `constantIndexOutOfBounds` by statements at the end
-  of `main`;
+  `negativeIndex`, `constantIndexOutOfBounds`, `ambiguousStringLength`,
+  `ambiguousStringIndex` and `ambiguousStringSlice` by statements at the
+  end of `main`;
 - `arityMismatch`, `immutablePlace` and `argumentExclusivity` by a call of
   one of the program's functions, with an argument left out, a literal
   passed for its `mut h`, or `h` passed for its `ref` parameter too, and
@@ -129,6 +131,12 @@ def inMain : List (String × (Program → Program)) := [
     atEnd p [.decl "m0" .int (some (.int 0)), .print [.place (.field (.var "m0") "m1")]]),
   ("notAList", fun p => atEnd p [.decl "m0" .bool (some (.bool true)), .print [elemOf "m0" (.int 0)]]),
   ("noMatchingMethod", fun p => atEnd p [oneList "m0", .print [elemOf "m0" (.bool true)]]),
+  ("ambiguousStringLength", fun p => atEnd p [.print [.call "len" [.call "String" [.int 1]]]]),
+  ("ambiguousStringIndex", fun p =>
+    atEnd p [.decl "m0" .unknown (some (.call "String" [.int 1])), .print [elemOf "m0" (.int 0)]]),
+  ("ambiguousStringSlice", fun p =>
+    let slice : Slice := ⟨.absent, .given, .absent⟩
+    atEnd p [.decl "m0" .unknown (some (.call "String" [.int 1])), .print [.method (.var "m0") slice.name [.int 1]]]),
   ("violatedConstraint", fun p =>
     atEnd p [arrayOfLists, .print [.binary .lt (.place (.var "m0")) (.place (.var "m0"))]]),
   ("implicitCopy", fun p => atEnd p [oneList "m0", .decl "m1" .unknown (some (.place (.var "m0"))),

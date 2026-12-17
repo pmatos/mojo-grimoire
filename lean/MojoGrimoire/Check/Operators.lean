@@ -17,6 +17,23 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether a value of type `t` has the method `m`, of those that the
+model's operators and calls need. A struct has those it declares; the
+defaults of its traits are supplied before inference (#194). A String
+has the stored-value operations. Quoted literals can supply print or
+an error message, which ask nothing of their methods. -/
+def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .int => m != "__call__"
+  | .string => (StringOp.ofMethod m).isSome
+  | .bool => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__", "__bool__"].contains m
+  | .list _ => ["__add__", "__mul__", "__eq__", "__ne__", "__bool__"].contains m
+  | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m
+  | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
+  | .noneType | .unknown | .listIter .. => false
+  | .fn .. => m == "__call__"
+  | .str => true
+
 /-- The method that the binary operator `op` calls: on its left operand,
 or `__bool__` on each operand of `and` and `or`. -/
 def binaryMethod : BinOp → Name
@@ -56,19 +73,19 @@ def unaryMethod : UnOp → Name
   | .invert => "__invert__"
 
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
-model gives it, beside a `Bool`: an `Int` or a list (#187). -/
+model gives it, beside a `Bool`: an `Int`, a `String` or a list (#187). -/
 def builtinTested (t : Ty) : Bool :=
-  t == .int || t matches .list _
+  t == .int || t == .string || t matches .list _
 
 /-- Whether `and` and `or` on two operands of the type `t` give the
 operand that decides, of that type, as the compiler's do: a struct,
-which its `__bool__` tests (#191), an `Int` or a list (#187). On operands
+which its `__bool__` tests (#191), an `Int`, a `String` or a list (#187). On operands
 of different types, they give a `Bool`. -/
 def testedSame (t : Ty) : Bool :=
   t matches .struct _ || builtinTested t
 
 /-- Whether `not`, and the test `truth` that inference inserts, take an
-operand of the type `t`: a `Bool`, an `Int` or a list, whose `__bool__`
+operand of the type `t`: a `Bool`, an `Int`, a `String` or a list, whose `__bool__`
 the model gives (#187). A struct's `__bool__` is a call that inference
 makes. -/
 def testable (t : Ty) : Bool :=

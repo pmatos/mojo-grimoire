@@ -25,8 +25,8 @@ trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
 the field must have a declarable type used by value, such as $`\mathsf{Int}`,
 $`\mathsf{Bool}`, a thin function type or a struct
 declaring that trait. For `RegisterPassable` the field may also be a
-struct declaring `RegisterPassable` (`registerPassableStruct`). A list or an
-array satisfies neither trait. A mismatch is `traitConformance`.
+struct declaring `RegisterPassable` (`registerPassableStruct`). A String,
+list or array satisfies neither trait. A mismatch is `traitConformance`.
 
 A struct declaring `TrivialRegisterPassable` is destroyed trivially.
 Declaring a destructor, `__deinit__` or its older name `__del__`, also
@@ -83,9 +83,9 @@ MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
 MojoGrimoire.Check.registerPassableStruct 12809330575342256874
 
-MojoGrimoire.Check.checkRegisterField 8802096485865593477
+MojoGrimoire.Check.checkRegisterField 9130724814537398312
 
-MojoGrimoire.Check.registerOrigin 10397618615082451198
+MojoGrimoire.Check.registerOrigin 8427278825715745943
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 
@@ -95,9 +95,9 @@ MojoGrimoire.Check.checkComparable 12306264500263872054
 
 MojoGrimoire.Check.suppliedMethod 3724146163788718575
 
-MojoGrimoire.Check.equalityEvents 17832085345208804906
+MojoGrimoire.Check.equalityEvents 643349621604624430
 
-MojoGrimoire.Check.searchEvents 9095770873042184837
+MojoGrimoire.Check.searchEvents 10478170616963724488
 
 MojoGrimoire.Check.derivedEqualities 12466257454500674639
 

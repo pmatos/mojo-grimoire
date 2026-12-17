@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Check.String
 
 /-!
 The checker's operations on the variables in scope and on places: finding
@@ -43,9 +44,11 @@ def elemOf : Ty → Except CheckError Ty
 
 /-- The type of an element, and whether its receiver is a range.
 `Int` is a SIMD vector of width 1, whose one element, at index 0,
-is the `Int` (#127). Only a range has no setter. -/
+is the `Int` (#127). A String index needs an explicit unit (#238).
+Of the remaining receivers only a range has no setter. -/
 def subscriptType : Ty → Except CheckError (Ty × Bool)
   | .int => pure (.int, false)
+  | .string => throw .ambiguousStringIndex
   | t => match rangeType? t with
     | some r => pure (r.elem, true)
     | none => do pure (← elemOf t, false)
@@ -66,12 +69,17 @@ def fixedLength : Ty → Option Nat
 that reaches the checker without a call is as the target of an assignment,
 or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives
-`immutablePlace` (#239). -/
+`immutablePlace` (#239). A String method named without a call is
+`unsupportedBoundMethod`, but its length needs a unit (#238). -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
   | .list _ =>
     if boundListMethod f then .error (.unsupportedBoundMethod f)
     else if f == "__init__" || f == "__deinit__" then .error (.immutablePlace (.var f))
+    else fieldOf prog t f
+  | .string =>
+    if f == "__len__" then .error .ambiguousStringLength
+    else if (StringOp.ofMethod f).isSome then .error (.unsupportedBoundMethod f)
     else fieldOf prog t f
   | t =>
     if boundRangeMethod f && (rangeType? t).isSome then

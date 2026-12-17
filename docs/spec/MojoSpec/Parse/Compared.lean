@@ -94,7 +94,7 @@ Inversion uses the type given by the operand's form. The type of two
 operands of $`\mathsf{and}` or $`\mathsf{or}` that have the same tested
 type (`MojoGrimoire.Check.testedSame`) is that type. A literal, a call of
 a name that a variable hides, and a call the program does not declare,
-apart from `len`, `range`, `iter` and `next`, have none. A range's form follows the
+apart from `String` and its methods, `len`, `range`, `iter` and `next`, have none. A range's form follows the
 number of arguments. The first bound determines the scalar type.
 From these, a literal fits the type of the operand
 it is compared with or not, as validation decides it
@@ -124,13 +124,13 @@ stop but still runs before the search.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.printArg
-A literal passed to the standard library's `print` takes its element
+A literal passed to the standard library's `print` or `String` takes its element
 type from the first element. A later literal that fits takes that type,
 including at nested levels. In `print([List[Int](), []])`, both elements
 are empty lists of integers. In `print([1, []])`, the second element
 must initialize an `Int`. An argument that cannot take the required type
 leaves the argument pack unresolved. So does a bound method such
-as `xs.index`. An error in the receiver comes first.
+as `xs.index` or `s.upper`. An error in the receiver comes first.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted
@@ -170,25 +170,25 @@ MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Check.declaredResult 12604033123774688540
+MojoGrimoire.Check.declaredResult 15085948307730834526
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.rangeElement 483329143770831779
+MojoGrimoire.Parse.rangeElement 12794665213602348538
 
 MojoGrimoire.Parse.TyEnv.indexCall 13378708238595758649
 
-MojoGrimoire.Parse.TyEnv.printArg 14870058473934355965
+MojoGrimoire.Parse.TyEnv.printArg 10001131564568645482
 
-MojoGrimoire.Parse.openLiteralTy 16886752275752808907
+MojoGrimoire.Parse.openLiteralTy 8231257939256225350
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
 
-MojoGrimoire.Parse.foldable 7843822730796230394
+MojoGrimoire.Parse.foldable 18223483091282520196
 
-MojoGrimoire.Parse.literalResult 4703434776306969546
+MojoGrimoire.Parse.literalResult 16921558543697870678
 
-MojoGrimoire.Parse.TyEnv.leafTy 14198358588757628545
+MojoGrimoire.Parse.TyEnv.leafTy 18371285360769405527
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
@@ -196,15 +196,15 @@ MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 8848143189707749370
+MojoGrimoire.Parse.TyEnv.retype 789867029456461649
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
-MojoGrimoire.Parse.TyEnv.compared 11145305789585352123
+MojoGrimoire.Parse.TyEnv.compared 9485521601435749721
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
 MojoGrimoire.Parse.literalArg 14587142475168977513
 
-MojoGrimoire.Parse.literalsInTurn 3387991097961739528
+MojoGrimoire.Parse.literalsInTurn 16514199505280628871
 ```

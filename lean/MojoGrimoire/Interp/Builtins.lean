@@ -1,10 +1,12 @@
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.String
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
 place of the call's own arms in the evaluator. These include `len` of a
-value it has a length for, range construction and iteration, and `print`, which
-writes its arguments' line and gives `None`, also as a statement.
+value it has a length for, range construction and iteration, String
+operations and `print`. The latter writes its arguments' line and gives
+`None`, also as a statement.
 -/
 
 namespace MojoGrimoire.Interp
@@ -41,8 +43,12 @@ def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. -/
 def builtinResult (env : Env) (f : Name) (args : List Expr) (reference : Expr → EvalM Ref)
-    (read : Expr → EvalM Value) (load : List Param → List Expr → EvalM (List Arg))
-    (release : EvalM Unit) : EvalM Result := do
+    (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
+    (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
+    (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
+  if let some op := Check.stringOp f then
+    return ← stringResult op (prepare op.signature.params args) load drop cleanup
+  let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release
     pure (.value v)
@@ -56,27 +62,29 @@ def builtinResult (env : Env) (f : Name) (args : List Expr) (reference : Expr �
   | "iter", [a] => finish (← read a)
   | "next", [a] => finish (← advanceRange (← reference a))
   | "range", args => do
-    let vs ← load (MojoGrimoire.Check.rangeParams args.length) args
+    let vs ← load (← prepare (Check.rangeParams args.length) args)
     release
     pure (.value (rangeValue (RangeType.ofArity args.length .int).form (← rangeBounds vs)))
   | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] =>
     finish (← rangeStep env x (f == rangeNext))
   | _, _ => stuck s!"unknown function {f}"
 
-/-- The result of a call of the standard library's `print`: it writes its
-arguments' line, then destroys and drops what the call's surroundings say,
-and gives `None`. -/
-def printResult (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Unit) : EvalM Result := do
-  printLine operand load args
+/-- The same argument pack supplies a line of output, with spaces, or
+a String value with no separators. Reading precedes cleanup. -/
+def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (drop : EvalM Unit) (finish : EvalM Value → List Arg → EvalM Unit) :
+    EvalM Result := do
+  let parts ← writtenParts operand load args
+  let v ← if f == "String" then pure (.string (String.join parts))
+    else do emit (" ".intercalate parts); pure Value.none
   drop
-  finish
-  pure (.value .none)
+  finish (pure v) []
+  pure (.value v)
 
 /-- A `print` statement writes its arguments' line and keeps the variables. -/
 def printStmt (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (env : Env) (args : List Expr) : EvalM Env := do
-  printLine operand load args
+  emit (" ".intercalate (← writtenParts operand load args))
   pure env
 
 end MojoGrimoire.Interp

@@ -24,6 +24,10 @@ kind of Mojo's diagnostics; Mojo's wording is not specified.
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
+* a request for a String length, index or contiguous slice without a
+  choice of unit (`ambiguousStringLength`, `ambiguousStringIndex` or
+  `ambiguousStringSlice`),
+
 * a bound method used as a closure (`unsupportedBoundMethod`),
 
 * a raising call or a `raise` without permission to propagate or a
@@ -43,7 +47,7 @@ of these classes, each with the names or types it concerns:
   struct through a list (`recursiveStruct`), a type other than the one expected
   (`typeMismatch`), such as a bare `return` where the result type is not
   $`\mathsf{None}`, an index into a
-  value that is neither a list, an array nor an $`\mathsf{Int}`
+  value without a subscript operation
   (`notAList`), an index that
   Mojo computes when it compiles the program and that is negative
   (`negativeIndex`) or, into an array or an $`\mathsf{Int}`, past its last element
@@ -97,7 +101,8 @@ of these classes, each with the names or types it concerns:
   `mut`, which Mojo reports alike (`immutablePlace`), a
   temporary origin argument of a returned call (`notAPlace`), a
   `mut` argument that aliases
-  another argument, or a call that builds its result into an element of
+  another argument, an assignment that builds a String in a conflicting
+  borrowed place or a call that builds its result into an element of
   a list it changes
   (`argumentExclusivity`), a `mut` parameter or the `self` of `__init__`
   not wholly initialized when the function returns
@@ -105,8 +110,8 @@ of these classes, each with the names or types it concerns:
   a field moved out and not assigned again, or partly built, with a field
   never assigned or moved out while it holds another (`partiallyDestroyed`);
 * references: a `ref` binding to something that is not a location
-  (`notAReference`), a returned reference that may point outside the
-  function's origin (`escapingReference`), and a use of a reference into
+  (`notAReference`), a binding that lacks a memory origin or a returned
+  reference that may point outside the function's origin (`escapingReference`), and a use of a reference into
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
   class for both, named by its keyword).
@@ -120,7 +125,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 15539770629741381540
+MojoGrimoire.Check.CheckError 10106415636433025073
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

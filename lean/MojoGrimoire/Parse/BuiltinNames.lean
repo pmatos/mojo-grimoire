@@ -3,9 +3,9 @@ import MojoGrimoire.Core.Program
 /-!
 The builtin type names that a program's struct takes.
 
-The parser reads `Int`, `Bool` and `None`, and `List[…]` and `Array[…]`, as
+The parser reads `Int`, `Bool`, `String` and `None`, and `List[…]` and `Array[…]`, as
 the builtin types. The compiler resolves a name in a type to a declaration
-of the program first, so a struct named `Int` or `Bool` shadows the builtin
+of the program first, so a struct named `Int`, `Bool` or `String` shadows the builtin
 type, and every such name in a type of the program is the struct, wherever
 it stands, before the struct's declaration too (#452). No declaration may
 bind `None` (`MojoGrimoire.Parse.bindingName`), so no struct takes its name. `List[…]` and `Array[…]` of a struct of that
@@ -29,13 +29,14 @@ def declaresStruct (prog : Program) (n : Name) : Bool :=
 
 mutual
 /-- The type `t` with the names of the builtin types that the program
-declares as structs bound to those structs: `Int` and `Bool`, itself and in
+declares as structs bound to those structs: `Int`, `Bool` and `String`, itself and in
 the elements of a list or an array. `List[…]` or `Array[…]` of a struct of
 that name stays the builtin list or array here, since such a program is
 outside the subset before the checker sees it. -/
 def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .int => if declaresStruct prog "Int" then .struct "Int" else .int
   | .bool => if declaresStruct prog "Bool" then .struct "Bool" else .bool
+  | .string => if declaresStruct prog "String" then .struct "String" else .string
   | .list t => .list (Ty.bindBuiltin prog t)
   | .array t n => .array (Ty.bindBuiltin prog t) n
   | .fn ps r raises => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) raises

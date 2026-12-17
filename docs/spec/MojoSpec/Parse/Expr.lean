@@ -218,7 +218,7 @@ MojoGrimoire.Parse.annotation 18355931077935998248
 
 MojoGrimoire.Parse.ty 18331035607889101644
 
-MojoGrimoire.Parse.collectionApplication 7909392902398819577
+MojoGrimoire.Parse.collectionApplication 15780163256143148661
 
 MojoGrimoire.Parse.atListField 194946800711876591
 
@@ -234,5 +234,5 @@ MojoGrimoire.Parse.collectionArgument 9828335445638459204
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 13718649508869410719
+MojoGrimoire.Parse.writtenIndex 8458352193000522326
 ```

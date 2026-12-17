@@ -19,9 +19,9 @@ fails when the Lean changes under it.
 
 The names of the builtin types that a struct of a program takes.
 
-A struct named `Int` or `Bool` shadows the builtin type of that name in
+A struct named `Int`, `Bool` or `String` shadows the builtin type of that name in
 every type of the program, wherever it stands, before the struct's own
-declaration too: `Int` or `Bool` in a parameter, a result, a field or a
+declaration too. The corresponding name in a parameter, a result, a field or a
 variable is the struct, and so is the element type of a `List[…]` or an
 `Array[…]`. No declaration binds the name `None`, so no struct takes it, and
 `NoneType` is a type of the program from the start. A literal keeps the
@@ -37,7 +37,7 @@ resolved and before inference writes the types that the program does not.
 :::readable MojoGrimoire.Parse.declaresStruct MojoGrimoire.Parse.Ty.bindBuiltin MojoGrimoire.Parse.FnParams.bindBuiltin
 *Definition: binding a type.* The program declares a struct named $`n`
 (`declaresStruct`) when one of its struct declarations has that name. A
-type of the name $`\mathsf{Int}` or $`\mathsf{Bool}` is the struct when the
+type of a name `Int`, `Bool` or `String` is the struct when the
 program declares one of that name, and the builtin type otherwise, also
 as the element type of a list or an array and as a parameter's type or
 the result of a function type, which are bound in the same way. `None` and the other types are left as they are.
@@ -65,7 +65,7 @@ destructor's and its methods' types too. A whole program is bound before
 ```pins
 MojoGrimoire.Parse.declaresStruct 9662902818472346756
 
-MojoGrimoire.Parse.Ty.bindBuiltin 7765214858295024557
+MojoGrimoire.Parse.Ty.bindBuiltin 78298867631049299
 
 MojoGrimoire.Parse.Place.bindBuiltin 13873936780968234993
 

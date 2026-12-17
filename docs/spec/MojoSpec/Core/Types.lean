@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The names, types, argument conventions and operators of the core calculus,
 the abstract syntax of the subset of Mojo that this specification covers:
 structs and their methods, the argument conventions, moves and copies,
-control flow, `Int`, `Bool`, lists and arrays. They are the leaves of the
+control flow, `Int`, `Bool`, `String`, lists, arrays and ranges. They are the leaves of the
 abstract syntax, which the next sections build from them.
 
 The core calculus has its own names for its constructs; Mojo's own
@@ -48,6 +48,7 @@ t
 int        \mathsf{Int}
 bool       \mathsf{Bool}
 str        \mathsf{Str}
+string     \mathsf{String}
 noneType   \mathsf{None}
 struct     S
 list       \mathsf{List}[t]
@@ -62,12 +63,14 @@ values of type $`t`, whose length may change. A list iterator
 $`\mathsf{ListIter}[t, k]` yields elements of that type. Its kind
 $`k` selects a forward or backward borrow or a consuming traversal.
 An array is written
-$`\mathsf{Array}[t, n]` and has exactly $`n` of them. $`\mathsf{Str}` is the type of string
-literals, which a program may only print, and $`\mathsf{None}` the type of a
-call to a function that returns nothing. $`?` is no Mojo type: it stands
-for a type that a program leaves implicit, and stays where type inference
-finds none, so that a failed inference and a real $`\mathsf{None}`
-differ. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t`
+$`\mathsf{Array}[t, n]` and has exactly $`n` of them.
+$`\mathsf{String}` holds a sequence of Unicode scalar values encoded
+in UTF-8. It may be empty. $`\mathsf{Str}` marks a quoted literal,
+which can supply printed text or an error message.
+$`\mathsf{None}` is the type of a call to a function that returns nothing.
+The symbol $`?` stands for a type that a program leaves implicit.
+It remains where inference finds no type. This distinguishes a failed
+inference from a result of type $`\mathsf{None}`. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t`
 is the type of a function used as a value: its parameters $`\mathit{ps}`,
 each with an optional name, a convention and a type, its result $`t`, and
 whether it may raise. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
@@ -140,10 +143,10 @@ invert  \sim
 ```
 
 $`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
-an $`\mathsf{Int}` or a list. $`\sim` inverts its operand. For a struct, `not` also
+an $`\mathsf{Int}`, a $`\mathsf{String}` or a list. $`\sim` inverts its operand. For a struct, `not` also
 uses inversion on the result of a test whose $`\mathtt{\_\_bool\_\_}` does not give a
 $`\mathsf{Bool}`. $`\mathsf{truth}\ e` is no Mojo syntax: it
-is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list,
+is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}`, a $`\mathsf{String}` or a list,
 which a program leaves implicit for an operand of $`\mathsf{and}` or
 $`\mathsf{or}` beside one of another type, and for a condition.
 :::
@@ -213,13 +216,13 @@ MojoGrimoire.Core.Name.keywords 5512139460937007926
 
 MojoGrimoire.Core.Name.isStructName 13535782712176349965
 
-MojoGrimoire.Core.Ty 6995847425364065682
+MojoGrimoire.Core.Ty 6518086382686955316
 
 MojoGrimoire.Core.hiddenTy 9601357363893196970
 
-MojoGrimoire.Core.Ty.hidden 7815430749232983085
+MojoGrimoire.Core.Ty.hidden 16759875222877700327
 
-MojoGrimoire.Core.Ty.byValue 1537965845977614805
+MojoGrimoire.Core.Ty.byValue 12987468178913553556
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
@@ -253,7 +256,7 @@ MojoGrimoire.Core.FnParams.hidden 4229773870785304809
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 17135157672791880124
+MojoGrimoire.Core.Ty.reprTerm 11244244147890160048
 
 MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
 
@@ -267,7 +270,7 @@ MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
 MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 
-MojoGrimoire.Core.Ty.ind 8398573209488522550
+MojoGrimoire.Core.Ty.ind 14585204782157437484
 
-MojoGrimoire.Core.FnParams.ind 16899759403496618059
+MojoGrimoire.Core.FnParams.ind 15806072852350194845
 ```

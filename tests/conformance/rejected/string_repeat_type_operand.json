@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__mul__': value passed to 'self' cannot be converted from type value 'String' to an instance of 'String'; did you mean to instantiate 'String'?"
+}
