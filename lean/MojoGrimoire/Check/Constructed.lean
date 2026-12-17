@@ -45,6 +45,8 @@ The implicit move constructor takes the transferred place mutably
 and builds its result in `p` (#158). An explicit copy `q.copy()` builds
 its result in `p` and borrows `q`. Here a reference that a call returned
 stands for its whole origin (`wholeOrigin`), as the compiler takes it.
+A String sum whose left operand is `p` itself, by its shapes, appends to
+`p` and borrows nothing against it (`checkStringDestination`).
 A call that builds its result in place also changes each place that it
 takes by `q^`, as an argument or as its receiver (#1272). Other calls
 move those places without that (`changedArgs`). -/
@@ -90,6 +92,14 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   for q in changed do
     for ms in ← placeShapes prog q do
       if dest.any (invalidates (whole ms)) then throw (CheckError.argumentExclusivity q)
+  let appends ← match e with
+    | .call f [left, _] =>
+      if stringOp f matches some .add then do
+        let sources := (← refShapes prog left).map whole
+        pure (dest.all sources.contains)
+      else pure false
+    | _ => pure false
+  let borrowed := if appends then [] else borrowed
   for a in borrowed do
     let located ← match a with
       | .place q | .transfer q => do pure ((← placeShapes prog q).map (q, ·))

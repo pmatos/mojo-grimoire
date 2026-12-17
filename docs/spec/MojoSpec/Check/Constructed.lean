@@ -39,7 +39,10 @@ and the fields and elements of arrays after it are left out
 `s.ws[0] = s.wv().z.copy()` fails, as the copy borrows all of `s`, while
 `s.wvs()[0] = s.b.copy()` builds into an element of a list that `s.b`
 does not hold. An explicit copy `q.copy()` builds its result in `p` and
-borrows `q`.
+borrows `q`. A String sum whose left operand has the shapes of `p`
+appends to `p` and borrows nothing against it, so
+`s.ts[0] = s.ts[1] + s.wt()` is accepted while `s.ts[0] = s.wt() + s.ts[1]`
+fails.
 
 A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic
@@ -90,7 +93,7 @@ MojoGrimoire.Check.refShapes 17617246697659978020
 
 MojoGrimoire.Check.shapesOverlap 16177482885940651296
 
-MojoGrimoire.Check.checkConstructed 2078230642401016858
+MojoGrimoire.Check.checkConstructed 14795148089236518142
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

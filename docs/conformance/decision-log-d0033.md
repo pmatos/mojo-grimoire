@@ -115,8 +115,11 @@ alive to the read, and orders their destruction as the model does:
 
 For a value built in place from such a part, or copied from it, the
 compiler does not do what it does for the whole reference, even with no
-part of that name. The model follows the compiler's whole form, which is
-the rule by origin that the ruling asks for:
+part of that name. The model rejects what the compiler rejects for the
+whole reference, which is the rule by origin that the ruling asks for.
+Where the compiler builds in place through the whole reference and then
+reads freed memory, as in `s.ws[0] = mk(s.wws()[0])`, the model reads
+first, as the compiler does for `s.ws[0] = mk(s.ws[0])`:
 
 - `order/by_origin_element_name_missing`, `s.ws[0] = mk(s.inner().z)`
   where `S` has no field `z`: the compiler builds in place; it rejects
