@@ -97,8 +97,11 @@ the installed wheels.
 Rejected: printing the environment for callers to set. A caller that forgets
 one variable gets results from the wrong runtime.
 
-`scripts/install-mojo.sh` runs by hand, in about 15 seconds. No hook or CI
-job runs it until the conformance suite needs the compiler in CI, by the
+`scripts/install-mojo.sh` runs by hand, in about 15 seconds. No hook runs
+it. One workflow does: the weekly run on the newest nightly, which the
+human allowed on 2026-12-17 (#1503,
+[conformance-pin.md](conformance-pin.md#the-weekly-run)). No other CI job
+runs it until the conformance suite needs the compiler in CI, by the
 human's ruling of 2026-11-15.
 
 How the pin moves, and what may disagree after a move, is
