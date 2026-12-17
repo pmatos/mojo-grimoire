@@ -83,7 +83,7 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.LoadUses "What the operands read at their load" MojoSpec.Elab.LoadUses (level := 1)}
 
-{includeReadable "." MojoGrimoire.Elab.CopyDrops "Copies before late getters" MojoSpec.Elab.CopyDrops (level := 1)}
+{includeReadable "." MojoGrimoire.Elab.CopyDrops "The order of a call's copies" MojoSpec.Elab.CopyDrops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 1)}
 

@@ -36,7 +36,7 @@ def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPl
       let gone := match callSig ctx.prog f with
         | .ok sig => transferredArgs ctx.sl false sig.params args
         | .error _ => []
-      let pre := diff d.1 gone
+      let pre := copiesFirst ctx (.call f args) args (diff d.1 gone)
       let copies := copyDrops ctx (.call f args) args pre
       let r := plan.run (union d.2.2 gone) [] copies (operandOrder f)
       .opAt ctx top (.call f args) (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone)

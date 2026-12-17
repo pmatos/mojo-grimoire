@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 Fields of one parameter that die at the same operation die in the order in
 which the operation reads them.
 
-:::readable MojoGrimoire.Elab.Reads MojoGrimoire.Elab.boundOperand MojoGrimoire.Elab.bindTurns MojoGrimoire.Elab.Reads.bind
+:::readable MojoGrimoire.Elab.Reads MojoGrimoire.Elab.bindTurns MojoGrimoire.Elab.Reads.bind
 *Definition: the origins in scope.* A declaration applies to the rest of
 its own block. The types in scope determine which function or method a
 call names. Its declared origins determine the places into which a
@@ -52,12 +52,14 @@ Separate operands keep their own positions. With `ref r = self`,
 `print(r.z.id, r.b.id)` reads `self.z` before `self.b`.
 :::
 
-:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.bareIndex MojoGrimoire.Elab.lateTurns MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.literalOrder MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.loadTurns MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces
+:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.bareIndex MojoGrimoire.Elab.lateTurns MojoGrimoire.Elab.indexReads MojoGrimoire.Elab.valueIndexReads MojoGrimoire.Elab.argIndexReads MojoGrimoire.Elab.shortCircuits MojoGrimoire.Elab.operandsOf MojoGrimoire.Elab.loadTurns MojoGrimoire.Elab.opTurns MojoGrimoire.Elab.opPlaces
 *Definition: the places an operation reads.* An operation reads in turns:
 
 1. what is read to evaluate its operands, such as the indices in them, from
-   the inside out,
-2. the operands that it takes by value, one after the other,
+   the inside out, and the place that an explicit copy such as `a.copy()`
+   copies,
+2. the operands that it takes by value, one after the other, in the order in
+   which it loads them,
 3. the operands that it takes by reference, all together, in their order, and
 4. what a reference that it returns may point into, in the order of its
    origins.
@@ -71,12 +73,15 @@ it later. With `self.a` in place of the second operand, `self.b` comes
 first.
 
 A call through a value reads its callee first, and a method its receiver,
-when the receiver is evaluated. A method copies the arguments that it owns
-before it reads the others by value, so `xs.insert(i, v)` reads `v` before
-`i`. A list literal reads its elements in their order, except subscripts that
-are read late, those of a struct that declares `__setitem__` too, whose
-`__getitem__` returns a reference: it reads what these point into after the
-other elements. So `[self.q[0], self.a.n]` reads `self.a` before `self.q`. The operands of `and` and `or` destroy what they read themselves.
+when the receiver is evaluated. A call then makes its copies and builds its
+literals before it reads its plain places. So `f(self.a.n, self.b)`, where
+the second parameter is a `var` one, reads `self.b` before `self.a`, and
+`xs.insert(i, v)` reads `v` before `i`. A list literal reads its elements in
+their order, except subscripts that are read late, those of a struct that
+declares `__setitem__` too, whose `__getitem__` returns a reference: it reads
+what these point into after the other elements. So `[self.q[0], self.a.n]`
+reads `self.a` before `self.q`. The operands of `and` and `or` destroy what
+they read themselves.
 
 An index that is a subscript read late reads the operands of its
 `__getitem__`, in the turns above, before what it points into. So
@@ -108,12 +113,19 @@ and there the first such place counts. Two parts of one field that die apart,
 such as `self.d.w` and `self.d.u`, have a rank each.
 :::
 
-:::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
+:::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.Reads.within MojoGrimoire.Elab.loadOrder MojoGrimoire.Elab.dropOf
 *Definition: read order.* Two fields of the same parameter that dies
 field by field, and that die at one operation, die in the order that the
 operation reads them, by their rank. The fields it does not read
 die after those it reads, in the order of the struct's fields, and a slot
 of any other kind keeps its place.
+
+Two kinds of slot that an operation drops before it runs are not its own
+reads. A literal or a late getter first destroys the originals of the copies
+made before it, in the order in which the operation around it reads them,
+after what the references in scope read, as every statement reads them first.
+The old value of an element that the operation builds its result into dies
+last.
 :::
 
 :::readable MojoGrimoire.Elab.readPlace MojoGrimoire.Elab.readExpr MojoGrimoire.Elab.readExprs MojoGrimoire.Elab.readStmt MojoGrimoire.Elab.readBlock
@@ -132,8 +144,6 @@ drops and `pass` statements reads nothing, so its drops keep their order.
 :::
 
 ```pins
-MojoGrimoire.Elab.boundOperand 16319946180627298869
-
 MojoGrimoire.Elab.originOrder 17378047027078290283
 
 MojoGrimoire.Elab.opPlaces 15792581707881666654
@@ -154,7 +164,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 16313101983369134221
+MojoGrimoire.Elab.readExpr 1659835976840730919
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -174,17 +184,17 @@ MojoGrimoire.Elab.operandReads 10853718197818539198
 
 MojoGrimoire.Elab.operandsReads 15015938402266796280
 
-MojoGrimoire.Elab.Reads.bind 7696708888255369068
+MojoGrimoire.Elab.Reads.bind 629832627708326163
 
-MojoGrimoire.Elab.Reads 14546183419426745166
+MojoGrimoire.Elab.Reads 17159724208904124271
 
 MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
 MojoGrimoire.Elab.indexReads 1620728514520206091
 
-MojoGrimoire.Elab.valueIndexReads 330537965521930396
+MojoGrimoire.Elab.valueIndexReads 14453632853456779723
 
-MojoGrimoire.Elab.operandsOf 2885326743446898694
+MojoGrimoire.Elab.operandsOf 2495971989943252768
 
 MojoGrimoire.Elab.opTurns 8274290754963329743
 
@@ -194,8 +204,6 @@ MojoGrimoire.Elab.argIndexReads 15140583744154343154
 
 MojoGrimoire.Elab.shortCircuits 3718395286589517752
 
-MojoGrimoire.Elab.literalOrder 17361386601111558357
-
 MojoGrimoire.Elab.lastRead 7670641419483827663
 
 MojoGrimoire.Elab.knownPlace 8295427021359087804
@@ -204,7 +212,11 @@ MojoGrimoire.Elab.bareIndex 4180848361363531840
 
 MojoGrimoire.Elab.lateTurns 12697806126013883138
 
-MojoGrimoire.Elab.loadTurns 7778425794092440527
+MojoGrimoire.Elab.loadTurns 1312341004511797058
 
 MojoGrimoire.Elab.bindTurns 4433360768263437393
+
+MojoGrimoire.Elab.Reads.within 11206918086317938203
+
+MojoGrimoire.Elab.loadOrder 8278706564579152303
 ```

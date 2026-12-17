@@ -77,10 +77,14 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     elabExpr { c with mustWrite := w } top e after = elabExpr c top e after := by
   have copies (src : Expr) (es : List Expr) (pre : List Place) :
       copyDrops { c with mustWrite := w } src es pre = copyDrops c src es pre := by
-    simp only [copyDrops, copyGroups, load c w]
+    simp only [copyDrops, copyGroups, pendingLoads, operandLoads, load c w]
+    rfl
+  have first (src : Expr) (es : List Expr) (pre : List Place) :
+      copiesFirst { c with mustWrite := w } src es pre = copiesFirst c src es pre := by
+    simp only [copiesFirst, operandLoads, load c w]
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
-    transferred c w, places c w, copies, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
+    transferred c w, places c w, copies, first, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
     load c w, laterUses c w] <;> rfl
 termination_by structural e
 

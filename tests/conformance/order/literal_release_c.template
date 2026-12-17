@@ -1,0 +1,322 @@
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct T(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("tget", i)
+        return self.n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("tset", i, v)
+        self.n = v
+
+    def __deinit__(deinit self):
+        print("del T", self.n)
+
+
+struct G(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("gget", i)
+        return self.n
+
+    def __deinit__(deinit self):
+        print("del G", self.n)
+
+
+struct Q(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(ref self, i: Int) -> ref [self] Int:
+        print("qget", i)
+        return self.n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        self.n = v
+
+    def __deinit__(deinit self):
+        print("del Q", self.n)
+
+
+struct U(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: List[Int]) -> Int:
+        print("uget", i[0])
+        return self.n
+
+    def __setitem__(mut self, i: List[Int], var v: C):
+        print("uset", i[0], v.n)
+        self.n = v.n
+
+    def __deinit__(deinit self):
+        print("del U", self.n)
+
+
+struct V(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, var i: C) -> List[Int]:
+        print("vget", i.n)
+        return [self.n]
+
+    def __setitem__(mut self, var i: C, v: List[Int]):
+        print("vset", i.n, v[0])
+        self.n = v[0]
+
+    def __deinit__(deinit self):
+        print("del V", self.n)
+
+
+struct H(Movable):
+    var c: C
+    var d: C
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.c = C(n)
+        self.d = C(n + 100)
+        self.n = n
+
+
+struct K(ImplicitlyCopyable):
+    var v: Int
+
+    def __init__(out self, v: Int):
+        self.v = v
+
+    def m(self, var c: C, l: List[Int]) -> Int:
+        print("K.m", c.n, l[0])
+        return self.v
+
+    def w(var self, x: Int, l: List[Int], var c: C) -> Int:
+        print("K.w", x, l[0], c.n)
+        return self.v
+
+    def __call__(self, var c: C, x: Int) -> Int:
+        print("K()", c.n, x)
+        return self.v
+
+    def __add__(self, var c: C) -> C:
+        print("K+C", c.n)
+        return C(self.v)
+
+    def __radd__(self, var c: C) -> C:
+        print("C+K", c.n)
+        return C(self.v + 1)
+
+    def __sub__(self, l: List[Int]) -> Int:
+        print("K-L", l[0])
+        return self.v
+
+    def __rsub__(self, l: List[Int]) -> Int:
+        print("L-K", l[0])
+        return self.v
+
+    def __mul__(var self, x: Int) -> Int:
+        print("K*I", x)
+        return self.v
+
+    def __rmul__(var self, x: Int) -> Int:
+        print("I*K", x)
+        return self.v
+
+    def __deinit__(deinit self):
+        print("del K", self.v)
+
+
+@fieldwise_init
+struct F(Movable):
+    var c: C
+    var i: Int
+    var l: List[Int]
+
+
+def same(ref a: C) -> ref [a] C:
+    return a
+
+
+def pick(ref a: C, ref b: C) -> ref [a, b] C:
+    return b
+
+
+def pick3(ref a: C, ref b: C, ref c: C) -> ref [a, b, c] C:
+    return c
+
+
+def two(ref a: C, ref b: C) -> ref [a, b] Int:
+    return a.n
+
+
+def kpick(ref a: K, ref b: K) -> ref [a, b] K:
+    return b
+
+
+def lsame(ref a: List[Int]) -> ref [a] List[Int]:
+    return a
+
+
+def cl(var c: C, l: List[Int]) -> Int:
+    print("cl", c.n, l[0])
+    return 1
+
+
+def lc(l: List[Int], var c: C) -> Int:
+    print("lc", l[0], c.n)
+    return 2
+
+
+def ccl(var c: C, var d: C, l: List[Int]) -> Int:
+    print("ccl", c.n, d.n, l[0])
+    return 3
+
+
+def icli(x: Int, var c: C, l: List[Int], y: Int) -> Int:
+    print("icli", x, c.n, l[0], y)
+    return 4
+
+
+def cl2(var c: C, l: List[List[Int]]) -> Int:
+    print("cl2", c.n, l[0][0])
+    return 5
+
+
+def llc(l: List[List[Int]], var c: C, x: Int) -> Int:
+    print("llc", l[0][0], c.n, x)
+    return 6
+
+
+def cm(var c: C, l: List[C]) -> Int:
+    print("cm", c.n, l[0].n)
+    return 7
+
+
+def mcm(var l: List[C], var c: C, var m: List[C]) -> Int:
+    print("mcm", l[0].n, c.n, m[0].n)
+    return 8
+
+
+def rcl(a: C, var c: C, l: List[Int]) -> Int:
+    print("rcl", a.n, c.n, l[0])
+    return 9
+
+
+def mk(x: Int, var c: C) -> C:
+    print("mk", x, c.n)
+    return C(x + 200)
+
+
+def mkl(var c: C, x: Int) -> List[Int]:
+    print("mkl", c.n, x)
+    return [x, 3]
+
+
+def ci(var c: C, x: Int) -> Int:
+    print("ci", c.n, x)
+    return 10
+
+
+def iic(x: Int, y: Int, var c: C) -> Int:
+    print("iic", x, y, c.n)
+    return 11
+
+
+def rai(x: Int, var c: C, l: List[Int]) raises -> Int:
+    print("rai", x, c.n, l[0])
+    if x > 5:
+        raise Error("r")
+    return 12
+
+
+def eat(var c: C) -> Int:
+    print("eat", c.n)
+    return 13
+
+
+struct Z(Movable):
+    var c: C
+    var d: C
+
+    def __init__(out self, n: Int):
+        self.c = C(n)
+        self.d = C(n + 1)
+
+    def __getitem__(ref self, i: Int) -> ref [self] C:
+        print("zget", i)
+        return self.c
+
+    def __setitem__(mut self, i: Int, var v: C):
+        print("zset", i, v.n)
+        self.d = v
+
+    def __deinit__(deinit self):
+        print("del Z", self.d.n)
+
+
+struct N(Movable):
+    var h: H
+    var l: List[H]
+    var c: C
+
+    def __init__(out self, n: Int):
+        self.h = H(n)
+        self.l = [H(n + 1), H(n + 2)]
+        self.c = C(n + 3)
+
+
+def three(x: Int, y: Int, z: Int) -> Int:
+    print("three", x, y, z)
+    return 1
+
+
+def four(x: Int, y: Int, z: Int, w: Int) -> Int:
+    print("four", x, y, z, w)
+    return 1
+
+
+def cccr(a: C, b: C, c: C) -> Int:
+    print("cccr", a.n, b.n, c.n)
+    return 1
+
+
+def ccc(var a: C, var b: C, var c: C) -> Int:
+    print("ccc", a.n, b.n, c.n)
+    return 1
+
+
+@fieldwise_init
+struct F3(Movable):
+    var a: C
+    var b: C
+    var c: C
+
+
+def main():
+#each
+    $body
+#end

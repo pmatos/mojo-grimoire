@@ -1,0 +1,105 @@
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del C", self.n)
+
+
+struct G(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("get", self.n, i)
+        return self.n + i
+
+    def __deinit__(deinit self):
+        print("del G", self.n)
+
+
+struct S(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("sget", self.n, i)
+        return self.n + i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("sset", self.n, i, v)
+        self.n = v
+
+    def __deinit__(deinit self):
+        print("del S", self.n)
+
+
+struct RG(Movable):
+    var c: C
+    var d: C
+
+    def __init__(out self, n: Int):
+        self.c = C(n)
+        self.d = C(n + 1)
+
+    def __getitem__(ref self, i: Int) -> ref [self] C:
+        print("rget", i)
+        return self.c
+
+    def __deinit__(deinit self):
+        print("del RG")
+
+
+def pick(ref a: C, ref b: C) -> ref [a, b] C:
+    return b
+
+
+def two(ref a: C, ref b: C) -> ref [a, b] Int:
+    return a.n
+
+
+def f(var x: C, y: List[Int]) -> Int:
+    print("f", x.n, y[0])
+    return 1
+
+
+def fi(var x: Int, y: List[Int]) -> Int:
+    print("f", x, y[0])
+    return 1
+
+
+def p(x: Int, y: List[Int]) -> Int:
+    print("f", x, y[0])
+    return 1
+
+
+def q(y: List[Int], var x: C) -> Int:
+    print("f", x.n, y[0])
+    return 1
+
+
+def h(var x: C, i: Int) -> Int:
+    print("h", x.n, i)
+    return 1
+
+
+def r(x: Int, i: Int) -> Int:
+    print("h", x, i)
+    return 1
+
+
+@fieldwise_init
+struct FW(Movable):
+    var x: C
+    var y: List[Int]
+
+
+#each
+$body
+#end
