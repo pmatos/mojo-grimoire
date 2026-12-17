@@ -126,11 +126,32 @@ def opPlaces (xs : Reads) : Expr → List Place
   | .binary _ a b => operandReads xs a ++ operandReads xs b
   | e => operandReads xs e
 
+/-- The places that the index `e` of an element of an `Int` reads once the
+value is there. -/
+def lateReads (xs : Reads) : Expr → List Place
+  | .list .int [e] | .withDrops e .. => lateReads xs e
+  | e => operandReads xs e
+
+/-- The places that the assignment `p = e` reads, in order. An index that
+the setter of an `Int` takes is read after the operation of `e` and before
+what the store reads of `e`: a place, or what a reference that `e` returns
+points into (#1538). -/
+def assignOps (xs : Reads) (p : Place) (e : Expr) : List Place :=
+  let ops := opPlaces xs e
+  match p with
+  | .index q i =>
+    if placeTyOf xs.prog xs.env q == some .int then
+      let stored := operandReads xs e
+      ops.filter (!stored.contains ·) ++ lateReads xs i ++ stored
+    else ops
+  | _ => ops
+
 /-- The places that the operation at the top of the statement `s` reads,
 in order. -/
 def stmtOps (xs : Reads) : Stmt → List Place
   | .print args => operandsReads xs args
-  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .expr e | .discard e => opPlaces xs e
+  | .assign p e => assignOps xs p e
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e => opPlaces xs e
   | _ => []
 
 /-- Where the places `ops` first read the slot `q`: past them when they do

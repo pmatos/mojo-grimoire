@@ -38,6 +38,8 @@ private def decls : List String := [
   "def first(a: T, b: T) -> T:",
   "    print(\"first\", a.n, b.n)",
   "    return a",
+  "def same(ref a: T) -> ref [a] T:",
+  "    return a",
   "def mk(k: Int) -> T:",
   "    return T(k)",
   "def take2(var x: T, y: T) -> T:",
@@ -82,6 +84,14 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
     "    print(l[0].n)"] ==
   some (.finished ["init 5", "init 1", "init 2", "first 1 5", "del 5", "del 1", "1", "del 1",
     "del 2"])
+-- With a value that a call returns by reference, the list and what the
+-- reference points into die in the order of their declarations (#1538).
+#guard inMain ["    var a = T(1)", "    var l = [T(2), T(3)]", "    l[0] = same(a)",
+    "    print(\"end\")"] ==
+  some (.finished ["init 1", "init 2", "init 3", "del 2", "del 1", "del 3", "del 1", "end"])
+#guard inMain ["    var l = [T(2), T(3)]", "    var a = T(1)", "    l[0] = same(a)",
+    "    print(\"end\")"] ==
+  some (.finished ["init 2", "init 3", "init 1", "del 2", "del 1", "del 1", "del 3", "end"])
 -- So does the value a reference bound with `ref` points to.
 #guard inMain ["    var t = T(2)", "    var s = T(1)", "    ref r = s", "    r = first(t, r)",
     "    print(s.n)"] ==

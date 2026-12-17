@@ -36,13 +36,16 @@ however it is declared (`dropGroups`):
    reference that a call returns may point into (`storedSlots`);
 4. the variable that holds $`p`.
 
-So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`. Any other value is
-built in $`p`. The values that the operation at the top of $`e` last uses
-then die with the statement's other values, in the order of the owned slots,
-but the ones a reference it returns may point into, which the store reads:
-they die after the others, with the slots that hold them (`keptSlots`,
-`dropsAfter`). A part that a dying slot holds dies with it, whichever group
-it is in.
+So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`. A literal of one
+element is an operation, so `d.k[w.n] = [u.n]` destroys $`u` first. Any
+other value is built in $`p`. The values that the operation at the top of
+$`e` last uses then die with the statement's other values, in the order of
+the owned slots. When that operation returns a reference, the store reads
+what it may point into, so that dies after the others, together with the
+variable that holds $`p`, in the order of the owned slots (`keptSlots`,
+`dropsAfter`). In `cs[0] = same(a)`, the one of $`a` and $`cs` that was
+declared last dies first. A part that a dying slot holds dies with it,
+whichever group it is in.
 
 When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
@@ -58,9 +61,9 @@ parameter dies once the operands are read, as before:
   value, when it is not live after the statement, dies after them all, as
   does a variable that holds the assigned field and is not live after the
   statement, whole: its other parts stay live while the value is
-  evaluated, even a parameter's. A variable that dies before the store, or
-  that holds a slot a reference the operation returns may point into, dies
-  where the other rules put it;
+  evaluated, even a parameter's. What a reference that the operation returns
+  may point into dies together with them. A variable that dies before the
+  store dies where the other rules put it;
 - the old value of another field, one of those operands (`topPlaces`),
   dies in the place of that field's slot, right after its variable, or
   first when the function does not own the variable, as `self` in
@@ -99,7 +102,7 @@ MojoGrimoire.Elab.keptSlots 1324030290316302955
 
 MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 8306736394045667189
+MojoGrimoire.Elab.elabAssign 2125871134769207988
 
 MojoGrimoire.Elab.lateIndexSlots 1532479093833643320
 

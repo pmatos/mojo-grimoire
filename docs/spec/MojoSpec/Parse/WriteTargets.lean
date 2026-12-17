@@ -51,8 +51,9 @@ argument of `__setitem__`, which reads it after the value (`indexLate`). So
 when $`i` is a reference, the program is rejected if `f` invalidates it. If
 such a place runs a call, only the call and the indices in the place are
 saved: in `k[ys[g()]] += f()`, `g` runs once, before `f`, and the element of
-`ys` is read after `f`. A subscript of a struct is a call itself, so its
-result is saved.
+`ys` is read after `f`. An index that is itself a call that returns a
+reference is read late too, through that reference. A subscript of a struct
+is a call itself, so its result is saved.
 
 When no index runs a call, none is saved, since evaluating them again has no
 effect of its own. Nothing is saved either when the destination has no type
@@ -64,7 +65,8 @@ method, such as `__iadd__`, takes it once.
 
 :::readable MojoGrimoire.Parse.inElement
 *Rule: elements inside elements.* In `rows[f()][g()] += 1`, the element
-`rows[f()]` is bound to a reference before `g` runs. So its index is checked
+`rows[f()]` is bound to a reference before `g` runs, also when `g` is in an
+index that is read late, as in `xs[f()][ys[g()]] += 1`. So its index is checked
 against the bounds first, and `g` does not run when it is out of bounds. If
 `g` may remove elements from `rows`, the reference is no longer valid and
 the program is rejected. An element of an `Int` has no memory origin, so no
@@ -76,7 +78,7 @@ MojoGrimoire.Parse.targetCall 2093746185380047175
 
 MojoGrimoire.Parse.bindTarget 79375367642965370
 
-MojoGrimoire.Parse.saveDestination 1300085670509320573
+MojoGrimoire.Parse.saveDestination 3041743122835334469
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
@@ -94,5 +96,5 @@ MojoGrimoire.Parse.inElement 10098900668185722379
 
 MojoGrimoire.Parse.indexStays 3801538752724469917
 
-MojoGrimoire.Parse.indexLate 1077727532365464420
+MojoGrimoire.Parse.indexLate 16054372146424356465
 ```

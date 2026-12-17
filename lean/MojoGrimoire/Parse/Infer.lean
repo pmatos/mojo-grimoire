@@ -102,6 +102,15 @@ def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
   | .list _ | .array .. | .int => eagerElems prog source e
   | _ => e
 
+/-- The value `e`, written `source`, that an element of an `Int` takes. A
+literal `[x]` of type `Int` stays one: it is an operation, which is done
+with what it reads before the setter reads the index (#1538). -/
+def keptLiteral (source e : Expr) : Expr :=
+  match source, e with
+  | .list .unknown [_], .list .. => e
+  | .list .unknown [_], e => .list .int [e]
+  | _, e => e
+
 /-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
 call `q.__setitem__(i, v)`: only `q[i] = v` types `v` against what the
 getter gives, and that assignment is the call of the setter by name. -/
@@ -188,7 +197,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
       let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
-      (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
+      let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
+      (.assign p' (if qt == some .int then keptLiteral e value else value), env)
   | .assign p e =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := inferExpr prog env (t.getD .unknown) e

@@ -78,9 +78,13 @@ def inElement (prog : Program) (env : TyEnv) : Place → Bool
 
 /-- Whether the write to `p[i]` reads the index `i` after the value: `p` is
 an `Int`, whose setter takes the index as an argument, and `i` is an `Int`
-place. A subscript of a struct is a call, as its inferred form shows. -/
+place or a call that returns a reference to one. A subscript of a struct is
+a call, as its inferred form shows. -/
 def indexLate (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  env.placeTy prog p == some .int && inferExpr prog env .int i matches (.place _, some .int)
+  env.placeTy prog p == some .int && match inferExpr prog env .int i with
+    | (.place _, some .int) => true
+    | (e, some .int) => env.refResult prog e
+    | _ => false
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
 place that the write reads late and that runs no call. -/

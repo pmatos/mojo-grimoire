@@ -55,8 +55,9 @@ two equations between checks that share their operand check
 - Conditional destructions: a block of strict and conditional destruction
   statements keeps the shape up to the statement's changes
   (`TypeCleanup.drop_block`).
-- Checks that turn every check on, some of which #1538 removed: an `Int`-element check accepts and
-  keeps the state when the place has no such element
+- The check of an `Int` element, which turned every check on until #1538
+  removed it: it accepted and
+  kept the state when the place has no such element
   (`TypeCleanup.elem_plain`, kept across destructions by
   `TypeCleanup.plain_same`), or when the rerun with every check on fails
   only in a later phase (`TypeCleanup.Excused`, `TypeCleanup.elem_excused`).

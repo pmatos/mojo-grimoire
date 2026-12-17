@@ -110,9 +110,14 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     rw [hd.1, hd.2.1, elabExpr_congr ctx false a hd.2.2]
   | .list t es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) h
+    have hk : SameMembers (if top then union A (opKeep ctx (.list t es)) else A)
+        (if top then union A' (opKeep ctx (.list t es)) else A') := by
+      split
+      · exact SameMembers.union h (SameMembers.refl _)
+      · exact h
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 (SameMembers.refl []),
-      elabOps_congr ctx es h (SameMembers.refl [])]
+      elabOps_congr ctx es hk (SameMembers.refl [])]
   | .listInit u es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx es []) h
     simp only [elabExpr]

@@ -61,6 +61,13 @@ type, stays a literal $`[e]_{\mathsf{Int}}` there and is built in its turn:
 Anywhere else, as in an argument, it is `e` itself.
 :::
 
+:::readable MojoGrimoire.Parse.keptLiteral
+*Rule: a literal as the value of an element.* An element of an
+$`\mathsf{Int}` takes its value as an argument of its setter. A literal
+$`[e]` given to it stays a literal, which is an operation: it is done with
+what $`e` reads before the setter reads the index.
+:::
+
 :::readable MojoGrimoire.Parse.writtenSetter
 *Rule: a setter called by name.* `S.__setitem__(q, i, v)` on a line of its
 own is the method call `q.__setitem__(i, v)`. Only the assignment
@@ -212,6 +219,8 @@ MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
 MojoGrimoire.Parse.eagerValue 2096269100902916600
 
+MojoGrimoire.Parse.keptLiteral 182921880831624728
+
 MojoGrimoire.Parse.eagerElems 1675798900515978793
 
 MojoGrimoire.Parse.eagerList 467488637200469059
@@ -252,5 +261,5 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 17151017669034757951
+MojoGrimoire.Parse.inferSimpleStmt 11566547433018108759
 ```

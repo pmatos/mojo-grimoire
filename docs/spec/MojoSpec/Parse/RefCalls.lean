@@ -29,19 +29,25 @@ each test runs `f` anew. The returned location can be read later, like
 any other place, and can be changed only through a mutable reference.
 :::
 
-:::readable MojoGrimoire.Parse.saveDestination
+:::readable MojoGrimoire.Parse.saveDestination MojoGrimoire.Parse.saveLate
 *Rule: a destination used twice.* To save the writable target of an
 augmented assignment, save the base location and the values of the
 computed indices in order. In `xs[f(p).a] += 1`, the index is evaluated
 once, and the read and the write both use it. When `n` is an `Int`, the
 write of `n[f(p).a] += g()` reads the index after `g` runs. So the location
-that `f` returns is saved, and not the value in it. An element that a later saved index
-subscripts is bound to a reference before that index is evaluated.
+that `f` returns is saved, and not the value in it. The same holds when the
+index is such a call itself, or a literal of one element that holds it: in
+`n[h(p)] += g()`, where `h` returns a reference, `h` runs before `g`, and the
+reference is read after it. An element that a later saved index
+subscripts is bound to a reference before that index, or a call in it, is
+evaluated.
 *Destinations of writes* says which targets are saved.
 :::
 
 ```pins
 MojoGrimoire.Parse.callPlace 9548827506539794802
 
-MojoGrimoire.Parse.saveDestination 1300085670509320573
+MojoGrimoire.Parse.saveDestination 3041743122835334469
+
+MojoGrimoire.Parse.saveLate 7234191958605883446
 ```

@@ -142,12 +142,12 @@ A value passed in registers, such as an `Int`, is stored once it is there.
 So the slots that die after it die in this order, however they are declared:
 what `e` used, what the index reads late, what the store reads of `e`
 (`storedSlots`), and the variable that holds the target (#1538). Any other
-value is built in the target, and its slots die in the order of `owned`, but
-for those that a reference `e` returns keeps. When `e` reads the old value,
-the target dies last: a whole slot with its new value, with the assigned
-parts it holds (#252), or a variable that holds an assigned part, unless such
-a reference may point into that variable too (#453). The other parts of such
-a variable stay live while `e` is evaluated, so that it dies whole, even when
+value is built in the target, and its slots die in the order of `owned`. When
+`e` reads the old value or returns a reference, the target dies after the
+other slots, together with what such a reference may point into: a whole slot
+with its new value and the assigned parts it holds (#252), or the variable
+that holds an assigned part or an element (#453). The other parts of such a
+variable stay live while `e` is evaluated, so that it dies whole, even when
 they are a parameter's (#453). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
@@ -167,12 +167,13 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   let stored := (placeTyOf ctx.prog ctx.env p).any (byValueIn ctx.prog)
-  let kept := if stored then [target, storedSlots ctx e, read] else [keptSlots ctx e]
+  let returned := keptSlots ctx e
+  let kept := if stored then [p :: target, storedSlots ctx e, read] else [p :: target ++ returned]
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
-  | none => .assign q out :: dropsAfter ctx kept dead guarded
+  | none =>
+    .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
   | some pre =>
-    let held := !stored && target.any fun r => r != p && (keptSlots ctx e).any fun k => k == r || belowPlace r k
     .assign q (beforeStore out pre) ::
-      dropsAfter ctx (if held then kept else (p :: target) :: kept) (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
+      dropsAfter ctx kept (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
 
 end MojoGrimoire.Elab

@@ -161,9 +161,10 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     .opAt ctx top e (.unary op r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .list t es =>
     -- Built in its turn where it stands, an `Int` literal `[x]` is an
-    -- operation of its own: what reading `x` last uses dies then.
+    -- operation of its own: what reading `x` last uses dies then, at the top
+    -- of a statement after a reference that `x` returns is read (#1538).
     if t == .int && !ctx.standing then
-      let r := elabOps ctx es after []
+      let r := elabOps ctx es (if top then union after (opKeep ctx e) else after) []
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
     let d := opDrops ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) after

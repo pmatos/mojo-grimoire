@@ -47,11 +47,15 @@ returned reference can point. Drops around a binding leave those places
 and the type of the reference unchanged.
 :::
 
-:::readable MojoGrimoire.Elab.originOrder MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
+:::readable MojoGrimoire.Elab.originOrder MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.lateReads MojoGrimoire.Elab.assignOps MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
 *Definition: the places an operation reads.* An operation reads its
 operands in order. A call through a value reads its callee first. A method reads its receiver before its arguments when the receiver is evaluated.
 A nested operation that produces a value reads its operands itself.
-A statement reads the places of the operation at its top. A slot's rank
+A statement reads the places of the operation at its top. An assignment to
+an element of an $`\mathsf{Int}` reads three things in turn: what that
+operation uses, what the index reads, and what the store reads of the value,
+which is a place or what a returned reference may point into. So
+`self.k[self.u.n] = self.w.n` reads `self.u` before `self.w`. A slot's rank
 is the first position at which one of those places overlaps it.
 
 A read through a reference reads its possible origins together, in the
@@ -125,7 +129,11 @@ MojoGrimoire.Elab.originOrder 13327324023060144194
 
 MojoGrimoire.Elab.opPlaces 16181099808956485851
 
-MojoGrimoire.Elab.stmtOps 10453799554276568491
+MojoGrimoire.Elab.stmtOps 10365777229683653623
+
+MojoGrimoire.Elab.lateReads 8560826258782111466
+
+MojoGrimoire.Elab.assignOps 6263267961382293557
 
 MojoGrimoire.Elab.readRank 5995714170468072917
 
