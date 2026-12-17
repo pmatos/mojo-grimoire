@@ -434,6 +434,7 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_differ
     import test_conformance_gm
     import test_conformance_lists
+    import test_conformance_nightly
     import test_conformance_patterns
     import test_conformance_rejections
     import test_conformance_statements
@@ -442,6 +443,7 @@ def load_tests(loader, tests, _pattern):
     tests.addTests(loader.loadTestsFromModule(test_conformance_appendix))
     tests.addTests(loader.loadTestsFromModule(test_conformance_cases))
     tests.addTests(loader.loadTestsFromModule(test_conformance_claims))
+    tests.addTests(loader.loadTestsFromModule(test_conformance_nightly))
     tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
     tests.addTests(loader.loadTestsFromModule(test_conformance_gm))
     tests.addTests(loader.loadTestsFromModule(test_conformance_lists))

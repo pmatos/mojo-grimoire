@@ -4,7 +4,15 @@
 # stdout the path of a `mojo` wrapper that runs it isolated from any other
 # Mojo; everything else goes to stderr. Run the reference compiler only
 # through that wrapper.
-# Usage: scripts/install-mojo.sh <install-dir>
+# Usage: scripts/install-mojo.sh [--nightly VERSION] <install-dir>
+#        scripts/install-mojo.sh --newest-nightly
+# Only for the weekly run that reports what a new compiler changes, on
+# GitHub's machines (human's ruling of 2026-12-17, #1503): --newest-nightly
+# prints the newest nightly for which Modular's index lists all three
+# wheels, and --nightly VERSION installs that nightly instead of the pin.
+# Its wheels have no approved sha256: the script checks each against the
+# sha256 that the index gives, prints them on stderr, and isolates the
+# wrapper as for the pin. Never record the suite or move the pin with it.
 # The pin is recorded in docs/conformance/decision-log.md; a move of the pin
 # edits both, records the suite again and runs `scripts/conformance.py
 # levels` (docs/decisions/conformance-pin.md#the-move). Needs curl,
@@ -26,8 +34,56 @@ readonly wheels=(
 )
 readonly marker=".mojo-grimoire-reference"
 
+# A nightly's version, as the index names it: 1.4.0.dev2026121305 or
+# 1.0.0b1.dev2026040105.
+readonly nightly_version='[0-9]+(\.[0-9]+)*([ab][0-9]+)?\.dev[0-9]+'
+
+# The newest version for which the index lists all three wheels, or nothing.
+newest_nightly() {
+    local candidates projects listed v project file ok
+    candidates=$(curl -fsSL "$modular_index/mojo/" |
+        { grep -oE "mojo-$nightly_version-py3-none-$platform\.whl" || true; } |
+        sed -E "s/^mojo-//; s/-py3-none-$platform\.whl\$//" | sort -uV -r)
+    projects=$(for entry in "${wheels[@]}"; do read -r project file _ <<<"$entry"; echo "$project $file"; done)
+    declare -A pages
+    while read -r project _; do
+        pages[$project]=$(curl -fsSL "$modular_index/$project/")
+    done <<<"$projects"
+    for v in $candidates; do
+        ok=true
+        while read -r project file; do
+            listed=${file/$version/$v}
+            [[ ${pages[$project]} == *"/$listed#sha256="* ]] || ok=false
+        done <<<"$projects"
+        if $ok; then
+            echo "$v"
+            return
+        fi
+    done
+}
+
+target=$version
+nightly=false
+if [[ $# -eq 1 && $1 == --newest-nightly ]]; then
+    found=$(newest_nightly)
+    if [[ -z "$found" ]]; then
+        echo "Modular's index lists no nightly with all three wheels for $platform." >&2
+        exit 1
+    fi
+    echo "$found"
+    exit 0
+fi
+if [[ $# -eq 3 && $1 == --nightly ]]; then
+    if [[ ! $2 =~ ^$nightly_version$ ]]; then
+        echo "$2 is not a nightly's version." >&2
+        exit 2
+    fi
+    target=$2
+    nightly=true
+    shift 2
+fi
 if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 <install-dir>" >&2
+    echo "Usage: $0 [--nightly VERSION] <install-dir> | --newest-nightly" >&2
     exit 2
 fi
 if [[ "$(uname -s)/$(uname -m)" != "Linux/x86_64" ]]; then
@@ -68,15 +124,31 @@ fi
 mkdir -p "$root/wheels" "$root/home"
 echo "Written by mojo-grimoire's scripts/install-mojo.sh." >"$root/$marker"
 
+if $nightly; then
+    echo "Installing the nightly $target; its wheels have no approved sha256." >&2
+fi
+
 # Download each checked wheel from the URL that Modular's index gives for it,
 # and compare its sha256 with the pinned one, not with the index's.
 local_wheels=()
 for entry in "${wheels[@]}"; do
     read -r project file sha <<<"$entry"
+    file=${file/$version/$target}
     path="$root/wheels/$file"
+    if $nightly; then
+        listed=$(curl -fsSL "$modular_index/$project/" |
+            { grep -o "href=\"[^\"]*/${file}#sha256=[0-9a-f]\{64\}\"" || true; } | head -n 1)
+        sha=${listed##*#sha256=}
+        sha=${sha%\"}
+        if [[ ! $sha =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Modular's index gives no sha256 for $file." >&2
+            exit 1
+        fi
+        echo "$sha  $file (from the index, not approved)" >&2
+    fi
     if [[ ! -f "$path" ]] || ! sha256sum --quiet -c <<<"$sha  $path" 2>/dev/null; then
         url=$(curl -fsSL "$modular_index/$project/" |
-            grep -o "href=\"[^\"#]*/${file}[#\"]" | head -n 1 | sed 's/^href="//; s/[#"]$//')
+            { grep -o "href=\"[^\"#]*/${file}[#\"]" || true; } | head -n 1 | sed 's/^href="//; s/[#"]$//')
         if [[ -z "$url" ]]; then
             echo "Modular's index has no $file." >&2
             exit 1
@@ -89,7 +161,7 @@ for entry in "${wheels[@]}"; do
         mv "$path.part" "$path"
     fi
     if ! sha256sum --quiet -c <<<"$sha  $path" >&2; then
-        echo "$file does not have the pinned sha256 $sha." >&2
+        echo "$file does not have the expected sha256 $sha." >&2
         exit 1
     fi
     local_wheels+=("$path")
@@ -106,15 +178,15 @@ uv pip install --quiet --python "$venv/bin/python" \
 
 installed=$(uv pip list --python "$venv/bin/python" --format freeze 2>/dev/null)
 while read -r dist; do
-    if [[ "$dist" != *"==$version" ]]; then
-        echo "The environment holds $dist, not version $version." >&2
+    if [[ "$dist" != *"==$target" ]]; then
+        echo "The environment holds $dist, not version $target." >&2
         exit 1
     fi
 done < <(grep -E '^mojo(-[a-z-]+)?==' <<<"$installed")
 for entry in "${wheels[@]}"; do
     read -r project _ <<<"$entry"
-    if ! grep -qx "$project==$version" <<<"$installed"; then
-        echo "The environment lacks $project==$version." >&2
+    if ! grep -qx "$project==$target" <<<"$installed"; then
+        echo "The environment lacks $project==$target." >&2
         exit 1
     fi
 done
@@ -130,7 +202,7 @@ echo "# Written by mojo-grimoire's scripts/install-mojo.sh; intentionally empty.
 wrapper="$root/mojo"
 {
     echo '#!/usr/bin/env bash'
-    echo "# Written by mojo-grimoire's scripts/install-mojo.sh for Mojo $version."
+    echo "# Written by mojo-grimoire's scripts/install-mojo.sh for Mojo $target."
     echo 'set -euo pipefail'
     # shellcheck disable=SC2016 # the wrapper expands it, not this script
     echo 'for var in $(compgen -e); do [[ $var != MODULAR_* && $var != PYTHON* ]] || unset "$var"; done'
@@ -139,8 +211,14 @@ wrapper="$root/mojo"
 } >"$wrapper"
 chmod +x "$wrapper"
 
-if [[ "$("$wrapper" --version)" != "$version_line" ]]; then
-    echo "$wrapper reports $("$wrapper" --version), not $version_line." >&2
+reported=$("$wrapper" --version || true)
+if $nightly; then
+    if [[ ! $reported =~ ^"Mojo $target ("[0-9a-f]+")"$ ]]; then
+        echo "$wrapper reports $reported, not Mojo $target." >&2
+        exit 1
+    fi
+elif [[ "$reported" != "$version_line" ]]; then
+    echo "$wrapper reports $reported, not $version_line." >&2
     exit 1
 fi
 
