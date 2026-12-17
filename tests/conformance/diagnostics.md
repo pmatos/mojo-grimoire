@@ -205,6 +205,14 @@ Two other errors concern how much of a value has been initialized.
   `traitConformance` on 2026-11-21 for a struct breaking a trait it
   declares (#217).
 
+- `structs only conform to traits or trait compositions; remove the
+  struct type from the conformance list` gives `traitConformance` for a
+  struct named in another struct's conformance list. `expected a type, not
+  a value` gives `valueAsType` for a function named there (#638, #1596).
+- `destructor must not declare 'raises'; remove the 'raises' keyword`
+  gives `invalidReturn`, as a special method's other wrong signatures do
+  (#976, #1596).
+
 ## Names and types
 
 - `invalid redefinition of 'V'` gives `duplicate` for a variable declared
@@ -248,3 +256,11 @@ Two other errors concern how much of a value has been initialized.
   `cannot use a dynamic value in subscript` gives the same class for
   a successful inner subscript in a type position
   ([#1522](https://github.com/pmatos/mojo-grimoire/issues/1522#issuecomment-7771683540)).
+- `cannot convert function to non-function type 'T'` gives `invalidType`
+  for a function's name used as a type parameter, as in `List[f]`
+  (#1389). `cannot use a dynamic value in call argument` gives
+  `valueAsType`, like the other dynamic values in a type (#1553).
+  `unnamed argument must be positional-only` gives `invalidType`, like
+  `unnamed argument cannot follow named argument` (#1436). Which class a
+  name of the wrong kind gets in each place a type is expected is probed
+  in `tests/sweep/error-classes/` (#1596).

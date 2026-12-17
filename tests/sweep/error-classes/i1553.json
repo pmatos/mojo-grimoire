@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "valueAsType",
   "diagnostic": "cannot use a dynamic value in call argument"
 }
