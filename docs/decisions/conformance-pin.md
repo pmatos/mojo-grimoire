@@ -194,3 +194,41 @@ the same commit.
 
 Rejected: recording the compiler's result for each guard, as the suite does.
 That would keep thousands of results that only a move of the pin reads.
+
+## The weekly run
+
+Each Monday, `.github/workflows/nightly-mojo.yml` runs the suite on the
+newest nightly and posts what changed from the pin to #1606. The human ruled
+on 2026-12-17 (#1503) where it runs and what it may install.
+
+- It runs on GitHub's machines, never on the human's. Only there may a
+  nightly whose wheels have no approved sha256 be installed. A first job
+  picks the newest nightly for which Modular's index lists all three
+  wheels (`scripts/install-mojo.sh --newest-nightly`), so that every job
+  installs the same one. `scripts/install-mojo.sh --nightly VERSION` checks
+  each wheel against the sha256 that the index gives and prints it. A move
+  of the pin still needs approved hashes.
+- Nine jobs install the pin and the nightly. Eight each build an eighth of
+  the programs on the nightly, at the default level and at `-O0`; the ninth
+  builds every compiler bug's reproducer on both compilers, at both levels.
+  Each job may only read the repository and holds no secrets. The
+  compilers run as a user without sudo, which cannot read the job's token
+  or write to the Actions cache. The job kills every process of that user
+  before it uploads the result, which it reads as that user.
+- A separate report job runs no compiler. It reads the nine files as data
+  and comments on #1606. Each string that a compiler printed goes into a
+  code block, and the comment is cut to fit GitHub's limit. A job that
+  failed or timed out shows as a file that did not report.
+
+`scripts/conformance_nightly.py` does both parts. A program is listed when
+its outcome, output or class differs from the one recorded on the pin, when
+its two levels differ, or when it gives no result. A new message of the
+same class is no change, but a new first error of a rejection with no class
+is. A program that a ruled compiler bug names may differ between levels, as
+recording allows; its result at `-O0` is compared with the pin's at `-O0`
+instead, so that a fix at that level shows. A reproducer whose two builds on
+the pin disagree, as D-0029's do, is compared by outcome and class only.
+
+Nothing the run produces is recorded: a change that matters gets its own
+issue or a probe under `tests/sweep/` (ADR-2026-12-17-0750), and the pin
+moves only as described above.

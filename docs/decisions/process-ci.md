@@ -24,7 +24,9 @@ the manual-stage `kernels` hook nightly on `main`
 builds the proofs in `proofs/` against the model, nightly on `main`
 ([lean-model.md](lean-model.md#the-proofs-in-a-package-of-their-own)); a
 failure of either blocks nothing. The title and body hooks run as described
-below.
+below. `.github/workflows/nightly-mojo.yml` runs no hook: each week it runs
+the suite on the newest Mojo nightly and posts what changed to #1606
+([conformance-pin.md](conformance-pin.md#the-weekly-run)).
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`

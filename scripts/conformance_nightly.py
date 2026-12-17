@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Runs the conformance suite on a Mojo nightly newer than the pin, and reports
+what changed, without moving the pin (docs/decisions/conformance-pin.md#the-weekly-run).
+
+Usage:
+  scripts/conformance_nightly.py run --mojo WRAPPER --pin PIN --shard I/N
+      [--jobs J] --out FILE
+      Builds the I-th of N shares of the suite's programs with the compiler
+      that WRAPPER runs, at the default level and at -O0, J at a time, 4
+      unless --jobs says. It writes to FILE, as JSON, each program whose
+      result differs from the one recorded on the pin, whose two levels
+      differ, or that gives no result. A program that a ruled compiler bug
+      names is also built with PIN, the pinned compiler, at -O0, and its
+      two -O0 results are compared in place of its levels.
+  scripts/conformance_nightly.py bugs --mojo WRAPPER --pin PIN --out FILE
+      Builds the reproducer of each compiler bug with WRAPPER and with PIN,
+      at the default level and at -O0, and writes to FILE those whose
+      results differ.
+  scripts/conformance_nightly.py report --shards N [--link URL] [FILE...]
+      --out REPORT
+      Merges the files of `run` and `bugs` into a Markdown report for the
+      issue of the weekly run, says when fewer than N files reported, and
+      ends with a link to URL (scripts/conformance_nightly_report.py).
+
+It records nothing, and it fails only when its arguments are unsound: a
+report of changes is no failure, and a file that is unsound counts as one
+that did not report.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from conformance import load_patterns, name_of, programs, recorded
+from conformance_compiler import (
+    LEVELS,
+    Result,
+    build_at,
+    level_differences,
+    same_first_error,
+    wrapper_problem,
+)
+from conformance_lists import COMPILER_BUGS, ruled_bugs
+from conformance_nightly_report import options
+from conformance_nightly_report import report as report_files
+
+# Each level at which a reproducer is built: the default and -O0.
+BUG_LEVELS = (("default", ()), ("-O0", LEVELS["-O0"]))
+
+
+def share(items: list, index: int, count: int) -> list:
+    """The index-th of count shares of items, every count-th item from it."""
+    return items[index::count]
+
+
+def summary(result: Result) -> dict:
+    """What a report shows of a result."""
+    return {
+        "outcome": result.outcome,
+        "stdout": list(result.stdout),
+        "class": result.error_class,
+        "diagnostic": result.detail,
+    }
+
+
+def compare(
+    name: str,
+    old: Result | None,
+    new: Result,
+    at_o0: Result,
+    ruled: bool = False,
+    pin_o0: Result | None = None,
+) -> dict | None:
+    """The entry of a program whose result changed, or None. The pin's
+    result is compared by outcome, output and class, as the suite compares
+    the model's; a new message of the same class is no change, but a new
+    first error of a rejection with no class is. A level difference of a
+    program that a ruled compiler bug names (`ruled`) is no change, as
+    recording excuses it; its result at -O0 is compared with the pin's at
+    -O0, `pin_o0`, instead, so that a fix at -O0 shows."""
+    entry = {
+        "name": name,
+        "pin": None if old is None else summary(old),
+        "new": summary(new),
+    }
+    if new.outcome == "error" or at_o0.outcome == "error":
+        detail = new.detail if new.outcome == "error" else at_o0.detail
+        return entry | {"kind": "no result", "detail": detail}
+    levels = level_differences(new, at_o0, "-O0")
+    if levels and not ruled:
+        return entry | {"kind": "levels differ", "detail": "; ".join(levels)}
+    if old is None:
+        return entry | {"kind": "unrecorded", "detail": None}
+    if not same_result(old, new):
+        return entry | {"kind": "result changed", "detail": None}
+    if ruled and pin_o0 is not None and not same_run(pin_o0, at_o0):
+        return entry | {
+            "pin": summary(pin_o0),
+            "new": summary(at_o0),
+            "kind": "result changed",
+            "detail": "at -O0",
+        }
+    return None
+
+
+def same_result(old: Result, new: Result) -> bool:
+    """Whether a program's result is the one recorded on the pin."""
+    if (old.outcome, old.stdout, old.error_class) != (
+        new.outcome,
+        new.stdout,
+        new.error_class,
+    ):
+        return False
+    unclassed = old.outcome == "rejected" and old.error_class is None
+    return not unclassed or same_first_error(old.detail, new.detail)
+
+
+def recorded_with_diagnostic(program: Path) -> Result | None:
+    """The recorded result, with its diagnostic, which `recorded` leaves out."""
+    old = recorded(program)
+    if old is None:
+        return None
+    detail = json.loads(program.with_suffix(".json").read_text()).get("diagnostic")
+    return Result(old.outcome, old.stdout, old.error_class, detail)
+
+
+def run_program(
+    program: Path, mojo: str, pin: str, patterns, ruled: dict
+) -> dict | None:
+    """compare's entry; a build that raises, such as one that prints text
+    that is not UTF-8, gives no result rather than losing the share."""
+    name = name_of(program)
+    try:
+        new = build_at(program, mojo, patterns, ())
+        at_o0 = build_at(program, mojo, patterns, LEVELS["-O0"])
+        pin_o0 = (
+            build_at(program, pin, patterns, LEVELS["-O0"]) if name in ruled else None
+        )
+        old = recorded_with_diagnostic(program)
+    except Exception as e:  # noqa: BLE001 - any failure is "no result"
+        error = Result("error", (), None, f"{type(e).__name__}: {e}")
+        return {"name": name, "pin": None, "new": summary(error)} | {
+            "kind": "no result",
+            "detail": error.detail,
+        }
+    return compare(name, old, new, at_o0, name in ruled, pin_o0)
+
+
+def bug_entries() -> list[tuple[str, str]]:
+    """Each compiler bug's decision-log entry, or its record's name, and its
+    reproducer."""
+    found = []
+    index = json.loads(COMPILER_BUGS.read_text())
+    for bug in index.get("bugs", []):
+        record = json.loads((COMPILER_BUGS.parent / bug["entry"]).read_text())
+        if isinstance(record.get("reproducer"), str):
+            found.append(
+                (bug.get("decision_log") or bug["entry"], record["reproducer"])
+            )
+    return found
+
+
+def same_run(old: Result, new: Result) -> bool:
+    """Whether two runs of a reproducer agree. A failed run, such as one
+    whose stack overflows, may stop at another line each time, so two
+    failed runs agree when the shorter output starts the longer."""
+    if (old.outcome, old.error_class) != (new.outcome, new.error_class):
+        return False
+    if old.outcome == "failed":
+        shorter = min(len(old.stdout), len(new.stdout))
+        return old.stdout[:shorter] == new.stdout[:shorter]
+    return old.stdout == new.stdout
+
+
+def run_bug(
+    name: str, source: str, mojo: str, pin: str, patterns, scratch: Path
+) -> list[dict]:
+    """An entry for each level at which the reproducer changed."""
+    program = scratch / f"{re.sub(r'[^A-Za-z0-9]+', '_', name)}.mojo"
+    program.write_text(source)
+    found = []
+    for level, flags in BUG_LEVELS:
+        old = build_at(program, pin, patterns, flags)
+        new = build_at(program, mojo, patterns, flags)
+        if same_run(old, new):
+            continue
+        # Some bugs give another output in each build, as D-0029 does: when
+        # two builds on the pin disagree, only the outcome and class count.
+        again = build_at(program, pin, patterns, flags)
+        if not same_run(old, again) and (old.outcome, old.error_class) == (
+            new.outcome,
+            new.error_class,
+        ):
+            continue
+        found.append(
+            {
+                "name": name,
+                "pin": summary(old),
+                "new": summary(new),
+                "kind": "bug",
+                "detail": f"at {level}",
+            }
+        )
+    return found
+
+
+def version_of(mojo: str) -> str:
+    try:
+        done = subprocess.run(
+            [mojo, "--version"], check=False, capture_output=True, text=True, timeout=60
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+        return ""
+    return done.stdout.strip()
+
+
+def compilers(opts: dict) -> bool:
+    for wrapper in (opts["--mojo"], opts["--pin"]):
+        if why := wrapper_problem(wrapper):
+            print(why, file=sys.stderr)
+            return False
+    return True
+
+
+def write(opts: dict, shard: str, count: int, changed: list, bugs: list) -> None:
+    data = {
+        "version": version_of(opts["--mojo"]),
+        "shard": shard,
+        "programs": count,
+        "changed": changed,
+        "bugs": bugs,
+    }
+    Path(opts["--out"]).write_text(json.dumps(data, indent=1) + "\n")
+
+
+def run(args: list[str]) -> int:
+    opts = options(
+        args, ("--mojo", "--pin", "--shard", "--out"), ("--jobs",), __doc__ or ""
+    )
+    if opts is None:
+        return 2
+    shard = re.fullmatch(r"(\d+)/(\d+)", opts["--shard"])
+    if not shard or not int(shard[1]) < int(shard[2]):
+        print(f"--shard must be I/N with I < N, not {opts['--shard']}", file=sys.stderr)
+        return 2
+    if not compilers(opts):
+        return 2
+    index, count = int(shard[1]), int(shard[2])
+    jobs = int(opts.get("--jobs", "4"))
+    patterns = load_patterns()
+    ruled = ruled_bugs()
+    mine = share(programs(), index, count)
+    with ThreadPoolExecutor(jobs) as pool:
+        results = pool.map(
+            lambda p: run_program(p, opts["--mojo"], opts["--pin"], patterns, ruled),
+            mine,
+        )
+        found = [e for e in results if e]
+    write(opts, f"{index}/{count}", len(mine), found, [])
+    print(f"{len(mine)} programs, {len(found)} changed")
+    return 0
+
+
+def bugs(args: list[str]) -> int:
+    opts = options(args, ("--mojo", "--pin", "--out"), (), __doc__ or "")
+    if opts is None or not compilers(opts):
+        return 2
+    patterns = load_patterns()
+    found = []
+    with tempfile.TemporaryDirectory() as scratch:
+        for name, source in bug_entries():
+            found += run_bug(
+                name, source, opts["--mojo"], opts["--pin"], patterns, Path(scratch)
+            )
+    write(opts, "bugs", 0, [], found)
+    print(f"{len(found)} reproducers changed")
+    return 0
+
+
+def report(args: list[str]) -> int:
+    return report_files(args, __doc__ or "")
+
+
+def main(argv: list[str]) -> int:
+    commands = {"run": run, "bugs": bugs, "report": report}
+    if not argv or argv[0] not in commands:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return commands[argv[0]](argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
