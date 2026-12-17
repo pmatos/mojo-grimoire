@@ -31,9 +31,10 @@ equally well, which is $`\mathsf{ambiguousCall}`.
 *Rule: the result of a call used as a place.* A function or method
 returning a reference supplies the location accessed by a following
 field, subscript or method. A successful search with `List.index`
-supplies a fresh integer location. A failure to resolve the call or
-a wrong number of arguments is reported before the access. The same
-holds for malformed range and iterator calls. Releases around a call
+supplies a fresh integer location. Any other call is no place,
+$`\mathsf{notAReference}`, but the call is checked whole first, so its
+own errors, of its callee, its arguments and their types, come before
+the access: `Point(1).x` gives `noMatchingInit`. Releases around a call
 preserve the result's location. Locating the result leaves the read of
 its value to the use that needs it. A call that borrows an element
 after a list grows gets a fresh reference to that element. References
@@ -45,7 +46,7 @@ MojoGrimoire.Check.testMisfit 13026435181961070763
 
 MojoGrimoire.Check.refCall 3690434796082920055
 
-MojoGrimoire.Check.checkDeref 8751387670346203170
+MojoGrimoire.Check.checkDeref 18318019486305348029
 
 MojoGrimoire.Check.searchReceiver 12812950829501290049
 

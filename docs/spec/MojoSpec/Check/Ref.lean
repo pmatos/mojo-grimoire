@@ -59,7 +59,7 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refTarget.checkIterator MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -67,14 +67,13 @@ signature returns a reference. A list's `capacity()`, `reserve(n)`, private
 growth, annotation and teardown methods give results without a memory
 origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
-When a call of `iter` or `next` in a reference binding fails to
-resolve, its own errors come first. For example, with `var r = range(2)`,
-`ref x = iter([r.__next__(1)])` gives `arityMismatch` for the step.
-In a subscript on a variable named `List` or `Array`, the index
-is checked before the binding, even in a call such as
-`ref x = List[missing]()`. Calling the integer result of a range
-or lane subscript or a declared getter checks the arguments before
-reporting a missing `__call__` method.
+Any other $`e` gives no reference, $`\mathsf{notAReference}`, but
+only after $`e` itself is checked whole: its own errors, of its callee,
+its arguments and its indices, come first, as an error inside an
+operand comes before the operation's. For example, `ref r = f(a)` where
+no overload of `f` fits gives `noMatchingInit`; `ref r = nope(a)` gives
+`unknownVariable`; and with `var xs: List[Int]`, `ref x = xs[0]()` gives
+`missingMethod` for the `Int`'s `__call__`.
 In `ref r = p^`, when `p^` is a borrowed
 transfer, Mojo first types the place, including its indices. An element
 or a reference binding gives `transferFromElement` even if the container
@@ -151,8 +150,6 @@ $`\mathsf{escapingReference}`.
 ```pins
 MojoGrimoire.Check.checkIteration 82152727926206781
 
-MojoGrimoire.Check.refTarget.checkIterator 11719712849462435459
-
 MojoGrimoire.Check.checkRefCall 6378790719656851073
 
 MojoGrimoire.Check.checkRefCall_id 8752956984408183067
@@ -161,7 +158,7 @@ MojoGrimoire.Check.locateResult 4226718317025954438
 
 MojoGrimoire.Check.valueReturn 5806545280938355999
 
-MojoGrimoire.Check.noneValue 8623960631067012398
+MojoGrimoire.Check.noneValue 13567368356377771026
 
 MojoGrimoire.Check.locatePlace 4817931817081091556
 
@@ -171,11 +168,11 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 15912787365826422655
+MojoGrimoire.Check.refTarget 246812256354259311
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refReturn 12149590665213495742
+MojoGrimoire.Check.refReturn 2762132114588863477
 
 MojoGrimoire.Check.structMisfit 7980383158209648268
 

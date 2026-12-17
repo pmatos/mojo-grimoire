@@ -74,8 +74,9 @@ private def rejectsImmutable (body : List String) : Bool :=
 -- A call that returns a value has no location to read (#206).
 #guard outside ["print(mk().a)"]
 #guard outside ["print(len(p.l).b)"]
--- An undeclared function is rejected, with the class of #1135.
-#guard rejects ["print(nope(p).a)"] .notAReference
+-- An undeclared function is its own error before the access needs a
+-- place, as in #1135 (#1595; probe error-order/deref_unknown_callee).
+#guard rejects ["print(nope(p).a)"] (.unknownVariable "nope")
 -- The second `pop` changes the list that the target's element is in.
 #guard (read ["same(p).l[0] = same(p).l.pop()"]).toOption.any fun prog =>
   run prog 100000 matches .rejected ⟨"main", .argumentExclusivity _⟩

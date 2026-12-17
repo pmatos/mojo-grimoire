@@ -84,16 +84,12 @@ def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : Ch
     discard check
     return
   unless ← refCall prog e do
-    -- A malformed range or iterator call has its own diagnostic.
-    if builtinResult e then discard check
+    -- The operand's own errors come before the operation's verdict on
+    -- it: check the whole call, then reject it as no reference.
+    discard check
     throw CheckError.notAReference
   let _ ← check
   unless (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
   modify fun s => { s with stale := s.stale.erase key }
-where
-  builtinResult : Expr → Bool
-    | .call f _ => builtinRange prog f || builtinIteration prog f
-    | .withDrops inner .. => builtinResult inner
-    | _ => false
 
 end MojoGrimoire.Check
