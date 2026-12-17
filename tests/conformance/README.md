@@ -52,8 +52,11 @@ To add a program, add a line with its name and statements, such as
 name is used once in the directory. Start a new file when one would pass
 20,000 bytes. `scripts/conformance.py record` and `levels` take a whole cases
 file in place of a program. After a change to a template, record again every
-file that names it, the sweep's included. `lean/MojoGrimoireSuite.lean` assembles the same programs for the
-checks of every build. Programs cannot import a shared module instead,
+file that names it, the sweep's included. After a change to
+`error.template`, run `scripts/conformance_statements.py record` too, for
+[the random statements](../../docs/decisions/conformance-generated.md#random-statements).
+`lean/MojoGrimoireSuite.lean` assembles the same programs for the checks of
+every build. Programs cannot import a shared module instead,
 because the model reads no `import` yet.
 
 Those on which the model is wrong are in

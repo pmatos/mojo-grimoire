@@ -30,6 +30,10 @@ One PR moves the pin. It starts only when
    of refused programs: each is a compiler bug or a program to change.
 3. Add a pattern for each diagnostic that has no class. A message that fits
    no class of the model is a question for the human.
+   Then record
+   [the random statements](conformance-generated.md#random-statements) again
+   with `scripts/conformance_statements.py record`, which took 40 minutes for
+   this pin. It writes nothing while a diagnostic has no class.
 4. Run the [level sweep](conformance.md#optimization-levels),
    `scripts/conformance.py levels`.
 5. Run `scripts/conformance_rejections.py record`, which builds each program

@@ -1,0 +1,10 @@
+{"class": "notPrintable", "statements": [
+"print(K(arr[x], ri[apply]), rc[c])",
+"print([rc[c]], p)",
+"print(p, [rc[c]])",
+"print(p, rc[c])",
+"print(p, rii[rc[c]])",
+"print(rc[c], p)",
+"print(rli[[rc[c], [rii[1]]]], p)",
+"print(rli[[rc[c], ri[apply]]], p)"
+]}
