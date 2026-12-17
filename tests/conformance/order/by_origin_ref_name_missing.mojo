@@ -1,0 +1,34 @@
+struct W(Movable):
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+struct V(Movable):
+    var b: W
+
+    def __init__(out self):
+        self.b = W(10)
+
+struct S(Movable):
+    var a: W
+    var v: V
+
+    def __init__(out self):
+        self.a = W(1)
+        self.v = V()
+
+    def wv(ref self) -> ref [self] V:
+        return self.v
+
+    def go(deinit self):
+        ref r = self.wv()
+        print("a", self.a.id)
+        print("r", r.b.id)
+
+def main():
+    var s = S()
+    s^.go()

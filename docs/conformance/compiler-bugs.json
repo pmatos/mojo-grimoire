@@ -328,6 +328,21 @@
       "title": "mojo build segfaults, or reports a false uninitialized error, on structs that nest to about a billion fields",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1416.json"
+    },
+    {
+      "decision_log": "D-0033",
+      "issue": 1589,
+      "title": "a part of a reference that a call returns is taken to be the part of the same name in its origin",
+      "suite_programs": [
+        "order/by_origin_ref_keeps_all",
+        "order/by_origin_ref_part_keeps_all",
+        "order/by_origin_copy_into_field",
+        "order/by_origin_deinit_read_first",
+        "order/by_origin_deinit_read_second",
+        "order/by_origin_element_built_after_read",
+        "order/by_origin_element_name_missing"
+      ],
+      "entry": "compiler-bugs/d0033.json"
     }
   ]
 }

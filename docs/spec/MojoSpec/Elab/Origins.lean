@@ -58,7 +58,7 @@ or receiver is copied into a `var` parameter, the result points into the
 copy. The original can die as soon as the copy is made.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
+:::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.wholeOrigins MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
 *Definition: what a reference points into, as places.* A place that a
 reference is bound to, or one reached through the origin arguments of a
 call or a method that returns a reference, may itself go through a
@@ -71,11 +71,17 @@ For a transfer $`p\,\hat{}` to a `var` origin parameter, the expanded
 places of $`p` contribute to the result reference. A copy passed to a `var`
 parameter contributes no place from its source.
 
-A part of a reference, such as `r.n`, has the same path in each place that
-the reference may point into, by name, whatever part a call returned. So when
-`wv(ref self) -> ref [self] V` returns `self.v`, the part `self.wv().b` is the
-place `self.b`. If that place has no part of that name, the part lies
-somewhere in it (`knownPlace`).
+A part of a reference bound to a place, such as `r.n` after `ref r = p`,
+has the same path in each place that the reference may point into: it is
+`p.n`. A reference that a call or a method returns may point to any part of
+the places that its origin names, whatever part the callee returns, so each
+of them is whole (`wholeOrigins`), and a part of the reference is the whole
+place. So when `wv(ref self) -> ref [self] V` returns `self.v`, the part
+`self.wv().b` may lie anywhere in `self`: it keeps all of `self` alive, it
+is read where all of `self` is read, and no value is built in place in a
+part of `self` while it is read. Its steps are still the ones the program
+writes, `.field b`, which order the origins of one reference among
+themselves.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -194,11 +200,11 @@ MojoGrimoire.Elab.originArgs 7573207587848168039
 
 MojoGrimoire.Elab.refSlots 5364540370457631229
 
-MojoGrimoire.Elab.expandPlace 13283435050907743237
+MojoGrimoire.Elab.expandPlace 14576391184691639800
 
 MojoGrimoire.Elab.isListPlace 11318113993925918700
 
-MojoGrimoire.Elab.refPlaces 6868234796127461644
+MojoGrimoire.Elab.refPlaces 10778462594950731135
 
 MojoGrimoire.Elab.originPlaces 6452934129526406718
 
@@ -239,4 +245,6 @@ MojoGrimoire.Elab.valueParams 13159387025916479553
 MojoGrimoire.Elab.callSlots 12744956148055825175
 
 MojoGrimoire.Elab.nestedSlots 16028778720898819376
+
+MojoGrimoire.Elab.wholeOrigins 16477457179297085463
 ```

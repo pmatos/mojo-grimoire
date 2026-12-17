@@ -42,30 +42,21 @@ def compareOrigins : List OriginStep → List OriginStep → Ordering
   | .field _ :: _, .element :: _ => .gt
   | .field f :: a, .field g :: b => (compareOrigins a b).then (compare f g)
 
-/-- The innermost place on the path `p` that exists. A part of a reference that
-a call returned may have a name that its origin does not have (`Origin`). A
-read of it can then be anywhere in the origin. -/
-def knownPlace (prog : Program) (env : TyEnv) (p : Place) : Place :=
-  if (placeTyOf prog env p).isSome then p else
-  match p with
-  | .field q _ | .index q _ | .transferred q => knownPlace prog env q
-  | .var _ | .deref .. => p
-
 /-- The places of the origins `os` of one reference, which are read together,
 in their order (#1001, #1538). Only fields of the same parameter compete. -/
-def originOrder (xs : Reads) (os : List Origin) : List Place :=
+def originOrder (os : List Origin) : List Place :=
   let sorted := match os with
     | [] | [_] => os
     | _ => os.mergeSort fun a b => (compareOrigins a.steps b.steps).isLE
-  sorted.map (knownPlace xs.prog xs.env ·.place)
+  sorted.map (·.place)
 
 /-- The places the operand `e` reads where it is. A place or a returned
 reference reads its origins together. A nested operation that produces
 a value reads its operands at that operation alone. -/
 def operandReads (xs : Reads) : Expr → List Place
-  | .transfer p | .copy p => originOrder xs (expandPlace xs.prog xs.slots xs.env p)
+  | .transfer p | .copy p => originOrder (expandPlace xs.prog xs.slots xs.env p)
   | .withDrops e _ _ _ => operandReads xs e
-  | e => originOrder xs (refPlaces xs.prog xs.slots xs.env e)
+  | e => originOrder (refPlaces xs.prog xs.slots xs.env e)
 
 /-- The places that the operands `es` read where they are, in order. -/
 def operandsReads (xs : Reads) (es : List Expr) : List Place :=
@@ -149,7 +140,7 @@ it: the indices in a place, the place that an explicit copy copies, and the
 operands of a call or an operator, after the indices in them. -/
 def valueIndexReads (xs : Reads) : Expr → List (List Place)
   | .place p | .transfer p => indexReads xs p
-  | .copy p => indexReads xs p ++ [originOrder xs (expandPlace xs.prog xs.slots xs.env p)]
+  | .copy p => indexReads xs p ++ [originOrder (expandPlace xs.prog xs.slots xs.env p)]
   | .list .int [e] | .withDrops e .. => valueIndexReads xs e
   | .call f args => argIndexReads xs args ++ loadTurns xs (.call f args)
   | .callValue t c args =>
@@ -224,7 +215,7 @@ one that returns it takes the target after its arguments. -/
 def assignOps (xs : Reads) (p : Place) (e : Expr) : List (List Place) :=
   let (early, late) := targetIndexReads xs p
   let source := operandReads xs e
-  let target := originOrder xs (expandPlace xs.prog xs.slots xs.env p)
+  let target := originOrder (expandPlace xs.prog xs.slots xs.env p)
   let inRegisters := (placeTyOf xs.prog xs.env p).any fun t =>
     byValueIn xs.prog t || match t with
       | .struct n => (findStruct xs.prog n).any passedInRegisters

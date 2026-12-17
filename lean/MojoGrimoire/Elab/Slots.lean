@@ -30,14 +30,17 @@ inductive OriginStep where
   deriving DecidableEq
 
 /-- An origin of a reference: the place that the reference points to or into,
-and the steps that the program writes to get there, the last one first. A call
-may return a reference to something inside a place. A part of it then has the
-same path in that place, by name, so in `self.whole().n` the place is `self.n`,
-even if `self` has no such field (#1538). The steps tell an element of a list
-from one of an array, which the types on that path cannot (`compareOrigins`). -/
+and the steps that the program writes to get there, the last one first. The
+steps tell an element of a list from one of an array, which the types on that
+path cannot (`compareOrigins`). A call may return a reference to any part of
+the places that its origin names, so such an origin is `whole`: a part of the
+reference may lie anywhere in the place, and its place is the place itself,
+so in `self.whole().n` it is `self`, with the steps `.field n` all the same
+(#1589). -/
 structure Origin where
   place : Place
   steps : List OriginStep
+  whole : Bool := false
   deriving BEq
 
 /-- The slots of a function: `fieldwise` maps each parameter that dies in

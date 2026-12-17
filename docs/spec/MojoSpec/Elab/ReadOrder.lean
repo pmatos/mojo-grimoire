@@ -29,7 +29,7 @@ locates its place, or what its call reads, and each later statement in its
 scope reads those places again, before its own turns.
 :::
 
-:::readable MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.knownPlace MojoGrimoire.Elab.originOrder
+:::readable MojoGrimoire.Elab.compareOrigins MojoGrimoire.Elab.originOrder
 *Definition: the order of origins.* A read through a reference reads its
 possible origins together, in the position of that operand. Among fields of
 one parameter, the last step that leads to each origin decides: the parameter
@@ -144,13 +144,13 @@ drops and `pass` statements reads nothing, so its drops keep their order.
 :::
 
 ```pins
-MojoGrimoire.Elab.originOrder 17378047027078290283
+MojoGrimoire.Elab.originOrder 10346020195814599424
 
 MojoGrimoire.Elab.opPlaces 15792581707881666654
 
 MojoGrimoire.Elab.stmtOps 12593462450092151292
 
-MojoGrimoire.Elab.assignOps 18288635818824349103
+MojoGrimoire.Elab.assignOps 10494256343567324643
 
 MojoGrimoire.Elab.readRank 3817662166371591492
 
@@ -180,7 +180,7 @@ MojoGrimoire.Elab.readBlock_drops 12385181695099701070
 
 MojoGrimoire.Elab.readBlock_drops_passes 9607608096600275818
 
-MojoGrimoire.Elab.operandReads 10853718197818539198
+MojoGrimoire.Elab.operandReads 308348697615800693
 
 MojoGrimoire.Elab.operandsReads 15015938402266796280
 
@@ -192,7 +192,7 @@ MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
 MojoGrimoire.Elab.indexReads 1620728514520206091
 
-MojoGrimoire.Elab.valueIndexReads 14453632853456779723
+MojoGrimoire.Elab.valueIndexReads 13124506500424031020
 
 MojoGrimoire.Elab.operandsOf 2495971989943252768
 
@@ -205,8 +205,6 @@ MojoGrimoire.Elab.argIndexReads 15140583744154343154
 MojoGrimoire.Elab.shortCircuits 3718395286589517752
 
 MojoGrimoire.Elab.lastRead 7670641419483827663
-
-MojoGrimoire.Elab.knownPlace 8295427021359087804
 
 MojoGrimoire.Elab.bareIndex 4180848361363531840
 

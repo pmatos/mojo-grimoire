@@ -292,3 +292,13 @@ put a range's end behind its position, an optimized loop can omit all
 the elements. The model visits each value up to the excluded end,
 wrapping from `Int.MAX` to `Int.MIN`.
 [The entry](decision-log-d0032.md).
+
+### D-0033: a part of a returned reference taken by name (provisional)
+
+The human ruled this a compiler bug on 2026-12-17 (#1589). The compiler
+takes a part of a reference that a call returns to be the part of the
+same name in the reference's origin. It can then destroy the value that
+the reference points to before the reference's last use, and read it
+after. The model takes such a part to lie anywhere in the origin: the
+whole origin stays alive, is read, and is never built into in place.
+[The entry](decision-log-d0033.md).
