@@ -63,3 +63,27 @@ recorded yet.
 Step 1 of the loop (hypothesis and probes). Next: record every probe on
 the pinned compiler, then rewrite the hypothesis into the rule that
 explains all of them.
+
+## Folded issues
+
+On 2026-12-17 these single-program issues were closed into this feature. Each `iNNNN` program is the issue's own example, recorded later with the rest.
+
+- #308, Read the places of a literal nested in a literal operand late: no whole program; its examples are still to be written as probes
+- #1131, Destroy a value before a late getter that shares its literal with a direct read: `i1131`
+- #1452, Read a place in a one-element literal in turn with late subscripts: `i1452`
+- #1463, Reject a place that a late getter invalidates in calls and operators: no whole program; its examples are still to be written as probes
+- #1464, Keep a one-element literal apart from the place it reads: no whole program; its examples are still to be written as probes
+- #1532, Copy and move one place in the same literal: `i1532.mojo.held`
+- #1533, Keep what a returned reference in a late getter's index points into: `i1533.mojo.held`
+- #1539, Build a literal that a returned reference points into when the call reads its arguments: `i1539`
+- #1541, Accept a move in the index of a subscript read late after a literal that reads the place: `i1541`
+- #1550, Read what late getters refer to once all of them have run: `i1550`
+- #1566, Read every index into an Int after the value of an assignment: `i1566_1`, `i1566_2`
+- #1574, Destroy what a list index last uses when a call returns the index by reference: `i1574`
+- #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`
+- #1577, Call the getter of a late index twice when its struct has a setter: `i1577`
+
+A `.mojo.held` program is one that the model accepts but whose
+elaboration it then rejects, so the suite's elaboration recheck, which
+reads every program under `tests/`, would fail on it. It becomes a
+`.mojo` probe in the PR that fixes the model for it.
