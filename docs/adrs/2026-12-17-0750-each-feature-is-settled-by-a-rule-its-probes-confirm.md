@@ -10,7 +10,7 @@ that governs it, never one program on which the model and the compiler
 disagree. Each feature goes through the rule loop
 ([process-rule-loop.md](../decisions/process-rule-loop.md)):
 
-1. **Probes.** Write the expected rule as a hypothesis, then a family of
+1. **Probes.** Guided by the Mojo docs, write the expected rule as a hypothesis, then a family of
    small programs in `tests/sweep/FEATURE/` that try to break it, alone
    and combined with features already settled.
 2. **Compiler.** Record every probe on the pinned compiler.

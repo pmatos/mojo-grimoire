@@ -64,7 +64,9 @@ the rule, back to step 3, or is a compiler bug with a decision-log entry.
 
 ## The compiler's source
 
-The compiler at the pinned version is the judge. For the syntax of the
+The compiler at the pinned version is the judge. The Mojo docs are the
+main guide to what to probe: they are what a person reads to learn the
+language. For the syntax of the
 language and the names it declares, such as the members of a type, read
 the Mojo docs first, then, where they fall short, the compiler's source,
 the standard library included. Semantics come only from probing the
