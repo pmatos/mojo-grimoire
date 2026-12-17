@@ -3,6 +3,8 @@ import MojoGrimoireGen.Full.Program
 import MojoGrimoireGen.Reject
 import MojoGrimoireGen.Variants
 import MojoGrimoireGen.Shrink
+import MojoGrimoireGen.Statements.Errors
+import MojoGrimoireGen.Statements.Runs
 import MojoGrimoire.Driver.Main
 
 /-!
@@ -28,6 +30,9 @@ them when its first argument names one (`MojoGrimoireCli`):
   step smaller than the one of `FILE` (`definedShrinks`), as
   `DIR/NNNN.mojo` with its outcome, in the order of the steps, so that a
   caller can keep the first that still disagrees with the compiler.
+- `mojo-grimoire statements --kind K --seed S --count N` prints the
+  statements of the seeds `S` to `S + N - 1` for the setup `K`, `errors` or
+  `runs` (`MojoGrimoireGen.Statements`), each a JSON string on a line.
 
 It exits with 0, with 1 when a program was skipped, and with 4 when the
 command line or a file could not be used.
@@ -99,6 +104,7 @@ inductive Command where
   | generate (fragment : Fragment) (verbose rejected variants : Bool) (seed count : Nat)
       (out : String)
   | shrink (file out : String)
+  | statements (grammar : Statements.Grammar) (seed count : Nat)
 
 /-- The command `generate` with the options that `args` give, after those
 given so far: whether the programs print their checksum's values, are
@@ -118,6 +124,9 @@ def parseGenerate (fragment : Fragment) (verbose rejected variants : Bool) :
 def parseArgs : List String → Option Command
   | "generate" :: rest => parseGenerate .full false false false rest
   | ["shrink", file, "--out", out] => some (.shrink file out)
+  | ["statements", "--kind", kind, "--seed", s, "--count", n] => do
+    let grammar ← [("errors", Statements.errors), ("runs", Statements.runs)].lookup kind
+    pure (.statements grammar (← s.toNat?) (← n.toNat?))
   | _ => none
 
 /-- The usage line. -/
@@ -125,7 +134,8 @@ def usage : String :=
   "usage: mojo-grimoire generate [--fragment full|scalar] [--verbose] [--rejected] " ++
     "[--variants] --seed S --count N " ++
     "--out DIR | " ++
-    "mojo-grimoire shrink FILE --out DIR"
+    "mojo-grimoire shrink FILE --out DIR | " ++
+    "mojo-grimoire statements --kind errors|runs --seed S --count N"
 
 /-- `n` written with at least four digits. -/
 def fourDigits (n : Nat) : String :=
@@ -165,6 +175,11 @@ def main (args : List String) : IO UInt32 := do
               IO.eprintln s!"seed {s}: the mutation for {cls} is accepted"
               skipped := skipped + 1
     pure (if skipped == 0 then 0 else 1)
+  | .statements grammar seed count =>
+    for i in List.range count do
+      if let some s := runG (Statements.statement grammar) (seed + i) then
+        IO.println (jsonString s)
+    pure 0
   | .shrink file out =>
     let source ← try IO.FS.readFile file catch e => do
       IO.eprintln s!"cannot read {file}: {e}"
