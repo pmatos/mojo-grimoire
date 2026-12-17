@@ -20,19 +20,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The scope for ordering drops. The slots and types are the same ones
 that identify the origins of a reference during liveness analysis. `bound` is
-what the bindings of the references in scope read, in turns. -/
+what the bindings of the references in scope read, in turns, and `outer` what
+the operations around an expression read. -/
 structure Reads where
   dying : List Name
   prog : Program
   slots : Slots
   env : TyEnv
   bound : List (List Place) := []
-
-/-- The operand that binds a reference, without the drops added around
-it. The signature of that operand gives the type of the reference. -/
-def boundOperand : Expr → Expr
-  | .withDrops e _ _ _ => boundOperand e
-  | e => e
+  outer : List (List Place) := []
 
 /-- How the compiler orders two origins, given their steps: a parameter comes
 before an element of a list, and that before a field. Two of one kind compare
@@ -82,29 +78,27 @@ def shortCircuits : Expr → Bool
   | .binary op _ _ => op == .and || op == .or
   | _ => false
 
-/-- The elements `es` of a literal in the order in which it reads them: what
-the reference that a late getter returns points into comes after the rest. -/
-def literalOrder (prog : Program) (es : List Expr) : List Expr :=
-  let (refs, values) := es.partition fun e =>
-    isGetter prog (boundOperand e) && !lateValue prog (boundOperand e)
-  values ++ refs
-
-/-- The operands of the operation at the top of `e`, or `e` itself, each
-with whether it is passed by value. A method takes the copies that it owns
-before its other arguments, as `insert` takes the element before the index. -/
+/-- The operands of the operation at the top of `e`, or `e` itself, in the
+order in which they are loaded, each with whether it is passed by value. A
+call makes its copies and builds its literals before it loads its plain
+arguments (#1540). -/
 def operandsOf (xs : Reads) : Expr → List (Expr × Bool)
   | .withDrops e _ _ _ => operandsOf xs e
-  | .call f args => withModes args (callModes xs.prog f)
+  | .call f args =>
+    let ps := ((callSig xs.prog f).toOption.map (·.params)).getD []
+    loaded (callLoadOrder xs.prog f ps) (withModes args (callModes xs.prog f))
   | .list _ args => (literalOrder xs.prog args).map (·, true)
   | .listInit _ args => args.map (·, false)
-  | .callValue t c args => withModes (c :: args) (valueModes xs.prog t)
+  | .callValue t c args =>
+    let es := withModes (c :: args) (valueModes xs.prog t)
+    es.take 1 ++ loaded (.arguments (valueParams t) false) (es.drop 1)
   | .method p m args =>
     let modes := methodModes xs.prog xs.env p m args.length
-    let owned := match (placeTyOf xs.prog xs.env p).bind fun t => (methodSig xs.prog t m args.length).toOption with
-      | some sig => sig.params.map fun (prm : Param) => prm.conv == Conv.owned
-      | none => []
-    let (copies, rest) := ((withModes args modes.2).zipIdx).partition fun (_, i) => owned.getD i false
-    (if receiverEvaluated p m then [(.place p, modes.1)] else []) ++ (copies ++ rest).map (·.1)
+    let es := withModes args modes.2
+    let es := match (placeTyOf xs.prog xs.env p).bind fun t => (methodSig xs.prog t m args.length).toOption with
+      | some sig => loaded (.arguments sig.params false) es
+      | none => es
+    (if receiverEvaluated p m then [(.place p, modes.1)] else []) ++ es
   | .unary _ a => [(a, true)]
   | .binary op a b =>
     let byValue := fun e => ((refSlots xs.prog xs.slots xs.env e).2.bind (seqCompare op)).isNone
@@ -114,13 +108,19 @@ where
   /-- The arguments `args`, passed by value as `modes` says. -/
   withModes (args : List Expr) (modes : List Bool) : List (Expr × Bool) :=
     args.zipIdx.map fun (a, i) => (a, modes.getD i false || a matches .list .int [_])
+  /-- The arguments `es` in the steps of `order`. -/
+  loaded (order : LoadOrder) (es : List (Expr × Bool)) : List (Expr × Bool) :=
+    inLoadOrder xs.prog order (·.1) es
 
 /-- What the operation at the top of `e` reads once its operands are
 evaluated, in turns: each operand that it takes by value, as it loads them, and
 those that it takes by reference, all at once. -/
 def loadTurns (xs : Reads) (e : Expr) : List (List Place) :=
   let es := operandsOf xs e
-  (es.filter (·.2)).map (operandReads xs ·.1) ++ [(es.filter (!·.2)).flatMap (operandReads xs ·.1)]
+  let isCopy := fun e => boundOperand e matches .copy _
+  -- An explicit copy among the operands is made as they are evaluated.
+  let loads := if isCopy e then es else es.filter (!isCopy ·.1)
+  (loads.filter (·.2)).map (operandReads xs ·.1) ++ [(loads.filter (!·.2)).flatMap (operandReads xs ·.1)]
 
 /-- The index `e` without what surrounds it. -/
 def bareIndex : Expr → Expr
@@ -145,10 +145,11 @@ def indexReads (xs : Reads) : Place → List (List Place)
   | .index p i => indexReads xs p ++ valueIndexReads xs i ++ [operandReads xs (bareIndex i)]
 
 /-- What is read to evaluate the value `e`, before its own operation reads
-it: the indices in a place, and the operands of a call or an operator, after
-the indices in them. -/
+it: the indices in a place, the place that an explicit copy copies, and the
+operands of a call or an operator, after the indices in them. -/
 def valueIndexReads (xs : Reads) : Expr → List (List Place)
-  | .place p | .copy p | .transfer p => indexReads xs p
+  | .place p | .transfer p => indexReads xs p
+  | .copy p => indexReads xs p ++ [originOrder xs (expandPlace xs.prog xs.slots xs.env p)]
   | .list .int [e] | .withDrops e .. => valueIndexReads xs e
   | .call f args => argIndexReads xs args ++ loadTurns xs (.call f args)
   | .callValue t c args =>
@@ -274,6 +275,24 @@ order that the turns `ops` read them, the others where they are. -/
 def readOrder (xs : List Name) (ops : List (List Place)) (ds : List Place) : List Place :=
   ds.foldr (insertRead xs ops some) []
 
+/-- The slots `pre` that `e` drops once it has loaded its operands, in the
+order in which it reads them, as `ops`. A literal or a getter first releases
+the sources of the copies made before it (`copyDrops`), which it does not
+read: they come first, in the order of the operations around it. The old value
+of an element that `e` is built into dies last (`buildInPlace`). -/
+def loadOrder (xs : Reads) (e : Expr) (ops : List (List Place)) (pre : List Place) : List Place :=
+  let (replaced, pre) := pre.partition splitPlace.indexed
+  if e matches .list .. || isGetter xs.prog e then
+    let (released, own) := pre.span fun q => !ops.any (·.any (placeOverlaps · q))
+    readOrder xs.dying xs.outer released ++ readOrder xs.dying ops own ++ replaced
+  else readOrder xs.dying ops pre ++ replaced
+
+/-- The scope of the operands `es` of the operation `e`. Only a literal or a
+getter among them needs what `e` reads (`loadOrder`). -/
+def Reads.within (xs : Reads) (e : Expr) (es : List Expr) : Reads :=
+  if es.any fun e => (boundOperand e matches .list ..) || isGetter xs.prog (boundOperand e)
+  then { xs with outer := opPlaces xs e ++ xs.outer } else xs
+
 /-- The slot that the statement `s` drops, if it drops one. -/
 def dropOf : Stmt → Option Place
   | .drop p | .dropIfPresent p => some p
@@ -294,17 +313,17 @@ def readExpr (xs : Reads) : Expr → Expr
   | .place p => .place (readPlace xs p)
   | .transfer p => .transfer (readPlace xs p)
   | .copy p => .copy (readPlace xs p)
-  | .call f args => .call f (readExprs xs args)
+  | .call f args => .call f (readExprs (xs.within (.call f args) args) args)
   | .funRef f => .funRef f
-  | .callValue t c args => .callValue t (readExpr xs c) (readExprs xs args)
-  | .method p m args => .method (readPlace xs p) m (readExprs xs args)
+  | .callValue t c args => .callValue t (readExpr xs c) (readExprs (xs.within (.callValue t c args) args) args)
+  | .method p m args => .method (readPlace xs p) m (readExprs (xs.within (.method p m args) args) args)
   | .unary op a => .unary op (readExpr xs a)
   | .binary op a b => .binary op (readExpr xs a) (readExpr xs b)
-  | .list t es => .list t (readExprs xs es)
+  | .list t es => .list t (readExprs (xs.within (.list t es) es) es)
   | .listInit u es => .listInit u (readExprs xs es)
   | .withDrops e pre early post =>
     let ops := xs.bound ++ opPlaces xs e
-    .withDrops (readExpr xs e) (readOrder xs.dying ops pre) (readOrder xs.dying ops early)
+    .withDrops (readExpr xs e) (loadOrder xs e ops pre) (readOrder xs.dying ops early)
       (readOrder xs.dying ops post)
   | .temp x v => .temp x (readExpr xs v)
   | .int k => .int k

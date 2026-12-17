@@ -109,7 +109,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabExpr_congr ctx false a hd.2.2]
   | .list t es =>
-    have hd := opDrops_congr ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) h
+    have hd := opDrops_congr ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (es.map fun _ => true)) h
     have hk : SameMembers (if top then union A (opKeep ctx (.list t es)) else A)
         (if top then union A' (opKeep ctx (.list t es)) else A') := by
       split
@@ -166,7 +166,8 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
     simp only [elabLate]
     rw [hd.1, hd.2.1, elabOps_congr ctx args hd.2.2 hh]
   | .list t es =>
-    have hd := opDrops_congr ctx.owned (directArgs ctx es (es.map fun _ => true)) h
+    have hd := opDrops_congr ctx.owned (directArgs ctx (literalOrder ctx.prog es) (es.map fun _ => true))
+      (SameMembers.diff h (SameMembers.refl (due.filter (literalReads ctx (.list t es) ++ (directArgs ctx (literalOrder ctx.prog es) (es.map fun _ => true)).flatMap (·.1)).contains)))
     simp only [elabLate]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 hh, elabOps_congr ctx es h hh]
   | .temp x v => simp only [elabLate]; rw [elabLate_congr ctx v h hh]

@@ -1,0 +1,5 @@
+{"template": "literal_release_b.template", "cases": [
+{"name": "literal_release_s4_fv016", "statements": ["var a: C = C(1)\nvar t: T = T(11)\nprint(\"start\")\nvar f = ci\nprint(f(a, t[a.n]))\nprint(\"after\")"], "outcome": "finished", "stdout": ["start", "del 1", "tget 1", "del T 11", "ci 1 11", "del 1", "10", "after"]},
+{"name": "literal_release_s4_fv017", "statements": ["var a: C = C(1)\nvar b: C = C(2)\nvar t: T = T(11)\nprint(\"start\")\nvar f = ci\nprint(f(a, t[b.n]))\nprint(\"after\")"], "outcome": "finished", "stdout": ["start", "del 1", "del 2", "tget 2", "del T 11", "ci 1 11", "del 1", "10", "after"]},
+{"name": "literal_release_s4_fv018", "statements": ["var a: C = C(1)\nvar t: T = T(11)\nprint(\"start\")\nvar f = ci\nprint(f(a, t[0]))\nprint(\"after\")"], "outcome": "finished", "stdout": ["start", "del 1", "tget 0", "del T 11", "ci 1 11", "del 1", "10", "after"]}
+]}

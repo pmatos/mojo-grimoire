@@ -41,11 +41,11 @@ theorem stripExpr_readExpr (xs : Reads) (e : Expr) : stripExpr (readExpr xs e) =
   match e with
   | .int _ | .bool _ | .str _ => rfl
   | .place p | .transfer p | .copy p => simp [readExpr, stripExpr, stripPlace_readPlace xs p]
-  | .call _ es | .list _ es | .listInit _ es => simp [readExpr, stripExpr, stripExprs_readExprs xs es]
+  | .call _ es | .list _ es | .listInit _ es => simp [readExpr, stripExpr, stripExprs_readExprs _ es]
   | .funRef _ => rfl
-  | .callValue _ c es => simp [readExpr, stripExpr, stripExpr_readExpr xs c, stripExprs_readExprs xs es]
+  | .callValue _ c es => simp [readExpr, stripExpr, stripExpr_readExpr xs c, stripExprs_readExprs _ es]
   | .method p _ es =>
-    simp [readExpr, stripExpr, stripPlace_readPlace xs p, stripExprs_readExprs xs es]
+    simp [readExpr, stripExpr, stripPlace_readPlace xs p, stripExprs_readExprs _ es]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [readExpr, stripExpr, stripExpr_readExpr xs a]
   | .binary _ a b => simp [readExpr, stripExpr, stripExpr_readExpr xs a, stripExpr_readExpr xs b]
 termination_by structural e

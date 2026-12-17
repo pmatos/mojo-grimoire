@@ -147,11 +147,11 @@ MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 17094390133725675314
+MojoGrimoire.Elab.elabExpr 1129372346243155062
 
 MojoGrimoire.Elab.elabOps 17245862948684412851
 
-MojoGrimoire.Elab.elabLate 10936960588329611248
+MojoGrimoire.Elab.elabLate 14629515374043317763
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

@@ -1,0 +1,29 @@
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del C", self.n)
+
+
+struct H(Movable):
+    var c: C
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.c = C(n)
+        self.n = n
+
+
+struct K(Movable):
+    var v: Int
+
+    def __init__(out self):
+        self.v = 0
+
+
+#each
+$body
+#end

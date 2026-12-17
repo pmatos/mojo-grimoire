@@ -1,0 +1,56 @@
+struct W(ImplicitlyCopyable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.n = 0
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+
+def two(ref a: W, ref b: W) -> ref [a, b] Int:
+    return a.n
+
+
+def pick(ref a: W, ref b: W) -> ref [a, b] W:
+    return a
+
+
+@fieldwise_init
+struct R(TrivialRegisterPassable):
+    var a: Int
+    var b: Int
+    var c: Int
+
+
+struct M(Movable):
+    var v: Int
+
+    def __init__(out self, v: Int):
+        self.v = v
+
+    def go(self, x: Int, var y: W, z: Int) -> Int:
+        print("go")
+        return x + z
+
+
+def ints(x: Int, y: Int, z: Int) -> Int:
+    print("ints")
+    return x + y + z
+
+
+def mix(x: Int, var y: W, z: Int) -> Int:
+    print("mix")
+    return x + z
+
+
+def owns(var x: W, y: Int, var z: W) -> Int:
+    print("owns")
+    return y
+
+
+#each
+$body
+#end

@@ -3,11 +3,13 @@ import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Elab.LoadUses
 
 /-!
-A call's by-value releases at the copies that precede a late getter
-(#258). The operation already knows which slots die at load (`opDrops`).
-Only the time of those releases changes: a getter can release them before
-it runs, after the values are copied. The schedule has one entry per
-operand. An empty schedule releases nothing early.
+A call's by-value releases, in the order in which it loads its operands.
+It copies operands into `var` parameters and builds its literals before it
+reads the plain places, so what the copies last use dies first (#1540). The
+operation already knows which slots die at load (`opDrops`). A late getter
+or a literal after a copy releases the source before it runs or is built
+(#258). That schedule has one entry per operand, and an empty one releases
+nothing early.
 -/
 
 namespace MojoGrimoire.Elab
@@ -21,12 +23,12 @@ def loadsGetter (prog : Program) : Expr → Bool
   | .temp _ e => loadsGetter prog e
   | e => isGetter prog e
 
-/-- Carry releases to the first getter that runs, through the arguments
-of a getter and the elements of a literal. When there is none the getter
-itself releases them. -/
+/-- Carry releases to the first getter that runs or literal that is built,
+through the arguments of a getter and the elements of a literal. When there
+is none the getter or the literal itself releases them. -/
 def beforeFirst (prog : Program) (es : List Expr) (due : List Place) : List (List Place) :=
   if due.isEmpty then [] else
-  match es.findIdx? (loadsGetter prog) with
+  match es.findIdx? (fun e => loadsGetter prog e || wrapLiteral e) with
   | some i => List.replicate i [] ++ [due]
   | none => []
 
@@ -41,45 +43,92 @@ def copyInputs (ctx : Ctx) : Expr → LoadOrder × List Place
     match (placeTyOf ctx.prog ctx.env p).bind fun t => (methodSig ctx.prog t m args.length).toOption with
     | some sig =>
       let copy := sig.self.any fun prm => prm.conv == .owned || prm.conv == .deinit
-      (.arguments sig.params false, if copy then ctx.sl.of p else [])
+      (.arguments sig.params false, if copy then ctx.owned.filter (ctx.sl.of p).contains else [])
     | none => (.getters, [])
+  | .callValue t _ _ => (.arguments (valueParams t) false, [])
   | _ => (.getters, [])
 
-/-- The order of last copies pending at each getter. A copy after a
-getter waits for a later getter. The receiver of a getter and a place
-that a later operand loads remain live. A plain read, even earlier in
+/-- How an operand is loaded: whether that calls a getter, and whether it
+makes a copy, which comes before the plain reads. -/
+structure Load where
+  expr : Expr
+  getter : Bool
+  copy : Bool
+
+/-- What the operand `e` uses when it is loaded, in turns: a literal reads
+its elements one by one, and a reference that a getter returned what it
+points into, since the getter has already read its index. -/
+def operandLoads (ctx : Ctx) (e : Expr) : List (List Place) :=
+  if refGetter ctx.prog e then [(locOperand ctx e true).1] else (leaves e).map (loadUses ctx)
+
+/-- The loads of the operands `args`. A literal copies its elements, and a
+getter's returned reference is copied into a `var` parameter. Any other
+operand is a plain read, which is loaded last. -/
+def pendingLoads (ctx : Ctx) (order : LoadOrder) (args : List Expr) : List Load :=
+  args.zipIdx.map fun (e, i) =>
+    let getter := loadsGetter ctx.prog e
+    let first := order.rank ctx.prog i (if refGetter ctx.prog e then .place (.var "") else e) == 1
+    ⟨e, getter, first && (!getter || refGetter ctx.prog e) && !(e matches .transfer _)⟩
+
+/-- The releases `pre` of a call once its operands are loaded, in the order of
+those loads: first the copies and the elements of literals, then the plain
+reads. A slot that several loads use dies at the last of them
+(#1540), and the slots of one load, such as those that a returned reference
+may point into, die in the order of `owned`. One release needs no order, so a
+chain of calls does not compute the loads of each (#305). -/
+def copiesFirst (ctx : Ctx) (src : Expr) (args : List Expr) (pre : List Place) : List Place :=
+  if pre.length ≤ 1 then pre else
+  let loads := (inLoadOrder ctx.prog (copyInputs ctx src).1 id args).filter fun e =>
+    !loadsGetter ctx.prog e || refGetter ctx.prog e
+  let (unread, loaded) := (loads.flatMap fun e => operandLoads ctx e).foldr
+    (fun slots (earlier, later) =>
+      (earlier.filter (!slots.contains ·), ctx.owned.filter (fun q => slots.contains q && earlier.contains q) ++ later)) (pre, [])
+  unread ++ loaded
+
+/-- Whether a literal `e` of a call `src` releases the copies before it. The
+literal that a setter assigns is built in its own turn. -/
+def releasesCopies (src e : Expr) : Bool :=
+  wrapLiteral e && match src with
+    | .call f _ => operandOrder f != .assignment
+    | _ => true
+
+/-- The order of last copies pending at each getter and at each literal. A
+copy after a getter waits for a later one. The receiver of a getter and a
+place that a later operand loads remain live. A plain read, even earlier in
 the argument list, loads after the getters. The operands of a reflected
 operator are loaded from the right. -/
 def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) := Id.run do
   let (order, receiver) := copyInputs ctx src
-  let pending := args.zipIdx.map fun (e, i) =>
-    let getter := loadsGetter ctx.prog e
-    let copy := !getter && (order.rank ctx.prog i e == 1 || wrapLiteral e) && !(e matches .transfer _)
-    (getter, copy, loadUses ctx e)
-  let ordinary := pending.filter (fun (g, c, _) => !g && !c) |>.flatMap (·.2.2)
-  let loads := if order.isReflected then (pending.zip args).reverse else pending.zip args
+  let pending := (pendingLoads ctx order args).map fun l => (l, loadUses ctx l.expr)
+  let plain := (pending.filter fun (l, _) => !l.getter && !l.copy).flatMap (·.2)
+  let loads := if order.isReflected then pending.reverse else pending
   let mut copied := receiver
   let mut out := []
-  let mut remaining := loads.map (·.1)
-  for ((getter, copy, slots), e) in loads do
+  let mut remaining := loads
+  for (l, slots) in loads do
     remaining := remaining.tail
-    if copy then copied := diff copied slots ++ slots
-    if getter && !copied.isEmpty then
-      let later := remaining.flatMap (·.2.2)
-      -- A getter read by value can release its own last uses, including
-      -- a receiver or an index that is also a source of a copy.
-      let keep := if lateValue ctx.prog e then [] else slots
-      let due := diff copied (ordinary ++ keep ++ later)
+    let literal := releasesCopies src l.expr
+    if (l.getter || literal) && !copied.isEmpty then
+      let later := remaining.flatMap (·.2)
+      -- A literal or a getter can release its own last uses, including a
+      -- receiver or an index that is also a source of a copy, but not what
+      -- the reference that it returns points into.
+      let keep := if refGetter ctx.prog l.expr then (operandLoads ctx l.expr).flatten else []
+      let due := diff copied (plain ++ keep ++ later)
       copied := diff copied due
       out := due :: out
     else out := [] :: out
+    if l.copy && !literal then
+      let source := if l.getter then (operandLoads ctx l.expr).flatten else slots
+      copied := diff copied source ++ ctx.owned.filter source.contains
   return if order.isReflected then out else out.reverse
 
-/-- Restrict the groups before getters to a call's actual pre-call
-releases. Slots that are live later, borrowed or moved cannot occur.
-A call without such a release or without a getter needs no schedule. -/
+/-- Restrict the groups before getters and literals to a call's actual
+pre-call releases. Slots that are live later, borrowed or moved cannot occur.
+A call without such a release, or without a getter or a literal, needs no
+schedule. -/
 def copyDrops (ctx : Ctx) (src : Expr) (args : List Expr) (pre : List Place) : List (List Place) :=
-  if pre.isEmpty || !args.any (loadsGetter ctx.prog) then [] else
+  if pre.isEmpty || !args.any (fun e => loadsGetter ctx.prog e || releasesCopies src e) then [] else
     (copyGroups ctx src args).map fun ps => ps.filter pre.contains
 
 /-- A call with no pre-call releases has none to pass to a getter. -/
