@@ -6,35 +6,56 @@ The human ruled on 2026-12-17 that the members of a literal and of a
 String are modelled in #238. How far the members whose types the model
 lacks go is an open question on #238.
 
-## Hypothesis
+## Rule
 
-A first statement of the rule, fitted to the probes recorded so far:
+The rule that explains every recorded probe:
 
-1. A quoted literal is a value of type `StringLiteral`. Stored in a
-   variable without an annotation, as an element of a list or array
-   literal, or passed where a `String` is expected, it gives a `String`
-   with the same text (`var_infer`, `list_literals`, `arg_to_string_param`).
-   The result of `.copy()` on a literal is still a `StringLiteral`, even
-   once stored (`lit_copy_type`).
-2. An operator with a literal on its left uses the literal's overloaded
-   methods. `+` joins a literal or a `String`, `*` repeats by an `Int`
-   (a count of zero or less gives empty text), and the comparisons
-   compare the text with a literal or a `String`. Any other operand gives
-   `noMatchingMethod` (`lit_concat_int`, `lit_order_int`, `repeat_bool`).
-   So does `Int * literal`. Negation and subtraction give
-   `missingMethod`.
-3. A method of a literal acts as the `String` method of the same name,
-   with the same result: `upper`, `lower`, `byte_length`, `startswith`,
-   `endswith`, `count`, `count_codepoints`, `join`, `format`, the
-   `ascii_` padding methods, `isupper`, `islower`, `is_ascii_digit`,
-   `__bool__`, and the raising `__int__`. A name that `StringLiteral`
-   lacks gives `unknownAttribute`, such as `replace` or `__iadd__`.
-   A subscript, a slice or `len` gives the `String` diagnostic.
-4. A literal is not a place: passing it to a `mut` parameter gives
-   `immutablePlace`.
+1. **The type of a literal holds its text.** A quoted literal, or several
+   adjacent ones, is a value of type `StringLiteral["text"]`. `+` of two
+   literal values gives the literal of the joined text
+   (`copy_assign_concat`). Two literal types with different text are
+   different types (`copy_assign_other`).
+2. **A stored literal becomes a `String`.** A literal value that
+   initializes a `var` without an annotation, an element of a list or
+   array literal, or a `ref` gives a `String` with the same text
+   (`stored_var_is_string`, `copy_in_array`, `ref_assign_other`). So does
+   passing it where a `String` is expected: a parameter, a field, a
+   return value, an annotated `var` or an assignment. The one exception
+   is an explicit `copy()` of a literal value: a `var` that it
+   initializes keeps the literal type (`copy_assign_string`,
+   `copy_twice`). Such a variable cannot be passed to a `mut String`
+   parameter or used with `+=`, which give `typeMismatch`
+   (`copy_to_mut_param`, `copy_iadd`).
+3. **Operators on a literal.** With a literal value on its left, `+`
+   joins another literal or a `String`, and the comparisons compare the
+   text with a literal or a `String`. Any other right operand gives
+   `noMatchingMethod` (`lit_concat_int`, `lit_order_int`,
+   `lit_eq_bool`), as does an `Int` on the left with a String or a
+   literal on the right (`int_concat_lit`, `int_add_string`).
+   `"ab" * n` repeats by an `Int`, and a count of zero or less gives
+   empty text; `n * "ab"` and `"ab" * True` give `noMatchingMethod`.
+   Negation and subtraction give `missingMethod`. `not`, `and`, `or`,
+   `if` and `while` use the truth of the text, as for a `String`.
+4. **Methods of a literal.** A method that a literal shares with a
+   `String` gives the same result, except that `copy()` gives the literal
+   type: `upper`, `lower`, `byte_length`, `startswith`, `endswith`,
+   `__bool__`, the raising `__int__`, and the comparison and `__add__`
+   methods. A name that the literal type lacks gives `unknownAttribute`,
+   even when `String` has it, such as `replace` or `__iadd__`
+   (`concat_replace`). A method named without a call gives
+   `unsupportedBoundMethod`. A subscript, a slice or `len` gives the
+   `String` diagnostic.
+5. **A literal is not a place.** Passing it to a `mut` parameter gives
+   `immutablePlace` (`arg_to_mut_string`).
+6. **Escapes.** The escapes `\t`, `\n`, `\"`, `\\` and `\xHH` give their
+   character. An unknown escape is rejected with a diagnostic that has
+   no class yet (`escape_unknown`).
 
-`format` with a literal format string is checked when it is compiled:
-`"{} {}".format(1)` fails, with a diagnostic that has no class yet.
+The members that the model lacks for both types, such as `find`,
+`count`, `join` and `format`, are part 2b of #238 or wait on the open
+question there. `format` with a literal format string is checked when
+the program is compiled: `"{} {}".format(1)` fails, with a diagnostic
+that has no class yet.
 
 ## Probes
 
