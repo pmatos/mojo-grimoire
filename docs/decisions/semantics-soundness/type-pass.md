@@ -4,7 +4,7 @@ These results hold in a quiet state (`TypeCleanup.Silent`) outside the
 instantiation phase. A state is quiet when its point is unreachable, or
 when the type phase runs without every check on. In reachable code, a
 sub-check that turns every check on, such as the one for an `Int`
-element, is not quiet. In a quiet state, ownership history never rejects
+element that the model had before #1538, is not quiet. In a quiet state, ownership history never rejects
 a strict or conditional destruction of a typed, writable root or named
 field that is not a local reference (`TypeCleanup.silent_drop`). Any
 sequence of such strict destructions, repeats included, keeps every
@@ -55,8 +55,9 @@ two equations between checks that share their operand check
 - Conditional destructions: a block of strict and conditional destruction
   statements keeps the shape up to the statement's changes
   (`TypeCleanup.drop_block`).
-- Checks that turn every check on: an `Int`-element check accepts and
-  keeps the state when the place has no such element
+- The check of an `Int` element, which turned every check on until #1538
+  removed it: it accepted and
+  kept the state when the place has no such element
   (`TypeCleanup.elem_plain`, kept across destructions by
   `TypeCleanup.plain_same`), or when the rerun with every check on fails
   only in a later phase (`TypeCleanup.Excused`, `TypeCleanup.elem_excused`).

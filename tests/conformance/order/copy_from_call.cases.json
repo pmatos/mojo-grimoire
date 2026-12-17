@@ -1,0 +1,6 @@
+{"template": "copy_from_call.template", "cases": [
+{"name": "copy_from_call_0", "statements": ["ws[0] = same(u).copy()"], "outcome": "finished", "stdout": ["del 5", "same 2", "del 1", "del 2", "del 2", "end"]},
+{"name": "copy_from_call_1", "statements": ["ws[two()] = same(u).copy()"], "outcome": "finished", "stdout": ["del 5", "same 2", "del 1", "del 2", "del 2", "end"]},
+{"name": "copy_from_call_2", "statements": ["nn[0][0] = same(u).copy()"], "outcome": "finished", "stdout": ["del 1", "same 2", "del 5", "del 2", "del 2", "end"]},
+{"name": "copy_from_call_3", "statements": ["ref r = ws[0]\nr = same(u).copy()"], "outcome": "finished", "stdout": ["del 5", "same 2", "del 1", "del 2", "del 2", "end"]}
+]}

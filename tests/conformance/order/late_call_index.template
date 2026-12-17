@@ -1,0 +1,80 @@
+@fieldwise_init
+struct W(Copyable):
+    var n: Int
+    var id: Int
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+    def get(self) -> Int:
+        print("get", self.id)
+        return self.n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("at", self.id, i)
+        return self.n
+
+@fieldwise_init
+struct P(Movable):
+    var w: W
+    var k: Int
+    var m: Int
+
+@fieldwise_init
+struct D(Movable):
+    var k: Int
+    var w: W
+    var u: W
+    var id: Int
+
+    def __deinit__(deinit self):
+        print("delD", self.id)
+
+def v(i: Int) -> Int:
+    print("v", i)
+    return i
+
+def idx(i: Int) -> Int:
+    print("idx", i)
+    return i
+
+def bad(i: Int) raises -> Int:
+    print("bad", i)
+    if i > 1:
+        raise Error("no")
+    return i
+
+def rd(w: W) -> Int:
+    print("rd", w.id)
+    return w.n
+
+def eat(var w: W) -> Int:
+    print("eat", w.id)
+    return w.n
+
+def set(mut w: W) -> Int:
+    print("set", w.id)
+    w.n = 0
+    return 3
+
+def same(ref w: W) -> ref [w] W:
+    print("same", w.id)
+    return w
+
+def num(ref w: W) -> ref [w] Int:
+    print("num", w.id)
+    return w.n
+
+def pop(mut ys: List[Int]) -> Int:
+    print("pop")
+    ys.append(4)
+    return 2
+
+def main() raises:
+    var k = 7
+    var xs: List[Int] = [1, 2]
+    var ys: List[Int] = [0, 0]
+#each
+    $body
+#end
+    print("end", k, xs)

@@ -142,25 +142,6 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
 
-/-- Rejects the place `p` through the element of an `Int` as `notAList`,
-as before #127, where the model cannot yet give the compiler's result. The
-indices are checked first by `check`, with every check on (`allChecks`),
-as before, but for a constant out of an `Int`'s range, which comes after.
-Unless an outer check requires every check, leave a later error to its
-phase. In an index `noMatchingInit .int` may come from the literal's
-SIMD constraint (`rejectIntLiteral`, #822). Leave it to the ordinary
-index check, which still reports a type error immediately. -/
-def rejectIntElem (prog : Program) (p : Place) (check : CheckM Unit) : CheckM Unit := do
-  unless ← intIndexed prog p do return
-  let s0 ← get
-  let later ← tryCatch (do modify ({ · with allChecks := true }); check; pure false) fun e => do
-    if let .constantIndexOutOfBounds (.index q _) := e then
-      if (← placeTy prog q) == .int then throw (CheckError.notAList .int)
-    if !s0.allChecks && (s0.phase.rank < e.phase.rank ||
-        (e == .noMatchingInit .int && s0.phase != .inst)) then pure true else throw e
-  modify ({ · with allChecks := s0.allChecks })
-  unless later do throw (CheckError.notAList .int)
-
 /-- The body that a call of `f` instantiates, if it has one: the function
 `f`, the `__init__` that the struct `f` declares, or the method that
 `f` names (`methodCallee`). -/
@@ -255,14 +236,6 @@ theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Par
     recheckIntElemArgs prog (prm :: prms) (a :: args) ((loc, k) :: marks) =
       recheckIntElemArgs prog prms args marks := by
   cases a <;> first | exact absurd rfl (notPlace _) | (simp only [recheckIntElemArgs]; split <;> rfl)
-
-/-- Whether every index in the place `p` is an integer constant or a
-variable, which evaluating twice cannot change. -/
-def plainIndices : Place → Bool
-  | .var _ => true
-  | .field p _ | .transferred p => plainIndices p
-  | .deref .. => false
-  | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`

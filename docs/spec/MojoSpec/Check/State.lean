@@ -148,13 +148,12 @@ restored to an earlier one keeps. It holds the set of
 references bound with `ref` that are invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
 (`Phase`): each phase skips the checks of the others (`flowCheck` and
-`instCheck`, and `flowThrow` and `instThrow` for one that rejects),
-but where a flag turns every check on (`allChecks`). The instantiation
+`instCheck`, and `flowThrow` and `instThrow` for one that rejects). The instantiation
 phase records, the latest first, the calls of a body and the errors that
 fail as a call does (`InstEvent`, `instRecord`), which a state restored
 to an earlier one keeps (`restoreKeeping`). What Mojo types
 before it reads is checked in the type phase, whatever the phase
-(`inTypePhase`), even under a check with every check on. Another flag leaves out the checks of
+(`inTypePhase`). A flag leaves out the checks of
 implicit copies while a call's arguments are matched again before their
 copies (`copyChecks`), and another rejects every temporary origin
 argument (`strictOrigins`); an accepted temporary is named and kept
@@ -277,13 +276,13 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 13030654488556012153
+MojoGrimoire.Check.State 5941986254494070910
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
 MojoGrimoire.Check.Stage 14398618284612693422
 
-MojoGrimoire.Check.flowCheckAt 3118150843296716810
+MojoGrimoire.Check.flowCheckAt 8171801820631419100
 
 MojoGrimoire.Check.flowCheck 15136567109118450780
 
@@ -293,15 +292,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 11825878678837492216
+MojoGrimoire.Check.restoreKeeping 16718069966293757237
 
-MojoGrimoire.Check.inTypePhase 13268712617524228551
+MojoGrimoire.Check.inTypePhase 140637711598385775
 
-MojoGrimoire.Check.instCheck 4199956552677207540
+MojoGrimoire.Check.instCheck 14984109936511308217
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 1221615838812737048
+MojoGrimoire.Check.instRecord 2691765135547012602
 
 MojoGrimoire.Check.splitPlace 16600176942776116031
 
@@ -339,7 +338,7 @@ MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 9711192400452154725
 
-MojoGrimoire.Check.withStanding 2221772836037964911
+MojoGrimoire.Check.withStanding 2673255047832780539
 
 MojoGrimoire.Check.standingLiteral 1325238112379808662
 

@@ -29,16 +29,28 @@ each test runs `f` anew. The returned location can be read later, like
 any other place, and can be changed only through a mutable reference.
 :::
 
-:::readable MojoGrimoire.Parse.saveDestination
-*Rule: a destination used twice.* When a call supplies a place in
-the writable target of an augmented assignment, save the base location and
-the values of the computed indices in order. In `n[f(p).a] += 1`,
-the index is evaluated once. The read and the write both use that
-index, even when `n` is an `Int` and its element has no memory origin.
+:::readable MojoGrimoire.Parse.saveDestination MojoGrimoire.Parse.bindElement MojoGrimoire.Parse.saveLate
+*Rule: a destination used twice.* To save the writable target of an
+augmented assignment, save the base location and the values of the
+computed indices in order. In `xs[f(p).a] += 1`, the index is evaluated
+once, and the read and the write both use it. When `n` is an `Int`, the
+write of `n[f(p).a] += g()` reads the index after `g` runs. So the location
+that `f` returns is saved, and not the value in it. The same holds when the
+index is such a call itself, or a literal of one element that holds it: in
+`n[h(p)] += g()`, where `h` returns a reference, `h` runs before `g`, and the
+reference is read after it. An element that a later saved index
+subscripts is bound to a reference before that index, or a call in it, is
+evaluated. An element of an `Int` has no location of its own, so in
+`xs[0][0][f()] += 1` the reference is bound to `xs[0]`.
+*Destinations of writes* says which targets are saved.
 :::
 
 ```pins
 MojoGrimoire.Parse.callPlace 9548827506539794802
 
-MojoGrimoire.Parse.saveDestination 10378026189695671083
+MojoGrimoire.Parse.saveDestination 13912730154525202335
+
+MojoGrimoire.Parse.saveLate 7234191958605883446
+
+MojoGrimoire.Parse.bindElement 10008574409489335145
 ```

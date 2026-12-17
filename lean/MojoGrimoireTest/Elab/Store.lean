@@ -38,6 +38,8 @@ private def decls : List String := [
   "def first(a: T, b: T) -> T:",
   "    print(\"first\", a.n, b.n)",
   "    return a",
+  "def same(ref a: T) -> ref [a] T:",
+  "    return a",
   "def mk(k: Int) -> T:",
   "    return T(k)",
   "def take2(var x: T, y: T) -> T:",
@@ -82,6 +84,14 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
     "    print(l[0].n)"] ==
   some (.finished ["init 5", "init 1", "init 2", "first 1 5", "del 5", "del 1", "1", "del 1",
     "del 2"])
+-- With a value that a call returns by reference, the list and what the
+-- reference points into die in the order of their declarations (#1538).
+#guard inMain ["    var a = T(1)", "    var l = [T(2), T(3)]", "    l[0] = same(a)",
+    "    print(\"end\")"] ==
+  some (.finished ["init 1", "init 2", "init 3", "del 2", "del 1", "del 3", "del 1", "end"])
+#guard inMain ["    var l = [T(2), T(3)]", "    var a = T(1)", "    l[0] = same(a)",
+    "    print(\"end\")"] ==
+  some (.finished ["init 2", "init 3", "init 1", "del 2", "del 1", "del 1", "del 3", "end"])
 -- So does the value a reference bound with `ref` points to.
 #guard inMain ["    var t = T(2)", "    var s = T(1)", "    ref r = s", "    r = first(t, r)",
     "    print(s.n)"] ==
@@ -100,5 +110,13 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
     "    a = b + c", "    print(\"end\")"] ==
   some (.finished ["init 5", "init 6", "init 1", "1", "del 1", "init 11", "del 11", "del 6",
     "del 5", "end"])
+-- A value passed in registers is stored once what it used is dead. What the
+-- index of an `Int` reads late dies next, then the place that is the value,
+-- then the variable that holds the target, however they are declared.
+#guard [["a", "b", "h"], ["h", "b", "a"], ["b", "h", "a"]].all fun order =>
+  inMain (order.map (fun x => if x == "h" then "    var h = H(T(0), T(7))" else
+      if x == "a" then "    var a = T(0)" else "    var b = T(5)") ++
+    ["    print(\"start\")", "    h.u.n[a.n] = b.n", "    print(\"end\")"]) matches
+  some (.finished [_, _, _, _, "start", "del 0", "del 5", "del 5", "del 7", "end"])
 
 end MojoGrimoireTest.Elab.Store

@@ -1,0 +1,68 @@
+struct W(ImplicitlyCopyable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, id: Int):
+        self.n = 0
+        self.id = id
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+struct V(Movable):
+    var b: W
+    var z: W
+    var k: Int
+
+    def __init__(out self, id: Int):
+        self.b = W(id)
+        self.z = W(id + 1)
+        self.k = 0
+
+def num(w: W) -> Int:
+    return 0
+
+def two(a: W, b: W) -> Int:
+    return 0
+
+def pick(ref a: W, ref b: W) -> ref [a, b] W:
+    return a
+
+def same(ref a: W) -> ref [a] W:
+    return a
+
+struct S(Movable):
+    var a: W
+    var b: W
+    var v: V
+    var c: W
+    var k: W
+    var n: W
+    var z: W
+
+    def __init__(out self):
+        self.a = W(1)
+        self.b = W(2)
+        self.c = W(3)
+        self.v = V(10)
+        self.k = W(20)
+        self.n = W(21)
+        self.z = W(22)
+
+    def whole(ref self) -> ref [self] W:
+        return self.c
+
+    def wv(ref self) -> ref [self] V:
+        return self.v
+
+    def go(deinit self):
+        print("s")
+#each
+        $body
+#end
+        print("e")
+
+def main():
+    var s = S()
+    s^.go()
+    print("end")

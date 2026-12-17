@@ -152,7 +152,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
@@ -243,11 +243,9 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   $`\mathsf{Int}` is located before the value is evaluated, so a change
   the value makes may not invalidate it, and the index, an argument of
   `__setitem__`, is read once the value is evaluated, so the value may not
-  invalidate a place it is read from. As $`p \mathbin{op}= e`
-  is read as $`p = p \mathbin{op} e`, which evaluates the indices of $`p`
-  twice where Mojo evaluates them once, such an assignment to an
-  integer lane outside a range getter gives $`\mathsf{notAList}`
-  unless each index is a constant or variable.
+  invalidate a place it is read from. $`p \mathbin{op}= e` is checked as
+  $`p = p \mathbin{op} e`, with the indices of $`p` that run a call saved
+  before, as *Destinations of writes* says.
 * an expression statement checks its expression, once `checkSetter` has
   checked what a setter call needs. One that is a place, $`p\,\hat{}`
   included, is only typed and located (`locateReads`): it is neither
@@ -325,17 +323,15 @@ MojoGrimoire.Check.checkReturnValue 16263001174950432114
 
 MojoGrimoire.Check.checkDeclInput 12360943897765031339
 
-MojoGrimoire.Check.checkDecl 14851259577361328184
+MojoGrimoire.Check.checkDecl 5277572649797568610
 
 MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 17314519170984167306
+MojoGrimoire.Check.checkAssign 14856156634064777919
 
 MojoGrimoire.Check.listUnknown 3192217245936991186
 
-MojoGrimoire.Check.rejectBinarySelf 10912181247694184113
-
-MojoGrimoire.Check.checkSimple 16396821850175783052
+MojoGrimoire.Check.checkSimple 2304734197511588239
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 

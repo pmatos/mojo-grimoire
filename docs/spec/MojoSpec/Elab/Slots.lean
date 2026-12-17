@@ -57,6 +57,18 @@ loop and those live at its next test are where a `break` and a
 `continue` go.
 :::
 
+:::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.Origin
+*Definition: origins.* An origin of a reference has a place that the
+reference points to, or to something inside, and the steps that the program
+writes to get there: a field, or an element of a list. An element of an array
+is no step. With `ref r = self.a`, the origin `r.n` has the place `self.a.n`
+and the steps `a` and `n`. The two differ when a call returns a reference to
+something inside a place. A part of it then has the same path in that place,
+by name: if `wv(ref self) -> ref [self] V` returns `self.v`, then
+`self.wv().b` has the place `self.b` and the step `b`, even when `self` has
+no field `b`.
+:::
+
 :::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
 *Definition: parts and overlaps.* Two places overlap when
 their roots are the same and one path is a prefix of the other; a place
@@ -69,7 +81,7 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 9902019701631220078
+MojoGrimoire.Elab.Slots 1223337421769994748
 
 MojoGrimoire.Elab.Slots.within 8407302318093249380
 
@@ -100,4 +112,8 @@ MojoGrimoire.Elab.Slots.partsIn 5070285908315871172
 MojoGrimoire.Elab.Slots.isPart 14902581057575938364
 
 MojoGrimoire.Elab.slotPlace 1581089977227036838
+
+MojoGrimoire.Elab.OriginStep 13585085015584802815
+
+MojoGrimoire.Elab.Origin 13951567460174576522
 ```

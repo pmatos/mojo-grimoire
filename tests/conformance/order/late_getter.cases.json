@@ -1,0 +1,10 @@
+{"template": "late_getter.template", "cases": [
+{"name": "late_getter_literal", "statements": ["k[[g0[0]]] += 1"], "outcome": "finished", "stdout": ["get 0", "8 [1, 2]"]},
+{"name": "late_getter_call", "statements": ["k[g0[f(0)]] += g(1)"], "outcome": "finished", "stdout": ["f 0", "get 0", "g 1", "8 [1, 2]"]},
+{"name": "late_getter_list_element", "statements": ["xs[0][g0[0]] += 1"], "outcome": "finished", "stdout": ["get 0", "7 [2, 2]"]},
+{"name": "late_getter_nested", "statements": ["k[gs[0][0]] += 1"], "outcome": "finished", "stdout": ["get 0", "8 [1, 2]"]},
+{"name": "late_getter_nested_call", "statements": ["k[gs[f(1)][f(0)]] += g(2)"], "outcome": "finished", "stdout": ["f 1", "f 0", "get 0", "g 2", "9 [1, 2]"]},
+{"name": "late_getter_read", "statements": ["k[g0[0]] += g0.n"], "outcome": "finished", "stdout": ["get 0", "7 [1, 2]"]},
+{"name": "late_getter_assigned", "statements": ["k[g0[0]] = g(3)"], "outcome": "finished", "stdout": ["get 0", "g 3", "3 [1, 2]"]},
+{"name": "late_getter_list_index", "statements": ["xs[g0[0]] += g(4)"], "outcome": "finished", "stdout": ["get 0", "g 4", "7 [5, 2]"]}
+]}

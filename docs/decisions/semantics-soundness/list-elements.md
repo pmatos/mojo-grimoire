@@ -65,10 +65,9 @@ A list variable is otherwise named only as the argument of the standard
 library's `len`, as in `ListFunctions.v1`.
 
 The fragment classifies core programs. An augmented assignment into a
-list element currently has the same core syntax as an assignment with
-that element read again in its right-hand side. With an effectful index,
-the model can evaluate the index twice. The single evaluation of an
-augmented assignment's index is tracked in #198.
+list element has the same core syntax as an assignment with that element
+read again in its right-hand side. An index that runs a call is saved in a
+variable before the assignment, so it is evaluated once (#1538).
 
 The definitions are new, under the name `ListFunctions.v2`, so that no
 pinned definition changed before the human approved the switch. The

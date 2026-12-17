@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.PreludeFields
-import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 
@@ -72,26 +72,6 @@ def eagerValue (prog : Program) : Expr → Expr
     if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
   | e => e
 
-/-- The outer call that supplies the target location. Calls in indices
-are separate operands of the subscript and stay there. -/
-def targetCall : Place → Option (Name × Expr)
-  | .deref x e => some (x, e)
-  | .var _ => none
-  | .field p _ | .index p _ | .transferred p => targetCall p
-
-/-- Save the call's location before a write. An augmented assignment
-also saves computed indices for the read and write. -/
-def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt)
-  | .assign p rhs => do
-    let (x, e) ← targetCall p
-    pure ([.refDecl x e], .assign (rebase (.var x) p) rhs)
-  | .expr (.call f [.place p, rhs]) => do
-    guard (augOps.any (·.1 == f))
-    let (key, _) ← (p.refCalls []).head?
-    let (bindings, q, _) := saveDestination key (fun q => genericIndexArg (env.placeTy prog q) "__getitem__") p
-    pure (bindings, .expr (.call f [.place q, rhs]))
-  | _ => none
-
 mutual
 /-- The literal `e` that initializes a value of a known type where it
 stands, in a declaration, an assignment, a `return` or a discard
@@ -121,6 +101,15 @@ def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
   match t with
   | .list _ | .array .. | .int => eagerElems prog source e
   | _ => e
+
+/-- The value `e`, written `source`, that an element of an `Int` takes. A
+literal `[x]` of type `Int` stays one: it is an operation, which is done
+with what it reads before the setter reads the index (#1538). -/
+def keptLiteral (source e : Expr) : Expr :=
+  match source, e with
+  | .list .unknown [_], .list .. => e
+  | .list .unknown [_], e => .list .int [e]
+  | _, e => e
 
 /-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
 call `q.__setitem__(i, v)`: only `q[i] = v` types `v` against what the
@@ -208,7 +197,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
       let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
-      (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
+      let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
+      (.assign p' (if qt == some .int then keptLiteral e value else value), env)
   | .assign p e =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := inferExpr prog env (t.getD .unknown) e
