@@ -4,7 +4,13 @@
 # stdout the path of a `mojo` wrapper that runs it isolated from any other
 # Mojo; everything else goes to stderr. Run the reference compiler only
 # through that wrapper.
-# Usage: scripts/install-mojo.sh <install-dir>
+# Usage: scripts/install-mojo.sh [--newest] <install-dir>
+# With --newest it installs instead the newest nightly on Modular's index,
+# whose wheels have no approved sha256, only for the weekly run that
+# reports what a new compiler changes, on GitHub's machines (human's ruling
+# of 2026-12-17, #1503). It checks each wheel against the sha256 that the
+# index gives, prints them on stderr, and isolates the wrapper as for the
+# pin. Never record the suite or move the pin with it.
 # The pin is recorded in docs/conformance/decision-log.md; a move of the pin
 # edits both, records the suite again and runs `scripts/conformance.py
 # levels` (docs/decisions/conformance-pin.md#the-move). Needs curl,
@@ -26,8 +32,13 @@ readonly wheels=(
 )
 readonly marker=".mojo-grimoire-reference"
 
+newest=false
+if [[ $# -eq 2 && $1 == --newest ]]; then
+    newest=true
+    shift
+fi
 if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 <install-dir>" >&2
+    echo "Usage: $0 [--newest] <install-dir>" >&2
     exit 2
 fi
 if [[ "$(uname -s)/$(uname -m)" != "Linux/x86_64" ]]; then
@@ -68,12 +79,38 @@ fi
 mkdir -p "$root/wheels" "$root/home"
 echo "Written by mojo-grimoire's scripts/install-mojo.sh." >"$root/$marker"
 
+# The version to install: the pin, or the newest nightly that the index
+# lists for this platform.
+target=$version
+if $newest; then
+    target=$(curl -fsSL "$modular_index/mojo/" |
+        grep -oE "mojo-[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+-py3-none-$platform" |
+        sed -E "s/^mojo-//; s/-py3-none-$platform\$//" | sort -uV | tail -n 1)
+    if [[ -z "$target" ]]; then
+        echo "Modular's index lists no nightly for $platform." >&2
+        exit 1
+    fi
+    echo "The newest nightly is $target; its wheels have no approved sha256." >&2
+fi
+
 # Download each checked wheel from the URL that Modular's index gives for it,
 # and compare its sha256 with the pinned one, not with the index's.
 local_wheels=()
 for entry in "${wheels[@]}"; do
     read -r project file sha <<<"$entry"
+    file=${file/$version/$target}
     path="$root/wheels/$file"
+    if $newest; then
+        listed=$(curl -fsSL "$modular_index/$project/" |
+            grep -o "href=\"[^\"]*/${file}#sha256=[0-9a-f]\{64\}\"" | head -n 1)
+        sha=${listed##*#sha256=}
+        sha=${sha%\"}
+        if [[ ! $sha =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Modular's index gives no sha256 for $file." >&2
+            exit 1
+        fi
+        echo "$sha  $file (from the index, not approved)" >&2
+    fi
     if [[ ! -f "$path" ]] || ! sha256sum --quiet -c <<<"$sha  $path" 2>/dev/null; then
         url=$(curl -fsSL "$modular_index/$project/" |
             grep -o "href=\"[^\"#]*/${file}[#\"]" | head -n 1 | sed 's/^href="//; s/[#"]$//')
@@ -89,7 +126,7 @@ for entry in "${wheels[@]}"; do
         mv "$path.part" "$path"
     fi
     if ! sha256sum --quiet -c <<<"$sha  $path" >&2; then
-        echo "$file does not have the pinned sha256 $sha." >&2
+        echo "$file does not have the expected sha256 $sha." >&2
         exit 1
     fi
     local_wheels+=("$path")
@@ -106,15 +143,15 @@ uv pip install --quiet --python "$venv/bin/python" \
 
 installed=$(uv pip list --python "$venv/bin/python" --format freeze 2>/dev/null)
 while read -r dist; do
-    if [[ "$dist" != *"==$version" ]]; then
-        echo "The environment holds $dist, not version $version." >&2
+    if [[ "$dist" != *"==$target" ]]; then
+        echo "The environment holds $dist, not version $target." >&2
         exit 1
     fi
 done < <(grep -E '^mojo(-[a-z-]+)?==' <<<"$installed")
 for entry in "${wheels[@]}"; do
     read -r project _ <<<"$entry"
-    if ! grep -qx "$project==$version" <<<"$installed"; then
-        echo "The environment lacks $project==$version." >&2
+    if ! grep -qx "$project==$target" <<<"$installed"; then
+        echo "The environment lacks $project==$target." >&2
         exit 1
     fi
 done
@@ -130,7 +167,7 @@ echo "# Written by mojo-grimoire's scripts/install-mojo.sh; intentionally empty.
 wrapper="$root/mojo"
 {
     echo '#!/usr/bin/env bash'
-    echo "# Written by mojo-grimoire's scripts/install-mojo.sh for Mojo $version."
+    echo "# Written by mojo-grimoire's scripts/install-mojo.sh for Mojo $target."
     echo 'set -euo pipefail'
     # shellcheck disable=SC2016 # the wrapper expands it, not this script
     echo 'for var in $(compgen -e); do [[ $var != MODULAR_* && $var != PYTHON* ]] || unset "$var"; done'
@@ -139,8 +176,14 @@ wrapper="$root/mojo"
 } >"$wrapper"
 chmod +x "$wrapper"
 
-if [[ "$("$wrapper" --version)" != "$version_line" ]]; then
-    echo "$wrapper reports $("$wrapper" --version), not $version_line." >&2
+reported=$("$wrapper" --version)
+if $newest; then
+    if [[ ! $reported =~ ^"Mojo $target ("[0-9a-f]+")"$ ]]; then
+        echo "$wrapper reports $reported, not Mojo $target." >&2
+        exit 1
+    fi
+elif [[ "$reported" != "$version_line" ]]; then
+    echo "$wrapper reports $reported, not $version_line." >&2
     exit 1
 fi
 

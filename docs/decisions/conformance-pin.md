@@ -160,3 +160,29 @@ the same commit.
 
 Rejected: recording the compiler's result for each guard, as the suite does.
 That would keep thousands of results that only a move of the pin reads.
+
+## The weekly run
+
+Each Monday, `.github/workflows/nightly-mojo.yml` runs the suite on the
+newest nightly and posts what changed from the pin to #1606. The human ruled
+on 2026-12-17 (#1503) where it runs and what it may install.
+
+- It runs on GitHub's machines, never on the human's. Only there may a
+  nightly whose wheels have no approved sha256 be installed:
+  `scripts/install-mojo.sh --newest` takes the sha256 from Modular's index
+  and prints it. A move of the pin still needs approved hashes.
+- Eight jobs each build an eighth of the programs on the newest nightly, at
+  the default level and at `-O0`. Each job may only read the repository and
+  holds no secrets. The first also builds every compiler bug's reproducer
+  on both compilers.
+- A separate report job runs no compiler. It reads the eight jobs' files
+  as data and comments on #1606. Each string that a compiler printed goes
+  into a code block, and the comment is cut to fit GitHub's limit. A job
+  that failed or timed out shows as a share with no result.
+
+`scripts/conformance_nightly.py` does both parts. A program is listed when
+its outcome, output or class differs from the one recorded on the pin, when
+its two levels differ, or when it gives no result. A new message of the same
+class is no change. Nothing the run produces is recorded: a change that
+matters gets its own issue or a probe under `tests/sweep/`
+(ADR-2026-12-17-0750), and the pin moves only as described above.

@@ -155,7 +155,7 @@ repos:
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py
         language: python
         pass_filenames: false
-        files: ^(scripts/((test_)?(conformance(_compiler|_cases|_lists|_patterns|_differ|_statements)?|sweep)|run_unittests|junit_report|fake_(mojo|model))\.py|docs/conformance/(compiler-bugs\.json|decision-log\.md)|tests/conformance/.+\.(json|template)|tests/sweep/.+\.json|lean/MojoGrimoire/Driver/Main\.lean|lean/MojoGrimoireGen/Reject\.lean|lean/MojoGrimoireTest/Gen/Reject\.lean)$
+        files: ^(scripts/((test_)?(conformance(_compiler|_cases|_lists|_patterns|_differ|_statements|_nightly)?|sweep)|run_unittests|junit_report|fake_(mojo|model))\.py|docs/conformance/(compiler-bugs\.json|decision-log\.md)|tests/conformance/.+\.(json|template)|tests/sweep/.+\.json|lean/MojoGrimoire/Driver/Main\.lean|lean/MojoGrimoireGen/Reject\.lean|lean/MojoGrimoireTest/Gen/Reject\.lean)$
       - id: explorer-test
         name: The explorer passes its tests
         entry: python scripts/run_unittests.py explorer-test -m unittest discover -s scripts -p test_explorer*.py

@@ -1,0 +1,89 @@
+# Runs the conformance suite on the newest Mojo nightly each week, and posts
+# what changed from the pin to issue #1606 (#1503; human's ruling of
+# 2026-12-17). The nightly's wheels have no approved sha256, so only the
+# suite job installs it: that job holds no secrets and may only read. The
+# report job never runs a compiler. It reads the suite job's files as data
+# and comments on one issue. Nothing here records results or moves the pin
+# (docs/decisions/conformance-pin.md#the-weekly-run).
+name: Mojo nightly
+
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-mojo
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  SHARES: 8
+
+jobs:
+  suite:
+    name: Suite share ${{ matrix.share }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install the pinned compiler
+        run: scripts/install-mojo.sh "$RUNNER_TEMP/pin"
+      - name: Install the newest nightly
+        run: scripts/install-mojo.sh --newest "$RUNNER_TEMP/newest"
+      - name: Run the share
+        env:
+          SHARE: ${{ matrix.share }}
+        run: >-
+          python3 scripts/conformance_nightly.py run
+          --mojo "$RUNNER_TEMP/newest/mojo" --pin "$RUNNER_TEMP/pin/mojo"
+          --shard "$SHARE/$SHARES" --jobs 4 --out "$RUNNER_TEMP/share-$SHARE.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: share-${{ matrix.share }}
+          path: ${{ runner.temp }}/share-${{ matrix.share }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+  report:
+    name: Report
+    needs: suite
+    # A share that failed or timed out gives no file; the report says so.
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: share-*
+          path: ${{ runner.temp }}/shares
+          merge-multiple: true
+      - name: Write the report
+        env:
+          LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          shopt -s nullglob
+          python3 scripts/conformance_nightly.py report --shards "$SHARES" --link "$LINK" \
+            --out "$RUNNER_TEMP/report.md" "$RUNNER_TEMP"/shares/share-*.json
+      - name: Post the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 1606 --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
