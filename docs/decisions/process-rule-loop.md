@@ -1,0 +1,73 @@
+# Current decisions: process, the rule loop
+
+This page continues [process.md](process.md) with how the model learns a
+feature of the language (ADR-2026-12-17-0750). The human ruled on
+2026-12-17 that the confirmed rule is the specification: most of the
+project is finding those rules, and the rest is what a written rule makes
+possible, such as comparing two programs or generating new ones.
+
+## A feature, its rule and its probes
+
+A feature is a part of the language that one rule can govern: a
+construct, such as `for` over a range, or a behaviour that crosses
+constructs, such as the order in which an operation evaluates its
+operands or when a value is destroyed. Its working files live in
+`tests/sweep/FEATURE/`:
+
+- `README.md` states the rule: first as a hypothesis, then as the rule
+  that explains every recorded probe. It lists the settled features that
+  the probes combine it with.
+- `NAME.mojo` and `NAME.json` are the probes and the pinned compiler's
+  result of each, recorded with `scripts/conformance.py record`, as the
+  rest of the [probe sweep](conformance.md#the-probe-sweep) is.
+
+`scripts/sweep.py` counts how many probes of a feature the model agrees
+with, before and after a change. A probe on which they disagree is the
+record of that disagreement; it needs no issue of its own.
+
+## The loop
+
+1. **Probes.** Write the hypothesis, then probes that try to break it:
+   each case the hypothesis distinguishes, its edges, and the feature
+   inside and around each settled feature, such as a literal, a late
+   getter, a call that returns a reference, a branch, a loop and `try`.
+2. **Compiler.** Record every probe on the pinned compiler.
+3. **Rule.** Rewrite the rule until it explains every result. A result no
+   simple rule explains gets more probes around it, not an exception in
+   the rule.
+4. **Model.** Implement the rule once, in the module that owns it.
+5. **Differential test.** Run `scripts/sweep.py` on the feature's
+   folder, and generated programs that combine it with settled features
+   ([the generated programs](conformance-generated.md)).
+
+The feature is settled when they all agree. Its rule goes into the spec,
+as prose and Lean, and its probes move into the suite, where the
+`conformance` hook keeps them agreeing. A disagreement in step 5 refines
+the rule, back to step 3, or is a compiler bug with a decision-log entry.
+
+## Issues and reviews
+
+- One issue per feature, with the five steps as its checklist. Until
+  gate GM, features come in the order of the breadth epic, #1329.
+- A disagreement found in a review, in a fix or by a generator becomes a
+  probe of the feature whose rule it breaks, recorded and committed to
+  that feature's folder, and a line in that feature's issue. That reopens
+  the feature. It is not a new issue. When no feature fits, say so in the
+  issue of the work that found it, and propose the feature.
+- A review judges what the PR changes. A disagreement that `main` shares
+  is handled as above, and does not hold up the PR.
+- An open issue that holds one disagreement is folded into its feature
+  when an agent takes it: its program becomes a probe, and the issue is
+  closed with a link to the feature's issue.
+- A move of the pin records every settled feature's probes again. A
+  changed result reopens that feature only.
+
+## The compiler's source
+
+The compiler at the pinned version is the judge. Whether agents may read
+its source to choose what to probe is an open direction question, asked
+on 2026-12-17. Until the human rules, rules come from probes and the Mojo
+docs only. A rule never enters the spec because the source says so.
+
+Rejected: one issue per disagreement, ranked by a triage bar. The count
+still grew with every discovery, and each fix stayed one program wide.
