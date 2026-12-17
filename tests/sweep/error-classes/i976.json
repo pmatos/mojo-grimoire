@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidReturn",
   "diagnostic": "destructor must not declare 'raises'; remove the 'raises' keyword"
 }
