@@ -256,7 +256,22 @@ deploy. The `build` job, which may only read the repository, runs
 `scripts/build-spec.sh` and uploads `html-multi`; the `deploy` job, the only
 one with `pages: write` and `id-token: write`, runs no code from the
 repository. The deploy tries up to three times, each only if the one before
-failed. It restores the caches that `ci.yml` saves and never saves one.
+failed. It restores the elan installer that `ci.yml` saves, and saves the
+Lean toolchain and Verso's build for `main`, since CI on `main` does not
+render the spec.
+
+A newer push to `main` cancels a `build` still running, so a burst of merges
+renders the spec once, from its last commit. The `deploy` job is never
+cancelled: it has its own concurrency group, a newer deploy waits for it, and
+a deploy still waiting is replaced by a newer one. Pages serves the last
+finished deploy until the next one finishes, so a cancelled build leaves the
+site as it was. Over 100 pushes from 2026-12-13 to 2026-12-17, 22 came less
+than a build's 7.5 minutes after the one before; cancelling those builds
+would have left the site at most 19 minutes behind `main`.
+
+Rejected: building the site nightly. It would leave the site up to a day
+behind `main` and catch no breakage that the merge queue's `spec` hook does
+not, and the Pages build holds up neither pull requests nor the queue.
 
 Pages must be enabled with the source "GitHub Actions" in the repository's
 settings; the human does this once. The repository's default branch is
