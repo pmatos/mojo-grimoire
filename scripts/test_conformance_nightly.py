@@ -167,6 +167,30 @@ def entry(name="p", kind="result changed", **fields):
     return base | fields
 
 
+class Bugs(unittest.TestCase):
+    def check(self, pin_runs, new):
+        runs = iter(pin_runs)
+
+        def build(_program, mojo, _patterns, _flags):
+            return new if mojo == "new" else next(runs)
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(nightly, "build_at", build),
+        ):
+            return nightly.run_bug("D-1", "src", "new", "pin", [], Path(tmp))
+
+    def test_a_stable_reproducer_reports_a_new_output(self):
+        one, two = Result("finished", ("1",)), Result("finished", ("2",))
+        self.assertEqual(self.check([one, one], two)["kind"], "bug")
+
+    def test_an_unstable_reproducer_reports_only_a_new_outcome(self):
+        one, two, three = (Result("finished", (x,)) for x in "123")
+        self.assertIsNone(self.check([one, two], three))
+        rejected = Result("rejected", (), "typeMismatch", "m")
+        self.assertEqual(self.check([one, two], rejected)["kind"], "bug")
+
+
 class Report(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

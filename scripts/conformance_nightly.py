@@ -139,6 +139,14 @@ def run_bug(
     new = build_at(program, mojo, patterns, ())
     if same_run(old, new):
         return None
+    # Some bugs give another output in each build, as D-0029 does: when two
+    # builds on the pin disagree, only the outcome and the class count.
+    again = build_at(program, pin, patterns, ())
+    if not same_run(old, again) and (old.outcome, old.error_class) == (
+        new.outcome,
+        new.error_class,
+    ):
+        return None
     return {
         "name": name,
         "pin": summary(old),
