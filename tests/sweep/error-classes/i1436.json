@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidType",
   "diagnostic": "unnamed argument must be positional-only"
 }

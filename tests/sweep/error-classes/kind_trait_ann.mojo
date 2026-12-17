@@ -1,5 +1,7 @@
-def f(x: Int,
-      class: Int):
+trait K:
     pass
+
+
 def main():
+    var x: K
     print(1)
