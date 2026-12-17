@@ -126,45 +126,45 @@ drops and `pass` statements reads nothing, so its drops keep their order.
 ```pins
 MojoGrimoire.Elab.boundOperand 16319946180627298869
 
-MojoGrimoire.Elab.originOrder 4351018330773681137
+MojoGrimoire.Elab.originOrder 10346020195814599424
 
-MojoGrimoire.Elab.opPlaces 16591113021235161301
+MojoGrimoire.Elab.opPlaces 15792581707881666654
 
-MojoGrimoire.Elab.stmtOps 17566864334865256326
+MojoGrimoire.Elab.stmtOps 425554530245874340
 
 MojoGrimoire.Elab.lateReads 12015979795026676957
 
-MojoGrimoire.Elab.assignOps 8981838909450625671
+MojoGrimoire.Elab.assignOps 14912978093908531897
 
-MojoGrimoire.Elab.readRank 5995714170468072917
+MojoGrimoire.Elab.readRank 3817662166371591492
 
-MojoGrimoire.Elab.sameDying 1242432397677862252
+MojoGrimoire.Elab.sameDying 2837929186048654751
 
-MojoGrimoire.Elab.insertRead 4531272809547625557
+MojoGrimoire.Elab.insertRead 14100637892560059590
 
-MojoGrimoire.Elab.readOrder 8309113062641069111
+MojoGrimoire.Elab.readOrder 2665761824457807567
 
 MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 17227610135257198204
+MojoGrimoire.Elab.readExpr 7803960197737744207
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
-MojoGrimoire.Elab.readStmt 3953501397101051694
+MojoGrimoire.Elab.readStmt 7473532051618537439
 
-MojoGrimoire.Elab.readBlock 13221940453328536065
+MojoGrimoire.Elab.readBlock 4523906102374936587
 
-MojoGrimoire.Elab.insertRead_none 11629379244969335993
+MojoGrimoire.Elab.insertRead_none 17331231983800870152
 
-MojoGrimoire.Elab.readBlock_plain 12091424309314399624
+MojoGrimoire.Elab.readBlock_plain 14379807411645041223
 
-MojoGrimoire.Elab.readBlock_drops 11638637189593636208
+MojoGrimoire.Elab.readBlock_drops 12385181695099701070
 
-MojoGrimoire.Elab.readBlock_drops_passes 372823537875034498
+MojoGrimoire.Elab.readBlock_drops_passes 9607608096600275818
 
-MojoGrimoire.Elab.operandReads 4156166448393226939
+MojoGrimoire.Elab.operandReads 308348697615800693
 
 MojoGrimoire.Elab.operandsReads 15015938402266796280
 
@@ -178,7 +178,7 @@ MojoGrimoire.Elab.indexReads 2944250320497538391
 
 MojoGrimoire.Elab.valueIndexReads 6618278223137343123
 
-MojoGrimoire.Elab.operandsOf 11957103969094472724
+MojoGrimoire.Elab.operandsOf 7747315740889977122
 
 MojoGrimoire.Elab.opTurns 10367233411517649728
 
@@ -187,4 +187,8 @@ MojoGrimoire.Elab.targetIndexReads 11493181280669905797
 MojoGrimoire.Elab.argIndexReads 15140583744154343154
 
 MojoGrimoire.Elab.shortCircuits 3718395286589517752
+
+MojoGrimoire.Elab.literalOrder 17361386601111558357
+
+MojoGrimoire.Elab.lastRead 7670641419483827663
 ```

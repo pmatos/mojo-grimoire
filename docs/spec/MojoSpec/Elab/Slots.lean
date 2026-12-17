@@ -80,7 +80,7 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 9902019701631220078
+MojoGrimoire.Elab.Slots 1223337421769994748
 
 MojoGrimoire.Elab.Slots.within 8407302318093249380
 
@@ -111,4 +111,8 @@ MojoGrimoire.Elab.Slots.partsIn 5070285908315871172
 MojoGrimoire.Elab.Slots.isPart 14902581057575938364
 
 MojoGrimoire.Elab.slotPlace 1581089977227036838
+
+MojoGrimoire.Elab.OriginStep 13585085015584802815
+
+MojoGrimoire.Elab.Origin 13951567460174576522
 ```

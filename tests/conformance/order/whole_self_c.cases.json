@@ -1,0 +1,16 @@
+{"template": "whole_self_c.template", "cases": [
+{"name": "whole_self_d1_0011", "statements": ["self.d.k = self.peek()"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0012", "statements": ["self.d.k = self.peei(self.a.n)"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0029", "statements": ["self.d.k = pick(self.a, self.b).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0030", "statements": ["self.d.k = pick(self.whole(), self.b).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0031", "statements": ["self.d.k[self.b.n] = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0032", "statements": ["self.d.k += self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0033", "statements": ["ref r = self.whole()\nself.d.k = r.n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0034", "statements": ["ref r = self\nself.d.k = r.a.n"], "outcome": "finished", "stdout": ["del 2", "s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0035", "statements": ["ref r = self\nself.d.k = r.b.n + r.a.n"], "outcome": "finished", "stdout": ["s", "del 2", "del 1", "del 9"]},
+{"name": "whole_self_d1_0036", "statements": ["ref r = self\nself.d.k = r.peek()"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0037", "statements": ["self.d.k = id(self.whole().n)"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0038", "statements": ["self.d.k = self.whole().n + 1"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 9"]},
+{"name": "whole_self_d1_0039", "statements": ["self.whole().n = self.d.k"], "outcome": "finished", "stdout": ["s", "del 9", "del 1", "del 2"]},
+{"name": "whole_self_d1_0040", "statements": ["self.whole().n += self.b.n"], "outcome": "finished", "stdout": ["s", "del 9", "del 1", "del 2"]}
+]}

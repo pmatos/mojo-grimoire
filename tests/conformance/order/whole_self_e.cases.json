@@ -1,0 +1,8 @@
+{"template": "whole_self_e.template", "cases": [
+{"name": "whole_self_d1_0000", "statements": ["self.d.k = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0002", "statements": ["self.d.k = self.wi(0).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0003", "statements": ["self.d.k = self.wi(self.a.n).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]},
+{"name": "whole_self_d1_0007", "statements": ["self.d.w = self.whole()"], "outcome": "finished", "stdout": ["s", "del 9", "del 1", "del 1"]},
+{"name": "whole_self_d1_0023", "statements": ["self.a.n = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 9", "del 1"]},
+{"name": "whole_self_d1_0026", "statements": ["var q = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 9"]}
+]}

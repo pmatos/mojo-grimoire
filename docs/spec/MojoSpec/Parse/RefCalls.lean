@@ -48,7 +48,9 @@ evaluated. An element of an `Int` has no location of its own, so in
 ```pins
 MojoGrimoire.Parse.callPlace 9548827506539794802
 
-MojoGrimoire.Parse.saveDestination 3041743122835334469
+MojoGrimoire.Parse.saveDestination 13912730154525202335
 
 MojoGrimoire.Parse.saveLate 7234191958605883446
+
+MojoGrimoire.Parse.bindElement 10008574409489335145
 ```

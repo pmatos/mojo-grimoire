@@ -1,0 +1,7 @@
+{"template": "whole_self_g.template", "cases": [
+{"name": "whole_self_d2_0025", "statements": ["self.k = self.peei(self.c.n)"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 3"]},
+{"name": "whole_self_d2_0026", "statements": ["self.k = self.wi(self.c.n).n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 3"]},
+{"name": "whole_self_d2_0027", "statements": ["self.k = self[self.c.n]"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 3"]},
+{"name": "whole_self_d2_0039", "statements": ["self.k[self.c.n] = self.whole().n"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 3"]},
+{"name": "whole_self_d2_0040", "statements": ["self.k += self.peei(self.c.n)"], "outcome": "finished", "stdout": ["s", "del 1", "del 2", "del 3"]}
+]}

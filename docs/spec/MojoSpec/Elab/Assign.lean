@@ -93,7 +93,7 @@ MojoGrimoire.Elab.topDirect 4096388019059917683
 
 MojoGrimoire.Elab.topPlaces 8383725881080497771
 
-MojoGrimoire.Elab.topReads 13214528876908946725
+MojoGrimoire.Elab.topReads 12875789238851061130
 
 MojoGrimoire.Elab.topDrops 12661915695289352622
 

@@ -195,25 +195,25 @@ MojoGrimoire.Elab.originArgs 7573207587848168039
 
 MojoGrimoire.Elab.refSlots 5364540370457631229
 
-MojoGrimoire.Elab.expandPlace 15428036848300566619
+MojoGrimoire.Elab.expandPlace 2151816435284593623
 
-MojoGrimoire.Elab.isListPlace 9248297449994828689
+MojoGrimoire.Elab.isListPlace 11318113993925918700
 
-MojoGrimoire.Elab.refPlaces 5866358290486562378
+MojoGrimoire.Elab.refPlaces 6868234796127461644
 
-MojoGrimoire.Elab.originPlaces 8480483751540288628
+MojoGrimoire.Elab.originPlaces 6452934129526406718
 
-MojoGrimoire.Elab.rootOf 16016923120413837200
+MojoGrimoire.Elab.rootOf 11309250586572055590
 
-MojoGrimoire.Elab.placeSteps 12665421458052551640
+MojoGrimoire.Elab.placeSteps 9521821102611064567
 
 MojoGrimoire.Elab.apartSteps 5249469370858648056
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
-MojoGrimoire.Elab.scopeAfter 16134594260467253222
+MojoGrimoire.Elab.scopeAfter 13934086151497294017
 
-MojoGrimoire.Elab.slotsOf 14075420784853423705
+MojoGrimoire.Elab.slotsOf 16048630377624674004
 
 MojoGrimoire.Elab.liveStmt 12605437387746109465
 
@@ -237,7 +237,9 @@ MojoGrimoire.Elab.valueModes 4717339407805522386
 
 MojoGrimoire.Elab.valueParams 13159387025916479553
 
-MojoGrimoire.Elab.callSlots 6756227110103602211
+MojoGrimoire.Elab.callSlots 12744956148055825175
 
 MojoGrimoire.Elab.nestedSlots 16028778720898819376
+
+MojoGrimoire.Elab.partWithin 4395019675257283399
 ```
