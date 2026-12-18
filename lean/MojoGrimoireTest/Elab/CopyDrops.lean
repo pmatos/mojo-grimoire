@@ -106,6 +106,14 @@ private def z := ["struct Z:", "    var w: W", "    def __init__(out self, n: In
 -- A literal reads what such a reference points into after its other elements.
 #guard prints z ["var q = Z(8)", "var r = [x, q[0], x]", "print(len(r))"]
   ["del W 7", "getz 0", "del W 1", "del W 8", "del Z", "del W 1", "del W 8", "del W 1", "3"]
+-- A literal loads its elements one by one, so what an element before a
+-- getter last uses dies before the getter runs, where the literal stands,
+-- as an argument and between two getters that return references (#1582).
+#guard prints [] ["var r = [y.n, x[0]]", "print(r)"] ["del W 7", "get 1 0", "del W 1", "[7, 1]"]
+#guard prints ["def lv(a: List[Int], b: List[Int]):", "    print(\"lv\", a, b)"] ["lv([y.n, x[0]], [0])"]
+  ["del W 7", "get 1 0", "del W 1", "lv [7, 1] [0]"]
+#guard prints z ["var q = Z(8)", "var r = [q[0], y, q[0]]", "print(len(r))"]
+  ["del W 1", "getz 0", "del W 7", "getz 0", "del W 8", "del Z", "del W 8", "del W 7", "del W 8", "3"]
 -- A call of a function value releases them too.
 #guard prints gv ["var g = gv", "print(g(y, x[0]))"] ["del W 7", "get 1 0", "del W 1", "gv 7 1", "del W 7", "8"]
 

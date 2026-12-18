@@ -32,6 +32,12 @@ def beforeFirst (prog : Program) (es : List Expr) (due : List Place) : List (Lis
   | some i => List.replicate i [] ++ [due]
   | none => []
 
+/-- Two release schedules merged, entry by entry. -/
+def mergeDrops : List (List Place) → List (List Place) → List (List Place)
+  | [], ys => ys
+  | xs, [] => xs
+  | x :: xs, y :: ys => union x y :: mergeDrops xs ys
+
 /-- A call's argument load order and the places copied into its receiver
 if it takes one by value. A fieldwise initializer copies only the struct
 fields among its getters (`LoadOrder.rank`). -/
@@ -60,6 +66,28 @@ its elements one by one, and a reference that a getter returned what it
 points into, since the getter has already read its index. -/
 def operandLoads (ctx : Ctx) (e : Expr) : List (List Place) :=
   if refGetter ctx.prog e then [(locOperand ctx e true).1] else (leaves e).map (loadUses ctx)
+
+/-- The releases, of those in `pre`, due before each getter among the
+elements `es` of a literal. A literal loads its elements one by one, in
+order, so what only the elements before a getter read dies before it runs,
+unless a later element reads it or a reference that a getter returns points
+into it, which the literal reads once every element is loaded. -/
+def elementDrops (ctx : Ctx) (es : List Expr) (pre : List Place) : List (List Place) := Id.run do
+  if pre.isEmpty || !es.any (loadsGetter ctx.prog) then return []
+  let keep := (es.filter (refGetter ctx.prog)).flatMap fun e => (operandLoads ctx e).flatten
+  let mut seen : List Place := []
+  let mut out := []
+  let mut rest := es
+  for e in es do
+    rest := rest.tail
+    if loadsGetter ctx.prog e then
+      let due := diff seen (keep ++ rest.flatMap (loadUses ctx))
+      seen := diff seen due
+      out := pre.filter due.contains :: out
+    else
+      seen := union seen ((loadUses ctx e).filter pre.contains)
+      out := [] :: out
+  return out.reverse
 
 /-- The loads of the operands `args`. A literal copies its elements, and a
 getter's returned reference is copied into a `var` parameter. Any other

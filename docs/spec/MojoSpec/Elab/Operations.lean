@@ -52,7 +52,10 @@ arguments of a subscript read late are (`elabLate`), with what the later
 operands use and the places of the operands read late before it live:
 in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, since `bump`
 changes it later, and in `show([g.n, g.n + 1], bump(g), k())`, where the
-literal reads `g.n` once it is built, `g` dies then, after `k()`. Among
+literal reads `g.n` once it is built, `g` dies then, after `k()`. A
+literal loads its elements one by one, so what the elements before a
+getter among them last use dies before that getter runs, both where the
+literal stands and where it is an operand (`elementDrops`). Among
 the elements of a literal that stands (`Ctx.inTurn`), an inner literal
 is made explicit in its turn instead, as an operation of its own: what
 it last uses dies once it is built, before the next element is
@@ -147,11 +150,11 @@ MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 1129372346243155062
+MojoGrimoire.Elab.elabExpr 13413835743642408704
 
 MojoGrimoire.Elab.elabOps 17245862948684412851
 
-MojoGrimoire.Elab.elabLate 14629515374043317763
+MojoGrimoire.Elab.elabLate 3509747565832426734
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

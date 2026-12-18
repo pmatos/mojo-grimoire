@@ -247,7 +247,8 @@ where its temporaries were never filled.
   The copies of a call, literals included, are made before its plain places
   are read, so `iv(g.n, c)` destroys `c` and then `g` (#1540). A literal
   reads its elements one by one, and releases the originals of earlier
-  copies before them.
+  copies before them. What its elements before a getter last use dies
+  before that getter runs: `[a.n, q[0]]` destroys `a` first (#1582).
   The getter's receiver, places still needed by another operand and
   pending transfers stay live.
 - The values that a call made die the last made first (#199). They are
