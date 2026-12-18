@@ -48,6 +48,18 @@ the innermost getter runs first. The originals due for destruction
 pass to that first getter.
 :::
 
+:::readable MojoGrimoire.Elab.mergeDrops MojoGrimoire.Elab.elementDrops
+A literal loads its elements one by one, in order. A plain element is
+read in its turn, and a late getter among the elements runs in its turn.
+So what only the elements before a getter read dies before that getter
+runs: `[a.n, q[0]]` destroys `a` and then calls the getter of `q`. A
+value that a later element also reads lives until that element is
+loaded. What a reference returned by a getter of the literal may point
+into lives until the literal reads that reference, once every element
+is loaded. These releases join, entry by entry, those that the
+literal passes to its first getter for the copies before it.
+:::
+
 :::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.releasesCopies MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.copyDrops
 A method taking its receiver by value may copy it first. A call may
 copy arguments into `var` parameters, or into those struct fields of a
@@ -103,4 +115,8 @@ MojoGrimoire.Elab.releasesCopies 240640341541422329
 MojoGrimoire.Elab.operandLoads 2534054070401517657
 
 MojoGrimoire.Elab.Load 2016257905210583879
+
+MojoGrimoire.Elab.mergeDrops 11098672879000844753
+
+MojoGrimoire.Elab.elementDrops 615304534673890972
 ```
