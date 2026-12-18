@@ -315,3 +315,14 @@ The model invalidates a reference into an element reached through such a
 part when anything inside `w` changes, and rejects two arguments, one
 `mut`, that may be the same place by origin.
 [The entry](decision-log-d0034.md).
+
+### D-0035: a span converted from a call result beside a `mut` argument (provisional)
+
+The human ruled this a compiler bug on 2026-12-18 (#1628). The compiler
+does not check a `mut` argument against a `StringSpan` converted from a
+call result whose origin strictly contains the argument, or from a
+reference bound to one. So it accepts `s.v.t += s.wt()` when `wt`
+returns `self.v.t`, though it checks a plain `String` that a call
+returns. The model reads the right operand of a String `+=` by origin,
+and rejects such a call (`argumentExclusivity`).
+[The entry](decision-log-d0035.md).
