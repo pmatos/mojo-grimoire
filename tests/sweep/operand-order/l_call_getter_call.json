@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "peek 1",
+    "get 2",
+    "[20, 1] 0",
+    "k 2 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

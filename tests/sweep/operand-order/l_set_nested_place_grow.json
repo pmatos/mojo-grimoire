@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "0",
+    "grow 2",
+    "[[5], [0]]",
+    "k 1 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -1,0 +1,19 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def f(a: Int, var b: T):
+    print("call")
+
+
+def main():
+    var t1 = T(1)
+    var n = 7
+    f(n[t1.n], t1)
+    print("end")
