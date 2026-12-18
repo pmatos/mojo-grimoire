@@ -52,9 +52,7 @@ of these classes, each with the names or types it concerns:
   Mojo computes when it compiles the program and that is negative
   (`negativeIndex`) or, into an array or an $`\mathsf{Int}`, past its last element
   (`constantIndexOutOfBounds`), a value that
-  `print` cannot print (`notPrintable`), a string literal outside
-  `print` or an error message (`stringOutsidePrint`, which no program of the subset has,
-  since such a program is outside the subset), a call with the wrong number of
+  `print` cannot print (`notPrintable`), a call with the wrong number of
   arguments (`arityMismatch`), and an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
   misfit, since Mojo reports them alike): a construction with
@@ -125,7 +123,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 10106415636433025073
+MojoGrimoire.Check.CheckError 4126239993450988700
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

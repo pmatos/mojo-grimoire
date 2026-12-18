@@ -152,7 +152,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .decl x t init =>
     let t := env.collectionType prog false t
     let init' := init.map fun raw => (raw, inferExpr prog env t raw)
-    let t' := if t == .unknown then ((init'.bind (·.2.2)).getD .unknown) else t
+    let t' := if t == .unknown then
+        ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
     match init' with
     | some (raw, e, _) =>
       if borrowedIterator t' then
@@ -161,12 +162,16 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
+    -- A literal binds a String temporary, and its explicit copy a
+    -- literal one, as a variable does (`materialized`, #238).
+    let literal := t matches some (.str _)
+    let t := materialized e' t
     let e' := borrowedTransfer e'
     -- A search result, a copied range, iter(r) and either way of
     -- taking an element have fresh mutable storage. Binding the result
     -- of r.__iter__() directly still fails. A copy of a field or an
     -- element is an ordinary Int copy (#124).
-    let fresh := if env.stringTemporary prog e' t then t else match e' with
+    let fresh := if literal || env.stringTemporary prog e' t then t else match e' with
       | .call f [_] =>
         if (env.lookup f).isNone && builtinIteration prog f then t else none
       | .method p "__next__" [] =>

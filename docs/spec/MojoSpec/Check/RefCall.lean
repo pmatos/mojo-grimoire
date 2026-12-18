@@ -31,7 +31,9 @@ equally well, which is $`\mathsf{ambiguousCall}`.
 *Rule: the result of a call used as a place.* A function or method
 returning a reference supplies the location accessed by a following
 field, subscript or method. A successful search with `List.index`
-supplies a fresh integer location. Any other call is no place,
+supplies a fresh integer location. A quoted literal and the result of an
+operator are values: used as a receiver, they are checked whole. Any
+other call is no place,
 $`\mathsf{notAReference}`, but the call is checked whole first, so its
 own errors, of its callee, its arguments and their types, come before
 the access: `Point(1).x` gives `noMatchingInit`. Releases around a call
@@ -46,7 +48,7 @@ MojoGrimoire.Check.testMisfit 13026435181961070763
 
 MojoGrimoire.Check.refCall 3690434796082920055
 
-MojoGrimoire.Check.checkDeref 18318019486305348029
+MojoGrimoire.Check.checkDeref 2842794598078486924
 
 MojoGrimoire.Check.searchReceiver 12812950829501290049
 

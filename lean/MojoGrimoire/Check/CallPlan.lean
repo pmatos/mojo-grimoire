@@ -159,6 +159,7 @@ def Args.call (a : Args prog args) (f : Name) (r l : Bool) (target : Option Plac
     else resolveCallee prog f
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
+    let sig ← literalResult prog f sig args
     checkInvocation prog f sig args.length (ownArgs prog args) (a.locs sig.params)
       (fun fit => a.run fit f sig.params sig.params.length args.length)
       (fun ks => a.finish r l f (project sig) ks)

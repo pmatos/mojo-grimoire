@@ -73,7 +73,6 @@ inductive CheckError where
   | negativeIndex (p : Place)
   | constantIndexOutOfBounds (p : Place)
   | notPrintable (ty : Ty)
-  | stringOutsidePrint
   | arityMismatch (callee : Name) (expected actual : Nat)
   | noMatchingInit (ty : Ty)
   | noMatchingMethod (method : Name)

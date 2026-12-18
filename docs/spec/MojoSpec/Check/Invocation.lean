@@ -10,13 +10,17 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.checkInvocation (pin := MojoGrimoire.Check.callOrder)
+:::readable MojoGrimoire.Check.checkInvocation MojoGrimoire.Check.literalResult (pin := MojoGrimoire.Check.callOrder)
 For a call with a signature, find the locations passed to its
 parameters. Check each operand's own type before reporting an arity
 error, then match the arguments in order. A String equality or
 inequality with an operand of the wrong type has no matching method.
 An ordering has a single candidate, so the same operand gives
-`typeMismatch`. After matching,
+`typeMismatch`. A quoted literal's `+` and comparisons are overloaded,
+so a misfit there has no matching method. The copy of a quoted literal
+is a literal of the same text, and the sum of two literals is the
+literal of the joined text, however they nest
+(`StringOp.literalResult`). After matching,
 a mutable argument must be disjoint from all other borrowed places.
 Conversion of a String to `Int` must be allowed to raise, even if its
 argument is known to represent an integer. Finally apply the changes
@@ -32,7 +36,8 @@ for `None`. A variable named `None` is an ordinary argument instead. `String` gi
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
-String positions require a unit. A positional integer index in a read,
+String positions, and those of a variable of a literal type, require a
+unit. A positional integer index in a read,
 reference or assignment gives `ambiguousStringIndex`. This also applies
 when a function value supplies the integer. A contiguous
 positional slice gives `ambiguousStringSlice`, including on assignment.
@@ -42,11 +47,12 @@ while an empty literal or one containing a Boolean fits no getter.
 An argument that fails to match a getter, such as a Boolean index or a
 strided slice, gives `noMatchingMethod`. An error in the expression for
 the index comes first. The call `s.__len__()` gives
-`ambiguousStringLength`, like `len(s)`.
+`ambiguousStringLength`, like `len(s)`. On a quoted literal, a name that
+the literal does not declare is `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 17388811085846217412
+MojoGrimoire.Check.checkInvocation 4760596020450935641
 
 MojoGrimoire.Check.callOrder 9754292265316904619
 
@@ -54,19 +60,21 @@ MojoGrimoire.Check.writableArg 5530356322954203488
 
 MojoGrimoire.Check.checkWriting 6562941376672738685
 
-MojoGrimoire.Check.printable 381323562250717760
+MojoGrimoire.Check.printable 5123400473735656855
 
 MojoGrimoire.Check.finishPrint 16252076961625599815
 
-MojoGrimoire.Check.checkSubscriptType 12053605657217346749
+MojoGrimoire.Check.checkSubscriptType 387791628350452306
 
-MojoGrimoire.Check.sliceMisfit 7419434682897875604
+MojoGrimoire.Check.sliceMisfit 8863678570235711028
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 14721947076411584565
+MojoGrimoire.Check.rejectStringMethod 653133413753195921
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.noneValue 2182746160941848280
+
+MojoGrimoire.Check.literalResult 5058626736819927561
 ```

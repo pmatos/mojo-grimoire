@@ -1,0 +1,3 @@
+def main():
+    for x in ["a", "b"]:
+        print(x)

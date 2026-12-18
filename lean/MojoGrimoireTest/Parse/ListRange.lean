@@ -145,12 +145,12 @@ private def minS : String := "-9223372036854775808"
 #guard rejects ["var xs = List[Int](range(1, 2, 3, 4))"] (.noMatchingInit (.list .int))
 #guard rejects ["var xs = List[Int](range([1, 2]))"] (.noMatchingInit (.list .int))
 
--- Strings outside print remain outside the subset. A nested range is
--- a typed value, which fits no overload of the outer range (#239).
-#guard outside ["var xs = List[Int](range(\"a\"))"] 1 outsideString
+-- A string literal (#238) and a nested range, a typed value (#239), fit
+-- no overload of the outer range; a misfit inside an argument comes first.
+#guard rejects ["var xs = List[Int](range(\"a\"))"] (.noMatchingInit (.list .int))
 #guard rejects ["var xs = List[Int](range(range(3)))"] (.noMatchingInit (.list .int))
-#guard outside ["var xs = List[Int](range(f(\"a\")))"] 1 outsideString
-#guard outside ["var xs = List[Int](range(f(\"a\"), \"b\"))"] 1 outsideString
+#guard rejects ["var xs = List[Int](range(f(\"a\")))"] (.typeMismatch .int (.str "a"))
+#guard rejects ["var xs = List[Int](range(f(\"a\"), \"b\"))"] (.typeMismatch .int (.str "a"))
 #guard prints ["var xs = List[Int](range(len(range(3))))", "print(xs)"] ["[0, 1, 2]"]
 #guard rejects ["var xs = List[Int](range(len(range(3)), range(2)))"]
   (.noMatchingInit (.list .int))

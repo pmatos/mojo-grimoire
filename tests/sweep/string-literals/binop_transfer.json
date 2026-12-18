@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"
+}

@@ -67,7 +67,7 @@ def TyEnv.indexMethod (prog : Program) (env : TyEnv) (callee : Name) (fd : FunDe
   for (arg, t) in args, p in sig.params do
     pass arg p
     let bound := (p.conv == .ref || p.conv == .mutable) && arg.any (· matches .place _)
-    unless t == p.ty || fnConverts t p.ty || (bound && sameShape t p.ty true) do
+    unless t == p.ty || converts t p.ty || (bound && sameShape t p.ty true) do
       throw (.typeMismatch p.ty t)
   pure sig.result
 
@@ -77,7 +77,7 @@ and reflected declarations before the built-in operator. Arithmetic
 operators have no trait defaults to choose between. -/
 def TyEnv.indexBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) (ta tb : Ty) :
     Except CheckError Ty := do
-  let fits (t : Ty) (p : Param) := t == p.ty || nameConverts t p.ty
+  let fits (t : Ty) (p : Param) := implicitlyFits t p.ty
   let a := env.indexArgument a
   let b := env.indexArgument b
   if let some (s, fd, reflected) := chooseBinary prog env.resolved op (some ta) (some tb)

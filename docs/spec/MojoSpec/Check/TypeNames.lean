@@ -90,11 +90,11 @@ MojoGrimoire.Check.findStruct 2093697652801618961
 
 MojoGrimoire.Check.hiddenTypeError 12641879649255952509
 
-MojoGrimoire.Check.annotationError 9200027125947198433
+MojoGrimoire.Check.annotationError 3200457549709788385
 
 MojoGrimoire.Check.paramNameError 9240895051848282162
 
-MojoGrimoire.Check.badParamOrder 4452633578394090129
+MojoGrimoire.Check.badParamOrder 7241139406724336483
 
 MojoGrimoire.Check.badOrderInParams 1276016758679812390
 
@@ -118,5 +118,5 @@ MojoGrimoire.Check.indexCall 7653225048271249266
 
 MojoGrimoire.Check.indexCallError 4603405835060040812
 
-MojoGrimoire.Check.indexErrorType 18241325049852493347
+MojoGrimoire.Check.indexErrorType 6028853488013498614
 ```

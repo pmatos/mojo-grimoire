@@ -41,7 +41,8 @@ expressions they check, so that validation's recursion still ends.
 :::readable MojoGrimoire.Check.lift MojoGrimoire.Check.expect
 *Definition: helpers.* `lift` runs a lookup of the program's tables inside
 validation, and `expect` rejects a type other than the one expected,
-unless it is a function type that converts to it (`fnConverts`).
+unless it converts to it (`converts`): a function type as a function
+value converts (`fnConverts`), or a quoted literal to `String`.
 :::
 
 :::readable MojoGrimoire.Check.checkTemp
@@ -167,11 +168,11 @@ The destruction sites inside an expression include the sites in indexed places, 
 :::
 
 ```pins
-MojoGrimoire.Check.Below 17717748454410056147
+MojoGrimoire.Check.Below 15938141998926415017
 
 MojoGrimoire.Check.lift 16312255200435881585
 
-MojoGrimoire.Check.expect 9247453398846584041
+MojoGrimoire.Check.expect 1586272057206032574
 
 MojoGrimoire.Check.checkTemp 14045333806490787148
 
@@ -179,19 +180,19 @@ MojoGrimoire.Check.lateErrors 13804378650955664163
 
 MojoGrimoire.Check.Phase.rank 9661724467150907106
 
-MojoGrimoire.Check.CheckError.phase 8939754633584423674
+MojoGrimoire.Check.CheckError.phase 2841076190709744013
 
 MojoGrimoire.Check.calleeBody 2328447951143615790
 
 MojoGrimoire.Check.instCall 16735523814207871652
 
-MojoGrimoire.Check.destructorOf 9562756665406121151
+MojoGrimoire.Check.destructorOf 10398839178326147125
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 6152311602000067165
+MojoGrimoire.Check.resultCopyLast 4190455400023663892
 
 MojoGrimoire.Check.returnsRef 13123651325726545039
 
@@ -215,7 +216,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
 MojoGrimoire.Check.passPlace 10710725025330973808
 
-MojoGrimoire.Check.typeFirst 12089391300680913371
+MojoGrimoire.Check.typeFirst 6686652186127402710
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 

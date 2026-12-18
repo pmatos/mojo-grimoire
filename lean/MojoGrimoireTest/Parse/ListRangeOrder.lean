@@ -33,12 +33,6 @@ private def runLines' (funs body : List String) : Option Outcome :=
 /-- The outcome of the program of `lib` whose `main` runs `body`. -/
 private def runMain (body : List String) : Option Outcome := runLines' [] body
 
-/-- The construct outside the subset of the program whose lines are `ls`. -/
-private def outsideOf (ls : List String) : Option Outside :=
-  match parseSubset ("\n".intercalate ls) with
-  | .error (.outside o) => some o
-  | _ => none
-
 /-- Whether `main`, running `body`, prints the lines `out`. -/
 private def prints (body : List String) (out : List String) : Bool :=
   runMain body == some (.finished out)
@@ -55,12 +49,6 @@ private def context : List String :=
 /-- Whether `main` is rejected with `e` when it runs `context`, then `line`. -/
 private def rejectsWith (line : String) (e : CheckError) : Bool :=
   rejects (context ++ [line]) e
-
-/-- Whether the line `line` of `rejectsWith` is outside the subset as the
-construct `m`. -/
-private def outsideWith (line : String) (m : String) : Bool :=
-  outsideOf (lib ++ "def main():" :: (context ++ [line]).map ("    " ++ ·)) ==
-    some ⟨lib.length + context.length + 2, m⟩
 
 /-- `List[Int](range(args))` in `main` (`rejectsWith`). -/
 private def rangeOf (args : String) : String := s!"print(List[Int](range({args})))"
@@ -218,33 +206,32 @@ private def rangeOf (args : String) : String := s!"print(List[Int](range({args})
 -- A nested `List[Int](range(…))` of a literal of `Int`s fails only when
 -- the call is instantiated, after the use of `u` (#96 part 7).
 #guard rejectsWith (rangeOf "len(List[Int](range([1, 2]))), u") (.uninitializedUse (.var "u"))
--- A string literal outside print takes precedence (#180). In contrast,
--- a nested range now has its own type, so the inner expressions are
--- checked before the outer misfit (#239).
-#guard outsideWith (rangeOf "\"a\", nope") outsideString
+-- A string literal (#238) and a nested range (#239) are typed values, so
+-- the inner expressions are checked before the outer misfit.
+#guard rejectsWith (rangeOf "\"a\", nope") (.unknownVariable "nope")
 #guard rejectsWith (rangeOf "range(3), nope") (.unknownVariable "nope")
-#guard outsideWith (rangeOf "[1, 2, \"a\"], nope") outsideString
-#guard outsideWith (rangeOf "[nope, \"a\"]") outsideString
-#guard outsideWith (rangeOf "[\"a\", nope]") outsideString
-#guard outsideWith (rangeOf "[u, nope, \"a\"]") outsideString
-#guard outsideWith (rangeOf "\"a\" + nope") outsideString
+#guard rejectsWith (rangeOf "[1, 2, \"a\"], nope") (.unknownVariable "nope")
+#guard rejectsWith (rangeOf "[nope, \"a\"]") (.unknownVariable "nope")
+#guard rejectsWith (rangeOf "[\"a\", nope]") (.unknownVariable "nope")
+#guard rejectsWith (rangeOf "[u, nope, \"a\"]") (.unknownVariable "nope")
+#guard rejectsWith (rangeOf "\"a\" + nope") (.unknownVariable "nope")
 #guard rejectsWith (rangeOf "range(nope)") (.unknownVariable "nope")
-#guard outsideWith (rangeOf "[p.y, \"a\"]") outsideString
-#guard outsideWith (rangeOf "\"a\", f(p)") outsideString
-#guard outsideWith (rangeOf "\"a\"") outsideString
-#guard outsideWith (rangeOf "[[\"a\"]]") outsideString
+#guard rejectsWith (rangeOf "[p.y, \"a\"]") (.unknownAttribute "P" "y")
+#guard rejectsWith (rangeOf "\"a\", f(p)") (.typeMismatch .int (.struct "P"))
+#guard rejectsWith (rangeOf "\"a\"") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[[\"a\"]]") (.noMatchingInit (.list .int))
 #guard rejectsWith (rangeOf "[[range(3)]]") (.noMatchingInit (.list .int))
-#guard outsideWith (rangeOf "\"a\" + \"b\"") outsideString
-#guard outsideWith (rangeOf "\"a\" == \"b\"") outsideString
-#guard outsideWith (rangeOf "not \"a\"") outsideString
+#guard rejectsWith (rangeOf "\"a\" + \"b\"") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "\"a\" == \"b\"") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "not \"a\"") (.noMatchingInit (.list .int))
 #guard rejectsWith (rangeOf "1, [range(3)]") (.noMatchingInit (.list .int))
-#guard outsideWith (rangeOf "u, \"a\"") outsideString
-#guard outsideWith (rangeOf "xs[-1], \"a\"") outsideString
-#guard outsideWith (rangeOf "[xs, \"a\"]") outsideString
+#guard rejectsWith (rangeOf "u, \"a\"") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "xs[-1], \"a\"") (.noMatchingInit (.list .int))
+#guard rejectsWith (rangeOf "[xs, \"a\"]") (.noMatchingInit (.list .int))
 #guard rejectsWith (rangeOf "range(xs)") (.noMatchingInit (RangeType.mk .zero .int).ty)
-#guard outsideWith (rangeOf "[\"a\", []]") outsideString
+#guard rejectsWith (rangeOf "[\"a\", []]") (.noMatchingInit (.list .int))
 #guard rejectsWith (rangeOf "[range(3), [True, 1]]") (.noMatchingInit (.list .int))
 #guard rejectsWith (rangeOf "p.x + range(2)") (.typeMismatch .int (RangeType.mk .zero .int).ty)
-#guard outsideWith (rangeOf "u + \"a\"") outsideString
+#guard rejectsWith (rangeOf "u + \"a\"") (.typeMismatch .int (.str "a"))
 
 end MojoGrimoireTest.Parse.ListRangeOrder

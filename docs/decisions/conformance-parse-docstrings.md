@@ -83,9 +83,8 @@ and method docstrings. They also cover `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
 two, four and eight hex digits. Numeric escapes denote Unicode scalars.
 For example, `\777` gives U+01FF and `\xE9` gives `é`. The source printer
 uses escaped double-quoted strings, including for a value that ends with
-`"` or contains `"""`. A quoted literal can supply printed text or an
-error message. Other uses of a quoted literal remain outside the
-subset (#238). [Stored Strings](semantics-strings.md) can supply values.
+`"` or contains `"""`. A quoted literal may stand in any expression, as
+[the strings page](semantics-strings.md#quoted-literals) says (#238).
 
 `MojoGrimoireTest/Parse/QuotedStrings.lean` checks the decoded characters,
 source round trips and syntax errors. The pin reports an unterminated

@@ -44,10 +44,12 @@ literal of iterators violates argument exclusivity.
 variable, then of each field or element on the way. A list's `_len`
 is an `Int` place with the mutability of the list. Lists and arrays
 have element places. A range subscript gives an element by value.
-A String has no element place at an unspecified unit. An integer
+A String, and a variable of a literal type, has no element place at an
+unspecified unit. An integer
 subscript gives `ambiguousStringIndex`, even for an assignment.
 A String method named without a call, such as `s.upper`, gives
 `unsupportedBoundMethod`, and `s.__len__` gives `ambiguousStringLength`.
+So does a method of a quoted literal that the specification defines.
 The transfer $`p\,\hat{}` has the type of $`p`. An index
 may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
 element, at index 0, is the $`\mathsf{Int}` itself. An array of
@@ -149,9 +151,9 @@ MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
 MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
 
-MojoGrimoire.Check.iteratorSources 13098994681124766102
+MojoGrimoire.Check.iteratorSources 932606760870016669
 
-MojoGrimoire.Check.iteratorArray 2766212702658029710
+MojoGrimoire.Check.iteratorArray 2688064114169746798
 
 MojoGrimoire.Check.findVar 5297501606184221531
 
@@ -161,11 +163,11 @@ MojoGrimoire.Check.setVar 13186417606285146008
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
-MojoGrimoire.Check.elemOf 10310351626372923330
+MojoGrimoire.Check.elemOf 930883445605770887
 
 MojoGrimoire.Check.indexedOf 8438167673047722948
 
-MojoGrimoire.Check.fixedLength 14781464148162696954
+MojoGrimoire.Check.fixedLength 8075184518158005818
 
 MojoGrimoire.Check.placeTy 16020275587218843088
 
@@ -179,7 +181,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.memberTy 14844585453016149726
+MojoGrimoire.Check.memberTy 15791892483814379675
 
 MojoGrimoire.Check.rejectLackedMember 18317324354543260983
 
@@ -189,23 +191,23 @@ MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 157817181503805683
+MojoGrimoire.Check.requireReadable 14674283729290665119
 
 MojoGrimoire.Check.typedPrefix 2457486223890529553
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.checkAssign 11113294124299812357
+MojoGrimoire.Check.checkAssign 14783463106819417099
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 
-MojoGrimoire.Check.subscriptType 13948437741318472942
+MojoGrimoire.Check.subscriptType 1505037312739417016
 
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 
-MojoGrimoire.Check.shapeOf 1638385791286451995
+MojoGrimoire.Check.shapeOf 4823583260912162207
 
 MojoGrimoire.Check.inPlace 11467068653535356658
 

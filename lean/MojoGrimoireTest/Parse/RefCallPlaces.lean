@@ -42,8 +42,6 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 
 private def outside (body : List String) : Bool := read body matches .error (.outside _)
 
-private def unread (body : List String) : Bool := read body matches .error (.syntax _)
-
 #guard prints ["print(same(p).a, same(p).i.b)"] ["same", "same", "1 2"]
 #guard prints ["print((same(p)).a)", "print(p.me().me().i.b)"] ["same", "1", "2"]
 -- The call runs where the operand stands, and its field is read late.
@@ -99,8 +97,9 @@ private def rejectsImmutable (body : List String) : Bool :=
   ["same", "arg 12", "[4, 17]"]
 #guard prints ["same(p).l[arg(0)] += arg(6)", "print(p.l)"] ["same", "arg 0", "arg 6", "[10, 5]"]
 #guard prints ["print(arg(2), same(p).l[0], same(p).me().i.b)"] ["arg 2", "same", "same", "2 4 2"]
--- A parenthesized value that is no call is read by nothing.
-#guard unread ["print((p.a + 1).b)"]
+-- A parenthesized operator expression is a receiver too, checked as a
+-- value (#238).
+#guard rejects ["print((p.a + 1).b)"] (.unknownAttribute "Int" "b")
 -- The bound name is one that the source does not use.
 #guard prints ["var __call_ref1 = 7", "print(same(p).a, __call_ref1)"] ["same", "1 7"]
 

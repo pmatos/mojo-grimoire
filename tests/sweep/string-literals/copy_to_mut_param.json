@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'h': l-value of type 'StringLiteral[\"ab\"]' cannot be converted to reference of type 'String'"
+}

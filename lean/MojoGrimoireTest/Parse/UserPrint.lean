@@ -18,13 +18,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 private def readLines (ls : List String) : Except ReadError Program :=
   parseSubset ("\n".intercalate ls)
 
-/-- Whether the program whose lines are `ls` is outside the subset as a
-string literal outside `print`, at the line `n`. -/
-private def outsideAt (ls : List String) (n : Nat) : Bool :=
-  match readLines ls with
-  | .error e => e == .outside ⟨n, outsideString⟩
-  | .ok _ => false
-
 /-- The outcome of a run of the program whose lines are `ls`, once read as
 the driver reads it; `none` when it is not read. -/
 private def runLines (ls : List String) : Option Outcome :=
@@ -70,10 +63,10 @@ private def rejects (params : String) (body : List String) (e : CheckError) : Bo
 #guard runLines ["def print(mut x: Int):", "    x += 1", "def g(x: Int):", "    print(x)",
   "def main():", "    g(1)"] == some (.rejected ⟨"g", .immutablePlace (.var "x")⟩)
 
--- Its string arguments are outside the subset, as those of any call.
-#guard outsideAt (withPrint "x: Int" ["print(\"hi\")"]) 4
-#guard outsideAt ["@fieldwise_init", "struct print(Copyable):", "    var x: Int", "def main():",
-  "    print(1, \"a\")"] 5
+-- Its string arguments are checked as those of any call (#238).
+#guard rejects "x: Int" ["print(\"hi\")"] (.typeMismatch .int (.str "hi"))
+#guard runLines ["@fieldwise_init", "struct print(Copyable):", "    var x: Int", "def main():",
+  "    print(1, \"a\")"] == some (.rejected ⟨"main", .noMatchingInit (.struct "print")⟩)
 
 -- A variable or a parameter named `print` hides the program's function
 -- after its declaration in its block: the call is the variable's.

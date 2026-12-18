@@ -28,7 +28,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   match e with
   | .int _ => pure .int
   | .bool _ => pure .bool
-  | .str _ => throw CheckError.stringOutsidePrint
+  | .str s => pure (.str s)
   | .place p => do checkIndices prog p; usePlace prog asRef p
   | .transfer p => do requireOwnOrigin prog p; checkIndices prog p; transferPlace prog p
   | .copy p => do
@@ -44,6 +44,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
     | .ok sig =>
+      let sig ← literalResult prog f sig args
       checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
         (fun fit => checkArgs prog fit f .call sig.params args sig.params.length args.length)
         (finishCall prog asRef late f (project sig) args)
@@ -106,7 +107,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | .list .unknown (e :: es) => do
     let lit : CheckM Ty := do
-      let u ← checkExprAs prog false e true
+      let u := textual (← checkExprAs prog false e true)
       let t := Ty.array u (es.length + 1)
       unless declarableTy prog u do throw (typeError prog t)
       recheckElements prog e es
@@ -162,34 +163,23 @@ def printArgs (prog : Program) (es : List Expr) (construct := false) : CheckM (L
 
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before the form of `range` that fits: a place by
-`typePlace`, a call by reference (#363), and `unknown` for a value that
-holds a string (`holdsStr`), without releases (#38).
+`typePlace`, a call by reference (#363), without releases (#38).
 For a subscript read late (`lateGetter`), unless it is read `atOnce`, what
 its match makes in the tier of copies (`copyTier`) waits for the match of
 the operation that takes it (#1398). -/
 def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a atOnce
-  | e =>
-    if holdsStr e then do
-      match e with
-      | .list _ es => typeArgs prog es
-      | .unary _ a => let _ ← typeArg prog a
-      | .binary _ a b => do let _ ← typeArg prog a; let _ ← typeArg prog b
-      | _ => pure ()
-      pure .unknown
-    else
-      match e with
-      | .place p => do
-        typePlace prog p
-        placeTy prog p
-      | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
-      | .call f es => do
-        if !atOnce && lateGetter prog f && (← get).copyChecks then
-          ownArgs prog es
-          withoutCopies (checkExprAs prog true (.call f es))
-        else checkExprAs prog true (.call f es)
-      | e => checkExprAs prog (callForm e) e
+  | .place p => do
+    typePlace prog p
+    placeTy prog p
+  | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
+  | .call f es => do
+    if !atOnce && lateGetter prog f && (← get).copyChecks then
+      ownArgs prog es
+      withoutCopies (checkExprAs prog true (.call f es))
+    else checkExprAs prog true (.call f es)
+  | e => checkExprAs prog (callForm e) e
   termination_by (sizeOf e, 1)
 
 /-- Types each of the expressions `es` (`typeArg`). -/
@@ -232,11 +222,11 @@ def literalElems (prog : Program) : List Expr → CheckM Unit
   termination_by es => (sizeOf es, 3)
 
 /-- Checks the elements `es` of a literal passed to `len`, the first by
-`lenFirst`, the rest at its type (#341). -/
+`lenFirst`, the rest at its type, `String` for a literal (#341, #238). -/
 def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
-    let u ← lenFirst prog e
+    let u := textual (← lenFirst prog e)
     let t := Ty.array u (es.length + 1)
     unless declarableTy prog u do throw (typeError prog t)
     recheckElements prog e es

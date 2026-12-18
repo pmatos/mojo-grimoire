@@ -32,7 +32,7 @@ parser reads `None` so (`typeArgument`). A function type is written
 def tyText : Ty → String
   | .int => "Int"
   | .bool => "Bool"
-  | .str => "StringLiteral"
+  | .str _ => "StringLiteral"
   | .string => "String"
   | .noneType | .unknown => "None"
   | .struct s => s
@@ -149,7 +149,7 @@ def placeText : Place → String
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
   | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
-  | .deref _ e => exprText 0 e
+  | .deref _ e => exprText 8 e
 
 /-- The text of an expression that stands where the grammar reads an
 expression of precedence `ctx` or tighter: in parentheses when it binds

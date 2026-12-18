@@ -23,7 +23,7 @@ private def table : List (Name × Layout) :=
     struct "Empties" [.bool, .array (.struct "E") 3, .bool],
     struct "Pairs" [.bool, .array (.struct "BoolInt") 2], struct "BoolInt" [.bool, .int],
     struct "Loop" [.struct "Loop"], struct "Node" [.list (.struct "Node")],
-    struct "Text" [.str]]
+    struct "Text" [.str "t"]]
 
 private def size (t : Ty) : Option Nat := (typeLayout table t).map (·.size)
 
@@ -31,7 +31,7 @@ private def size (t : Ty) : Option Nat := (typeLayout table t).map (·.size)
 #guard size .bool == some 1
 #guard size (.list .int) == some 24
 #guard size (.list .bool) == some 24
-#guard size (.list .str) == some 24
+#guard size (.list (.str "t")) == some 24
 
 #guard ["IB", "BIB", "BB", "E", "Mix", "IBThenBool"].map (size <| .struct ·) ==
   [some 16, some 24, some 2, some 0, some 24, some 24]
@@ -47,7 +47,7 @@ private def size (t : Ty) : Option Nat := (typeLayout table t).map (·.size)
 
 -- A struct that holds itself by value, or a type the model gives no
 -- layout, has none.
-#guard [.struct "Loop", .struct "Text", .struct "Missing", .array .str 2, .str, .noneType, .unknown].all
+#guard [.struct "Loop", .struct "Text", .struct "Missing", .array (.str "t") 2, .str "t", .noneType, .unknown].all
   fun t => size t == none
 
 #guard [0, 1, 8, 24, 100].all fun k =>
