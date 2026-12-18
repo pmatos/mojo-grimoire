@@ -131,6 +131,8 @@ def getterHasCleanup (prog : Program) : Expr → Bool
   | .withDrops (.call f args) pre early post =>
     lateGetter prog f && (!pre.isEmpty || !early.isEmpty || !post.isEmpty || gettersHaveCleanup prog args)
   | .call f args => lateGetter prog f && gettersHaveCleanup prog args
+  | .withDrops (.place (.index _ i)) pre early post =>
+    !pre.isEmpty || !early.isEmpty || !post.isEmpty || getterHasCleanup prog i
   | .list _ es => gettersHaveCleanup prog es
   | .withDrops (.list ..) .. => true
   | .temp _ (.list .int [_]) => true
@@ -220,14 +222,16 @@ def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
   | _ => pure ()
 
 /-- Checks the ownership annotations of an expression after its nested
-expressions. A late getter carries them to load, and so does a literal
-operand, but not one built in its turn (`standing`). -/
+expressions. A late getter carries them to load, and so do the element of
+an `Int` that elaboration marks as read late (`MojoGrimoire.Elab.markLate`)
+and a literal operand, but not one built in its turn (`standing`). -/
 def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) : CheckM Ty := do
   let standing := (← get).standing
   let waits := late && (match e with
     | .call f _ => lateGetter prog f
     | .list .. => !standing
+    | .place (.index _ _) => true
     | _ => false)
   let t ← inner waits
   if waits then return t
@@ -254,6 +258,10 @@ def checkGetterLoad (prog : Program) (prm : Option Param) (moves : List Place) :
       checkGetterLoads prog args (callLoadOrder prog f sig.params)
       args.forM (checkArgLiteralDrops prog)
     else readCaptured prog (.call f args)
+  | .withDrops (.place (.index q i)) pre early post => do
+    readCaptured prog (.place q)
+    checkPreCall prog (.place (.index q i)) pre
+    let _ ← endDrops prog (early ++ post) .noneType
   | .list _ es | .withDrops (.list _ es) _ _ _ => checkGetterLoads prog es (.source moves)
   | .temp x (.list .int [e]) => do
     if prm.any (·.conv != .owned) then

@@ -29,7 +29,9 @@ comparisons on a String or a quoted literal use that receiver and borrow
 both operands. The sum of two quoted literals is the literal of their
 joined text, and so is its type. An open list literal on the right of
 `*` repeats the text as an `Int`. An integer operand
-can require a literal on the other side to supply an `Int`.
+can require a literal on the other side to supply an `Int`. A literal of
+one `Int` on the left stays a literal, as Mojo builds it once a getter
+on the right has been called.
 
 For comparisons of arrays and lists, a literal on the right can take
 the type of the left operand. One on the left can take the type of
@@ -53,7 +55,7 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 6749369490165606721
+MojoGrimoire.Parse.TyEnv.binary 16083515544589313094
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 

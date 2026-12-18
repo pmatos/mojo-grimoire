@@ -70,7 +70,7 @@ def readRangeArgs (prog : Program) {r : List Expr} (checkIndices : Below Place U
       | .place p, h => lateErrors (do
         checkIndices p (by below_bound h)
         let _ ← readPlace prog p
-        pure { reads := [(.place p, [p], ← mark)] })
+        pure { reads := [(.place p, ← lateLocs prog (.place p), ← mark)] })
       | a, h => lateErrors (do
         let _ ← check a (by below_bound h)
         pure { reads := [(a, ← lateLocs prog a, ← mark)] })

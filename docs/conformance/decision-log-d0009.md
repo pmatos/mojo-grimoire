@@ -97,6 +97,16 @@ this late read on 2026-11-21 (#127). The evidence is the pin's own order of
 evaluation for a wider vector: on a `SIMD[DType.int, 4]`, `v[i] = seti(i)`
 writes lane 2, at the default level and at `-O0` alike.
 
+As an operand of an operation, an argument passed by value or `ref`, an
+argument of `print`, an operand of a binary operator other than `and` and
+`or` or an element of a literal that does not stand, `k[i]` is read late
+(#1582): its index runs its calls in its turn, but the getter reads the
+places in the index and checks the index once every operand is
+evaluated, in operand order among the subscripts read late. So the check
+of a computed index sees what the later operands left: in
+`show(k[i], bump(i))`, with `i = 0` and `bump` setting `i` to 1, the
+model fails at run time on the index 1, as the fixed compiler would.
+
 The element has no memory origin of its own: `ref r = k[0]` is
 `escapingReference`, as the compiler reports. Passed `mut` or `ref`, the
 model passes `k[0]` as the compiler does (#222). A `mut` parameter

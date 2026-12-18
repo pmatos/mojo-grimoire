@@ -84,7 +84,10 @@ A value used by value, such as an $`\mathsf{Int}`, passed to a `read`
 parameter is passed by value. A subscript of a struct that declares
 `__getitem__` and `__setitem__` is an operand of its own: its receiver is
 located and its index evaluated in order, and its getter is called, with
-the drops that the destruction of values gave it, when it is read. A
+the drops that the destruction of values gave it, when it is read. So is
+a marked element of an $`\mathsf{Int}`: its base is located and its index
+evaluated in order, and its index is read, the element read and its drops
+made when it is read. A
 pending argument read into a temporary is passed to a borrowing
 parameter. For a scalar literal `[e]`, the caller copies the loaded value
 of `e` into that temporary. A named temporary occupies the hidden slot
@@ -112,6 +115,14 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
+:::readable MojoGrimoire.Interp.lateElem MojoGrimoire.Interp.lateOperand
+*Definition: an element of an $`\mathsf{Int}` read late.* An operand that
+is a marked element `q[i]`, wrapped with its drops and perhaps named as a
+temporary, whose base `q` is an $`\mathsf{Int}` in the types of the
+variables, is read late: the base, the index and the drops. An operand
+read late is either such an element or a subscript read late.
+:::
+
 :::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
 three rounds, each in order. The first has the subscripts read late,
@@ -123,8 +134,10 @@ operator each round starts with the right operand. So in `f([a], w[i])` the lite
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
 it. The two operands of an operator are read in the same rounds, but a
 literal on the left is built after the getter of a subscript read late on
-the right (`loadPair`): `[x.n, 8] == x[0]` compares with the `x.n` that
-the getter leaves. A getter called in the first round leaves what it
+the right, or after an element of an $`\mathsf{Int}` read late there
+(`loadPair`): `[x.n, 8] == x[0]` compares with the `x.n` that the getter
+leaves. So is a literal of one $`\mathsf{Int}`, although its element is its
+operand: `[r[k]] + n[z[k]]` calls the getter of `z` before that of `r`. A getter called in the first round leaves what it
 returns to be read in the second, in its turn among the other operands
 (`stageWith`): in `w[0] + w[0]`, where each call of the getter changes `w` and
 returns a reference into it, both getters are called before either
@@ -142,7 +155,7 @@ MojoGrimoire.Interp.Arg 9578070565323236717
 
 MojoGrimoire.Interp.bindParams 17222342004223690337
 
-MojoGrimoire.Interp.Operand 8081881753499091336
+MojoGrimoire.Interp.Operand 5114907907404391328
 
 MojoGrimoire.Interp.Pending 1362986592600869121
 
@@ -150,7 +163,7 @@ MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
 
 MojoGrimoire.Interp.lateCall 10207566575262037757
 
-MojoGrimoire.Interp.Operand.rank 18208549471019938812
+MojoGrimoire.Interp.Operand.rank 17884601663344847499
 
 MojoGrimoire.Interp.Pending.rank 18051535137587745592
 
@@ -158,24 +171,27 @@ MojoGrimoire.Interp.fieldRank 9172634002903865936
 
 MojoGrimoire.Interp.loadFirst 7215901749399444801
 
-MojoGrimoire.Interp.Operand.literalRank 10517400050444779038
+MojoGrimoire.Interp.Operand.literalRank 14111002437759357554
 
 MojoGrimoire.Interp.literalValues 16851141311943941744
 
 MojoGrimoire.Interp.literalValue 18109538120776277915
 
-MojoGrimoire.Interp.lateTemp 1522411562071128990
+MojoGrimoire.Interp.lateTemp 13441091071451075211
 
-MojoGrimoire.Interp.standingOperand 15857592660111827329
+MojoGrimoire.Interp.standingOperand 7797661772416464608
 
-MojoGrimoire.Interp.loadPair 9793559647142575305
+MojoGrimoire.Interp.loadPair 4658593268175040033
 
 MojoGrimoire.Interp.assignedOperand 5250674995682874849
 
-MojoGrimoire.Interp.Operand.copyRank 11596029457856042705
+MojoGrimoire.Interp.Operand.copyRank 16998480822578436034
 
 MojoGrimoire.Interp.GetterCall 8261095385587875308
 
-MojoGrimoire.Interp.stageWith 558572591567625140
+MojoGrimoire.Interp.stageWith 9437564657456888322
 
+MojoGrimoire.Interp.lateElem 2258850100366869248
+
+MojoGrimoire.Interp.lateOperand 2271512610142455127
 ```

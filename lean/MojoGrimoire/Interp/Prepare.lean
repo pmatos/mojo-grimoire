@@ -26,6 +26,17 @@ def indexedRef (base : Result) (k : Int) : EvalM Result := do
     pure (.value (← rangeIndex t fs k))
   | _ => stuck "index into a value that is not a sequence"
 
+/-- The value of the element of an `Int` read late, at `base`
+(`Operand.intElem`): its index `i` is read with `load`, then `pre` dies,
+the element is read, its index checked, and `early` then `post` die. -/
+def loadElem (load : Operand → EvalM Value) (drop : List Place → EvalM Unit) (base : Result)
+    (i : Operand) (pre early post : List Place) : EvalM Value := do
+  let k ← asInt (← load i)
+  drop pre
+  let v ← (← indexedRef base k).read
+  drop (early ++ post)
+  pure v
+
 /-- A reference already has a location. A computed result passed on
 as a place needs storage of its own. -/
 def Result.location : Result → EvalM Ref
@@ -112,7 +123,7 @@ a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not
 need to move. A scalar literal borrowed by the callee is copied when the
 pending arguments are loaded. -/
-@[inline] def prepareArg (prog : Program) (locate : Place → EvalM Ref)
+@[inline] def prepareArg (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
     (prm : Param) (a : Expr) : EvalM Pending :=
   match prm.conv, a with
@@ -123,12 +134,12 @@ pending arguments are loaded. -/
   | .owned, a => do
     if a matches .place _ then return .copy (← operand a)
     if a matches .list .. then return .copy (← operand a)
-    if (lateCall prog a).isSome then return .copy (← operand a)
+    if lateOperand prog env a then return .copy (← operand a)
     return .copy (.ofResult (← copyResult a))
   | .deinit, a => do
     if a matches .place _ then return .copy (← operand a)
     if a matches .list .. then return .copy (← operand a)
-    if (lateCall prog a).isSome then return .copy (← operand a)
+    if lateOperand prog env a then return .copy (← operand a)
     return .copy (.ofResult (← copyResult a))
   | _, .transfer p =>
     if passedByValue prog prm then do pure (.load (.loc (← locate p)))
@@ -146,19 +157,34 @@ pending arguments are loaded. -/
   | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a => match lateTemp prog a with
+  | _, a => match lateTemp prog env a with
     | some (x, _) => do
       let o ← operand a
       if passedByValue prog prm then pure (.load o) else pure (.literal o (some x))
-    | none => match lateCall prog a with
-      | some _ => do
+    | none =>
+      if lateOperand prog env a then do
         let o ← operand a
         pure (if passedByValue prog prm then .load o else .temp o)
-      | none => do match ← result a with
+      else do match ← result a with
         | .ref r => if passedByValue prog prm then pure (.load (.loc r)) else pure (.arg (.place r))
         | .value v =>
           if passedByValue prog prm then pure (.arg (.value v))
           else do pure (.arg (.temp (← alloc v)))
+
+/-- The argument that the pending argument `p` gives once it is read, given
+how to read an operand, `load`, call the getter of a subscript read late,
+`getter`, and locate a place, `locate`. -/
+@[inline] def loadArgWith (env : Env) (load : Operand → EvalM Value) (getter : GetterCall)
+    (locate : Place → EvalM Ref) : Pending → EvalM Arg
+  | .arg a => pure a
+  | .load o | .copy o => do pure (.value (← load o))
+  | .temp (.getter fd as pre early post) => do
+    match ← getter fd as pre early post with
+    | .ref r => pure (.place r)
+    | .value v => do pure (.temp (← alloc v.narrow))
+  | .temp o | .literal o none => do pure (.temp (← alloc (← load o).narrow))
+  | .literal o (some x) => do pure (.place (← fillTemp env x (← load o).narrow))
+  | .move q => do pure (.value (← take (← locate q)))
 
 /-- Whether the place is the element of an `Int`, `k[i]`, from the types of
 the variables `env`: its base is an `Int`. -/
@@ -172,7 +198,9 @@ its base, holds no memory location: passed `mut` its value is copied into a
 temporary written back into that base once the call returns, and passed
 `ref` into an immutable temporary. The base location was located, and its
 index evaluated, when the argument was prepared, so the write-back stores
-into the same place even if the index changes later. -/
+into the same place even if the index changes later. An element marked as
+read late, passed `ref`, is no place here: it is read into its immutable
+temporary when the arguments are loaded (`loadArgWith`, #1582). -/
 def intElemArg (prog : Program) (env : Env) (prm : Param) (a : Expr) (arg : Pending) : EvalM Pending :=
   match arg, a with
   | .arg (.place r), .place p =>

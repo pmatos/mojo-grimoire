@@ -63,7 +63,8 @@ def elemExpected (t : Ty) : Ty := (elemOf t).toOption.getD .unknown
 /-- Whether the expression `e` is made only of literals and operators, so
 that it reads no place and calls nothing: a literal `[e]` of type `Int`
 that holds one is kept, so that the checker does not compute an index
-from it, as Mojo does not; any other is replaced by `e`. -/
+from it, as Mojo does not; any other is replaced by `e`, except on the
+left of an operator (`TyEnv.binary`). -/
 def foldable : Expr → Bool
   | .int _ | .bool _ => true
   | .unary _ a => foldable a

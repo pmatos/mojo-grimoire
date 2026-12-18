@@ -51,13 +51,19 @@ any other expression; a subscript of a struct, `getter fd args pre early
 post`, whose getter `fd` is called with the arguments `args` when the
 operand is read, destroying the values in `pre` once they are read, and
 those in `early` then `post` once it is done, before and after the
-temporaries it borrows (`Core.Expr.withDrops`); a literal `literal os`,
+temporaries it borrows (`Core.Expr.withDrops`); an element of an `Int`,
+`intElem base i pre early post`, whose base `base` is located and whose
+index `i` is evaluated, but which reads its index and its element only
+when the operand is read, as a subscript read late does, destroying the
+values in `pre` once the index is read and those in `early` then `post`
+once the element is; a literal `literal os`,
 whose elements `os` are evaluated but which is built only when the
 operand is read; or a place that a transfer moves, `moved r`. -/
 inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
   | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
+  | intElem (base : Result) (index : Operand) (pre early post : List Place)
   | literal (os : List Operand) (drops : List Place)
   | moved (r : Ref)
 
@@ -91,11 +97,11 @@ def Operand.literalRank : Operand → Nat
   | _ => 2
 
 /-- When the operand `o` is read among its operation's: a subscript read
-late and a literal, `1`, before any other, `2`, and a place that a transfer
-moves, `3`, after every literal and place is read. Literals are built and
-getters called in operand order (#782). -/
+late, an element of an `Int` and a literal, `1`, before any other, `2`, and
+a place that a transfer moves, `3`, after every literal and place is read.
+Literals are built and getters called in operand order (#782, #1582). -/
 def Operand.rank : Operand → Nat
-  | .getter .. | .literal .. => 1
+  | .getter .. | .intElem .. | .literal .. => 1
   | .moved .. => 3
   | _ => 2
 
@@ -163,13 +169,14 @@ def stageWith (call : GetterCall) : Operand → EvalM (Option Operand)
 /-- The values of the two operands of an operator, read as `loadFirst`
 reads them, with `call` calling the getter of a subscript read late, which
 leaves what it returns to be read with the plain operands (#1550), except
-that a literal on the left is built once the getter of a subscript on the
-right has been called. -/
-def loadPair (call : GetterCall) (load : Operand → EvalM Value) (x y : Operand) :
+that a literal on the left, `lit`, is built once the getter of a subscript
+on the right has been called, or the element of an `Int` on the right read,
+a literal of one `Int` too, whose operand is its element's. -/
+def loadPair (call : GetterCall) (load : Operand → EvalM Value) (lit : Bool) (x y : Operand) :
     EvalM (Value × Value) := do
   let stage := stageWith call
-  if (x matches .literal ..) && (y matches .getter ..) then
-    let y := (← stage y).getD y
+  if (lit || x matches .literal ..) && (y matches .getter .. | .intElem ..) then
+    let y ← if y matches .intElem .. then .val <$> load y else pure ((← stage y).getD y)
     pure (← load x, ← load y)
   else
     let [v, w] ← loadFirst Operand.rank load [x, y] (stage := stage) | stuck "two operands"
@@ -196,12 +203,30 @@ def lateCall (prog : Program) :
   | .temp _ e => lateCall prog e
   | _ => none
 
-/-- The hidden variable that elaboration gives a subscript read late as a
-temporary origin argument (`MojoGrimoire.Elab.isTempArg`), and the call
-whose getter fills it: `Expr.temp x e` where `e` is such a subscript
-(#378). -/
-def lateTemp (prog : Program) : Expr → Option (Name × Expr)
-  | .temp x e => if (lateCall prog e).isSome then some (x, e) else none
+/-- The base, the index and the drops of the operand `e` when it is an
+element of an `Int`, `q[i]`, that elaboration marks as read late, with what
+dies once it is read and with the hidden variable that it fills: an operand
+read late, as a subscript of a struct with a setter is (`Operand.intElem`,
+`MojoGrimoire.Elab.markLate`, #1582). An element that is not marked is read
+where it stands. -/
+def lateElem (prog : Program) (env : Env) :
+    Expr → Option (Place × Expr × List Place × List Place × List Place)
+  | .withDrops (.place (.index q i)) pre early post =>
+    if placeTy prog env q == some .int then some (q, i, pre, early, post) else none
+  | .temp _ e => lateElem prog env e
+  | _ => none
+
+/-- Whether the operand `e` is read late: a subscript whose getter is called
+then (`lateCall`) or an element of an `Int` (`lateElem`). -/
+def lateOperand (prog : Program) (env : Env) (e : Expr) : Bool :=
+  (lateCall prog e).isSome || (lateElem prog env e).isSome
+
+/-- The hidden variable that elaboration gives a subscript read late, or an
+element of an `Int`, as a temporary origin argument
+(`MojoGrimoire.Elab.isTempArg`), and the operand that fills it when it is
+read: `Expr.temp x e` where `e` is read late (#378). -/
+def lateTemp (prog : Program) (env : Env) : Expr → Option (Name × Expr)
+  | .temp x e => if lateOperand prog env e then some (x, e) else none
   | _ => none
 
 /-- The variables a function starts with: its parameters bound to the
@@ -230,12 +255,12 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
 
 
 /-- The operand `o` of a literal that initializes a value where it stands
-(`standing`, #1397): a literal there is built at once, by `load`, and any
-other operand is left as it is. -/
+(`standing`, #1397): a literal there is built at once, by `load`, and so
+is an element of an `Int` read, and any other operand is left as it is. -/
 def standingOperand (standing : Bool) (load : Operand → EvalM Value) (o : Operand) :
     EvalM Operand :=
   match o with
-  | .literal .. | .loc _ => if standing then do pure (.val (← load o)) else pure o
+  | .literal .. | .loc _ | .intElem .. => if standing then do pure (.val (← load o)) else pure o
   | o => pure o
 
 /-- The operand of the argument `e` of a call, given the arguments `rest`

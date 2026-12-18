@@ -129,8 +129,31 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
   | .temp x v => simp only [elabExpr]; rw [elabExpr_congr ctx false v h]
   | .place p => simp only [elabExpr]; rw [elabPlaceSum_congr ctx p h false]
   | .transfer p => simp only [elabExpr]; rw [elabPlaceSum_congr ctx p h false]
-  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ => simp only [elabExpr]
+  | .withDrops w pre early post =>
+    simp only [elabExpr]; rw [elabWrapped_congr ctx w pre early post h (SameMembers.refl [])]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp only [elabExpr]
 termination_by structural e
+
+/-- An operand wrapped with drops, the element of an `Int` read late among
+them, depends on the members of the slots live once it is read and of
+those held while it is evaluated. -/
+theorem elabWrapped_congr (ctx : Ctx) (w : Expr) (pre early post : List Place) {A A' H H' : List Place}
+    (h : SameMembers A A') (hh : SameMembers H H') {due : List Place} :
+    elabWrapped ctx w pre early post A H due = elabWrapped ctx w pre early post A' H' due := by
+  match w with
+  | .place (.index q i) =>
+    have hd := opDrops_congr ctx.owned (directArgs ctx [.place q, i] [false, true])
+      (SameMembers.diff h (SameMembers.refl (due.filter (placeUses ctx [.place q, i]).contains)))
+    have hu := SameMembers.union hd.2.2 hh
+    simp only [elabWrapped, elemPlan, getterPlan, elemOut]
+    rw [hd.1, hd.2.1, elabLate_congr ctx i (SameMembers.union hd.2.2 (SameMembers.refl _)) hh,
+      elabExpr_congr ctx false i hu,
+      elabPlaceSum_congr ctx q (SameMembers.union hu (SameMembers.refl _)) false]
+  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _
+    | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
+    | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
+    simp only [elabWrapped]
+termination_by structural w
 
 /-- Elaborated operands depend on the members of the slots live once they are read and of those
 the subscripts read late before them use. -/
@@ -163,7 +186,7 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
   | .call f args =>
     have hd := opDrops_congr ctx.owned (directArgs ctx args (callModes ctx.prog f))
       (SameMembers.diff h (SameMembers.refl (due.filter (placeUses ctx args).contains)))
-    simp only [elabLate]
+    simp only [elabLate, getterPlan]
     rw [hd.1, hd.2.1, elabOps_congr ctx args hd.2.2 hh]
   | .list t es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx (literalOrder ctx.prog es) (es.map fun _ => true))
@@ -171,8 +194,9 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
     simp only [elabLate]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 hh, elabOps_congr ctx es h hh]
   | .temp x v => simp only [elabLate]; rw [elabLate_congr ctx v h hh]
+  | .withDrops w pre early post => simp only [elabLate]; rw [elabWrapped_congr ctx w pre early post h hh]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .callValue .. | .funRef _ => simp only [elabLate]
+    | .str _ | .place _ | .transfer _ | .callValue .. | .funRef _ => simp only [elabLate]
 termination_by structural e
 
 /-- The elaboration of a place depends on the members of the slots live once

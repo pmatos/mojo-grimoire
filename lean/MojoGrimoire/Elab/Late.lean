@@ -4,7 +4,8 @@ import MojoGrimoire.Elab.Origins
 Subscripts that Mojo reads late (#191): a subscript of a struct that
 declares `__getitem__` and `__setitem__` calls its getter when its
 operation reads the operand, once every operand is evaluated
-(`MojoGrimoire.Check.lateGetter`). The places among the getter's arguments,
+(`MojoGrimoire.Check.lateGetter`), and so does an element of an `Int`,
+`SIMD[DType.int, 1]`, which declares both (#1582). The places among the getter's arguments,
 and those of the subscripts read late among them, live until then, and
 until then also what the later operands use, since the arguments are
 evaluated in operand order. The getter destroys what it last uses right
@@ -17,6 +18,15 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The element `q[i]` of an `Int` as an operand read late (#1582):
+`MojoGrimoire.Elab.markExpr` marks it so, with drops that are still empty,
+and its elaboration keeps the mark with the drops it makes
+(`MojoGrimoire.Elab.elabLate`). Its getter reads its base `q` and its index
+`i`, as a subscript read late reads its arguments. -/
+def markLate (q : Place) (i : Expr) : Expr :=
+  .withDrops (.place (.index q i)) [] [] []
+
+mutual
 /-- The slots that the arguments `args` of a subscript read late use where
 they are: those of the places among them, those that a reference returned by
 a call among them points into, and those of the subscripts read late among
@@ -26,30 +36,43 @@ indices of a place are read when it is evaluated, before the getter is
 called. -/
 def placeSlots (prog : Program) (sl : Slots) (env : TyEnv) : List Expr → List Place
   | [] => []
-  | .call f args :: es =>
-    let own := union (if lateGetter prog f then placeSlots prog sl env args else [])
-      (locSlots prog sl env (.call f args))
-    union own (placeSlots prog sl env es)
-  | .list _ xs :: es => union (placeSlots prog sl env xs) (placeSlots prog sl env es)
-  | e :: es => union (locSlots prog sl env e) (placeSlots prog sl env es)
+  | e :: es => union (argSlots prog sl env e) (placeSlots prog sl env es)
 
-/-- Whether `e` is a subscript that Mojo reads late, a call of a getter
-that it makes when it reads the operand. -/
+/-- The slots that the argument `e` of a subscript read late uses where it
+is (`placeSlots`): an element of an `Int` read late uses its base and what
+its index uses, as a subscript read late uses its arguments. -/
+def argSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
+  | .call f args =>
+    union (if lateGetter prog f then placeSlots prog sl env args else [])
+      (locSlots prog sl env (.call f args))
+  | .list _ xs => placeSlots prog sl env xs
+  | .withDrops (.place (.index q i)) _ _ _ => union (sl.of q) (argSlots prog sl env i)
+  | e => locSlots prog sl env e
+end
+
+/-- Whether `e` is read late: a subscript whose getter Mojo calls when it
+reads the operand, or an element of an `Int` marked so (`markLate`). -/
 def isGetter (prog : Program) (e : Expr) : Bool :=
   match e with
   | .call f _ => lateGetter prog f
+  | .withDrops (.place (.index _ _)) _ _ _ => true
   | _ => false
 
-/-- Whether `e` is a subscript read late whose getter returns a value, and
-so destroys what it last uses itself. -/
+/-- Whether `e` is read late and gives a value, and so destroys what it
+last uses itself: a subscript whose getter returns a value, or an element
+of an `Int`. A literal of one `Int` that holds one is read as it is. -/
 def lateValue (prog : Program) (e : Expr) : Bool :=
   match e with
   | .call f _ => lateGetter prog f && !(callSig prog f).toOption.any (·.origin.isSome)
+  | .withDrops (.place (.index _ _)) _ _ _ => true
+  | .list .int [x] => lateValue prog x
   | _ => false
 
 /-- The operand that binds a reference, without the drops added around
-it. The signature of that operand gives the type of the reference. -/
+it. The signature of that operand gives the type of the reference. An
+element of an `Int` read late keeps its mark: it binds no reference. -/
 def boundOperand : Expr → Expr
+  | e@(.withDrops (.place (.index _ _)) _ _ _) => e
   | .withDrops e _ _ _ => boundOperand e
   | e => e
 

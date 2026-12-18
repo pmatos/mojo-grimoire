@@ -126,16 +126,59 @@ def recheckLocs (prog : Program) (ls : List (List Place × Nat)) : CheckM Unit :
     requireUnchanged prog p k
 
 mutual
+/-- The places that the `withDrops` in the place `p` destroy, in order. -/
+def placeDrops : Place → List Place
+  | .var _ => []
+  | .field p _ => placeDrops p
+  | .index p i => placeDrops p ++ exprDrops i
+  | .deref _ e => exprDrops e
+  | .transferred p => placeDrops p
+
+/-- The places that the `withDrops` in the expression `e` destroy, in the
+order in which elaboration destroys them: an operation's operands' first,
+then those destroyed before it is performed, then after. -/
+def exprDrops : Expr → List Place
+  | .place p | .transfer p | .copy p => placeDrops p
+  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
+  | .method p _ args => placeDrops p ++ exprsDrops args
+  | .unary _ a => exprDrops a
+  | .binary _ a b => exprDrops a ++ exprDrops b
+  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
+  | .temp _ e => exprDrops e
+  | .callValue _ c args => exprDrops c ++ exprsDrops args
+  | .int _ | .bool _ | .str _ | .funRef _ => []
+
+/-- The places that the `withDrops` in the expressions `es` destroy. -/
+def exprsDrops : List Expr → List Place
+  | [] => []
+  | e :: es => exprDrops e ++ exprsDrops es
+end
+
+/-- Whether the place `p` is a part of one that a getter in the index `i`
+destroys once it is called, so that reading `i` late does not read it. -/
+def dropCovered (i : Expr) (p : Place) : Bool := (exprDrops i).any (overlaps · p)
+
+mutual
 /-- The places that the operand `e` is read from once every operand of its
 operation is evaluated: a place itself, or the origins of a call that
 returns a reference, those of its origin arguments that are temporaries
 left out. Mojo reads such a call's reference only then. A subscript that
 Mojo reads late reads those of its getter's arguments then, when it calls
-the getter (`lateGetter`, #191). -/
+the getter (`lateGetter`, #191), and so does an element of an `Int`,
+`n[i]`, those of its index (#1582), but the parts of what the getters in
+its index destroy once they are called. -/
 def lateLocs (prog : Program) : Expr → CheckM (List Place)
+  | .place (.index q i) => do
+    if ← intElemBool prog (.index q i) then
+      pure (.index q i :: (← lateLocs prog i).filter (!dropCovered i ·))
+    else pure [.index q i]
   | .place p => pure [p]
   | e@(.call f args) | e@(.withDrops (.call f args) _ _ _) =>
     if lateGetter prog f then lateLocsList prog args else locsOf prog e
+  | e@(.withDrops (.place (.index q i)) _ _ _) => do
+    if ← intElemBool prog (.index q i) then
+      pure (.index q i :: (← lateLocs prog i).filter (!dropCovered i ·))
+    else locsOf prog e
   | e => locsOf prog e
 
 /-- The places that the operands `es` are read from late (`lateLocs`). -/
@@ -276,11 +319,16 @@ def literalElemLocs :
 /-- `ls`, the places of the elements `es` of a literal that initializes a
 value where it stands, as checked: a literal among them, an `Int` of one
 element included, is built in its turn (`standing`, #1397), so what it
-reads is read then, and not once the enclosing literal is built. -/
+reads is read then, and not once the enclosing literal is built. An
+element that is a place is read in its turn too, an element of an `Int`
+with its index, so only the place itself is read once it is built (#1582). -/
 def standingLocs :
     List Expr → List (List Place × Nat) → List (List Place × Nat)
   | e :: es, (ps, k) :: ls =>
-    (if e matches .list .. | .withDrops (.list ..) .. then [] else ps, k) :: standingLocs es ls
+    (match e with
+      | .list .. | .withDrops (.list ..) .. => []
+      | .place p => [p]
+      | _ => ps, k) :: standingLocs es ls
   | _, ls => ls
 
 /-- Rechecks the places `ls` of the elements `es` of a literal once it is

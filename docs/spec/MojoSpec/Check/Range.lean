@@ -31,7 +31,8 @@ empty. The length of a literal that fits is checked at instantiation.
 *Rule: reading the arguments of `range`.* The arguments are then read in
 order as arguments passed to `read` parameters, and an open
 literal's elements in turn: a place once the `checkIndices` it is given
-has checked its indices, and any other argument by the check it is given.
+has checked its indices, read late with what the index of an element of
+an `Int` reads, and any other argument by the check it is given.
 An error of the instantiation phase is recorded (`lateErrors`), and the
 arguments and elements after it are still read, so that `checkRange`
 reports the passes in Mojo's order. A literal of the wrong length
@@ -142,7 +143,7 @@ MojoGrimoire.Check.typeLiteral 16545112587966406760
 
 MojoGrimoire.Check.typeRangeArgs 16899492668270921326
 
-MojoGrimoire.Check.readRangeArgs 13403923452468317858
+MojoGrimoire.Check.readRangeArgs 12272827888546497382
 
 MojoGrimoire.Check.boolRange 16574716483794422324
 

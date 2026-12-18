@@ -18,8 +18,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 Putting the fields of a parameter that dies field by field in the order
 that each operation reads them only moves drops, so the erasure of drops
-erases it too, and a program and its explicit form still erase to the
-same program.
+erases it too. So do naming temporaries and marking the elements of an
+`Int` read late, which only insert hidden variables and wrappers, and a
+program and its explicit form still erase to the same program.
 
 :::readable MojoGrimoire.Elab.stripStmt_drop MojoGrimoire.Elab.stripBlock_insertRead
 *Lemma: moving a drop.* A drop erases to nothing, so a block with a drop
@@ -39,6 +40,23 @@ a parameter of it dies field by field. The proof is by mutual induction on
 statements and blocks.
 :::
 
+:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.tempArgs_length MojoGrimoire.Elab.stripExprs_wrapLateGetters MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock
+*Lemma: temporaries.* The declarations of hidden variables erase to
+nothing, and so does a temporary in an argument. Naming the subscripts
+read late inserts hidden variables too, and keeps the number of arguments.
+So naming the temporaries of an expression, a list of arguments, a
+statement or a block, and declaring their hidden variables, gives what it
+named once erased. The proof is by mutual induction on expressions and
+lists of them, then on statements and blocks.
+:::
+
+:::readable MojoGrimoire.Elab.stripExpr_markExpr MojoGrimoire.Elab.stripPlace_markPlace MojoGrimoire.Elab.stripExprs_markArgs MojoGrimoire.Elab.stripStmt_markStmt MojoGrimoire.Elab.stripBlock_markBlock
+*Lemma: marks.* Marking the elements of an `Int` read late only wraps them
+in empty drops, so a marked expression, list of them, statement or block
+erases to what it erases to unmarked. The proof is by mutual induction on
+places, expressions and lists of them, then on statements and blocks.
+:::
+
 :::readable MojoGrimoire.Elab.stripProgram_elabProgram
 *Theorem: the destruction of values only inserts drops.* A program and its explicit form
 are the same once their drops, `withDrops`, temporaries and declarations
@@ -48,6 +66,28 @@ program making destruction explicit changes only when values are destroyed.
 :::
 
 ```pins
+MojoGrimoire.Elab.isTempName_tempName 10372559982166825611
+
+MojoGrimoire.Elab.stripBlock_tempDecls 5720207057485883746
+
+MojoGrimoire.Elab.stripExpr_wrapTemp 18406781487900662193
+
+MojoGrimoire.Elab.tempArgs_length 10783419280807511771
+
+MojoGrimoire.Elab.stripExprs_wrapLateGetters 12266609235485498050
+
+MojoGrimoire.Elab.stripPlace_tempPlace 116369467364479160
+
+MojoGrimoire.Elab.stripExpr_tempExpr 1463373572102748503
+
+MojoGrimoire.Elab.stripExprs_tempArgs 9022204550176597595
+
+MojoGrimoire.Elab.stripBlock_withTemps 15683232266112213247
+
+MojoGrimoire.Elab.stripBlock_tempStmt 5471282385057613750
+
+MojoGrimoire.Elab.stripBlock_tempBlock 5325295092015334147
+
 MojoGrimoire.Elab.stripStmt_drop 5189997553897179271
 
 MojoGrimoire.Elab.stripBlock_insertRead 9754658408875114245
@@ -67,4 +107,14 @@ MojoGrimoire.Elab.stripBlock_readBlock 12005631933568370899
 MojoGrimoire.Elab.stripBlock_ordered 4235430591030261988
 
 MojoGrimoire.Elab.stripProgram_elabProgram 18027251158332834446
+
+MojoGrimoire.Elab.stripExpr_markExpr 47743558443321868
+
+MojoGrimoire.Elab.stripPlace_markPlace 7025809626270397104
+
+MojoGrimoire.Elab.stripExprs_markArgs 10124414822234336197
+
+MojoGrimoire.Elab.stripStmt_markStmt 1887380264132385757
+
+MojoGrimoire.Elab.stripBlock_markBlock 5522777694272679425
 ```

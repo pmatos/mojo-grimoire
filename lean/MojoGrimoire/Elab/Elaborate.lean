@@ -6,6 +6,7 @@ import MojoGrimoire.Elab.MustCtx
 import MojoGrimoire.Elab.LiveTree
 import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
+import MojoGrimoire.Elab.Mark
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -332,7 +333,7 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let env := paramEnv fd.params
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
-  let body := (tempBlock prog env 0 fd.body).1
+  let body := (tempBlock prog env 0 (markBlock prog env fd.body)).1
   let base := slotsOf dying parts fd.params
   let slots := callSlots prog base env base body
   let out := outResult fd
@@ -352,7 +353,7 @@ that die at one operation die in the order it reads them (#799). -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let env := paramEnv [self]
-  let body := (tempBlock prog env 0 body).1
+  let body := (tempBlock prog env 0 (markBlock prog env body)).1
   let dying := [("self", sd.fields.map (·.1))]
   let parts := keptParts dying (assignedParts prog env [self] body)
   let base := slotsOf dying parts [self]

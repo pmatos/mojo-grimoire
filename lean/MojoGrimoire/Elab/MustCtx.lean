@@ -88,7 +88,7 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
       copiesFirst { c with mustWrite := w } src es pre = copiesFirst c src es pre := by
     simp only [copiesFirst, operandLoads, load c w]
     rfl
-  cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
+  cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, wrapped c, args c w, direct c w,
     transferred c w, places c w, copies, first, elements c w, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
     load c w, laterUses c w] <;> rfl
 termination_by structural e
@@ -103,8 +103,19 @@ termination_by structural es
 
 theorem late (c : Ctx) (e : Expr) (after held due : List Place) :
     elabLate { c with mustWrite := w } e after held due = elabLate c e after held due := by
-  cases e <;> simp only [elabLate, ops c, late c, places c w, args c w, transferred c w, elements c w] <;> rfl
+  cases e <;> simp only [elabLate, getterPlan, ops c, late c, wrapped c, places c w, args c w, transferred c w,
+    elements c w] <;> rfl
 termination_by structural e
+
+theorem wrapped (c : Ctx) (x : Expr) (pre early post after held due : List Place) :
+    elabWrapped { c with mustWrite := w } x pre early post after held due =
+      elabWrapped c x pre early post after held due := by
+  cases x with
+  | place p =>
+    cases p <;> simp only [elabWrapped, elemPlan, getterPlan, elemOut, expr c, late c, placeSum c, places c w,
+      args c w, keeps c w, transferred c w] <;> rfl
+  | _ => simp only [elabWrapped, transferred c w] <;> rfl
+termination_by structural x
 
 theorem placeSum (c : Ctx) (p : Place) (after : List Place) (b : Bool) :
     elabPlaceSum { c with mustWrite := w } p after b = elabPlaceSum c p after b := by

@@ -39,6 +39,16 @@ The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
 :::
 
+:::readable MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.loadArgWith
+*Definition: loading a pending operand.* An element of an
+$`\mathsf{Int}` read late reads its index, destroys the values due before
+its getter reads, reads the element at that index of its base, which
+checks the index, then destroys the values due after it. A pending
+argument gives, once loaded, its value, the reference or the temporary
+that its getter returns, a temporary that holds the value of a literal or
+of a borrowed operand, or the value moved out of a transferred place.
+:::
+
 :::readable MojoGrimoire.Interp.prepareArg
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
@@ -65,8 +75,10 @@ base, holds no memory location of its own: passed `mut` it is copied into
 a temporary and written back into the base once the call returns, and
 passed `ref` into an immutable temporary. The base is located, and its
 index evaluated, when the argument is prepared, so the write-back stores
-into the same place even if the index changes later. An argument that is
-no such place, and a variable, are left as they are.
+into the same place even if the index changes later. A marked element
+passed `ref` is read late instead: its index is read, and its value copied
+into the immutable temporary, when the arguments are loaded. An argument
+that is no such place, and a variable, are left as they are.
 :::
 
 :::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue
@@ -88,11 +100,11 @@ MojoGrimoire.Interp.callParams 5302248982974667824
 
 MojoGrimoire.Interp.inPlace 4724891439204805953
 
-MojoGrimoire.Interp.prepareArg 11787624552937608989
+MojoGrimoire.Interp.prepareArg 9462730619088242458
 
 MojoGrimoire.Interp.intElemAt 8698936210793900520
 
-MojoGrimoire.Interp.intElemArg 17618761363791163244
+MojoGrimoire.Interp.intElemArg 6102955819077006363
 
 MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
 
@@ -111,4 +123,8 @@ MojoGrimoire.Interp.placePart 11611937876996807550
 MojoGrimoire.Interp.Result.location 10963503869726161875
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
+
+MojoGrimoire.Interp.loadElem 14444759920017299437
+
+MojoGrimoire.Interp.loadArgWith 11781060820910334697
 ```

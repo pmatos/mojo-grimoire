@@ -97,7 +97,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .binary op a b => do
       let x ← evalOperand prog n env a
       let y ← evalOperand prog n env b
-      let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env) x y
+      let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env)
+        (a matches .list .. | .withDrops (.list ..) ..) x y
       binary op x y
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
@@ -134,12 +135,16 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
 /-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
-(`standingOperand`). -/
+(`standingOperand`), and an element of an `Int` read (`lateElem`). -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match e with
+  | n + 1 => nested 1 <| match lateElem prog env e with
+    | some (q, i, pre, early, post) => do
+      let o := .intElem (← placeResult prog n env q) (← evalOperand prog n env i) pre early post
+      standingOperand standing (loadOperand prog n env) o
+    | none => match e with
     | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
     | .transfer p => do pure (.moved (← placeRef prog n env p))
@@ -171,6 +176,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .moved r => take r
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
+    | .intElem b i pre early post => loadElem (loadOperand prog n env) (dropAll prog n env) b i pre early post
 
 /-- Calls the getter `fd` of a late subscript, releasing `pre`, `early` and `post`, also if it raises. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
@@ -197,16 +203,8 @@ def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
 def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match p with
-    | .arg a => pure a
-    | .load o | .copy o => do pure (.value (← loadOperand prog n env o))
-    | .temp (.getter fd as pre early post) => do
-      match ← loadGetter prog n env fd as pre early post with
-      | .ref r => pure (.place r)
-      | .value v => do pure (.temp (← alloc v.narrow))
-    | .temp o | .literal o none => do pure (.temp (← alloc (← loadOperand prog n env o).narrow))
-    | .literal o (some x) => do pure (.place (← fillTemp env x (← loadOperand prog n env o).narrow))
-    | .move q => do pure (.value (← take (← placeRef prog n env q)))
+  | n + 1 => nested 1 <|
+    loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (placeRef prog n env) p
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as `logicWith` says. -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)
@@ -228,7 +226,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       let copyResult a := match n with
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
-      let arg ← nested 1 <| prepareArg prog (placeRef prog n env)
+      let arg ← nested 1 <| prepareArg prog env (placeRef prog n env)
         (assignedOperand setter rest (evalExpr prog n env · true) (evalOperand prog n env))
         (evalResult prog n env ·) copyResult prm a >>= intElemArg prog env prm a
       evalArgs prog n env tail rest (arg :: acc) setter

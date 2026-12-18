@@ -44,6 +44,7 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
     simp only [copiesFirst, operandLoads, inputs, loadUses_exits, locOperand_exits]
     rfl
   cases e <;> simp only [elabExpr, elementDrops_exits, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
+    elabWrapped_exits,
     directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
     transferredArgs_exits, refSlots_exits, copies, first, inTurn_exits, firstLoadUses, secondLoadUses, laterLoadUses,
@@ -60,9 +61,20 @@ termination_by structural es
 
 theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
     elabLate (ctx.withExits x) e after held due = elabLate ctx e after held due := by
-  cases e <;> simp only [elabLate, elementDrops_exits, elabOps_exits, elabLate_exits, placeUses_exits, literalReads_exits, directArgs_exits, opAt_exits, transferredIn_exits,
-    withExits_sl, uses_exits] <;> rfl
+  cases e <;> simp only [elabLate, getterPlan, elementDrops_exits, elabOps_exits, elabLate_exits, placeUses_exits, literalReads_exits, directArgs_exits, opAt_exits, transferredIn_exits,
+    withExits_sl, uses_exits, elabWrapped_exits] <;> rfl
 termination_by structural e
+
+theorem elabWrapped_exits (ctx : Ctx) (w : Expr) (pre early post after held due : List Place) :
+    elabWrapped (ctx.withExits x) w pre early post after held due =
+      elabWrapped ctx w pre early post after held due := by
+  cases w with
+  | place p =>
+    cases p <;> simp only [elabWrapped, elemPlan, getterPlan, elemOut, elabExpr_exits, elabLate_exits,
+      elabPlaceSum_exits, placeUses_exits, directArgs_exits, getterKeeps_exits, transferredIn_exits,
+      withExits_sl, uses_exits] <;> rfl
+  | _ => simp only [elabWrapped, transferredIn_exits, withExits_sl, uses_exits] <;> rfl
+termination_by structural w
 
 theorem elabPlaceSum_exits (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     elabPlaceSum (ctx.withExits x) p after defer = elabPlaceSum ctx p after defer := by

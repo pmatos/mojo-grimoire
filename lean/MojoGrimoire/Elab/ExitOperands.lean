@@ -60,9 +60,28 @@ theorem mustWriteBlock_exits (b : List Stmt) (after : List Place) :
 termination_by structural b
 end
 
+theorem slots_exits (prog : Program) (env : TyEnv) :
+    (∀ es, placeSlots prog {sl with exits := x} env es = placeSlots prog sl env es) ∧
+      ∀ e, argSlots prog {sl with exits := x} env e = argSlots prog sl env e := by
+  constructor
+  · intro es
+    induction es using placeSlots.induct
+      (motive_2 := fun e => argSlots prog {sl with exits := x} env e = argSlots prog sl env e) with
+    | case4 e h₁ h₂ h₃ => rw [argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, locSlots_exits]
+    | _ => simp only [placeSlots, argSlots, locSlots_exits, *] <;> rfl
+  · intro e
+    induction e using argSlots.induct
+      (motive_1 := fun es => placeSlots prog {sl with exits := x} env es = placeSlots prog sl env es) with
+    | case4 e h₁ h₂ h₃ => rw [argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, argSlots.eq_4 _ _ _ _ h₁ h₂ h₃, locSlots_exits]
+    | _ => simp only [placeSlots, argSlots, locSlots_exits, *] <;> rfl
+
 theorem placeSlots_exits (prog : Program) (env : TyEnv) (es : List Expr) :
-    placeSlots prog {sl with exits := x} env es = placeSlots prog sl env es := by
-  induction es using placeSlots.induct prog sl env <;> simp only [placeSlots, locSlots_exits, *]
+    placeSlots prog {sl with exits := x} env es = placeSlots prog sl env es :=
+  (slots_exits sl x prog env).1 es
+
+theorem argSlots_exits (prog : Program) (env : TyEnv) (e : Expr) :
+    argSlots prog {sl with exits := x} env e = argSlots prog sl env e :=
+  (slots_exits sl x prog env).2 e
 
 theorem transferredArgs_exits (b : Bool) (ps : List Param) (es : List Expr) :
     transferredArgs {sl with exits := x} b ps es = transferredArgs sl b ps es := by
@@ -115,7 +134,7 @@ theorem locOperand_exits (e : Expr) (m : Bool) :
   rfl
 
 theorem loadPlaces_exits (e : Expr) : loadPlaces (ctx.withExits x) e = loadPlaces ctx e := by
-  simp only [loadPlaces, withExits_sl, locSlots_exits, placeSlots_exits]
+  simp only [loadPlaces, withExits_sl, locSlots_exits, placeSlots_exits, argSlots_exits]
   rfl
 
 theorem literalReads_exits (e : Expr) : literalReads (ctx.withExits x) e = literalReads ctx e := by
@@ -124,7 +143,7 @@ theorem literalReads_exits (e : Expr) : literalReads (ctx.withExits x) e = liter
 
 theorem directOf_exits (e : Expr) (m : Bool) : directOf (ctx.withExits x) e m = directOf ctx e m := by
   induction e, m using directOf.induct ctx <;>
-    simp only [directOf, withExits_prog, withExits_sl, placeSlots_exits, locOperand_exits, *] <;> rfl
+    simp only [directOf, withExits_prog, withExits_sl, placeSlots_exits, argSlots_exits, locOperand_exits, *] <;> rfl
 
 theorem directArgs_exits (es : List Expr) (ms : List Bool) :
     directArgs (ctx.withExits x) es ms = directArgs ctx es ms := by

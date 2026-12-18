@@ -172,9 +172,9 @@ MojoGrimoire.Interp.listOperand 12501787111824405488
 
 MojoGrimoire.Interp.sideOfResult 17598956643704822197
 
-MojoGrimoire.Interp.loadResult 15424246921907515141
+MojoGrimoire.Interp.loadResult 9799824559232096549
 
-MojoGrimoire.Interp.listArgRank 17055003820140287978
+MojoGrimoire.Interp.listArgRank 14057660643047658189
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 

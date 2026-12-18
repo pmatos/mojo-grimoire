@@ -164,7 +164,8 @@ are `read`, `mut` or `ref`, and the receiver of a method unless it is
 passed by value, to a `var self` or as a value used by value to a `read
 self`, except a receiver $`q\,\hat{}` that a `var self` consumes, which
 counts as $`q` passed `mut`; a value used by value (`byValueIn`), such as
-an $`\mathsf{Int}`, passed `read` is copied instead. A call is rejected when a location passed `mut`, of
+an $`\mathsf{Int}`, passed `read` is copied instead, and so is an element
+of an $`\mathsf{Int}` passed `mut` or `ref`, marked or not. A call is rejected when a location passed `mut`, of
 any type, overlaps another location of the same call. A reference, and a
 call that returns one, overlaps what its origins overlap: `n(first(xs),
 xs)` is rejected when `n` takes its second argument `mut`. A place
@@ -236,7 +237,7 @@ MojoGrimoire.Check.PassedLoc.located 7669964116042173367
 
 MojoGrimoire.Check.passedPlace 11577857148851993074
 
-MojoGrimoire.Check.locationArgs 14809707130604469056
+MojoGrimoire.Check.locationArgs 15659127078085703238
 
 MojoGrimoire.Check.shapesOverlap 16177482885940651296
 

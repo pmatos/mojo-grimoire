@@ -46,7 +46,8 @@ that type reads its elements' places once every operand of its operation
 is read (`literalReads`), so they stay live while the operands after it
 are evaluated and until it is built: a place's slot, also where the place is transferred, the slots a call
 that returns a reference points into, those that the getter of a
-subscript read late reads, and those that a literal among the
+subscript read late reads, those that a marked element of an `Int` reads
+through its base and its index, and those that a literal among the
 elements reads, at any depth (`leaves`). A literal of which a list
 or an array type is expected, as the value of a declaration, a
 typed discard, an assignment or a `return` (`Ctx.valueOf`), builds each literal among its
@@ -132,7 +133,7 @@ MojoGrimoire.Elab.Ctx 1540719505571266329
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
-MojoGrimoire.Elab.loadPlaces 16533018519921574194
+MojoGrimoire.Elab.loadPlaces 16796870466801785568
 
 MojoGrimoire.Elab.leaves 14434677367085417397
 
@@ -140,15 +141,15 @@ MojoGrimoire.Elab.leavesList 6835056094732959290
 
 MojoGrimoire.Elab.literalReads 325146575586955792
 
-MojoGrimoire.Elab.wrapLiteral 2179832337819082360
+MojoGrimoire.Elab.wrapLiteral 15699556893172693693
 
-MojoGrimoire.Elab.directOf 18249607478633535188
+MojoGrimoire.Elab.directOf 9421515635295409848
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 
-MojoGrimoire.Elab.directArgs 5988491716902156589
+MojoGrimoire.Elab.directArgs 16539178491767250139
 
-MojoGrimoire.Elab.placeUses 15367321687477620070
+MojoGrimoire.Elab.placeUses 4140356380992425401
 
 MojoGrimoire.Elab.opDrops 5170919276120496627
 

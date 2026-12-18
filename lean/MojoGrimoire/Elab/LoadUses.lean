@@ -44,10 +44,11 @@ def laterLoadUses (ctx : Ctx) (e : Expr) (rest : List Expr) : List Place :=
   let r := loadRank ctx e
   (rest.filter fun x => loadRank ctx x >= r).flatMap fun x => loadUses ctx x
 
-/-- Whether an operator builds the literal `a` on its left once the getter
-of the subscript `b` on its right has returned (`Interp.loadPair`). -/
+/-- Whether an operator builds the literal `a` on its left, one of one `Int`
+included, once the getter of the subscript `b` on its right has returned
+(`Interp.loadPair`). -/
 def getterFirst (ctx : Ctx) (a b : Expr) : Bool :=
-  wrapLiteral a && isGetter ctx.prog b
+  (a matches .list ..) && isGetter ctx.prog b
 
 /-- The places that the first operand `a` of an operator still reads once
 the second, `b`, is read: a literal `b` is read before a place `a`

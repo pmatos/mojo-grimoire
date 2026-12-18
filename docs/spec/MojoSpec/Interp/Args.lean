@@ -175,7 +175,7 @@ MojoGrimoire.Interp.explicitBuiltinCopy 9208634152778050213
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
-MojoGrimoire.Interp.madeBy 7882742135085798477
+MojoGrimoire.Interp.madeBy 169630042303379133
 
 MojoGrimoire.Interp.dropMade 13094975269983878488
 
@@ -219,7 +219,7 @@ MojoGrimoire.Interp.copiedTest 11492609385923160208
 
 MojoGrimoire.Interp.listMethodOn 17706680664330809607
 
-MojoGrimoire.Interp.logicWith 17243611304812988231
+MojoGrimoire.Interp.logicWith 6853254155324463865
 
 MojoGrimoire.Interp.tempNumber 10798074635257308341
 
