@@ -47,8 +47,10 @@ The rule that explains every recorded probe:
    `"ab".__mul__(True)` has a single candidate, so a misfit gives
    `typeMismatch` and a wrong number of arguments `arityMismatch`
    (`named_add_int`, `named_lt_int`, `named_mul_bool`, `named_mul_arity`,
-   `named_mul_extra`, `named_eq_arity`). A literal has no `__imul__`
-   (`named_imul`).
+   `named_mul_extra`, `named_eq_arity`). That candidate of `__add__`
+   adds only a literal, so a `String` argument gives `typeMismatch`,
+   though the operator `+` takes one (`named_add_string`). A literal has
+   no `__imul__` (`named_imul`).
    Negation and subtraction give `missingMethod`. `not`, `and`, `or`,
    `if` and `while` use the truth of the text, as for a `String`, and
    `and` or `or` on two text values gives a `String` (`and_type`,

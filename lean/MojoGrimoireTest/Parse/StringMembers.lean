@@ -47,6 +47,9 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard rejects ["print(\"ab\" * True)"] "noMatchingMethod"
 #guard rejects ["print(\"ab\".__mul__(True))"] "typeMismatch"
 #guard rejects ["print(\"ab\".__add__(1))"] "typeMismatch"
+#guard rejects ["var s = String(1)", "print(\"ab\".__add__(s))"] "typeMismatch"
+#guard prints ["var s = String(1)", "print(\"ab\" + s, \"ab\".__add__(\"c\"))"] ["ab1 abc"]
+#guard prints ["print((\"\" * 100000).byte_length())"] ["0"]
 #guard rejects ["print(\"ab\".__eq__())"] "arityMismatch"
 #guard rejects ["print(\"ab\" == 1)"] "noMatchingMethod"
 #guard rejects ["var s = String(12)", "print(s * True)"] "typeMismatch"

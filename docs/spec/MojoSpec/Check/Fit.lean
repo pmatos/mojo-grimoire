@@ -92,8 +92,9 @@ differs only in the names of the parameters of functions in it, at any
 depth, including in collection elements. Array lengths must agree. A
 value of a literal's type bound to a `mut` `String` parameter does not
 fit, since it does not convert to a place. A parameter that takes only
-a literal, the fill of a padding method, gives `typeMismatch` for any
-argument whose type is not a literal's (`literalOnly`, `staticArg`).
+a literal, the fill of a padding method or the argument of a literal's
+`__add__` called by name, gives `typeMismatch` for any argument whose
+type is not a literal's (`literalOnly`, `staticArg`).
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
@@ -343,5 +344,5 @@ MojoGrimoire.Check.typeName 6643147020984015051
 
 MojoGrimoire.Check.staticArg 14270253069285111869
 
-MojoGrimoire.Check.literalOnly 10812668667885593489
+MojoGrimoire.Check.literalOnly 8214868154182443556
 ```

@@ -23,7 +23,7 @@ left, and the empty text once more than the receiver has bytes.
 one changes on lowercasing, and `islower` swaps the two cases: a
 character that neither mapping changes is ignored, and a titlecase
 letter such as `ǅ` fails both. A repetition with a count below one is
-empty. A padding method returns text at least as wide as its width, in
+empty, as is any repetition of empty text. A padding method returns text at least as wide as its width, in
 bytes, as it is. Otherwise it adds the first character of the fill,
 on the left for `ascii_rjust`, on the right for `ascii_ljust`, and for
 `ascii_center` the smaller half on the left. An empty fill then fails
@@ -77,7 +77,7 @@ MojoGrimoire.Interp.stringCount 567930059196395281
 
 MojoGrimoire.Interp.stringIsCase 15827423845243722506
 
-MojoGrimoire.Interp.stringRepeat 11354057187311256491
+MojoGrimoire.Interp.stringRepeat 15951880454848996648
 
 MojoGrimoire.Interp.stringJustify 15734127808034556141
 ```

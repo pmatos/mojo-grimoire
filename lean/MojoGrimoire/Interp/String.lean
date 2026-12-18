@@ -43,11 +43,12 @@ def stringIsCase (upper : Bool) (text : String) : Bool :=
   let (same, other) := if upper then (stringUpper, stringLower) else (stringLower, stringUpper)
   same text == text && other text != text
 
-/-- `text` repeated `n` times, empty for a count below one. A result of
-more bytes than the `fuel` left stops the run. -/
+/-- `text` repeated `n` times, empty for a count below one or for empty
+`text`. A result of more bytes than the `fuel` left stops the run. -/
 def stringRepeat (fuel : Nat) (text : String) (n : Int) : EvalM String := do
+  if text.isEmpty then return ""
   if fuel < n.toNat * text.utf8ByteSize then fail .outOfFuel
-  pure (String.join (List.replicate n.toNat text))
+  pure (Nat.repeat (· ++ text) n.toNat "")
 
 /-- `text` padded to `width` bytes on the side `side` says, with the
 first character of `fill`, or `text` itself when it is that wide. An

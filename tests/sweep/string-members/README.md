@@ -34,7 +34,8 @@ The rule that explains every recorded probe:
    (`digit_more`).
 4. **Repetition.** `s * n` and `s.__mul__(n)` repeat the text, and a
    count below one gives empty text (`repeat`, `repeat_method`,
-   `repeat_neg_string`). An open list literal on the right is an `Int`
+   `repeat_neg_string`), as does empty text, however large the count
+   (`repeat_empty_large`). An open list literal on the right is an `Int`
    (`repeat_list_operand`). The result is a `String` (`repeat_type`). A
    String's `__mul__` has one candidate, so a `Bool` gives `typeMismatch`
    (`repeat_string_var_bool`); a literal's is overloaded

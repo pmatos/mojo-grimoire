@@ -181,7 +181,8 @@ the pin in `tests/sweep/string-literals/`, is:
   operand that is not text gives `noMatchingMethod`. Only the operator is
   overloaded: a named call such as `"ab".__add__(1)` has one candidate,
   so a misfit gives `typeMismatch` and a wrong number of arguments
-  `arityMismatch`. `-` and negation give
+  `arityMismatch`. A named `__add__` adds only a literal: a `String`
+  argument gives `typeMismatch`. `-` and negation give
   `missingMethod`. `and` and `or` on two text values give a `String`.
 - A method that a literal shares with a String gives the same result,
   except that `copy()` gives the literal. A name that the literal type
