@@ -210,7 +210,8 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) true
   | .deref x e =>
-    (Expr.typedOutside sc env e <|> sc.boundValue env e, env.placeTy sc.prog (.deref x e))
+    let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e)
+    (Expr.typedOutside sc env e <|> sc.boundValue env e, t)
 
 /-- The first construct outside the subset in the inferred expression `e`,
 in the order of its text. -/

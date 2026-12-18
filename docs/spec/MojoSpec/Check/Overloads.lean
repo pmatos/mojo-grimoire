@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.literalConverted MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -73,7 +73,8 @@ a type to which its name could convert. Adding `raises` to the function
 type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
 cost nothing. A quoted literal fits a `String` parameter with one
-implicit conversion. The selected call must still allow the actual value
+implicit conversion, as a temporary whose convention costs nothing but
+that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
@@ -126,7 +127,7 @@ MojoGrimoire.Check.argMismatches 4421857004262336456
 
 MojoGrimoire.Check.boundCount 9017663991479258847
 
-MojoGrimoire.Check.scoreArgs 761885029994186914
+MojoGrimoire.Check.scoreArgs 5924214358579462978
 
 MojoGrimoire.Check.candidateScore 7812356021619129107
 
@@ -139,4 +140,8 @@ MojoGrimoire.Check.candidatesIn 18037830691762926776
 MojoGrimoire.Check.funCandidates 949083168506961551
 
 MojoGrimoire.Check.methodCandidates 2232008851413569222
+
+MojoGrimoire.Check.ResArg.literalConverted 17628639655191683210
+
+MojoGrimoire.Check.convertedMismatches 17386553615532296995
 ```

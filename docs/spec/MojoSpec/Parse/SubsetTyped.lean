@@ -96,7 +96,8 @@ The assignment gives `immutablePlace`.
 *Definition: in an expression and a statement.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
-method, a slice, and the operands and elements within. A statement's own
+method, a slice, and the operands and elements within. A member of a
+quoted literal is that of its literal type. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. A write, augmented or not, to a field or an
@@ -193,7 +194,7 @@ MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
 MojoGrimoire.Parse.Expr.typedOutside 2583195418783260713
 
-MojoGrimoire.Parse.Place.typedOutside 14644426253639220812
+MojoGrimoire.Parse.Place.typedOutside 13148278245158873581
 
 MojoGrimoire.Parse.TypedScope.memberOutside 14583121229688162963
 

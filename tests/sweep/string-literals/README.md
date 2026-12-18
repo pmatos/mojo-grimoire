@@ -27,7 +27,8 @@ The rule that explains every recorded probe:
    (`copy_copy_print`, `copy_chain_assign`, `copy_sum_copy`). A literal
    converts to a `String` parameter of an overload, of a method and of
    a struct's operator (`overload_fn`, `overload_method`,
-   `struct_radd_lit`), and literal elements are `String` elements for
+   `struct_radd_lit`), where the parameter's convention breaks no tie
+   (`overload_read_var`, `overload_read_mut`), and literal elements are `String` elements for
    `len`, `List[String](…)` and a comparison with a `List[String]`
    (`len_literals`, `list_init_literals`, `list_string_eq_literals`). Such a variable cannot be passed to a `mut String`
    parameter or used with `+=`, which give `typeMismatch`

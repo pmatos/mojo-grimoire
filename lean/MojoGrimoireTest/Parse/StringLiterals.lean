@@ -53,6 +53,11 @@ private def overloads : List String :=
 -- parameter, the elements of a list literal and a list it is compared to.
 #guard prints ["f(\"a\")"] ["S a"] overloads
 #guard prints ["var c = \"a\".copy()", "f(c)"] ["S a"] overloads
+-- The convention of a converted literal's parameter decides no tie.
+#guard rejects ["f(\"a\")"] "ambiguousCall"
+  ["def f(x: String):", "    print(1)", "def f(var x: String):", "    print(2)"]
+#guard prints ["var n = 1", "f(\"a\", n)"] ["1"]
+  ["def f(x: String, y: Int):", "    print(1)", "def f(var x: String, mut y: Int):", "    print(2)"]
 #guard prints ["print(len([\"a\", \"b\"]), List[String]([\"a\", \"b\"]))"] ["2 [a, b]"]
 #guard prints ["var l: List[String] = [\"a\", \"b\"]", "print(l == [\"a\", \"b\"])"] ["True"]
 

@@ -115,6 +115,19 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
     | _ => none
   | .out => none
 
+/-- Whether the argument `a` fits the parameter `p` only as a literal
+converted to a `String`, a temporary of its own (#238). -/
+def ResArg.literalConverted (a : ResArg) (p : Param) : Bool :=
+  a.litFit.isNone && (a.ty matches some (.str _)) && p.ty == .string
+
+/-- The convention mismatches of the argument `a` passed to the parameter
+`p` (`argMismatches`). A converted literal costs none, whatever the
+convention, but binds no `mut` parameter. -/
+def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
+  if a.literalConverted p then
+    if p.conv matches .mutable | .out then none else some 0
+  else argMismatches prog a p
+
 /-- The number of bound parameters of the declaration `fd`: those a caller
 passes, and an origin for each `ref` parameter, which the compiler binds
 too. -/
@@ -128,7 +141,7 @@ fit. -/
 def scoreArgs (prog : Program) : List Param → List ResArg → Option (Nat × Nat)
   | [], [] => some (0, 0)
   | p :: ps, a :: args =>
-    match argConversions a p, argMismatches prog a p, scoreArgs prog ps args with
+    match argConversions a p, convertedMismatches prog a p, scoreArgs prog ps args with
     | some c, some m, some (c', m') => some (c + c', m + m')
     | _, _, _ => none
   | _, _ => none

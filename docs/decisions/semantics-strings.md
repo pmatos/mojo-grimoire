@@ -133,7 +133,7 @@ the pin in `tests/sweep/string-literals/`, is:
   without an annotation, an element of a list or array literal, a `ref`,
   and wherever a `String` is expected, such as a parameter, a field, a
   return value or an assignment, the `String` parameter of an overload
-  included. The elements of a list literal of literals are `String`s,
+  included, whose convention then breaks no tie between overloads. The elements of a list literal of literals are `String`s,
   also for `len`, `List[String](…)` and a comparison. The one exception
   is an explicit `copy()` of a literal, however copies and sums nest: a
   `var` or a `ref` that it initializes keeps the literal type, so
