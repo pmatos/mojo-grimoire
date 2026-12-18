@@ -16,12 +16,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.opAt_exits MojoGrimoire.Elab.indexExpr_exits MojoGrimoire.Elab.elabExpr_exits MojoGrimoire.Elab.elabOps_exits MojoGrimoire.Elab.elabLate_exits MojoGrimoire.Elab.elabPlaceSum_exits MojoGrimoire.Elab.elabPlace_exits
+:::readable MojoGrimoire.Elab.opAt_exits MojoGrimoire.Elab.indexExpr_exits MojoGrimoire.Elab.elementDrops_exits MojoGrimoire.Elab.elabExpr_exits MojoGrimoire.Elab.elabOps_exits MojoGrimoire.Elab.elabLate_exits MojoGrimoire.Elab.elabPlaceSum_exits MojoGrimoire.Elab.elabPlace_exits
 *Theorem.* For fixed slots live after an expression, changing the
 destinations of `break` and `continue` leaves its explicit form unchanged.
 An expression cannot take either exit. This holds for operations, their
 operands, and the uses, transfers and drops of a place’s indices, including those read late,
-for any fixed schedule of releases after copies.
+for any fixed schedule of releases after copies, and for the releases due
+before each getter of a literal.
 :::
 
 :::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storedSlots_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssign_exits
@@ -40,6 +41,8 @@ order.
 MojoGrimoire.Elab.opAt_exits 16690975047154360736
 
 MojoGrimoire.Elab.indexExpr_exits 10761582590065912523
+
+MojoGrimoire.Elab.elementDrops_exits 16991900363120980854
 
 MojoGrimoire.Elab.elabExpr_exits 95585607008571276
 

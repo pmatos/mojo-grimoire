@@ -71,24 +71,35 @@ order of the steps.
 
 ## Status
 
-Every probe but the `e_` ones is recorded. The rule above explains each
-result of the `a_`, `b_`, `c_` and `d_` probes but one, and the model
-follows it on 156 of the 171 recorded probes. Of the `iNNNN` programs of the
-folded issues below, nine still disagree; `i1550` agrees since the model
-reads what a getter returns in the read step. Of the probes before them,
-six disagree:
+Every probe is recorded. The rule above explains each result of the
+`a_`, `b_`, `c_`, `d_` and `e_` probes but one, and the model follows it
+on 168 of the 177 probes. Since #1582's first change, the model destroys
+what a literal's elements before a getter last use before that getter
+runs, so the `d_literal_*` probes, `d_two_literals_first_with_ref_getter`,
+`d_getter_in_literal_index` and `i1131` agree. Nine probes disagree:
 
-- In `d_literal_*`, `d_two_literals_first_with_ref_getter` and
-  `d_getter_in_literal_index`, the compiler loads an element before it calls
-  the getter of a later one. The model calls the getters of a literal first
-  (#1533, #1550).
-- In `d_print_int_index_then_call`, the compiler reads the index into an `Int`
-  after the next operand of `print` has run. The rule does not cover such an
-  index outside an assignment yet.
+- `d_print_int_index_then_call`: the compiler reads the index into an
+  `Int` after the next operand of `print` has run. The rule does not
+  cover such an index outside an assignment yet.
+- `i1452`: a literal `[k]` of one `Int` is built in its turn, before a
+  later getter changes `k`. The model reads it as it reads `k`, after
+  the getters.
+- `i1539`: a literal that a returned reference points into is built when
+  its call loads its operands, after a nested call has changed `k`. The
+  model builds it first.
+- `i1541`: a literal that reads `c`, then a move of `c` in the index of
+  a later getter. The model rejects the program as a use of an
+  uninitialized value.
+- `i1566_1`, `i1566_2` and `i1577`: the indices into an `Int` that an
+  assignment reads after its value.
+- `i1574`: what a returned reference in the index of an assigned element
+  points into dies before the value is evaluated.
+- `i1576`: the holder of an assigned element dies before the argument
+  that the value was made from, when both are `var` parameters.
 
-Next: check the folded issues' programs against the rule, model the order of
-a literal's elements, and probe the indices into an `Int` in every kind of
-operation.
+Next: the literal `[k]` of one `Int` and the literal that a returned
+reference points into, then the indices into an `Int`, probed in every
+kind of operation.
 
 ## Folded issues
 

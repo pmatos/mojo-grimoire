@@ -72,6 +72,11 @@ theorem plain (c : Ctx) : { c with mustWrite := w }.plain = { c.plain with mustW
 theorem valueOf (c : Ctx) (e : Expr) :
     { c with mustWrite := w }.valueOf e = { c.valueOf e with mustWrite := w } := rfl
 
+theorem elements (es : List Expr) (pre : List Place) :
+    elementDrops { ctx with mustWrite := w } es pre = elementDrops ctx es pre := by
+  simp only [elementDrops, operandLoads, load ctx w]
+  rfl
+
 mutual
 theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     elabExpr { c with mustWrite := w } top e after = elabExpr c top e after := by
@@ -84,7 +89,7 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     simp only [copiesFirst, operandLoads, load c w]
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
-    transferred c w, places c w, copies, first, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
+    transferred c w, places c w, copies, first, elements c w, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
     load c w, laterUses c w] <;> rfl
 termination_by structural e
 
@@ -98,7 +103,7 @@ termination_by structural es
 
 theorem late (c : Ctx) (e : Expr) (after held due : List Place) :
     elabLate { c with mustWrite := w } e after held due = elabLate c e after held due := by
-  cases e <;> simp only [elabLate, ops c, late c, places c w, args c w, transferred c w] <;> rfl
+  cases e <;> simp only [elabLate, ops c, late c, places c w, args c w, transferred c w, elements c w] <;> rfl
 termination_by structural e
 
 theorem placeSum (c : Ctx) (p : Place) (after : List Place) (b : Bool) :

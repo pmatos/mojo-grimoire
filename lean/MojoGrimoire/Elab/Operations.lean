@@ -168,8 +168,9 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
     let d := opDrops ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (es.map fun _ => true)) after
-    let r := elabOps ctx es d.2.2 []
-    .opAt ctx top e (.list t r.out) r.uses d.1 d.2.1 r.dropped r.transferred
+    let elems := elementDrops ctx es d.1
+    let r := elabOps ctx es d.2.2 [] elems
+    .opAt ctx top e (.list t r.out) r.uses (diff d.1 elems.flatten) d.2.1 r.dropped r.transferred
   | .listInit u es =>
     let d := opDrops ctx.owned (directArgs ctx es []) after
     let r := elabOps ctx es d.2.2 []
@@ -272,8 +273,10 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
     let live := diff after (due.filter reads.contains)
     let d := opDrops ctx.owned direct live
     let inner := beforeFirst ctx.prog es early
-    let r := elabOps ctx es d.2.2 held inner
-    let pre := if inner.isEmpty then early ++ d.1 else d.1
+    let elems := elementDrops ctx es d.1
+    let r := elabOps ctx es d.2.2 held (mergeDrops inner elems)
+    let own := diff d.1 elems.flatten
+    let pre := if inner.isEmpty then early ++ own else own
     .opAt ctx false e (.list t r.out) r.uses pre d.2.1 r.dropped r.transferred
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
