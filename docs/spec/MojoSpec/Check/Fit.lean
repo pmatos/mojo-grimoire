@@ -66,7 +66,7 @@ where a `String` is expected, and fits no other type.
 of parameters, the call reports the mismatch according to its fit.
 :::
 
-:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound
+:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound MojoGrimoire.Check.literalOnly MojoGrimoire.Check.staticArg
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
@@ -91,7 +91,10 @@ returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
 depth, including in collection elements. Array lengths must agree. A
 value of a literal's type bound to a `mut` `String` parameter does not
-fit, since it does not convert to a place.
+fit, since it does not convert to a place. A parameter that takes only
+a literal, the fill of a padding method or the argument of a literal's
+`__add__` called by name, gives `typeMismatch` for any argument whose
+type is not a literal's (`literalOnly`, `staticArg`).
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
@@ -338,4 +341,8 @@ MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
 
 MojoGrimoire.Check.typeName 6643147020984015051
+
+MojoGrimoire.Check.staticArg 14270253069285111869
+
+MojoGrimoire.Check.literalOnly 8214868154182443556
 ```

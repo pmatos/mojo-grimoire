@@ -12,6 +12,14 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Where a padding method puts the text: at the right, at the left or
+in the middle of its width. -/
+inductive JustifySide where
+  | right
+  | left
+  | center
+  deriving DecidableEq
+
 /-- String operations with a result or an effect. The positional
 ambiguities have no operation, since the text supplies no default unit. -/
 inductive StringOp where
@@ -26,6 +34,13 @@ inductive StringOp where
   | add
   | append
   | compare (op : BinOp)
+  | count
+  | countCodepoints
+  | isUpper
+  | isLower
+  | isAsciiDigit
+  | repeat
+  | justify (side : JustifySide)
 
 /-- A String operation by its method name. -/
 def StringOp.ofMethod : Name → Option StringOp
@@ -39,6 +54,15 @@ def StringOp.ofMethod : Name → Option StringOp
   | "__bool__" => some .truth
   | "__add__" => some .add
   | "__iadd__" | "+=" => some .append
+  | "count" => some .count
+  | "count_codepoints" => some .countCodepoints
+  | "isupper" => some .isUpper
+  | "islower" => some .isLower
+  | "is_ascii_digit" => some .isAsciiDigit
+  | "__mul__" => some .repeat
+  | "ascii_rjust" => some (.justify .right)
+  | "ascii_ljust" => some (.justify .left)
+  | "ascii_center" => some (.justify .center)
   | m => (BinOp.ofMethod m).map .compare
 
 /-- The members of the prelude String, each probed on the pin, that
@@ -46,34 +70,33 @@ the model has no operation for yet. A use of one is outside the subset
 until it is modelled, by the human's ruling of 2026-12-17 on #243, as
 for a list (#911). A name that String lacks stays `unknownAttribute`. -/
 def unmodelledStringMembers : List Name :=
-  ["_add", "_add_ref", "_alloc", "append", "as_bytes", "ascii_center",
-   "ascii_letters", "ASCII_LETTERS", "ascii_ljust", "ascii_lowercase",
-   "ASCII_LOWERCASE", "ascii_rjust", "ascii_uppercase", "ASCII_UPPERCASE",
-   "as_c_string_span", "bytes", "capacity_bytes", "_capacity_field",
-   "_capacity_or_data", "classify_niche", "_clear_nul_terminator",
-   "codepoints", "codepoint_slices", "codepoint_slices_reversed",
-   "__contains__", "ConversionToPythonErrorType", "count",
-   "count_codepoints", "count_graphemes", "__deinit__", "digits", "DIGITS",
-   "_drop_ref", "find", "_flag_has_nul_terminator",
+  ["_add", "_add_ref", "_alloc", "append", "as_bytes", "ascii_letters",
+   "ASCII_LETTERS", "ascii_lowercase", "ASCII_LOWERCASE",
+   "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span", "bytes",
+   "capacity_bytes", "_capacity_field", "_capacity_or_data",
+   "classify_niche", "_clear_nul_terminator", "codepoints",
+   "codepoint_slices", "codepoint_slices_reversed", "__contains__",
+   "ConversionToPythonErrorType", "count_graphemes", "__deinit__",
+   "digits", "DIGITS", "_drop_ref", "find", "_flag_has_nul_terminator",
    "FLAG_HAS_NUL_TERMINATOR", "_flag_is_inline", "FLAG_IS_INLINE",
    "_flag_is_ref_counted", "FLAG_IS_REF_COUNTED", "__float__", "format",
    "__fspath__", "grapheme_indices", "graphemes", "graphemes_reversed",
    "__hash__", "_has_nul_terminator", "hex_digits", "HEX_DIGITS", "_iadd",
-   "__init__", "_inline_capacity", "INLINE_CAPACITY", "_inline_length_mask",
-   "INLINE_LENGTH_MASK", "_inline_length_start", "INLINE_LENGTH_START",
-   "_inline_string", "_InteriorOrigin", "_interior_slice", "is_ascii_digit",
-   "is_ascii_printable", "is_ascii_whitespace", "_is_inline", "islower",
-   "_is_ref_counted", "_is_unique", "isupper", "__iter__", "join",
-   "_len_or_data", "lstrip", "__mul__", "niche_count", "_niche_flags",
-   "oct_digits", "OCT_DIGITS", "printable", "PRINTABLE", "_ptr_or_data",
-   "punctuation", "PUNCTUATION", "__radd__", "_realloc_mutable", "_refcount",
+   "__init__", "_inline_capacity", "INLINE_CAPACITY",
+   "_inline_length_mask", "INLINE_LENGTH_MASK", "_inline_length_start",
+   "INLINE_LENGTH_START", "_inline_string", "_InteriorOrigin",
+   "_interior_slice", "is_ascii_printable", "is_ascii_whitespace",
+   "_is_inline", "_is_ref_counted", "_is_unique", "__iter__", "join",
+   "_len_or_data", "lstrip", "niche_count", "_niche_flags", "oct_digits",
+   "OCT_DIGITS", "printable", "PRINTABLE", "_ptr_or_data", "punctuation",
+   "PUNCTUATION", "__radd__", "_realloc_mutable", "_refcount",
    "_ref_count_size", "REF_COUNT_SIZE", "removeprefix", "removesuffix",
-   "replace", "reserve_bytes", "resize", "__reversed__", "rfind", "rstrip",
-   "_set_byte_length", "_set_nul_terminated", "_set_ref_counted", "split",
-   "split_at_grapheme", "splitlines", "strip", "to_python_object",
-   "_unsafe_append_byte", "unsafe_as_bytes_mut", "_unsafe_ptr", "unsafe_ptr",
-   "unsafe_ptr_mut", "write", "write_niche", "write_repr_to", "write_string",
-   "write_to"]
+   "replace", "reserve_bytes", "resize", "__reversed__", "rfind",
+   "rstrip", "_set_byte_length", "_set_nul_terminated",
+   "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
+   "strip", "to_python_object", "_unsafe_append_byte",
+   "unsafe_as_bytes_mut", "_unsafe_ptr", "unsafe_ptr", "unsafe_ptr_mut",
+   "write", "write_niche", "write_repr_to", "write_string", "write_to"]
 
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
@@ -89,16 +112,31 @@ def stringCallee (method : Name) : Name := "$String$" ++ method
 checks its operand. -/
 def stringInPlace : Name := stringCallee "+="
 
-/-- Whether `f` is the callee of an in-place operator, on a struct or a
-String. -/
-def inPlaceCall (f : Name) : Bool := inPlaceCallee f || f == stringInPlace
-
 /-- The callee of the method `method` of a literal receiver. A literal
-has its own members, and its operators are overloaded. -/
+has its own members. -/
 def stringLiteralCallee (method : Name) : Name := "$StringLiteral$" ++ method
 
+/-- The callee of the method `method` of a literal reached by an
+operator. Only the operator is overloaded: a named call such as
+`"ab".__add__(1)` has a single candidate. -/
+def literalOperatorCallee (method : Name) : Name := "$StringLiteralOp$" ++ method
+
+/-- Whether `f` is the callee of an operator on a literal. -/
+def literalOperatorCall (f : Name) : Bool := f.startsWith "$StringLiteralOp$"
+
 /-- Whether `f` is the callee of a method of a literal receiver. -/
-def stringLiteralCall (f : Name) : Bool := f.startsWith "$StringLiteral$"
+def stringLiteralCall (f : Name) : Bool :=
+  f.startsWith "$StringLiteral$" || literalOperatorCall f
+
+/-- The callee of `p *= e` on a String or, when `literal`, on a
+literal-typed place. -/
+def textMulInPlace (literal : Bool) : Name :=
+  if literal then stringLiteralCallee "*=" else stringCallee "*="
+
+/-- Whether `f` is the callee of an in-place operator, on a struct or
+on text. -/
+def inPlaceCall (f : Name) : Bool :=
+  inPlaceCallee f || f == stringInPlace || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
 but the in-place append, which a literal lacks. -/
@@ -111,14 +149,13 @@ def literalModelled (m : Name) : Bool :=
 has no operation for yet. A use of one is outside the subset until it
 is modelled (#238). -/
 def unmodelledLiteralMembers : List Name :=
-  ["_From", "_is_identical", "__init__", "__mul__", "__float__", "__fspath__",
-   "__iter__", "__reversed__", "__deinit__", "__unsafe_is_trivially_copyable",
-   "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable",
-   "ConversionToPythonErrorType", "value", "to_python_object",
-   "count_codepoints", "ptr", "as_c_string_span", "as_string_slice",
-   "as_bytes", "write_to", "write_repr_to", "find", "rfind", "count",
-   "ascii_rjust", "ascii_ljust", "ascii_center", "is_ascii_digit", "isupper",
-   "islower", "strip", "rstrip", "lstrip", "codepoint_slices",
+  ["_From", "_is_identical", "__init__", "__float__", "__fspath__",
+   "__iter__", "__reversed__", "__deinit__",
+   "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_movable",
+   "__unsafe_is_trivially_deinitable", "ConversionToPythonErrorType",
+   "value", "to_python_object", "ptr", "as_c_string_span",
+   "as_string_slice", "as_bytes", "write_to", "write_repr_to", "find",
+   "rfind", "strip", "rstrip", "lstrip", "codepoint_slices",
    "codepoint_slices_reversed", "codepoints", "graphemes",
    "graphemes_reversed", "format", "join", "split"]
 
@@ -130,7 +167,16 @@ def literalHasMember (m : Name) : Bool :=
 including one whose arguments or name will be rejected. -/
 def stringMethod (f : Name) : Option Name :=
   if f.startsWith "$String$" then some (f.drop "$String$".length).toString
+  else if literalOperatorCall f then some (f.drop "$StringLiteralOp$".length).toString
   else if stringLiteralCall f then some (f.drop "$StringLiteral$".length).toString
+  else none
+
+/-- The receiver type of `p *= e` on text, which calls `__imul__`: neither
+a String nor a literal declares it, though both declare `__mul__` (#238).
+A named call of `__imul__` lacks the attribute instead. -/
+def missingInPlace (f : Name) : Option Ty :=
+  if f == textMulInPlace true then some (.str "")
+  else if f == textMulInPlace false then some .string
   else none
 
 /-- The operation of a named call on a String or a literal, when it has
@@ -142,7 +188,7 @@ def stringOp (f : Name) : Option StringOp :=
 /-- Whether the operation `op` is an operator, which a literal
 overloads: a misfit is then `noMatchingMethod`. -/
 def StringOp.overloaded : StringOp → Bool
-  | .add | .compare _ => true
+  | .add | .compare _ | .repeat => true
   | _ => false
 
 /-- The result of the operation `op` on operands of the types `ts`,
@@ -155,7 +201,8 @@ def StringOp.literalResult : StringOp → List (Option Ty) → Option Ty
   | _, _ => none
 
 /-- The parameter types and conventions of each operation. Inference
-supplies any omitted bounds of an affix test, in bytes. -/
+supplies any omitted bounds of an affix test, in bytes, and the fill of
+a padding method, a space. -/
 def StringOp.signature (op : StringOp) : Signature :=
   let read : Param := ⟨.read, "self", .string⟩
   let other : Param := ⟨.read, "other", .string⟩
@@ -169,5 +216,17 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .compare _ => sig [read, other] .bool
   | .startsWith | .endsWith =>
     sig [read, other, ⟨.read, "start", .int⟩, ⟨.read, "end", .int⟩] .bool
+  | .count => sig [read, ⟨.read, "substr", .string⟩] .int
+  | .countCodepoints => sig [read] .int
+  | .isUpper | .isLower | .isAsciiDigit => sig [read] .bool
+  | .repeat => sig [read, ⟨.read, "n", .int⟩] .string
+  | .justify _ => sig [read, ⟨.read, "width", .int⟩, ⟨.read, "fillchar", .string⟩] .string
+
+/-- Whether the operation `op` takes only a value of a literal type for
+its parameter `x`: the fill of a padding method is a `StaticString`,
+which a literal converts to and a `String` does not (#238). -/
+def StringOp.literalParam : StringOp → Name → Bool
+  | .justify _, "fillchar" => true
+  | _, _ => false
 
 end MojoGrimoire.Check

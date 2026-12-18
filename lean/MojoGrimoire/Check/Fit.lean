@@ -151,6 +151,22 @@ def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
     if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
     expectArg fit expected actual
 
+/-- Whether the parameter `prm` of `callee` takes only a value of a
+literal type (`StringOp.literalParam`, #238). So does a literal's
+`__add__` called by name, whose single candidate adds a literal; only
+the operator `+` also takes a String. -/
+def literalOnly (callee : Name) (prm : Param) : Bool :=
+  (stringOp callee).any fun op => op.literalParam prm.name ||
+    op matches .add && stringLiteralCall callee && !literalOperatorCall callee
+
+/-- The type `t` of an argument for the parameter `prm` of `callee`,
+which must be a literal type where the callee takes only a literal
+(`literalOnly`). -/
+def staticArg (callee : Name) (prm : Param) (t : Ty) : CheckM Ty := do
+  if literalOnly callee prm && !(t matches .str _) then
+    throw (CheckError.typeMismatch prm.ty t)
+  pure t
+
 /-- Rejects unless the place `p` may be changed: not through `q^`. It
 reports the error that `fit` gives when `p` is an argument. -/
 def requireMutable (p : Place) (fit : Fit := .call) : CheckM Unit := do

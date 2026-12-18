@@ -50,11 +50,12 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
       some sig.result)
   | none =>
-  -- Repetition is a String member that the model lacks (#243).
-  -- The sum of two literals is the literal of their joined text (#238).
+  -- The sum of two literals is the literal of their joined text, and
+  -- an open list literal repeats text as an `Int` (#238).
   if let (.add, .str x, .str y) := (op, a₀, b₀) then (.str (x ++ y), some (.str (x ++ y))) else
   if textTy ta₀ && (op == .add || op == .mul || compares op) then
-    let (e, r) := receiverCall ta₀ (binaryMethod op) a₀ [b₀]
+    let b' := if op == .mul then (atB .int).1 else b₀
+    let (e, r) := receiverCall ta₀ (binaryMethod op) a₀ [b'] (operator := true)
     (e, (StringOp.ofMethod (binaryMethod op)).bind (·.literalResult [ta₀, tb₀]) <|> r)
   else
   let before := compares op &&

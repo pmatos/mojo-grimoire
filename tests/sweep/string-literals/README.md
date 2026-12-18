@@ -40,7 +40,17 @@ The rule that explains every recorded probe:
    `lit_eq_bool`), as does an `Int` on the left with a String or a
    literal on the right (`int_concat_lit`, `int_add_string`).
    `"ab" * n` repeats by an `Int`, and a count of zero or less gives
-   empty text; `n * "ab"` and `"ab" * True` give `noMatchingMethod`.
+   empty text; `n * "ab"` and `"ab" * True` give `noMatchingMethod`. An
+   open list literal on the right of `*` is an `Int`
+   (`repeat_list_operand`). Only the operator is overloaded: a named
+   call such as `"ab".__add__(1)`, `"ab".__lt__(1)` or
+   `"ab".__mul__(True)` has a single candidate, so a misfit gives
+   `typeMismatch` and a wrong number of arguments `arityMismatch`
+   (`named_add_int`, `named_lt_int`, `named_mul_bool`, `named_mul_arity`,
+   `named_mul_extra`, `named_eq_arity`). That candidate of `__add__`
+   adds only a literal, so a `String` argument gives `typeMismatch`,
+   though the operator `+` takes one (`named_add_string`). A literal has
+   no `__imul__` (`named_imul`).
    Negation and subtraction give `missingMethod`. `not`, `and`, `or`,
    `if` and `while` use the truth of the text, as for a `String`, and
    `and` or `or` on two text values gives a `String` (`and_type`,
@@ -67,8 +77,9 @@ The rule that explains every recorded probe:
    no class yet (`escape_unknown`).
 
 The members that the model lacks for both types, such as `find`,
-`count`, `join` and `format`, are part 2b of #238 or wait on the open
-question there. `format` with a literal format string is checked when
+`join` and `format`, are part 2b of #238 or wait on the open question
+there; `count`, the case and digit tests, repetition and padding are
+probed in `../string-members/`. `format` with a literal format string is checked when
 the program is compiled: `"{} {}".format(1)` fails, with a diagnostic
 that has no class yet.
 

@@ -27,7 +27,7 @@ statement `print` writes the line and keeps the variables.
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
 *Reading the arguments.* A String operation evaluates its receiver
-and other arguments, then reads them together. A String append keeps
+and other arguments, then reads them together, and has the fuel left. A String append keeps
 the destination available for mutation. The call `len` reads its argument before releasing
 the values last used there. `range` reads all its arguments after
 evaluating the last one, then gives a range value and releases those
@@ -62,5 +62,5 @@ MojoGrimoire.Interp.writingResult 9295380939880481194
 
 MojoGrimoire.Interp.printStmt 2548800648169954011
 
-MojoGrimoire.Interp.builtinResult 4206347276311991764
+MojoGrimoire.Interp.builtinResult 1620039301267144341
 ```
