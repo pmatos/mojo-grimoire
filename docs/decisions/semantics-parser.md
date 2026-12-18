@@ -201,8 +201,8 @@ reads but the subset excludes end with exit 3 too
   expected where it stands, or else `Array[T, n]` (see
   [Arrays](semantics-lists.md#arrays)). A literal `[e]` of one `Int`
   element where an `Int` is expected is replaced by `e`, or, when `e` is
-  made only of literals and operators or the literal is passed `mut` or
-  `ref`, gets the type `Int` (#103).
+  made only of literals and operators or the literal is passed `mut`,
+  `ref` or left of an operator, has type `Int` (#103, #1582).
   What it cannot find stays `unknown`, and the checker rejects it, after
   the initializer's own error, which comes first (#123). A literal
   with no expected type keeps `unknown` as its own type, which the checker

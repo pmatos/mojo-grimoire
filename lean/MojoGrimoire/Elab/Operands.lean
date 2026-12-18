@@ -148,8 +148,9 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 its operation is evaluated (`literalReads`): a place uses its slot, whose
 indices were read when it was evaluated, a call that returns a reference
 those it points into, a subscript read late those of its getter's
-arguments, which the getter reads then, and a transfer the place that it
-moves. One whose getter returns a reference uses both. -/
+arguments, which the getter reads then, an element of an `Int` read late
+its base and what its index reads (`argSlots`), and a transfer the place
+that it moves. One whose getter returns a reference uses both. -/
 def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
   | .place p | .transfer p => ctx.sl.of p
@@ -157,6 +158,7 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
     let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
     if lateValue ctx.prog (.call f args) then index
     else union index (locSlots ctx.prog ctx.sl ctx.env (.call f args))
+  | .withDrops (.place (.index _ _)) _ _ _ => argSlots ctx.prog ctx.sl ctx.env e
   | _ => []
 
 mutual
@@ -188,7 +190,8 @@ passed by value, until the operands are read, since Mojo reads the
 reference then, and those the function owns die then in the order of
 `owned`. A subscript that Mojo reads late and whose getter returns a value
 uses the places among its getter's arguments, read by value: the getter is
-called once the operands are read. One whose getter returns a reference
+called once the operands are read. So does an element of an `Int` read late
+its base and the places of its index. One whose getter returns a reference
 uses what the reference points into, as a call that returns one does; its
 getter destroys what else it last uses right after it (#191). -/
 def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
@@ -201,6 +204,7 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
     match e with
     | .call _ args =>
       if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl ctx.env args, true) else locOperand ctx e m
+    | .withDrops (.place (.index _ _)) _ _ _ => (argSlots ctx.prog ctx.sl ctx.env e, true)
     | e => locOperand ctx e m
 
 /-- The receiver `p` of a call of the method `m` as an operand, read by

@@ -32,6 +32,31 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   from, and `k[i] = zero(i)` stores at the `i` that `zero` leaves.
   The interpreter decides this from the place's static type, never from
   what its lists hold.
+- As an operand of an operation, `k[i]` is a subscript read late, as a
+  struct's with a setter is (#1582): an argument of a call, a method or
+  a fieldwise initializer passed by value or `ref`, an argument of
+  `print`, an operand of a binary operator other than `and` and `or`,
+  and an element of a literal that does not stand. Its base is located
+  and the calls in its index run in their turn, depth first; its getter
+  reads the places in its index, calls the getters there and reads the
+  element once every operand is evaluated, in operand order among the
+  operation's other subscripts read late and literals. So
+  `show(k[z[i]], bump(i))` runs `bump` before `z`'s getter, what the
+  index last uses dies when the element is read, after the later
+  operands' calls, and `show(k[xs[0]], grow(xs))`, where `grow` changes
+  `xs`, is `invalidatedReference`, as the compiler reports it.
+  Its index is an argument of its getter, so an element of an `Int` in it
+  is read late too: `show(n[n[z[k]]], bump(k))` runs `bump` first. A
+  literal of one `Int` on the left of an operator is built once a getter
+  on the right has been called, as a literal is: `[r[k]] + n[z[k]]` calls
+  `z`'s getter first, `r[k] + n[z[k]]` `r`'s.
+  Elaboration marks such an element (`MojoGrimoire.Elab.markLate`); the
+  interpreter reads a marked element late (`Operand.intElem`). Elsewhere
+  the element is read where it stands: passed `mut` (below), under a
+  unary operator or `and` and `or`, in the index of another place, as the
+  target of an assignment or the value of a subscript assignment
+  (`s[r[k]] = n[z[k]]` calls `z`'s getter before `r`'s), as the whole
+  value of a statement and in a literal that stands.
 - Passed `mut`, `k[0]` is a temporary the compiler writes back (#222).
   The call receives a copy of the element in a cell of its own, so
   argument exclusivity does not cover it, and once the call returns the

@@ -38,7 +38,7 @@ drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlaceSum MojoGrimoire.Elab.elabPlace MojoGrimoire.Elab.elabPlaceSum_out
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabWrapped MojoGrimoire.Elab.elabPlaceSum MojoGrimoire.Elab.elabPlace MojoGrimoire.Elab.elabPlaceSum_out
 *Definition: elaborating expressions.* Each call, call of a value, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
@@ -71,7 +71,10 @@ then, those of the subscripts read late after it, those that the
 literals after it read (`lateUses`), and what a reference that its
 getter returns points into (`getterKeeps`), so its getter destroys what it last uses right after it is called, while the places of
 those read late before it, and what the later operands use, live as its
-arguments are evaluated, in operand order.
+arguments are evaluated, in operand order. A marked element of an `Int`
+is made explicit in the same way (`elabWrapped`), with its index as the
+getter's argument, and keeps its wrapper, now with its drops; any other
+wrapper in an expression is kept as it is.
 Each operand receives the originals that its getters may release after
 earlier copies. Those the getters no longer read die before the first
 getter runs, even when it supplies an index or a literal element. Those
@@ -150,11 +153,11 @@ MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 13413835743642408704
+MojoGrimoire.Elab.elabExpr 278875074830392899
 
 MojoGrimoire.Elab.elabOps 17245862948684412851
 
-MojoGrimoire.Elab.elabLate 3509747565832426734
+MojoGrimoire.Elab.elabLate 11724264454680861000
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 
@@ -173,4 +176,6 @@ MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
 MojoGrimoire.Elab.indexEarlyOf 5284925824436395104
 
 MojoGrimoire.Elab.indexWrap 15058935927423952856
+
+MojoGrimoire.Elab.elabWrapped 9101946160406018124
 ```

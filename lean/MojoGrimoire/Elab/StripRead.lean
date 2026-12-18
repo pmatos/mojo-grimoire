@@ -3,8 +3,10 @@ import MojoGrimoire.Elab.Strip
 /-!
 Putting the fields of a parameter that dies field by field in the order
 that each operation reads them only moves drops (`readBlock`), so it erases
-to the block it starts from. With it, a program and its elaboration erase
-to the same program (`stripProgram_elabProgram`).
+to the block it starts from. Naming the temporaries of a statement only
+inserts them (`tempBlock`), and marking the elements of an `Int` read late
+only wraps them (`markBlock`). With these, a program and its elaboration
+erase to the same program (`stripProgram_elabProgram`).
 -/
 
 namespace MojoGrimoire.Elab
@@ -94,6 +96,184 @@ theorem stripBlock_readBlock (xs : Reads) (ops : List (List Place)) (b : List St
 termination_by structural b
 end
 
+/-- The hidden variable of a temporary is one (`isTempName`). -/
+theorem isTempName_tempName (k : Nat) : isTempName (tempName k) = true := by
+  simp [isTempName, tempName]
+
+/-- The declarations of hidden variables erase to nothing. -/
+theorem stripBlock_tempDecls (ds : List (Nat × Ty)) : stripBlock (tempDecls ds) = [] := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [tempDecls, List.map_cons, List.reverse_cons, stripBlock_append] at *
+    simp [ih, stripBlock, stripStmt, isTempName_tempName]
+
+/-- Erasing a temporary leaves its value. -/
+theorem stripExpr_wrapTemp (prog : Program) (env : TyEnv) (o : Option Ty) (a a' : Expr)
+    (acc : Temps) : stripExpr (wrapTemp prog env o a a' acc).1 = stripExpr a' := by
+  unfold wrapTemp
+  split
+  · split <;> simp [stripExpr]
+  · rfl
+
+/-- Naming the temporaries in arguments keeps their number. -/
+theorem tempArgs_length (prog : Program) (env : TyEnv) (ps : List (Option Ty)) (acc : Temps)
+    (es : List Expr) : (tempArgs prog env ps acc es).1.length = es.length := by
+  match es with
+  | [] => simp [tempArgs]
+  | a :: es =>
+    simp only [tempArgs]
+    split
+    · simp [tempArgs_length prog env ps.tail _ es]
+    · simp [tempArgs_length prog env ps.tail _ es]
+
+/-- Naming the hidden variables of subscripts read late only inserts them. -/
+theorem stripExprs_wrapLateGetters (prog : Program) (env : TyEnv) (ps : List (Option Ty)) :
+    ∀ (acc : Temps) (es es' : List Expr), es.length = es'.length →
+      stripExprs (wrapLateGetters prog env ps acc es es').1 = stripExprs es'
+  | acc, [], [], _ => by simp [wrapLateGetters, stripExprs]
+  | acc, [], _ :: _, same => by simp at same
+  | acc, _ :: _, [], same => by simp at same
+  | acc, a :: as, e' :: es', same => by
+    simp only [wrapLateGetters]
+    split
+    · simp [stripExprs, stripExpr_wrapTemp,
+        stripExprs_wrapLateGetters prog env ps.tail _ as es' (by simpa using same)]
+    · simp [stripExprs, stripExprs_wrapLateGetters prog env ps.tail _ as es' (by simpa using same)]
+
+mutual
+/-- Naming the temporaries in an expression only inserts them. -/
+theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) :
+    stripExpr (tempExpr prog env acc e).1 = stripExpr e := by
+  match e with
+  | .call _ args =>
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length]
+  | .list _ args | .listInit _ args =>
+    simp [tempExpr, stripExpr, stripExprs_tempArgs]
+  | .method p m args =>
+    simp [tempExpr, stripExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters, tempArgs_length,
+      stripPlace_tempPlace]
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
+  | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [tempExpr]
+  | .place p | .transfer p | .copy p => simp [tempExpr, stripExpr, stripPlace_tempPlace]
+  | .callValue t c args =>
+    simp [tempExpr, stripExpr, stripExpr_tempExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters,
+      tempArgs_length]
+termination_by structural e
+
+/-- Naming and cleaning up temporary origins preserves the indices of a place. -/
+theorem stripPlace_tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : Place) :
+    stripPlace (tempPlace prog env acc p).1 = stripPlace p := by
+  match p with
+  | .var x => rfl
+  | .field q _ | .transferred q => simp [tempPlace, stripPlace, stripPlace_tempPlace]
+  | .deref _ e => simp [tempPlace, stripPlace, stripExpr_tempExpr _ _ _ e]
+  | .index q i =>
+    simp [tempPlace, stripPlace, stripPlace_tempPlace, stripExpr_tempExpr]
+termination_by structural p
+
+/-- Naming the temporaries in arguments only inserts them. -/
+theorem stripExprs_tempArgs (prog : Program) (env : TyEnv) (ps : List (Option Ty))
+    (acc : Temps) (es : List Expr) :
+    stripExprs (tempArgs prog env ps acc es).1 = stripExprs es := by
+  match es with
+  | [] => simp [tempArgs, stripExprs]
+  | a :: es =>
+    simp only [tempArgs]
+    split
+    · simp [stripExprs, stripExpr_tempExpr, stripExprs_tempArgs]
+    · simp [stripExprs, stripExpr_wrapTemp, stripExpr_tempExpr, stripExprs_tempArgs]
+termination_by structural es
+end
+
+/-- A statement after the declarations of its hidden variables erases to
+the statement. -/
+theorem stripBlock_withTemps (s : Stmt) (acc : Temps) :
+    stripBlock (withTemps s acc).1 = stripStmt s := by
+  simp [withTemps, stripBlock_append, stripBlock_tempDecls, stripBlock]
+
+mutual
+/-- Naming the temporaries of a statement only inserts them. -/
+theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) :
+    stripBlock (tempStmt prog env k s).1 = stripStmt s := by
+  match s with
+  | .decl _ _ (some _) | .refDecl .. | .expr _ | .discard _ | .ret (some _) =>
+    simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
+  | .assign .. => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr, stripPlace_tempPlace]
+  | .print _ => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExprs_tempArgs]
+  | .ifElse .. | .whileLoop .. =>
+    simp [tempStmt, stripBlock_append, stripBlock_tempDecls, stripBlock, stripStmt,
+      stripExpr_tempExpr, stripBlock_tempBlock]
+  | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [tempStmt, stripBlock]
+
+/-- Naming the temporaries of a block only inserts them. -/
+theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) :
+    stripBlock (tempBlock prog env k b).1 = stripBlock b := by
+  match b with
+  | [] => simp [tempBlock, stripBlock]
+  | s :: rest =>
+    simp [tempBlock, stripBlock, stripBlock_append, stripBlock_tempStmt, stripBlock_tempBlock]
+end
+
+mutual
+/-- Marking the elements of an `Int` read late only wraps them. -/
+theorem stripExpr_markExpr (prog : Program) (env : TyEnv) (late standing : Bool) (e : Expr) :
+    stripExpr (markExpr prog env late standing e) = stripExpr e := by
+  match e with
+  | .place (.index q i) =>
+    simp only [markExpr]
+    split <;> simp [markLate, stripExpr, stripPlace, stripPlace_markPlace, stripExpr_markExpr]
+  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _)
+    | .transfer _ | .copy _ => simp [markExpr, stripExpr, stripPlace_markPlace]
+  | .call .. | .listInit .. => simp [markExpr, stripExpr, stripExprs_markArgs]
+  | .method .. => simp [markExpr, stripExpr, stripPlace_markPlace, stripExprs_markArgs]
+  | .callValue .. => simp [markExpr, stripExpr, stripExpr_markExpr, stripExprs_markArgs]
+  | .binary .. | .unary .. | .withDrops .. | .temp .. => simp [markExpr, stripExpr, stripExpr_markExpr]
+  | .list .. => simp only [markExpr]; split <;> simp [stripExpr, stripExprs_markArgs]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [markExpr]
+termination_by structural e
+
+/-- The same for the indices of a place. -/
+theorem stripPlace_markPlace (prog : Program) (env : TyEnv) (p : Place) :
+    stripPlace (markPlace prog env p) = stripPlace p := by
+  match p with
+  | .var _ => rfl
+  | .field q _ | .transferred q => simp [markPlace, stripPlace, stripPlace_markPlace]
+  | .deref _ e => simp [markPlace, stripPlace, stripExpr_markExpr]
+  | .index q i => simp [markPlace, stripPlace, stripPlace_markPlace, stripExpr_markExpr]
+termination_by structural p
+
+/-- The same for operands. -/
+theorem stripExprs_markArgs (prog : Program) (env : TyEnv) (ms ss : List Bool) (es : List Expr) :
+    stripExprs (markArgs prog env ms ss es) = stripExprs es := by
+  match es with
+  | [] => simp [markArgs, stripExprs]
+  | e :: es => simp [markArgs, stripExprs, stripExpr_markExpr, stripExprs_markArgs]
+termination_by structural es
+end
+
+mutual
+/-- Marking the elements of an `Int` read late in a statement erases to
+the statement. -/
+theorem stripStmt_markStmt (prog : Program) (env : TyEnv) (s : Stmt) :
+    stripStmt (markStmt prog env s) = stripStmt s := by
+  match s with
+  | .decl _ _ (some _) | .refDecl .. | .expr _ | .discard _ | .ret (some _) =>
+    simp [markStmt, markValue, stripStmt, stripExpr_markExpr]
+  | .assign .. => simp [markStmt, markValue, stripStmt, stripExpr_markExpr, stripPlace_markPlace]
+  | .print _ => simp [markStmt, stripStmt, stripExprs_markArgs]
+  | .ifElse .. | .whileLoop .. => simp [markStmt, stripStmt, stripExpr_markExpr, stripBlock_markBlock]
+  | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [markStmt]
+
+/-- The same for a block. -/
+theorem stripBlock_markBlock (prog : Program) (env : TyEnv) (b : List Stmt) :
+    stripBlock (markBlock prog env b) = stripBlock b := by
+  match b with
+  | [] => simp [markBlock]
+  | s :: rest => simp [markBlock, stripBlock, stripStmt_markStmt, stripBlock_markBlock]
+end
+
 /-- The order that a function puts the drops of its dying parameters in
 erases to the elaborated body. -/
 theorem stripBlock_ordered (xs : Reads) (b : List Stmt) (c : Prop) [Decidable c] :
@@ -107,15 +287,17 @@ theorem stripProgram_elabProgram (prog : Program) :
   have hf : ∀ fd : FunDecl, stripFun (elabFun prog fd) = stripFun fd := by
     intro fd
     cases h : fd.resultOut with
-    | none => simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock, stripBlock_ordered]
+    | none =>
+      simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock, stripBlock_markBlock,
+        stripBlock_ordered]
     | some p =>
       simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock,
-        stripBlock_ordered]
+        stripBlock_markBlock, stripBlock_ordered]
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd
     simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_tempBlock,
-      Option.map_map, Function.comp_def, hf]
+      stripBlock_markBlock, Option.map_map, Function.comp_def, hf]
   simp [stripProgram, elabProgram, Function.comp_def, hf, hs]
 
 end MojoGrimoire.Elab

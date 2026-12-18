@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "bump 2",
+    "zget 3",
+    "7 200",
+    "zget 4",
+    "8",
+    "k 4 0 10 7 7"
+  ],
+  "class": null,
+  "diagnostic": null
+}

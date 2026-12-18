@@ -49,6 +49,27 @@ One operation takes its operands in five steps:
 5. **Run.** The operation runs. Operands that it takes by reference are in
    use until it is done.
 
+A late getter passed `mut` is copied into a temporary, which the call
+changes. It takes its turn in step 3, in operand order with the plain
+places: it loads and reads its index, then calls its getter
+(`f_mut_*`, `g_mut_*`). So a later operand's late getter runs before
+it, and a plain place read after it sees what its index changed. Once
+the operation is done, the setter stores the temporary back, and it
+loads and reads the index again. Passed `ref`, an index into an `Int`
+is an operand like any other (`f_ref_*`).
+
+An index into an `Int` that is not itself an operand of the operation
+follows the rule of what holds it. In the index of a place it is
+evaluated in step 1 (`f_listidx_*`). Under a unary operator or `and`,
+it belongs to a nested call, which runs in step 1 (`f_neg_*`,
+`f_and_*`). A field or an element of a list as its base is located as
+a variable is (`f_field_*`, `f_elem_*`).
+
+A literal of one `Int` on the left of an operator is loaded after the
+operand on its right, as if the operator were reflected: in
+`[r[k]] + z[k]`, the getter of `z` runs first (`f_op_LG_*`,
+`f_op_LNG_G`).
+
 A literal that is the whole value of a `var` or of an assignment is not an
 operand: its elements are taken one by one, each by steps 1 and 2 in its
 turn (`l_var_*`, `l_set_*`, `f_literal_*`). The references in it are
@@ -115,6 +136,19 @@ order of the steps.
   `NR` and `GR` are `n[xs[0]]` and a call that appends to `xs`. `f_two_*`
   and `f_one_*` are the `b_` probes of a late getter, `w[t1.n]`, with an
   index into an `Int`, `n[t1.z]` (`NT`), where the field `z` holds 0.
+  `f_mut_*` and `f_ref_*` pass `n[z[k]]` to a `mut` or a `ref`
+  parameter, beside a call, a late getter or `k` (`P`). `f_listidx_*`
+  index a list with it, `f_neg_*` and `f_and_*` put it under `-` and
+  `and`, `f_field_*` and `f_elem_*` index a field and an element of a
+  list, and `f_str_*` pass it to `String`, `f_str_two_*` with two
+  arguments. `f_call_NZR_GR` is `n[z[xs[0]]]` beside a call that appends
+  to `xs`, and `f_mut_NR_GR` passes `n[xs[0]]` `mut` beside it.
+  `f_call_NNG_C` and `f_call_NND_C` nest an index into an `Int` in the
+  index of another, `n[n[z[k]]]` and `n[m[d.v]]`, where `d` dies once it
+  is read. `f_op_LG_G`, `f_op_LG_NG` and `f_op_LNG_G` put a literal of
+  one `Int` on the left of `+`. `f_set_SG_NG` is `s[r[k]] = n[z[k]]`.
+- `g_mut_X_Y`: `s[z[k]]` (`SG`), a subscript of the struct of the `g_`
+  probes, passed `mut` beside a call or a late getter.
 - `g_set_I_V` and `g_add_I_V`: the `c_` probes with a struct whose getter
   returns a value, and whose setter prints, as the target.
 - `h_set_I_V` and `h_add_I_V`: `n[I] = V` and `n[I] += V` into an `Int`.
@@ -122,10 +156,6 @@ order of the steps.
   `k` (`ZG`), both giving 0, or `xs[0]` (`XS`). The value is a call (`C`),
   a late getter (`G`), `k` (`P`) or a call that appends to `xs` (`GR`).
 
-Every index into an `Int` in these probes is 0 on the compiler too: the
-compiler ignores the index, which is a compiler bug, and the model checks
-it as an array's of length 1 (D-0009), so another index would test that
-ruling, not the order.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment
@@ -133,21 +163,27 @@ ruling, not the order.
 - `m_CTX_X_Y`: an element of a list, `xs[k]` (`XP`), `xs[r[k]]` (`XG`) or
   `xs[idr(k)]` (`XRR`), beside a call (`C`) or a late getter (`G`).
 
+Every index into an `Int` in these probes is 0 on the compiler too: the
+compiler ignores the index, which is a compiler bug, and the model checks
+it as an array's of length 1 (D-0009), so another index would test that
+ruling, not the order.
+
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 291 of the 339 probes. It is behind on 48, which step 4
+model agrees on 326 of the 366 probes. It is behind on 40, which step 4
 of the loop is to model:
 
-- An index into an `Int`, 25 probes: the model evaluates it in step 1, as
-  the index of a place, not as the index of a late getter. So a late
-  getter in the index runs before the calls and the earlier late getters
-  of the operation (`f_*_G_NG`, `f_*_NG_C`), a list element in the index
-  is read before a later call changes the list (`f_*_NR_GR`), a field
-  that the index reads dies at another time (`f_two_LN_NT`,
-  `f_two_NT_CT`, `f_two_VC_NT`, `d_print_int_index_then_call`), and a
-  store into an `Int` loads its index once, before the value
-  (`h_add_ZG_*`, `h_set_ZG_P`, `i1566_1`, `i1566_2`, `i1577`).
+- A late getter passed `mut`, 10 probes: the model makes the temporary of
+  an index into an `Int` in step 1, where it evaluates the index
+  (`f_mut_*`), and rejects `s[I]` passed `mut` as `notAList`
+  (`g_mut_*`). It runs `f_mut_NR_GR`, which the compiler rejects as
+  `invalidatedReference`.
+- `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
+  with two arguments. The model reads it in step 1, before the call
+  beside it changes `k`.
+- A store into an `Int`, 6 probes: the model loads its index once,
+  before the value (`h_add_ZG_*`, `h_set_ZG_P`, `i1566_1`, `i1577`).
 - `g_add_*`, 12 probes: the model rejects an augmented assignment through
   a getter that returns a value, as `notAList`. It agrees on `g_set_*`.
 - `i1463_1` to `i1463_5`: a late getter that changes a list does not
@@ -170,9 +206,10 @@ of the loop is to model:
   points into dies before the value is evaluated. The model destroys it
   after the value.
 
-Next: step 4, the rule modelled once. The index into an `Int` as the index
-of a late getter, and the augmented assignment through a setter, come
-first, as they hold most of the list.
+Next: step 4, the rule modelled once. The index into an `Int` as an
+operand is modelled, except as an argument of `String` with two
+arguments. The stores and the augmented assignments through a
+setter come next, then the late getters passed `mut`.
 
 ## Folded issues
 

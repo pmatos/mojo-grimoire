@@ -27,7 +27,7 @@ whole input would give.
 names, then what its operands destroy.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped MojoGrimoire.Elab.elabPlaceSum_uses MojoGrimoire.Elab.elabPlaceSum_dropped
+:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabWrapped_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped MojoGrimoire.Elab.elabWrapped_dropped MojoGrimoire.Elab.elabPlaceSum_uses MojoGrimoire.Elab.elabPlaceSum_dropped
 *Lemma: the destruction of values finds uses and drops.* The slots that the explicit form
 gives as used are those that the expression, list of operands or place
 uses, in the same order. It gives a slot as destroyed exactly when its
@@ -72,4 +72,8 @@ MojoGrimoire.Elab.mem_exprDrops_indexWrap 4863060621938947561
 MojoGrimoire.Elab.elabPlaceSum_uses 17311407580913756167
 
 MojoGrimoire.Elab.elabPlaceSum_dropped 11371177913447762107
+
+MojoGrimoire.Elab.elabWrapped_uses 12606286900325279726
+
+MojoGrimoire.Elab.elabWrapped_dropped 15246069273475127468
 ```

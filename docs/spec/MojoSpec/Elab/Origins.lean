@@ -162,7 +162,7 @@ body adds the same slots whatever is live at its end and at its
 `continue` statements.
 :::
 
-:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
+:::readable MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
 *Definition: operands passed by value.* A place passed to a `var`
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
@@ -225,9 +225,9 @@ MojoGrimoire.Elab.liveStmt 12605437387746109465
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
-MojoGrimoire.Elab.callModes 9474243788066388190
+MojoGrimoire.Elab.callModes 16138879784860261009
 
-MojoGrimoire.Elab.methodModes 1365216495592753047
+MojoGrimoire.Elab.methodModes 9468779272147108250
 
 MojoGrimoire.Elab.heldBy 394740406129415764
 
@@ -248,4 +248,8 @@ MojoGrimoire.Elab.callSlots 12744956148055825175
 MojoGrimoire.Elab.nestedSlots 16028778720898819376
 
 MojoGrimoire.Elab.wholeOrigins 16477457179297085463
+
+MojoGrimoire.Elab.callParams 11148504155817374742
+
+MojoGrimoire.Elab.methodSigOn 17153319336438051436
 ```

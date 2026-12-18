@@ -22,7 +22,8 @@ The first operand of an operator keeps its own places until it is read,
 also where the second is read before it (`firstLoadUses`). So in
 `[x.n, 8] == x[0]`, where `x[0]` is a subscript read late, the getter is
 called before the literal on its left is built (`getterFirst`), and `x`
-lives until then. The places read by the getters called after a getter,
+lives until then; so is it before a literal of one $`\mathsf{Int}`, whose
+element then keeps only what it reads itself. The places read by the getters called after a getter,
 and by the literals built after it, live through its call (`lateUses`).
 When the getter returns a reference, what the reference points into
 lives until the operation is done (`getterKeeps`).
@@ -49,7 +50,7 @@ MojoGrimoire.Elab.loadUses 614122755133288272
 
 MojoGrimoire.Elab.laterLoadUses 3644563916089970316
 
-MojoGrimoire.Elab.getterFirst 1300930327225149405
+MojoGrimoire.Elab.getterFirst 11904761539174317889
 
 MojoGrimoire.Elab.firstLoadUses 425410279643738445
 

@@ -178,4 +178,57 @@ theorem copyDrops_excludes {q : Place} (ctx : Ctx) (src : Expr) (args : List Exp
   unfold copyDrops
   split <;> simp [h]
 
+/-- What the getter of a subscript read late, whose arguments `args` are
+passed as `modes` says, destroys: `pre` before it is called, `post` once it
+is, the slots live while its arguments are evaluated, `live`, and the
+releases due before the first getter among them, `inner`. A source that the
+getter still reads is released at that read, and only independent copies
+die before the first getter in its indices. -/
+structure GetterPlan where
+  pre : List Place
+  post : List Place
+  live : List Place
+  inner : List (List Place)
+
+/-- The `GetterPlan` of a getter with the arguments `args`, given the slots
+live once it is read, `after`, and the releases `due` before it. -/
+def getterPlan (ctx : Ctx) (args : List Expr) (modes : List Bool) (after due : List Place) :
+    GetterPlan :=
+  let reads := placeUses ctx args
+  let early := diff due reads
+  let d := opDrops ctx.owned (directArgs ctx args modes) (diff after (due.filter reads.contains))
+  let inner := beforeFirst ctx.prog args early
+  ⟨if inner.isEmpty then early ++ d.1 else d.1, d.2.1, d.2.2, inner⟩
+
+/-- What the getter of the element `q[i]` of an `Int` read late
+(`markLate`) destroys: `pre` once it has read its index, `early` then
+`post` once it has read the element, and the slots live while its index is
+evaluated, `live`. It takes the base `q` by reference and the index by
+value, as a subscript read late takes its arguments; releases due before
+the first getter in its index are `inner`. -/
+structure ElemPlan where
+  pre : List Place
+  early : List Place
+  post : List Place
+  live : List Place
+  inner : List Place
+
+/-- The `ElemPlan` of the element `q[i]` of an `Int` read late, given the
+slots live once it is read, `after`, and the releases `due` before it. -/
+def elemPlan (ctx : Ctx) (q : Place) (i : Expr) (after due : List Place) : ElemPlan :=
+  let k := getterPlan ctx [.place q, i] [false, true] after due
+  let s := splitPost ctx k.post
+  ⟨k.pre, s.1, s.2, k.live, k.inner.getD 1 []⟩
+
+/-- The element `q[i]` of an `Int` read late, its base elaborated as `b` and
+its index as `r`, as `k` plans. The hidden variables of the temporaries
+made in the index die once the element is read, as those of the index of
+a place do. -/
+def elemOut (ctx : Ctx) (q : Place) (i : Expr) (k : ElemPlan) (b : Elaborated Place)
+    (r : Elaborated Expr) : Elaborated Expr :=
+  let post := k.post ++ diff (tempsIn i).reverse r.dropped
+  ⟨.withDrops (.place (.index b.out r.out)) k.pre k.early post,
+    union (ctx.sl.of (.index q i)) (union b.uses (diff r.uses (tempsIn i))),
+    k.pre ++ k.early ++ post ++ (b.dropped ++ r.dropped), union b.transferred r.transferred⟩
+
 end MojoGrimoire.Elab

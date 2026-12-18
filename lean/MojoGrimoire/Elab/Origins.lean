@@ -364,14 +364,20 @@ def liveBlock (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (after
     liveStmt prog sl env s (liveBlock prog next types rest after)
 end
 
-/-- Whether each argument of a call of `f` is passed by value, when it is a
-place, as its signature says. `len`, which has none, takes its list by
-reference. The standard library's `range` reads its `Int`s by value. -/
-def callModes (prog : Program) (f : Name) : List Bool :=
+/-- The parameters of a call of `f`, as its signature says, those of the
+standard library's `range` for it, and none for another callee with no
+signature, such as `len`. -/
+def callParams (prog : Program) (f : Name) : List Param :=
   match callSig prog f with
-  | .ok sig => sig.params.map (passedByValue prog)
-  | .error _ =>
-    if builtinRange prog f then (rangeParams 3).map (passedByValue prog) else []
+  | .ok sig => sig.params
+  | .error _ => if builtinRange prog f then rangeParams 3 else []
+
+/-- Whether each argument of a call of `f` is passed by value, when it is a
+place, as its parameters say (`callParams`). `len`, which has none, takes
+its list by reference. The standard library's `range` reads its `Int`s by
+value. -/
+def callModes (prog : Program) (f : Name) : List Bool :=
+  (callParams prog f).map (passedByValue prog)
 
 /-- The parameters of the function type `t` (`fnParamList`), and none for
 any other type. -/
@@ -385,11 +391,16 @@ value is, and each argument as the parameters of `t` say. -/
 def valueModes (prog : Program) (t : Ty) : List Bool :=
   true :: (valueParams t).map (passedByValue prog)
 
+/-- The signature of the method `m` called with `n` arguments on the
+receiver `p`, in the variables `env`, if it has one. -/
+def methodSigOn (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) : Option Signature :=
+  (placeTyOf prog env p).bind fun t => (methodSig prog t m n).toOption
+
 /-- Whether the receiver `p` of a call of the method `m` with `n` arguments,
 and each argument, is passed by value, as the method's signature says. -/
 def methodModes (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) :
     Bool × List Bool :=
-  match (placeTyOf prog env p).bind fun t => (methodSig prog t m n).toOption with
+  match methodSigOn prog env p m n with
   | some sig => (sig.self.any (passedByValue prog), sig.params.map (passedByValue prog))
   | none => (false, [])
 

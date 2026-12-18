@@ -317,7 +317,7 @@ MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 
 MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
-MojoGrimoire.Parse.TyEnv.binary 6749369490165606721
+MojoGrimoire.Parse.TyEnv.binary 16083515544589313094
 
 MojoGrimoire.Parse.stringReceiver 12208058626008464052
 ```

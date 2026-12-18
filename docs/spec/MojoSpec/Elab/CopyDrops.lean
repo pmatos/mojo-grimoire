@@ -48,6 +48,24 @@ the innermost getter runs first. The originals due for destruction
 pass to that first getter.
 :::
 
+:::readable MojoGrimoire.Elab.GetterPlan MojoGrimoire.Elab.getterPlan
+*Definition: the drops of a getter read late.* A subscript read late, or an
+element of an `Int` read late, destroys what it last uses when its getter
+is called: what is due to die there and the getter reads dies after the
+call, and what is due and the getter does not read dies before it, unless
+a getter among its arguments reads late, which then receives it. Its
+arguments are evaluated with the slots that the later operands and the
+getter use live.
+:::
+
+:::readable MojoGrimoire.Elab.ElemPlan MojoGrimoire.Elab.elemPlan MojoGrimoire.Elab.elemOut
+*Definition: the drops of an element of an `Int` read late.* Its getter
+reads its base by reference and its index by value once every operand is
+evaluated, with the drops of any getter (`getterPlan`); those after it are
+split as an operation's last drops are, and the temporaries of its index
+die after the element is read.
+:::
+
 :::readable MojoGrimoire.Elab.mergeDrops MojoGrimoire.Elab.elementDrops
 A literal loads its elements one by one, in order. A plain element is
 read in its turn, and a late getter among the elements runs in its turn.
@@ -119,4 +137,14 @@ MojoGrimoire.Elab.Load 2016257905210583879
 MojoGrimoire.Elab.mergeDrops 11098672879000844753
 
 MojoGrimoire.Elab.elementDrops 615304534673890972
+
+MojoGrimoire.Elab.ElemPlan 1311585323429185142
+
+MojoGrimoire.Elab.elemPlan 10658196087453808656
+
+MojoGrimoire.Elab.elemOut 6660412378537019682
+
+MojoGrimoire.Elab.GetterPlan 10411029511250513674
+
+MojoGrimoire.Elab.getterPlan 11686821448123634233
 ```

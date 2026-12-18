@@ -60,7 +60,8 @@ first element's type the result has no inferred type.
 An open literal expected to have type $`\mathsf{Int}` expects an
 $`\mathsf{Int}` of every element. A singleton whose element has that type
 becomes the element itself, except that a `foldable` element stays inside
-an $`\mathsf{Int}` literal. A singleton whose element has another type
+an $`\mathsf{Int}` literal, and so does any element on the left of an
+operator (`TyEnv.binary`). A singleton whose element has another type
 stays open and has the inferred array type of that element, if known.
 Other lengths stay annotated $`\mathsf{Int}` for validation to reject.
 These rules apply both when expressions first receive their types and

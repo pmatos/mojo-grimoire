@@ -192,8 +192,27 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     grind
   | .temp x v =>
     simp [elabExpr, elabExpr_transferred _ _ v, mem_transferredIn, moves, consumedIn]
-  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ => simp [elabExpr]
+  | .withDrops w .. => simp only [elabExpr, elabWrapped_transferred]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [elabExpr]
 termination_by structural e
+
+/-- Elaboration finds the slots that an operand wrapped with drops, the
+element of an `Int` read late among them, transfers from. -/
+theorem elabWrapped_transferred (ctx : Ctx) (w : Expr) (pre early post after held due : List Place)
+    (s : Place) : s ∈ (elabWrapped ctx w pre early post after held due).transferred ↔
+      s ∈ transferredIn ctx (.withDrops w pre early post) := by
+  match w with
+  | .place (.index q i) =>
+    by_cases hg : isGetter ctx.prog i <;>
+    · simp only [elabWrapped, elemOut, hg, mem_union_iff, elabPlaceSum_transferred _ q,
+        elabLate_transferred _ i, elabExpr_transferred _ _ i, ↓reduceIte, Bool.false_eq_true]
+      simp only [mem_transferredIn, moves, indexMoves, consumedIn, consumedIndex, mem_union_iff]
+      grind
+  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _
+    | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
+    | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
+    simp [elabWrapped]
+termination_by structural w
 
 /-- Elaboration finds the slots that operands transfer from. -/
 theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place)
@@ -223,8 +242,9 @@ theorem elabLate_transferred (ctx : Ctx) (e : Expr) (after held : List Place) (d
     split <;> simp [Elaborated.op, Elaborated.opAt, elabOps_transferred _ es, MovedList,
       mem_transferredIn, moves, consumedIn]
   | .temp x v => simp [elabLate, elabLate_transferred _ v, mem_transferredIn, moves, consumedIn]
+  | .withDrops w .. => simp only [elabLate, elabWrapped_transferred]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .callValue .. | .funRef _ =>
+    | .str _ | .place _ | .transfer _ | .callValue .. | .funRef _ =>
     simp [elabLate]
 termination_by structural e
 
