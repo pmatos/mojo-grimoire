@@ -190,6 +190,7 @@
     "ownership/span_from_call_iadd": "D-0035",
     "ownership/span_from_call_iadd_bound": "D-0035",
     "ownership/span_from_call_iadd_element": "D-0035",
+    "ownership/span_from_call_iadd_free": "D-0035",
     "ownership/span_from_call_iadd_method": "D-0035",
     "ownership/span_from_call_iadd_part": "D-0035"
   }

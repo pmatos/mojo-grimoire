@@ -93,11 +93,11 @@ explicit `s.__iadd__(missing)` the argument is typed first, so that
 call gives `unknownVariable`.
 
 The right operand of `+=` is read, and its origin is checked against
-the destination. The compiler converts it to a `StringSpan` and does not
-check a span converted from a call result, or from a reference bound to
-one, so it accepts `s.v.t += s.wt()` when `wt` returns `self.v.t`. The
-model departs (D-0035, #1628) and gives `argumentExclusivity`, as the
-compiler does for `s.v.t += s.v.t`.
+the destination. The compiler converts it to a `StringSpan`, and does
+not check a span converted from a call result whose origin strictly
+contains the destination. So it accepts `s.v.t += s.wt()` when `wt`
+returns `self.v.t`. The model departs (D-0035, #1628) and gives
+`argumentExclusivity`, as the compiler does for `s.v.t += s.v.t`.
 
 ## Operations
 

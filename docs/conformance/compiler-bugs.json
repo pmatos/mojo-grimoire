@@ -366,11 +366,12 @@
     {
       "decision_log": "D-0035",
       "issue": 1628,
-      "title": "a mut argument is not checked against a StringSpan converted from a call result",
+      "title": "a mut argument is not checked against a StringSpan converted from a call result whose origin contains it",
       "suite_programs": [
         "ownership/span_from_call_iadd",
         "ownership/span_from_call_iadd_bound",
         "ownership/span_from_call_iadd_element",
+        "ownership/span_from_call_iadd_free",
         "ownership/span_from_call_iadd_method",
         "ownership/span_from_call_iadd_part"
       ],

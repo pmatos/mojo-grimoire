@@ -24,12 +24,12 @@ def main():
 
 The right operand of a String `+=` is converted to a `StringSpan`. The
 compiler does not check the String that `+=` changes against a span
-converted from a call result, or from a reference bound to one. It
-accepts the program, and prints `33`, though `s.wt()` is `s.v.t` itself.
-It rejects `s.v.t += s.v.t`, and a call `k(s.v.t, s.wt())` whose second
-parameter is a plain `String`.
+converted from a call result whose origin strictly contains it, or from
+a reference bound to one. Here the origin of `s.wt()` is all of `s`. The
+compiler accepts the program and prints `33`, though `s.wt()` is `s.v.t`
+itself. It rejects `s.v.t += s.v.t`, and a call `k(s.v.t, s.wt())` whose
+second parameter is a plain `String`.
 
-The specification reads the right operand of `+=` by origin, and the
-origin of `s.wt()` is `s`, which holds `s.v.t`. The program is rejected
-(`argumentExclusivity`), as `s.v.t += s.v.t` is. So is
-`s.ts[0] += s.wts()[0]` when `wts` returns the list `ts` of `s`.
+The specification reads the right operand of `+=` by origin. The origin
+of `s.wt()` is `s`, which holds `s.v.t`, so the program is rejected
+(`argumentExclusivity`), as `s.v.t += s.v.t` is.
