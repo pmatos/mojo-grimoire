@@ -104,7 +104,7 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   another error first (#1429).
 - `operand-order/`: the probes of the first feature taken through the rule
   loop (#1582), the order of an operation's operands. Its README states
-  the hypothesis they test.
+  the rule that explains them.
 - `destruction/`: the feature of #1592, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `raising/`: the feature of #1593, with the examples of the single-program
