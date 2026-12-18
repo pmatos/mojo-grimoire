@@ -31,6 +31,7 @@ to break the hypothesis.
 - #1186, Destroy a var parameter in a reference's origin at its last use, as the compiler does: `i1186`
 - #1254, Destroy the values of a literal in the order of their last read: `i1254`
 - #1573, Destroy a field once when one branch reads it into an element and the other assigns it: `i1573.mojo.held`
+- #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`, moved here from the operand-order feature (#1582) on 2026-12-18, as it is about the order of two deaths at one point
 - #1578, Destroy the rest of a variable whose assigned field dies inside a larger expression: `i1578.mojo.held`
 - #1587, Reject a store to a field of a value that was never initialized: `i1587`
 

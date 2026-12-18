@@ -9,36 +9,76 @@ another feature: a value dies right after the last step that uses it.
 
 ## Rule
 
-The recorded probes confirm these steps. The first hypothesis came from the
-results quoted in #1131, #1134, #1254, #1452, #1463, #1532, #1533, #1538 to
-#1541, #1550, #1569, #1574 and #1577. It put the copies before the literals,
-and the late getters after both. `b_two_LN_VC`, `d_literal_copy_between_ref_getters`
-and `d_copy_from_ref_getter_then_literal` show that these are one step.
+This rule explains the recorded result of every probe in this folder. The
+first hypothesis came from the results quoted in the folded issues below;
+the probes of step 3 of the loop added the late getters of `Int`, the
+stores through a setter and the literals that stand on their own.
 
-1. **Evaluate.** Every nested call that is not a late getter runs, depth
-   first, and so does every index of a place. Each gives a value or a
-   reference. An index is evaluated once, also in an augmented assignment.
-   An index into an `Int` is not part of this step: it is an argument of the
-   store, which reads it after the value.
+A *late getter* is a subscript of a struct that declares both
+`__getitem__` and `__setitem__`, such as `r[k]`. `Int` is
+`SIMD[DType.int, 1]`, which declares both
+([semantics-int-index.md](../../../docs/decisions/semantics-int-index.md)),
+so an index into an `Int`, `n[i]`, is a late getter too: each `f_two_`
+and `f_one_` probe gives the result of the `b_` probe of a struct's late
+getter that it copies, less the getter's own line, and the other `f_`
+probes follow the same steps. Any other subscript, such as an element of
+a list, is a place.
+
+One operation takes its operands in five steps:
+
+1. **Evaluate.** In the order of the text, depth first:
+   - every nested call that is not a late getter runs, also inside a
+     literal operand (`l_print_getter_call`), and gives a value or a
+     reference;
+   - every index of a place is evaluated to its value, with the calls and
+     late getters inside it, so the place is located then (`m_`, `i1574`).
+     It is evaluated once, also in an augmented assignment (`c_add_*`).
 2. **Load.** In operand order, from the right for a reflected operator:
    - an operand that a `var` parameter or a struct field takes by copy is
      copied,
-   - a literal is built from its elements, which it loads one by one by this
-     same rule,
-   - a subscript of a struct that declares both `__getitem__` and
-     `__setitem__` calls its getter.
-3. **Read.** In the same order, plain places are read, and the references
-   that calls and getters returned. In a literal, only the references that
-   its getters returned wait for this step, until the other elements are
-   loaded.
-4. **Move.** The transfers, as `x^`, take their values. So `f(t1^, t1)` copies
-   `t1` before it moves it (`b_one_VM_VC`).
-5. **Run.** The operation runs. Operands that it takes by reference are in use
-   until it is done.
+   - a literal is built from its elements, which it loads one by one by
+     this same rule,
+   - a late getter loads and reads its index, then calls its getter.
+3. **Read.** In the same order, plain places, such as variables and
+   fields, are read, and the references: the places located in step 1,
+   such as an element of a list, and the references that calls and
+   getters returned. In a literal, only the references wait for this step,
+   until the other elements are loaded.
+4. **Move.** The transfers, as `x^`, take their values. So `f(t1^, t1)`
+   copies `t1` before it moves it (`b_one_VM_VC`).
+5. **Run.** The operation runs. Operands that it takes by reference are in
+   use until it is done.
 
-A value dies at the last step that uses it. What several loads use dies at the
-last of them. The sources of earlier copies die before the next literal or
-getter takes its own operands.
+A literal that is the whole value of a `var` or of an assignment is not an
+operand: its elements are taken one by one, each by steps 1 and 2 in its
+turn (`l_var_*`, `l_set_*`, `f_literal_*`). The references in it are
+still read once every element is loaded (`l_var_place_grow`), and a
+nested literal is built in its turn (`l_var_nested_place_grow`, `i308_6`).
+A literal is a new value, not a place: it does not alias the places it
+reads (`i1464_1`), and it cannot be passed `mut` (`i1464_2`).
+
+An assignment takes the value and the indices of its target as its
+operands:
+
+- To a place, such as a variable, a field or an element of a list, the
+  target's indices are evaluated in step 1, as every index of a place is,
+  before the value (`c_set_*`, `c_add_*`).
+- To a late getter, `s[I] = V`, the setter stores the value. It takes its
+  operands from the right, as a reflected operator does: in steps 2 and
+  3 the value comes before the index, while the calls inside the index
+  still run first, in step 1 (`g_set_*`, `h_set_*`, `i1566_1`).
+- `s[I] op= V` to a late getter reads the element with the getter and
+  stores the result with the setter. In steps 2 and 3 the value comes
+  first, then the index for the getter; the setter loads and reads the
+  index again. So the calls inside the index run once, but its late
+  getters run twice (`g_add_*`, `h_add_*`, `i1577`).
+
+A value dies at the last step that uses it. What several loads use dies at
+the last of them. The sources of earlier copies die before the next
+literal or getter takes its own operands. The order in which several
+values die at one point belongs to the destruction feature, #1592:
+`i1576`, where a `var` parameter that the value was made from dies after
+the holder of the assigned element, moved to `../destruction/`.
 
 ## Probes
 
@@ -68,19 +108,55 @@ order of the steps.
   (`init`), a literal (`literal`) and a chain of operators (`chain`). The
   rule says that both getters run before either reference is read, as
   #1550 showed for an operator.
+- `f_CTX_X_Y`: an index into an `Int`, `n[peek(k)]` (`NC`) or `n[z[k]]`
+  (`NG`), beside a call that changes `k` (`C`) or a late getter (`G`), in
+  a call, `print`, a construction, `+`, a method call and a literal that
+  is the value of a `var`. `peek` and the getter of `z` print and give 0.
+  `NR` and `GR` are `n[xs[0]]` and a call that appends to `xs`. `f_two_*`
+  and `f_one_*` are the `b_` probes of a late getter, `w[t1.n]`, with an
+  index into an `Int`, `n[t1.z]` (`NT`), where the field `z` holds 0.
+- `g_set_I_V` and `g_add_I_V`: the `c_` probes with a struct whose getter
+  returns a value, and whose setter prints, as the target.
+- `h_set_I_V` and `h_add_I_V`: `n[I] = V` and `n[I] += V` into an `Int`.
+  The index is a call that changes `k` (`ZC`), a late getter that changes
+  `k` (`ZG`), both giving 0, or `xs[0]` (`XS`). The value is a call (`C`),
+  a late getter (`G`), `k` (`P`) or a call that appends to `xs` (`GR`).
+
+Every index into an `Int` in these probes is 0 on the compiler too: the
+compiler ignores the index, which is a compiler bug, and the model checks
+it as an array's of length 1 (D-0009), so another index would test that
+ruling, not the order.
+- `l_CTX_*`: a literal that holds a late getter and a call, or an element
+  of a list and a call that appends to it, as an operand (`print`, `call`,
+  `op`) or on its own, as the value of a `var` (`var`) or of an assignment
+  (`set`).
+- `m_CTX_X_Y`: an element of a list, `xs[k]` (`XP`), `xs[r[k]]` (`XG`) or
+  `xs[idr(k)]` (`XRR`), beside a call (`C`) or a late getter (`G`).
 
 ## Status
 
-Every probe is recorded. The rule above explains each result of the
-`a_`, `b_`, `c_`, `d_` and `e_` probes but one, and the model follows it
-on 168 of the 177 probes. Since #1582's first change, the model destroys
-what a literal's elements before a getter last use before that getter
-runs, so the `d_literal_*` probes, `d_two_literals_first_with_ref_getter`,
-`d_getter_in_literal_index` and `i1131` agree. Nine probes disagree:
+Every probe is recorded, and the rule above explains each result. The
+model agrees on 291 of the 339 probes. It is behind on 48, which step 4
+of the loop is to model:
 
-- `d_print_int_index_then_call`: the compiler reads the index into an
-  `Int` after the next operand of `print` has run. The rule does not
-  cover such an index outside an assignment yet.
+- An index into an `Int`, 25 probes: the model evaluates it in step 1, as
+  the index of a place, not as the index of a late getter. So a late
+  getter in the index runs before the calls and the earlier late getters
+  of the operation (`f_*_G_NG`, `f_*_NG_C`), a list element in the index
+  is read before a later call changes the list (`f_*_NR_GR`), a field
+  that the index reads dies at another time (`f_two_LN_NT`,
+  `f_two_NT_CT`, `f_two_VC_NT`, `d_print_int_index_then_call`), and a
+  store into an `Int` loads its index once, before the value
+  (`h_add_ZG_*`, `h_set_ZG_P`, `i1566_1`, `i1566_2`, `i1577`).
+- `g_add_*`, 12 probes: the model rejects an augmented assignment through
+  a getter that returns a value, as `notAList`. It agrees on `g_set_*`.
+- `i1463_1` to `i1463_5`: a late getter that changes a list does not
+  invalidate the model's references into it in a call, a method call,
+  `print` and an operator. The model agrees on `range` (`i1463_6`) and on
+  the other order (`i1463_7`).
+- `i1464_1` and `i1464_2`: the model does not keep a one-element literal
+  apart from the place it reads. It reports `argumentExclusivity` for the
+  first, and passes `k` `mut` in the second.
 - `i1452`: a literal `[k]` of one `Int` is built in its turn, before a
   later getter changes `k`. The model reads it as it reads `k`, after
   the getters.
@@ -90,26 +166,23 @@ runs, so the `d_literal_*` probes, `d_two_literals_first_with_ref_getter`,
 - `i1541`: a literal that reads `c`, then a move of `c` in the index of
   a later getter. The model rejects the program as a use of an
   uninitialized value.
-- `i1566_1`, `i1566_2` and `i1577`: the indices into an `Int` that an
-  assignment reads after its value.
 - `i1574`: what a returned reference in the index of an assigned element
-  points into dies before the value is evaluated.
-- `i1576`: the holder of an assigned element dies before the argument
-  that the value was made from, when both are `var` parameters.
+  points into dies before the value is evaluated. The model destroys it
+  after the value.
 
-Next: the literal `[k]` of one `Int` and the literal that a returned
-reference points into, then the indices into an `Int`, probed in every
-kind of operation.
+Next: step 4, the rule modelled once. The index into an `Int` as the index
+of a late getter, and the augmented assignment through a setter, come
+first, as they hold most of the list.
 
 ## Folded issues
 
 On 2026-12-17 these single-program issues were closed into this feature. Each `iNNNN` program is the issue's own example, recorded later with the rest.
 
-- #308, Read the places of a literal nested in a literal operand late: no whole program; its examples are still to be written as probes
+- #308, Read the places of a literal nested in a literal operand late: `i308_1` to `i308_6`: its two examples recorded on the pin, where the first now runs and the second compares lists with `==`, as the literal no longer converts to an array of arrays and a list has no `>`, and four programs around them
 - #1131, Destroy a value before a late getter that shares its literal with a direct read: `i1131`
 - #1452, Read a place in a one-element literal in turn with late subscripts: `i1452`
-- #1463, Reject a place that a late getter invalidates in calls and operators: no whole program; its examples are still to be written as probes
-- #1464, Keep a one-element literal apart from the place it reads: no whole program; its examples are still to be written as probes
+- #1463, Reject a place that a late getter invalidates in calls and operators: `i1463_1` to `i1463_7`. The variant whose getter empties the list is left out, as it does not finish
+- #1464, Keep a one-element literal apart from the place it reads: `i1464_1`, `i1464_2`
 - #1532, Copy and move one place in the same literal: `i1532.mojo.held`
 - #1533, Keep what a returned reference in a late getter's index points into: `i1533.mojo.held`
 - #1539, Build a literal that a returned reference points into when the call reads its arguments: `i1539`
@@ -117,7 +190,7 @@ On 2026-12-17 these single-program issues were closed into this feature. Each `i
 - #1550, Read what late getters refer to once all of them have run: `i1550`
 - #1566, Read every index into an Int after the value of an assignment: `i1566_1`, `i1566_2`
 - #1574, Destroy what a list index last uses when a call returns the index by reference: `i1574`
-- #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`
+- #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`, moved to the destruction feature (#1592)
 - #1577, Call the getter of a late index twice when its struct has a setter: `i1577`
 
 A `.mojo.held` program is one that the model accepts but whose
