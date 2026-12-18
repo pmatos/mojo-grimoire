@@ -197,8 +197,9 @@ That would keep thousands of results that only a move of the pin reads.
 
 ## The weekly run
 
-Each Monday, `.github/workflows/nightly-mojo.yml` runs the suite on the
-newest nightly and posts what changed from the pin to #1606. The human ruled
+Each Monday, `.github/workflows/nightly-mojo.yml` runs the suite and the
+probes of `tests/sweep/` on the newest nightly and posts what changed from
+the pin to #1606. The human ruled
 on 2026-12-17 (#1503) where it runs and what it may install.
 
 - It runs on GitHub's machines, never on the human's. Only there may a
