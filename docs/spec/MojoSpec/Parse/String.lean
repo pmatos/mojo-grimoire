@@ -19,8 +19,13 @@ that supplies a String is itself an operand. For example, in
 returns.
 :::
 
-:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.stringCall (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
+:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.materialized MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
 Pass the receiver first. Borrow a transfer used by a read operation.
+A quoted literal receiver calls the literal's own method, except for
+a slice, which is the String's. The copy of a literal is a literal of
+the same text (`receiverCall`, `StringOp.literalResult`). A variable that a literal initializes is
+a `String`, unless the literal is copied explicitly, as in
+`var c = "ab".copy()`, which keeps the literal's type (`materialized`).
 For `startswith` and `endswith` supply the missing byte bounds. With
 only the affix, use `0` and `-1`. With the start present, use `-1`
 for the end. Any other argument count is checked as written.
@@ -29,8 +34,9 @@ for the end. Any other argument count is checked as written.
 :::readable MojoGrimoire.Parse.TyEnv.stringConversion (pin := MojoGrimoire.Parse.TyEnv.printArg)
 A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
-argument. For a String `s`, the prelude conversions `Int(s)` and
-`Bool(s)` use `s.__int__()` and `s.__bool__()` respectively.
+argument. For a String or a quoted literal `s`, the prelude conversions
+`Int(s)` and `Bool(s)` use `s.__int__()` and `s.__bool__()`
+respectively.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.stringTemporary (pin := MojoGrimoire.Parse.TyEnv.refResult)
@@ -47,17 +53,23 @@ MojoGrimoire.Parse.TyEnv.stringGetter 12687308456802993645
 
 MojoGrimoire.Parse.affixBounds 110590400012889482
 
-MojoGrimoire.Parse.stringCall 12369354452061395561
+MojoGrimoire.Parse.stringCall 628192035150399467
 
 MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
 
 MojoGrimoire.Check.StringOp.signature 18298473371551741986
 
-MojoGrimoire.Parse.TyEnv.stringConversion 18168936351842861564
+MojoGrimoire.Parse.TyEnv.stringConversion 1749612182326041024
 
-MojoGrimoire.Parse.TyEnv.printArg 10001131564568645482
+MojoGrimoire.Parse.TyEnv.printArg 4527139605175591383
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 16709403379735359353
+MojoGrimoire.Parse.TyEnv.stringTemporary 6971079449752427660
 
 MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
+
+MojoGrimoire.Parse.receiverCall 11240458261500375606
+
+MojoGrimoire.Parse.materialized 16314234269139686940
+
+MojoGrimoire.Parse.textTy 14246410709161358292
 ```

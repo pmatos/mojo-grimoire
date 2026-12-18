@@ -18,7 +18,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let (a₀, ta) := left
   let (b₀, tb) := right
   if op == .and || op == .or then
-    if ta == tb && ta.any testedSame then (.binary op a₀ b₀, ta)
+    if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
   else
   -- Resolve the leaves once, but leave an open literal free to take
@@ -31,7 +31,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   -- type before the elements matter. Retype them only after selection.
   let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
     (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
-      (typed p.ty).2.any fun u => u == p.ty || nameConverts u p.ty
+      (typed p.ty).2.any (implicitlyFits · p.ty)
   match chooseBinary prog env.resolved op ta₀ tb₀
     (fits a₀ atA) (fits b₀ atB)
     (env.canPass prog a₀) (env.canPass prog b₀)
@@ -51,8 +51,11 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       some sig.result)
   | none =>
   -- Repetition is a String member that the model lacks (#243).
-  if ta₀ == some .string && (op == .add || op == .mul || compares op) then
-    stringCall (binaryMethod op) a₀ [b₀]
+  -- The sum of two literals is the literal of their joined text (#238).
+  if let (.add, .str x, .str y) := (op, a₀, b₀) then (.str (x ++ y), some (.str (x ++ y))) else
+  if textTy ta₀ && (op == .add || op == .mul || compares op) then
+    let (e, r) := receiverCall ta₀ (binaryMethod op) a₀ [b₀]
+    (e, (StringOp.ofMethod (binaryMethod op)).bind (·.literalResult [ta₀, tb₀]) <|> r)
   else
   let before := compares op &&
     (env.heldCopy prog a && !(converts op tb₀ true &&

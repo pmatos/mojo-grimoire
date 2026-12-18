@@ -7,14 +7,9 @@ rejected program. Some limits depend on the values reached during a run.
 def main():
     var r = range(3)
     var it = reversed(r)    # a reversed iterator
-    var s = "hello"         # a string literal outside print
+    var n = "hello".find("l")   # a member of a literal not yet defined
 ```
 
-- A string literal outside a message in `raise` or `Error` or an argument of
-  `print`. Single and double quotes, ordinary and triple, all follow this
-  rule. A docstring supplies no value. A stored String can supply
-  values, so `var s = String(42)` is allowed
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
   a list or a list iterator ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
@@ -62,7 +57,14 @@ def main():
   as `s.find(t)`, `s.strip()`, `s.replace(a, b)`, `s.join(xs)` or the
   repetition `s * 2`, called or named without a call. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
-  ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
+  ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
+  holds for a member of a quoted literal, such as `"ab".find("b")`; a name
+  that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A write to a field or an element of an operator's result, such as
+  `(a + 2).x = 3`, and a subscript or a transfer of one, such as
+  `(a + 2)[0]`. Its members can be read
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Overloads of `print`, `len` or `range`, of multiple explicit initializers, or of a
   method that an operator, a subscript, a test, a call of a value or a
   copy calls

@@ -96,9 +96,9 @@ MojoGrimoire.Check.checkSignature 9849106702708647902
 
 MojoGrimoire.Check.checkConformances 2984589584430121933
 
-MojoGrimoire.Check.containerStruct 9524158735918636993
+MojoGrimoire.Check.containerStruct 12773919688701951559
 
-MojoGrimoire.Check.nestedContainer 6002508595613035465
+MojoGrimoire.Check.nestedContainer 9051128533944528003
 
 MojoGrimoire.Check.paramStruct 5360124173207051785
 

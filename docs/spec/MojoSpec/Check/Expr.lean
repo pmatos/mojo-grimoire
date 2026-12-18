@@ -31,8 +31,8 @@ release hidden variables.
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
-* a literal has its type, but a string literal is rejected outside
-  `print` or a message supplied to `raise` or `Error`;
+* a literal has its type, a quoted literal the literal type of its text,
+  and an untyped list literal of quoted literals is a list of `String`;
 * a call of a raising declaration requires permission to raise after
   its arguments have matched. A raising function and the protected
   body of a handler grant that permission. The bare `raise` also
@@ -176,7 +176,8 @@ type:
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`tierLast`). As for a bare literal, `lenLiteral` takes the
-  first element's type recursively (`lenFirst`), converts the others
+  first element's type recursively (`lenFirst`), a `String` for a quoted
+literal, converts the others
   to that type and checks late reads before releasing getter operands. An empty literal or an empty first
   element at any depth (`emptyFirst`) gives `noMatchingInit` once its
   elements are typed;
@@ -205,7 +206,7 @@ an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
 `noMatchingMethod` (`checkIndex`). For an $`\mathsf{Int}` or a
 range a wrong index type gives `typeMismatch`. For a list, array or
-range, a place, a list literal or a string literal is checked by
+range, a place, a list literal or a quoted literal is checked by
 `checkArg`. A list literal used to index a list or range has its misfit reported
 before its elements' copies (`listIndexOrder`). Any other argument is
 checked in full before its misfit, including implicit copies. Only
@@ -234,8 +235,8 @@ points to, which must be implicitly copyable, unless the call is bound
 with `ref`, passed by reference, or read by `len` or `print`.
 
 The arguments of a call are checked in order against the parameters, each
-by `checkArg`, after the exclusivity rule; a string literal fits no
-overload, and a literal with no type that is or holds an empty literal
+by `checkArg`, after the exclusivity rule; a quoted literal fits an
+overload only where it converts to the parameter's type, and a literal with no type that is or holds an empty literal
 (`holdsEmpty`) fits no parameter but a list or an array: once its
 elements are typed, the call's fit reports a type mismatch. A place is
 passed by `passPlace`; a call that returns a
@@ -280,7 +281,7 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 13298391793095684942
+MojoGrimoire.Check.lenMisfit 12547697510968782271
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
@@ -288,23 +289,23 @@ MojoGrimoire.Check.printArg 12373966877653756199
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 17206685670328356094
+MojoGrimoire.Check.checkExprAs 5885865824622142755
 
-MojoGrimoire.Check.typeArg 12439168435207663747
+MojoGrimoire.Check.typeArg 2434045392179703711
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
 MojoGrimoire.Check.ownArgs 10916291352525104419
 
-MojoGrimoire.Check.literalElems 10465791350149298016
+MojoGrimoire.Check.literalElems 3168655289468457819
 
-MojoGrimoire.Check.lenLiteral 939850171766000031
+MojoGrimoire.Check.lenLiteral 11935051265139356995
 
-MojoGrimoire.Check.lenFirst 13192119168246857315
+MojoGrimoire.Check.lenFirst 6064061134969096888
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 17384707929014502957
+MojoGrimoire.Check.checkArg 7451130433242046827
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
@@ -322,9 +323,9 @@ MojoGrimoire.Check.passIntElem 14818249571147026229
 
 MojoGrimoire.Check.subscript 2603744989080683653
 
-MojoGrimoire.Check.listIndexOrder 5522751971678830130
+MojoGrimoire.Check.listIndexOrder 4775320369201484133
 
-MojoGrimoire.Check.rejectHiddenIndex 16085985585755867843
+MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
 
-MojoGrimoire.Check.checkDeref 18318019486305348029
+MojoGrimoire.Check.checkDeref 2842794598078486924
 ```

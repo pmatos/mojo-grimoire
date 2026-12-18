@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'g': value passed to 'n' cannot be converted from 'StringLiteral[\"ab\"]' to 'Int'"
+}

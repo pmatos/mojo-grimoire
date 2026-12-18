@@ -10,7 +10,7 @@ line of a diagnostic counts physical lines, even inside a literal.
 
 namespace MojoGrimoireTest.Parse.QuotedStrings
 
-open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Interp
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 private def prints (source : String) (lines : List String) : Bool :=
   match parseSubset source with
@@ -93,13 +93,19 @@ private def syntaxErr (s : String) (n : Nat) (msg : String) : Bool :=
 
 private def outside (s : String) (n : Nat) : Bool :=
   match parseSubset (mainWith s) with
-  | .error e => e == .outside ⟨n, outsideString⟩
+  | .error e => e == .outside ⟨n, outsideRange⟩
   | _ => false
 
-#guard outside "var x = 'a'" 2
-#guard outside "print('\\n'); var x = '''b'''" 2
-#guard outside "print('''a\nb'''); var x = 'c'" 3
-#guard outside "print('a\\\nb'); var x = 'c'" 3
+private def rejects (s : String) (e : CheckError) : Bool :=
+  match parseSubset (mainWith s) with
+  | .ok prog => run prog 100000 == .rejected ⟨"main", e⟩
+  | .error _ => false
+
+-- Literals are values anywhere (#238).
+#guard prints (mainWith "var x = 'a'") []
+#guard prints (mainWith "print('\\n'); var x = '''b'''") ["\n"]
+#guard outside "print('''a\nb'''); var x = reversed(range(1))" 3
+#guard outside "print('a\\\nb'); var x = reversed(range(1))" 3
 
 -- A run of adjacent literals is one expression (#1205).
 #guard prints (mainWith r#"print("a" "b")"#) ["ab"]
@@ -120,9 +126,9 @@ private def outside (s : String) (n : Nat) : Bool :=
 -- A docstring is a single token. A run in a statement is a value.
 #guard prints (mainWith "'Doc.'\n    print('a' 'b')\n    print('c' 'd')") ["ab", "cd"]
 #guard prints (mainWith "'a'\n    'b'\n    print(1)") ["1"]
-#guard outside "'a' 'b'\n    print(1)" 2
-#guard outside "var s = 'a' 'b'" 2
-#guard outside "var print = 1\n    print('a' 'b')" 3
+#guard prints (mainWith "'a' 'b'\n    print(1)") ["1"]
+#guard prints (mainWith "var s = 'a' 'b'") []
+#guard rejects "var print = 1\n    print('a' 'b')" (.missingMethod .int "__call__")
 
 private def bareStrings (body : String) (line : Nat) : Bool :=
   match parseSubset ("struct S:\n    " ++ body ++ "\ndef main():\n    print(1)") with

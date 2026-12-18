@@ -202,11 +202,11 @@ the body, so that `continue` reaches the next element.
 :::
 
 ```pins
-MojoGrimoire.Parse.borrowedIterator 1113572080325321607
+MojoGrimoire.Parse.borrowedIterator 17604741691737566946
 
-MojoGrimoire.Parse.TyEnv.forLoop 18235186744848402903
+MojoGrimoire.Parse.TyEnv.forLoop 4197503266177410439
 
-MojoGrimoire.Parse.TyEnv.listLoop 12875757933185886348
+MojoGrimoire.Parse.TyEnv.listLoop 6774252243802688985
 
 MojoGrimoire.Parse.ForLoop 6623826328940930753
 
@@ -216,7 +216,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
-MojoGrimoire.Parse.declaredMethod 1498771214216349971
+MojoGrimoire.Parse.declaredMethod 17857859736496484983
 
 MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
@@ -248,11 +248,11 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
 
-MojoGrimoire.Parse.toBool 16911108948872583183
+MojoGrimoire.Parse.toBool 1280537551317931538
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
-MojoGrimoire.Parse.seqTy 7323575367229630357
+MojoGrimoire.Parse.seqTy 6622428236513104942
 
 MojoGrimoire.Parse.unsignedResult 12045875649350821552
 
@@ -262,7 +262,7 @@ MojoGrimoire.Parse.TyEnv.counter 14453369594498289799
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Check.subscriptType 13948437741318472942
+MojoGrimoire.Check.subscriptType 1505037312739417016
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 

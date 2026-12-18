@@ -55,9 +55,9 @@ distinct, so are the slots a function owns. Each is a whole `var` or
 ```pins
 MojoGrimoire.Elab.firstFields 10297146945040103756
 
-MojoGrimoire.Elab.dyingFields 6097653483312522332
+MojoGrimoire.Elab.dyingFields 17665406755832908890
 
-MojoGrimoire.Elab.dyingParams 1083837830877711258
+MojoGrimoire.Elab.dyingParams 3079275396846566528
 
 MojoGrimoire.Elab.keptParts 9448967027727715138
 

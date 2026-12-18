@@ -110,7 +110,7 @@ def repeatedFieldwise (sd : StructDecl) : Bool :=
 def typeName : Ty → Name
   | .int => "Int"
   | .bool => "Bool"
-  | .str => "StringLiteral"
+  | .str _ => "StringLiteral"
   | .string => "String"
   | .noneType => "NoneType"
   | .unknown => "unknown"
@@ -214,16 +214,16 @@ def declaredResult (prog : Program) (f : Name) : Option Ty :=
   | .ok sig => some sig.result
   | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
 
-/-- How the values of the type `t` can be copied. `Int`, `Bool`, `String`, `None`
-and functions are implicitly copyable, as in Mojo; a list or an array only
-explicitly, with `.copy()`, and only when its elements can be copied;
-string literals are never copied. -/
+/-- How the values of the type `t` can be copied. `Int`, `Bool`, a literal,
+`String`, `None` and functions are implicitly copyable, as in Mojo; a list
+or an array only explicitly, with `.copy()`, and only when its elements
+can be copied. -/
 def copyingOf (prog : Program) : Ty → Copying
-  | .int | .bool | .string | .noneType | .fn .. => .implicit
+  | .int | .bool | .str _ | .string | .noneType | .fn .. => .implicit
   | .listIter _ k => if k == .consuming then .none else .implicit
   | .struct s => (dataStruct prog s).elim (if Ty.struct s == errorTy prog then .implicit else .none) (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
-  | .str | .unknown => .none
+  | .unknown => .none
 
 /-- The internal name of reflection on the fields of an Equatable struct.
 It cannot be written in source. -/
@@ -355,13 +355,13 @@ or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
 one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
-  | .int | .bool | .string => true
+  | .int | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome
   | .list t | .listIter t _ | .array t _ => validTy prog t
   | .fn ps r _ =>
     !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && (r == .noneType || validTy prog r)
-  | .str | .noneType | .unknown => false
+  | .noneType | .unknown => false
 
 /-- Whether each parameter of a function type has a type that a parameter
 may be declared with (`validTy`). -/

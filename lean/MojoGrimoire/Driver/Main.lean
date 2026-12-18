@@ -49,7 +49,6 @@ def CheckError.className : CheckError → String
   | .negativeIndex .. => "negativeIndex"
   | .constantIndexOutOfBounds .. => "constantIndexOutOfBounds"
   | .notPrintable .. => "notPrintable"
-  | .stringOutsidePrint => "stringOutsidePrint"
   | .arityMismatch .. => "arityMismatch"
   | .noMatchingInit .. => "noMatchingInit"
   | .noMatchingMethod .. => "noMatchingMethod"

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'join': value passed to 'elems' cannot be converted from 'StringLiteral[\"ab\"]' to 'Span[T, elems.origin]', it depends on an unresolved parameter 'elems.origin.mut'"
+}

@@ -5,7 +5,8 @@ import MojoGrimoire.Interp.Run
 Tests of the built-in `len` (#190). `len` of an `Int`, a SIMD vector of
 width 1, is 1. Every other misfit, of the argument's type or of the number
 of arguments, is the compiler's "no matching function in call to 'len'",
-`noMatchingInit`, found from the arguments' types before they are read.
+`noMatchingInit`, found from the arguments' types before they are read,
+but that of a string literal, which is ambiguous (#238).
 -/
 
 namespace MojoGrimoireTest.Parse.Len
@@ -19,24 +20,12 @@ private def runLines (ls : List String) : Option Outcome :=
   | .ok prog => some (run prog 100000)
   | .error _ => none
 
-/-- The construct outside the subset of the program whose lines are `ls`,
-which the driver reports with exit 3. -/
-private def outsideOf (ls : List String) : Option Outside :=
-  match parseSubset ("\n".intercalate ls) with
-  | .error (.outside o) => some o
-  | _ => none
-
 private def inMain (body : List String) : List String := "def main():" :: body.map ("    " ++ ·)
 
 /-- Whether the body `body` of `main`, after `pre`, is rejected with `e` in
 `main`. -/
 private def rejects (pre body : List String) (e : CheckError) : Bool :=
   runLines (pre ++ inMain body) == some (.rejected ⟨"main", e⟩)
-
-/-- Whether the line `i` of the body `body` of `main`, after `pre`, from 1,
-is outside the subset as the construct `m`. -/
-private def outside (pre body : List String) (i : Nat) (m : String) : Bool :=
-  outsideOf (pre ++ inMain body) == some ⟨pre.length + 1 + i, m⟩
 
 /-- Whether the body `body` of `main`, after `pre`, prints `out`. -/
 private def prints (pre body : List String) (out : List String) : Bool :=
@@ -95,7 +84,7 @@ private def decls : List String := [
 #guard rejects [] ["var x: Int = [len(True), nope]", "print(x)"] (.noMatchingInit .bool)
 #guard rejects [] ["var xs = List[Int](range(len(True)))", "print(len(xs))"]
   (.noMatchingInit .bool)
--- A string literal outside `print` is outside the subset (#180).
-#guard outside [] ["print(len(\"abc\"))"] 1 outsideString
+-- The length of a string literal is ambiguous (#238).
+#guard rejects [] ["print(len(\"abc\"))"] .ambiguousStringLength
 
 end MojoGrimoireTest.Parse.Len

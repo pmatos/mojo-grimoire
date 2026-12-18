@@ -78,9 +78,10 @@ def locating (sig : Signature) : Signature := { sig with origin := none }
 location. A failure to resolve the receiver or arguments comes from
 the call itself, just as at a binding. The result is fresh even if
 an earlier operand or loop iteration changed a list it points into.
-Other references to that list stay invalid. -/
+Other references to that list stay invalid. A literal or an operator's
+result is a value whose members are named like a place's (#238). -/
 def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
-  if ← searchReceiver prog e then
+  if (e matches .str _ | .binary ..) || (← searchReceiver prog e) then
     discard check
     return
   unless ← refCall prog e do

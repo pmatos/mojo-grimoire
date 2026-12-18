@@ -12,19 +12,22 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
 First infer the operands independently. When `and` or `or` returns
-one of two operands of the same type, it keeps that type. Otherwise
+one of two operands of the same type, it keeps that type, where a quoted
+literal counts as a `String`. Otherwise
 each operand is tested for truth and the result is a `Bool`.
 
 For other operators, consider methods of the left operand and reflected
-methods of the right operand. A list literal may acquire its expected
+methods of the right operand, where a quoted literal fits a `String`
+parameter. A list literal may acquire its expected
 type from either candidate. Check whether each argument can be passed
 by the required convention. A selected call evaluates both operands
 from left to right, including when its receiver is the second operand.
 Comparisons borrow transfers when the method borrows them.
 
 If no declared method applies, addition, repetition with `*` and
-comparisons on a String use the String receiver and borrow both
-operands. An integer operand
+comparisons on a String or a quoted literal use that receiver and borrow
+both operands. The sum of two quoted literals is the literal of their
+joined text, and so is its type. An integer operand
 can require a literal on the other side to supply an `Int`.
 
 For comparisons of arrays and lists, a literal on the right can take
@@ -49,19 +52,19 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 11418887387010123028
+MojoGrimoire.Parse.TyEnv.binary 7536072382341927470
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
-MojoGrimoire.Check.testedSame 15259162937752737982
+MojoGrimoire.Check.testedSame 7750292160799278099
 
-MojoGrimoire.Parse.stringCall 12369354452061395561
+MojoGrimoire.Parse.stringCall 628192035150399467
 
 MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.compared 9485521601435749721
+MojoGrimoire.Parse.TyEnv.compared 5862981747343959662
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 ```

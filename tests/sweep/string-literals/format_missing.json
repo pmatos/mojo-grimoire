@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "function instantiation failed: constraint failed: Automatic indexing require more args in *args"
+}

@@ -30,7 +30,7 @@ def tyStructs : Ty → List Name
   | .struct s => [s]
   | .list t | .listIter t _ | .array t _ => tyStructs t
   | .fn ps r _ => paramsStructs ps ++ tyStructs r
-  | .int | .bool | .str | .string | .noneType | .unknown => []
+  | .int | .bool | .str _ | .string | .noneType | .unknown => []
 
 /-- The structs that the types of the parameters `ps` of a function type
 name. -/

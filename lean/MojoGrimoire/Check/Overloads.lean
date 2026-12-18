@@ -81,6 +81,7 @@ many implicit conversions; none when it does not fit. A list literal with
 no type of its own converts to a type it fits, with one; any other
 argument fits its own type for free. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
+A literal fits a `String` at a cost of one (`converts`, #238).
 An argument whose type the caller could not find fits any known type. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
@@ -89,6 +90,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     if t == p.ty then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
+    else if converts t p.ty then some 1
     else none
   | none, none => if p.ty == .unknown then none else some 0
 
@@ -113,6 +115,19 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
     | _ => none
   | .out => none
 
+/-- Whether the argument `a` fits the parameter `p` only as a literal
+converted to a `String`, a temporary of its own (#238). -/
+def ResArg.literalConverted (a : ResArg) (p : Param) : Bool :=
+  a.litFit.isNone && (a.ty matches some (.str _)) && p.ty == .string
+
+/-- The convention mismatches of the argument `a` passed to the parameter
+`p` (`argMismatches`). A converted literal costs none, whatever the
+convention, but binds no `mut` parameter. -/
+def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
+  if a.literalConverted p then
+    if p.conv matches .mutable | .out then none else some 0
+  else argMismatches prog a p
+
 /-- The number of bound parameters of the declaration `fd`: those a caller
 passes, and an origin for each `ref` parameter, which the compiler binds
 too. -/
@@ -126,7 +141,7 @@ fit. -/
 def scoreArgs (prog : Program) : List Param → List ResArg → Option (Nat × Nat)
   | [], [] => some (0, 0)
   | p :: ps, a :: args =>
-    match argConversions a p, argMismatches prog a p, scoreArgs prog ps args with
+    match argConversions a p, convertedMismatches prog a p, scoreArgs prog ps args with
     | some c, some m, some (c', m') => some (c + c', m + m')
     | _, _, _ => none
   | _, _ => none

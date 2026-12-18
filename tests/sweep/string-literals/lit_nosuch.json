@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownAttribute",
+  "diagnostic": "'StringLiteral[\"abc\"]' value has no attribute 'nosuch'"
+}

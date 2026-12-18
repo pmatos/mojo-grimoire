@@ -47,7 +47,7 @@ same shape, and a function that does not raise converts to a type that
 may raise, never the other way round.
 :::
 
-:::readable MojoGrimoire.Check.paramsRenamed MojoGrimoire.Check.fnConverts
+:::readable MojoGrimoire.Check.paramsRenamed MojoGrimoire.Check.fnConverts MojoGrimoire.Check.converts MojoGrimoire.Check.implicitlyFits
 *Definition: conversion of function values.* Any value of a function type
 converts to a function type that differs only in the names of its own
 parameters: the conventions, the parameter types, the result and whether
@@ -56,7 +56,11 @@ result keeps its parameter names. So a value of type
 `def(x: Int) thin -> Int` converts to `def(Int) thin -> Int`, but one of
 type `def(f: def(x: Int) thin -> Int) thin -> Int` does not convert to
 `def(def(Int) thin -> Int) thin -> Int`. No type that is not a function
-type converts so.
+type converts so. A value converts to its parameter's type when it
+converts so, or when it is a quoted literal and the type is `String`
+(`converts`). A value fits a type that is its own, one that its
+function's name converts to (`nameConverts`), or one it converts to
+(`implicitlyFits`).
 :::
 
 :::readable MojoGrimoire.Check.fnConverts_of_notFn MojoGrimoire.Check.fnConverts_int MojoGrimoire.Check.fnConverts_bool MojoGrimoire.Check.fnConverts_list
@@ -72,15 +76,15 @@ MojoGrimoire.Check.fnParamList 2605452730972320108
 
 MojoGrimoire.Check.fnSig 14189447203454572680
 
-MojoGrimoire.Check.sameShape 1622290302533267404
+MojoGrimoire.Check.sameShape 7758123329810064903
 
-MojoGrimoire.Check.paramsSameShape 4358357941000151100
+MojoGrimoire.Check.paramsSameShape 13607242870307746943
 
 MojoGrimoire.Check.convAccepts 5322290070542143008
 
-MojoGrimoire.Check.fnParamsConvert 6362577794036702078
+MojoGrimoire.Check.fnParamsConvert 2630578860908158597
 
-MojoGrimoire.Check.fnConverts 11069989860576709134
+MojoGrimoire.Check.fnConverts 5342210643162037437
 
 MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
 
@@ -92,7 +96,11 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 14010404579132408349
+MojoGrimoire.Check.nameConverts 953902159027987349
 
-MojoGrimoire.Check.paramsRenamed 7997727204642087520
+MojoGrimoire.Check.paramsRenamed 16068056014180573038
+
+MojoGrimoire.Check.converts 3298217167508027006
+
+MojoGrimoire.Check.implicitlyFits 8717796737403736317
 ```

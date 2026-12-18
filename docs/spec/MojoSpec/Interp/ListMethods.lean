@@ -156,9 +156,9 @@ made.
 ```pins
 MojoGrimoire.Interp.listSource 15139238250207602993
 
-MojoGrimoire.Interp.listCall 18103391996351357879
+MojoGrimoire.Interp.listCall 6429996812002277403
 
-MojoGrimoire.Interp.elementsEqual 16625529571330370564
+MojoGrimoire.Interp.elementsEqual 5809318965136770631
 
 MojoGrimoire.Interp.listMethodRun 3608057337848222133
 
@@ -174,7 +174,7 @@ MojoGrimoire.Interp.sideOfResult 17598956643704822197
 
 MojoGrimoire.Interp.loadResult 15424246921907515141
 
-MojoGrimoire.Interp.listArgRank 6497820216637732653
+MojoGrimoire.Interp.listArgRank 17055003820140287978
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 
@@ -186,5 +186,5 @@ MojoGrimoire.Interp.below 872641678235261379
 
 MojoGrimoire.Interp.sideOf 623568082681348569
 
-MojoGrimoire.Interp.seqElem 7999011671058548273
+MojoGrimoire.Interp.seqElem 6731374794315681909
 ```

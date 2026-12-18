@@ -124,10 +124,10 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
   | .int k => (.int k, some .int)
   | .bool b => (.bool b, some .bool)
-  | .str s => (.str s, some .str)
+  | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
-    if qt == some .string then
+    if textTy qt then
       stringCall "__getitem__" (stringReceiver q') [(inferExpr prog env .unknown i).1]
     else
     match declaredMethod prog qt "__getitem__" with
@@ -145,7 +145,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     if let some e := env.stringGetter prog p' then stringCall "copy" e [] else
-    if t == some .string then stringCall "copy" (stringReceiver p') [] else
+    if textTy t then receiverCall t "copy" (stringReceiver p') [] else
     match t.bind fun t => (fieldOf prog t "copy").toOption with
     | some ft =>
       (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
@@ -188,9 +188,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
-    if pt == some .string || getter.isSome then
+    if textTy pt || getter.isSome then
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
-      stringCall m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)
+      receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)
     else
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with

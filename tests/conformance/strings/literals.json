@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "abc xyz 3 c",
+    "abcd True True AB aabc",
+    "b  True hi you",
+    "True True 3",
+    "kept kept!"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -115,7 +115,7 @@ private def empty : String :=
 #guard runLines ["def main():", "    print(\"\"\"a", "  b\"\"\", 1)", "    print(2)"] ==
   some (.finished ["a\n  b 1", "2"])
 #guard outside ["def main():", "    \"\"\"Doc.", "    more.\"\"\"", "    print(1)",
-  "    var s = \"a\""] 5 outsideString
+  "    var s = reversed(range(1))"] 5 outsideRange
 #guard syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3
   "unterminated string"
 #guard syntaxErr ["def main():", "    print(\"\"\"a", "b\"\"\", \"\"\"c", "    print(2)"] 3

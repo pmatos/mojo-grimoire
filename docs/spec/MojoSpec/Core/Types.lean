@@ -47,7 +47,7 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 t
 int        \mathsf{Int}
 bool       \mathsf{Bool}
-str        \mathsf{Str}
+str        \mathsf{StringLiteral}[s]
 string     \mathsf{String}
 noneType   \mathsf{None}
 struct     S
@@ -65,8 +65,9 @@ $`k` selects a forward or backward borrow or a consuming traversal.
 An array is written
 $`\mathsf{Array}[t, n]` and has exactly $`n` of them.
 $`\mathsf{String}` holds a sequence of Unicode scalar values encoded
-in UTF-8. It may be empty. $`\mathsf{Str}` marks a quoted literal,
-which can supply printed text or an error message.
+in UTF-8. It may be empty. $`\mathsf{StringLiteral}[s]` is the type of
+a quoted literal whose text is $`s`, so two literals of different text
+have different types. It converts implicitly to `String`.
 $`\mathsf{None}` is the type of a call to a function that returns nothing.
 The symbol $`?` stands for a type that a program leaves implicit.
 It remains where inference finds no type. This distinguishes a failed
@@ -216,13 +217,13 @@ MojoGrimoire.Core.Name.keywords 5512139460937007926
 
 MojoGrimoire.Core.Name.isStructName 13535782712176349965
 
-MojoGrimoire.Core.Ty 6518086382686955316
+MojoGrimoire.Core.Ty 13260845930285362495
 
 MojoGrimoire.Core.hiddenTy 9601357363893196970
 
-MojoGrimoire.Core.Ty.hidden 16759875222877700327
+MojoGrimoire.Core.Ty.hidden 17458360899474728068
 
-MojoGrimoire.Core.Ty.byValue 12987468178913553556
+MojoGrimoire.Core.Ty.byValue 9123656130022472001
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
@@ -256,7 +257,7 @@ MojoGrimoire.Core.FnParams.hidden 4229773870785304809
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 11244244147890160048
+MojoGrimoire.Core.Ty.reprTerm 7234399451947594723
 
 MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
 
@@ -270,7 +271,7 @@ MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
 MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 
-MojoGrimoire.Core.Ty.ind 14585204782157437484
+MojoGrimoire.Core.Ty.ind 15334510768739923515
 
-MojoGrimoire.Core.FnParams.ind 15806072852350194845
+MojoGrimoire.Core.FnParams.ind 2126763899622676734
 ```

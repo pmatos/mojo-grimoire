@@ -21,12 +21,23 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
   let fit := if (findStruct prog f).isSome then Fit.init (.struct f)
-    else if op matches some (.compare .eq) | some (.compare .ne) then .overload f else .call
+    else if op matches some (.compare .eq) | some (.compare .ne) then .overload f
+    else if stringLiteralCall f && op.any (·.overloaded) then .overload f else .call
   let locs ← locations
   let marks ← callOrder typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
   if op matches some .toInt then checkRaises true
   finish marks
+
+/-- The result of a method of a literal: its copy is a literal of the
+same text, and so is the sum of two literals (#238). -/
+def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
+    CheckM Signature := do
+  unless stringLiteralCall f do return sig
+  let ts ← args.mapM (operandTy prog)
+  pure (match (stringOp f).bind (·.literalResult ts) with
+    | some t => { sig with result := t }
+    | none => sig)
 
 /-- Whether `e` is `None`, the value, where no variable has that name. A
 function returning a reference that returns it returns a value of type
@@ -63,7 +74,7 @@ def stringIndexError (prog : Program) (i : Expr) : CheckM CheckError := do
 Type its index before reporting the ambiguity. -/
 def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty) :
     CheckM Unit := do
-  if t == .string then rejectAfter (discard typing) (← stringIndexError prog i)
+  if t matches .string | .str _ then rejectAfter (discard typing) (← stringIndexError prog i)
   else discard (lift (indexedOf t))
 
 /-- The String methods without a valid signature. Resolve the names
@@ -75,6 +86,7 @@ def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (err : CheckError) : CheckM Ty := do
   let some m := stringMethod f | throw err
   inTypePhase typing
+  if stringLiteralCall f && !literalHasMember m then throw (.unknownAttribute "StringLiteral" m)
   let _ :: actual := args | throw err
   if m == "__len__" then
     if actual.isEmpty then throw .ambiguousStringLength

@@ -107,7 +107,7 @@ MojoGrimoire.Parse.namedType 8635920972929320224
 
 MojoGrimoire.Parse.ty 18331035607889101644
 
-MojoGrimoire.Parse.typeArgument 2562076679177395779
+MojoGrimoire.Parse.typeArgument 18398124695501020453
 
 MojoGrimoire.Parse.reservedWords 16679267944137123501
 
