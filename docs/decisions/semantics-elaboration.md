@@ -206,7 +206,9 @@ where its temporaries were never filled.
   `self.b.r = pick(self.b.r, self.a)`, the old `self.b.r` dies before
   `self.a` even when the struct declares `a` first.
   A read through one returned reference groups its origins at that
-  operand (#1001). As in liveness analysis, `scopeAfter` and `refPlaces`
+  operand (#1001). A part of a reference that a call returns is its
+  whole origin (`wholeOrigins`, D-0033, #1589): it keeps all of it alive
+  and is read where all of it is read. As in liveness analysis, `scopeAfter` and `refPlaces`
   identify those places, and the steps that the program writes to get there
   (`Origin`). Then `originOrder` orders the places for that
   operand. The pin compares the last step of each place first: a parameter

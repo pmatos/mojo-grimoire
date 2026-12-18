@@ -113,11 +113,15 @@ field      .f
 listElem   [\cdot]_{\mathsf{list}}
 arrayElem  [\cdot]_{\mathsf{array}}
 intElem    [\cdot]_{\mathsf{Int}}
+part       \ast_r
 ```
 
 Two places that differ only in their indices have the same shape. The
 element of an $`\mathsf{Int}` is a step of its own, since it is no
-location.
+location. The step $`\ast_r` is the part of an origin that the reference
+$`r`, which a call returned, points to: a path of fields and elements of
+arrays that the callee chose and its signature does not name. An element
+of a list has an origin of its own, so no such path holds one.
 :::
 
 :::readable MojoGrimoire.Check.ChangeLog MojoGrimoire.Check.ChangeLog.empty MojoGrimoire.Check.ChangeLog.push MojoGrimoire.Check.ChangeLog.drop MojoGrimoire.Check.ChangeLog.drop_eq MojoGrimoire.Check.ChangeLog.drop_length
@@ -254,7 +258,7 @@ MojoGrimoire.Check.checkRaises 8473163036741614150
 
 MojoGrimoire.Check.Access 8977502636847598518
 
-MojoGrimoire.Check.ShapeStep 7797084171291949014
+MojoGrimoire.Check.ShapeStep 6255269356869566053
 
 MojoGrimoire.Check.Shape 14404499502092690302
 

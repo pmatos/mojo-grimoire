@@ -29,6 +29,8 @@ from conformance_lists import (
     move_problems,
     parse_behind,
     read_pin,
+    recorded_here,
+    sweep_problems,
 )
 
 
@@ -191,6 +193,35 @@ class AgainstTheBase(unittest.TestCase):
                 read_pin(text)
 
 
+class SweepList(unittest.TestCase):
+    """tests/sweep/behind.json: a probe joins it only with its recording."""
+
+    def test_a_probe_joins_with_its_own_recording(self):
+        changed = {"tests/sweep/operand-order/e_x.json"}
+        self.assertEqual(
+            sweep_problems({}, {"operand-order/e_x": 1582}, changed, False), []
+        )
+
+    def test_a_probe_joins_with_a_cases_file_of_its_folder(self):
+        self.assertTrue(
+            recorded_here("generated/run_1", {"tests/sweep/generated/run.cases.json"})
+        )
+        self.assertFalse(
+            recorded_here("generated/run_1", {"tests/sweep/other/run.cases.json"})
+        )
+
+    def test_a_probe_that_a_change_breaks_cannot_join(self):
+        problems = sweep_problems({"a/b": 1}, {"a/b": 1, "a/c": 1}, set(), False)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("a/c", problems[0])
+
+    def test_a_move_of_the_pin_may_add_any(self):
+        self.assertEqual(sweep_problems({}, {"a/c": 1}, set(), True), [])
+
+    def test_leaving_the_list_always_passes(self):
+        self.assertEqual(sweep_problems({"a/c": 1}, {}, set(), False), [])
+
+
 class InARepository(unittest.TestCase):
     """`main` in a repository whose origin/main is the first commit."""
 
@@ -238,6 +269,28 @@ class InARepository(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out), redirect_stderr(out):
             return main([]), out.getvalue()
+
+    def write_sweep(self, behind):
+        path = self.root / conformance_lists.SWEEP_BEHIND
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"behind": behind}))
+
+    def test_the_first_probe_list_may_hold_any_probe(self):
+        self.base("v1", {})
+        self.write_sweep({"f/a": 1582})
+        self.assertEqual(self.run_main()[0], 0)
+
+    def test_a_probe_joins_only_with_its_recording(self):
+        self.write_sweep({})
+        self.base("v1", {})
+        self.write_sweep({"f/a": 1582})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("f/a", out)
+        (self.root / "tests" / "sweep" / "f").mkdir(parents=True)
+        (self.root / "tests" / "sweep" / "f" / "a.json").write_text("{}")
+        self.git("add", "-A")
+        self.assertEqual(self.run_main()[0], 0)
 
     def test_the_first_list_and_a_shorter_one_pass(self):
         self.base("v1", None)

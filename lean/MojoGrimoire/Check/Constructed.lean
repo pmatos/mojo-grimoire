@@ -20,15 +20,17 @@ def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : Li
 
 /-- When the right operand of a String sum borrows the destination
 itself, the left must already overlap that storage. The origin of a
-returned reference may be the enclosing owner. As in other checks of
-exclusivity, shapes distinguish fields and leave out index values. -/
+returned reference may be the enclosing owner, and stands for all of it
+(`wholeOrigin`). As in other checks of exclusivity, shapes distinguish
+fields and leave out index values. -/
 def checkStringDestination (prog : Program) (p : Place) (dest : List Shape) : Expr → CheckM Unit
   | .withDrops e .. => checkStringDestination prog p dest e
   | .call f [left, right] => do
     unless stringOp f matches some .add do return
-    let shared := dest.filter (← refShapes prog right).contains
+    let whole (ms : Shape) : Shape := (ms.1, wholeOrigin ms.2)
+    let shared := dest.filter ((← refShapes prog right).map whole).contains
     if shared.isEmpty then return
-    let sources ← refShapes prog left
+    let sources := (← refShapes prog left).map whole
     if shared.any (fun d => !sources.any (shapesOverlap d)) then
       throw (CheckError.argumentExclusivity p)
   | _ => pure ()
@@ -42,7 +44,11 @@ includes a struct initializer. `List[u](e)` takes `e` by `ref` (#103).
 A call through a thin function takes its arguments by the conventions
 of the function type. Its callee is passed by value.
 The implicit move constructor takes the transferred place mutably
-and builds its result in `p` (#158).
+and builds its result in `p` (#158). An explicit copy `q.copy()` builds
+its result in `p` and borrows `q`. Here a reference that a call returned
+stands for its whole origin (`wholeOrigin`), as the compiler takes it.
+A String sum whose left operand is `p` itself, by its shapes, appends to
+`p` and borrows nothing against it (`checkStringDestination`).
 A call that builds its result in place also changes each place that it
 takes by `q^`, as an argument or as its receiver (#1272). Other calls
 move those places without that (`changedArgs`). -/
@@ -79,17 +85,28 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       | .ok sig => if builds sig then pure (borrowingArgs prog sig.allParams (.place q :: args)) else pure []
       | .error _ => pure []
     | .listInit _ [a] => pure [a]
+    | .copy q => pure [.place q]
     | _ => pure []
-  let dest ← placeShapes prog p
+  let whole (ms : Shape) : Shape := (ms.1, wholeOrigin ms.2)
+  let dest := (← placeShapes prog p).map whole
   checkStringDestination prog p dest e
   for q in changed do
     for ms in ← placeShapes prog q do
-      if dest.any (invalidates ms) then throw (CheckError.argumentExclusivity q)
+      if dest.any (invalidates (whole ms)) then throw (CheckError.argumentExclusivity q)
+  let appends ← match e with
+    | .call f [left, _] =>
+      if stringOp f matches some .add then do
+        let sources := (← refShapes prog left).map whole
+        pure (dest.all sources.contains)
+      else pure false
+    | _ => pure false
+  let borrowed := if appends then [] else borrowed
   for a in borrowed do
     let located ← match a with
       | .place q | .transfer q => do pure ((← placeShapes prog q).map (q, ·))
       | _ => do pure ((← refShapes prog a).map ((← locsOf prog a).headD (.var ""), ·))
     for (m, ms) in located do
+      let ms := whole ms
       if dest.any fun ts => invalidates ts ms || invalidates ms ts then
         throw (CheckError.argumentExclusivity m)
 

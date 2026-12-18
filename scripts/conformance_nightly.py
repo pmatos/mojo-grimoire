@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Runs the conformance suite on a Mojo nightly newer than the pin, and reports
+"""Runs the conformance suite and the probes of tests/sweep/ on a Mojo nightly
+newer than the pin, and reports
 what changed, without moving the pin (docs/decisions/conformance-pin.md#the-weekly-run).
 
 Usage:
   scripts/conformance_nightly.py run --mojo WRAPPER --pin PIN --shard I/N
       [--jobs J] --out FILE
-      Builds the I-th of N shares of the suite's programs with the compiler
+      Builds the I-th of N shares of the programs of the suite and of the
+      sweep, a probe named `sweep/NAME`, with the compiler
       that WRAPPER runs, at the default level and at -O0, J at a time, 4
       unless --jobs says. It writes to FILE, as JSON, each program whose
       result differs from the one recorded on the pin, whose two levels
@@ -37,7 +39,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from conformance import load_patterns, name_of, programs, recorded
+from conformance import SWEEP, load_patterns, name_of, programs, recorded
+from conformance_cases import EXPANDED
 from conformance_compiler import (
     LEVELS,
     Result,
@@ -135,7 +138,7 @@ def run_program(
 ) -> dict | None:
     """compare's entry; a build that raises, such as one that prints text
     that is not UTF-8, gives no result rather than losing the share."""
-    name = name_of(program)
+    name = label(program)
     try:
         new = build_at(program, mojo, patterns, ())
         at_o0 = build_at(program, mojo, patterns, LEVELS["-O0"])
@@ -150,6 +153,14 @@ def run_program(
             "detail": error.detail,
         }
     return compare(name, old, new, at_o0, name in ruled, pin_o0)
+
+
+def label(program: Path) -> str:
+    """A program's name in the report: its suite name, or `sweep/` and its name
+    in the sweep for a probe, expanded from a cases file or not."""
+    if any(program.is_relative_to(r) for r in (SWEEP, EXPANDED / SWEEP.name)):
+        return f"sweep/{name_of(program, SWEEP)}"
+    return name_of(program)
 
 
 def bug_entries() -> list[tuple[str, str]]:
@@ -255,7 +266,7 @@ def run(args: list[str]) -> int:
     jobs = int(opts.get("--jobs", "4"))
     patterns = load_patterns()
     ruled = ruled_bugs()
-    mine = share(programs(), index, count)
+    mine = share(programs() + programs(SWEEP), index, count)
     with ThreadPoolExecutor(jobs) as pool:
         results = pool.map(
             lambda p: run_program(p, opts["--mojo"], opts["--pin"], patterns, ruled),

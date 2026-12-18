@@ -52,11 +52,20 @@ def refLocated (prog : Program) (e : Expr) : CheckM (Ty × List Place × Bool) :
   let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
   pure (t, origins, m)
 
+/-- Whether the expression `e` is a call that returns a reference. -/
+def returnsPart : Expr → Bool
+  | .call .. | .method .. => true
+  | .withDrops e _ _ _ => returnsPart e
+  | _ => false
+
 /-- Install the origins and lifetime of an explicit binding or a call
-that supplies a place, without evaluating any operands. -/
+that supplies a place, without evaluating any operands. A reference that
+a call returns points to a part of its origins that only the callee knows
+(`ShapeStep.part`): a path below it is no path in them (#1404, #1589). -/
 def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : List Place)
     (m : Bool) : CheckM Unit := do
   let shapes ← refShapes prog e
+  let shapes := if returnsPart e then shapes.map fun (y, s) => (y, s ++ [.part x]) else shapes
   let tmp ← tempOrigin prog true e
   let dead ← consumedTemp prog e
   modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }

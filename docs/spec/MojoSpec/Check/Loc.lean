@@ -167,7 +167,11 @@ counts as $`q` passed `mut`; a value used by value (`byValueIn`), such as
 an $`\mathsf{Int}`, passed `read` is copied instead. A call is rejected when a location passed `mut`, of
 any type, overlaps another location of the same call. A reference, and a
 call that returns one, overlaps what its origins overlap: `n(first(xs),
-xs)` is rejected when `n` takes its second argument `mut`. Any other
+xs)` is rejected when `n` takes its second argument `mut`. A place
+reached through a reference that a call returned may be any part of its
+origins (`stepRests`): with `l = f(w)`, where `f` returns a part of `w`,
+`two(l.xs, w.b.xs)` is rejected when `two` takes both arguments `mut`,
+since `l.xs` may be `w.b.xs`. Any other
 borrow, to a `ref` or a `read` parameter or receiver, is immutable, and
 two immutable borrows may overlap: `pick(r, y, False)` is accepted when
 `pick` takes both arguments `ref` and `r` may point to `y`, and so is a
@@ -230,11 +234,11 @@ MojoGrimoire.Check.PassedLoc 5027394520189180260
 
 MojoGrimoire.Check.PassedLoc.located 7669964116042173367
 
-MojoGrimoire.Check.passedPlace 6197572888699692358
+MojoGrimoire.Check.passedPlace 11577857148851993074
 
 MojoGrimoire.Check.locationArgs 14809707130604469056
 
-MojoGrimoire.Check.shapesOverlap 10434191539006809805
+MojoGrimoire.Check.shapesOverlap 16177482885940651296
 
 MojoGrimoire.Check.clashes 1486269798824535911
 
