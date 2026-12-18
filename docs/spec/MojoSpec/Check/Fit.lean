@@ -199,8 +199,8 @@ With no type expected, it has no type of its own.
 :::readable MojoGrimoire.Check.iterableLiteralTy
 *Definition: the type of a literal argument of $`\mathsf{List}[u](e)`.*
 Given the type of each element of a literal with no type expected, the
-literal is an array of the type of its first element, which must be a
-type a variable may have. Mojo infers that type while it looks
+literal is an array of the type of its first element, a `String` for a
+quoted literal, which must be a type a variable may have. Mojo infers that type while it looks
 for an initializer, so a literal with no elements, or an element of
 another type, fits no initializer, and is the error given for that. The
 places that the elements are read from
@@ -300,7 +300,7 @@ MojoGrimoire.Check.emptyFirst 9576481189280226362
 
 MojoGrimoire.Check.holdsEmpty 1976175165087097038
 
-MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
+MojoGrimoire.Check.iterableLiteralTy 971489590418814165
 
 MojoGrimoire.Check.callForm 8107723086166867176
 

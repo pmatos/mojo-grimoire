@@ -88,13 +88,14 @@ the integer is nonzero, the String contains text or the list contains
 elements.
 :::
 
-:::readable MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
+:::readable MojoGrimoire.Check.decidingTy MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
 *Rule: operators.* Arithmetic takes two $`\mathsf{Int}` and gives an
 $`\mathsf{Int}`; $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 take two values of the same type, $`\mathsf{Int}` or $`\mathsf{Bool}`,
 and give a $`\mathsf{Bool}`; $`\mathsf{and}` and $`\mathsf{or}` give
-the type of two operands of the same tested type (`testedSame`), and
-otherwise take and give $`\mathsf{Bool}`. Negation takes an
+the type of two operands of the same tested type (`testedSame`), where
+a quoted literal counts as a `String` (`decidingTy`), and otherwise take
+and give $`\mathsf{Bool}`. Negation takes an
 $`\mathsf{Int}`; $`\mathsf{not}` and $`\mathsf{truth}` take a
 $`\mathsf{Bool}`, an $`\mathsf{Int}`, a `String`, a quoted literal or a
 list, and give a $`\mathsf{Bool}` (`testable`).
@@ -185,7 +186,7 @@ MojoGrimoire.Check.builtinTested 13317901627013916048
 
 MojoGrimoire.Check.testable 12644706905414962643
 
-MojoGrimoire.Check.binaryTy 9915463034041948995
+MojoGrimoire.Check.binaryTy 8240246145904991981
 
 MojoGrimoire.Check.unaryTy 5400209897731373785
 
@@ -199,7 +200,7 @@ MojoGrimoire.Check.constInt 16235623766525045990
 
 MojoGrimoire.Check.invertible 5856204712358519076
 
-MojoGrimoire.Check.invertTy 588388896554536820
+MojoGrimoire.Check.invertTy 7682680124886290868
 
 MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
@@ -212,4 +213,6 @@ MojoGrimoire.Check.malformedRepeat 9456314396589147337
 MojoGrimoire.Check.StringOp.ofMethod 16542935439389090126
 
 MojoGrimoire.Check.textual 5526573059715558765
+
+MojoGrimoire.Check.decidingTy 3203391483379268277
 ```

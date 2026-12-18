@@ -81,6 +81,7 @@ many implicit conversions; none when it does not fit. A list literal with
 no type of its own converts to a type it fits, with one; any other
 argument fits its own type for free. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
+A literal fits a `String` at a cost of one (`converts`, #238).
 An argument whose type the caller could not find fits any known type. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
@@ -89,6 +90,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     if t == p.ty then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
+    else if converts t p.ty then some 1
     else none
   | none, none => if p.ty == .unknown then none else some 0
 

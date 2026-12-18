@@ -34,14 +34,10 @@ same text, and so is the sum of two literals (#238). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
   unless stringLiteralCall f do return sig
-  match stringOp f, args with
-  | some .copy, [r] =>
-    if let some t@(.str _) ← operandTy prog r then return { sig with result := t }
-  | some .add, [a, b] =>
-    if let (some (.str x), some (.str y)) := (← operandTy prog a, ← operandTy prog b) then
-      return { sig with result := .str (x ++ y) }
-  | _, _ => pure ()
-  return sig
+  let ts ← args.mapM (operandTy prog)
+  pure (match (stringOp f).bind (·.literalResult ts) with
+    | some t => { sig with result := t }
+    | none => sig)
 
 /-- Whether `e` is `None`, the value, where no variable has that name. A
 function returning a reference that returns it returns a value of type
@@ -78,7 +74,7 @@ def stringIndexError (prog : Program) (i : Expr) : CheckM CheckError := do
 Type its index before reporting the ambiguity. -/
 def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty) :
     CheckM Unit := do
-  if t == .string then rejectAfter (discard typing) (← stringIndexError prog i)
+  if t matches .string | .str _ then rejectAfter (discard typing) (← stringIndexError prog i)
   else discard (lift (indexedOf t))
 
 /-- The String methods without a valid signature. Resolve the names

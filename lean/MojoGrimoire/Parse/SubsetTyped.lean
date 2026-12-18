@@ -256,6 +256,20 @@ def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
     then q else p
   | p => p
 
+/-- A write to a field or an element of an operator's result, which the
+model has no location for (#238). -/
+def outsideOperatorWrite := "a write to a field or element of an operator's result"
+
+/-- Whether the place `p` lies in the result of an operator. -/
+def inOperatorResult : Place → Bool
+  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .field p _ | .index p _ | .transferred p => inOperatorResult p
+  | _ => false
+
+/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`). -/
+def writeOutside (p : Place) : Option String :=
+  if inOperatorResult p then some outsideOperatorWrite else none
+
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
@@ -264,9 +278,11 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     else Expr.typedOutside sc env e
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
+  | .expr e@(.call f (.place p :: _)) =>
+    (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
   | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e =>
-    (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
+    writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none

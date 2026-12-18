@@ -60,11 +60,12 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.argumentTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.argumentTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy MojoGrimoire.Check.operandTy.formTys (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
-it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
+it calls, the literal that a literal's copy or a sum of literals gives
+(`StringOp.literalResult`, `formTys`), an $`\mathsf{Int}` for the built-in `len` that nothing hides,
 the range type selected by the number of bounds and the scalar type
 of the first bound of the built-in `range` (through open literals and
 including the result of a call through a function value),
@@ -77,7 +78,7 @@ for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`,
 String or list type, that type, where a quoted literal counts as a String, an array of its first element's type for a
 literal with no type expected each of whose elements' forms gives that
-type (one whose element's form gives none, or another type, is left to
+type, a quoted literal again counting as a String (one whose element's form gives none, or another type, is left to
 checking), a list or an array literal's type, an $`\mathsf{Int}` for $`[e]` of type $`\mathsf{Int}`, and
 $`\mathsf{List}[u]` for $`\mathsf{List}[u](\ldots)`. A call of a name
 that a variable hides, and any other form, gives none, and so does a
@@ -293,9 +294,9 @@ MojoGrimoire.Check.afterMethod 1361144187837469816
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 13890978342322260484
+MojoGrimoire.Check.operandTy.formTy 8848446641237346443
 
-MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
+MojoGrimoire.Check.operandTy.sameTy 17581391626098775612
 
 MojoGrimoire.Check.lacks 14648264172538743248
 
@@ -344,4 +345,6 @@ MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 MojoGrimoire.Check.requireInPlace 14675013059962902020
 
 MojoGrimoire.Check.noAttributes 11434473392230766661
+
+MojoGrimoire.Check.operandTy.formTys 7087221529181940626
 ```

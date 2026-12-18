@@ -74,8 +74,7 @@ anything but `out` parameters with its shape, `noMain` (#852).
 
 Whether `print` is the standard library's depends on the names in
 scope. A variable, parameter, struct or function named `print` makes the
-statement a call of it, whose string arguments are outside the subset
-(#176, #244). A destructor's
+statement a call of it (#176, #244). A destructor's
 body has `self` alone in scope. This needs no types, so it runs on the
 program as parsed, before inference, which rewrites `p += e` and a `print`
 statement that is a call. Docstrings are skipped and are no string

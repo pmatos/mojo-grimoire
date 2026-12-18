@@ -176,7 +176,8 @@ type:
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`tierLast`). As for a bare literal, `lenLiteral` takes the
-  first element's type recursively (`lenFirst`), converts the others
+  first element's type recursively (`lenFirst`), a `String` for a quoted
+literal, converts the others
   to that type and checks late reads before releasing getter operands. An empty literal or an empty first
   element at any depth (`emptyFirst`) gives `noMatchingInit` once its
   elements are typed;
@@ -298,7 +299,7 @@ MojoGrimoire.Check.ownArgs 10916291352525104419
 
 MojoGrimoire.Check.literalElems 3168655289468457819
 
-MojoGrimoire.Check.lenLiteral 939850171766000031
+MojoGrimoire.Check.lenLiteral 11935051265139356995
 
 MojoGrimoire.Check.lenFirst 6064061134969096888
 

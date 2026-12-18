@@ -51,7 +51,7 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
   | some (.str s) =>
     if (sliced m).isSome then stringCall m receiver args else
     let (e, r) := stringCall m receiver args true
-    (e, if m == "copy" then some (.str s) else r)
+    (e, (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r)
   | _ => stringCall m receiver args
 
 /-- The type of a variable that a value of type `t`, the inferred `e`,

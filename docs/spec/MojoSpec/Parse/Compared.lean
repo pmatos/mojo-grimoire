@@ -133,7 +133,7 @@ including at nested levels. In `print([List[Int](), []])`, both elements
 are empty lists of integers. In `print([1, []])`, the second element
 must initialize an `Int`. An argument that cannot take the required type
 leaves the argument pack unresolved. So does a bound method such
-as `xs.index` or `s.upper`. An error in the receiver comes first.
+as `xs.index`, `s.upper` or `"ab".upper`. An error in the receiver comes first.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted
@@ -181,7 +181,7 @@ MojoGrimoire.Parse.rangeElement 12518270872790108246
 
 MojoGrimoire.Parse.TyEnv.indexCall 13378708238595758649
 
-MojoGrimoire.Parse.TyEnv.printArg 5381737832623329025
+MojoGrimoire.Parse.TyEnv.printArg 4527139605175591383
 
 MojoGrimoire.Parse.openLiteralTy 15274303102779886432
 
@@ -191,7 +191,7 @@ MojoGrimoire.Parse.foldable 501472529206500568
 
 MojoGrimoire.Parse.literalResult 8948036178913767253
 
-MojoGrimoire.Parse.TyEnv.leafTy 3261100791842959218
+MojoGrimoire.Parse.TyEnv.leafTy 14027522888276545896
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
@@ -203,7 +203,7 @@ MojoGrimoire.Parse.TyEnv.retype 12626958800392768307
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
-MojoGrimoire.Parse.TyEnv.compared 18242830749728202647
+MojoGrimoire.Parse.TyEnv.compared 5862981747343959662
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 

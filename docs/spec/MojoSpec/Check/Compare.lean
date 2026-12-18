@@ -79,7 +79,8 @@ elements of $`u` takes $`n` elements that each fit $`u`; a list of $`u`
 any number of them; and $`\mathsf{Int}`, whose initializer from a literal
 takes $`\mathsf{Int}`s, any number of elements that fit
 $`\mathsf{Int}`, their count checked later. A function element
-fits a type to which its name could convert. Any other element fits
+fits a type to which its name could convert, and a quoted literal a
+`String`. Any other element fits
 only its own type, as the operand's form gives it, and so does a literal
 that has a type, such as `List[u]()` or one that inference typed. A literal fits no
 other type. A $`\mathsf{Bool}` expected of a literal leaves the fit unknown
@@ -210,7 +211,7 @@ MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
 MojoGrimoire.Check.convertsTo 18027102462181251413
 
-MojoGrimoire.Check.literalFits 9088288660110067879
+MojoGrimoire.Check.literalFits 2570831319049615537
 
 MojoGrimoire.Check.elemsFit 3247666015039114751
 

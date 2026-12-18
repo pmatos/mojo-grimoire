@@ -44,11 +44,11 @@ def elemOf : Ty → Except CheckError Ty
 
 /-- The type of an element, and whether its receiver is a range.
 `Int` is a SIMD vector of width 1, whose one element, at index 0,
-is the `Int` (#127). A String index needs an explicit unit (#238).
-Of the remaining receivers only a range has no setter. -/
+is the `Int` (#127). A String or literal index needs an explicit unit
+(#238). Of the remaining receivers only a range has no setter. -/
 def subscriptType : Ty → Except CheckError (Ty × Bool)
   | .int => pure (.int, false)
-  | .string => throw .ambiguousStringIndex
+  | .string | .str _ => throw .ambiguousStringIndex
   | t => match rangeType? t with
     | some r => pure (r.elem, true)
     | none => do pure (← elemOf t, false)

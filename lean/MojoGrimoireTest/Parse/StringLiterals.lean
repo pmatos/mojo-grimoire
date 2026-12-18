@@ -9,7 +9,7 @@ asserts; the probes of the rule are in `tests/sweep/string-literals/`.
 
 namespace MojoGrimoireTest.Parse.StringLiterals
 
-open MojoGrimoireTest.Parse.RangeProgram
+open MojoGrimoire.Parse MojoGrimoireTest.Parse.RangeProgram
 
 /-- A function that appends to a String it may change. -/
 private def mutString : List String := ["def m(mut s: String):", "    s += \"x\""]
@@ -44,5 +44,34 @@ private def mutString : List String := ["def m(mut s: String):", "    s += \"x\"
 -- A member of a literal that the model has no operation for yet.
 #guard outside ["print(\"ab\".find(\"b\"))"] 1
 #guard outside ["var n = \"a,b\".split(\",\")"] 1
+
+/-- Two overloads of `f`, one of which takes a String. -/
+private def overloads : List String :=
+  ["def f(s: String):", "    print(\"S\", s)", "def f(s: Int):", "    print(\"I\", s)"]
+
+-- A literal converts to a String wherever one is expected: an overload's
+-- parameter, the elements of a list literal and a list it is compared to.
+#guard prints ["f(\"a\")"] ["S a"] overloads
+#guard prints ["var c = \"a\".copy()", "f(c)"] ["S a"] overloads
+#guard prints ["print(len([\"a\", \"b\"]), List[String]([\"a\", \"b\"]))"] ["2 [a, b]"]
+#guard prints ["var l: List[String] = [\"a\", \"b\"]", "print(l == [\"a\", \"b\"])"] ["True"]
+
+-- A copy and a sum of literals stay literals however they nest, also in
+-- a `ref`, which holds a String only for a literal that is no copy.
+#guard prints ["var c = \"ab\".copy().copy()", "c = c + \"\" + \"\"", "print(c)"] ["ab"]
+#guard rejects ["var c = \"ab\".copy().copy()", "c = String(1)"] "typeMismatch"
+#guard rejects ["ref r = \"ab\".copy()", "r = \"cd\""] "typeMismatch"
+
+-- A variable of a literal type has the String diagnostics of a literal.
+#guard rejects ["var c = \"ab\".copy()", "c[0] = \"x\""] "ambiguousStringIndex"
+#guard rejects ["print(\"ab\".upper)"] "typeMismatch"
+
+-- An operator's result has members, but no element, no transfer and no
+-- member that is written.
+#guard rejects ["var a = 1", "print((a + 2).foo)"] "unknownAttribute"
+#guard outside ["var a = 1", "(a + 2).x = 3"] 2
+#guard outside ["var a = 1", "(a + 2).x += 3"] 2
+#guard (parseSubset (program ["print((1 + 2)[0])"])) matches .error (.syntax _)
+#guard (parseSubset (program ["var y = (1 + 2)^"])) matches .error (.syntax _)
 
 end MojoGrimoireTest.Parse.StringLiterals

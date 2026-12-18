@@ -44,7 +44,8 @@ literal of iterators violates argument exclusivity.
 variable, then of each field or element on the way. A list's `_len`
 is an `Int` place with the mutability of the list. Lists and arrays
 have element places. A range subscript gives an element by value.
-A String has no element place at an unspecified unit. An integer
+A String, and a variable of a literal type, has no element place at an
+unspecified unit. An integer
 subscript gives `ambiguousStringIndex`, even for an assignment.
 A String method named without a call, such as `s.upper`, gives
 `unsupportedBoundMethod`, and `s.__len__` gives `ambiguousStringLength`.
@@ -205,7 +206,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 
-MojoGrimoire.Check.subscriptType 4603436625060870128
+MojoGrimoire.Check.subscriptType 1505037312739417016
 
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 ```

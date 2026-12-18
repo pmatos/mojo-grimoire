@@ -214,10 +214,10 @@ def declaredResult (prog : Program) (f : Name) : Option Ty :=
   | .ok sig => some sig.result
   | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
 
-/-- How the values of the type `t` can be copied. `Int`, `Bool`, `String`, `None`
-and functions are implicitly copyable, as in Mojo; a list or an array only
-explicitly, with `.copy()`, and only when its elements can be copied;
-string literals are never copied. -/
+/-- How the values of the type `t` can be copied. `Int`, `Bool`, a literal,
+`String`, `None` and functions are implicitly copyable, as in Mojo; a list
+or an array only explicitly, with `.copy()`, and only when its elements
+can be copied. -/
 def copyingOf (prog : Program) : Ty → Copying
   | .int | .bool | .str _ | .string | .noneType | .fn .. => .implicit
   | .listIter _ k => if k == .consuming then .none else .implicit

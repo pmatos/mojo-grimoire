@@ -21,9 +21,15 @@ The rule that explains every recorded probe:
    (`stored_var_is_string`, `copy_in_array`, `ref_assign_other`). So does
    passing it where a `String` is expected: a parameter, a field, a
    return value, an annotated `var` or an assignment. The one exception
-   is an explicit `copy()` of a literal value: a `var` that it
+   is an explicit `copy()` of a literal value: a `var` or a `ref` that it
    initializes keeps the literal type (`copy_assign_string`,
-   `copy_twice`). Such a variable cannot be passed to a `mut String`
+   `copy_twice`, `ref_copy_assign`), however copies and sums nest
+   (`copy_copy_print`, `copy_chain_assign`, `copy_sum_copy`). A literal
+   converts to a `String` parameter of an overload, of a method and of
+   a struct's operator (`overload_fn`, `overload_method`,
+   `struct_radd_lit`), and literal elements are `String` elements for
+   `len`, `List[String](…)` and a comparison with a `List[String]`
+   (`len_literals`, `list_init_literals`, `list_string_eq_literals`). Such a variable cannot be passed to a `mut String`
    parameter or used with `+=`, which give `typeMismatch`
    (`copy_to_mut_param`, `copy_iadd`).
 3. **Operators on a literal.** With a literal value on its left, `+`
@@ -46,8 +52,13 @@ The rule that explains every recorded probe:
    even when `String` has it, such as `replace` or `__iadd__`
    (`concat_replace`). A method named without a call gives
    `unsupportedBoundMethod`. A subscript, a slice or `len` gives the
-   `String` diagnostic. A parenthesized operator expression may be the
-   receiver (`concat_receiver`).
+   `String` diagnostic, also on a variable of a literal type
+   (`copy_index_store`, `print_bound_copy`); `print` of a method named
+   without a call is a `typeMismatch` (`print_bound_lit`). A
+   parenthesized operator expression may be the receiver of a member
+   (`concat_receiver`). A write into it, a subscript of it and its
+   transfer are outside the subset (`binop_field_store`,
+   `binop_var_index`, `binop_transfer`).
 5. **A literal is not a place.** Passing it to a `mut` parameter gives
    `immutablePlace` (`arg_to_mut_string`).
 6. **Escapes.** The escapes `\t`, `\n`, `\"`, `\\` and `\xHH` give their

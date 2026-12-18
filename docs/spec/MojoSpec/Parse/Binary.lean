@@ -17,7 +17,8 @@ literal counts as a `String`. Otherwise
 each operand is tested for truth and the result is a `Bool`.
 
 For other operators, consider methods of the left operand and reflected
-methods of the right operand. A list literal may acquire its expected
+methods of the right operand, where a quoted literal fits a `String`
+parameter. A list literal may acquire its expected
 type from either candidate. Check whether each argument can be passed
 by the required convention. A selected call evaluates both operands
 from left to right, including when its receiver is the second operand.
@@ -51,7 +52,7 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 3873414717330656996
+MojoGrimoire.Parse.TyEnv.binary 7536072382341927470
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
@@ -63,7 +64,7 @@ MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.compared 18242830749728202647
+MojoGrimoire.Parse.TyEnv.compared 5862981747343959662
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 ```

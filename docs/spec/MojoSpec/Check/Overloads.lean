@@ -72,8 +72,9 @@ argument fits a parameter of its type. A function argument also fits
 a type to which its name could convert. Adding `raises` to the function
 type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
-cost nothing. The selected call must still allow the actual value to
-convert. A list literal with no type of its
+cost nothing. A quoted literal fits a `String` parameter with one
+implicit conversion. The selected call must still allow the actual value
+to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
 each element fits, an array of its length too, or an $`\mathsf{Int}`
@@ -117,7 +118,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 146014007210822667
+MojoGrimoire.Check.argConversions 10876080505548792221
 
 MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
 

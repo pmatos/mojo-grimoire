@@ -103,7 +103,9 @@ def stringLiteralCall (f : Name) : Bool := f.startsWith "$StringLiteral$"
 /-- Whether a literal has the String operation of the method `m`: all
 but the in-place append, which a literal lacks. -/
 def literalModelled (m : Name) : Bool :=
-  (StringOp.ofMethod m).isSome && m != "__iadd__" && m != "+="
+  match StringOp.ofMethod m with
+  | none | some .append => false
+  | some _ => true
 
 /-- The members of a literal, each probed on the pin, that the model
 has no operation for yet. A use of one is outside the subset until it
@@ -142,6 +144,15 @@ overloads: a misfit is then `noMatchingMethod`. -/
 def StringOp.overloaded : StringOp → Bool
   | .add | .compare _ => true
   | _ => false
+
+/-- The result of the operation `op` on operands of the types `ts`,
+receiver first, where it gives a literal: the copy of a literal is the
+same literal, and the sum of two literals is the literal of their joined
+text (#238). -/
+def StringOp.literalResult : StringOp → List (Option Ty) → Option Ty
+  | .copy, [some t@(.str _)] => some t
+  | .add, [some (.str x), some (.str y)] => some (.str (x ++ y))
+  | _, _ => none
 
 /-- The parameter types and conventions of each operation. Inference
 supplies any omitted bounds of an affix test, in bytes. -/

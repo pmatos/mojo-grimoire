@@ -31,7 +31,7 @@ repetition `__mul__`. A use of one is outside the subset. A name that
 String does not declare at all is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.unmodelledLiteralMembers MojoGrimoire.Check.literalHasMember MojoGrimoire.Check.literalModelled MojoGrimoire.Check.StringOp.overloaded
+:::readable MojoGrimoire.Check.unmodelledLiteralMembers MojoGrimoire.Check.literalHasMember MojoGrimoire.Check.literalModelled MojoGrimoire.Check.StringOp.overloaded MojoGrimoire.Check.StringOp.literalResult
 A quoted literal has a member set of its own. It shares most of the
 String's operations, but lacks some, such as `replace`, `__iadd__`,
 `__getitem__` and `__len__`, and a use of a name that it lacks is
@@ -39,7 +39,9 @@ String's operations, but lacks some, such as `replace`, `__iadd__`,
 that this specification does not define yet, such as `find`, `join` and
 `format`, are outside the subset. A literal's `+` and its comparisons
 are overloaded, so an operand that fits none of them is
-`noMatchingMethod`.
+`noMatchingMethod`. The copy of a literal is the same literal, and the
+sum of two literals is the literal of their joined text, however they
+nest (`StringOp.literalResult`).
 :::
 
 :::readable MojoGrimoire.Check.stringCallee MojoGrimoire.Check.stringLiteralCallee MojoGrimoire.Check.stringLiteralCall MojoGrimoire.Check.stringMethod MojoGrimoire.Check.stringOp
@@ -88,11 +90,13 @@ MojoGrimoire.Check.unmodelledLiteralMembers 8530321739289868019
 
 MojoGrimoire.Check.literalHasMember 2386881309374165369
 
-MojoGrimoire.Check.literalModelled 655742879451786541
+MojoGrimoire.Check.literalModelled 6355155180431738866
 
 MojoGrimoire.Check.StringOp.overloaded 13934478784563464754
 
 MojoGrimoire.Check.stringLiteralCallee 13466633754096337528
 
 MojoGrimoire.Check.stringLiteralCall 8190248511666017829
+
+MojoGrimoire.Check.StringOp.literalResult 383737392545248080
 ```

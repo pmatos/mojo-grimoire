@@ -54,12 +54,13 @@ def Term.toExpr : Term → Expr
   | .expr e => e
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
-the location that a call names, at the point of use. Any other value
+the location that a call names, at the point of use. The result of an
+operator is such a value only before a `member` (#238). Any other value
 is `message`. -/
-def Term.asPlace (message : String) : Term → P Place
+def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
-  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _)
-  | .expr e@(.binary ..) => callPlace e
+  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
+  | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
 /-- The comparison operators. -/
@@ -310,7 +311,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      let p ← t.asPlace "a field or method of a value that is not a place"
+      let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if ← acceptSym "(" then
         let args ← exprList n ")"
         if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))

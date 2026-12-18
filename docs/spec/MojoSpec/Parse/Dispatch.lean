@@ -262,7 +262,7 @@ MojoGrimoire.Parse.TyEnv.counter 14453369594498289799
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Check.subscriptType 4603436625060870128
+MojoGrimoire.Check.subscriptType 1505037312739417016
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 

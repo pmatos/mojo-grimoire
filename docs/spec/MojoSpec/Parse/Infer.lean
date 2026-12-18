@@ -121,7 +121,9 @@ location to bind.
 A binding `ref x = xs.index(v)` names a mutable integer temporary.
 Changing that integer does not change the list. A computed String
 and the result of its conversion to `Int` also have mutable storage
-in such a binding, and so does a quoted literal, which becomes a `String`.
+in such a binding, and so does a quoted literal, which becomes a `String`,
+unless it is copied explicitly, which keeps the literal type
+(`materialized`).
 A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
 For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
@@ -265,7 +267,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 7682395131146952751
+MojoGrimoire.Parse.inferSimpleStmt 1821073031028191300
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 6971079449752427660
 ```

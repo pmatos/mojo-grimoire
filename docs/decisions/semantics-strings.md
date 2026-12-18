@@ -132,9 +132,12 @@ the pin in `tests/sweep/string-literals/`, is:
 - Stored, a literal becomes a `String` of the same text: in a `var`
   without an annotation, an element of a list or array literal, a `ref`,
   and wherever a `String` is expected, such as a parameter, a field, a
-  return value or an assignment. The one exception is an explicit
-  `copy()` of a literal: a `var` that it initializes keeps the literal
-  type, so `c = "cd"` on `var c = "ab".copy()` gives `typeMismatch`.
+  return value or an assignment, the `String` parameter of an overload
+  included. The elements of a list literal of literals are `String`s,
+  also for `len`, `List[String](…)` and a comparison. The one exception
+  is an explicit `copy()` of a literal, however copies and sums nest: a
+  `var` or a `ref` that it initializes keeps the literal type, so
+  `c = "cd"` on `var c = "ab".copy()` gives `typeMismatch`.
   Such a variable binds no `mut String` parameter and has no `+=`
   (`typeMismatch`). A literal is not a place: passed `mut`, it gives
   `immutablePlace`.
@@ -148,7 +151,8 @@ the pin in `tests/sweep/string-literals/`, is:
   even when String has it. Subscripts, slices and `len` give the String
   diagnostics.
 - A parenthesized operator expression may be the receiver of a member,
-  as in `(s + "a").upper()`.
+  as in `(s + "a").upper()`. A write into it, a subscript of it and its
+  transfer are outside the subset.
 
 Rejected: putting the literal's members that the model lacks inside the
 subset as rejections. The literal members that the model has no

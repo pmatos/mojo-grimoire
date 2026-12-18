@@ -49,9 +49,9 @@ place used where an expression is expected is read as a value.
 
 :::readable MojoGrimoire.Parse.Term.asPlace
 *Definition: the place a postfix form reads.* A field, an index or a
-transfer reads from a place. After a call, a quoted literal or an
-operator expression in parentheses, it reads from the location that
-the value names. Any other value has none,
+transfer reads from a place. After a call or a quoted literal, it reads
+from the location that the value names, and so does a field or a method
+after an operator expression in parentheses. Any other value has none,
 and the program is outside the subset.
 :::
 
@@ -141,7 +141,8 @@ of a name, also in parentheses, names a function or a struct, and a call
 of any other term, such as `xs[0](1)` or `g()(1)`, calls its value, whose
 type inference gives. A field, an index or `^` after a
 call or a method call reads the location that the call names
-(`Term.asPlace`). `^` is a transfer only when the token after
+(`Term.asPlace`), and so does a field or a method after an operator
+expression in parentheses. `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR, which is
 outside the subset. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
@@ -205,7 +206,7 @@ MojoGrimoire.Parse.unaryExpr 12617846030281506473
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 14071192033280521308
+MojoGrimoire.Parse.trailers 7811373888204319088
 
 MojoGrimoire.Parse.primary 161574923993125411
 
@@ -213,7 +214,7 @@ MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 2710762110542700896
 
-MojoGrimoire.Parse.Term.asPlace 17634867645575081356
+MojoGrimoire.Parse.Term.asPlace 1079129712474204753
 
 MojoGrimoire.Parse.annotation 18355931077935998248
 

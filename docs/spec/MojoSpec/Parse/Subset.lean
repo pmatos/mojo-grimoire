@@ -55,9 +55,8 @@ validation reports, as `duplicate`.
 
 Telling whether `print` and `range` are the standard library's needs the
 names in scope: a variable, a parameter, a struct or a function named
-`print` makes a `print` call a call of it, whose string arguments are
-outside the subset, and one named `range` hides the standard library's
-`range`. A destructor's body has `self` alone in scope. The rules
+`print` makes a `print` call a call of it, and one named `range` hides
+the standard library's `range`. A destructor's body has `self` alone in scope. The rules
 that need no types apply to the program as written, before inference
 rewrites `p += e` and a `print` statement that is a call into other forms.
 

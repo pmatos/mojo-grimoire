@@ -222,11 +222,11 @@ def literalElems (prog : Program) : List Expr → CheckM Unit
   termination_by es => (sizeOf es, 3)
 
 /-- Checks the elements `es` of a literal passed to `len`, the first by
-`lenFirst`, the rest at its type (#341). -/
+`lenFirst`, the rest at its type, `String` for a literal (#341, #238). -/
 def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
-    let u ← lenFirst prog e
+    let u := textual (← lenFirst prog e)
     let t := Ty.array u (es.length + 1)
     unless declarableTy prog u do throw (typeError prog t)
     recheckElements prog e es

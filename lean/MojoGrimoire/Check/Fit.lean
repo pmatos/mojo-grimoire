@@ -267,7 +267,8 @@ it is read from and when it was checked: an array of the type of `e₁`. The
 compiler infers that type while it looks for an initializer, so a literal
 with no elements, or an element whose type differs from the first, also
 inside a nested literal, fits no initializer of `List[u]` (#103). A call
-returning nothing has the valid element type `None`. For `[g()]` with
+returning nothing has the valid element type `None`. Literal elements
+give `String`, whatever their text (`textual`, #238). For `[g()]` with
 such a call, `iterableFits` rejects the resulting array as a source of
 `List[Int]` (#141).
 The elements `es` are read like call arguments: a nested literal reads
@@ -276,8 +277,9 @@ transfer among them moves a place (#759). -/
 def iterableLiteralTy (prog : Program) (misfit : CheckError) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
     CheckM Ty := do
   let some (t, _) := ts.head? | throw misfit
+  let t := textual t
   unless declarableTy prog t do throw (typeError prog (.array t ts.length))
-  unless ts.all (·.1 == t) do throw misfit
+  unless ts.all (textual ·.1 == t) do throw misfit
   recheckArgs prog es (ts.map (·.2))
   pure (.array t ts.length)
 

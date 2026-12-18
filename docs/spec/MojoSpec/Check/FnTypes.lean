@@ -47,7 +47,7 @@ same shape, and a function that does not raise converts to a type that
 may raise, never the other way round.
 :::
 
-:::readable MojoGrimoire.Check.paramsRenamed MojoGrimoire.Check.fnConverts MojoGrimoire.Check.converts
+:::readable MojoGrimoire.Check.paramsRenamed MojoGrimoire.Check.fnConverts MojoGrimoire.Check.converts MojoGrimoire.Check.implicitlyFits
 *Definition: conversion of function values.* Any value of a function type
 converts to a function type that differs only in the names of its own
 parameters: the conventions, the parameter types, the result and whether
@@ -58,7 +58,9 @@ type `def(f: def(x: Int) thin -> Int) thin -> Int` does not convert to
 `def(def(Int) thin -> Int) thin -> Int`. No type that is not a function
 type converts so. A value converts to its parameter's type when it
 converts so, or when it is a quoted literal and the type is `String`
-(`converts`).
+(`converts`). A value fits a type that is its own, one that its
+function's name converts to (`nameConverts`), or one it converts to
+(`implicitlyFits`).
 :::
 
 :::readable MojoGrimoire.Check.fnConverts_of_notFn MojoGrimoire.Check.fnConverts_int MojoGrimoire.Check.fnConverts_bool MojoGrimoire.Check.fnConverts_list
@@ -99,4 +101,6 @@ MojoGrimoire.Check.nameConverts 953902159027987349
 MojoGrimoire.Check.paramsRenamed 16068056014180573038
 
 MojoGrimoire.Check.converts 3298217167508027006
+
+MojoGrimoire.Check.implicitlyFits 8717796737403736317
 ```

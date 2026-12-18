@@ -78,8 +78,8 @@ by element, as a call converts its argument (#166): an array of `n`
 elements of `u` takes `n` elements that each fit `u`, a list of `u` any
 number of them, and an `Int`, whose initializer from a literal takes
 `Int`s (#103), any number of elements that fit `Int`, its length checked
-later (#170). A function fits targets of `nameConverts`. Other operands fit only their own type, which `leafTy`
-gives, and so does a literal that has a type, such as `List[u]()` or one
+later (#170). Other operands fit as `implicitlyFits` says, from the type
+`leafTy` gives (#238), and so does a literal that has a type, such as `List[u]()` or one
 that inference typed. A literal fits no other type, but one that would
 initialize a `Bool` is left to `MojoGrimoire.Check.boolConversion` (#165),
 and an operand whose type `leafTy` does not give is unknown: both are `none`. An inner literal of another
@@ -95,7 +95,7 @@ def literalFits {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty))
     | .bool => pure none
     | _ => pure (some false)
   | .list u _ => pure (some (u == t))
-  | e => do pure ((← leafTy e).map fun u => u == t || nameConverts u t)
+  | e => do pure ((← leafTy e).map (implicitlyFits · t))
 
 /-- Whether each of the elements `es` fits the type `u` (`literalFits`):
 `some false` when one does not, `none` when one is not known. -/

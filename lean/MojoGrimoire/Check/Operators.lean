@@ -20,8 +20,8 @@ open MojoGrimoire.Core
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
 defaults of its traits are supplied before inference (#194). A String
-has the stored-value operations. Quoted literals can supply print or
-an error message, which ask nothing of their methods. -/
+has the stored-value operations, and a literal its own members
+(`literalHasMember`, #238). -/
 def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
   | .int => m != "__call__"
@@ -90,6 +90,13 @@ of different types, they give a `Bool`. -/
 def testedSame (t : Ty) : Bool :=
   t matches .struct _ || builtinTested t
 
+/-- The type of `and` or `or` on operands of the types `a` and `b`, when
+they give the operand that decides: their shared type, where a literal
+is a `String` (`textual`, #238), that passes `testedSame`. -/
+def decidingTy (a b : Option Ty) : Option Ty :=
+  let a := a.map textual
+  if a == b.map textual && a.any testedSame then a else none
+
 /-- Whether `not`, and the test `truth` that inference inserts, take an
 operand of the type `t`: a `Bool`, an `Int`, a `String` or a list, whose `__bool__`
 the model gives (#187). A struct's `__bool__` is a call that inference
@@ -111,7 +118,7 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
     unless b == a do throw (.typeMismatch a b)
     pure .bool
   | .and | .or => do
-    if textual a == textual b && testedSame (textual a) then return textual a
+    if let some t := decidingTy (some a) (some b) then return t
     unless a == .bool do throw (.typeMismatch .bool a)
     unless b == .bool do throw (.typeMismatch .bool b)
     pure .bool

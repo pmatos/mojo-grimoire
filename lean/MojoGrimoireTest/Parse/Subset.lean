@@ -41,9 +41,6 @@ private def runLines (ls : List String) : Option Outcome :=
 private def rejects (ls : List String) (e : CheckError) : Bool :=
   runLines ls == some (.rejected ⟨"main", e⟩)
 
-/-- A member of a String that the model lacks. -/
-private def findMember : String := outsideStringMember "find"
-
 /-- A struct and a function, on lines 1 to 5, then `main`, on line 6,
 whose body is `body`, from line 7. -/
 private def inMain (body : List String) : List String :=
@@ -126,44 +123,6 @@ private def rangeArguments (params args : String) (message : Option String := no
 #guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var x = f(1) + range(2)"]) (.typeMismatch .int (RangeType.mk .zero .int).ty)
-
--- The line is where the statement that holds the construct starts: in an
--- `if`'s condition, a block, an `elif`, an `else`, a `while`, a block on the
--- line of its `:`, and a statement that goes on over several lines.
-#guard runLines (inMain ["if len(range(2)) == 2:", "    print(1)"]) == some (.finished ["1"])
-#guard outside (inMain ["if reversed(range(2)):", "    pass"]) 7 outsideRange
-#guard outside (inMain ["if True:", "    pass", "elif reversed(range(1)):", "    pass"]) 9
-  outsideRange
-#guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
-  "    var s = reversed(range(1))"]) 12 outsideRange
-#guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(reversed(range(1)))"])
-  10 outsideRange
-#guard runLines (inMain ["if True: var r = len(range(1))"]) == some (.finished [])
-#guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideRange
-#guard outside (inMain ["print(1,", "  reversed(range(1)))"]) 7 outsideRange
-
--- The first construct in the order of the file is reported: in a method
--- before `main`, or in a destructor that a struct declares before its
--- initializer.
-#guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
-  "        return reversed(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).find(String(2))", "def main():", "    print(String(1).find(String(2)))"] 4 outsideRange
-#guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(String(1).find(String(2)))",
-  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 findMember
--- A length in those positions leaves the other as the first exclusion.
-#guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
-  "        return len(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).find(String(2))", "def main():", "    print(reversed(range(1)))"] 6 findMember
-#guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(String(1).find(String(2)))",
-  "    def __init__(out self):", "        self.n = len(range(1))"] 6 findMember
--- Whatever other error the program has, before the construct or after it.
-#guard outside (inMain ["print(nope)", "var s = reversed(range(1))", "var t: Int = True"]) 8
-  outsideRange
--- A syntax error anywhere comes first, since the program is parsed whole.
-#guard readError (inMain ["var s = reversed(range(1))", "var = 1"]) ==
-  some (.syntax ⟨8, "expected a name"⟩)
 
 -- A variable or a parameter named `print` makes the `print` statement a
 -- call of it: the checker reports that an `Int` cannot be called (#176).

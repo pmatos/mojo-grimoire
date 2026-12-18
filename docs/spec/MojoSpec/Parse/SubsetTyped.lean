@@ -92,14 +92,16 @@ the receiver alone is examined for constructs outside the subset.
 The assignment gives `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.Stmt.ownTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside) (pin := MojoGrimoire.Parse.TyEnv.rangeAnnotation)
+:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.outsideOperatorWrite MojoGrimoire.Parse.inOperatorResult MojoGrimoire.Parse.writeOutside MojoGrimoire.Parse.Stmt.ownTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside) (pin := MojoGrimoire.Parse.TyEnv.rangeAnnotation)
 *Definition: in an expression and a statement.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
 method, a slice, and the operands and elements within. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
-walked as `assigned` says. Each argument is examined with its parameter
+walked as `assigned` says. A write, augmented or not, to a field or an
+element of an operator's result lies outside the subset
+(`inOperatorResult`). Each argument is examined with its parameter
 before the next one. Calling a compile-time flag on a String
 also lies outside the subset.
 When $`e` gives a range and the annotation names the overloaded
@@ -185,7 +187,7 @@ MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 11292219920300398658
+MojoGrimoire.Parse.Stmt.ownTypedOutside 12940019308910626685
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
@@ -231,5 +233,11 @@ MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
 MojoGrimoire.Parse.inferExpr 4718575938626353642
 
-MojoGrimoire.Parse.inferSimpleStmt 7682395131146952751
+MojoGrimoire.Parse.inferSimpleStmt 1821073031028191300
+
+MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
+
+MojoGrimoire.Parse.inOperatorResult 2735956173823114291
+
+MojoGrimoire.Parse.writeOutside 2565729493743626847
 ```

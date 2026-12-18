@@ -93,7 +93,7 @@ MojoGrimoire.Parse.IndexOperand.computed 10767491335448842767
 
 MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
 
-MojoGrimoire.Parse.TyEnv.indexBinary 7208478786983272935
+MojoGrimoire.Parse.TyEnv.indexBinary 14513134355655486451
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 

@@ -61,6 +61,10 @@ def main():
   holds for a member of a quoted literal, such as `"ab".find("b")`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A write to a field or an element of an operator's result, such as
+  `(a + 2).x = 3`, and a subscript or a transfer of one, such as
+  `(a + 2)[0]`. Its members can be read
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Overloads of `print`, `len` or `range`, of multiple explicit initializers, or of a
   method that an operator, a subscript, a test, a call of a value or a
   copy calls
