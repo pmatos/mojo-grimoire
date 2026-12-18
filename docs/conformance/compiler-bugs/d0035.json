@@ -1,0 +1,40 @@
+{
+  "issue": 1628,
+  "title": "a mut argument is not checked against a StringSpan converted from a call result",
+  "ruled": "2026-12-18",
+  "decision_log": "D-0035",
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct V(Movable):\n    var t: String\n\n    def __init__(out self, t: String):\n        self.t = t\n\nstruct S(Movable):\n    var ts: List[String]\n    var v: V\n\n    def __init__(out self):\n        self.ts = [String(1), String(2)]\n        self.v = V(String(3))\n\n    def wt(ref self) -> ref [self] String:\n        return self.v.t\n\ndef main():\n    var s = S()\n    s.v.t += s.wt()\n    print(s.ts[0], s.ts[1], s.v.t)\n",
+  "compiler": "prints `1 2 33` at the default level and with -O0. The right operand of `+=` is converted to a `StringSpan`, and the compiler does not check a `mut` argument against a span converted from a call result, or from a reference bound to one, though it checks the span of a named place and a plain `String` from a call result",
+  "fixed": "checks a `mut` argument against a `StringSpan` converted from a call result by the origin of that result, as it checks the span of a named place: `s.v.t += s.wt()` is rejected (`argumentExclusivity`). The human ruled it a bug on 2026-12-18 (#1628)",
+  "model": "rejects the program (`argumentExclusivity`), and departs from the compiler on the programs that known.json lists under D-0035",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7292"
+    ],
+    "notes": "2026-12-18: the draft awaits the human, who files it. Searched read-only on modular/modular on 2026-12-18 for aliasing, argument exclusivity and `StringSpan` or `StringSlice` conversions; no report has this shape. `modular/modular#7292` (open) is the other way round: the span of `s.strip()` passed to `String` is rejected as aliasing `s`.",
+    "draft_text": "**Title:** [BUG] A `mut` argument is not checked for aliasing against a `StringSpan` converted from a call result, so `s.v.t += s.wt()` is accepted when `wt()` returns `s.v.t`\n\n### Bug description\n\n`String.__iadd__` is declared `__iadd__(mut self, other: StringSpan)`. When its right operand is a call that returns a reference to the left operand, such as a method `wt(ref self) -> ref [self] String` that returns `self.v.t`, the same String is passed `mut` as `self` and read as `other`, and the program is accepted. The same aliasing is rejected when the right operand is the place itself, `s.v.t += s.v.t`, and when the parameter is a plain `String`.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\nstruct V(Movable):\n    var t: String\n\n    def __init__(out self, t: String):\n        self.t = t\n\nstruct S(Movable):\n    var ts: List[String]\n    var v: V\n\n    def __init__(out self):\n        self.ts = [String(1), String(2)]\n        self.v = V(String(3))\n\n    def wt(ref self) -> ref [self] String:\n        return self.v.t\n\ndef main():\n    var s = S()\n    s.v.t += s.wt()\n    print(s.ts[0], s.ts[1], s.v.t)\n```\n\n```sh\nmojo build repro.mojo -o repro && ./repro\nmojo build -O0 repro.mojo -o repro0 && ./repro0\n```\n\n### Actual behavior\n\nBoth builds print `1 2 33`.\n\n### Further observations\n\nWith `k(mut a: String, b: String)` and `ks(mut a: String, b: StringSlice)`:\n\n- `k(s.v.t, s.wt())` is rejected: \"aliasing values passed mutably to 'a' argument and passed immutably to 'b' argument in 'k' call\".\n- `ks(s.v.t, s.wt())` is accepted and prints `1 2 33`. So is a method `puts(mut self, b: StringSlice)` called as `s.v.puts(s.wt())`, while the same method with a `String` parameter is rejected.\n- `ks(s.v.t, s.v.t)` and `s.v.t += s.v.t` are rejected: the conversion of a named place is checked.\n- `ref r = s.wt()` followed by `s.v.t += r` is accepted; followed by `k(s.v.t, r)` it is rejected.\n- `s.v.t.__iadd__(s.wt())` is accepted.\n- With `wts(ref self) -> ref [self] List[String]` returning `self.ts`, `s.ts[0] += s.wts()[0]` is accepted and prints `11`: one String appended to itself.\n\nNo wrong output shows: with strings of 62 characters, at the default level and with `-O0`, each accepted program prints what appending a copy would print.\n\n### Expected behavior\n\nThe span converted from `s.wt()` borrows the origin of `s`, which overlaps `s.v.t`, the String passed `mut`. We expect the program to be rejected as `s.v.t += s.v.t` is: \"aliasing values passed mutably to 'self' argument and passed immutably to 'other' argument in '__iadd__' call\". If this aliasing is meant to be allowed for `StringSpan`, we would like to know why the named form and the plain `String` form are rejected.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n"
+  },
+  "notes": [
+    "2026-12-18: the suite programs `ownership/span_from_call_*` are the probes of #1628. `span_from_call_plain_string` and `span_from_call_by_name` agree with the compiler: it rejects both. `span_from_call_iadd_part` and `span_from_call_iadd_element` also depart under D-0033 and D-0034: with a plain `String` parameter, `k(s.ts[0], s.wv().t)` and `k(s.ts[0], s.wts()[0])` are accepted too, since the compiler takes their parts by name.",
+    "2026-12-18: the human first ruled on a question that named a method's `mut` receiver as the cause; on the corrected question, the conversion to a span, the human ruled the same way the same day."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-18",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run, since the weekly run of `nightly-mojo.yml` reports the suite on the newest one"
+  }
+}
