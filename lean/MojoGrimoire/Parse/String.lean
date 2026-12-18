@@ -33,6 +33,13 @@ def affixBounds : List Expr → List Expr
   | [word, start] => [word, start, .int (-1)]
   | args => args
 
+/-- Supply the fill of a padding method, a space, when the call omits
+it. Retain the written arguments of a malformed call for its arity
+check. -/
+def justifyFill : List Expr → List Expr
+  | [width] => [width, .str " "]
+  | args => args
+
 /-- Borrow the receiver and arguments, including a bare transfer.
 The mutable receiver of an append is a location. -/
 def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false) : Expr × Option Ty :=
@@ -40,6 +47,7 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
   let op := stringOp callee
   let args := match op with
     | some .startsWith | some .endsWith => affixBounds args
+    | some (.justify _) => justifyFill args
     | _ => args
   (.call callee ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 

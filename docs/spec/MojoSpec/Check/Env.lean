@@ -86,7 +86,8 @@ with no declared signature. A String operation has a signature that
 takes the receiver as its first argument.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
-$`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
+$`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
+$`p \mathrel{*}= e` on a String or a literal, and otherwise, as
 a call written through the struct's name, $`S.m(r, \ldots)`, the error
 of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
@@ -282,7 +283,7 @@ MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 10846261250341419431
+MojoGrimoire.Check.callSig 1397862145988401865
 
 MojoGrimoire.Check.methodSig 811313271238555794
 
@@ -326,5 +327,5 @@ MojoGrimoire.Check.memberCallError 5741964707538953742
 
 MojoGrimoire.Check.validParams 13586021599146582437
 
-MojoGrimoire.Check.StringOp.signature 18298473371551741986
+MojoGrimoire.Check.StringOp.signature 8023364004662457841
 ```

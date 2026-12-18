@@ -117,7 +117,8 @@ integer passed `mut` or `ref` supplies an initialized temporary.
 Match its type before checking the place that receives a `mut`
 write-back. A lane of a range element cannot take this write-back.
 Any other place is passed at its parameter's
-convention (`passPlace`). Once the arguments are checked, a `mut`
+convention (`passPlace`), and must have a literal type where the
+parameter takes only a literal (`staticArg`). Once the arguments are checked, a `mut`
 temporary whose `Int` a change the call recorded invalidated is rejected
 as $`\mathsf{invalidatedReference}`: the re-check takes an argument and
 its mark at a time, requiring the `Int` unchanged for a place a `mut`
@@ -200,7 +201,7 @@ MojoGrimoire.Check.misfitFirst 4964450364329851020
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
-MojoGrimoire.Check.passPlaceArg 4588312053683210571
+MojoGrimoire.Check.passPlaceArg 15812569535563548410
 
 MojoGrimoire.Check.recheckIntElemArgs 11150486294568989909
 

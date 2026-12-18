@@ -128,6 +128,29 @@ returns `self.v.t`. The model departs (D-0035, #1628) and gives
   `ambiguousStringLength`. As an argument of `print` it leaves the pack
   unresolved (`typeMismatch`), and in `String(...)` it gives
   `noMatchingInit`.
+- `count(substr)` counts the non-overlapping occurrences of `substr`
+  from the left. The empty text occurs once more than the receiver has
+  bytes. `count_codepoints()` counts scalar values.
+- `isupper()` holds when no character changes on uppercasing and at
+  least one changes on lowercasing. `islower()` swaps the two. So a
+  titlecase letter such as `ǅ` is neither, and a character that neither
+  mapping changes, such as a digit, is ignored. The rule was checked on
+  the pin for every scalar value, alone and after `A` or `a`.
+  `is_ascii_digit()` holds for nonempty text of ASCII digits.
+- `s * n` repeats the text `n` times, and a count below one gives empty
+  text. The result is a `String`, also for a literal. A literal's `*` is
+  overloaded, so a `Bool` count gives `noMatchingMethod`. A String's is
+  not, so it gives `typeMismatch`. `2 * s` gives `noMatchingMethod`.
+- `ascii_rjust`, `ascii_ljust` and `ascii_center` pad the text to a
+  width in bytes, with a space or the first byte of a fill. Text that is
+  at least as wide is returned as it is. `ascii_center` puts the smaller
+  half of the padding on the left. The fill is a `StaticString`: a value
+  of a literal type converts to it, and a `String` does not
+  (`typeMismatch`). An empty fill fails as an index out of bounds, but
+  only when padding is needed. A fill of more than one byte pads with
+  its first byte, though the library documents one byte. A fill whose
+  first byte is not ASCII would give text that is not UTF-8, so it is
+  outside the subset.
 
 ## Quoted literals
 
@@ -169,7 +192,7 @@ one is outside the subset, as for String.
 ## Not yet modelled
 
 The pin's String has many more members, such as `find`, `strip`,
-`replace`, `join`, `split` and repetition with `*`. The human ruled on
+`replace`, `join` and `split`. The human ruled on
 2026-12-17 (#243) that a use of one, called or named without a call, is
 [outside the subset](semantics-subset.md#outside-the-subset) until it is
 modelled, as for a list (#911). The members, each probed on the pin, are
@@ -180,7 +203,9 @@ library's source, which the human ruled on 2026-12-17 may be read. Rejected: kee
 class as a documented gap. A name that String lacks, such as
 `s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,
 since String has no `__imul__`. A type operand such as `String * 2`
-gives `typeMismatch`, since the type declares `__mul__`.
+gives `typeMismatch`, since the type declares `__mul__`. The keyword
+arguments of a member, such as `count(substr="a")`, wait for keyword
+arguments in general (#352).
 
 The recordings under `tests/conformance/strings` and
 `tests/conformance/rejected/string_*` exercise these operations.

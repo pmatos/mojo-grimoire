@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "missingMethod",
+  "diagnostic": "'StringLiteral[\"ab\"]' does not implement the '__imul__' method"
+}

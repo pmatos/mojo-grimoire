@@ -54,12 +54,16 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A member of `String` that the specification does not define yet, such
-  as `s.find(t)`, `s.strip()`, `s.replace(a, b)`, `s.join(xs)` or the
-  repetition `s * 2`, called or named without a call. A name that
+  as `s.find(t)`, `s.strip()`, `s.replace(a, b)` or `s.join(xs)`,
+  called or named without a call. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
   holds for a member of a quoted literal, such as `"ab".find("b")`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A padding method, such as `s.ascii_rjust(5, "é")`, whose fill starts
+  with a byte past ASCII. It would pad with that byte alone, giving text
+  that is not UTF-8
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A write to a field or an element of an operator's result, such as
   `(a + 2).x = 3`, and a subscript or a transfer of one, such as

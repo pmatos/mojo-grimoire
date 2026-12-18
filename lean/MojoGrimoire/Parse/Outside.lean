@@ -66,6 +66,24 @@ def outsideStringMember (m : Name) : String := s!"the member `{m}` of a String"
 model has no operation for yet (#238). -/
 def outsideLiteralMember (m : Name) : String := s!"the member `{m}` of a string literal"
 
+/-- A write to a field or an element of an operator's result, which the
+model has no location for (#238). -/
+def outsideOperatorWrite := "a write to a field or element of an operator's result"
+
+/-- Whether the place `p` lies in the result of an operator. -/
+def inOperatorResult : Place → Bool
+  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .field p _ | .index p _ | .transferred p => inOperatorResult p
+  | _ => false
+
+/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`). -/
+def writeOutside (p : Place) : Option String :=
+  if inOperatorResult p then some outsideOperatorWrite else none
+
+/-- A padding method's fill whose first byte is not ASCII, which pads
+with that byte alone, giving text that is not UTF-8 (#238). -/
+def outsideFill := "a fill that does not start with an ASCII character"
+
 /-- What a use of the member `m` of an array is, a member whose types the
 model does not have yet (#912, `MojoGrimoire.Check.arrayOutsideMembers`). -/
 def outsideArrayMember (m : Name) : String := s!"the member `{m}` of an array"

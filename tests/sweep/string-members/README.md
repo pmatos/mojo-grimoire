@@ -2,24 +2,64 @@
 
 A feature of the rule loop, opened by the review of the storage part of
 #238 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
-Each probe here is a disagreement that the model still has.
+The members of a quoted literal are probed in `../string-literals/`.
 
-## Hypothesis
+## Rule
 
-A first guess, to be tested by the probes, not yet confirmed:
+The rule that explains every recorded probe:
 
-A String has the members that the pin's standard library declares. A
-call of one runs it. A member named without a call is a closure, which
-gives `unsupportedBoundMethod`, except an overloaded one, whose message
-has no class yet. Only a name that String lacks gives `unknownAttribute`.
+1. **A String has the members that the pin's standard library
+   declares.** A call of one runs it. A member named without a call is a
+   closure, which gives `unsupportedBoundMethod`, except an overloaded
+   one, whose message has no class yet (`eq_bound`). Only a name that
+   String lacks gives `unknownAttribute` (`lacked_member`). A member that
+   the model does not have yet is outside the subset (exit 3), by the
+   human's ruling of 2026-12-17 on #243: `find_call`, `strip_call`,
+   `replace_call`, `join_call` and `find_bound`.
+2. **Counts.** `count(substr)` counts the non-overlapping occurrences
+   from the left, and the empty text occurs once more than the receiver
+   has bytes (`count_empty_utf8`, `count_call`). Its parameter takes a
+   String or a literal, and a `Bool` or an `Int` gives `typeMismatch`
+   (`count_bool`, `count_list`, `count_place_string_mut`).
+   `count_codepoints()` counts scalar values (`codepoints_more`).
+3. **Case and digit tests.** `isupper()` holds when no character
+   changes on uppercasing and at least one changes on lowercasing, and
+   `islower()` swaps the two (`case_unicode`, `case_mixed`). A program
+   that compared the rule with both methods for every scalar value,
+   alone and after `A` or `a`, found no difference on the pin.
+   `is_ascii_digit()` holds for nonempty text of ASCII digits
+   (`digit_more`).
+4. **Repetition.** `s * n` and `s.__mul__(n)` repeat the text, and a
+   count below one gives empty text (`repeat`, `repeat_method`,
+   `repeat_neg_string`). The result is a `String` (`repeat_type`). A
+   String's `__mul__` has one candidate, so a `Bool` gives `typeMismatch`
+   (`repeat_string_var_bool`); a literal's is overloaded
+   (`../string-literals/repeat_bool`). `2 * s`, `"ab" * "c"` and `s *= 2`
+   give `noMatchingMethod`, `noMatchingMethod` and `missingMethod`
+   (`repeat_rmul`, `repeat_string_str`, `repeat_imul`): `p *= e` calls
+   `__imul__`, which neither a String nor a literal declares
+   (`imul_literal_var`). The same holds for `-=` (`isub_literal_var`),
+   and `+=` on a variable of a literal type is `typeMismatch`
+   (`iadd_literal_var`).
+5. **Padding.** `ascii_rjust`, `ascii_ljust` and `ascii_center` pad to a
+   width in bytes with the first byte of a fill, a space by default;
+   text at least as wide is returned as it is, and `ascii_center` puts
+   the smaller half on the left (`just_center`). The fill is a
+   `StaticString`, which a value of a literal type converts to and a
+   `String` or an `Int` does not (`just_lit_type_fill`, `just_sum_fill`,
+   `just_var_fill`, `just_string_fill`, `just_int_fill`). An empty fill
+   fails when padding is needed (`just_empty_fill`, `just_fill_after`).
+   A fill of two bytes pads with the first (`just_multibyte_fill`),
+   though the library documents a single byte.
+6. **Arity.** A missing or extra argument gives `arityMismatch`
+   (`count_none`, `count_two`, `pred_arg`).
 
-## Probes
+## Gaps
 
-- `find_call`, `strip_call`, `replace_call`, `join_call`, `count_call`,
-  `repeat`, `repeat_method` and `find_bound`: the compiler runs or
-  classes them. They are outside the subset (exit 3) by the human's
-  ruling of 2026-12-17 on #243, until each member is modelled.
-- `eq_bound`: the compiler reports a reference to an overloaded
-  declaration, which has no class. The model gives
-  `unsupportedBoundMethod`.
-- `ne_bound_print` and `lacked_member` agree.
+- A fill whose first byte is not ASCII pads with that byte alone,
+  giving output that is not UTF-8, as `"ab".ascii_rjust(5, "é")` does on
+  the pin. The recorder cannot store such output, so the probe is not
+  kept; the model puts such a call outside the subset.
+- Keyword arguments (`count_kw`, `just_kw`, `repeat_kw`, `count_bad_kw`,
+  `just_bad_kw`, `repeat_bad_kw`) are a syntax error of the model until
+  it reads them (#352).

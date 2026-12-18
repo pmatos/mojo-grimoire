@@ -272,6 +272,7 @@ def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p :
       pure ([p], ← mark)
   else do
     passPlace prog fit callee prm.conv prm.ty p
+    discard (staticArg callee prm (← placeTy prog p))
     pure ([p], ← mark)
 
 /-- What the compiler types of a call of `f` before it reads its first

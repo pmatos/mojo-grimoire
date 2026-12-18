@@ -299,7 +299,8 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
       deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty (.str s))))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
-  let check := fun r => lateArg prog rest typing e fit prm (asElement callee e (check r))
+  let check := fun r =>
+    lateArg prog rest typing e fit prm (do staticArg callee prm (← asElement callee e (check r)))
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
@@ -335,7 +336,7 @@ def passTransferArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (
   origin
   indices
   let t ← requireTransferable prog p
-  deferMatch? rest (pure ()) (expectArg fit prm.ty t)
+  deferMatch? rest (pure ()) (do expectArg fit prm.ty (← staticArg callee prm t))
   let k ← mark
   pure ([], k)
 

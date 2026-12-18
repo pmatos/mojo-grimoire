@@ -114,8 +114,9 @@ fit, and passed `mut` it must be a place that may change, before its
 type fits. Any other operand is checked as a value, with a
 function name converted to the parameter’s type when possible, and passed `mut` it is rejected once its
 own checks pass. A transfer `q^` is checked as a transfer of `q`, and
-passed `mut` it is a value that cannot change. Each of these misfits
-waits as a failed match does.
+passed `mut` it is a value that cannot change. Where the parameter takes
+only a literal, an operand of another type is a type mismatch
+(`staticArg`). Each of these misfits waits as a failed match does.
 :::
 
 ```pins
@@ -155,9 +156,9 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 4470872205991493226
+MojoGrimoire.Check.passExprArg 4485955936500707361
 
-MojoGrimoire.Check.passTransferArg 17968217370179999534
+MojoGrimoire.Check.passTransferArg 17101500876555793581
 
 MojoGrimoire.Check.unindexed 1134758855800269271
 

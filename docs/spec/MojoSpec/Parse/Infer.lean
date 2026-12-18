@@ -135,7 +135,8 @@ $`p \mathrel{\mathit{op}{=}} e` calls the in-place method of $`p`'s
 struct (`inPlaceMethod`), which validation reports when the struct lacks
 it. For a String `s`, `s += e` borrows `s` for mutation and `e` for
 reading. It calls the operator's own append, which requires a mutable
-`s` before it types `e`. Other augmented assignments give `p = p op e`, with no
+`s` before it types `e`. `p *= e` on a String or a literal calls
+`__imul__`, which validation reports, since neither declares it. Other augmented assignments give `p = p op e`, with no
 method of $`e`'s struct reflected. `print(…)` calls the `__call__` of a variable named `print`
 whose struct declares one; with no variable of that name in scope,
 it calls the program's own struct or function named `print`, which hides
@@ -267,7 +268,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 1821073031028191300
+MojoGrimoire.Parse.inferSimpleStmt 3270108440613355411
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 6971079449752427660
+MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
 ```

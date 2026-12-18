@@ -2,7 +2,8 @@ import MojoGrimoireTest.Parse.RangeProgram
 
 /-!
 The members of a stored String that the model has no operation for yet
-are outside the subset (#243). A name that String lacks stays an error.
+are outside the subset (#243); those it has run (#238). A name that
+String lacks stays an error.
 -/
 
 namespace MojoGrimoireTest.Parse.StringMembers
@@ -12,10 +13,31 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard outside ["var s = String(12)", "print(s.find(String(2)))"] 2
 #guard outside ["var s = String(12)", "print(s.strip())"] 2
 #guard outside ["var s = String(12)", "var f = s.find"] 2
-#guard outside ["var s = String(12)", "print(s * 2)"] 2
-#guard outside ["var s = String(12)", "print(s.__mul__(2))"] 2
 #guard outside ["print(String(12).join([String(1), String(2)]))"] 1
-#guard outside ["var xs = [String(1)]", "print(xs[0].count(String(1)))"] 2
+
+-- The counts, the case and digit tests, repetition and padding run
+-- (#238).
+#guard prints ["var s = String(12)", "print(s * 2, s.__mul__(0), \"ab\" * -1)"] ["1212  "]
+#guard prints ["var xs = [String(1)]", "print(xs[0].count(String(1)))"] ["1"]
+#guard prints ["print(\"aaaa\".count(\"aa\"), \"é\".count(\"\"), \"é€a\".count_codepoints())"]
+  ["2 3 3"]
+#guard prints ["print(\"AB1\".isupper(), \"ǅ\".isupper(), \"ǅ\".islower(), \"ß\".islower(), \"Ⅷ\".isupper())"]
+  ["True False False True True"]
+#guard prints ["print(\"12\".is_ascii_digit(), \"\".is_ascii_digit(), \"1a\".is_ascii_digit())"]
+  ["True False False"]
+#guard prints ["print(\"[\" + \"ab\".ascii_center(5, \"-\") + \"]\", \"é\".ascii_rjust(3, \"xy\"), \"ab\".ascii_ljust(3) + \"|\")"]
+  ["[-ab--] xé ab |"]
+#guard result ["print(\"ab\".ascii_rjust(3, \"\"))"] == some (.failed .indexOutOfBounds [])
+#guard prints ["print(\"abc\".ascii_rjust(2, \"\"))"] ["abc"]
+-- The fill has a literal type; one that starts with a byte past ASCII
+-- would give text that is not UTF-8, which is outside the subset.
+#guard rejects ["var f = String(\"*\")", "print(\"ab\".ascii_rjust(4, f))"] "typeMismatch"
+#guard prints ["var f = \"*\".copy()", "print(\"ab\".ascii_rjust(4, f))"] ["**ab"]
+#guard outside ["print(\"ab\".ascii_rjust(4, \"é\"))"] 1
+#guard rejects ["print(\"ab\" * True)"] "noMatchingMethod"
+#guard rejects ["var s = String(12)", "print(s * True)"] "typeMismatch"
+#guard rejects ["print(2 * \"ab\")"] "noMatchingMethod"
+#guard rejects ["print(\"ab\".count(1))"] "typeMismatch"
 
 -- A modelled member, or one that String lacks, is checked as usual.
 #guard prints ["var s = String(12)", "print(s.upper(), s + s)"] ["12 1212"]
