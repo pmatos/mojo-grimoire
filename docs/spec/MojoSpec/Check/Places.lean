@@ -181,7 +181,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.memberTy 14844585453016149726
+MojoGrimoire.Check.memberTy 15791892483814379675
 
 MojoGrimoire.Check.rejectLackedMember 18317324354543260983
 
@@ -191,7 +191,7 @@ MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 157817181503805683
+MojoGrimoire.Check.requireReadable 14674283729290665119
 
 MojoGrimoire.Check.typedPrefix 2457486223890529553
 
@@ -207,7 +207,7 @@ MojoGrimoire.Check.subscriptType 1505037312739417016
 
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 
-MojoGrimoire.Check.shapeOf 1638385791286451995
+MojoGrimoire.Check.shapeOf 4823583260912162207
 
 MojoGrimoire.Check.inPlace 11467068653535356658
 
