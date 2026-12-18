@@ -62,11 +62,11 @@ loop and those live at its next test are where a `break` and a
 reference points to, or to something inside, and the steps that the program
 writes to get there: a field, or an element of a list. An element of an array
 is no step. With `ref r = self.a`, the origin `r.n` has the place `self.a.n`
-and the steps `a` and `n`. The two differ when a call returns a reference to
-something inside a place. A part of it then has the same path in that place,
-by name: if `wv(ref self) -> ref [self] V` returns `self.v`, then
-`self.wv().b` has the place `self.b` and the step `b`, even when `self` has
-no field `b`.
+and the steps `a` and `n`. The two differ when a call returns a reference: it
+may point to any part of the places that its origin names, so its origins
+are whole, and a part of it has the whole place. If
+`wv(ref self) -> ref [self] V` returns `self.v`, then `self.wv().b` has the
+place `self` and the step `b`.
 :::
 
 :::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
@@ -115,5 +115,5 @@ MojoGrimoire.Elab.slotPlace 1581089977227036838
 
 MojoGrimoire.Elab.OriginStep 13585085015584802815
 
-MojoGrimoire.Elab.Origin 13951567460174576522
+MojoGrimoire.Elab.Origin 10138257175113876608
 ```

@@ -23,7 +23,8 @@ operands or when a value is destroyed. Its working files live in
 
 `scripts/sweep.py` counts how many probes of a feature the model agrees
 with, before and after a change. A probe on which they disagree is the
-record of that disagreement; it needs no issue of its own.
+record of that disagreement; it needs no issue of its own, only its line
+in `tests/sweep/behind.json` (see [the probe guard](#the-probe-guard)).
 
 ## The loop
 
@@ -59,8 +60,25 @@ the rule, back to step 3, or is a compiler bug with a decision-log entry.
 - An open issue that holds one disagreement is folded into its feature
   when an agent takes it: its program becomes a probe, and the issue is
   closed with a link to the feature's issue.
-- A move of the pin records every settled feature's probes again. A
-  changed result reopens that feature only.
+- A move of the pin records every probe again. A changed result
+  reopens that feature only.
+
+## The probe guard
+
+Every recorded probe is a test of the model from the moment it is
+recorded (ADR-2026-12-17-2055). The `probes` hook,
+`scripts/sweep.py check`, runs in CI with the conformance suite and fails
+when a probe disagrees with the compiler and `tests/sweep/behind.json`
+does not list it, or when a listed probe agrees. Each entry names the
+probe and the issue of its feature, as in
+`"operand-order/i1550": 1582`; a probe with no recorded result is skipped.
+
+- The change that makes a probe agree takes it off the list.
+- A probe joins the list only in the change that records its result, as
+  a new probe is, or in a move of the pin. The `behind-list` hook,
+  `scripts/conformance_lists.py`, compares the list with `main`'s.
+- The weekly run on the newest nightly builds the probes with the suite,
+  and its report names a probe `sweep/FEATURE/NAME`.
 
 ## The compiler's source
 

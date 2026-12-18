@@ -10,7 +10,7 @@ from unittest import mock
 
 import sweep
 from conformance_compiler import Result
-from sweep import kind, main, parse_args, run
+from sweep import check, kind, list_problems, main, parse_args, run, verdict
 
 RUN_1 = Result("finished", ("1",))
 RUN_2 = Result("finished", ("2",))
@@ -105,6 +105,78 @@ class Arguments(unittest.TestCase):
         e = str(self.exe)
         with redirect_stderr(io.StringIO()):
             self.assertEqual(main(["--base", e, "--head", e, str(prog)]), 2)
+
+
+class Guard(unittest.TestCase):
+    """`check`, which runs every recorded probe and lets only those that
+    tests/sweep/behind.json lists disagree."""
+
+    def test_the_verdict_on_one_probe(self):
+        behind = {"f/listed": 1582}
+        self.assertIsNone(verdict("f/plain", True, behind))
+        self.assertIsNone(verdict("f/listed", False, behind))
+        self.assertIn("take it off", verdict("f/listed", True, behind))
+        self.assertIn("does not list it", verdict("f/plain", False, behind))
+
+    def test_the_list_names_programs_and_issues(self):
+        problems = list_problems({"f/a": 1, "f/gone": 2, "f/b": "x"}, {"f/a", "f/b"})
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(any("f/gone" in p for p in problems))
+        self.assertTrue(any("not an issue" in p for p in problems))
+
+    def run_check(self, results, behind):
+        """`check` on the probes `results`, name to (recorded, model)."""
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        paths = []
+        for name in results:
+            path = root / f"{name}.mojo"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("")
+            paths.append(path)
+        by_path = dict(zip(paths, results.values()))
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(sweep, "SWEEP", root),
+            mock.patch.object(sweep, "programs", return_value=paths),
+            mock.patch.object(
+                sweep,
+                "name_of",
+                side_effect=lambda p, r: p.relative_to(r).with_suffix("").as_posix(),
+            ),
+            mock.patch.object(sweep, "recorded", side_effect=lambda p: by_path[p][0]),
+            mock.patch.object(sweep, "run", side_effect=lambda p, m: by_path[p][1]),
+            mock.patch.object(sweep, "load_behind", return_value=behind),
+            mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}),
+            mock.patch("sys.stdout", out),
+            redirect_stderr(err),
+        ):
+            return check(["--no-build"]), out.getvalue(), err.getvalue()
+
+    def test_listed_disagreements_and_unrecorded_probes_pass(self):
+        code, out, _ = self.run_check(
+            {"f/a": (RUN_1, RUN_1), "f/b": (RUN_1, RUN_2), "f/c": (None, RUN_1)},
+            {"f/b": 1582},
+        )
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "2 recorded probes: 1 agree, 1 behind, 0 disagree; 1 not recorded", out
+        )
+
+    def test_an_unlisted_disagreement_fails(self):
+        code, _, err = self.run_check({"f/a": (RUN_1, RUN_2)}, {})
+        self.assertEqual(code, 1)
+        self.assertIn("f/a: disagrees", err)
+
+    def test_a_listed_probe_that_agrees_fails(self):
+        code, _, err = self.run_check({"f/a": (TYPE, TYPE)}, {"f/a": 1595})
+        self.assertEqual(code, 1)
+        self.assertIn("take it off", err)
+
+    def test_an_unclassed_rejection_agrees_on_its_lines(self):
+        code, _, _ = self.run_check({"f/a": (NO_CLASS, FLOW)}, {})
+        self.assertEqual(code, 0)
 
 
 if __name__ == "__main__":

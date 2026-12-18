@@ -41,7 +41,7 @@ list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.bindReference
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.returnsPart MojoGrimoire.Check.bindReference
 Locating the result of a call requires the same receiver, arguments
 and releases as borrowing it. Only the access to the result itself is
 omitted. In `ref r = f([1])`, where `f` returns a reference through its
@@ -49,7 +49,9 @@ omitted. In `ref r = f([1])`, where `f` returns a reference through its
 Passing `f([1])` to a function that reads its argument would already
 use the consumed list. A binding and a call used as a place both retain
 the possible origins, their shapes, mutability and any temporary or
-consumed storage.
+consumed storage. A reference bound to a call that returns one points to a
+part of its origins that only the callee knows, so each of its shapes ends
+in the step $`\ast_r` of that reference (see invalidation).
 :::
 
 :::readable MojoGrimoire.Check.stringNoOrigin (pin := MojoGrimoire.Check.refTarget) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -199,11 +201,13 @@ MojoGrimoire.Check.checkValueCall 12084540116360781491
 
 MojoGrimoire.Core.calleeMethod 12376173765103263475
 
-MojoGrimoire.Check.bindReference 1236006416488278974
+MojoGrimoire.Check.bindReference 6853523084213856877
 
 MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
 
 MojoGrimoire.Check.stringNoOrigin 11023098585089253186
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
+
+MojoGrimoire.Check.returnsPart 12493794828308566011
 ```

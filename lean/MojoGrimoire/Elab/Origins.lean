@@ -100,18 +100,22 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
 
 /-- The place `p` as origins, with each reference variable in it replaced by
 what that reference may point into (`Slots.binds`). A part of a reference has
-the same path in its origin, by name, whatever part a call returned. -/
+the same path in its origin, unless a call returned the reference: then the
+part may lie anywhere in the origin, which is `whole`, and is the origin's
+place (#1589). Its steps are those the program writes all the same, which
+order the origins of one reference (`compareOrigins`). -/
 def expandPlace (prog : Program) (sl : Slots) (env : TyEnv) : Place → List Origin
   | .var x | .deref x _ =>
     match sl.binds.lookup x with
     | some os => os
-    | none => [⟨.var x, []⟩]
+    | none => [{ place := .var x, steps := [] }]
   | .field p f => (expandPlace prog sl env p).map fun o =>
-    ⟨.field o.place f, .field f :: o.steps⟩
+    { o with place := if o.whole then o.place else .field o.place f, steps := .field f :: o.steps }
   | .index p i =>
     let inArray := (placeTyOf prog env p) matches some (.array ..)
     (expandPlace prog sl env p).map fun o =>
-      ⟨.index o.place i, if inArray then o.steps else .element :: o.steps⟩
+      { o with place := if o.whole then o.place else .index o.place i,
+               steps := if inArray then o.steps else .element :: o.steps }
   | .transferred p => (expandPlace prog sl env p).map fun o => { o with place := .transferred o.place }
 
 /-- Whether the place `p` holds a list. -/
@@ -120,22 +124,28 @@ def isListPlace (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   | some (.list _) => true
   | _ => false
 
+/-- The origins `os` of a reference that a call returns, each `whole`. -/
+def wholeOrigins (os : List Origin) : List Origin :=
+  os.map ({ · with whole := true })
+
 mutual
 /-- The places that the located operand `e` may point into, through
 references: those of a place, or those of the origin arguments of a call or
-a method that returns a reference, the receiver of a method among them. -/
+a method that returns a reference, the receiver of a method among them,
+each `whole`. -/
 def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
   | .place p => expandPlace prog sl env p
   | .call f args =>
     match callSig prog f with
-    | .ok sig => originPlaces prog sl env (sig.origin.getD []) sig.params args
+    | .ok sig => wholeOrigins (originPlaces prog sl env (sig.origin.getD []) sig.params args)
     | .error _ => []
   | .method p m args =>
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
       let os := sig.origin.getD []
-      union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
-        (originPlaces prog sl env os sig.params args)
+      wholeOrigins (union
+        (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
+        (originPlaces prog sl env os sig.params args))
     | none => []
   | .withDrops e _ _ _ => refPlaces prog sl env e
   | .temp x _ => expandPlace prog sl env (.var x)

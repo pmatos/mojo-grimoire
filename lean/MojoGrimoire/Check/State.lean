@@ -61,12 +61,16 @@ open MojoGrimoire.Core
 
 /-- A step from a place down to a part of it, with indices left out: a
 field, an element of a list, an element of an array, or the element of an
-`Int`, which is no location of its own (#127). -/
+`Int`, which is no location of its own (#127). `part r` is the part of an
+origin that the reference `r`, which a call returned, points to: a path of
+fields and elements of arrays that the callee chose and its signature does
+not name, possibly empty (#1404, #1589). -/
 inductive ShapeStep where
   | field (f : Name)
   | listElem
   | arrayElem
   | intElem
+  | part (r : Name)
   deriving BEq
 
 /-- What a place names with its indices left out: the variable it starts

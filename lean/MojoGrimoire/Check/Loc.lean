@@ -336,9 +336,15 @@ def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
   if l.shapes.length == l.places.length then l.places.zip l.shapes else l.places.map (·, none)
 
 /-- The place `p` passed by the convention `c`. A reference counts as every
-place it may point into. -/
+place it may point into; through the part that a reference returned by a
+call points to, those are any parts of its origins (`placeShapes`). -/
 def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
-  let places := resolvePlace (← get).vars p
+  let vars := (← get).vars
+  if throughPart vars p then
+    let shapes ← tryCatch (placeShapes prog p) fun _ => pure []
+    if !shapes.isEmpty then
+      return { conv := c, place := p, places := shapes.map fun _ => p, shapes := shapes.map some }
+  let places := resolvePlace vars p
   let shapes ← places.mapM (placeShape prog)
   pure { conv := c, place := p, places, shapes }
 
@@ -366,8 +372,10 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
 or a part of it. Every element of a list or an array is one step of the
 shape, so two elements may be the same, but distinct fields of elements
-are disjoint, as the compiler finds them (#381). -/
-def shapesOverlap (a b : Shape) : Bool := a.1 == b.1 && (a.2.isPrefixOf b.2 || b.2.isPrefixOf a.2)
+are disjoint, as the compiler finds them (#381). A part that a reference
+returned by a call points to may be any of its origin's parts (`stepRests`). -/
+def shapesOverlap (a b : Shape) : Bool :=
+  a.1 == b.1 && (!(stepRests a.2 b.2).isEmpty || !(stepRests b.2 a.2).isEmpty)
 
 /-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
 place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or

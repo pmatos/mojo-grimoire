@@ -24,6 +24,18 @@ def quietly(fn, *args):
     return code, out.getvalue()
 
 
+class Label(unittest.TestCase):
+    def test_a_probe_is_named_in_the_sweep(self):
+        probe = nightly.SWEEP / "operand-order" / "i1550.mojo"
+        self.assertEqual(nightly.label(probe), "sweep/operand-order/i1550")
+        expanded = nightly.EXPANDED / "sweep" / "generated" / "run_1.mojo"
+        self.assertEqual(nightly.label(expanded), "sweep/generated/run_1")
+
+    def test_a_suite_program_keeps_its_name(self):
+        program = nightly.SWEEP.parent / "conformance" / "lists" / "insert.mojo"
+        self.assertEqual(nightly.label(program), "lists/insert")
+
+
 class Compare(unittest.TestCase):
     OLD = Result("finished", ("1",))
 

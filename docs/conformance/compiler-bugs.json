@@ -328,6 +328,40 @@
       "title": "mojo build segfaults, or reports a false uninitialized error, on structs that nest to about a billion fields",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1416.json"
+    },
+    {
+      "decision_log": "D-0033",
+      "issue": 1589,
+      "title": "a part of a reference that a call returns is taken to be the part of the same name in its origin",
+      "suite_programs": [
+        "order/by_origin_ref_keeps_all",
+        "order/by_origin_ref_part_keeps_all",
+        "order/by_origin_copy_into_field",
+        "order/by_origin_deinit_read_first",
+        "order/by_origin_deinit_read_second",
+        "order/by_origin_element_built_from_part",
+        "order/by_origin_element_name_missing"
+      ],
+      "entry": "compiler-bugs/d0033.json"
+    },
+    {
+      "decision_log": "D-0034",
+      "issue": 1404,
+      "title": "a reference into an element reached through a returned part stays valid when the list that holds it changes",
+      "suite_programs": [
+        "ownership/returned_part_change_holder",
+        "ownership/returned_part_change_sibling",
+        "ownership/returned_part_change_through_part",
+        "ownership/returned_part_change_through_part_other",
+        "ownership/returned_part_mut_same_list",
+        "ownership/returned_part_mut_other_list",
+        "ownership/returned_part_mut_array_element",
+        "ownership/returned_part_change_int_field",
+        "ownership/by_origin_mut_read_other",
+        "ownership/by_origin_mut_read_same",
+        "ownership/by_origin_mut_read_sibling"
+      ],
+      "entry": "compiler-bugs/d0034.json"
     }
   ]
 }

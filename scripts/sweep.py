@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """Runs the probe sweep of tests/sweep/ against two builds of the model, and
 counts how a change moves each program against the compiler
-(docs/decisions/conformance.md#the-probe-sweep).
+(docs/decisions/conformance.md#the-probe-sweep), and guards the probes
+(docs/decisions/process-rule-loop.md#the-probe-guard).
 
 Each program `tests/sweep/GROUP/NAME.mojo` has the pinned compiler's result
 in `GROUP/NAME.json`, recorded with `scripts/conformance.py record` as the
-suite's are, or both are in a cases file (`scripts/conformance_cases.py`). The sweep is run by hand for each part of #96, not as a hook.
+suite's are, or both are in a cases file (`scripts/conformance_cases.py`).
 
 Usage:
+  scripts/sweep.py check [--no-build] [--jobs N]
+      Builds the model unless --no-build says, runs it on every recorded
+      program of the sweep, 8 at a time unless --jobs says, and fails when
+      a program disagrees with the compiler and tests/sweep/behind.json
+      does not list it, or when a listed program agrees, so that the change
+      that fixes it takes it off the list. A program with no recorded result
+      is counted and skipped. The `probes` hook runs it.
   scripts/sweep.py --base MODEL --head MODEL [--jobs N] [PROGRAM...]
       Runs both executables of the model, the one built from `main` and the
       one built from the change, on every recorded program of the sweep, or
@@ -29,7 +37,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from conformance import (
+    MODEL,
     SWEEP,
+    build_model,
     compare,
     jobs_and_programs,
     name_of,
@@ -38,8 +48,10 @@ from conformance import (
     run_model,
 )
 from conformance_compiler import Result
+from conformance_lists import parse_behind
 
 KINDS = ("agree", "fixed", "disagree", "class changed", "regressed")
+BEHIND = SWEEP / "behind.json"
 LISTED = ("fixed", "class changed", "regressed")
 
 
@@ -110,7 +122,87 @@ def parse_args(args: list[str]) -> tuple[Path, Path, int, list[Path]]:
     return models["--base"], models["--head"], jobs, chosen
 
 
+def load_behind(path: Path = BEHIND) -> dict[str, int]:
+    return parse_behind(path.read_text()) if path.exists() else {}
+
+
+def list_problems(behind: dict[str, int], names: set[str]) -> list[str]:
+    """Problems with the list itself: an entry that names no program, or that
+    gives no issue."""
+    problems = []
+    for name, issue in sorted(behind.items()):
+        if name not in names:
+            problems.append(f"behind.json lists {name}, which is not a program")
+        if type(issue) is not int or issue < 1:
+            problems.append(f"behind.json gives {issue!r} for {name}, not an issue")
+    return problems
+
+
+def verdict(name: str, agreed: bool, behind: dict[str, int]) -> str | None:
+    """What fails the guard about one recorded program, if anything."""
+    if agreed and name in behind:
+        return f"{name}: agrees, but behind.json lists it under #{behind[name]}; take it off"
+    if not agreed and name not in behind:
+        return f"{name}: disagrees, and behind.json does not list it"
+    return None
+
+
+def check(args: list[str]) -> int:
+    try:
+        jobs, chosen = jobs_and_programs([a for a in args if a != "--no-build"], 8)
+        behind = load_behind()
+    except ValueError as e:
+        print(f"{e}\n{__doc__}", file=sys.stderr)
+        return 2
+    if chosen:
+        print("check takes no programs: it runs them all", file=sys.stderr)
+        return 2
+    if status := build_model(args):
+        return status
+    targets = programs(SWEEP)
+    names = {name_of(p, SWEEP) for p in targets}
+    problems = list_problems(behind, names)
+    found = [(p, e) for p in targets if (e := recorded(p)) is not None]
+
+    def one(item: tuple[Path, Result]) -> tuple[str, bool, str]:
+        program, expected = item
+        actual = run(program, MODEL)
+        name = name_of(program, SWEEP)
+        line = f"compiler {describe(expected)}, model {describe(actual)}"
+        return name, agrees(expected, actual), line
+
+    counts = {"agree": 0, "behind": 0, "disagree": 0}
+    with ThreadPoolExecutor(jobs) as pool:
+        for name, agreed, line in pool.map(one, found):
+            problem = verdict(name, agreed, behind)
+            if problem:
+                counts["disagree"] += 1
+                problems.append(problem if agreed else f"{problem}: {line}")
+            else:
+                counts["behind" if name in behind else "agree"] += 1
+    unrecorded = len(targets) - len(found)
+    summary = ", ".join(f"{v} {k}" for k, v in counts.items())
+    print(f"{len(found)} recorded probes: {summary}; {unrecorded} not recorded yet")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(Path(__file__).resolve().parent / "suite_summary.py"),
+                "counts",
+                "Probe sweep",
+                *(f"{k}={v}" for k, v in counts.items()),
+            ],
+            check=False,
+        )
+    for p in problems:
+        print(p, file=sys.stderr)
+    return 1 if problems else 0
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "check":
+        return check(argv[1:])
     try:
         base, head, jobs, chosen = parse_args(argv)
         targets = chosen or programs(SWEEP)

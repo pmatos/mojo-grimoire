@@ -258,13 +258,72 @@ where
 def rangeIndexed (prog : Program) (p : Place) : CheckM Bool := do
   pure (← rangeIndexBase prog p).isSome
 
+/-- The steps `ts` with the fields and elements of arrays at their start
+left out. -/
+def dropFields : List ShapeStep → List ShapeStep
+  | .field _ :: ts | .arrayElem :: ts => dropFields ts
+  | ts => ts
+
+/-- The steps `ss` with each part that a reference returned by a call
+points to (`ShapeStep.part`) taken as its whole origin: the part, and the
+fields and elements of arrays after it, left out. -/
+def wholeOrigin (ss : List ShapeStep) : List ShapeStep :=
+  go false ss
+where
+  go : Bool → List ShapeStep → List ShapeStep
+    | _, [] => []
+    | _, .part _ :: ts => go true ts
+    | true, .field _ :: ts | true, .arrayElem :: ts => go true ts
+    | _, t :: ts => t :: go false ts
+
+/-- The steps `ts` and each end of them that leaves out only fields,
+elements of arrays and parts that references returned by calls point to
+(`ShapeStep.part`): what may follow such a part, which is a path of fields
+and elements of arrays. -/
+def fieldEnds : List ShapeStep → List (List ShapeStep)
+  | t :: ts =>
+    if t matches .field _ | .arrayElem | .part _ then (t :: ts) :: fieldEnds ts else [t :: ts]
+  | [] => [[]]
+
+/-- The steps left of `b` once the steps `a` name a part of it, for each
+way that `a` may do so: none when `a` names no part of `b`. A place reached
+through a reference that a call returned (`ShapeStep.part`) lies in a part
+of its origins that only the callee knows, a path of fields and elements
+of arrays. Against a place not reached through that same reference, the
+fields that follow the part are in it too, and it may be any such path of
+the other steps, or one that ends inside the other part. Two places reached through
+the same reference compare by their steps below it. -/
+def stepRests (a b : List ShapeStep) : List (List ShapeStep) :=
+  go (a.length + b.length + 1) a b
+where
+  /-- Matches `a` against `b`. Every call below takes steps whose lengths
+  add up to less, so the bound `n`, more than that sum, is never reached. -/
+  go : Nat → List ShapeStep → List ShapeStep → List (List ShapeStep)
+    | 0, _, _ => []
+    | _ + 1, [], b => [b]
+    | n + 1, .part r :: a, .part s :: b =>
+      if r == s then go n a b
+      else (fieldEnds (.part s :: b)).flatMap (go n (dropFields a))
+    | n + 1, .part _ :: a, b => (fieldEnds b).flatMap (go n (dropFields a))
+    | n + 1, t :: a, .part _ :: b => (fieldEnds (t :: a)).flatMap fun a' => go n a' (dropFields b)
+    | _ + 1, _ :: _, [] => []
+    | n + 1, t :: a, u :: b => if t == u then go n a b else []
+
+/-- Whether the place `p` is reached through the part that a reference
+returned by a call points to (`ShapeStep.part`), given the variables `vars`. -/
+def throughPart (vars : List VarState) (p : Place) : Bool :=
+  match vars.find? (·.name == (splitPlace p).1) with
+  | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => ss.any fun s => s.2.any (· matches .part _)
+  | _ => false
+
 /-- Whether changing the place of shape `m` as a whole invalidates a
 reference into the place of shape `o`: `o` is inside an element of a list
-that `m` holds, the elements of arrays left out of both (`inPlace`). -/
+that `m` holds, the elements of arrays left out of both (`inPlace`). A
+part that a reference returned by a call points to may be any part of its
+origins, so a change of any part of them invalidates a reference into an
+element of a list below it (`stepRests`, #1404). -/
 def invalidates (m o : Shape) : Bool :=
-  let a := inPlace m.2
-  let b := inPlace o.2
-  m.1 == o.1 && a.isPrefixOf b && (b.drop a.length).contains .listElem
+  m.1 == o.1 && (stepRests (inPlace m.2) (inPlace o.2)).any (·.contains .listElem)
 
 /-- The shapes of the places that the place `p` may be: through a
 reference bound with `ref`, the shapes of what it points to, each
