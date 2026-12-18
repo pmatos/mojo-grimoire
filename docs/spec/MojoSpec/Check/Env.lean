@@ -267,7 +267,7 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 6136547243797943270
+MojoGrimoire.Check.fieldOf 18412984913372423265
 
 MojoGrimoire.Check.fieldNames 6517064084554558420
 
@@ -283,7 +283,7 @@ MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 1397862145988401865
+MojoGrimoire.Check.callSig 3194290813858943396
 
 MojoGrimoire.Check.methodSig 811313271238555794
 

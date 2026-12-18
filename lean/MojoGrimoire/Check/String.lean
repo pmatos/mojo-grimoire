@@ -112,16 +112,31 @@ def stringCallee (method : Name) : Name := "$String$" ++ method
 checks its operand. -/
 def stringInPlace : Name := stringCallee "+="
 
-/-- Whether `f` is the callee of an in-place operator, on a struct or a
-String. -/
-def inPlaceCall (f : Name) : Bool := inPlaceCallee f || f == stringInPlace
-
 /-- The callee of the method `method` of a literal receiver. A literal
-has its own members, and its operators are overloaded. -/
+has its own members. -/
 def stringLiteralCallee (method : Name) : Name := "$StringLiteral$" ++ method
 
+/-- The callee of the method `method` of a literal reached by an
+operator. Only the operator is overloaded: a named call such as
+`"ab".__add__(1)` has a single candidate. -/
+def literalOperatorCallee (method : Name) : Name := "$StringLiteralOp$" ++ method
+
+/-- Whether `f` is the callee of an operator on a literal. -/
+def literalOperatorCall (f : Name) : Bool := f.startsWith "$StringLiteralOp$"
+
 /-- Whether `f` is the callee of a method of a literal receiver. -/
-def stringLiteralCall (f : Name) : Bool := f.startsWith "$StringLiteral$"
+def stringLiteralCall (f : Name) : Bool :=
+  f.startsWith "$StringLiteral$" || literalOperatorCall f
+
+/-- The callee of `p *= e` on a String or, when `literal`, on a
+literal-typed place. -/
+def textMulInPlace (literal : Bool) : Name :=
+  if literal then stringLiteralCallee "*=" else stringCallee "*="
+
+/-- Whether `f` is the callee of an in-place operator, on a struct or
+on text. -/
+def inPlaceCall (f : Name) : Bool :=
+  inPlaceCallee f || f == stringInPlace || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
 but the in-place append, which a literal lacks. -/
@@ -152,16 +167,17 @@ def literalHasMember (m : Name) : Bool :=
 including one whose arguments or name will be rejected. -/
 def stringMethod (f : Name) : Option Name :=
   if f.startsWith "$String$" then some (f.drop "$String$".length).toString
+  else if literalOperatorCall f then some (f.drop "$StringLiteralOp$".length).toString
   else if stringLiteralCall f then some (f.drop "$StringLiteral$".length).toString
   else none
 
-/-- The type and the method that the in-place call `f` lacks: `p *= e`
-on a String or a literal calls `__imul__`, which neither declares, though
-both declare `__mul__` (#238). -/
-def missingInPlace (f : Name) : Option (Ty × Name) :=
-  match stringMethod f with
-  | some "__imul__" => some (if stringLiteralCall f then .str "" else .string, "__imul__")
-  | _ => none
+/-- The receiver type of `p *= e` on text, which calls `__imul__`: neither
+a String nor a literal declares it, though both declare `__mul__` (#238).
+A named call of `__imul__` lacks the attribute instead. -/
+def missingInPlace (f : Name) : Option Ty :=
+  if f == textMulInPlace true then some (.str "")
+  else if f == textMulInPlace false then some .string
+  else none
 
 /-- The operation of a named call on a String or a literal, when it has
 one. -/

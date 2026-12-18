@@ -289,7 +289,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.inferPlace 7421615274588424245
 
-MojoGrimoire.Parse.inferExpr 4718575938626353642
+MojoGrimoire.Parse.inferExpr 5656091850403587641
 
 MojoGrimoire.Parse.literalResult 8948036178913767253
 
@@ -315,9 +315,9 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
 MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 
-MojoGrimoire.Parse.TyEnv.stringConversion 1749612182326041024
+MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
-MojoGrimoire.Parse.TyEnv.binary 7536072382341927470
+MojoGrimoire.Parse.TyEnv.binary 6749369490165606721
 
 MojoGrimoire.Parse.stringReceiver 12208058626008464052
 ```

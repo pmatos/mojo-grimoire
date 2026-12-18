@@ -15,7 +15,10 @@ The rule that explains every recorded probe:
    String lacks gives `unknownAttribute` (`lacked_member`). A member that
    the model does not have yet is outside the subset (exit 3), by the
    human's ruling of 2026-12-17 on #243: `find_call`, `strip_call`,
-   `replace_call`, `join_call` and `find_bound`.
+   `replace_call`, `join_call` and `find_bound`. So is `format`, whose
+   call may raise: a caller that does not raise gives `raisingCall`
+   (`format_string_nonraising`), and a raising one catches its error
+   (`format_string_raises`).
 2. **Counts.** `count(substr)` counts the non-overlapping occurrences
    from the left, and the empty text occurs once more than the receiver
    has bytes (`count_empty_utf8`, `count_call`). Its parameter takes a
@@ -31,14 +34,17 @@ The rule that explains every recorded probe:
    (`digit_more`).
 4. **Repetition.** `s * n` and `s.__mul__(n)` repeat the text, and a
    count below one gives empty text (`repeat`, `repeat_method`,
-   `repeat_neg_string`). The result is a `String` (`repeat_type`). A
+   `repeat_neg_string`). An open list literal on the right is an `Int`
+   (`repeat_list_operand`). The result is a `String` (`repeat_type`). A
    String's `__mul__` has one candidate, so a `Bool` gives `typeMismatch`
    (`repeat_string_var_bool`); a literal's is overloaded
    (`../string-literals/repeat_bool`). `2 * s`, `"ab" * "c"` and `s *= 2`
    give `noMatchingMethod`, `noMatchingMethod` and `missingMethod`
    (`repeat_rmul`, `repeat_string_str`, `repeat_imul`): `p *= e` calls
    `__imul__`, which neither a String nor a literal declares
-   (`imul_literal_var`). The same holds for `-=` (`isub_literal_var`),
+   (`imul_literal_var`), after it requires a destination that may change
+   (`imul_immutable`); a named call of `__imul__` lacks the attribute
+   (`imul_named`). The same holds for `-=` (`isub_literal_var`),
    and `+=` on a variable of a literal type is `typeMismatch`
    (`iadd_literal_var`).
 5. **Padding.** `ascii_rjust`, `ascii_ljust` and `ascii_center` pad to a
@@ -48,9 +54,10 @@ The rule that explains every recorded probe:
    `StaticString`, which a value of a literal type converts to and a
    `String` or an `Int` does not (`just_lit_type_fill`, `just_sum_fill`,
    `just_var_fill`, `just_string_fill`, `just_int_fill`). An empty fill
-   fails when padding is needed (`just_empty_fill`, `just_fill_after`).
-   A fill of two bytes pads with the first (`just_multibyte_fill`),
-   though the library documents a single byte.
+   fails when padding is needed (`just_empty_fill`, `just_fill_after`),
+   and so does a fill past ASCII only then (`just_fill_unused`). A fill of
+   two bytes pads with the first (`just_multibyte_fill`), though the
+   library documents a single byte.
 6. **Arity.** A missing or extra argument gives `arityMismatch`
    (`count_none`, `count_two`, `pred_arg`).
 
@@ -58,8 +65,11 @@ The rule that explains every recorded probe:
 
 - A fill whose first byte is not ASCII pads with that byte alone,
   giving output that is not UTF-8, as `"ab".ascii_rjust(5, "é")` does on
-  the pin. The recorder cannot store such output, so the probe is not
-  kept; the model puts such a call outside the subset.
+  the pin. The recorder cannot store such output, so that probe is not
+  kept. Padding with such a fill, however it is written, stops the
+  model's run as outside the subset (`just_copy_fill`).
+- A repetition or padding of more bytes than the run's fuel left stops
+  it with `outOfFuel`, as a list's `resize` does.
 - Keyword arguments (`count_kw`, `just_kw`, `repeat_kw`, `count_bad_kw`,
   `just_bad_kw`, `repeat_bad_kw`) are a syntax error of the model until
   it reads them (#352).

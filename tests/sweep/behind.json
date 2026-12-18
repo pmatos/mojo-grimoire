@@ -139,6 +139,7 @@
     "string-members/format_string_raises": 238,
     "string-members/join_call": 238,
     "string-members/just_bad_kw": 352,
+    "string-members/just_copy_fill": 238,
     "string-members/just_kw": 352,
     "string-members/repeat_bad_kw": 352,
     "string-members/repeat_kw": 352,

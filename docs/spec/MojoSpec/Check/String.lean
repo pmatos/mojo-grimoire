@@ -13,13 +13,14 @@ open MojoSpecSite
 A stored `String` owns its text. A method can read a named String, one
 reached through a reference or a value supplied by an earlier call.
 
-:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
+:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
 The operations `copy`, `upper`, `lower`, `byte_length`, `startswith` and
 `endswith` act on the receiver. Its `__int__` and `__bool__` supply
 conversions. Addition calls `__add__` and an in-place addition calls
 `__iadd__`. The operator `+=` has an internal name of its own, which
-gives the same operation. Both it and an in-place operator of a struct
-check their destination first. The six comparison operators select the same methods as
+gives the same operation, and so has `*=` on text, which has no
+operation. These and an in-place operator of a struct check their
+destination first. The six comparison operators select the same methods as
 explicit calls of `__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`
 and `__ge__`. `count`, `count_codepoints`, `isupper`, `islower` and
 `is_ascii_digit` count and test the text, `__mul__` repeats it, and
@@ -47,10 +48,11 @@ sum of two literals is the literal of their joined text, however they
 nest (`StringOp.literalResult`).
 :::
 
-:::readable MojoGrimoire.Check.stringCallee MojoGrimoire.Check.stringLiteralCallee MojoGrimoire.Check.stringLiteralCall MojoGrimoire.Check.stringMethod MojoGrimoire.Check.stringOp
+:::readable MojoGrimoire.Check.stringCallee MojoGrimoire.Check.stringLiteralCallee MojoGrimoire.Check.literalOperatorCallee MojoGrimoire.Check.literalOperatorCall MojoGrimoire.Check.stringLiteralCall MojoGrimoire.Check.stringMethod MojoGrimoire.Check.stringOp
 Once a method has been selected on a String or a quoted literal, the
 call takes its receiver first. A literal's methods are named apart from
-a String's. A local name or a method of another type with the same spelling
+a String's, and an operator on a literal apart from a named call of the
+same method, since only the operator is overloaded. A local name or a method of another type with the same spelling
 cannot change which operation this call performs.
 :::
 
@@ -72,7 +74,8 @@ method takes an `Int` width and a fill, a space unless given, and gives
 a String. The fill is a `StaticString`: only a value of a literal type
 converts to it, so a String is a type mismatch (`literalParam`).
 `p *= e` on a String or a literal calls `__imul__`, which neither
-declares, so it is `missingMethod` (`missingInPlace`).
+declares, so it is `missingMethod` (`missingInPlace`). A named call of
+`__imul__` lacks the attribute.
 :::
 
 ```pins
@@ -84,7 +87,7 @@ MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
 
 MojoGrimoire.Check.stringCallee 15686672487407731769
 
-MojoGrimoire.Check.stringMethod 3178256860566731928
+MojoGrimoire.Check.stringMethod 18161352607131572067
 
 MojoGrimoire.Check.stringOp 4563316536124320658
 
@@ -92,7 +95,7 @@ MojoGrimoire.Check.StringOp.signature 8023364004662457841
 
 MojoGrimoire.Check.stringInPlace 14021357899251519646
 
-MojoGrimoire.Check.inPlaceCall 17462459582327573873
+MojoGrimoire.Check.inPlaceCall 8258827761225715480
 
 MojoGrimoire.Check.unmodelledStringMembers 10279945168973930365
 
@@ -108,13 +111,19 @@ MojoGrimoire.Check.StringOp.overloaded 8959848983743755611
 
 MojoGrimoire.Check.stringLiteralCallee 13466633754096337528
 
-MojoGrimoire.Check.stringLiteralCall 8190248511666017829
+MojoGrimoire.Check.stringLiteralCall 15439426604519245215
 
-MojoGrimoire.Check.StringOp.literalResult 12499458399158030520
+MojoGrimoire.Check.StringOp.literalResult 1530013410058549042
 
 MojoGrimoire.Check.JustifySide 403555315471680637
 
 MojoGrimoire.Check.StringOp.literalParam 16032457855867677928
 
-MojoGrimoire.Check.missingInPlace 6473150741002462831
+MojoGrimoire.Check.missingInPlace 6771407014629436048
+
+MojoGrimoire.Check.textMulInPlace 5039697440177912854
+
+MojoGrimoire.Check.literalOperatorCallee 6148047342636380891
+
+MojoGrimoire.Check.literalOperatorCall 5703456114110121331
 ```

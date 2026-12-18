@@ -22,7 +22,8 @@ returns.
 :::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.materialized MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
 Pass the receiver first. Borrow a transfer used by a read operation.
 A quoted literal receiver calls the literal's own method, except for
-a slice, which is the String's. The copy of a literal is a literal of
+a slice, which is the String's, and an operator on a literal calls its
+own operator method. The copy of a literal is a literal of
 the same text (`receiverCall`, `StringOp.literalResult`). A variable that a literal initializes is
 a `String`, unless the literal is copied explicitly, as in
 `var c = "ab".copy()`, which keeps the literal's type (`materialized`).
@@ -54,13 +55,13 @@ MojoGrimoire.Parse.TyEnv.stringGetter 12687308456802993645
 
 MojoGrimoire.Parse.affixBounds 110590400012889482
 
-MojoGrimoire.Parse.stringCall 7536524816364154100
+MojoGrimoire.Parse.stringCall 14546585952556259118
 
 MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
 
 MojoGrimoire.Check.StringOp.signature 8023364004662457841
 
-MojoGrimoire.Parse.TyEnv.stringConversion 1749612182326041024
+MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
 MojoGrimoire.Parse.TyEnv.printArg 4527139605175591383
 
@@ -68,7 +69,7 @@ MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
 
 MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
 
-MojoGrimoire.Parse.receiverCall 11240458261500375606
+MojoGrimoire.Parse.receiverCall 13039351188554084534
 
 MojoGrimoire.Parse.materialized 16314234269139686940
 

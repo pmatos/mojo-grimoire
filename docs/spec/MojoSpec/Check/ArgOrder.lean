@@ -56,8 +56,8 @@ passing `i` to the getter makes, or a conversion of `i` to the getter's
 parameter type available only to a function name, waits as a failed match of that operation does.
 So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
 getter takes `p` by a copy that is not allowed, the unknown name is
-reported. A misfit of the value itself with its parameter comes before
-that copy too (`lateArg`). Such a copy or mismatch in a call inside `i`, as
+reported. A misfit of the value itself with its parameter, a fill that
+is not of a literal type included, comes before that copy too (`lateArg`). Such a copy or mismatch in a call inside `i`, as
 in `f(r[g(p)], nope)`, is reported at once. So is one in the left operand of `and` or `or`, in a
 value that initializes a variable, and in the subscript of a struct with no
 setter, which are read in turn. So is one that is an element of a literal,
@@ -140,7 +140,7 @@ MojoGrimoire.Check.elementCallee 14968642772817899743
 
 MojoGrimoire.Check.withoutCopies 1742679281059934525
 
-MojoGrimoire.Check.lateArg 2671909682318583818
+MojoGrimoire.Check.lateArg 9180270177240354908
 
 MojoGrimoire.Check.lateCheck 15775867953415330720
 
@@ -156,7 +156,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 4485955936500707361
+MojoGrimoire.Check.passExprArg 17205146537191725151
 
 MojoGrimoire.Check.passTransferArg 17101500876555793581
 

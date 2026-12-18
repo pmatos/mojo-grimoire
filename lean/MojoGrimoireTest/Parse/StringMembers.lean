@@ -29,13 +29,28 @@ open MojoGrimoireTest.Parse.RangeProgram
   ["[-ab--] xé ab |"]
 #guard result ["print(\"ab\".ascii_rjust(3, \"\"))"] == some (.failed .indexOutOfBounds [])
 #guard prints ["print(\"abc\".ascii_rjust(2, \"\"))"] ["abc"]
--- The fill has a literal type; one that starts with a byte past ASCII
--- would give text that is not UTF-8, which is outside the subset.
+-- The fill has a literal type. Padding with one that starts with a byte
+-- past ASCII would give text that is not UTF-8, which is outside the
+-- subset, however the fill is written.
 #guard rejects ["var f = String(\"*\")", "print(\"ab\".ascii_rjust(4, f))"] "typeMismatch"
 #guard prints ["var f = \"*\".copy()", "print(\"ab\".ascii_rjust(4, f))"] ["**ab"]
-#guard outside ["print(\"ab\".ascii_rjust(4, \"é\"))"] 1
+#guard result ["print(\"ab\".ascii_rjust(4, \"é\"))"] ==
+  some (.outside "a fill that does not start with an ASCII character" [])
+#guard result ["print(1)", "print(\"ab\".ascii_rjust(4, \"é\".copy()))"] ==
+  some (.outside "a fill that does not start with an ASCII character" ["1"])
+#guard prints ["print(\"ab\".ascii_rjust(2, \"é\"))"] ["ab"]
+-- Repetition or padding of more bytes than the fuel left stops the run.
+#guard result ["print(\"ab\" * 100000)"] == some (.failed .outOfFuel [])
+#guard result ["print(\"ab\".ascii_ljust(100000))"] == some (.failed .outOfFuel [])
+-- Only the operator of a literal is overloaded; a named call has one
+-- candidate. An open list literal repeats text as an `Int`.
 #guard rejects ["print(\"ab\" * True)"] "noMatchingMethod"
+#guard rejects ["print(\"ab\".__mul__(True))"] "typeMismatch"
+#guard rejects ["print(\"ab\".__add__(1))"] "typeMismatch"
+#guard rejects ["print(\"ab\".__eq__())"] "arityMismatch"
+#guard rejects ["print(\"ab\" == 1)"] "noMatchingMethod"
 #guard rejects ["var s = String(12)", "print(s * True)"] "typeMismatch"
+#guard prints ["print(String(\"ab\") * [2], \"ab\" * [2])"] ["abab abab"]
 #guard rejects ["print(2 * \"ab\")"] "noMatchingMethod"
 #guard rejects ["print(\"ab\".count(1))"] "typeMismatch"
 
@@ -43,6 +58,8 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard prints ["var s = String(12)", "print(s.upper(), s + s)"] ["12 1212"]
 #guard rejects ["var s = String(12)", "print(s.nosuch())"] "unknownAttribute"
 #guard rejects ["var s = String(12)", "s *= 2"] "missingMethod"
+#guard rejects ["var s = String(12)", "s.__imul__(2)"] "unknownAttribute"
+#guard rejects ["f(String(12))"] "immutablePlace" ["def f(s: String):", "    s *= 2"]
 #guard rejects ["var s = String(12)", "var f = s.upper"] "unsupportedBoundMethod"
 
 -- A struct member of the same name is the struct's own.

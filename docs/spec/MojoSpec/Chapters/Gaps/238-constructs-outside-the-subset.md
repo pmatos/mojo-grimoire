@@ -61,9 +61,10 @@ def main():
   holds for a member of a quoted literal, such as `"ab".find("b")`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A padding method, such as `s.ascii_rjust(5, "é")`, whose fill starts
-  with a byte past ASCII. It would pad with that byte alone, giving text
-  that is not UTF-8
+- Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
+  with a byte past ASCII, however the fill is written. It would pad with
+  that byte alone, giving text that is not UTF-8. When no padding is
+  needed, the fill is unused
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A write to a field or an element of an operator's result, such as
   `(a + 2).x = 3`, and a subscript or a transfer of one, such as

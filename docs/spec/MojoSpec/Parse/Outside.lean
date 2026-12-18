@@ -25,7 +25,7 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.outsideOperatorWrite MojoGrimoire.Parse.inOperatorResult MojoGrimoire.Parse.writeOutside MojoGrimoire.Parse.outsideFill MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
@@ -36,9 +36,7 @@ program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
 types are not specified yet, a member of a String or of a string literal that is not specified
-yet, a write to a field or an element of an operator's result
-(`inOperatorResult`), a padding fill that starts past ASCII
-(`outsideFill`) or a compile-time member of a value. A type argument applied to
+yet or a compile-time member of a value. A type argument applied to
 a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
@@ -79,12 +77,4 @@ MojoGrimoire.Parse.outsideFor 17325325092213112968
 MojoGrimoire.Parse.outsideStringMember 9920917354204897769
 
 MojoGrimoire.Parse.outsideLiteralMember 17920949533077242946
-
-MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
-
-MojoGrimoire.Parse.inOperatorResult 2735956173823114291
-
-MojoGrimoire.Parse.writeOutside 2565729493743626847
-
-MojoGrimoire.Parse.outsideFill 2479320837966090919
 ```

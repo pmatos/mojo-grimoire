@@ -151,11 +151,16 @@ def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
     if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
     expectArg fit expected actual
 
+/-- Whether the parameter `prm` of `callee` takes only a value of a
+literal type (`StringOp.literalParam`, #238). -/
+def literalOnly (callee : Name) (prm : Param) : Bool :=
+  (stringOp callee).any (·.literalParam prm.name)
+
 /-- The type `t` of an argument for the parameter `prm` of `callee`,
 which must be a literal type where the callee takes only a literal
-(`StringOp.literalParam`, #238). -/
+(`literalOnly`). -/
 def staticArg (callee : Name) (prm : Param) (t : Ty) : CheckM Ty := do
-  if (stringOp callee).any (·.literalParam prm.name) && !(t matches .str _) then
+  if literalOnly callee prm && !(t matches .str _) then
     throw (CheckError.typeMismatch prm.ty t)
   pure t
 

@@ -115,15 +115,6 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     else none
   | _ => none
 
-/-- The exclusion of the call of `f` on `args` when it pads with a fill
-whose first character is not ASCII (`outsideFill`). The fill has a
-literal type, so its text is known. -/
-def TypedScope.fillOutside (sc : TypedScope) (env : TyEnv) (f : Name) (args : List Expr) :
-    Option String := do
-  guard (MojoGrimoire.Check.stringOp f matches some (.justify _))
-  let .str s ← (inferExpr sc.prog env .unknown (← args[2]?)).2 | none
-  if s.toList.head?.any (·.toNat ≥ 128) then some outsideFill else none
-
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns
 a value. With another number of arguments, the checker reports the call. -/
 def returnsValue (n : Nat) (sig : MojoGrimoire.Check.Signature) : Bool :=
@@ -238,8 +229,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
-    member <|> env.rangeCallOutside sc.prog f args <|>
-      Expr.listTypedOutside sc env args (sig.elim [] (·.params)) <|> sc.fillOutside env f args
+    member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
   | .unary _ a => Expr.typedOutside sc env a
@@ -266,6 +256,20 @@ def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
         (MojoGrimoire.Check.boundRangeMethod m && (t.bind rangeType?).isSome)
     then q else p
   | p => p
+
+/-- A write to a field or an element of an operator's result, which the
+model has no location for (#238). -/
+def outsideOperatorWrite := "a write to a field or element of an operator's result"
+
+/-- Whether the place `p` lies in the result of an operator. -/
+def inOperatorResult : Place → Bool
+  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .field p _ | .index p _ | .transferred p => inOperatorResult p
+  | _ => false
+
+/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`). -/
+def writeOutside (p : Place) : Option String :=
+  if inOperatorResult p then some outsideOperatorWrite else none
 
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/

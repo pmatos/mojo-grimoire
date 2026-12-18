@@ -123,8 +123,8 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   issues closed into it on 2026-12-17.
 - `syntax/`: the feature of #1600, with the examples of the single-program
   issues closed into it on 2026-12-17.
-- `string-members/`: the members of a stored String that the model lacks,
-  found by the review of #238's storage part.
+- `string-members/`: the members of a stored String, opened by the review
+  of #238's storage part.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.

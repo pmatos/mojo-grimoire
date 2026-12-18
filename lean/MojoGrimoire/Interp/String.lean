@@ -35,38 +35,44 @@ text occurs once more than `text` has bytes. -/
 def stringCount (text sub : String) : Nat :=
   if sub.isEmpty then text.utf8ByteSize + 1 else countIn sub.toList text.length text.toList
 
-/-- Whether the character `c` is the same uppercased (`upper`) or
-lowercased. -/
-def caseFixed (upper : Bool) (c : Char) : Bool :=
-  (if upper then stringUpper else stringLower) c.toString == c.toString
-
 /-- Whether `text` is in the case `upper` says, as `isupper` or
 `islower`: no character changes in that case, and one changes in the
-other. -/
+other. Each character converts on its own to a nonempty text, so the
+whole text changes exactly when one of its characters does. -/
 def stringIsCase (upper : Bool) (text : String) : Bool :=
-  text.toList.all (caseFixed upper) && text.toList.any (!caseFixed (!upper) ·)
+  let (same, other) := if upper then (stringUpper, stringLower) else (stringLower, stringUpper)
+  same text == text && other text != text
 
-/-- `text` repeated `n` times, empty for a count below one. -/
-def stringRepeat (text : String) (n : Int) : String :=
-  String.join (List.replicate n.toNat text)
+/-- `text` repeated `n` times, empty for a count below one. A result of
+more bytes than the `fuel` left stops the run. -/
+def stringRepeat (fuel : Nat) (text : String) (n : Int) : EvalM String := do
+  if fuel < n.toNat * text.utf8ByteSize then fail .outOfFuel
+  pure (String.join (List.replicate n.toNat text))
 
 /-- `text` padded to `width` bytes on the side `side` says, with the
 first character of `fill`, or `text` itself when it is that wide. An
-empty fill fails as an index out of bounds. -/
-def stringJustify (side : JustifySide) (text fill : String) (width : Int) : EvalM String := do
+empty fill fails as an index out of bounds. A fill that starts past
+ASCII pads with its first byte alone, which is not text, so it is
+outside the subset. Padding of more bytes than the `fuel` left stops
+the run. -/
+def stringJustify (fuel : Nat) (side : JustifySide) (text fill : String) (width : Int) :
+    EvalM String := do
   let len := text.utf8ByteSize
   if width ≤ len then return text
   let some c := fill.toList.head? | fail .indexOutOfBounds
+  unless c.toNat < 128 do throw (.outside "a fill that does not start with an ASCII character")
   let pad := width.toNat - len
+  if fuel < pad then fail .outOfFuel
   let left := match side with
     | .right => pad
     | .left => 0
     | .center => pad / 2
-  pure (String.ofList (List.replicate left c) ++ text ++ String.ofList (List.replicate (pad - left) c))
+  pure (("".pushn c left ++ text).pushn c (pad - left))
 
-/-- Apply the selected operation. Return a conversion error as data
-until the call has released the arguments it borrowed. -/
-def stringValue (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
+/-- Apply the selected operation with the `fuel` left. Return a
+conversion error as data until the call has released the arguments it
+borrowed. -/
+def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
   let self :: rest := args | stuck "String operation without a receiver"
   let text ← self.text
   match op, rest with
@@ -94,20 +100,20 @@ def stringValue (op : StringOp) (args : List Arg) : EvalM (Except String Value) 
   | .isUpper, [] => pure (.ok (.bool (stringIsCase true text)))
   | .isLower, [] => pure (.ok (.bool (stringIsCase false text)))
   | .isAsciiDigit, [] => pure (.ok (.bool (!text.isEmpty && text.all Char.isDigit)))
-  | .repeat, [n] => pure (.ok (.string (stringRepeat text (← asInt (← n.read)))))
+  | .repeat, [n] => pure (.ok (.string (← stringRepeat fuel text (← asInt (← n.read)))))
   | .justify side, [width, fill] =>
-    pure (.ok (.string (← stringJustify side text (← fill.text) (← asInt (← width.read)))))
+    pure (.ok (.string (← stringJustify fuel side text (← fill.text) (← asInt (← width.read)))))
   | _, _ => stuck "unexpected arguments to a String operation"
 
 /-- Evaluate an ordinary argument list, preserving the lifetime of a
 temporary receiver through the operation and releasing it on failure. -/
-def stringResult (op : StringOp) (prepare : EvalM (List Pending))
+def stringResult (fuel : Nat) (op : StringOp) (prepare : EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
   let args ← load ps
   drop
-  let r ← stringValue op args
+  let r ← stringValue fuel op args
   finish ps (pure (r.toOption.getD .none)) args
   match r with
   | .ok v => pure (.value v)

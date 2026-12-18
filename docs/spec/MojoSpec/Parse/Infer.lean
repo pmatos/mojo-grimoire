@@ -268,7 +268,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 3270108440613355411
+MojoGrimoire.Parse.inferSimpleStmt 8562827940782880452
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
 ```

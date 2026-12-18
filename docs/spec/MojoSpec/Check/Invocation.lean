@@ -16,9 +16,10 @@ parameters. Check each operand's own type before reporting an arity
 error, then match the arguments in order. A String equality or
 inequality with an operand of the wrong type has no matching method.
 An ordering has a single candidate, so the same operand gives
-`typeMismatch`. A quoted literal's `+`, `*` and comparisons are
-overloaded, so a misfit there has no matching method, while a String's
-`*` has one candidate, so its misfit is `typeMismatch`. The copy of a quoted literal
+`typeMismatch`. A quoted literal's operators `+`, `*` and the
+comparisons are overloaded, so a misfit there has no matching method.
+A named call of one of its methods, such as `"ab".__add__(1)`, and a
+String's `*` have one candidate, so their misfit is `typeMismatch`. The copy of a quoted literal
 is a literal of the same text, and the sum of two literals is the
 literal of the joined text, however they nest
 (`StringOp.literalResult`). After matching,
@@ -53,7 +54,7 @@ the literal does not declare is `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 786587073236897275
+MojoGrimoire.Check.checkInvocation 17523075334508373709
 
 MojoGrimoire.Check.callOrder 9754292265316904619
 

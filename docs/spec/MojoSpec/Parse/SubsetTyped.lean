@@ -92,7 +92,7 @@ the receiver alone is examined for constructs outside the subset.
 The assignment gives `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.TypedScope.fillOutside MojoGrimoire.Parse.Stmt.ownTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside) (pin := MojoGrimoire.Parse.TyEnv.rangeAnnotation)
+:::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.outsideOperatorWrite MojoGrimoire.Parse.inOperatorResult MojoGrimoire.Parse.writeOutside MojoGrimoire.Parse.Stmt.ownTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside) (pin := MojoGrimoire.Parse.TyEnv.rangeAnnotation)
 *Definition: in an expression and a statement.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
@@ -102,10 +102,8 @@ expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
-(`writeOutside`). Each argument is examined with its parameter
-before the next one. A padding method whose fill starts with a character
-past ASCII lies outside the subset, since it would pad with the first
-byte alone, giving text that is not UTF-8 (`fillOutside`). Calling a compile-time flag on a String
+(`inOperatorResult`). Each argument is examined with its parameter
+before the next one. Calling a compile-time flag on a String
 also lies outside the subset.
 When $`e` gives a range and the annotation names the overloaded
 function, `var r: range = e` and passing $`e` to a parameter annotated
@@ -194,7 +192,7 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 12940019308910626685
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 10992588442103422316
+MojoGrimoire.Parse.Expr.typedOutside 2583195418783260713
 
 MojoGrimoire.Parse.Place.typedOutside 13148278245158873581
 
@@ -234,9 +232,13 @@ MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
 
 MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
-MojoGrimoire.Parse.inferExpr 4718575938626353642
+MojoGrimoire.Parse.inferExpr 5656091850403587641
 
-MojoGrimoire.Parse.inferSimpleStmt 3270108440613355411
+MojoGrimoire.Parse.inferSimpleStmt 8562827940782880452
 
-MojoGrimoire.Parse.TypedScope.fillOutside 2383860820651465637
+MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
+
+MojoGrimoire.Parse.inOperatorResult 2735956173823114291
+
+MojoGrimoire.Parse.writeOutside 2565729493743626847
 ```

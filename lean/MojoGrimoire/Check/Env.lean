@@ -184,7 +184,7 @@ that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
-  if let some (t, m) := missingInPlace f then throw (.missingMethod t m) else
+  if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct f, none, false⟩
