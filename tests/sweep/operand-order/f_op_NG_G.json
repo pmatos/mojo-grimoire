@@ -1,7 +1,7 @@
 {
   "outcome": "finished",
   "stdout": [
-    "get 2",
+    "zget 2",
     "get 3",
     "37",
     "k 3"

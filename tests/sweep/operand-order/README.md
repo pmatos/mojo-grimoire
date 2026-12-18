@@ -15,9 +15,11 @@ the probes of step 3 of the loop added the late getters of `Int`, the
 stores through a setter and the literals that stand on their own.
 
 A *late getter* is a subscript of a struct that declares both
-`__getitem__` and `__setitem__`, such as `r[k]`. `Int` declares both, so
-an index into an `Int`, `n[i]`, is a late getter too: each `f_two_` and
-`f_one_` probe gives the result of the `b_` probe of a struct's late
+`__getitem__` and `__setitem__`, such as `r[k]`. `Int` is
+`SIMD[DType.int, 1]`, which declares both
+([semantics-int-index.md](../../../docs/decisions/semantics-int-index.md)),
+so an index into an `Int`, `n[i]`, is a late getter too: each `f_two_`
+and `f_one_` probe gives the result of the `b_` probe of a struct's late
 getter that it copies, less the getter's own line, and the other `f_`
 probes follow the same steps. Any other subscript, such as an element of
 a list, is a place.
@@ -37,9 +39,11 @@ One operation takes its operands in five steps:
    - a literal is built from its elements, which it loads one by one by
      this same rule,
    - a late getter loads and reads its index, then calls its getter.
-3. **Read.** In the same order, plain places are read, and the references
-   that calls and getters returned. In a literal, only those references
-   wait for this step, until the other elements are loaded.
+3. **Read.** In the same order, plain places, such as variables and
+   fields, are read, and the references: the places located in step 1,
+   such as an element of a list, and the references that calls and
+   getters returned. In a literal, only the references wait for this step,
+   until the other elements are loaded.
 4. **Move.** The transfers, as `x^`, take their values. So `f(t1^, t1)`
    copies `t1` before it moves it (`b_one_VM_VC`).
 5. **Run.** The operation runs. Operands that it takes by reference are in
@@ -67,8 +71,7 @@ operands:
   stores the result with the setter. In steps 2 and 3 the value comes
   first, then the index for the getter; the setter loads and reads the
   index again. So the calls inside the index run once, but its late
-  getters run twice and its places are read twice (`g_add_*`, `h_add_*`,
-  `i1577`).
+  getters run twice (`g_add_*`, `h_add_*`, `i1577`).
 
 A value dies at the last step that uses it. What several loads use dies at
 the last of them. The sources of earlier copies die before the next
@@ -105,15 +108,24 @@ order of the steps.
   (`init`), a literal (`literal`) and a chain of operators (`chain`). The
   rule says that both getters run before either reference is read, as
   #1550 showed for an operator.
-- `f_CTX_X_Y`: an index into an `Int`, `n[peek(k)]` (`NC`) or `n[r[k]]`
+- `f_CTX_X_Y`: an index into an `Int`, `n[peek(k)]` (`NC`) or `n[z[k]]`
   (`NG`), beside a call that changes `k` (`C`) or a late getter (`G`), in
   a call, `print`, a construction, `+`, a method call and a literal that
-  is the value of a `var`. `NR` and `GR` are `n[xs[0]]` and a call that
-  appends to `xs`. `f_two_*` and `f_one_*` are the `b_` probes of a late
-  getter, `w[t1.n]`, with an index into an `Int`, `n[t1.n]` (`NT`).
+  is the value of a `var`. `peek` and the getter of `z` print and give 0.
+  `NR` and `GR` are `n[xs[0]]` and a call that appends to `xs`. `f_two_*`
+  and `f_one_*` are the `b_` probes of a late getter, `w[t1.n]`, with an
+  index into an `Int`, `n[t1.z]` (`NT`), where the field `z` holds 0.
 - `g_set_I_V` and `g_add_I_V`: the `c_` probes with a struct whose getter
-  returns a value, and whose setter prints, as the target. `h_set_I_V`
-  and `h_add_I_V`: the same with an `Int`, `n[I] = V`.
+  returns a value, and whose setter prints, as the target.
+- `h_set_I_V` and `h_add_I_V`: `n[I] = V` and `n[I] += V` into an `Int`.
+  The index is a call that changes `k` (`ZC`), a late getter that changes
+  `k` (`ZG`), both giving 0, or `xs[0]` (`XS`). The value is a call (`C`),
+  a late getter (`G`), `k` (`P`) or a call that appends to `xs` (`GR`).
+
+Every index into an `Int` in these probes is 0 on the compiler too: the
+compiler ignores the index, which is a compiler bug, and the model checks
+it as an array's of length 1 (D-0009), so another index would test that
+ruling, not the order.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment
@@ -124,14 +136,18 @@ order of the steps.
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 231 of the 349 probes. It is behind on 118, which step 4
+model agrees on 291 of the 339 probes. It is behind on 48, which step 4
 of the loop is to model:
 
-- An index into an `Int`, 95 probes: every `f_` probe but the four
-  `GR_NR`, every `h_` probe, `d_print_int_index_then_call`, `i1566_1`,
-  `i1566_2` and `i1577`. The model has no late getter of an `Int`: it
-  stops at run time, or misses the reference that `n[xs[0]]` reads after
-  a call has changed `xs`.
+- An index into an `Int`, 25 probes: the model evaluates it in step 1, as
+  the index of a place, not as the index of a late getter. So a late
+  getter in the index runs before the calls and the earlier late getters
+  of the operation (`f_*_G_NG`, `f_*_NG_C`), a list element in the index
+  is read before a later call changes the list (`f_*_NR_GR`), a field
+  that the index reads dies at another time (`f_two_LN_NT`,
+  `f_two_NT_CT`, `f_two_VC_NT`, `d_print_int_index_then_call`), and a
+  store into an `Int` loads its index once, before the value
+  (`h_add_ZG_*`, `h_set_ZG_P`, `i1566_1`, `i1566_2`, `i1577`).
 - `g_add_*`, 12 probes: the model rejects an augmented assignment through
   a getter that returns a value, as `notAList`. It agrees on `g_set_*`.
 - `i1463_1` to `i1463_5`: a late getter that changes a list does not
@@ -154,8 +170,9 @@ of the loop is to model:
   points into dies before the value is evaluated. The model destroys it
   after the value.
 
-Next: step 4, the rule modelled once. The late getters of `Int` and the
-stores through a setter come first, as they hold most of the list.
+Next: step 4, the rule modelled once. The index into an `Int` as the index
+of a late getter, and the augmented assignment through a setter, come
+first, as they hold most of the list.
 
 ## Folded issues
 

@@ -2,7 +2,7 @@
   "outcome": "finished",
   "stdout": [
     "bump 2",
-    "get 3",
+    "zget 3",
     "200 7",
     "k 3"
   ],

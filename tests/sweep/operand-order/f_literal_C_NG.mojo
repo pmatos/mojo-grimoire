@@ -13,6 +13,21 @@ struct R(Movable):
         self.a = v
 
 
+struct Z(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, mut k: Int) -> Int:
+        k += 1
+        print("zget", k)
+        return 0
+
+    def __setitem__(mut self, mut k: Int, v: Int):
+        self.a = v
+
+
 def bump(mut k: Int) -> Int:
     k += 1
     print("bump", k)
@@ -21,7 +36,7 @@ def bump(mut k: Int) -> Int:
 
 def peek(k: Int) -> Int:
     print("peek", k)
-    return k
+    return 0
 
 
 def show(a: Int, b: Int):
@@ -47,6 +62,7 @@ def main():
     var k = 1
     var n = 7
     var r = R()
-    var l: List[Int] = [bump(k), n[r[k]]]
+    var z = Z()
+    var l: List[Int] = [bump(k), n[z[k]]]
     print(l)
     print("k", k)
