@@ -1,6 +1,6 @@
 # Each feature is settled by a rule its probes confirm
 
-Status: accepted
+Status: accepted; extended by ADR-2026-12-17-2055
 Tier: direction; area: process
 
 ## Decision

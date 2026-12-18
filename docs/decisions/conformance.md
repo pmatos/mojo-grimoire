@@ -295,14 +295,13 @@ lists the program with the open issue of its wrong rejection
 run that becomes a rejection, fails the sweep. A run that times out or
 cannot start counts as that build's error. A recorded rejection whose
 diagnostic has no class yet (#319) agrees with any rejection that prints
-the same lines. A part of #96 runs the sweep by hand and gives its counts
-in the PR body. The human ruled on
-2026-11-22 that the sweep is committed as a corpus and one script, run by
-hand and not as a hook (#96, Q8).
+the same lines. The human ruled on 2026-11-22 that the sweep is committed
+as a corpus and one script (#96, Q8). Since 2026-12-17 the `probes` hook
+also checks every recorded probe in CI
+([the probe guard](process-rule-loop.md#the-probe-guard)).
 
 Rejected: keeping the sweep in a session's scratchpad, which does not
-last, and running it as a hook, which would rebuild the model twice for
-every commit.
+last.
 
 ## The explorer
 
