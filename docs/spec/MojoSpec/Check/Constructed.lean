@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.checkStringDestination (pin := MojoGrimoire.Check.placeShapes) (pin := MojoGrimoire.Check.refShapes) (pin := MojoGrimoire.Check.shapesOverlap)
+:::readable MojoGrimoire.Check.checkStringDestination (pin := MojoGrimoire.Check.wholeOrigin) (pin := MojoGrimoire.Check.placeShapes) (pin := MojoGrimoire.Check.refShapes) (pin := MojoGrimoire.Check.shapesOverlap)
 When a String sum is built into a place borrowed by the right operand,
 the left operand must overlap that place. Thus `s = s + s` doubles
 the text, while `s = t + s` for two distinct variables gives
@@ -22,7 +22,10 @@ elements of the same list or array have the same shape, even at
 different indices. A reference returned with an entire struct as its
 origin overlaps its fields, but its shape differs from theirs. On
 the left such an origin overlaps a destination in the struct. On the
-right it does not name the destination itself.
+right it does not name the destination itself. A place below such a
+reference has the shape of the whole origin, followed by the elements
+of lists below it (`wholeOrigin`), so `s.ts[0] = s.wts()[1] + s.ts[0]`,
+where `wts` returns `ref [self] List[String]`, fails.
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.consumedArgs) (pin := MojoGrimoire.Check.consumedReceiver)
@@ -32,7 +35,17 @@ a list containing `p`, or if the operation borrows, even immutably, such
 a list or an element of a list held by `p`. Changing a list invalidates
 references into its elements (`invalidates`). Places reached through
 references take the shapes of what they point to (`placeShapes`), and a
-call's result those of its origin arguments (`refShapes`).
+call's result those of its origin arguments (`refShapes`). Here a
+reference that a call returned stands for its whole origin: $`\ast_r`
+and the fields and elements of arrays after it are left out
+(`wholeOrigin`). So with `wv` and `wvs` returning `ref [self]`,
+`s.ws[0] = s.wv().z.copy()` fails, as the copy borrows all of `s`, while
+`s.wvs()[0] = s.b.copy()` builds into an element of a list that `s.b`
+does not hold. An explicit copy `q.copy()` builds its result in `p` and
+borrows `q`. A String sum whose left operand has the shapes of `p`
+appends to `p` and borrows nothing against it, so
+`s.ts[0] = s.ts[1] + s.wt()` is accepted while `s.ts[0] = s.wt() + s.ts[1]`
+fails.
 
 A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic
@@ -75,7 +88,15 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 15693183428001891136
+MojoGrimoire.Check.checkStringDestination 17848969031760584241
+
+MojoGrimoire.Check.placeShapes 15821696981922980376
+
+MojoGrimoire.Check.refShapes 17617246697659978020
+
+MojoGrimoire.Check.shapesOverlap 16177482885940651296
+
+MojoGrimoire.Check.checkConstructed 13585031171828920209
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
@@ -85,11 +106,5 @@ MojoGrimoire.Check.consumedArgs 9417830777206749430
 
 MojoGrimoire.Check.consumedReceiver 17144924994766742651
 
-MojoGrimoire.Check.checkStringDestination 14344488469718600377
-
-MojoGrimoire.Check.placeShapes 15821696981922980376
-
-MojoGrimoire.Check.refShapes 17617246697659978020
-
-MojoGrimoire.Check.shapesOverlap 10434191539006809805
+MojoGrimoire.Check.wholeOrigin 18101323711107388607
 ```

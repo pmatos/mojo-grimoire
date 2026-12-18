@@ -113,13 +113,14 @@ choices (#18):
   array elements, but no list element, which has an origin of its own
   (#1395). The compiler takes such a reference as its origin itself: a
   place below it has the same path in the origin, by name, whatever part
-  the callee returns (`refShapes`, `resolvePlace`). With `ref l = f(w)`,
-  `l.xs[0]` is `w.xs["element"]` and `f(w)[0]` is `w["element"]`. A
-  change of `w` or of the whole reference invalidates them, a change of
-  one element does not, and nor does a change of the field of `w` that
-  holds them under another name, which the compiler misses: #1404 asks
-  for a ruling on that. When `w` has a field of the same name, a change
-  of it invalidates them.
+  the callee returns, and misses a change of the field that really holds
+  an element. The model departs (D-0033, D-0034): such a reference points
+  to a part of its origins that only the callee knows, the step `part r`
+  (`bindReference`, `stepRests`). With `ref l = f(w)`, a change of
+  anything in `w` invalidates `l.xs[0]` and `f(w)[0]`; a store into
+  another element through `l` does not. Two arguments, one `mut`, clash
+  when one goes through `l` and the other may be the same place, and no
+  value is built in place in `w` from a part of `l`.
   A register-passable type such as `Int`, `Bool`, a thin function
   (#418, `functions/origin_*`) or a struct declaring
   `TrivialRegisterPassable` or `RegisterPassable` can supply an origin
