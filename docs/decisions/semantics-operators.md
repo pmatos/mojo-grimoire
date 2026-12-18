@@ -280,8 +280,8 @@ is: `t < u` may give an `Int`.
 Each of these keeps the result the model gave before #191:
 
 - A subscript of a struct used as a place beyond reading and assigning it:
-  `p[i] op= e`, passing it `mut` (the compiler writes the getter's value
-  back), reading a field, an element or a method of its value, its
+  `p[i] op= e` but where the getter gives an `Int`, no mutable reference (#1582), passing it `mut`
+  (the compiler writes the getter's value back), reading a field, an element or a method of its value, its
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
 - A call of a field (#196).

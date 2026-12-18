@@ -11,7 +11,15 @@ target lies is saved in the same way (#83).
 
 When no index runs a call, each stays where it is, since evaluating it
 again has no effect of its own. So does a constant, and a place that is the
-index of an element of an `Int`, which the compiler reads after the value.
+index of a subscript read late, of an `Int` or of a struct with a getter and
+a setter, which the compiler reads after the value. A subscript read late
+in such an index stays too, so its getter runs twice, with the element's
+getter and with its setter, while the calls in it are saved (#1577, #1582).
+Through a getter and a setter whose element is an `Int`, `p op= e` is
+`p = p op e`, inferred so, with the getter's read of the element then made
+a literal of one `Int`, which is read after the value, and the value
+inferred on its own, so that only the operator of the `Int` applies
+(`lateStore`).
 So does every index of a target with an error, unless a call in the
 target returns a reference, so that the check of the assignment reports the
 same error as without a call.
@@ -52,39 +60,64 @@ def targetCall : Place → Option (Name × Expr)
   | .var _ => none
   | .field p _ | .index p _ | .transferred p => targetCall p
 
-/-- Whether each index in the place `p` is an `Int`. -/
+/-- Whether a subscript of the place `p` is read late: `p` is an `Int`, or a
+struct that declares `__getitem__` and `__setitem__`, whose getter reads the
+element and whose setter writes it, each taking the index as an argument. -/
+def lateBase (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  let t := env.placeTy prog p
+  t == some .int || ((declaredMethod prog t "__getitem__").isSome &&
+    (declaredMethod prog t "__setitem__").isSome)
+
+/-- Whether each index in the place `p` is an `Int`, or a key of any type
+that a struct's getter and setter take (`lateBase`), which is saved with its
+own type (`saveLate`). -/
 def intIndices (prog : Program) (env : TyEnv) : Place → Bool
   | .var _ | .deref .. => true
   | .field p _ | .transferred p => intIndices prog env p
-  | .index p i => intIndices prog env p && (inferExpr prog env .int i).2 == some .int
+  | .index p i => intIndices prog env p && (lateBase prog env p && env.placeTy prog p != some .int ||
+      (inferExpr prog env .int i).2 == some .int)
+
+/-- Whether `p op= e` reads and writes the element `p` through a getter and a
+setter: `p` is a subscript read late (`lateBase`) whose element is an `Int`,
+and whose getter does not return a mutable reference, through which the
+element is changed in place, with no setter (#1582). -/
+def lateElement (prog : Program) (env : TyEnv) : Place → Bool
+  | p@(.index q i) =>
+    let get := Expr.method q "__getitem__" [i]
+    lateBase prog env q && (inferExpr prog env .unknown (.place p)).2 == some .int &&
+      !(env.refResult prog get && env.mutableAt prog get)
+  | _ => false
 
 /-- Whether the augmented assignment to `p` saves its indices although no
 call supplies a place in `p`: one of them runs a call, and the target has a
 type and no index of a wrong type. A struct's operator method takes the
-place `p` once, so its indices stay. -/
-def savesIndices (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+place `p` once, so its indices stay. A subscript read `late` of an `Int`
+element has the type of its getter (`lateElement`). -/
+def savesIndices (prog : Program) (env : TyEnv) (late : Bool) (p : Place) : Bool :=
   let q := inferPlace prog env p
   let valued := match q.ty with
     | none | some (.struct _) => false
     | some _ => true
-  valued && placeRunsCall q.place && intIndices prog env p
+  (valued || late) && placeRunsCall q.place && intIndices prog env p
 
 /-- Whether the place `p` lies in an element of a list or an array, which a
-reference can name. The element of an `Int` has no memory origin. -/
+reference can name. The element of an `Int` has no memory origin, nor has a
+subscript of a struct read late. -/
 def inElement (prog : Program) (env : TyEnv) : Place → Bool
   | .var _ | .deref .. => false
   | .field p _ | .transferred p => inElement prog env p
-  | .index p _ => env.placeTy prog p != some .int
+  | .index p _ => !lateBase prog env p
 
-/-- Whether the write to `p[i]` reads the index `i` after the value: `p` is
-an `Int`, whose setter takes the index as an argument, and `i` is an `Int`
-place or a call that returns a reference to one, such as the getter of a
-struct. -/
-def indexLate (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  env.placeTy prog p == some .int && match inferExpr prog env .int i with
-    | (.place _, some .int) => true
-    | (e, some .int) => env.refResult prog e
-    | _ => false
+/-- What the write does with the expression `e` in an index that it reads
+late (`LateSave`): it walks into a place and a subscript read late, keeps
+what runs no call, and saves any other once. -/
+def lateSave (prog : Program) (env : TyEnv) (e : Expr) : LateSave :=
+  let (e', t) := inferExpr prog env .int e
+  match e, e' with
+  | .place _, .place _ => .walk
+  | .place _, .call f _ => if lateGetter prog f then .walk else .byValue (t.getD .int)
+  | _, _ => if !exprRunsCall e' then .keep
+    else if env.refResult prog e' then .byRef else .byValue (t.getD .int)
 
 /-- Whether `p[i]` is a place that the getter of the struct `p` returns by
 reference. A struct that has a setter too is left to the read and the write
@@ -104,7 +137,7 @@ def getterCalls (prog : Program) (env : TyEnv) (key : Name) : Place → Place
   | .index p i =>
     let q := getterCalls prog env (key ++ "$") p
     if getsReference prog env q i then .deref ("$got" ++ key) (.method q "__getitem__" [i])
-    else if indexLate prog env q i then .index q (getterCallsIn prog env (key ++ "$i") i)
+    else if lateBase prog env q then .index q (getterCallsIn prog env (key ++ "$i") i)
     else .index q i
   | .transferred p => .transferred (getterCalls prog env key p)
   | p => p
@@ -127,27 +160,96 @@ place that the write reads late, that runs no call and whose own indices are
 constants. Of any other late place, what is evaluated before the value is
 saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (constInt i).isSome || (indexLate prog env p i && match (inferExpr prog env .int i).1 with
+  (constInt i).isSome || (lateBase prog env p && match (inferExpr prog env .int i).1 with
     | .place q => !placeRunsCall q && !variableIndex q
     | e => !exprRunsCall e)
+
+/-- The value `p op e` stored into an element that a getter reads, built as
+`p op= e` into an `Int` builds it, with only the operator of the `Int`: the
+element, as inference read it, as a literal of one `Int`, which is read after
+the value, and the value `e` inferred on its own, never an operand of a method
+of its type (#1582). -/
+def elementAfterValue (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Expr → Expr
+  | .binary _ a _ | .call _ (a :: _) =>
+    .binary op (.list .int [a]) (inferExpr prog env (if e matches .list .. then .int else .unknown) e).1
+  | v => v
+
+mutual
+/-- The inferred `e` with each saved index (`saveLate`), which stands for
+the temporary of its call, moved into a `var` parameter of a method: the
+first such call uses the temporary up, so a later use of it is
+uninitialized (#1582). -/
+def movedKeys (prog : Program) : Expr → Expr
+  | .call g args =>
+    let prms := match calleeMethod g with
+      | some (s, m, _) => ((declaredMethod prog (some (.struct s)) m).map (·.2.params)).getD []
+      | none => []
+    .call g (movedArgs prog prms args)
+  | .place p => .place (movedPlace prog p)
+  | .transfer p => .transfer (movedPlace prog p)
+  | .copy p => .copy (movedPlace prog p)
+  | .method p m args => .method (movedPlace prog p) m (movedArgs prog [] args)
+  | .unary op a => .unary op (movedKeys prog a)
+  | .binary op a b => .binary op (movedKeys prog a) (movedKeys prog b)
+  | .list t es => .list t (movedArgs prog [] es)
+  | .listInit t es => .listInit t (movedArgs prog [] es)
+  | .withDrops e pre early post => .withDrops (movedKeys prog e) pre early post
+  | .temp x a => .temp x (movedKeys prog a)
+  | .callValue t c args => .callValue t (movedKeys prog c) (movedArgs prog [] args)
+  | e => e
+
+/-- The arguments `args` passed to `prms` (`movedKeys`). -/
+def movedArgs (prog : Program) : List Param → List Expr → List Expr
+  | prm :: prms, .place (.var x) :: args =>
+    (if prm.conv == .owned && x.startsWith "$index" then .transfer (.var x) else .place (.var x)) ::
+      movedArgs prog prms args
+  | prms, a :: args => movedKeys prog a :: movedArgs prog prms.tail args
+  | _, [] => []
+
+/-- The place `p` with its indices as `movedKeys` gives them. -/
+def movedPlace (prog : Program) : Place → Place
+  | .field p f => .field (movedPlace prog p) f
+  | .index p i => .index (movedPlace prog p) (movedKeys prog i)
+  | .transferred p => .transferred (movedPlace prog p)
+  | .deref x e => .deref x (movedKeys prog e)
+  | p => p
+end
+
+/-- The inferred store of `p op= e` into an element that a getter reads and a
+setter writes, as `p = p op e` assigned or passed to the setter, with the value
+built as `elementAfterValue` builds it, and each saved key moved into a `var`
+parameter (`movedKeys`). -/
+def lateStore (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Stmt → Stmt
+  | .assign p v => .assign (movedPlace prog p) (movedKeys prog (elementAfterValue prog env op e v))
+  | .expr (.call f args) => .expr (movedKeys prog
+      (.call f (args.dropLast ++ (args.getLast?.map (elementAfterValue prog env op e)).toList)))
+  | s => s
 
 /-- Save the call's location before a write. An augmented assignment
 also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
-in a block are the same. -/
-def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt)
+in a block are the same. With them comes what the inferred store then needs:
+`lateStore` into an element that a getter reads (`lateElement`). -/
+def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt × (Stmt → Stmt))
   | .assign p rhs => do
     let (x, e) ← targetCall p
-    pure ([.refDecl x e], .assign (rebase (.var x) p) rhs)
+    pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
   | .expr (.call f [.place p, rhs]) => do
-    guard (augOps.any (·.1 == f))
-    let key ← match (p.refCalls []).head? with
+    let (_, op) ← augOps.find? (·.1 == f)
+    let late := lateElement prog env p
+    let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
+      then (fun q => .assign q (.binary op (.place q) rhs), lateStore prog env op rhs)
+      else (fun q => .expr (.call f [.place q, rhs]), id)
+    let key := match (p.refCalls []).head? with
       | some (x, _) => some x
-      | none => if savesIndices prog env p then some (toString env.vars.length) else none
-    let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
-    let (bindings, q, _) := saveDestination key generic (inElement prog env)
-      (indexStays prog env) (indexLate prog env) (getterCalls prog env key p)
-    pure (bindings, .expr (.call f [.place q, rhs]))
+      | none => if savesIndices prog env late p then some (toString env.vars.length) else none
+    match key with
+    | none => if late then pure ([], store p, after) else none
+    | some key =>
+      let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
+      let (bindings, q, _) := saveDestination key generic (inElement prog env)
+        (indexStays prog env) (lateBase prog env) (lateSave prog env) (getterCalls prog env key p)
+      pure (bindings, store q, after)
   | _ => none
 
 end MojoGrimoire.Parse

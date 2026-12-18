@@ -116,7 +116,15 @@ another part of the referent may have died already. This also applies
 to a list's length when the list is reached through an alias. An initializer can
 then replace that value in place.
 Assignment into the element of an $`\mathsf{Int}` keeps the order of `__setitem__`'s
-arguments. Into any other place, the indices are evaluated first,
+arguments: the $`\mathsf{Int}` is located and the calls in the index run
+first, then the value is evaluated, and the setter reads its operands from
+the right, the value before the index, each pass in turn (`loadFirst`). So
+in `n[z[k]] = k` the getter of `z` changes $`k` before $`k` is read, and
+in `n[z[k]] = r[k]` the getter of `r` runs first. A getter there that
+returns a reference is called in its turn and read with the plain operands:
+in `n[z[q.a]] = q[0]`, where the getter of `z` changes `q.a`, the value is
+`q.a` as `z` left it. A literal of one
+$`\mathsf{Int}` assigned is built as it is evaluated. Into any other place, the indices are evaluated first,
 outermost first, each replaced by its value, as Mojo does before
 it evaluates the value. Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
@@ -125,8 +133,8 @@ is located again once the value is evaluated, in the list as the value
 left it (Appendix A). A value that builds its result there destroys the old
 element between the two, at the place the evaluated indices name
 (`locatedDrops`). The evaluator passes its own functions for locating a
-place, evaluating and reading an operand, and evaluating the value
-(`assignTo`). The value initializes the place where it stands, so it
+place, evaluating and reading an operand, evaluating the value, and
+calling a getter (`assignTo`). The value initializes the place where it stands, so it
 builds the literals among its elements in their turn.
 :::
 
@@ -211,7 +219,7 @@ MojoGrimoire.Interp.intElem 221867546038141424
 
 MojoGrimoire.Interp.fixIndices 13516257504658726969
 
-MojoGrimoire.Interp.assignTo 12674503410352184495
+MojoGrimoire.Interp.assignTo 8982437328873867367
 
 MojoGrimoire.Interp.testedResult 5543794586588491712
 

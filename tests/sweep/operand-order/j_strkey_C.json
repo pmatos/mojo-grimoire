@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "name 1",
+    "bump 2",
+    "kget 1",
+    "kset 1 2",
+    "2 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -114,7 +114,10 @@ fit, and passed `mut` it must be a place that may change, before its
 type fits. Any other operand is checked as a value, with a
 function name converted to the parameter’s type when possible, and passed `mut` it is rejected once its
 own checks pass. A transfer `q^` is checked as a transfer of `q`, and
-passed `mut` it is a value that cannot change. Where the parameter takes
+passed `mut` it is a value that cannot change. As $`q` moves last, it must
+still be initialized once every operand is checked: in `s[k^] += 1`, where
+the getter takes its key `var`, the getter uses $`k` up, and the setter's
+transfer of it is a use of an uninitialized value. Where the parameter takes
 only a literal, an operand of another type is a type mismatch
 (`staticArg`). Each of these misfits waits as a failed match does.
 :::
@@ -158,7 +161,7 @@ MojoGrimoire.Check.valueArg 4421967260095944542
 
 MojoGrimoire.Check.passExprArg 17205146537191725151
 
-MojoGrimoire.Check.passTransferArg 17101500876555793581
+MojoGrimoire.Check.passTransferArg 10907864506404638940
 
 MojoGrimoire.Check.unindexed 1134758855800269271
 

@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "name 2",
+    "get 3",
+    "sget 3",
+    "get 4",
+    "sset 4 xy",
+    "get 5",
+    "get 6",
+    "sget 6",
+    "get 7",
+    "sset 7 xy5",
+    "xy5",
+    "k 7"
+  ],
+  "class": null,
+  "diagnostic": null
+}
