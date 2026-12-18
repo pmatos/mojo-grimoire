@@ -19,10 +19,13 @@ field, element or method of the location the reference names.
   `a[same(p).a] += arg(2)` (`bindTarget`, #1538). So the read and the
   write use one evaluation. A constant, computed or not, stays in place, so
   that its value is still checked before the program runs. So does a place
-  that is the index of an element of an `Int`, which the pin reads after the
-  value (`indexStays`); of one that runs a call, only the call and its own
-  indices are saved (`indexLate`), a reference that the call returns as a
-  reference. A struct's getter that returns a reference is such a call, in
+  that is the index of a subscript read late, of an `Int` or of a struct
+  with a getter and a setter (`lateBase`), which the pin reads after the
+  value (`indexStays`); of one that runs a call, only the calls in it are
+  saved, a reference that a call returns as a reference, and a late
+  subscript in it stays, its own indices saved in turn (`lateSave`). A key
+  of such a struct is saved with its own type, whatever it is (#1582). A
+  struct's getter that returns a reference is such a call, in
   an index and in the target itself (`getterCalls`). An element of an `Int` has no reference of
   its own: the element that holds the `Int` gets one (`bindElement`). An element that a later saved index subscripts is bound to a
   reference before that index, or a call in a late one, runs: in `rows[f()][g()] += 1`, the pin

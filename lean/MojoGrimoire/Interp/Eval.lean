@@ -360,7 +360,8 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
       let (v, r) ← assignTo prog env (placeRef prog n env) (evalOperand prog n env)
-        (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true) p e
+        (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
+        (loadGetter prog n env) p e
       let old ← inspectRef r
       writeRef r v.narrow
       unless old.empty do destroy prog n old

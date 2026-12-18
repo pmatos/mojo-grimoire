@@ -91,8 +91,29 @@ operands:
 - `s[I] op= V` to a late getter reads the element with the getter and
   stores the result with the setter. In steps 2 and 3 the value comes
   first, then the index for the getter; the setter loads and reads the
-  index again. So the calls inside the index run once, but its late
-  getters run twice (`g_add_*`, `h_add_*`, `i1577`).
+  index again. So the calls inside the index run once, whatever their
+  type (`j_strkey_C`), but its late getters run twice (`g_add_*`,
+  `h_add_*`, `i1577`). The operator is the element's in-place one, such
+  as `Int`'s `__iadd__`, so the value must convert to its argument: a
+  value with only `__radd__` is `typeMismatch` (`j_radd_*`). A key that
+  the getter takes `var` is used up there, so the setter's use of it is
+  `uninitializedUse`, whether it is moved with `^` or the temporary of a
+  call (`j_varkey_move`, `j_varkey_call`). A key the getter borrows is
+  used by both (`j_key_call`).
+- When the getter returns a mutable reference, as a getter on `ref self`
+  or `mut self` does, `s[I] op= V` does not call the setter: the in-place
+  operator changes the element through the reference (`j_refget_add`,
+  `j_refget_set`, `j_refget_val`). It takes its operands from the right:
+  in step 2 the value's late getters run, then those of the index, each
+  once, then the getter of `s`, and in step 3 the plain places of the
+  value are read (`j_refget_self`, `j_refget_idx`, `j_refget_valget`,
+  `j_refget_del`). Passed `mut`, such a getter takes its turn in step 3,
+  as a late getter passed `mut` does (`j_refget_mutarg`). A struct element must declare the operator
+  (`j_refget_struct`, `j_refget_iadd`). A getter on `self` returns an
+  immutable reference, so the setter stores the result (`j_refget_imm`).
+  `s[I] = V` always uses the setter (`j_refget_assign`). A getter with no
+  setter is not late: its subscript is a place, located in step 1
+  (`j_refnoset`).
 
 A value dies at the last step that uses it. What several loads use dies at
 the last of them. The sources of earlier copies die before the next
@@ -150,12 +171,26 @@ order of the steps.
 - `g_mut_X_Y`: `s[z[k]]` (`SG`), a subscript of the struct of the `g_`
   probes, passed `mut` beside a call or a late getter.
 - `g_set_I_V` and `g_add_I_V`: the `c_` probes with a struct whose getter
-  returns a value, and whose setter prints, as the target.
+  returns a value, and whose setter prints, as the target. `g_add_str_G`
+  and `g_add_V_C` are `s[r[k]] += V` where the element is a `String` or a
+  struct with `__iadd__`.
 - `h_set_I_V` and `h_add_I_V`: `n[I] = V` and `n[I] += V` into an `Int`.
   The index is a call that changes `k` (`ZC`), a late getter that changes
   `k` (`ZG`), both giving 0, or `xs[0]` (`XS`). The value is a call (`C`),
   a late getter (`G`), `k` (`P`) or a call that appends to `xs` (`GR`).
+  `h_set_NZG_C` and `h_add_NZG_C` store into `n[z[k]][0]`.
 
+- `j_*`: probes from the review of the second step-4 PR (#1582).
+  `j_radd_N` and `j_radd_S` are `n[k] += v` and `s[k] += v` with a
+  value that has only `__radd__`, and `j_strkey_C` a setter with a
+  `String` index that runs a call. `j_varkey_*` and `j_key_call` pass a
+  `String` key to a getter that takes it `var` or borrows it, and
+  `j_vk_*` take such a key in an assignment, a nested index and a
+  variable. `j_transfer_twice` is `take(d^, eat(d^))`, which moves `d`
+  twice. `j_refget_*` use a getter that returns
+  a reference, beside a setter. `j_refval_N` is `n[z[q.a]] = q[0]`, and
+  `j_del_N` is `n[t[d.v]] += p(1)`, where `d` dies once its field is
+  read.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment
@@ -171,7 +206,7 @@ ruling, not the order.
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 326 of the 366 probes. It is behind on 40, which step 4
+model agrees on 359 of the 400 probes. It is behind on 41, which step 4
 of the loop is to model:
 
 - A late getter passed `mut`, 10 probes: the model makes the temporary of
@@ -179,13 +214,15 @@ of the loop is to model:
   (`f_mut_*`), and rejects `s[I]` passed `mut` as `notAList`
   (`g_mut_*`). It runs `f_mut_NR_GR`, which the compiler rejects as
   `invalidatedReference`.
+- The same temporary in a store, 4 probes: a store into an `Int` that is
+  itself a late getter, `n[z[k]][0] = V` (`h_set_NZG_C`, `h_add_NZG_C`),
+  whose getter the compiler calls again to store the temporary back. And
+  an augmented assignment through a setter whose element is a `String`
+  or a struct, where `op=` changes the getter's result in place
+  (`g_add_str_G`, `g_add_V_C`): the model rejects these as `notAList`.
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
   with two arguments. The model reads it in step 1, before the call
   beside it changes `k`.
-- A store into an `Int`, 6 probes: the model loads its index once,
-  before the value (`h_add_ZG_*`, `h_set_ZG_P`, `i1566_1`, `i1577`).
-- `g_add_*`, 12 probes: the model rejects an augmented assignment through
-  a getter that returns a value, as `notAList`. It agrees on `g_set_*`.
 - `i1463_1` to `i1463_5`: a late getter that changes a list does not
   invalidate the model's references into it in a call, a method call,
   `print` and an operator. The model agrees on `range` (`i1463_6`) and on
@@ -205,11 +242,31 @@ of the loop is to model:
 - `i1574`: what a returned reference in the index of an assigned element
   points into dies before the value is evaluated. The model destroys it
   after the value.
+- A getter that returns a mutable reference, 10 probes: `op=` through it
+  changes the element in place, with no setter (`j_refget_add`,
+  `j_refget_del`, `j_refget_iadd`, `j_refget_idx`, `j_refget_self`,
+  `j_refget_set`, `j_refget_struct`, `j_refget_val`, `j_refget_valget`),
+  and such a getter passed `mut` gives that reference
+  (`j_refget_mutarg`). The model has no late getter's reference passed
+  `mut`, and rejects these as `notAList`.
+- `j_refnoset`: `op=` through a getter that returns a reference and has
+  no setter. The model rejects it as `notAList`.
+- `j_radd_N` and `j_radd_S`: the model types the value as for `x += v`
+  into an `Int`, but rejects a value that cannot be copied as
+  `implicitCopy` before the misfit, as it does there (Appendix A, #186).
+- `j_del_N` and `j_del_set_N`: the owner of what a getter in the index of
+  a store into an `Int` reads dies before that getter runs. The model
+  keeps what a late index reads until after the store.
 
 Next: step 4, the rule modelled once. The index into an `Int` as an
 operand is modelled, except as an argument of `String` with two
-arguments. The stores and the augmented assignments through a
-setter come next, then the late getters passed `mut`.
+arguments, and so are the stores through a setter and the augmented
+assignments through a setter whose element is an `Int`. The late getters
+passed `mut` come next, with the stores into an `Int` that is itself a
+late getter, `n[z[k]][0] = V`, the augmented assignments through a
+setter whose element is a `String` or a struct, which the model still
+rejects as `notAList`, and through a getter that returns a mutable
+reference.
 
 ## Folded issues
 

@@ -248,14 +248,15 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       else inferExpr prog env result e).1), env)
   | s => (s, env)
 
-/-- Resolve a destination in its own scope, before expanding a write
-into a read and a write. Each saved index sees the preceding bindings. -/
+/-- Resolve a destination in its own scope, then expand a write into a
+read, late through a setter (`lateStore`), and a write. Each saved index
+sees the preceding bindings. -/
 def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) := do
-  let (bindings, store) ← bindTarget prog env s
+  let (bindings, store, late) ← bindTarget prog env s
   let (rev, final) := (bindings ++ [store]).foldl (init := ([], env)) fun (ss, scope) st =>
     let (st', scope') := inferSimpleStmt prog result scope st
     (st' :: ss, scope')
-  return (rev.reverse, final)
+  return ((rev.modifyHead late).reverse, final)
 
 mutual
 /-- Infer the statement and any nested blocks in the enclosing scope. -/

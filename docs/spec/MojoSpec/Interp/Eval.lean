@@ -45,7 +45,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.writingResult) (pin := MojoGrimoire.Interp.stringResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read) (pin := MojoGrimoire.Interp.lenOf) (pin := MojoGrimoire.Interp.rangeLength)
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.writingResult) (pin := MojoGrimoire.Interp.stringResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read) (pin := MojoGrimoire.Interp.lenOf) (pin := MojoGrimoire.Interp.rangeLength) (pin := MojoGrimoire.Interp.assignTo)
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -226,9 +226,10 @@ uses the same loading order and fills its hidden slot then. A literal
   (`fixIndices`); then it evaluates the value, locates the element
   again, in the list as the value left it (Appendix A), writes it, and
   destroys the previous value if the place held one. Into the element of an $`\mathsf{Int}`,
-  it locates the $`\mathsf{Int}` and evaluates the index as an operand
-  first, then the value, and reads the index last and checks it against 1,
-  as the arguments of `__setitem__` are. Whether the base is an
+  it locates the $`\mathsf{Int}`, evaluates the index as an operand, then
+  the value, and reads both as the arguments of `__setitem__`, the value
+  first, a getter in either called in its turn; then it checks the index
+  against 1 (`assignTo`). Whether the base is an
   $`\mathsf{Int}` is decided from the place's static type, never from what
   its lists hold. An expression statement destroys a value
   result: the value a call returns dies once the values in $`q^*` die,
@@ -302,7 +303,7 @@ MojoGrimoire.Interp.evalListArg 721504338194819631
 
 MojoGrimoire.Interp.evalRef 3085405710417500688
 
-MojoGrimoire.Interp.execStmt 1426418194226658097
+MojoGrimoire.Interp.execStmt 7508453657936673250
 
 MojoGrimoire.Interp.evalReturn 2696899726323311300
 
@@ -327,4 +328,6 @@ MojoGrimoire.Interp.Result.read 5244229365969528984
 MojoGrimoire.Interp.writingResult 9295380939880481194
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
+
+MojoGrimoire.Interp.assignTo 8982437328873867367
 ```
