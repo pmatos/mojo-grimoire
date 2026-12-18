@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "bump 1",
+    "gget 1",
+    "bump 2",
+    "2 2",
+    "bump 3",
+    "bump 4",
+    "tget 3",
+    "4 4",
+    "tget 4",
+    "tget 4",
+    "tget 4",
+    "8 4"
+  ],
+  "class": null,
+  "diagnostic": null
+}

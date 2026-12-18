@@ -323,7 +323,10 @@ given `origin` and `indices`, the checks of the own origin of `p` and of
 its indices: as a transfer of `p`, and passed `mut` as a value that cannot
 change. Its match waits as `deferMatch?` says, when `rest` checks what
 comes after it: a convention that takes no value and a `mut` parameter
-come before `p` is checked, and wait for its own checks. -/
+come before `p` is checked, and wait for its own checks. `p` is read again
+once every operand is checked, as Mojo moves it last: a later operand that
+uses it up, such as a getter that takes the same key `var`, leaves it
+uninitialized (#1582). -/
 def passTransferArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place)
     (origin indices : CheckM Unit) (rest : Option (CheckError → CheckM Unit)) :
     CheckM (List Place × Nat) := do
@@ -339,6 +342,6 @@ def passTransferArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (
   let t ← requireTransferable prog p
   deferMatch? rest (pure ()) (do expectArg fit prm.ty (← staticArg callee prm t))
   let k ← mark
-  pure ([], k)
+  pure ([p], k)
 
 end MojoGrimoire.Check

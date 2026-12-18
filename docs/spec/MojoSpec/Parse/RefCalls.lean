@@ -29,7 +29,7 @@ each test runs `f` anew. The returned location can be read later, like
 any other place, and can be changed only through a mutable reference.
 :::
 
-:::readable MojoGrimoire.Parse.saveDestination MojoGrimoire.Parse.bindElement MojoGrimoire.Parse.saveLate
+:::readable MojoGrimoire.Parse.saveDestination MojoGrimoire.Parse.bindElement MojoGrimoire.Parse.saveLate MojoGrimoire.Parse.LateSave
 *Rule: a destination used twice.* To save the writable target of an
 augmented assignment, save the base location and the values of the
 computed indices in order. In `xs[f(p).a] += 1`, the index is evaluated
@@ -42,15 +42,20 @@ reference is read after it. An element that a later saved index
 subscripts is bound to a reference before that index, or a call in it, is
 evaluated. An element of an `Int` has no location of its own, so in
 `xs[0][0][f()] += 1` the reference is bound to `xs[0]`.
+Of the index of a subscript that the write reads late, a place and a subscript read late are
+walked into, what runs no call stays, and anything else is saved once
+(`LateSave`): in `n[z[g()]] += 1`, `g` runs once, and `z`'s getter twice.
 *Destinations of writes* says which targets are saved.
 :::
 
 ```pins
 MojoGrimoire.Parse.callPlace 9548827506539794802
 
-MojoGrimoire.Parse.saveDestination 13912730154525202335
+MojoGrimoire.Parse.saveDestination 10851487444123663211
 
-MojoGrimoire.Parse.saveLate 13861836798067956196
+MojoGrimoire.Parse.saveLate 12743868547759801753
 
 MojoGrimoire.Parse.bindElement 10008574409489335145
+
+MojoGrimoire.Parse.LateSave 2811714900905482298
 ```

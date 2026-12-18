@@ -309,14 +309,17 @@ reference it is written to: the indices of `p` evaluated first, outermost
 first (`fixIndices`), then the value, whose drop of `p` names the evaluated
 place (`locatedDrops`), then `p` located again, as the compiler does
 (#205); into the element of an `Int`, the `Int` located and the
-index evaluated as an operand first, then the value, and the index read
-last and checked against 1 (#127). `locate`, `operand`, `load` and `eval`
+index evaluated as an operand first, then the value, a literal of one `Int`
+built at once, and both read as the operands of a setter, the value first
+(`loadFirst`, with `call` for the getters), the index checked against 1
+(#127, #1582). `locate`, `operand`, `load` and `eval`
 locate a place, evaluate an operand, read it and evaluate an expression,
 and `value` evaluates the value, which initializes the place where it
 stands (`MojoGrimoire.Interp.standingOperand`, #1397). -/
 def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
-    (value : Expr → EvalM Value) (p : Place) (e : Expr) : EvalM (Value × Ref) := do
+    (value : Expr → EvalM Value) (call : GetterCall) (p : Place) (e : Expr) :
+    EvalM (Value × Ref) := do
   -- A write through an alias needs the part of its referent that it writes
   -- on entry, whose other parts may have died (#917). An in-place
   -- initializer on the right can legitimately destroy it before the store.
@@ -329,8 +332,10 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
   | some (q, i) => do
     let r ← locate q
     let o ← operand i
-    let v ← value e
-    let _ ← position 1 (← asInt (← load o))
+    let w ← if e matches .list .int [_] then .val <$> value e else operand e
+    let [v, k] ← loadFirst Operand.rank load [w, o] (stage := stageWith call)
+      | stuck "two operands"
+    let _ ← position 1 (← asInt k)
     pure (v, r)
   | none => do
     let q ← fixIndices (fun i => do asInt (← eval i)) locate p

@@ -74,7 +74,8 @@ element of an `Int`,
 it locates the `Int` before it evaluates the value, as `__setitem__` takes
 it as `self`, so the value may not invalidate that location, and reads
 the index, an argument of `__setitem__`, once the value is evaluated, so
-the value may not invalidate a place the index is read from (#127). `p op= e`
+the value may not invalidate a place the index is read from (#127), nor
+one that the index of an `Int` holding it is read from (#1582). `p op= e`
 is checked as `p = p op e`, with the indices of `p` that run a call saved
 before (`bindTarget`, #1538). A loop whose body can reach
 its end and leaves a part moved out, a part that may hold a value, a
@@ -221,6 +222,13 @@ def listUnknown : Expr → Bool
   | .list .unknown _ => true
   | _ => false
 
+/-- The indices of `p`, an element of an `Int`, and of each element of an
+`Int` that holds it, which a store reads after its value (#1582). -/
+def intElemIndices (prog : Program) : Place → CheckM (List Expr)
+  | .index q i => do
+    if (← placeTy prog q) == .int then pure (i :: (← intElemIndices prog q)) else pure []
+  | _ => pure []
+
 /-- Checks the assignment of the value `e` to the place `p`. An
 initializer's `return e` is checked as the assignment of `e` to its
 `self` (#437): the compiler converts the value to the struct's type and
@@ -274,10 +282,11 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       throw (.typeMismatch t t)
   checkConstructed prog p e
   requireUnchanged prog p k
-  if let .index q i := p then
+  if let .index q _ := p then
     if (← placeTy prog q) == .int then
       requireUnchanged prog q k
-      recheckPlaces prog [i] [k]
+      let is ← intElemIndices prog p
+      recheckPlaces prog is (is.map fun _ => k)
   changePlace prog p
   let (x, path) := splitPlace p
   let v ← lookup x

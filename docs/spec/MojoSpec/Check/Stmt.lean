@@ -150,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.intElemIndices MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
@@ -241,9 +241,12 @@ A range subscript follows the rule for computed values (`rangeIndexBase`).
   $`\mathsf{Int}` is located before the value is evaluated, so a change
   the value makes may not invalidate it, and the index, an argument of
   `__setitem__`, is read once the value is evaluated, so the value may not
-  invalidate a place it is read from. $`p \mathbin{op}= e` is checked as
-  $`p = p \mathbin{op} e`, with the indices of $`p` that run a call saved
-  before, as *Destinations of writes* says.
+  invalidate a place it, or the index of an $`\mathsf{Int}` that holds
+  the element, is read from (`intElemIndices`): `k[r][0] = low(ys)` is
+  rejected when `low` invalidates `r`.
+  $`p \mathbin{op}= e` is checked as $`p = p \mathbin{op} e`, with the
+  indices of $`p` that run a call saved before, as *Destinations of
+  writes* says.
 * an expression statement checks its expression, once `checkSetter` has
   checked what a setter call needs. One that is a place, $`p\,\hat{}`
   included, is only typed and located (`locateReads`): it is neither
@@ -325,7 +328,7 @@ MojoGrimoire.Check.checkDecl 5277572649797568610
 
 MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 14783463106819417099
+MojoGrimoire.Check.checkAssign 10015265295987242222
 
 MojoGrimoire.Check.listUnknown 18344902041105784443
 
@@ -338,4 +341,6 @@ MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 MojoGrimoire.Check.printable 5123400473735656855
 
 MojoGrimoire.Check.checkConstructed 3252818367564225649
+
+MojoGrimoire.Check.intElemIndices 3574876610904690454
 ```

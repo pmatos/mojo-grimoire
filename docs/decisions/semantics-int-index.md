@@ -26,10 +26,16 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   are `escapingReference`, as the compiler reports "doesn't have a memory
   origin". A temporary a call makes of it, and a reference that call
   returns into it, are not, as below. `k[i] = v` is `k.__setitem__(i, v)`: it
-  locates `k` and evaluates `i` before `v`, as a list's element is
-  located before its value (#1396), and reads a place `i` last, as any
-  argument. So `v` may invalidate neither `k` nor a place `i` is read
-  from, and `k[i] = zero(i)` stores at the `i` that `zero` leaves.
+  locates `k` and runs the calls in `i` before `v`, as a list's element is
+  located before its value (#1396). The setter then takes its operands
+  from the right, as a reflected operator does: the subscripts read late
+  in `v` are called, and its places read, before those in `i` (#1582).
+  So `v` may invalidate neither `k` nor a place `i` is read from, nor one
+  that the index of an `Int` holding `k[i]` is read from, as in
+  `k[r][0] = low(ys)`, though the model still evaluates such an inner
+  index before the value, where the compiler reads `k[r]` as a late getter
+  passed `mut` (Appendix A); `k[i] = zero(i)` stores at the `i` that `zero`
+  leaves, and `k[z[i]] = i` stores the `i` that `z`'s getter leaves.
   The interpreter decides this from the place's static type, never from
   what its lists hold.
 - As an operand of an operation, `k[i]` is a subscript read late, as a
@@ -110,5 +116,14 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the
-  compiler does. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
+  compiler does. Into an element of an `Int`, and into a subscript of a
+  struct with a getter and a setter whose element is an `Int`, the getter
+  reads the element after the value, as a literal of one `Int` on the left
+  of an operator is read, and the setter then loads and reads the index
+  again (#1582): the calls in the index run once, its subscripts read late
+  twice. So `k[g[0]] += 1`, where `g`'s struct has a setter, calls `g`'s
+  getter twice (#1577), and `k[z[i]] += r[i]` calls `r`'s getter first.
+  The operator is the `Int`'s own, as in `x op= e`: the value is typed on
+  its own, so one whose type has only `__radd__` does not fit it. The
+  calls in a struct's key of any type, such as a `String`, run once. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
   can fail only at instantiation (#822).

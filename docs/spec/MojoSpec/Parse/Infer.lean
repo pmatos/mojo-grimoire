@@ -218,7 +218,9 @@ are found apart, by `parseSubset`.
 :::readable MojoGrimoire.Parse.bindTargets
 *Rule: a destination in its block.* The values that a write saves before
 it runs, as *Destinations of writes* says, are declared in order in the
-block of the write, each in scope for the next and for the write.
+block of the write, each in scope for the next and for the write. The
+element that `p op= e` reads through a getter, to write it through a
+setter, is read after the value (`lateStore`).
 :::
 
 ```pins
@@ -266,7 +268,7 @@ MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
-MojoGrimoire.Parse.bindTargets 12697896863119868679
+MojoGrimoire.Parse.bindTargets 18240479074410525454
 
 MojoGrimoire.Parse.inferSimpleStmt 8562827940782880452
 
