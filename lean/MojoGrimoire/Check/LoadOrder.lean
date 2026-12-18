@@ -10,9 +10,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- A late getter, including one loaded while building a literal. -/
+/-- A late getter, including one loaded while building a literal, and an
+element of an `Int` that elaboration marks as read late, whose getter is
+called then too (`MojoGrimoire.Elab.markLate`, #1582). -/
 def getterOperand (prog : Program) : Expr → Bool
   | .call f _ | .withDrops (.call f _) _ _ _ => lateGetter prog f
+  | .withDrops (.place (.index _ _)) _ _ _ => true
   | .list _ es | .withDrops (.list _ es) _ _ _ => es.any (getterOperand prog)
   | _ => false
 
@@ -92,8 +95,10 @@ assignment assigns, which is built as it is evaluated (#1421). -/
 def pendingArgs (callee : Name) (args : List Expr) : List Expr :=
   if setterCallee callee && args.getLast?.any standingLiteral then args.dropLast else args
 
-/-- The load order of the operator that takes `a` and `b`. -/
+/-- The load order of the operator that takes `a` and `b`. A literal on
+the left, one of one `Int` included, is built once a getter on the right
+has returned. -/
 def binaryLoadOrder (prog : Program) (a b : Expr) : LoadOrder :=
-  .binary (literalOperand a && !literalOperand b && getterOperand prog b)
+  .binary ((a matches .list .. | .withDrops (.list ..) ..) && !literalOperand b && getterOperand prog b)
 
 end MojoGrimoire.Check

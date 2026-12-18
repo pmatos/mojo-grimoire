@@ -17,6 +17,11 @@ The `iNNNN` programs are the examples of the folded issues, copied as
 they were; none is recorded yet. Step 1 of the loop adds probes that try
 to break the hypothesis.
 
+- `a_int_elem_owners`: `print(w.n[d.v])`, where `w` and `d` die once
+  the element of an `Int` is read. The owner of the base dies before the
+  owner of the index. Found in the review of the first step-4 PR of the
+  operand-order feature (#1582).
+
 ## Folded issues
 
 - #156, Accept a struct built field by field and wholly moved out on one path, assigned whole on the other: `i156_1`, `i156_2`

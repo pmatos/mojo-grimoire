@@ -70,6 +70,10 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       else if before then left
       else env.compared prog op tb₀ true left
     else (a₀, ta₀)
+  -- A literal `[e]` of one `Int` on the left stays one: it is built once a
+  -- getter on the right has been called (#1582).
+  let a' := if (a matches .list .unknown [_]) && ta == some .int && !(a' matches .list ..) then
+      .list .int [a'] else a'
   let b' := if b matches .list .. then
       if ta == some .int then (atB .int).1
       else if before then (atB (match ta with

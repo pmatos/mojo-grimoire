@@ -118,7 +118,9 @@ Match its type before checking the place that receives a `mut`
 write-back. A lane of a range element cannot take this write-back.
 Any other place is passed at its parameter's
 convention (`passPlace`), and must have a literal type where the
-parameter takes only a literal (`staticArg`). Once the arguments are checked, a `mut`
+parameter takes only a literal (`staticArg`). It is read late with the
+places that the index of an element of an `Int` reads, unless passed
+`mut`. Once the arguments are checked, a `mut`
 temporary whose `Int` a change the call recorded invalidated is rejected
 as $`\mathsf{invalidatedReference}`: the re-check takes an argument and
 its mark at a time, requiring the `Int` unchanged for a place a `mut`
@@ -164,10 +166,6 @@ as it was.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
-:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
-The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
-:::
-
 ```pins
 MojoGrimoire.Check.Below 15938141998926415017
 
@@ -201,7 +199,7 @@ MojoGrimoire.Check.misfitFirst 4964450364329851020
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
-MojoGrimoire.Check.passPlaceArg 5537957108470874457
+MojoGrimoire.Check.passPlaceArg 8836670841363801040
 
 MojoGrimoire.Check.recheckIntElemArgs 11150486294568989909
 
@@ -220,12 +218,6 @@ MojoGrimoire.Check.passPlace 10710725025330973808
 MojoGrimoire.Check.typeFirst 6686652186127402710
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
-
-MojoGrimoire.Check.placeDrops 224160571696255515
-
-MojoGrimoire.Check.exprDrops 4348940481421368933
-
-MojoGrimoire.Check.exprsDrops 7326167548376719139
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 1196771146880211812
 

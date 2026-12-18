@@ -32,7 +32,7 @@ function owns, nor on whether the expression is in an index, nor on
 whether the literals in it are built in their turn.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr_transferred MojoGrimoire.Elab.elabOps_transferred MojoGrimoire.Elab.elabLate_transferred MojoGrimoire.Elab.elabPlaceSum_transferred
+:::readable MojoGrimoire.Elab.elabExpr_transferred MojoGrimoire.Elab.elabOps_transferred MojoGrimoire.Elab.elabLate_transferred MojoGrimoire.Elab.elabWrapped_transferred MojoGrimoire.Elab.elabPlaceSum_transferred
 *Lemma: the destruction of values finds transfers.* A slot is one that making
 an expression, a list of operands or a place explicit gives as transferred
 from exactly when the input transfers from it. The proof is by mutual
@@ -96,4 +96,6 @@ MojoGrimoire.Elab.consumedIndex_standing 9549653194649394420
 MojoGrimoire.Elab.consumedIn_plain 10564535748457194712
 
 MojoGrimoire.Elab.consumedIn_valueOf 16768897910352424991
+
+MojoGrimoire.Elab.elabWrapped_transferred 11085398314586041077
 ```

@@ -262,18 +262,24 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
 /-- The places a place passed to a parameter passes: through the element
 of an `Int`, `k[i]`, passed `mut` or `ref`, the temporary the compiler
 passes (`passIntElem`, #222), and otherwise at the parameter's convention,
-read from late as itself. -/
+read from late as itself (`lateLocs`). The getter of an element of an `Int`
+not passed `mut` reads the places in its index late too (#1582). -/
 def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place) :
     CheckM (List Place × Nat) :=
   if prm.conv == .mutable || prm.conv == .ref then do
-    if ← intElemBool prog p then passIntElem prog fit prm p
+    if ← intElemBool prog p then
+      let (ps, k) ← passIntElem prog fit prm p
+      if prm.conv == .ref then
+        if let .index _ i := p then
+          return (ps ++ (← lateLocs prog i).filter (!dropCovered i ·), k)
+      pure (ps, k)
     else do
       passPlace prog fit callee prm.conv prm.ty p
       pure ([p], ← mark)
   else do
     passPlace prog fit callee prm.conv prm.ty p
     if literalOnly callee prm then discard (staticArg callee prm (← placeTy prog p))
-    pure ([p], ← mark)
+    pure (← lateLocs prog (.place p), ← mark)
 
 /-- What the compiler types of a call of `f` before it reads its first
 argument, a place: `recv` types that place, and `rest` the other
@@ -322,34 +328,5 @@ ordinary call's argument passed to a parameter that does not own it, so
 that a one-element literal of `Int`s in it is a borrowed integer literal. -/
 def ArgLoad.borrowedBy (load : ArgLoad) (prm : Param) : Bool :=
   (load matches .call) && prm.conv != .owned && prm.conv != .deinit
-
-mutual
-/-- The places that the `withDrops` in the place `p` destroy, in order. -/
-def placeDrops : Place → List Place
-  | .var _ => []
-  | .field p _ => placeDrops p
-  | .index p i => placeDrops p ++ exprDrops i
-  | .deref _ e => exprDrops e
-  | .transferred p => placeDrops p
-
-/-- The places that the `withDrops` in the expression `e` destroy, in the
-order in which elaboration destroys them: an operation's operands' first,
-then those destroyed before it is performed, then after. -/
-def exprDrops : Expr → List Place
-  | .place p | .transfer p | .copy p => placeDrops p
-  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
-  | .method p _ args => placeDrops p ++ exprsDrops args
-  | .unary _ a => exprDrops a
-  | .binary _ a b => exprDrops a ++ exprDrops b
-  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
-  | .temp _ e => exprDrops e
-  | .callValue _ c args => exprDrops c ++ exprsDrops args
-  | .int _ | .bool _ | .str _ | .funRef _ => []
-
-/-- The places that the `withDrops` in the expressions `es` destroy. -/
-def exprsDrops : List Expr → List Place
-  | [] => []
-  | e :: es => exprDrops e ++ exprsDrops es
-end
 
 end MojoGrimoire.Check

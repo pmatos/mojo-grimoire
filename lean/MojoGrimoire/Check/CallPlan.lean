@@ -109,6 +109,8 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         if let .place q := e then
           if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog q) then return rest
           else return (← passedPlace prog prm.conv q) :: rest
+        if let .withDrops (.place q) _ _ _ := e then
+          if ← intElemBool prog q then return rest
         let some (o :: os, _) ← p.probeLoc | return rest
         let shapes ← (o :: os).mapM (placeShape prog)
         pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)

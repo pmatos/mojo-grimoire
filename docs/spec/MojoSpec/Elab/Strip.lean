@@ -56,11 +56,12 @@ values, the kept ones last, included, and erases a list of drops to
 nothing.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate MojoGrimoire.Elab.stripPlace_elabPlace
+:::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate MojoGrimoire.Elab.stripExpr_elabWrapped MojoGrimoire.Elab.stripPlace_elabPlace
 *Lemma: expressions.* Erasing the drops of an operation that the destruction of values
 wraps gives the operation, and erasing the drops of an explicit
 expression, or list of operands, gives what was made explicit, with its drops
-erased. This includes releases passed to a getter after an earlier copy.
+erased. This includes releases passed to a getter after an earlier copy,
+and the drops of an element of an `Int` read late.
 The proof is by mutual induction on expressions and lists of them.
 :::
 
@@ -89,16 +90,6 @@ explicit value of a `return` gives the value, and erasing the drops of
 an explicit statement, block or body gives what was made explicit, with its
 drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
-:::
-
-:::readable MojoGrimoire.Elab.isTempName_tempName MojoGrimoire.Elab.stripBlock_tempDecls MojoGrimoire.Elab.stripExpr_wrapTemp MojoGrimoire.Elab.tempArgs_length MojoGrimoire.Elab.stripExprs_wrapLateGetters MojoGrimoire.Elab.stripPlace_tempPlace MojoGrimoire.Elab.stripExpr_tempExpr MojoGrimoire.Elab.stripExprs_tempArgs MojoGrimoire.Elab.stripBlock_withTemps MojoGrimoire.Elab.stripBlock_tempStmt MojoGrimoire.Elab.stripBlock_tempBlock
-*Lemma: temporaries.* The declarations of hidden variables erase to
-nothing, and so does a temporary in an argument. Naming the subscripts
-read late inserts hidden variables too, and keeps the number of arguments.
-So naming the temporaries of an expression, a list of arguments, a
-statement or a block, and declaring their hidden variables, gives what it
-named once erased. The proof is by mutual induction on expressions and
-lists of them, then on statements and blocks.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_indexExpr
@@ -158,31 +149,11 @@ MojoGrimoire.Elab.stripBlock_elabBlock 8312076924829132617
 
 MojoGrimoire.Elab.stripBlock_elabBody 3548528805236752571
 
-MojoGrimoire.Elab.isTempName_tempName 10372559982166825611
-
-MojoGrimoire.Elab.stripBlock_tempDecls 5720207057485883746
-
-MojoGrimoire.Elab.stripExpr_wrapTemp 18406781487900662193
-
-MojoGrimoire.Elab.stripPlace_tempPlace 116369467364479160
-
-MojoGrimoire.Elab.stripExpr_tempExpr 1463373572102748503
-
-MojoGrimoire.Elab.stripExprs_tempArgs 9022204550176597595
-
-MojoGrimoire.Elab.stripBlock_withTemps 15683232266112213247
-
-MojoGrimoire.Elab.stripBlock_tempStmt 5471282385057613750
-
-MojoGrimoire.Elab.stripBlock_tempBlock 5325295092015334147
-
 MojoGrimoire.Elab.stripExpr_indexExpr 16754816912487468604
 
 MojoGrimoire.Elab.stripBlock_dropList 14643996863697002483
 
-MojoGrimoire.Elab.tempArgs_length 10783419280807511771
-
-MojoGrimoire.Elab.stripExprs_wrapLateGetters 12266609235485498050
-
 MojoGrimoire.Elab.stripBlock_dropGroups 13023193329286608957
+
+MojoGrimoire.Elab.stripExpr_elabWrapped 14319790565645667567
 ```

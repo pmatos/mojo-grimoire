@@ -240,7 +240,8 @@ dies, at its last use (`outResult`). On entry the result is empty.
 Its drop is skipped even when fields of other parameters die first
 (`skipEntry`). Those fields still die in order (`skipEntry_drops`). If the body assigns
 the result twice, the second assignment destroys the first value.
-The kept slots are live at the end of the body. Each block tracks the references in its own scope. The body's temporaries are named first
+The kept slots are live at the end of the body. Each block tracks the references in its own scope. The elements of an `Int` that the
+body reads late are marked first (`markBlock`), then its temporaries are named
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
@@ -265,7 +266,8 @@ field that the body assigns, `self.a.x`, is a slot below the field's:
 its old value dies at its own last use, before the body runs when the
 body replaces it before any use; only the parts of `self` can die before
 the body runs, as a local variable does not exist yet. The body's
-temporaries are named as in a function.
+elements of an `Int` read late are marked, and its temporaries named, as
+in a function.
 :::
 
 :::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
@@ -306,9 +308,9 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 609887884378939662
+MojoGrimoire.Elab.elabFun 8051173528858460117
 
-MojoGrimoire.Elab.elabDeinit 3922113339492466914
+MojoGrimoire.Elab.elabDeinit 16731260776384528464
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

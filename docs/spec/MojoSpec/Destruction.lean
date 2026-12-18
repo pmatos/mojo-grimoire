@@ -11,6 +11,7 @@ import MojoSpec.Elab.ExitSlots
 import MojoSpec.Elab.LiveTree
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
+import MojoSpec.Elab.Mark
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.LoadUses
 import MojoSpec.Elab.CopyDrops
@@ -78,6 +79,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Mark "Elements of an Int read late" MojoSpec.Elab.Mark (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
 

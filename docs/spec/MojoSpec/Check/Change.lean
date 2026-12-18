@@ -65,7 +65,11 @@ takes it by `ref` and so changes nothing: with `v: Array[List[Int], 1]`,
 stays valid across later subscripts of `v`.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.getterChanges MojoGrimoire.Check.getterChangesArgs MojoGrimoire.Check.recheckGetterChanges MojoGrimoire.Check.recheckArgs
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
+The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
+:::
+
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.dropCovered MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.getterChanges MojoGrimoire.Check.getterChangesArgs MojoGrimoire.Check.recheckGetterChanges MojoGrimoire.Check.recheckArgs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -77,7 +81,12 @@ Mojo also does only then: `two(first(xs), take(xs^))` and
 is a temporary is left out. A subscript of a struct read late
 (`lateGetter`) reads the places among its getter's arguments then, its
 receiver among them: `print(w[0], take(w^))` is a use of `w` after its
-move when `w`'s struct declares `__setitem__`. The same rule applies
+move when `w`'s struct declares `__setitem__`. An element of an
+$`\mathsf{Int}`, `n[i]`, is read late in the same way, with the places its
+index reads: `show(n[xs[0]], grow(xs))` is rejected when `grow` changes
+`xs`, but not as an element of a literal that stands, which reads it in
+its turn; what the getters in its index destroy once they are called,
+and every part of it, is not read again (`dropCovered`). The same rule applies
 to the first element of a bare literal, including one passed to `len`.
 For example, `[w[0], take(w^)]` is rejected. So is
 `[sel(xs[0], y), grow(xs)]` when `sel` returns a reference with both
@@ -123,6 +132,12 @@ instead, so `xs.insert(h[m[ys]], ys[0])` is accepted when the getter of
 :::
 
 ```pins
+MojoGrimoire.Check.placeDrops 224160571696255515
+
+MojoGrimoire.Check.exprDrops 4348940481421368933
+
+MojoGrimoire.Check.exprsDrops 7326167548376719139
+
 MojoGrimoire.Check.mark 10891676139977718732
 
 MojoGrimoire.Check.invalidatedBy 7997196923572926748
@@ -149,7 +164,7 @@ MojoGrimoire.Check.requireUnchanged 4799545963288277655
 
 MojoGrimoire.Check.recheckLocs 15281639144094612129
 
-MojoGrimoire.Check.lateLocs 17313296163421726645
+MojoGrimoire.Check.lateLocs 9331940492255701319
 
 MojoGrimoire.Check.lateLocsList 11594815996987112189
 
@@ -191,5 +206,7 @@ MojoGrimoire.Check.placeTransfers 2568370141829851043
 
 MojoGrimoire.Check.recheckBuilt 11077333259088123322
 
-MojoGrimoire.Check.standingLocs 6443674321689085616
+MojoGrimoire.Check.standingLocs 8945311701648847945
+
+MojoGrimoire.Check.dropCovered 5428835580678828783
 ```

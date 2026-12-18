@@ -353,7 +353,8 @@ operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
 `Bool` passed `read`, which is copied. A call that returns a reference is
 reported by its first origin. A transfer `q^` is passed as the location
 `q`, mutably when the parameter is `var`, which the compiler takes it from
-(#572). -/
+(#572). An element of an `Int` passed `mut` or `ref`, marked or not, is a
+temporary (#222, #1582). -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
@@ -364,6 +365,8 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
       else return (← passedPlace prog prm.conv p) :: rest
+    if let .withDrops (.place p) _ _ _ := a then
+      if ← intElemBool prog p then return rest
     let some (o :: os, _) ← locOf prog a | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
     pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)

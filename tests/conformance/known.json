@@ -7,6 +7,7 @@
     "basics/int_index_computed_out_of_bounds": "D-0009",
     "basics/int_index_constant_out_of_bounds": "D-0009",
     "basics/int_index_negative": "D-0009",
+    "basics/int_index_operand_late_index": "D-0009",
     "basics/int_index_popped": "D-0009",
     "basics/int_index_store_out_of_bounds": "D-0009",
     "order/ref_part_deinit_25": "D-0033",

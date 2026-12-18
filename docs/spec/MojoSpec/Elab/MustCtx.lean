@@ -31,7 +31,7 @@ its value is loaded and those kept until the load are independent of
 future writes.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.inTurn MojoGrimoire.Elab.MustCtx.plain MojoGrimoire.Elab.MustCtx.valueOf MojoGrimoire.Elab.MustCtx.elements MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.placeSum MojoGrimoire.Elab.MustCtx.place MojoGrimoire.Elab.MustCtx.lateIndices
+:::readable MojoGrimoire.Elab.MustCtx.inTurn MojoGrimoire.Elab.MustCtx.plain MojoGrimoire.Elab.MustCtx.valueOf MojoGrimoire.Elab.MustCtx.elements MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.wrapped MojoGrimoire.Elab.MustCtx.placeSum MojoGrimoire.Elab.MustCtx.place MojoGrimoire.Elab.MustCtx.lateIndices
 *Theorem.* An expression destroys exactly the same values at the same
 points under either account of future writes, which changes none of the
 literals built in their turn. This holds for operands
@@ -109,4 +109,6 @@ MojoGrimoire.Elab.MustCtx.laterUses 1846579051238938623
 MojoGrimoire.Elab.MustCtx.keeps 16075516671376665513
 
 MojoGrimoire.Elab.MustCtx.lateIndices 14626359237624891719
+
+MojoGrimoire.Elab.MustCtx.wrapped 2457901198469105274
 ```

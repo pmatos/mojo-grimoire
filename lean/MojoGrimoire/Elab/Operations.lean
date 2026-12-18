@@ -150,7 +150,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
         else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
         else elabExpr ctx false b (union d.2.2 held)
       let ra := if late a then
-          elabLate ctx a (union d.2.2 (lateUses ctx [b])) rb.uses
+          elabLate ctx a (union d.2.2 (if getterFirst ctx a b then [] else lateUses ctx [b])) rb.uses
         else if wrapLiteral a then elabLate ctx a (union d.2.2 (secondLoadUses ctx a b)) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
       .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
@@ -199,6 +199,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let rc := elabExpr ctx false c (union (union d.2.2 gone) r.uses)
     .opAt ctx top e (.callValue t rc.out r.out) (union rc.uses r.uses) (diff pre copies.flatten)
       (diff d.2.1 gone) (rc.dropped ++ r.dropped) (union gone (union rc.transferred r.transferred))
+  | .withDrops w pre early post => elabWrapped ctx w pre early post after [] []
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
 
@@ -247,16 +248,9 @@ order, since those operands are evaluated after them and read later. -/
 def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place := []) : Elaborated Expr :=
   match e with
   | .call f args =>
-    -- Release a source the getter still reads at that read. Only
-    -- independent copies die before the first getter in its indices.
-    let reads := placeUses ctx args
-    let early := diff due reads
-    let live := diff after (due.filter reads.contains)
-    let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) live
-    let inner := beforeFirst ctx.prog args early
-    let r := elabOps ctx args d.2.2 held inner
-    let pre := if inner.isEmpty then early ++ d.1 else d.1
-    .opAt ctx false e (.call f r.out) r.uses pre d.2.1 r.dropped r.transferred
+    let k := getterPlan ctx args (callModes ctx.prog f) after due
+    let r := elabOps ctx args k.live held k.inner
+    .opAt ctx false e (.call f r.out) r.uses k.pre k.post r.dropped r.transferred
   | .temp x v =>
     let r := elabLate ctx v after held due
     ⟨.temp x r.out, union (ctx.sl.of (.var x)) r.uses, r.dropped, r.transferred⟩
@@ -278,8 +272,24 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
     let own := diff d.1 elems.flatten
     let pre := if inner.isEmpty then early ++ own else own
     .opAt ctx false e (.list t r.out) r.uses pre d.2.1 r.dropped r.transferred
+  | .withDrops w pre early post => elabWrapped ctx w pre early post after held due
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
 termination_by structural e
+
+/-- Elaborates the operand `w` wrapped with drops, given the slots live
+once it is read, `after`, and while it is evaluated, `held`, with the
+releases `due` before it, as `elabLate` does. Only the element of an `Int`
+read late (`markLate`) is wrapped before elaboration: its getter reads the
+base and the index, which is evaluated as the getter's operand. -/
+def elabWrapped (ctx : Ctx) (w : Expr) (pre early post after held due : List Place) : Elaborated Expr :=
+  match w with
+  | .place (.index q i) =>
+    let k := elemPlan ctx q i after due
+    let r := if isGetter ctx.prog i then elabLate ctx i (union k.live (getterKeeps ctx i)) held k.inner
+      else elabExpr ctx false i (union k.live held)
+    elemOut ctx q i k (elabPlaceSum ctx q (union (union k.live held) r.uses) false).1 r
+  | w => let e := .withDrops w pre early post; ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
+termination_by structural w
 
 /-- Elaborates the indices of a place. A value whose last use is an index
 dies there, before the index is read: a temporary origin dies after the
