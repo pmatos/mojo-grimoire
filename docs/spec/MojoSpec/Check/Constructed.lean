@@ -96,7 +96,7 @@ MojoGrimoire.Check.refShapes 17617246697659978020
 
 MojoGrimoire.Check.shapesOverlap 16177482885940651296
 
-MojoGrimoire.Check.checkConstructed 13585031171828920209
+MojoGrimoire.Check.checkConstructed 9958262683388798405
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

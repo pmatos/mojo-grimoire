@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'count': value passed to 'substr' cannot be converted from 'IntLiteral[1]' to 'StringSpan[substr.origin]', it depends on an unresolved parameter 'origin_of(substr.origin)'"
+}

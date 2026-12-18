@@ -46,9 +46,9 @@ larger than that bound, for a check of `Below`. -/
 macro "below_bound " h:ident : tactic => `(tactic| (subst_vars; simp at $h:ident ⊢; omega))
 
 /-- Rejects unless the type `actual` is the type `expected`, or converts
-to it (`fnConverts`). -/
+to it (`converts`). -/
 def expect (expected actual : Ty) : CheckM Unit :=
-  unless expected == actual || fnConverts actual expected do
+  unless expected == actual || converts actual expected do
     throw (CheckError.typeMismatch expected actual)
 
 /-- Records the value put into the hidden variable `x` by an elaborated

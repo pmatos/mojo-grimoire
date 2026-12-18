@@ -105,8 +105,9 @@ inductive ListTraversal where
   deriving DecidableEq, Repr
 
 mutual
-/-- The types of the core calculus. `str` describes a quoted literal and
-`string` a stored `String`. `noneType` is the type of a call that returns
+/-- The types of the core calculus. `str text` is the type of a quoted
+literal, Mojo's `StringLiteral["text"]`, which holds its text, and
+`string` a stored `String` (#238). `noneType` is the type of a call that returns
 nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
 change, and `array t n` is Mojo's `Array[t, n]`, which holds exactly `n`
 elements. `unknown` is no Mojo type: it stands for a type that the parser
@@ -119,7 +120,7 @@ copies an `Int`. -/
 inductive Ty where
   | int
   | bool
-  | str
+  | str (text : String)
   | string
   | noneType
   | struct (name : Name)
@@ -146,7 +147,7 @@ which a derived `Repr` of the two mutual types does not use. -/
 def Ty.reprTerm : Ty → Std.Format
   | .int => "Ty.int"
   | .bool => "Ty.bool"
-  | .str => "Ty.str"
+  | .str text => "Ty.str " ++ repr text
   | .string => "Ty.string"
   | .noneType => "Ty.noneType"
   | .struct n => "Ty.struct " ++ repr n
@@ -179,7 +180,7 @@ def Ty.hidden : Ty → Option Name
   | .struct s => if s.startsWith "$" then some (s.drop 1).toString else none
   | .list t | .listIter t _ | .array t _ => t.hidden
   | .fn ps r _ => ps.hidden <|> r.hidden
-  | .int | .bool | .str | .string | .noneType | .unknown => none
+  | .int | .bool | .str _ | .string | .noneType | .unknown => none
 
 /-- The first name that a variable hides in the types of the parameters
 `ps`. -/
@@ -226,7 +227,7 @@ mutual
 too: Lean's `induction` tactic takes no mutual type, and `induction t using
 Ty.ind` takes this one. -/
 theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
-    (str : motive .str) (string : motive .string)
+    (str : ∀ text, motive (.str text)) (string : motive .string)
     (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
     (list : ∀ t, motive t → motive (.list t))
     (listIter : ∀ t traversal, motive t → motive (.listIter t traversal))
@@ -235,7 +236,7 @@ theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
     ∀ t, motive t
   | .int => int
   | .bool => bool
-  | .str => str
+  | .str text => str text
   | .string => string
   | .noneType => noneType
   | .struct s => struct s
@@ -249,7 +250,7 @@ termination_by structural t => t
 
 /-- The motive of `Ty.ind` holds for the type of every parameter of `ps`. -/
 theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
-    (str : motive .str) (string : motive .string)
+    (str : ∀ text, motive (.str text)) (string : motive .string)
     (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
     (list : ∀ t, motive t → motive (.list t))
     (listIter : ∀ t traversal, motive t → motive (.listIter t traversal))

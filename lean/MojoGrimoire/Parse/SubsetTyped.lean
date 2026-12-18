@@ -110,6 +110,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .string =>
     if MojoGrimoire.Check.unmodelledStringMembers.contains m then some (outsideStringMember m)
     else none
+  | .str _ =>
+    if MojoGrimoire.Check.unmodelledLiteralMembers.contains m then some (outsideLiteralMember m)
+    else none
   | _ => none
 
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns
@@ -207,7 +210,8 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) true
   | .deref x e =>
-    (Expr.typedOutside sc env e <|> sc.boundValue env e, env.placeTy sc.prog (.deref x e))
+    let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e)
+    (Expr.typedOutside sc env e <|> sc.boundValue env e, t)
 
 /-- The first construct outside the subset in the inferred expression `e`,
 in the order of its text. -/
@@ -223,7 +227,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
-    let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some .string) · true)
+    let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
+    let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
@@ -252,6 +257,20 @@ def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
     then q else p
   | p => p
 
+/-- A write to a field or an element of an operator's result, which the
+model has no location for (#238). -/
+def outsideOperatorWrite := "a write to a field or element of an operator's result"
+
+/-- Whether the place `p` lies in the result of an operator. -/
+def inOperatorResult : Place → Bool
+  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .field p _ | .index p _ | .transferred p => inOperatorResult p
+  | _ => false
+
+/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`). -/
+def writeOutside (p : Place) : Option String :=
+  if inOperatorResult p then some outsideOperatorWrite else none
+
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
@@ -260,9 +279,11 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     else Expr.typedOutside sc env e
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
+  | .expr e@(.call f (.place p :: _)) =>
+    (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
   | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e =>
-    (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
+    writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none

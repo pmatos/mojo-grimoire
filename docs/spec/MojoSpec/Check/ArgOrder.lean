@@ -106,8 +106,9 @@ value has its own type.
 :::
 
 :::readable MojoGrimoire.Check.passExprArg MojoGrimoire.Check.passTransferArg
-*Rule: passing a value or a transfer.* A string literal fits no
-overload, and nothing may be passed `out`. An operand located
+*Rule: passing a value or a transfer.* A quoted literal fits an
+overload only where it converts to the parameter's type, and nothing may
+be passed `out`. An operand located
 somewhere and taken by reference is checked where it is located and must
 fit, and passed `mut` it must be a place that may change, before its
 type fits. Any other operand is checked as a value, with a
@@ -128,11 +129,11 @@ MojoGrimoire.Check.retryCopies 11655958956741196682
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
-MojoGrimoire.Check.listIndexOrder 5522751971678830130
+MojoGrimoire.Check.listIndexOrder 4775320369201484133
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
-MojoGrimoire.Check.deferList? 3681557048699797757
+MojoGrimoire.Check.deferList? 16326705315913534044
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
@@ -142,19 +143,19 @@ MojoGrimoire.Check.lateArg 2671909682318583818
 
 MojoGrimoire.Check.lateCheck 15775867953415330720
 
-MojoGrimoire.Check.copyTier 7957619774529201719
+MojoGrimoire.Check.copyTier 16409796716384389453
 
 MojoGrimoire.Check.misfitRest 15026639345792910397
 
 MojoGrimoire.Check.argRest 12667048810601651099
 
-MojoGrimoire.Check.resultError 1991780516756325484
+MojoGrimoire.Check.resultError 14292176445821712088
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 5682113640331186147
+MojoGrimoire.Check.passExprArg 4470872205991493226
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 

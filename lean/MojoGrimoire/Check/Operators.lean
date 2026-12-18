@@ -20,8 +20,8 @@ open MojoGrimoire.Core
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
 defaults of its traits are supplied before inference (#194). A String
-has the stored-value operations. Quoted literals can supply print or
-an error message, which ask nothing of their methods. -/
+has the stored-value operations, and a literal its own members
+(`literalHasMember`, #238). -/
 def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
   | .int => m != "__call__"
@@ -32,7 +32,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
   | .noneType | .unknown | .listIter .. => false
   | .fn .. => m == "__call__"
-  | .str => true
+  | .str _ => literalHasMember m
 
 /-- The method that the binary operator `op` calls: on its left operand,
 or `__bool__` on each operand of `and` and `or`. -/
@@ -75,7 +75,13 @@ def unaryMethod : UnOp → Name
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: an `Int`, a `String` or a list (#187). -/
 def builtinTested (t : Ty) : Bool :=
-  t == .int || t == .string || t matches .list _
+  t == .int || t == .string || t matches .str _ | .list _
+
+/-- The type `t`, with a literal taken as the `String` that it becomes
+where a value is stored or chosen, as by `and` and `or` (#238). -/
+def textual : Ty → Ty
+  | .str _ => .string
+  | t => t
 
 /-- Whether `and` and `or` on two operands of the type `t` give the
 operand that decides, of that type, as the compiler's do: a struct,
@@ -83,6 +89,13 @@ which its `__bool__` tests (#191), an `Int`, a `String` or a list (#187). On ope
 of different types, they give a `Bool`. -/
 def testedSame (t : Ty) : Bool :=
   t matches .struct _ || builtinTested t
+
+/-- The type of `and` or `or` on operands of the types `a` and `b`, when
+they give the operand that decides: their shared type, where a literal
+is a `String` (`textual`, #238), that passes `testedSame`. -/
+def decidingTy (a b : Option Ty) : Option Ty :=
+  let a := a.map textual
+  if a == b.map textual && a.any testedSame then a else none
 
 /-- Whether `not`, and the test `truth` that inference inserts, take an
 operand of the type `t`: a `Bool`, an `Int`, a `String` or a list, whose `__bool__`
@@ -105,7 +118,7 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
     unless b == a do throw (.typeMismatch a b)
     pure .bool
   | .and | .or => do
-    if a == b && testedSame a then return a
+    if let some t := decidingTy (some a) (some b) then return t
     unless a == .bool do throw (.typeMismatch .bool a)
     unless b == .bool do throw (.typeMismatch .bool b)
     pure .bool

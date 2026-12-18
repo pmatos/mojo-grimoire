@@ -205,7 +205,7 @@ MojoGrimoire.Core.deinitDecl 1544425248407019917
 
 MojoGrimoire.Core.passedInRegisters 11356006267537604992
 
-MojoGrimoire.Core.trivialType 14308962841808034030
+MojoGrimoire.Core.trivialType 10808159528263848036
 
 MojoGrimoire.Core.trivialStructs 5541452789240339145
 

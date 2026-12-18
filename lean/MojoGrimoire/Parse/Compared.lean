@@ -91,7 +91,7 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
     | es => (.list .int (es.map (·.1)), some .int)
   else
     let t' := match t, es.head?.bind (·.2) with
-      | .unknown, some u => .array u es.length
+      | .unknown, some u => .array (textual u) es.length
       | t, _ => t
     (.list t (es.map (·.1)), if t' == .unknown then none else some t')
 
@@ -132,7 +132,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .callValue (.fn _ r _) _ _ => some r
   | .int _ => some .int
   | .bool _ => some .bool
-  | .str _ => some .str
+  | .str s => some (.str s)
   | .place p | .copy p | .transfer p => env.placeTy prog p
   | .call f args =>
     if (env.lookup f).isSome then none
@@ -149,8 +149,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .unary op _ => some (if op == .neg then .int else .bool)
   | .binary op a b =>
     if op == .and || op == .or then
-      let tb := env.leafTy prog b
-      if tb.any testedSame && env.leafTy prog a == tb then tb else some .bool
+      decidingTy (env.leafTy prog a) (env.leafTy prog b) <|> some .bool
     else some (binaryResult op)
   | .listInit u _ => some (.list u)
   | .withDrops e _ _ _ => env.leafTy prog e
@@ -232,9 +231,10 @@ initializer (`MojoGrimoire.Check.emptyMisfit`). A method of a list or
 of a String named without a call leaves the pack unresolved too. -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) : Expr × Option Ty → Expr
   | (e@(.place (.field p m)), _) =>
-    let t := env.placeTy prog p
+    let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
     if boundListMethod m && (t matches some (.list _)) ||
-        (StringOp.ofMethod m).isSome && t == some .string then
+        (StringOp.ofMethod m).isSome && t == some .string ||
+        literalModelled m && (t matches some (.str _)) then
       -- The argument pack is unresolved. Keep its receiver as the
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]

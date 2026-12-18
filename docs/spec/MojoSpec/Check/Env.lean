@@ -175,11 +175,11 @@ prelude `String` constructor gives a String.
 
 :::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
-$`\mathsf{Bool}`, `String`, $`\mathsf{None}`, the built-in `Error`, range types and
+$`\mathsf{Bool}`, `String`, string literals, $`\mathsf{None}`, the built-in `Error`, range types and
 function types and borrowed list iterators are implicitly
 copyable. A consuming iterator cannot be copied. Otherwise, a struct is copied as it declares; a list or an array is copied only
 explicitly, with `.copy()`, and only when its elements can be copied;
-string literals, and $`?`, are never copied.
+$`?` is never copied.
 :::
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
@@ -191,7 +191,8 @@ have distinct names, whose parameters have such types
 and whose result is one or $`\mathsf{None}`,
 and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
-writes. Range types are available by inference.
+writes. Range types and the types of quoted literals are available by
+inference.
 :::
 
 :::readable MojoGrimoire.Check.declarableTy
@@ -249,7 +250,7 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.iterationMisfit 13971779453600262106
+MojoGrimoire.Check.iterationMisfit 12904154991161356543
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
@@ -265,11 +266,11 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 12605342341838622652
+MojoGrimoire.Check.fieldOf 6136547243797943270
 
-MojoGrimoire.Check.fieldNames 17736899084459155307
+MojoGrimoire.Check.fieldNames 6517064084554558420
 
-MojoGrimoire.Check.typeName 6307104819785726403
+MojoGrimoire.Check.typeName 6643147020984015051
 
 MojoGrimoire.Check.asCallee 5897520497693377725
 
@@ -277,13 +278,13 @@ MojoGrimoire.Check.findCallee 3746906990843329930
 
 MojoGrimoire.Check.lateGetter 42637902341149441
 
-MojoGrimoire.Check.repeatsFieldwise 4532087744486843499
+MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 10846261250341419431
 
-MojoGrimoire.Check.methodSig 11488291267562462247
+MojoGrimoire.Check.methodSig 811313271238555794
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -293,21 +294,21 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 16473911539271301622
+MojoGrimoire.Check.copyingOf 4491991722204643641
 
-MojoGrimoire.Check.validTy 11871868715246599883
+MojoGrimoire.Check.validTy 6055500127051132557
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.elemBase 1068433119493411059
+MojoGrimoire.Check.elemBase 4041904509994623543
 
-MojoGrimoire.Check.byValueIn 7881622690026053058
+MojoGrimoire.Check.byValueIn 2264567612624601118
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 17144924994766742651
 
-MojoGrimoire.Check.equatable 12620795958334129769
+MojoGrimoire.Check.equatable 4554920275060174624
 
 MojoGrimoire.Check.fieldEquality 6402555823403147589
 

@@ -43,7 +43,7 @@ with a literal are destroyed once it is built.
 ```pins
 MojoGrimoire.Check.finishPrint 16252076961625599815
 
-MojoGrimoire.Check.printGroups 7694434397745972395
+MojoGrimoire.Check.printGroups 14981144717304240708
 
 MojoGrimoire.Check.checkPrintMoves 18078154445759179720
 

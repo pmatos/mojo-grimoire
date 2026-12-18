@@ -35,12 +35,36 @@ def affixBounds : List Expr → List Expr
 
 /-- Borrow the receiver and arguments, including a bare transfer.
 The mutable receiver of an append is a location. -/
-def stringCall (m : Name) (receiver : Expr) (args : List Expr) : Expr × Option Ty :=
-  let op := StringOp.ofMethod m
+def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false) : Expr × Option Ty :=
+  let callee := if literal then stringLiteralCallee m else stringCallee m
+  let op := stringOp callee
   let args := match op with
     | some .startsWith | some .endsWith => affixBounds args
     | _ => args
-  (.call (stringCallee m) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
+  (.call callee ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
+
+/-- A method of a receiver of type `t`, a String or a literal. The copy
+of a literal is a literal of the same text, and a slice of one is as
+ambiguous as a String's (#238). -/
+def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr) : Expr × Option Ty :=
+  match t with
+  | some (.str s) =>
+    if (sliced m).isSome then stringCall m receiver args else
+    let (e, r) := stringCall m receiver args true
+    (e, (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r)
+  | _ => stringCall m receiver args
+
+/-- The type of a variable that a value of type `t`, the inferred `e`,
+initializes: a literal becomes a String, unless `e` is an explicit
+copy of a literal, which keeps the literal type (#238). -/
+def materialized (e : Expr) : Option Ty → Option Ty
+  | some (.str s) => match e with
+    | .call f _ => if f == stringLiteralCallee "copy" then some (.str s) else some .string
+    | _ => some .string
+  | t => t
+
+/-- Whether `t` is a String or a literal. -/
+def textTy (t : Option Ty) : Bool := t matches some .string | some (.str _)
 
 /-- The prelude String joins writable values. A conversion in the other
 direction is a method of its String operand. Resolve the name first so
@@ -51,8 +75,9 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   guard (builtinName prog f)
   if f == "String" then
     return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
-  let [(e, some .string)] := args.get | none
-  return stringCall (if f == "Int" then "__int__" else "__bool__") e []
+  let [(e, t)] := args.get | none
+  guard (textTy t)
+  return receiverCall t (if f == "Int" then "__int__" else "__bool__") e []
 
 /-- A computed String or its raising conversion to Int supplies
 fresh mutable storage for a reference binding. A String place or a

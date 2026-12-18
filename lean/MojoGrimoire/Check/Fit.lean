@@ -48,10 +48,8 @@ call does. Between a literal and a constant index into an array the
 compiler's order depends on the optimization level and is left undefined
 (#331); the model follows `-O3`'s, which reports the index first whichever
 of the two is written first (#339). Elsewhere a call of `range` produces
-its own value (#239). A quoted literal may supply printed text or a
-message in `Error` or `raise`. Elsewhere `stringOutsidePrint` applies.
-Such a program is outside the subset before checking begins
-(`MojoGrimoire.Parse.Subset`, #180, #238).
+its own value (#239). A quoted literal is a value of its own literal
+type, which converts to a `String` (#238).
 
 An argument that does not fit is reported here, with the rules of literals,
 of `List[u](…)` and of its `range` argument; the elements of some literals
@@ -128,7 +126,7 @@ def lateFnConversion (expected actual : Ty) : Bool :=
   !fnConverts actual expected && nameConverts actual expected
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
-`expected`, or converts to it (`fnConverts`), by the error that `fit`
+`expected`, or converts to it (`converts`), by the error that `fit`
 reports. The compiler chooses a candidate before it converts a function
 value that only a name could convert (`lateFnConversion`), and then fails
 ("function type conversions between closures not supported yet", #932,
@@ -136,7 +134,7 @@ value that only a name could convert (`lateFnConversion`), and then fails
 implicit copy does, after every argument's misfit (`copyTier`), so it
 passes while copies are not checked. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless expected == actual || fnConverts actual expected do
+  unless expected == actual || converts actual expected do
     if nameConverts actual expected then
       if (← get).copyChecks then throw (CheckError.typeMismatch expected actual)
     else throw (fit.misfit (CheckError.typeMismatch expected actual))
@@ -146,9 +144,12 @@ def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
 the parameters of functions in it, at any depth (`sameShape`), which the
 compiler binds with no conversion (#1398). Otherwise, only a widening
 that would fit a function name can reach candidate selection. It fails
-after selection just as for a value (#1413). -/
+after selection just as for a value (#1413). A literal does not convert
+to the `String` that a reference would need (#238). -/
 def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected (bound := true) do expectArg fit expected actual
+  unless sameShape actual expected (bound := true) do
+    if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
+    expectArg fit expected actual
 
 /-- Rejects unless the place `p` may be changed: not through `q^`. It
 reports the error that `fit` gives when `p` is an argument. -/
@@ -266,7 +267,8 @@ it is read from and when it was checked: an array of the type of `e₁`. The
 compiler infers that type while it looks for an initializer, so a literal
 with no elements, or an element whose type differs from the first, also
 inside a nested literal, fits no initializer of `List[u]` (#103). A call
-returning nothing has the valid element type `None`. For `[g()]` with
+returning nothing has the valid element type `None`. Literal elements
+give `String`, whatever their text (`textual`, #238). For `[g()]` with
 such a call, `iterableFits` rejects the resulting array as a source of
 `List[Int]` (#141).
 The elements `es` are read like call arguments: a nested literal reads
@@ -275,28 +277,11 @@ transfer among them moves a place (#759). -/
 def iterableLiteralTy (prog : Program) (misfit : CheckError) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
     CheckM Ty := do
   let some (t, _) := ts.head? | throw misfit
+  let t := textual t
   unless declarableTy prog t do throw (typeError prog (.array t ts.length))
-  unless ts.all (·.1 == t) do throw misfit
+  unless ts.all (textual ·.1 == t) do throw misfit
   recheckArgs prog es (ts.map (·.2))
   pure (.array t ts.length)
-
-mutual
-/-- Whether the expression `e` holds a string literal, itself or through
-a literal or operator. Look through the releases around an operation
-(#38). A range now has its own type, even inside another range (#239). -/
-def holdsStr : Expr → Bool
-  | .str _ => true
-  | .list _ es => holdsStrList es
-  | .unary _ a => holdsStr a
-  | .binary _ a b => holdsStr a || holdsStr b
-  | .withDrops e _ _ _ => holdsStr e
-  | _ => false
-
-/-- Whether one of the expressions `es` holds a string literal. -/
-def holdsStrList : List Expr → Bool
-  | [] => false
-  | e :: es => holdsStr e || holdsStrList es
-end
 
 /-- Whether the expression `e` is a call or a method call, also one with
 releases around it (`withDrops`). -/

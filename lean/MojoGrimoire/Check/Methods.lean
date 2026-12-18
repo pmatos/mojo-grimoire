@@ -62,7 +62,7 @@ where
   formTy (inArgument : Bool) : Expr → CheckM (Option Ty)
     | .int _ => pure (some .int)
     | .bool _ => pure (some .bool)
-    | .str _ => pure (some .str)
+    | .str s => pure (some (.str s))
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
     | .callValue (.fn _ t _) _ _ => pure (if inArgument then some t else none)
     | .call f args => do
@@ -72,6 +72,9 @@ where
       else if builtinIteration prog f then
         let [a] := args | pure none
         pure ((← argumentTy a).bind (iterationResult f))
+      else if stringLiteralCall f then
+        let ts ← formTys inArgument args
+        pure ((stringOp f).bind (·.literalResult ts) <|> declaredResult prog f)
       else pure (declaredResult prog f)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
@@ -80,11 +83,11 @@ where
     | .binary op a b => do
       if op == .and || op == .or then
         let tb ← formTy inArgument b
-        if !(tb.any testedSame) then return some .bool
-        pure (if (← formTy inArgument a) == tb then tb else some .bool)
+        if !((tb.map textual).any testedSame) then return some .bool
+        pure (decidingTy (← formTy inArgument a) tb <|> some .bool)
       else pure (some (binaryResult op))
     | .list .unknown (e :: es) => do
-      let u ← formTy inArgument e
+      let u := (← formTy inArgument e).map textual
       pure (if ← sameTy inArgument u es then u.map (.array · (es.length + 1)) else none)
     | .list .int [_] => pure (some .int)
     | .list t@(.list _) _ | .list t@(.array ..) _ => pure (some t)
@@ -102,10 +105,16 @@ where
       let first ← argumentTy e
       pure (if first == some .bool then .bool else .int)
     | [] => pure .int
-  /-- Whether the form of each of `es` gives the type `u`. -/
+  /-- Whether the form of each of `es` gives the type `u`, a literal
+  `String` (`textual`). -/
   sameTy (inArgument : Bool) (u : Option Ty) : List Expr → CheckM Bool
     | [] => pure true
-    | e :: es => do pure ((← formTy inArgument e) == u && (← sameTy inArgument u es))
+    | e :: es => do pure ((← formTy inArgument e).map textual == u && (← sameTy inArgument u es))
+  /-- The types the forms of `es` give: the operands of a literal's
+  operation, whose result may be a literal (`StringOp.literalResult`). -/
+  formTys (inArgument : Bool) : List Expr → CheckM (List (Option Ty))
+    | [] => pure []
+    | e :: es => do pure ((← formTy inArgument e) :: (← formTys inArgument es))
 
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
 and lacks `m`. -/
@@ -170,13 +179,13 @@ def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckErro
   lacks prog (unaryMethod op) ta
 
 /-- The misfit of the built-in `len` whose one argument has the type `t`.
-A list, an array, a range and an `Int`, a SIMD vector of width 1, fit; a stored String
-requires a choice of length unit. Leave a quoted literal and an unknown
-type to checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
+A list, an array, a range and an `Int`, a SIMD vector of width 1, fit; a String
+or a literal requires a choice of length unit. Leave an unknown type to
+checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
-  | .string => some .ambiguousStringLength
-  | .list _ | .array .. | .int | .str | .unknown => none
+  | .string | .str _ => some .ambiguousStringLength
+  | .list _ | .array .. | .int | .unknown => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
 /-- Rejects with `err`, found from the types of operands, once `typing`

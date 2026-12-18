@@ -56,7 +56,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
   "__unsafe_is_trivially_movable"
 #guard compileMember (withList ["var ys: List[List[Int]] = [[1]]", "_ = ys[0].T"]) 4 "T"
 #guard compileMember (withList ["_ = xs^.__unsafe_is_trivially_deinitable"]) 3 "__unsafe_is_trivially_deinitable"
-#guard compileMember (withList ["print(xs.T)", "var s = \"abc\""]) 3 "T"
+#guard compileMember (withList ["print(xs.T)", "var s = reversed(range(1))"]) 3 "T"
 #guard outside (withList ["print(xs._storage)", "print(xs.T)"]) 3 (outsideListMember "_storage")
 
 -- These names also denote compile-time values or types on scalars.
@@ -130,9 +130,10 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["if xs.try_index(1) == 0:", "    pass"]) 3 (outsideListMember "try_index")
 #guard outside (withList ["var k = 0", "while k < 1:", "    k += xs.try_index(1)"]) 5
   (outsideListMember "try_index")
--- The first in the file wins, over a string literal on a later line too.
-#guard outside (withList ["print(xs._storage)", "var s = \"a\""]) 3 (outsideListMember "_storage")
-#guard outside (withList ["var s = \"a\"", "print(xs._storage)"]) 3 outsideString
+-- The first in the file wins, over a reversed range on a later line too.
+#guard outside (withList ["print(xs._storage)", "var s = reversed(range(1))"]) 3
+  (outsideListMember "_storage")
+#guard outside (withList ["var s = reversed(range(1))", "print(xs._storage)"]) 3 outsideRange
 -- In a function never called, and inside a struct's method.
 #guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.try_index(1)",
   "def main():", "    pass"] 2 (outsideListMember "try_index")

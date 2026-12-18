@@ -122,6 +122,43 @@ call gives `unknownVariable`.
   unresolved (`typeMismatch`), and in `String(...)` it gives
   `noMatchingInit`.
 
+## Quoted literals
+
+A quoted literal, or several adjacent ones, may stand in any expression
+(#238). Its type is `StringLiteral["text"]`, which holds its text, so two
+literals of different text have different types. The rule, recorded on
+the pin in `tests/sweep/string-literals/`, is:
+
+- Stored, a literal becomes a `String` of the same text: in a `var`
+  without an annotation, an element of a list or array literal, a `ref`,
+  and wherever a `String` is expected, such as a parameter, a field, a
+  return value or an assignment, the `String` parameter of an overload
+  included, whose convention then breaks no tie between overloads. The elements of a list literal of literals are `String`s,
+  also for `len`, `List[String](…)` and a comparison. The one exception
+  is an explicit `copy()` of a literal, however copies and sums nest: a
+  `var` or a `ref` that it initializes keeps the literal type, so
+  `c = "cd"` on `var c = "ab".copy()` gives `typeMismatch`.
+  Such a variable binds no `mut String` parameter and has no `+=`
+  (`typeMismatch`). A literal is not a place: passed `mut`, it gives
+  `immutablePlace`.
+- `+` of two literals is the literal of the joined text. With a literal
+  on its left, `+` and the comparisons are overloaded, so a right operand
+  that is not text gives `noMatchingMethod`. `-` and negation give
+  `missingMethod`. `and` and `or` on two text values give a `String`.
+- A method that a literal shares with a String gives the same result,
+  except that `copy()` gives the literal. A name that the literal type
+  lacks, such as `replace` or `__iadd__`, gives `unknownAttribute`,
+  even when String has it. Subscripts, slices and `len` give the String
+  diagnostics.
+- A parenthesized operator expression may be the receiver of a member,
+  as in `(s + "a").upper()`. A write into it, a subscript of it and its
+  transfer are outside the subset.
+
+Rejected: putting the literal's members that the model lacks inside the
+subset as rejections. The literal members that the model has no
+operation for yet are `MojoGrimoire.Check.unmodelledLiteralMembers`, and a use of
+one is outside the subset, as for String.
+
 ## Not yet modelled
 
 The pin's String has many more members, such as `find`, `strip`,
