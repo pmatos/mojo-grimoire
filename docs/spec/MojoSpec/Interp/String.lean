@@ -16,6 +16,22 @@ temporary gives its stored value. A String argument supplies the
 text of that value.
 :::
 
+:::readable MojoGrimoire.Interp.countIn MojoGrimoire.Interp.stringCount MojoGrimoire.Interp.stringIsCase MojoGrimoire.Interp.stringRepeat MojoGrimoire.Interp.stringJustify
+`count` counts the non-overlapping occurrences of its text from the
+left, and the empty text once more than the receiver has bytes.
+`isupper` holds when no character changes on uppercasing and at least
+one changes on lowercasing, and `islower` swaps the two cases: a
+character that neither mapping changes is ignored, and a titlecase
+letter such as `ǅ` fails both. A repetition with a count below one is
+empty, as is any repetition of empty text. A padding method returns text at least as wide as its width, in
+bytes, as it is. Otherwise it adds the first character of the fill,
+on the left for `ascii_rjust`, on the right for `ascii_ljust`, and for
+`ascii_center` the smaller half on the left. An empty fill then fails
+as an index out of bounds, and a fill whose first character is not
+ASCII is outside the subset, since it pads with one byte of that
+character. A repetition or padding of more bytes than the fuel left
+stops the run, as a list's `resize` does.
+:::
 :::readable MojoGrimoire.Interp.stringValue (pin := MojoGrimoire.Core.stringUpper) (pin := MojoGrimoire.Core.stringLower) (pin := MojoGrimoire.Core.stringAffixMatches) (pin := MojoGrimoire.Core.intOfString)
 A copy has the same text. `upper` and `lower` give the Unicode case
 conversions of the text. `byte_length` counts UTF-8 bytes. The empty
@@ -26,7 +42,8 @@ error.
 Addition concatenates the texts in order. An append replaces its
 receiver with the concatenation after both operands have been read.
 Comparisons use lexicographic order. A prefix or suffix test compares
-an affix of the selected byte interval.
+an affix of the selected byte interval. `count_codepoints` counts scalar
+values, and `is_ascii_digit` holds for nonempty text of ASCII digits.
 :::
 
 :::readable MojoGrimoire.Interp.stringResult
@@ -41,7 +58,7 @@ MojoGrimoire.Interp.Arg.read 13076083194735050271
 
 MojoGrimoire.Interp.Arg.text 17651921307481749088
 
-MojoGrimoire.Interp.stringValue 8436315765059433175
+MojoGrimoire.Interp.stringValue 14025916086506471214
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
 
@@ -51,5 +68,16 @@ MojoGrimoire.Core.stringAffixMatches 3069569755890227316
 
 MojoGrimoire.Core.intOfString 12552796595614973222
 
-MojoGrimoire.Interp.stringResult 651675014669443278
+MojoGrimoire.Interp.stringResult 12162414944605218007
+
+MojoGrimoire.Interp.countIn 5683089292279212206
+
+MojoGrimoire.Interp.stringCount 567930059196395281
+
+
+MojoGrimoire.Interp.stringIsCase 15827423845243722506
+
+MojoGrimoire.Interp.stringRepeat 15951880454848996648
+
+MojoGrimoire.Interp.stringJustify 15734127808034556141
 ```

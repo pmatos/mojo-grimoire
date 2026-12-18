@@ -41,13 +41,14 @@ def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
 
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
-itself advances. A loop uses its own private cursor. -/
-def builtinResult (env : Env) (f : Name) (args : List Expr) (reference : Expr → EvalM Ref)
-    (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
+itself advances. A loop uses its own private cursor. A String operation
+takes the `fuel` left. -/
+def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
+    (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   if let some op := Check.stringOp f then
-    return ← stringResult op (prepare op.signature.params args) load drop cleanup
+    return ← stringResult fuel op (prepare op.signature.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release

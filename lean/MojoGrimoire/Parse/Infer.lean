@@ -217,6 +217,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       if t == some .string && op == .add then
         let rhs := (inferExpr prog env .string e).1
         (.expr (stringCall "+=" (stringReceiver p') [rhs]).1, env)
+      else if op == .mul && textTy t then
+        let callee := textMulInPlace (t matches some (.str _))
+        (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)
       else
       match t with
       | some (.struct s) =>

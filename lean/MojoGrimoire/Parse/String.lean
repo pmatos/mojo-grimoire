@@ -33,24 +33,36 @@ def affixBounds : List Expr → List Expr
   | [word, start] => [word, start, .int (-1)]
   | args => args
 
+/-- Supply the fill of a padding method, a space, when the call omits
+it. Retain the written arguments of a malformed call for its arity
+check. -/
+def justifyFill : List Expr → List Expr
+  | [width] => [width, .str " "]
+  | args => args
+
 /-- Borrow the receiver and arguments, including a bare transfer.
-The mutable receiver of an append is a location. -/
-def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false) : Expr × Option Ty :=
-  let callee := if literal then stringLiteralCallee m else stringCallee m
+The mutable receiver of an append is a location. An `operator` on a
+literal has a callee of its own, since only the operator is overloaded. -/
+def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false)
+    (operator := false) : Expr × Option Ty :=
+  let callee := if !literal then stringCallee m
+    else if operator then literalOperatorCallee m else stringLiteralCallee m
   let op := stringOp callee
   let args := match op with
     | some .startsWith | some .endsWith => affixBounds args
+    | some (.justify _) => justifyFill args
     | _ => args
   (.call callee ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
 /-- A method of a receiver of type `t`, a String or a literal. The copy
 of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). -/
-def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr) : Expr × Option Ty :=
+def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
+    (operator := false) : Expr × Option Ty :=
   match t with
   | some (.str s) =>
     if (sliced m).isSome then stringCall m receiver args else
-    let (e, r) := stringCall m receiver args true
+    let (e, r) := stringCall m receiver args true operator
     (e, (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r)
   | _ => stringCall m receiver args
 

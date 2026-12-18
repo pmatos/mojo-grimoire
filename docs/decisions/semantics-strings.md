@@ -128,6 +128,34 @@ returns `self.v.t`. The model departs (D-0035, #1628) and gives
   `ambiguousStringLength`. As an argument of `print` it leaves the pack
   unresolved (`typeMismatch`), and in `String(...)` it gives
   `noMatchingInit`.
+- `count(substr)` counts the non-overlapping occurrences of `substr`
+  from the left. The empty text occurs once more than the receiver has
+  bytes. `count_codepoints()` counts scalar values.
+- `isupper()` holds when no character changes on uppercasing and at
+  least one changes on lowercasing. `islower()` swaps the two. So a
+  titlecase letter such as `ǅ` is neither, and a character that neither
+  mapping changes, such as a digit, is ignored. The rule was checked on
+  the pin for every scalar value, alone and after `A` or `a`.
+  `is_ascii_digit()` holds for nonempty text of ASCII digits.
+- `s * n` repeats the text `n` times, and a count below one gives empty
+  text. The result is a `String`, also for a literal. A literal's `*` is
+  overloaded, so a `Bool` count gives `noMatchingMethod`. A String's is
+  not, so it gives `typeMismatch`. `2 * s` gives `noMatchingMethod`. An
+  open list literal on the right is an `Int`. A result of more bytes than
+  the run's fuel left stops it with `outOfFuel`, as a list's `resize`
+  does.
+- `ascii_rjust`, `ascii_ljust` and `ascii_center` pad the text to a
+  width in bytes, with a space or the first byte of a fill. Text that is
+  at least as wide is returned as it is. `ascii_center` puts the smaller
+  half of the padding on the left. The fill is a `StaticString`: a value
+  of a literal type converts to it, and a `String` does not
+  (`typeMismatch`). An empty fill fails as an index out of bounds, but
+  only when padding is needed. A fill of more than one byte pads with
+  its first byte, though the library documents one byte. Padding with a
+  fill whose first byte is not ASCII would give text that is not UTF-8,
+  so it stops the run as outside the subset, however the fill is
+  written; with no padding needed the fill is unused. Padding of more
+  bytes than the fuel left stops the run with `outOfFuel`.
 
 ## Quoted literals
 
@@ -149,8 +177,12 @@ the pin in `tests/sweep/string-literals/`, is:
   (`typeMismatch`). A literal is not a place: passed `mut`, it gives
   `immutablePlace`.
 - `+` of two literals is the literal of the joined text. With a literal
-  on its left, `+` and the comparisons are overloaded, so a right operand
-  that is not text gives `noMatchingMethod`. `-` and negation give
+  on its left, `+`, `*` and the comparisons are overloaded, so a right
+  operand that is not text gives `noMatchingMethod`. Only the operator is
+  overloaded: a named call such as `"ab".__add__(1)` has one candidate,
+  so a misfit gives `typeMismatch` and a wrong number of arguments
+  `arityMismatch`. A named `__add__` adds only a literal: a `String`
+  argument gives `typeMismatch`. `-` and negation give
   `missingMethod`. `and` and `or` on two text values give a `String`.
 - A method that a literal shares with a String gives the same result,
   except that `copy()` gives the literal. A name that the literal type
@@ -169,7 +201,7 @@ one is outside the subset, as for String.
 ## Not yet modelled
 
 The pin's String has many more members, such as `find`, `strip`,
-`replace`, `join`, `split` and repetition with `*`. The human ruled on
+`replace`, `join` and `split`. The human ruled on
 2026-12-17 (#243) that a use of one, called or named without a call, is
 [outside the subset](semantics-subset.md#outside-the-subset) until it is
 modelled, as for a list (#911). The members, each probed on the pin, are
@@ -179,8 +211,11 @@ as `_add`, `ASCII_LETTERS` and `niche_count`, came from the standard
 library's source, which the human ruled on 2026-12-17 may be read. Rejected: keeping them rejected with a
 class as a documented gap. A name that String lacks, such as
 `s.nosuch()`, stays `unknownAttribute`. `s *= 2` gives `missingMethod`,
-since String has no `__imul__`. A type operand such as `String * 2`
-gives `typeMismatch`, since the type declares `__mul__`.
+since String has no `__imul__`, once it has required a destination that
+may change; a named call, `s.__imul__(2)`, is `unknownAttribute`. A type operand such as `String * 2`
+gives `typeMismatch`, since the type declares `__mul__`. The keyword
+arguments of a member, such as `count(substr="a")`, wait for keyword
+arguments in general (#352).
 
 The recordings under `tests/conformance/strings` and
 `tests/conformance/rejected/string_*` exercise these operations.

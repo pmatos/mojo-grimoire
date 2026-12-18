@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownAttribute",
+  "diagnostic": "'StringLiteral[\"ab\"]' value has no attribute '__imul__'"
+}

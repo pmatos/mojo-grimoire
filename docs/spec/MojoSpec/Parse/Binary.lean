@@ -27,7 +27,8 @@ Comparisons borrow transfers when the method borrows them.
 If no declared method applies, addition, repetition with `*` and
 comparisons on a String or a quoted literal use that receiver and borrow
 both operands. The sum of two quoted literals is the literal of their
-joined text, and so is its type. An integer operand
+joined text, and so is its type. An open list literal on the right of
+`*` repeats the text as an `Int`. An integer operand
 can require a literal on the other side to supply an `Int`.
 
 For comparisons of arrays and lists, a literal on the right can take
@@ -52,13 +53,13 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 7536072382341927470
+MojoGrimoire.Parse.TyEnv.binary 6749369490165606721
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
 MojoGrimoire.Check.testedSame 7750292160799278099
 
-MojoGrimoire.Parse.stringCall 628192035150399467
+MojoGrimoire.Parse.stringCall 14546585952556259118
 
 MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
 

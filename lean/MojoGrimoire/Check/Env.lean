@@ -176,13 +176,15 @@ function is `unknownVariable` (#126). The built-in `len`, `print`,
 `checkExprAs` handles them separately.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
-in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
+in-place method (#191), as is `p *= e` on a String or a literal
+(`missingInPlace`, #238), and otherwise `memberCallError` (#387, #1037). A call of an
 overloaded name that no declaration fits is `noMatchingInit` for a
 function or a static call, `noMatchingMethod` for an operator. A call
 that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
+  if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct f, none, false⟩

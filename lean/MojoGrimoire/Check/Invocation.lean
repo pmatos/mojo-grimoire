@@ -21,8 +21,10 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
   let fit := if (findStruct prog f).isSome then Fit.init (.struct f)
-    else if op matches some (.compare .eq) | some (.compare .ne) then .overload f
-    else if stringLiteralCall f && op.any (·.overloaded) then .overload f else .call
+    else if literalOperatorCall f && op.any (·.overloaded) then .overload f
+    else if (op matches some (.compare .eq) | some (.compare .ne)) && !stringLiteralCall f then
+      .overload f
+    else .call
   let locs ← locations
   let marks ← callOrder typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
