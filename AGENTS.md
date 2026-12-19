@@ -199,6 +199,13 @@ commands until it succeeds. Start agents in another worktree with
 `./scripts/agent-session.sh --worktree <path> <agent-command> [args...]`.
 
 - Prerequisites: `pre-commit` (`uv tool install pre-commit`) and `elan`.
+- In a cloud session on the human's environment "mojo-grimoire (Mojo +
+  Lean)", its setup script installs elan, the Lean toolchain and the pinned
+  Mojo of the checked-out commit. The wrapper is `/opt/mojo-ref/mojo`, also
+  in `$MOJO`: record, probe and run `differ` there with `--mojo "$MOJO"`.
+  If `$MOJO` does not run, install it with `scripts/install-mojo.sh
+  /opt/mojo-ref`. A first `scripts/build-lean.sh` there takes about 20
+  minutes.
 - Never bypass checks: no `--no-verify`, no `SKIP=`, no overridden
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
