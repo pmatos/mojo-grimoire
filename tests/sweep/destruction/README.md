@@ -194,24 +194,19 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 367 of the 406 probes. It is behind on 39, which step 4
-of the loop is to model:
+model agrees on 381 of the 406 probes. Step 4 of the loop models the rule
+in a sequence of PRs; the first made the old `self` of `__init__` die at
+its last use (rule 4), the owner of an `Int` index's base die before the
+owner of its index (rule 3), `return x` copy a bit-copied variable (rule
+6), and a reference returned into a `var` parameter not keep it alive
+(rule 1). It is behind on 25:
 
-- Returns, 7 probes: the model moves a returned local variable or `var`
-  parameter instead of copying it (`j_ret_local`, `j_ret_local_other`,
-  `j_ret_local_used`, `j_ret_var_param`, `j_ret_branch`, `i249`), and so
-  accepts `return x` of a type that cannot be copied
-  (`j_ret_local_m_plain`).
-- Whole assignment, 7 probes: the model makes the new value before the
-  old one dies, in `__init__` (`g_whole`, `g_whole_unused`, `i673`) and
-  for a `deinit self` (`h_consume_whole`, `h_consume_whole_noread`,
-  `h_consume_whole_read`, `i918`).
+- Whole assignment, 4 probes: the model makes the new value of a
+  `deinit self` before the old one dies (`h_consume_whole`,
+  `h_consume_whole_noread`, `h_consume_whole_read`, `i918`).
 - Several deaths at one point, 2 probes: the model destroys what an
   assigned call borrowed when the call returns, not at the store
   (`c_par_elem`, `i1576`).
-- An index into an `Int`, 3 probes: the model reads the index before the
-  base (`a_int_elem_owners`, `a_int_elem_owners_rev`,
-  `a_int_elem_owners_t`).
 - Paths, 1 probe: on the path where the call inside `try` returns, the
   model destroys a value that only `except` uses at the end of `try`, not
   right after the call (`r_except`).
@@ -222,18 +217,14 @@ of the loop is to model:
   whole after its last use. And `i1141_1`, a store into a value moved
   whole, which the model accepts and the compiler rejects as
   `partiallyDestroyed`.
-- A reference into a `var` parameter: `i1186`, where the model keeps the
-  parameter alive.
 - Constructs the model does not read yet, 14 probes: the conditional
   expression `a if c else b` (`d_*_cond_*`, `e_ternary`,
   `e_ternarycall`, `t_ternary`, 9 probes), a `for` loop over a literal
   (`l_loop`, `l_loopcopy`) and a field or method of a call's result
   (`t_field`, `t_fieldadd`, `t_method`).
 
-Next: step 4, the rule modelled once, after the last PR of #1582 has
-merged: the order of rule 3 at one point, the copy of a returned value,
-the old value of a whole assignment, and the paths that start after a
-call inside `try`.
+Next: the rest of step 4, the cases above but the constructs the model
+does not read, which need the parser.
 
 ## Folded issues
 

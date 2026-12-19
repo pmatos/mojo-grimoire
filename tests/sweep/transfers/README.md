@@ -176,14 +176,13 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 985 of the 1,194 recorded probes here. The other
-209 are listed in `../behind.json` under #1594. By cause:
+The model agrees with 992 of the 1,194 recorded probes here. The other
+202 are listed in `../behind.json` under #1594. By cause:
 
-- The model always copies at rule 3's last use, and moves `return` of a
-  variable even where a copy is needed: `rp_*_x`, `ls_*_x`, i1549 move
-  where the model copies; `ret_ic_loc`, `ret_ic_va`, `ret_ic_vaU` copy
-  where the model moves, and `ret_co_*`, `ret_mo_*` are `implicitCopy`
-  where the model moves.
+- The model always copies at rule 3's last use: `rp_*_x`, `ls_*_x`,
+  i1549 move where the model copies. `return x` follows rule 3 since the
+  first step-4 PR of the destruction feature (#1592), which needed it:
+  `ret_*` agree.
 - A transfer to a read or `ref` parameter is a use that ends the source's
   life (rule 5): `*_rd_xT`, `*_rf_xT` keep the source to the end in the
   model.

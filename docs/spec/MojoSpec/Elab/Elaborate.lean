@@ -236,7 +236,8 @@ function does not own, such as a field of `self` in `__init__`. An owned paramet
 dropped before the body runs, and so is an assigned part of a `var`,
 `mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
-dies, at its last use (`outResult`). On entry the result is empty.
+dies, at its last use (`outResult`), and so is the `self` of an
+initializer, which `return e` replaces too. On entry the result is empty.
 Its drop is skipped even when fields of other parameters die first
 (`skipEntry`). Those fields still die in order (`skipEntry_drops`). If the body assigns
 the result twice, the second assignment destroys the first value.
@@ -308,13 +309,13 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 8051173528858460117
+MojoGrimoire.Elab.elabFun 17223195985325946239
 
 MojoGrimoire.Elab.elabDeinit 16731260776384528464
 
-MojoGrimoire.Elab.elabStruct 16292006726367650633
+MojoGrimoire.Elab.elabStruct 13869503753971393717
 
-MojoGrimoire.Elab.elabProgram 551583899916934462
+MojoGrimoire.Elab.elabProgram 14355933193890104969
 
 MojoGrimoire.Elab.elabStmtLive 14837565259269057359
 

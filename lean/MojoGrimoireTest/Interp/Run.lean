@@ -45,7 +45,7 @@ private def lib : List FunDecl :=
    ⟨"bump", [⟨.mutable, "r", res⟩], .noneType,
      [.assign (fld "r" "id") (.binary .add (.place (fld "r" "id")) (.int 10))], none, false⟩,
    ⟨"make", [⟨.read, "n", .int⟩], res, [newRes "r" 0,
-     .assign (fld "r" "id") (use "n"), .ret (some (use "r"))], none, false⟩,
+     .assign (fld "r" "id") (use "n"), .ret (some (.transfer (v "r")))], none, false⟩,
    ⟨"pick", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩, ⟨.read, "first", .bool⟩], res,
      [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]], some ["a", "b"], false⟩,
    ⟨"bumpGet", [⟨.mutable, "r", res⟩], .int,
