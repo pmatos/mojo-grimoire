@@ -387,9 +387,15 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
-  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e true none
+  | e, rest =>
+    let e := passedArg prm e
+    passExprArg prog fit callee prm e (checkExprAs prog · e true none
       (load.borrowedBy prm)) (pure ()) (discard (typeArg prog e)) rest
   termination_by e => (sizeOf e, 3)
+  decreasing_by
+    all_goals first
+      | decreasing_tactic
+      | exact lex_of_le (sizeOf_passedArg_le prm _) (by decide)
 
 end
 

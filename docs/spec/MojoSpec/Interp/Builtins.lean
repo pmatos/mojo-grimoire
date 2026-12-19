@@ -39,6 +39,14 @@ takes an element from the place supplied by its argument, raising
 `StopIteration` if no element remains.
 :::
 
+:::readable MojoGrimoire.Interp.intInPlaceResult
+*An in-place operator of $`\mathsf{Int}`.* `__iadd__`, `__isub__` and
+`__imul__` of $`\mathsf{Int}` read their two arguments, the first passed
+`mut`, store the result of the operator into the first, then finish the
+call: a temporary that the first argument is, such as the result of a
+getter, is stored back then.
+:::
+
 :::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
 *Error messages.* `Error()` carries the empty message.
 `Error("item ", 3)` joins the text of its arguments in order without
@@ -62,5 +70,7 @@ MojoGrimoire.Interp.writingResult 9295380939880481194
 
 MojoGrimoire.Interp.printStmt 2548800648169954011
 
-MojoGrimoire.Interp.builtinResult 1620039301267144341
+MojoGrimoire.Interp.builtinResult 1628482497129939576
+
+MojoGrimoire.Interp.intInPlaceResult 1148901494101618286
 ```

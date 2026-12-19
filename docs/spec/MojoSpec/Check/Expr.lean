@@ -248,8 +248,10 @@ before the implicit copy of what a call returns a reference to, and
 after every other error of the expression, its other copies included
 (`resultCopyLast`). A `mut` parameter
 needs a place or such a call; any other argument, $`q\,\hat{}` included,
-is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo reports it, or a subscript read late $`\mathsf{notAList}`
-(`notPlaceError`), with two exceptions: a $`q` with no origin of its own is
+is a temporary that cannot change, $`\mathsf{immutablePlace}`, as Mojo
+reports it (`notPlaceError`), but a subscript read late, whose getter's
+result is a temporary that its setter stores back (`lateMutArg`), with
+two further exceptions: a $`q` with no origin of its own is
 $`\mathsf{transferFromElement}`, as above, and any other $`q`, once it
 has a type, whose variable is a `read` or `ref` parameter is
 $`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
@@ -305,7 +307,7 @@ MojoGrimoire.Check.lenFirst 6064061134969096888
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 7451130433242046827
+MojoGrimoire.Check.checkArg 17608279158160492944
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

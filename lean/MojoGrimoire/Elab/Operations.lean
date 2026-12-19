@@ -106,18 +106,24 @@ is live after the earlier ones. -/
 def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborated Expr :=
   match e with
   | .call f args =>
-    let d := opDrops ctx.owned (directArgs ctx args (callModes ctx.prog f)) after
+    let backs := backReads ctx args (callParams ctx.prog f)
+    let d := opDrops ctx.owned
+      (directArgs ctx args (callModes ctx.prog f) ++ mutHeld ctx args (callParams ctx.prog f))
+      (union after (backUses backs))
     let gone := match callSig ctx.prog f with
       | .ok sig => transferredArgs ctx.sl false sig.params args
       | .error _ => []
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f)
-    .opAt ctx top e (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone) r.dropped
-      (union gone r.transferred)
+    let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f) (backLive [] backs) after
+    .opAt ctx (top && !writesBack ctx.prog args (callParams ctx.prog f)) e (.call f r.out) r.uses
+      (diff pre copies.flatten) (diff d.2.1 gone) r.dropped (union gone r.transferred)
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
-    let d := opDrops ctx.owned (receiverOperand ctx p m ms.1 :: directArgs ctx args ms.2) after
+    let prms := (methodSigOn ctx.prog ctx.env p m args.length).elim [] (·.params)
+    let backs := backReads ctx args prms
+    let d := opDrops ctx.owned (receiverOperand ctx p m ms.1 :: directArgs ctx args ms.2)
+      (union after (backUses backs))
     let margs := match (placeTyOf ctx.prog ctx.env p).bind fun t => (methodSig ctx.prog t m args.length).toOption with
       | some sig => transferredArgs ctx.sl false sig.params args
       | none => []
@@ -125,9 +131,9 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       (union (consumedSlot ctx p m args.length true) margs)
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies
+    let r := elabOps ctx args (union d.2.2 gone) [] copies .written (backLive [] backs) after
     let q := (elabPlaceSum ctx p (union d.2.2 r.uses) false).1
-    .opAt ctx top e (.method q.out m r.out) (union (if receiverEvaluated p m then union (ctx.sl.of p) q.uses else []) r.uses)
+    .opAt ctx (top && !writesBack ctx.prog args prms) e (.method q.out m r.out) (union (if receiverEvaluated p m then union (ctx.sl.of p) q.uses else []) r.uses)
       (diff pre copies.flatten) (diff d.2.1 gone) (q.dropped ++ r.dropped)
       (union gone (union q.transferred r.transferred))
   | .binary op a b =>
@@ -191,13 +197,15 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     ⟨.transfer q.out, union (ctx.sl.of p) q.uses, q.dropped,
       union (union (transferSlots ctx.sl p false) (transferSlots ctx.sl p true)) q.transferred⟩
   | .callValue t c args =>
-    let d := opDrops ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t)) after
+    let backs := backReads ctx args (valueParams t)
+    let d := opDrops ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t))
+      (union after (backUses backs))
     let gone := transferredArgs ctx.sl false (valueParams t) args
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies
+    let r := elabOps ctx args (union d.2.2 gone) [] copies .written (backLive [] backs) after
     let rc := elabExpr ctx false c (union (union d.2.2 gone) r.uses)
-    .opAt ctx top e (.callValue t rc.out r.out) (union rc.uses r.uses) (diff pre copies.flatten)
+    .opAt ctx (top && !writesBack ctx.prog args (valueParams t)) e (.callValue t rc.out r.out) (union rc.uses r.uses) (diff pre copies.flatten)
       (diff d.2.1 gone) (rc.dropped ++ r.dropped) (union gone (union rc.transferred r.transferred))
   | .withDrops w pre early post => elabWrapped ctx w pre early post after [] []
   | e => ⟨e, uses ctx.sl e, droppedIn e, transferredIn ctx e⟩
@@ -214,9 +222,13 @@ they are read, while what the later operands read then lives
 the elements of a literal that stands (`Ctx.inTurn`), a literal is built
 in its turn instead, while what the later elements use lives. A subscript
 assignment builds the literal assigned first, and a reflected operator
-reads its right operand first (`readAfter`, `assigned`, `afterRest`). -/
+reads its right operand first (`readAfter`, `assigned`, `afterRest`). A
+subscript stored back once the call is done destroys what it last uses
+then, given the slots live once it is: `callLive`, those live once the
+call is, and its entry of `backs` (`backLive`, #1582). -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := [])
-    (order : OperandOrder := .written) : Elaborated (List Expr) :=
+    (order : OperandOrder := .written) (backs : List (Option (List Place)) := [])
+    (callLive : List Place := []) : Elaborated (List Expr) :=
   match es with
   | [] => ⟨[], [], [], []⟩
   | e :: rest =>
@@ -224,15 +236,16 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : Lis
     let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
       else if turn then held else union held (literalReads ctx e)
     let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
-    let rs := elabOps ctx rest (afterRest order after last) held' copies.tail order
+    let rs := elabOps ctx rest (afterRest order after last) held' copies.tail order backs.tail callLive
     let due := copies.headD []
     let late := ctx.plain
     let next := readAfter ctx.prog order (rest.filter (!ctx.inTurn ·))
     let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
       else if turn then elabExpr ctx false e (union (union after held) rs.uses)
       else if isGetter ctx.prog e then
-        elabLate late e (union after (union (getterKeeps ctx e) (lateUses ctx next)))
-          (union held rs.uses) due
+        let live := union after (union (getterKeeps ctx e) (lateUses ctx next))
+        (backs.headD none).elim (elabLate late e live (union held rs.uses) due) fun back =>
+          elabLate late e (union callLive back) (union (union held rs.uses) live) due
       else if wrapLiteral e || !due.isEmpty then
         elabLate late e (union after (argLoads ctx next)) (union held rs.uses) due
       else elabExpr late false e (union (union after held) rs.uses)

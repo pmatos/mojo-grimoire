@@ -5,9 +5,8 @@ The argument and operand helpers of the evaluator
 (`MojoGrimoire.Interp.Eval`) that need no evaluation of their own: the
 order in which the values a call made die (#199), the write-backs of the
 temporaries of the elements of `Int`s passed `mut` before they do (#222),
-the text that `print` and `String` write, what `_ = e` evaluates, the helpers for values and places, the
-indices of an assigned place, evaluated before its value, and `and` and
-`or`.
+the text that `print` and `String` write, what `_ = e` evaluates, the helpers for values and places,
+and `and` and `or`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -43,61 +42,16 @@ def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) : List Made :
     (hid[j]?.getD []).map .hidden ++ if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
   (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ | .literal _ none then some (.arg i) else none
 
-/-- Writes back the temporaries of the elements of `Int`s passed `mut`, the
-last argument first, as the compiler does once the call returns (#222): the
-value in the temporary into the base location saved when the argument was
-evaluated. -/
-def writeBacks : List Arg → EvalM Unit
-  | [] => pure ()
-  | a :: as => do
-    writeBacks as
-    match a with
-    | .tempBack base r => do writeRef base (← readRef r)
-    | _ => pure ()
-
 /-- Destroys, the last made first, as the compiler does (#199), what a call
 made (`made`): the temporaries among its arguments `args` with `destroy`,
-and the hidden variables with `drop`. It first writes the temporaries of the
-elements of `Int`s passed `mut` back (`writeBacks`), after the call. -/
+and the hidden variables with `drop`. -/
 def dropMade (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) (args : List Arg)
     (made : List Made) : EvalM Unit :=
-  match args, made with
-  | [], [] => pure ()
-  | _, _ => do
-    writeBacks args
-    made.reverse.forM fun
-      | .arg i => match args[i]? with
-        | some (.temp r) => destroyRef r destroy
-        | _ => pure ()
-      | .hidden p => drop p
-
-/-- When no argument is the temporary of an element of an `Int`, writing the
-temporaries back changes nothing. -/
-theorem writeBacks_eq_pure : ∀ (as : List Arg),
-    (∀ a ∈ as, ∀ base r, a ≠ .tempBack base r) → writeBacks as = pure ()
-  | [], _ => rfl
-  | a :: as, hb => by
-    have ih : writeBacks as = pure () :=
-      writeBacks_eq_pure as (fun b mem base r => hb b (List.mem_cons_of_mem _ mem) base r)
-    cases a with
-    | place r | value v | temp r =>
-      simp [writeBacks, ih]
-    | tempBack base r => exact absurd rfl (hb _ (by simp) base r)
-
-/-- When no argument is the temporary of an element of an `Int`, dropping
-what a call made writes nothing back: it destroys the temporaries among
-its arguments and the hidden variables it made, the last made first. -/
-theorem dropMade_eq (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) :
-    ∀ (args : List Arg) (made : List Made), (∀ a ∈ args, ∀ b r, a ≠ .tempBack b r) →
-      dropMade destroy drop args made = made.reverse.forM fun
-        | .arg i => match args[i]? with
-          | some (.temp r) => destroyRef r destroy
-          | _ => pure ()
-        | .hidden p => drop p
-  | [], [], _ => rfl
-  | [], _ :: _, _ => by simp [dropMade, writeBacks]
-  | _ :: _, [], noBack => by simp [dropMade, writeBacks_eq_pure _ noBack]
-  | _ :: _, _ :: _, noBack => by simp [dropMade, writeBacks_eq_pure _ noBack]
+  made.reverse.forM fun
+    | .arg i => match args[i]? with
+      | some (.temp r) => destroyRef r destroy
+      | _ => pure ()
+    | .hidden p => drop p
 
 /-- Render the arguments of `print` or `String` separately, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
@@ -249,98 +203,6 @@ def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
 def intElem (prog : Program) (env : Env) : Place → Option (Place × Expr)
   | .index q i => if placeTy prog env q == some .int then some (q, i) else none
   | _ => none
-
-/-- The place `p` with each of its indices replaced by its value, which
-`index` evaluates, outermost first, as the compiler does before it
-evaluates an assigned value (#205). Once an index is evaluated, `locate`
-locates the element it names, so that an index out of bounds stops the
-run there, before any index after it is evaluated. An assignment
-locates the element again once its value is evaluated. -/
-def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Place → EvalM Place
-  | .var x => pure (.var x)
-  | .deref x e => pure (.deref x e)
-  | .field q f => do pure (.field (← fixIndices index locate q) f)
-  | .index q i => do
-    let q ← fixIndices index locate q
-    let p := Place.index q (.int (← index i))
-    let _ ← locate p
-    pure p
-  | .transferred q => do pure (.transferred (← fixIndices index locate q))
-
-/-- The value `e` of an assignment with the drops of its target place `p`
-replaced by drops of the place `q` that the indices name once they are
-evaluated: an assignment evaluates its indices once, so the value it builds
-in place destroys the element they name, not a place evaluated again
-(#309). Only the value's own drops change, not those of its operands. -/
-def locatedDrops (p q : Place) : Expr → Expr
-  | .withDrops e pre early post =>
-    .withDrops (locatedDrops p q e) (pre.map fun r => if r == p then q else r)
-      (early.map fun r => if r == p then q else r) (post.map fun r => if r == p then q else r)
-  | e => e
-
-/-- A list of places keeps its places when each is replaced by `p` if it is
-`p`. -/
-theorem mapTarget (p : Place) (ps : List Place) :
-    (ps.map fun r => if r == p then p else r) = ps := by
-  induction ps with
-  | nil => rfl
-  | cons r rs ih =>
-    simp only [List.map_cons, ih]
-    by_cases hb : (r == p) = true
-    · have hr : r = p := (Place.beq_iff r p).mp hb
-      subst hr
-      simp
-    · simp [hb]
-
-/-- An assignment whose indices name its own place keeps its value's
-drops. -/
-theorem locatedDrops_self (p : Place) (e : Expr) : locatedDrops p p e = e := by
-  match e with
-  | .withDrops e pre early post =>
-    simp only [locatedDrops, locatedDrops_self p e, mapTarget p pre, mapTarget p early,
-      mapTarget p post]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call _ _ | .method _ _ _
-  | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ | .funRef _
-  | .callValue _ _ _ => rfl
-termination_by structural e
-
-/-- The value of the assignment `p = e` of the variables `env`, and the
-reference it is written to: the indices of `p` evaluated first, outermost
-first (`fixIndices`), then the value, whose drop of `p` names the evaluated
-place (`locatedDrops`), then `p` located again, as the compiler does
-(#205); into the element of an `Int`, the `Int` located and the
-index evaluated as an operand first, then the value, a literal of one `Int`
-built at once, and both read as the operands of a setter, the value first
-(`loadFirst`, with `call` for the getters), the index checked against 1
-(#127, #1582). `locate`, `operand`, `load` and `eval`
-locate a place, evaluate an operand, read it and evaluate an expression,
-and `value` evaluates the value, which initializes the place where it
-stands (`MojoGrimoire.Interp.standingOperand`, #1397). -/
-def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
-    (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
-    (value : Expr → EvalM Value) (call : GetterCall) (p : Place) (e : Expr) :
-    EvalM (Value × Ref) := do
-  -- A write through an alias needs the part of its referent that it writes
-  -- on entry, whose other parts may have died (#917). An in-place
-  -- initializer on the right can legitimately destroy it before the store.
-  let (x, fields) := splitPlace p
-  if (env.lookup x).any (·.alias) then
-    -- Locate the field prefix with the same steps as the write, including
-    -- a list length, without evaluating any subscript twice.
-    discard (readRef (← locate (partPlace x fields)) (elements := false))
-  match intElem prog env p with
-  | some (q, i) => do
-    let r ← locate q
-    let o ← operand i
-    let w ← if e matches .list .int [_] then .val <$> value e else operand e
-    let [v, k] ← loadFirst Operand.rank load [w, o] (stage := stageWith call)
-      | stuck "two operands"
-    let _ ← position 1 (← asInt k)
-    pure (v, r)
-  | none => do
-    let q ← fixIndices (fun i => do asInt (← eval i)) locate p
-    let v ← value (locatedDrops p q e)
-    pure (v, ← locate q)
 
 /-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not
 decide. It gives the operand that decides, which a struct's `__bool__`

@@ -126,16 +126,16 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     s ∈ (elabExpr ctx top e after).transferred ↔ s ∈ transferredIn ctx e := by
   match e with
   | .call f args =>
-    have gone : ∀ gone, (∀ x ∈ gone, x ∈ movesList ctx.sl args false) → ∀ after held copies order,
-        (s ∈ union gone (elabOps ctx args after held copies order).transferred ↔
+    have gone : ∀ gone, (∀ x ∈ gone, x ∈ movesList ctx.sl args false) → ∀ after held copies order backs live,
+        (s ∈ union gone (elabOps ctx args after held copies order backs live).transferred ↔
           s ∈ transferredIn ctx (.call f args)) := by
-      intro gone sub after held copies order
+      intro gone sub after held copies order backs live
       have := sub s
       rw [mem_union_iff, elabOps_transferred _ args, mem_transferredIn]
       simp only [MovedList, moves, consumedIn]
       grind
     simp only [elabExpr, Elaborated.opAt, Elaborated.op]
-    refine gone _ (fun x hx => ?_) _ _ _ _
+    refine gone _ (fun x hx => ?_) _ _ _ _ _ _
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
@@ -146,13 +146,13 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
       MovedList, moves, consumedIn]
     grind
   | .method p m args =>
-    have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held copies,
+    have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held copies backs live,
         (s ∈ union (union (consumedSlot ctx p m args.length)
             (union (consumedSlot ctx p m args.length true) margs))
           (union (elabPlaceSum ctx p a false).1.transferred
-            (elabOps ctx args b held copies).transferred) ↔
+            (elabOps ctx args b held copies .written backs live).transferred) ↔
           s ∈ transferredIn ctx (.method p m args)) := by
-      intro margs sub a b held copies
+      intro margs sub a b held copies backs live
       have := sub s
       rw [mem_union_iff, mem_union_iff (a := (elabPlaceSum ctx p a false).1.transferred),
         elabPlaceSum_transferred ctx p, elabOps_transferred _ args, mem_transferredIn,
@@ -160,7 +160,7 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
       simp only [mem_union_iff, MovedList, moves, consumedIn]
       grind
     simp only [elabExpr, Elaborated.opAt, Elaborated.op]
-    refine gone _ (fun x hx => ?_) _ _ _ _
+    refine gone _ (fun x hx => ?_) _ _ _ _ _ _
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
@@ -216,13 +216,14 @@ termination_by structural w
 
 /-- Elaboration finds the slots that operands transfer from. -/
 theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place)
-    {order : OperandOrder} :
-    s ∈ (elabOps ctx es after held copies order).transferred ↔ MovedList ctx es s := by
+    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place} :
+    s ∈ (elabOps ctx es after held copies order backs live).transferred ↔ MovedList ctx es s := by
   match es with
   | [] => simp [elabOps, MovedList, movesList, consumedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;> (try split) <;>
+    split <;> (try split) <;> (try split) <;> (try split) <;> (try cases backs.headD none) <;>
+      (try simp only [Option.elim]) <;>
       (simp only [mem_union_iff, elabExpr_transferred _ _ e, elabLate_transferred _ e,
         elabOps_transferred _ rest, MovedList, movesList, consumedList, mem_transferredIn,
         Ctx.plain_sl, consumedIn_plain, Ctx.valueOf_sl, consumedIn_valueOf]

@@ -55,7 +55,9 @@ places: it loads and reads its index, then calls its getter
 (`f_mut_*`, `g_mut_*`). So a later operand's late getter runs before
 it, and a plain place read after it sees what its index changed. Once
 the operation is done, the setter stores the temporary back, and it
-loads and reads the index again. Passed `ref`, an index into an `Int`
+loads and reads the index again. What only the call used dies first;
+what the index reads again lives until the store, even when another
+operand reads it last (`o_wb_*`). Passed `ref`, an index into an `Int`
 is an operand like any other (`f_ref_*`).
 
 An index into an `Int` that is not itself an operand of the operation
@@ -191,6 +193,28 @@ order of the steps.
   a reference, beside a setter. `j_refval_N` is `n[z[q.a]] = q[0]`, and
   `j_del_N` is `n[t[d.v]] += p(1)`, where `d` dies once its field is
   read.
+- `k_*`: probes from the third step-4 PR (#1582). `k_nested_struct*`
+  store through `s[J][0]`, where `s` has a getter and a setter and its
+  element is an `Int`, with `J` an element of a list, a place a getter
+  returns, or a variable. `k_refnoset_assign` assigns through a getter
+  that returns a reference and has no setter. `k_mut_self_add` uses a
+  `mut self` operator on a setter's element, and `k_mut_imm_base` passes
+  `mut` a subscript of an immutable base.
+- `n_*`: probes from the review of that PR. `n_key_*` and `n_idx_owner`
+  pass `mut` a late getter whose key is a call, a literal or what a
+  value owns. `n_temp_*`, `n_drop_*`, `n_getraise` and `n_err_*` raise
+  in the getter, the call or the setter, and destroy the temporaries.
+  `n_inval_*` hold a reference that the stored-back element invalidates.
+  `n_nest_*` pass `mut` or store into a late getter inside another, and
+  `n_refnoset_mut` passes `mut` a getter that returns a reference and
+  has no setter.
+- `o_*`, `p_*`, `q_*`: probes from the later reviews of that PR. `o_wb_*`
+  store back after a call whose other arguments read the index last,
+  and after a method, a constructor or a function value. `o_raise_*`
+  raise there, `o_err_*` misfit beside a setter subscript, and
+  `o_refnoset_*`, `o_overload_mut` and `o_method_*` use the subscript as
+  a field's base, an overloaded call's argument or a receiver. `p_*` pass
+  a `var` copy beside a subscript stored back. `q_*` extend `o_*`.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment
@@ -206,20 +230,9 @@ ruling, not the order.
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 359 of the 400 probes. It is behind on 41, which step 4
+model agrees on 434 of the 466 probes. It is behind on 32, which step 4
 of the loop is to model:
 
-- A late getter passed `mut`, 10 probes: the model makes the temporary of
-  an index into an `Int` in step 1, where it evaluates the index
-  (`f_mut_*`), and rejects `s[I]` passed `mut` as `notAList`
-  (`g_mut_*`). It runs `f_mut_NR_GR`, which the compiler rejects as
-  `invalidatedReference`.
-- The same temporary in a store, 4 probes: a store into an `Int` that is
-  itself a late getter, `n[z[k]][0] = V` (`h_set_NZG_C`, `h_add_NZG_C`),
-  whose getter the compiler calls again to store the temporary back. And
-  an augmented assignment through a setter whose element is a `String`
-  or a struct, where `op=` changes the getter's result in place
-  (`g_add_str_G`, `g_add_V_C`): the model rejects these as `notAList`.
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
   with two arguments. The model reads it in step 1, before the call
   beside it changes `k`.
@@ -242,31 +255,49 @@ of the loop is to model:
 - `i1574`: what a returned reference in the index of an assigned element
   points into dies before the value is evaluated. The model destroys it
   after the value.
-- A getter that returns a mutable reference, 10 probes: `op=` through it
-  changes the element in place, with no setter (`j_refget_add`,
-  `j_refget_del`, `j_refget_iadd`, `j_refget_idx`, `j_refget_self`,
-  `j_refget_set`, `j_refget_struct`, `j_refget_val`, `j_refget_valget`),
-  and such a getter passed `mut` gives that reference
-  (`j_refget_mutarg`). The model has no late getter's reference passed
-  `mut`, and rejects these as `notAList`.
-- `j_refnoset`: `op=` through a getter that returns a reference and has
-  no setter. The model rejects it as `notAList`.
 - `j_radd_N` and `j_radd_S`: the model types the value as for `x += v`
   into an `Int`, but rejects a value that cannot be copied as
   `implicitCopy` before the misfit, as it does there (Appendix A, #186).
-- `j_del_N` and `j_del_set_N`: the owner of what a getter in the index of
-  a store into an `Int` reads dies before that getter runs. The model
-  keeps what a late index reads until after the store.
+- `k_nested_struct`, `k_nested_struct_place` and `k_nested_struct_set`:
+  a store into `s[J][0]`, where `s[J]` is a struct's element read late.
+  The compiler reads `J` after the value, and stores the element back
+  through the setter. The model rejects these as `notAList`.
+- `n_nest_del`: `n[t[d.v]][0] = 3`, where `d` dies once its field is
+  read, before the getter runs again to store the element back. The
+  model keeps `d` until after the store. With one `Int` level, as in
+  `j_del_N`, it agrees.
+- `o_refnoset_intelem` and `q_refnoset_*`: `inc(g[p(0)][0], p(3))`,
+  where the getter of `g` returns a reference and `g`'s struct has no
+  setter. The model takes such a subscript as a place only as a whole
+  argument, as the receiver of a struct's method, and under a field or
+  an element of the target of `=`. Under a field or an element anywhere
+  else, as the target of `op=`, or as the receiver of a list's method,
+  it rejects it as `notAList`. That needs a place rooted at a call, made
+  during inference, whose key is unique to each occurrence.
+- `q_err_int_mut_later`: `inc(n[0], "x")` with `n` immutable. The model
+  reports `immutablePlace` while it matches the argument, as it does for
+  a plain place. The compiler reports the later misfit first, as for a
+  setter's subscript.
+- `p_drop_first_*`: `eatc(s[1], k)`, where `s[1]` is stored back and `k`
+  is copied for a `var` parameter. The copy's source dies before the
+  getter of `s` runs: `del KC 0`, `sget 1`. The model runs the getter
+  first.
 
 Next: step 4, the rule modelled once. The index into an `Int` as an
 operand is modelled, except as an argument of `String` with two
-arguments, and so are the stores through a setter and the augmented
-assignments through a setter whose element is an `Int`. The late getters
-passed `mut` come next, with the stores into an `Int` that is itself a
-late getter, `n[z[k]][0] = V`, the augmented assignments through a
-setter whose element is a `String` or a struct, which the model still
-rejects as `notAList`, and through a getter that returns a mutable
-reference.
+arguments, and so are the stores and the augmented assignments through a
+setter, the late getters passed `mut`, the stores into an `Int` that is
+itself a late getter, and `op=` through a getter that returns a mutable
+reference. So are the write-backs of every call form, which keep what
+they read again alive until they run, the order in which temporaries die
+when a call raises, a struct subscript as an overloaded call's `mut`
+argument or as a method's receiver, and a reference getter with no setter
+under a field or an element of the target of `=`. What remains is
+listed above: the literals of one `Int`, the references that a late
+getter invalidates, the owners that die in a nested index, the stores
+through a struct's element read late, a reference getter's element
+outside the target of `=`, the sources of copies that die before a
+getter stored back runs, and a misfit after an immutable `Int` element.
 
 ## Folded issues
 

@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "p 0",
+    "hget 0",
+    "p 2",
+    "inc 1 2",
+    "3"
+  ],
+  "class": null,
+  "diagnostic": null
+}

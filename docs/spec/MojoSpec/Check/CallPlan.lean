@@ -24,7 +24,8 @@ temporary origins, and is the location the argument names.
 :::readable MojoGrimoire.Check.Probe.Node.pass MojoGrimoire.Check.Probe.Node.pass_eq MojoGrimoire.Check.Probe.Node.cons
 Passing a nested call checks its convention and type. For example, a
 mutable parameter requires a mutable location when the argument gives
-a reference. Later arguments retain their order, including for errors
+a reference, and a subscript read late, the temporary that its setter
+stores back (`lateMutArg`). Later arguments retain their order, including for errors
 that wait until their own expressions have been typed.
 :::
 
@@ -60,21 +61,21 @@ MojoGrimoire.Check.Probe.Node.probeLoc 5849488844412309369
 
 MojoGrimoire.Check.Probe.Node.normal 15904214138484454369
 
-MojoGrimoire.Check.Probe.Node.pass 3053071872888221132
+MojoGrimoire.Check.Probe.Node.pass 5486949720246387229
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 12681705474592325954
+MojoGrimoire.Check.Probe.Node.cons 14842825337584244762
 
 MojoGrimoire.Check.Probe.Args.finish 6330781009326129579
 
 MojoGrimoire.Check.Probe.Args.finish_eq 16604520706737950064
 
-MojoGrimoire.Check.Probe.Args.call 14590176279723324630
+MojoGrimoire.Check.Probe.Args.call 8844489140258565215
 
 MojoGrimoire.Check.Probe.Args.call_eq 2666198273100094695
 
-MojoGrimoire.Check.Probe.Args.loc 5977053231922842593
+MojoGrimoire.Check.Probe.Args.loc 14235589273177561699
 
 MojoGrimoire.Check.Probe.Args.loc_eq 980057891015948704
 
