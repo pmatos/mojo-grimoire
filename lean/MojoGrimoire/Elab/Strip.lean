@@ -257,12 +257,21 @@ theorem stripExpr_beforeStore (e : Expr) (ds : List Place) :
     stripExpr (beforeStore e ds) = stripExpr e := by
   cases ds <;> simp [beforeStore, stripExpr]
 
+/-- Moving an operation's drops to its store only moves drops. -/
+theorem stripExpr_clearEarly (e : Expr) : stripExpr (clearEarly e) = stripExpr e := by
+  cases e <;> simp [clearEarly, stripExpr]
+
+/-- The same, for the value an assignment stores. -/
+theorem stripExpr_ite_clearEarly (c : Prop) [Decidable c] (e : Expr) :
+    stripExpr (if c then e else clearEarly e) = stripExpr e := by
+  split <;> simp [stripExpr_clearEarly]
+
 /-- Elaborating an assignment only inserts drops. -/
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
-    stripExpr_elabExpr, stripPlace_elabPlace]
+    stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/
