@@ -20,14 +20,20 @@ fails when the Lean changes under it.
 A write finds its destination before it evaluates the value. An augmented
 assignment reads and writes the same destination, and finds it once.
 
-:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
+:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.refSubscript MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
 *Rule: the destination of a write.* If a call supplies the base of a
 destination, save the returned location once before the write, in the
 same block. Thus `f(p).a += g()` runs `f` just once, even though the
 operation both reads and writes the field. In `xs[f()] += g()`, `f` runs
 once, before `g`, and the read and the write use the same index. So `f`
 may change what it reads: with `c = range(2)`, `xs[next(c)] += 1` takes one
-value from `c`.
+value from `c`. A subscript whose getter returns a reference, of a struct
+that declares no `__setitem__`, is assigned through that reference, which
+the getter's call returns before the value is evaluated: in
+`g[bump(k)] = bump(k)` the getter runs between the two calls of `bump`.
+So is one under a field or an element of the destination
+(`refSubscript`): `h[p(0)].n = p(7)` and `l[p(0)][p(1)] = p(7)` call
+`p(0)` and the getter before the rest of the destination and the value.
 
 A range has no setter, so its index keeps the getter's type requirements
 even when a reference call occurs in the destination. For example, a singleton
@@ -46,10 +52,23 @@ type has only `__radd__` does not fit that operator. In `s[r[k]] += r[k]`, the g
 then the one in the index, twice. A key saved from a call stands for that
 call's temporary: a `var` parameter takes it by move (`movedKeys`), so when
 the getter takes it `var`, as in `s[key()] += 1`, the setter's use of it is
-a use of an uninitialized value. A getter that returns a mutable
-reference, on `ref self` of a mutable base or on `mut self`, is not such a
-subscript: `op=` changes the element through that reference, with no setter
-(Appendix A).
+a use of an uninitialized value.
+:::
+
+:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough
+*Rule: an in-place operator through a getter.* `s[i] op= e`, where the
+struct of `s` declares `__getitem__` and `__setitem__` but the element is
+not one that `lateElement` takes, or declares a getter alone that returns
+a reference that may change, calls the element's in-place operator with
+the getter's call `s[i]` passed `mut`: `+=` or `*=` of a `String`,
+`__iadd__`, `__isub__` or `__imul__` of a struct, which it must declare,
+or `Int`'s, to which the value converts. A getter that returns a mutable
+reference, on `ref self` of a mutable base or on `mut self`, gives the
+element, which the operator changes, and no setter runs; a getter that
+returns a value gives a temporary that the setter stores back once the
+operator is done. With a getter alone, the reference is located before the
+value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
+two calls.
 :::
 
 :::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
@@ -108,7 +127,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 5021239945893098218
+MojoGrimoire.Parse.bindTarget 18418689288971396482
 
 MojoGrimoire.Parse.saveDestination 10851487444123663211
 
@@ -151,4 +170,10 @@ MojoGrimoire.Parse.movedKeys 1765935370434226428
 MojoGrimoire.Parse.movedArgs 10301193913146636302
 
 MojoGrimoire.Parse.movedPlace 4911437076163833239
+
+MojoGrimoire.Parse.inPlaceStruct 6510883900369593154
+
+MojoGrimoire.Parse.inPlaceThrough 11079593500387230824
+
+MojoGrimoire.Parse.refSubscript 8951471228460035224
 ```

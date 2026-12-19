@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "get 8",
+    "inc 2",
+    "del 2",
+    "set 8 2",
+    "caught s",
+    "end 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

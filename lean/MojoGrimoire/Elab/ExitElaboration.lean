@@ -45,15 +45,16 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
     rfl
   cases e <;> simp only [elabExpr, elementDrops_exits, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
     elabWrapped_exits,
-    directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
+    directArgs_exits, mutHeld_exits, backReads_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
     transferredArgs_exits, refSlots_exits, copies, first, inTurn_exits, firstLoadUses, secondLoadUses, laterLoadUses,
     getterFirst, loadUses_exits, lateUses_exits] <;> rfl
 termination_by structural e
 
 theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place) {order : OperandOrder}
-    (copies : List (List Place)) :
-    elabOps (ctx.withExits x) es after held copies order = elabOps ctx es after held copies order := by
+    (copies : List (List Place)) {backs : List (Option (List Place))} {live : List Place} :
+    elabOps (ctx.withExits x) es after held copies order backs live =
+      elabOps ctx es after held copies order backs live := by
   cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
     loadUses_exits, placeUses_exits, literalReads_exits, lateUses_exits, getterKeeps_exits, inTurn_exits,
     valueOf_exits, plain_exits] <;> rfl
@@ -72,7 +73,7 @@ theorem elabWrapped_exits (ctx : Ctx) (w : Expr) (pre early post after held due 
   | place p =>
     cases p <;> simp only [elabWrapped, elemPlan, getterPlan, elemOut, elabExpr_exits, elabLate_exits,
       elabPlaceSum_exits, placeUses_exits, directArgs_exits, getterKeeps_exits, transferredIn_exits,
-      withExits_sl, uses_exits] <;> rfl
+      indexUses_exits, withExits_sl, uses_exits] <;> rfl
   | _ => simp only [elabWrapped, transferredIn_exits, withExits_sl, uses_exits] <;> rfl
 termination_by structural w
 
@@ -116,11 +117,11 @@ theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
   simp only [storeSplit, topDirect, topReads, withExits_sl, locSlots_exits, refPlaces_exits]
   rfl
 
-theorem lateIndexSlots_exits (p : Place) :
-    lateIndexSlots (ctx.withExits x) p = lateIndexSlots ctx p := by
+theorem lateIndexSlots_exits (g : Bool) (p : Place) :
+    lateIndexSlots (ctx.withExits x) g p = lateIndexSlots ctx g p := by
   have loads : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
   have typed (q : Place) : placeTyOf (ctx.withExits x).prog (ctx.withExits x).env q = placeTyOf ctx.prog ctx.env q := rfl
-  induction p using lateIndexSlots.induct (ctx := ctx) <;> simp_all only [lateIndexSlots] <;> rfl
+  induction p using lateIndexSlots.induct (ctx := ctx) (getters := g) <;> simp_all only [lateIndexSlots] <;> rfl
 
 theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
     elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by

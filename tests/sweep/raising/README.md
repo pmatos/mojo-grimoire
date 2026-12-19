@@ -31,3 +31,9 @@ A `.mojo.held` program is one that the model accepts but whose
 elaboration it then rejects, so the suite's elaboration recheck, which
 reads every program under `tests/`, would fail on it. It becomes a
 `.mojo` probe in the PR that fixes the model for it.
+
+## Disagreements found later
+
+- `callee_temp_arg`: a temporary argument of a call is destroyed when
+  the callee raises, before the handler runs. Found in the review of the
+  late getters passed `mut` (#1582).

@@ -1,0 +1,20 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mk 8",
+    "mk 2",
+    "get 8",
+    "get 2",
+    "two 11 22",
+    "delT 22",
+    "delT 11",
+    "delK 2",
+    "delK 8",
+    "c callee",
+    "end 1 2",
+    "delT 2",
+    "delT 1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

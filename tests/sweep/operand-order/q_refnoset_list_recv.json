@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "lget 0",
+    "3 9"
+  ],
+  "class": null,
+  "diagnostic": null
+}

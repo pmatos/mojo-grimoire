@@ -35,9 +35,9 @@ the value it gives.
 ```pins
 MojoGrimoire.Interp.thunkArgs 17816355394882227351
 
-MojoGrimoire.Interp.convertArgs 12579987498716925286
+MojoGrimoire.Interp.convertArgs 11596664163017338400
 
-MojoGrimoire.Interp.dropConverted 11264106261133224222
+MojoGrimoire.Interp.dropConverted 12119554611163037340
 
-MojoGrimoire.Interp.callValueWith 6781960042746966162
+MojoGrimoire.Interp.callValueWith 3322212642375776789
 ```

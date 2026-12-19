@@ -48,7 +48,7 @@ MojoGrimoire.Elab.indexExpr_congr 7447236104971718188
 
 MojoGrimoire.Elab.elabExpr_congr 13354127394088334796
 
-MojoGrimoire.Elab.elabOps_congr 12193561709168812207
+MojoGrimoire.Elab.elabOps_congr 822001297398303067
 
 MojoGrimoire.Elab.elabLate_congr 15765156398818870453
 

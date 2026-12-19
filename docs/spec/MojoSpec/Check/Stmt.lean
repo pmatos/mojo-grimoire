@@ -150,7 +150,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.intElemIndices MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
@@ -328,7 +328,7 @@ MojoGrimoire.Check.checkDecl 5277572649797568610
 
 MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 10015265295987242222
+MojoGrimoire.Check.checkAssign 13817206654394102487
 
 MojoGrimoire.Check.listUnknown 18344902041105784443
 
@@ -341,6 +341,4 @@ MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 MojoGrimoire.Check.printable 5123400473735656855
 
 MojoGrimoire.Check.checkConstructed 3252818367564225649
-
-MojoGrimoire.Check.intElemIndices 3574876610904690454
 ```

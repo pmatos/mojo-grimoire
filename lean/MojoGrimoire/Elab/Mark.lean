@@ -4,16 +4,18 @@ import MojoGrimoire.Elab.Late
 The elements of an `Int` that Mojo reads late (#1582). `Int` is
 `SIMD[DType.int, 1]`, whose `__getitem__` and `__setitem__` make `n[i]` a
 subscript read late wherever it is an operand of an operation: an argument
-of a call, of a method or of a fieldwise initializer passed by value or
-`ref`, an argument of `print`, an operand of a binary operator other than
-`and` and `or`, and an element of a literal. Its base and the calls in its
+of a call, of a method or of a fieldwise initializer, an argument of
+`print`, an operand of a binary operator other than `and` and `or`, and an
+element of a literal. Its base and the calls in its
 index are evaluated in their turn; its getter reads the base and the
 places in the index once every operand of the operation is evaluated, in
 operand order among the other subscripts read late and the literals.
 
 The index of such an element is an argument of its getter, so an element of
-an `Int` in it is read late too. Elsewhere `n[i]` is read where it stands:
-passed `mut`, under a unary operator or `and` and `or`, in the index of
+an `Int` in it is read late too. Passed `mut`, it is read late into a
+temporary, which the call stores back once it is done, reading the index
+again (`MojoGrimoire.Interp.Pending.mutLate`). Elsewhere `n[i]` is read
+where it stands: under a unary operator or `and` and `or`, in the index of
 another place, as the target of an assignment or the value that a
 subscript assignment assigns, as the whole value of a statement, and as an
 element of a literal built in its turn (`Ctx.standing`).
@@ -28,16 +30,16 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether each argument of a call of `f` is an operand read late when it
-is an element of an `Int`: one passed to a parameter that is not `mut`,
-as the standard library's `range` takes its bounds. Another callee with no
-signature reads none so. -/
+is an element of an `Int`: each one that a parameter takes, as the standard
+library's `range` takes its bounds. Another callee with no signature reads
+none so. -/
 def callMarks (prog : Program) (f : Name) : List Bool :=
-  (callParams prog f).map (·.conv != .mutable)
+  (callParams prog f).map fun _ => true
 
 /-- `callMarks` for a call of the method `m` with `n` arguments on the
 receiver `p`. -/
 def methodMarks (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) : List Bool :=
-  ((methodSigOn prog env p m n).map (·.params)).getD [] |>.map (·.conv != .mutable)
+  ((methodSigOn prog env p m n).map (·.params)).getD [] |>.map fun _ => true
 
 /-- Which arguments of a call of `f` stand: the literal that a subscript
 assignment assigns, which is built where it stands. -/
@@ -68,7 +70,7 @@ def markExpr (prog : Program) (env : TyEnv) (late standing : Bool) : Expr → Ex
     .method (markPlace prog env p) m (markArgs prog env (methodMarks prog env p m args.length) [] args)
   | .callValue t c args =>
     .callValue t (markExpr prog env false false c)
-      (markArgs prog env ((valueParams t).map (·.conv != .mutable)) [] args)
+      (markArgs prog env ((valueParams t).map fun _ => true) [] args)
   | .binary op a b =>
     let late := op != .and && op != .or
     .binary op (markExpr prog env late false a) (markExpr prog env late false b)

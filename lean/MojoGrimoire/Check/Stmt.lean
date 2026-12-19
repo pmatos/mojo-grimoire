@@ -222,13 +222,6 @@ def listUnknown : Expr → Bool
   | .list .unknown _ => true
   | _ => false
 
-/-- The indices of `p`, an element of an `Int`, and of each element of an
-`Int` that holds it, which a store reads after its value (#1582). -/
-def intElemIndices (prog : Program) : Place → CheckM (List Expr)
-  | .index q i => do
-    if (← placeTy prog q) == .int then pure (i :: (← intElemIndices prog q)) else pure []
-  | _ => pure []
-
 /-- Checks the assignment of the value `e` to the place `p`. An
 initializer's `return e` is checked as the assignment of `e` to its
 `self` (#437): the compiler converts the value to the struct's type and
@@ -249,7 +242,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       checkIndices prog p
       if base == .int then checkInitValue prog .int e value) (.immutablePlace p)
   let k ← mark
-  checkIndices prog p
+  checkIndices prog (← bareIntElemIndices prog p)
   if let .field q m := p then
     if boundListMethod m then
       if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
@@ -286,7 +279,8 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     if (← placeTy prog q) == .int then
       requireUnchanged prog q k
       let is ← intElemIndices prog p
-      recheckPlaces prog is (is.map fun _ => k)
+      recheckLocs prog (← is.mapM fun i => do pure ((← lateLocs prog i).filter (!dropCovered i ·), k))
+      is.forM fun i => if i matches .withDrops (.call ..) .. then checkGetterLoad prog none [] i else pure ()
   changePlace prog p
   let (x, path) := splitPlace p
   let v ← lookup x

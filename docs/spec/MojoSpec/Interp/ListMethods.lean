@@ -146,6 +146,13 @@ located first, with its indices and their effects. Any other receiver is
 not used. The receiver is left as it is.
 :::
 
+:::readable MojoGrimoire.Interp.builtinMethod
+*Definition: a built-in method.* A method of a range, called on a place
+whose type is a range, runs as a range's method does, with its receiver
+located and its arguments read; `__init__` of a list builds it from its
+source. Any other method is none of these.
+:::
+
 :::readable MojoGrimoire.Interp.listCall
 *Definition: a call of a list method.* A call of a method of a list reads
 its arguments, ends the places the call ends, runs the method, releases
@@ -172,9 +179,9 @@ MojoGrimoire.Interp.listOperand 12501787111824405488
 
 MojoGrimoire.Interp.sideOfResult 17598956643704822197
 
-MojoGrimoire.Interp.loadResult 9799824559232096549
+MojoGrimoire.Interp.loadResult 3212973903983154541
 
-MojoGrimoire.Interp.listArgRank 14057660643047658189
+MojoGrimoire.Interp.listArgRank 4929553718715458300
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 
@@ -187,4 +194,6 @@ MojoGrimoire.Interp.below 872641678235261379
 MojoGrimoire.Interp.sideOf 623568082681348569
 
 MojoGrimoire.Interp.seqElem 6731374794315681909
+
+MojoGrimoire.Interp.builtinMethod 4145427526151286263
 ```
