@@ -2,25 +2,238 @@
 
 A feature of the rule loop (#1592)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
-The human ruled on 2026-12-17 that the issues below, each one program on
-which the model and the compiler disagree, are closed into this feature.
+It covers when each value dies, the order in which several values die at
+one point, and when a struct dies whole or part by part. It builds on the
+operand-order feature (#1582), whose five steps say when an operation
+uses each of its operands.
 
-## Hypothesis
+## Rule
 
-A first guess, to be tested by the probes, not yet confirmed:
+This rule explains the recorded result of every probe in this folder. The
+first hypothesis said that a value dies right after the step that last
+uses it, field by field once a part was moved or assigned, and where paths
+split. The probes kept the first part, narrowed the field-by-field part to
+the parts that an assignment replaces and the fields of a `deinit self`,
+and added the order of several deaths at one point and the assignments.
 
-A value dies right after the last step that uses it (in the order of the operand-order feature). A struct whose fields were partly moved or assigned dies field by field. Where paths split and only some move or assign a part, the other paths destroy that part where the paths split. The same holds for `self` in `__init__` and for a `deinit self`.
+1. **Last use.** A value dies right after the step that last uses it, in
+   the steps of the operand-order rule. A value that nothing uses dies
+   right after it is made: a variable at its `var`, a result that is
+   discarded, a `var` parameter at the start of its function (`b_unused`,
+   `t_discard`, `c_par_unused2`). These are uses:
+   - reading the value or a part of it, copying it, and storing into a
+     part of it (`b_fieldstore`). `_ = x` uses `x` and does not copy it
+     (`b_discard`). An operand taken by reference is in use until its
+     operation is done (`c_xy_use2`).
+   - a reference to the value or into it: the value stays alive until the
+     last use of the reference, whether a `ref` binding, an element, or
+     a call that returns a reference with the value in its origin (`k_`,
+     `b_idtref`, `l_loop`). A conditional expression whose arms are
+     places, `x.n if c else y.n`, is such a reference into either arm: it
+     keeps both alive until it is read, and both die then (`e_ternary`,
+     `d_*_cond_*`). Arms that are calls make values, and follow rule 2
+     (`e_ternarycall`, `t_ternary`).
+   - in a loop, a use in the body counts on every iteration, so a value
+     from outside that the body uses dies where the loop exits, by any
+     way out (`e_loop_outer`, `e_loop_first`, `e_loop_breakuse`).
+
+   A move (`x^`) ends the value's life in this place: its new owner
+   destroys it instead (`b_move`, `l_appendmove`). The assignment of a
+   new value to `x` or to a part of it is not a use of the old value
+   (rule 4). Nor is returning a reference into a `var` parameter, which
+   then dies at the start of its function, unused (`i1186`).
+
+2. **Paths.** Where paths split, a value that one path uses and another
+   does not dies on the other path where that path starts, right after the
+   condition. That holds at `if`, `elif` and `else`, at each side of `and`
+   and `or` (`e_condsecond`, `e_condor`), at the arms of a conditional
+   expression, at `break`, `continue` and `return` (`e_ret`,
+   `e_loop_continue`), and after a call that may raise inside `try`: the
+   path that raises starts in `except`, the other right after the call
+   (`r_try`, `r_except`). On the path where an error leaves the function,
+   every value dies before it leaves (`r_raise_out`).
+
+3. **Several at one point.** Values whose last use is the same step die
+   in this order: first the function's own `var` parameters, the last
+   declared first, then the other values, variables and temporaries, the
+   last made first (`c_xy_print`, `c_yx_print`, `c_par_four`,
+   `c_par_tmp`, `c_tmp_order`). Values last used in different steps die
+   in the order of those steps, whatever their declarations:
+   `print(x.n + y.n)` reads `x`, which dies, then `y` (`c_xy_add`,
+   `c_yx_add`). An index into an `Int`, `w.n[d.n]`, reads its base `w.n`
+   before its index, so the owner of the base dies first (`a_int_elem_*`).
+
+4. **Assignment.** The old value of the target dies after its own last
+   use, which may be statements before the assignment: `var x = T(3)`
+   that the program assigns before it reads `x` dies at once (`d_var_*`).
+   - A part that an assignment replaces, a field at any depth, dies on
+     its own, and the rest of the struct dies whole later (`f_assign`,
+     `f_q_assign`, `d_field_*`, `g_reassign`).
+   - An element of a list cannot die before the store that replaces it,
+     so it dies right before the new value is written (`d_elem_*`,
+     `l_list_set`). A value made by a call, such as a function's result,
+     a constructor or the copy of a place, is written in place by that
+     call, so the old element dies before that call starts, after the
+     calls nested in its operands and in the index (`d_elem_mk_n`,
+     `d_elem_idxcall`, `d_elem_ctorread`, `d_elem_idt_n`). When the
+     call's operands read the same list, the call writes its result
+     elsewhere, and the old element dies once the call is done
+     (`d_elem_self_n`, `d_elem_other`).
+   - A call that writes its result in place is done when the result is
+     stored, so what it borrowed dies there, together with the target
+     when the program does not use the target again, in the order of rule
+     3 (`d_var_ra_n`, `d_var_ra_n_decl`, `c_par_elem`, `i1576`).
+   - An assignment to the whole of a value replaces it whole: the old value
+     dies whole after its last use, before the new value is made. In
+     `__init__`, `self` is whole once every field is set (`g_whole`,
+     `g_whole_unused`, `i673`). In a method that takes `deinit self`, the
+     old value's `__deinit__` runs, and the new value then dies field by
+     field (`h_consume_whole*`, `i918`).
+
+5. **Whole and parts.** A struct dies whole, after the last use of any of
+   its parts: its `__deinit__` runs, if it declares one, then its fields
+   die in the order of their declaration, each by this same rule. A list
+   dies with its elements, first to last (`f_readb`, `f_readba`,
+   `f_w_readb`, `f_q_read`, `l_read`). Parts die on their own only in
+   three cases:
+   - a part that an assignment replaces (rule 4);
+   - a field of a `deinit self`, in `__deinit__` or in a method that takes
+     `deinit self`: each field of `self` dies on its own after its last
+     use, and one never used at the start, in the order of declaration. A
+     field that is itself a struct dies whole, and a use of `self` whole,
+     such as a method call, uses every field (`h_deinit_*`, `h_consume_*`,
+     `i1002`);
+   - a part moved out, `p.a^`, which must be given a value again before
+     the struct is used whole or dies, on every path (`f_moverefill`,
+     `f_br_move_then_refill_after`, `f_q_moverefill`).
+
+   A struct cannot die whole, or be used whole, while a part holds no
+   value: the compiler rejects the program as `partiallyDestroyed`, for a
+   struct with or without a `__deinit__` (`f_move_noref`, `f_moveboth`,
+   `f_w_move`, `f_move_usedlater`, `j_ret_field_move`, `i1141_1`). A
+   struct whose fields were set one by one cannot be moved whole either
+   (`f_build_move`, `uninitializedUse`).
+
+   Where paths split, a part can die on its own on one path while another
+   path replaces whole the value that holds it only when that value is the
+   variable itself (`f_br_assign_whole`, `f_q_assign_br_q`). When it is a
+   field, as in `q.p = P(...)` on one path and `q.p.a` replaced after the
+   paths join, the compiler rejects the program as `partiallyDestroyed`
+   (`f_q_assign_br`, `i800`). On a single path the same stores are
+   accepted (`f_q_store_whole_part`).
+
+6. **Returns.** `return x`, where `x` is a local variable or a `var`
+   parameter of a type that can be copied, copies `x`, which then dies
+   (`j_ret_local`, `j_ret_var_param`, `i249`); `return x^` moves it
+   (`j_ret_local_move`). A type that cannot be copied must be moved:
+   `return x` is `implicitCopy` (`j_ret_local_m_plain`). A call's result,
+   returned or assigned, is made in the place it goes to (`j_ret_temp`).
+
+The compiler destroys a struct whose fields were not all set as if every
+field held a value, and prints what an unset field happens to hold (a
+compiler bug). No probe records it, since its output changes from run to
+run: `var p: P` with only `p.a` set, then used and left to die.
 
 ## Probes
 
-The `iNNNN` programs are the examples of the folded issues, copied as
-they were; none is recorded yet. Step 1 of the loop adds probes that try
-to break the hypothesis.
+Each program prints when a value is made (`new N`) and when it dies
+(`del N`), with markers between the statements, so the order of the
+lines shows when each value dies. `T` can be copied, `M` cannot, `P` is
+a struct of two `T` with no `__deinit__`, `W` one with a `__deinit__`
+that prints `wdel`, and `Q` holds a `P` and a `T`. `use` borrows,
+`take` takes a `var` parameter, `mk` and `r` return a new `T`, and `idt`
+returns a reference to its argument.
 
+- `b_KIND`: one value, `x`, last used in one way: unused, borrowed,
+  copied, moved, a field read or stored, a method, `_ = x`, a reference,
+  a condition, a loop's range. `b_m_KIND` are the same with `M`.
+- `c_xy_KIND` and `c_yx_KIND`: two values, `x` and `y`, last used in one
+  statement: a call that borrows both, `print`, `+`, `<`, copies and moves
+  into `var` parameters, a method, nested calls, literals, a construction.
+  `xy` declares `x` first and `yx` declares `y` first, so the order of
+  their deaths tells the declaration from the operand order. `c3_*` use
+  three values, `c_tmp_*` temporaries and `c_par_*` parameters with
+  locals and temporaries.
+- `d_TARGET_VALUE_U`: an assignment to a variable (`var`), a field
+  (`field`) or an element of a list (`elem`), of a call (`mk`), a
+  constructor (`ctor`), a copy (`copy`, `copylive` when the source is used
+  later), a move (`move`), a call that borrows a value that then dies
+  (`ra`) or lives on (`ralive`), a call that reads the target (`self`), a
+  copy through a returned reference (`idt`) and a conditional expression
+  (`cond`). `U` is `u` when the target is used later, `n` when not;
+  `d_*_ra_n_decl` declare the borrowed value first. The other `d_` probes
+  are a value made later, assigned twice, swapped, and calls in the index.
+- `e_KIND`: a function called with `True` and with `False`, where paths
+  split at `if`, `elif`, `and`, `or`, a conditional expression and
+  `return`. `e_loop_*` are loops, with `break`, `continue` and values made
+  in the body.
+- `r_*`: `try` and `except` around a call that raises on `True`.
+- `f_*`: the parts of a `P`, read, moved out and refilled, assigned, and
+  moved whole; `f_w_*` with a `W`, `f_q_*` with the nested `Q`, `f_br_*`
+  where paths split, and `f_build*` with a `P` set field by field.
+- `g_*`: `self` in an `__init__`, assigned field by field, used, and
+  assigned whole.
+- `h_deinit_*`: the fields of `self` in `__deinit__`, and `h_consume_*`
+  in a method that takes `deinit self`.
+- `t_*`: temporaries, the results of calls, used once.
+- `j_*`: `var`, `mut` and borrowed parameters, and the values a function
+  returns.
+- `k_*`: references, which keep what they refer to alive.
+- `l_*`: lists and literals of elements, their death and their elements.
 - `a_int_elem_owners`: `print(w.n[d.v])`, where `w` and `d` die once
   the element of an `Int` is read. The owner of the base dies before the
   owner of the index. Found in the review of the first step-4 PR of the
-  operand-order feature (#1582).
+  operand-order feature (#1582). `a_int_elem_owners_rev` and
+  `a_int_elem_owners_t` declare the two in either order, and
+  `a_int_elem_call` indexes with a call.
+
+The programs of the folded issues, below, were copied as they were;
+those that use a name they do not declare are rejected as
+`unknownVariable`, and the probes above cover what each issue was about.
+
+## Status
+
+Every probe is recorded, and the rule above explains each result. The
+model agrees on 367 of the 406 probes. It is behind on 39, which step 4
+of the loop is to model:
+
+- Returns, 7 probes: the model moves a returned local variable or `var`
+  parameter instead of copying it (`j_ret_local`, `j_ret_local_other`,
+  `j_ret_local_used`, `j_ret_var_param`, `j_ret_branch`, `i249`), and so
+  accepts `return x` of a type that cannot be copied
+  (`j_ret_local_m_plain`).
+- Whole assignment, 7 probes: the model makes the new value before the
+  old one dies, in `__init__` (`g_whole`, `g_whole_unused`, `i673`) and
+  for a `deinit self` (`h_consume_whole`, `h_consume_whole_noread`,
+  `h_consume_whole_read`, `i918`).
+- Several deaths at one point, 2 probes: the model destroys what an
+  assigned call borrowed when the call returns, not at the store
+  (`c_par_elem`, `i1576`).
+- An index into an `Int`, 3 probes: the model reads the index before the
+  base (`a_int_elem_owners`, `a_int_elem_owners_rev`,
+  `a_int_elem_owners_t`).
+- Paths, 1 probe: on the path where the call inside `try` returns, the
+  model destroys a value that only `except` uses at the end of `try`, not
+  right after the call (`r_except`).
+- Parts where paths split, 2 probes: the model accepts a field's part
+  dying on its own while another path assigns the field whole
+  (`f_q_assign_br`, `i800`).
+- Parts in a `deinit self`: `i1002`, where a field that is a struct dies
+  whole after its last use. And `i1141_1`, a store into a value moved
+  whole, which the model accepts and the compiler rejects as
+  `partiallyDestroyed`.
+- A reference into a `var` parameter: `i1186`, where the model keeps the
+  parameter alive.
+- Constructs the model does not read yet, 14 probes: the conditional
+  expression `a if c else b` (`d_*_cond_*`, `e_ternary`,
+  `e_ternarycall`, `t_ternary`, 9 probes), a `for` loop over a literal
+  (`l_loop`, `l_loopcopy`) and a field or method of a call's result
+  (`t_field`, `t_fieldadd`, `t_method`).
+
+Next: step 4, the rule modelled once, after the last PR of #1582 has
+merged: the order of rule 3 at one point, the copy of a returned value,
+the old value of a whole assignment, and the paths that start after a
+call inside `try`.
 
 ## Folded issues
 
