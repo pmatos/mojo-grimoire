@@ -57,6 +57,11 @@ of a part of the reference is a use of that part of the place (#917).
 the `mut` parameters, `self` among them, whose values are dropped: the
 caller reads them once the function returns, so they are live at every exit
 (#251); so are the assigned parts of a `mut` or `out` parameter.
+`returned` holds those of them that `return e` gives a new value: the
+`self` of an initializer and its assigned parts, whose old value dies at
+its last use, as for an assignment (`Slots.atReturn`, #673).
+`refResult` holds in a function that returns a reference: its `return x`
+only locates `x`, which it does not use (`retUses`, #1186).
 `exits` holds, inside the body of a loop with a `break` or a `continue`
 of its own (`Slots.atLoop`), the slots live after the loop, where a
 `break` goes, and at its next test, where a `continue` goes (#276). -/
@@ -68,6 +73,13 @@ structure Slots where
   targets : List (Name × Place)
   kept : List Place
   exits : List Place × List Place := ([], [])
+  returned : List Place := []
+  refResult : Bool := false
+
+/-- The slots live at `return`, with or without a value: those the caller
+reads (`kept`), but those that the value replaces (`returned`). -/
+def Slots.atReturn (sl : Slots) (value : Option Expr) : List Place :=
+  if value.isSome then sl.kept.filter (!sl.returned.contains ·) else sl.kept
 
 /-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
 of it, or `p` is a part of `q`. -/
