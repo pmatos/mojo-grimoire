@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "ambiguousCall",
   "diagnostic": "cannot form a reference to overloaded declaration of '__eq__'"
 }

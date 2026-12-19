@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "transferFromElement",
+  "diagnostic": "expression does not live in a memory location, so it need not be transferred"
+}

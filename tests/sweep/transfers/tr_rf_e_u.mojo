@@ -1,0 +1,23 @@
+struct T(ImplicitlyCopyable, RegisterPassable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+@fieldwise_init
+struct P(Movable):
+    var t: T
+
+
+def ff(ref a: T):
+    print("in", a.n)
+
+
+def main():
+    var xs: List[T] = [T(1)]
+    print("go")
+    ff(xs[0])
+    print("after")
+    print("then", xs[0].n)
+    print("end")

@@ -1,0 +1,27 @@
+struct T(ImplicitlyCopyable, RegisterPassable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+@fieldwise_init
+struct P(Movable):
+    var t: T
+
+
+def g() -> T:
+    var v = T(1)
+    print("made")
+    return v^
+
+
+def main():
+    print("go")
+    var y = g()
+    print("in", y.n)
+    print("after")
+    print("end")

@@ -1,0 +1,27 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+@fieldwise_init
+struct P(Movable):
+    var t: T
+
+
+def idr(ref a: T) -> ref[a] T:
+    return a
+
+
+def fv(var a: T):
+    print("in", a.n)
+
+
+def main():
+    var x = T(1)
+    print("go")
+    fv(idr(x))
+    print("after")
+    print("then", x.n)
+    print("end")

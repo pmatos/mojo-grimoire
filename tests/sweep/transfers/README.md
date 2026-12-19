@@ -2,27 +2,213 @@
 
 A feature of the rule loop (#1594)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
-The human ruled on 2026-12-17 that the issues below, each one program on
-which the model and the compiler disagree, are closed into this feature.
+It covers what passing, binding, assigning or returning a value does with
+it: whether the destination gets a copy, takes the value itself, or
+borrows the place it lives in, and what is left of the source afterwards.
+When a value dies belongs to the destruction feature, #1592, and the order
+in which one operation takes its operands to operand order, #1582: the
+probes print both, but this rule only says which copies, moves and borrows
+there are.
 
-## Hypothesis
+## Rule
 
-A first guess, to be tested by the probes, not yet confirmed:
+This rule explains the recorded result of every probe in this folder.
+Applied mechanically to the 782 probes of the main family (`TY_DEST_SRC`,
+below), it predicts each one's recorded result, rejection class or
+printed lines, exactly.
 
-What passing or binding a value does is decided by the parameter's convention and the value's type: `var` copies or moves, `read`/`mut`/`ref` borrow, a `^` to a parameter that does not own the value only borrows, the last copy of a register-passable value is a move, and a reference may not alias another argument passed mutably.
+**Sources.** A *place* is a variable, a parameter, a field of a place, an
+element of a list, or a reference: a `ref` binding or a call that returns
+a reference. Any other expression gives a *value*: a call that returns a
+value, such as `mk()` or `x.copy()`, a construction, a literal, or a late
+getter's result. A *transfer* is a place followed by `^`.
+
+**Destinations.** A destination *owns* what it is given, or *borrows* it:
+
+- Owning: a `var` parameter, a `deinit` parameter, a `var self` or
+  `deinit self` receiver, a `var` binding, an assignment, an element of
+  a list literal, `return`, and a parameter of a `@fieldwise_init`
+  initializer, except the one below.
+- Borrowing: a read parameter (no convention), a `mut` or `ref`
+  parameter, a `self`, `mut self` or `ref self` receiver, a `ref`
+  binding, a `for` loop over a list without `^`. A `@fieldwise_init`
+  initializer borrows a field whose type is register-passable and has no
+  destructor (`tr_fw_*`), and copies it into the field.
+
+**What the destination gets.**
+
+1. A value goes to any destination as it is, with no copy. A borrowing
+   destination borrows it as a temporary, which lives until the
+   destination's last use (`ic_rb_mk`, i124). It cannot be passed `mut`
+   (`immutablePlace`, `ic_mu_mk`). A `ref` binding cannot hold a value of
+   a register-passable type that a function or an initializer of the
+   program returns (`escapingReference`, `rp_rb_mk`, `rp_rb_ctor`,
+   `rp_rb_dupf`, `rp_rb_dupm`); a copy, `x.copy()` or `T(copy=x)`, or the
+   result of a generic function it can hold (`rp_rb_cp`, `rp_rb_copykw`,
+   `rp_rb_cpg`).
+2. A place given to a borrowing destination is borrowed: nothing is
+   copied, and a `mut` parameter changes the place itself (`ic_mu_x_u`).
+3. A place given to an owning destination is copied. The type must be
+   `ImplicitlyCopyable`, or the program is rejected with `implicitCopy`,
+   wherever the place is used last (`co_va_x`, `mo_va_x`, `ret_mo_loc`,
+   `br_mo_ifelse_last`). The one exception is a move: when this is the
+   last use of a variable or a `var` parameter itself, not of a field, an
+   element or a reference to it, the value moves instead of being copied,
+   unless its copy is a bit copy of a type that is not register-passable
+   (a struct with no copy initializer of its own whose fields are all
+   trivial, such as `Int`). So `rp_va_x`, `ls_va_x` (a `String` field),
+   `ret_rp_loc` and `cc_va_x` (its own copy initializer) move, while
+   `ic_va_x`, `ret_ic_loc` and `cv_va_x` (its own move initializer only)
+   copy. The source of a copy dies right after the copy when that was its
+   last use.
+4. A transfer `p^` given to an owning destination takes the value out of
+   `p` with no copy, and leaves `p` uninitialized: reading it later is
+   `uninitializedUse` (`ic_va_xT_u`) until it is assigned again
+   (`br_ic_reinit`). This holds for every type, `Int`-like trivial ones
+   included (`tr_va_xT_u`). When `p` is a field, the value that holds it
+   must have the field assigned again before it is used whole or dies
+   (`fm_ic_reinit_field`); otherwise the program is rejected with
+   `partiallyDestroyed` (`ic_va_fT`, `fm_ic_reinit_whole`). Inside a
+   `deinit self` method a field may be moved out freely
+   (`fm_ic_deinit_self`).
+5. A transfer given to a borrowing destination is a read-only borrow of
+   the place: nothing moves, `p` stays initialized (`ic_rd_xT_u`,
+   `ic_rb_fT_u`, i1412, i1559), and passing it `mut` is
+   `immutablePlace` (`ic_mu_xT`). The call is still a use of `p`, so
+   `p` dies after it when it is not used later (`ic_rd_xT`).
+6. Only a variable, a parameter or a field can be transferred. A
+   transfer out of an element of a list, a `ref` binding or a call that
+   returns a reference is `transferFromElement`, whatever the
+   destination (`ic_va_eT`, `ic_rd_rT`, `ic_rb_rcT`), and so is `^` on a
+   value, such as a late getter's result (`sb_ic_lg_vaT`).
+
+**One place, two operands.** While a call runs, a place that one argument
+borrows mutably (`mut`, a mutable `ref`, or `mut self`) cannot also be
+another argument that refers to it, borrowed or transferred
+(`argumentExclusivity`, `al_ic_mm_xx`, `al_ic_mr_xx`, `al_ic_fm_xx`,
+`al_ic_self_xx`), and a transfer cannot also be borrowed, even
+read-only (`al_ic_rv_xxT_n`, `dn_ic_take_self`). A copy does not count:
+`h(x, x)` with `mut a, var b`, and `h(x^, x)` with two `var` parameters
+are accepted, the copy taken before the move (`al_ic_mv_xx`,
+`al_ic_vv_xTx_n`). Places overlap when they are the same variable or
+field, a reference and the place it points into (`al_ic_mr_xrc`,
+`al_ic_mr_xr`), or any two elements of one list (`al_ic_mm_ee`).
+Different fields of one value do not (`al_ic_mm_tu_n`, `al_ic_self_tu`).
+
+**Consumed arguments.** A `deinit` argument and a `deinit self` receiver
+are given as to a `var` parameter: a place is copied (`dn_ic_take_x`,
+`dn_ic_done_x`), `implicitCopy` for a type that cannot be
+(`dn_mo_done_x`). The callee then ends the value without running its
+destructor: no `del` line is printed for it, though its fields still die
+one by one (`dn_ic_init`).
+
+**Loops.** `for e in xs` and `for ref e in xs` borrow each element
+(`lp_ic_for`, `lp_ic_forref`), and need a copyable element
+(`violatedConstraint`, `lp_mo_for`); `for var e in xs` copies each element
+(`lp_ic_forvar`, `implicitCopy` in `lp_mo_forvar`); `for e in xs^` and
+`for var e in xs^` move each element out and leave `xs` uninitialized
+(`lp_ic_forT`, `lp_ic_forvarT_u`).
+
+**Paths.** Rule 4 holds per path: a variable moved on one path of an `if`,
+in a loop body without being assigned again, or in a `try` body is
+uninitialized after it (`br_ic_if_T_u`, `br_ic_loop_T`, `br_ic_try_T_u`).
+A use that is the last on its path only is still a copy (rule 3,
+`br_ic_ifelse_last`).
+
+**Copy and move initializers.** A type's own initializers show where
+copies and moves happen (`cm_*`, `cc_*`, `cv_*`, `rc_*`). A copy runs the
+copy initializer, `copy 1` with the probes' `n + 10`. A move runs the move
+initializer into a binding, a field or a list (`cm_vb_x`, `cm_fw_x`), but
+a `var` parameter takes the value where it is, with neither
+(`cm_va_x`, `ret_cm_va`). A value built for a field of a
+`@fieldwise_init` or for a list literal is moved once more into place
+(`cm_fw_mk`, `cm_fw_x_u`). Register-passable types cannot declare a move
+initializer.
 
 ## Probes
 
-The `iNNNN` programs are the examples of the folded issues, copied as
-they were; none is recorded yet. Step 1 of the loop adds probes that try
-to break the hypothesis.
+Each program prints `go` before the operation, `in N` where the
+destination reads the value, `after`, and `then N` where the source is
+read again; every value's destructor prints `del N`. A copy is a second
+`del` of the same value.
+
+- `TY_DEST_SRC` and `TY_DEST_SRC_u`, the main family: `_u` reads the
+  source again after the operation.
+  - `TY`, the value's type, a struct `T` with one `Int` field `n`:
+    `ic` `ImplicitlyCopyable`, `co` `Copyable`, `mo` `Movable`, `rp`
+    `ImplicitlyCopyable, RegisterPassable`, each with a destructor that
+    prints; `tr` and `tc` are `rp` and `ic` with no destructor; `ls` adds
+    a `String` field. `cm` declares its own copy and move initializers,
+    `cc` a copy initializer only, `cv` a move initializer only, `rc` is
+    `rp` with its own copy initializer.
+  - `DEST`: `va` a `var` parameter, `rd` a read parameter, `mu` a `mut`
+    parameter (which adds 100), `rf` a `ref` parameter, `vb` `var y = …`,
+    `rb` `ref y = …`, `as` `y = …` to an existing variable, `fw` a
+    `@fieldwise_init` construction `P(…)`, `li` a list literal `[…]`.
+  - `SRC`: `x` a variable, `f` a field `p0.t`, `e` an element `xs[0]`,
+    `rc` a call that returns a reference, `idr(x)`, `r` a `ref` binding to
+    `x`; each with `T` added is its transfer, `x^`, `p0.t^`, `xs[0]^`,
+    `idr(x)^`, `r^`. `mk` a call that returns a value, `cp` `x.copy()`.
+    `ctor`, `dupf`, `dupm`, `copykw` and `cpg` are values bound with
+    `ref`: `T(5)`, a function, a method, `T(copy=x)` and a generic
+    function.
+- `ret_TY_NAME`: a function's `return`: of a local variable (`loc`,
+  `locT` with `^`), of a read, `ref`, `mut` or `var` parameter (`rd`,
+  `ref`, `mu`, `va`, `vaT`, `vaU` after a copy of it), of a field of a
+  read or a `var` parameter (`fld`, `vfld`, `fldT`).
+- `al_TY_SIG_ARGS`: one value given to two parameters of `h`, whose
+  conventions `SIG` names (`m` `mut`, `r` read, `v` `var`, `f` `ref`), and
+  `al_TY_self_*` a method given its own receiver. `_n` reads nothing
+  after the call; `tu` are two fields of one value.
+- `dn_TY_*`: `take(self, deinit o: Self)`, `done(deinit self)`,
+  `own(var self)`, and an initializer with a `deinit` parameter (`init`).
+- `fm_TY_*`: a field moved out, then assigned again (`reinit_field`), the
+  whole value assigned (`reinit_whole`) or used (`then_whole`), and fields
+  moved out of `deinit self` (`deinit_self`).
+- `lp_TY_*`: `for` loops over a list: `for`, `forref`, `forvar`,
+  `forvarT` and `forT` (over `xs^`).
+- `br_TY_*`: a transfer or a last use inside `if`, `else`, a loop,
+  `while` or `try`, and a variable assigned again after a move.
+- `sb_TY_*`: subscripts of a struct, `lg` a late getter (a getter that
+  returns a value, with a setter) and `rg` a getter that returns a
+  reference, as each kind of destination, and assigned to.
+- `rr_ic_*`: an assignment to a call that returns a reference (#1010).
+
+## Disagreements with the model
+
+The model agrees with 975 of the 1,194 recorded probes here. The other
+219 are listed in `../behind.json` under #1594. By cause:
+
+- The model always copies at rule 3's last use, and moves `return` of a
+  variable even where a copy is needed: `rp_*_x`, `ls_*_x`, i1549 move
+  where the model copies; `ret_ic_loc`, `ret_ic_va`, `ret_ic_vaU` copy
+  where the model moves, and `ret_co_*`, `ret_mo_*` are `implicitCopy`
+  where the model moves.
+- A transfer to a read or `ref` parameter is a use that ends the source's
+  life (rule 5): `*_rd_xT`, `*_rf_xT` keep the source to the end in the
+  model.
+- `@fieldwise_init` borrowing a register-passable trivial field:
+  `tr_fw_xT_u`, `tr_fw_fT`, `tr_fw_fT_u`, i1559.
+- A `ref` binding to a value (rule 1): `*_rb_mk`, `*_rb_cp`, `*_rb_ctor`,
+  `*_rb_dupf`, `*_rb_dupm`, `rp_rb_copykw`, `rp_rb_cpg`, which the
+  model rejects with `notAReference`, as i124.
+- Syntax the model does not read yet: the keyword-only parameters of the
+  copy and move initializers (all `cm_`, `cc_`, `cv_`, `rc_` probes and
+  their `ret_` ones), `for var` and `for ref` (`lp_*`), an assignment to
+  a call (`rr_*`, #1010), a method of a call's result (`dn_*_mk`), and the
+  subscripts of `sb_*`, which the model takes for a list (`notAList`).
+- `deinit` arguments: `dn_*_init` (`invalidConvention`, #658) and
+  `dn_*_take_self`, which the model runs into an uninitialized value
+  instead of rejecting.
+- The folded issues' probes still listed before this family: i124,
+  i1187, i1204, i1303, i1525, i1549, i1559, i758_2.
 
 ## Folded issues
 
 - #124, Bind ref r = e to a temporary when e is a value, as the compiler does: `i124`
-- #658, Follow the compiler on deinit arguments in calls and on initializers: no whole program; its examples are still to be written as probes
+- #658, Follow the compiler on deinit arguments in calls and on initializers: `dn_*_take_*`, `dn_*_init`
 - #758, Record a typed literal's element transfers as moved: `i758_1`, `i758_2`
-- #1010, Assign through a call that returns a reference: no whole program; its examples are still to be written as probes
+- #1010, Assign through a call that returns a reference: `rr_ic_*`
 - #1034, A list's unsafe_get with a 'not' index on an Int __bool__ is a copy, not a reference: `i1034`
 - #1187, Call a reference function as a statement without copying, as the compiler does: `i1187`
 - #1192, Check overlapping print arguments read through a reference with mutable origins: `i1192`

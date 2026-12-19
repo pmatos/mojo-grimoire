@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "ambiguousCall",
+  "diagnostic": "cannot form a reference to overloaded declaration of 'len'"
+}
