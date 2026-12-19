@@ -39,9 +39,8 @@ without walking its body again (#811), and each block finds what the rest
 of it assigns on every path in one pass from its end (`mustStep`, #959);
 `elabStmtLive` and `elabBlockLive` compute both again at each statement,
 and `MojoGrimoire.Elab.ElaborateTree` proves that both give the same
-statements. The two traversals share control-flow completion through
-`elabIfWith` and `elabLoopWith`, supplying only their recursive blocks and
-the source of loop-entry liveness.
+statements. Both end branches and loops with `elabIfWith` and
+`elabLoopWith`.
 -/
 namespace MojoGrimoire.Elab
 
@@ -328,7 +327,8 @@ theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
 field by field, each field a slot of its own, and the fields of one such
-parameter that die at one operation die in the order it reads them (#842). -/
+parameter that die at one operation die in the order it reads them (#842).
+One assigned whole dies whole first (`wholeDrops`). -/
 def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let env := paramEnv fd.params
   let dying := dyingParams prog fd.params
@@ -336,6 +336,7 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let body := (tempBlock prog env 0 (markBlock prog env fd.body)).1
   let base := slotsOf dying parts fd.params
   let slots := callSlots prog base env base body
+  let body := wholeDrops prog slots env dying body
   let out := outResult fd ++ (if init then paramSlots [.out] fd.params else [])
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
   let returned := if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
