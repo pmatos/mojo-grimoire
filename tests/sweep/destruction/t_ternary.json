@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "s",
+    "flag True",
+    "mk 1",
+    "new 1",
+    "use 1",
+    "del 1",
+    "e"
+  ],
+  "class": null,
+  "diagnostic": null
+}

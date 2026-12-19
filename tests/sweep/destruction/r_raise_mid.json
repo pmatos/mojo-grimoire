@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "new 1",
+    "new 2",
+    "use 2",
+    "del 2",
+    "check True",
+    "del 1",
+    "caught"
+  ],
+  "class": null,
+  "diagnostic": null
+}
