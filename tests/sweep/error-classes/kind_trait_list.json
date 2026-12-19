@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "typeMismatch",
   "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'AnyTrait[K]'"
 }

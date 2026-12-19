@@ -11,7 +11,8 @@ The rule that explains every recorded probe:
 1. **A String has the members that the pin's standard library
    declares.** A call of one runs it. A member named without a call is a
    closure, which gives `unsupportedBoundMethod`, except an overloaded
-   one, whose message has no class yet (`eq_bound`). Only a name that
+   one, which is `ambiguousCall` by the rule of
+   [error-classes](../error-classes/README.md#the-rule) (`eq_bound`). Only a name that
    String lacks gives `unknownAttribute` (`lacked_member`). A member that
    the model does not have yet is outside the subset (exit 3), by the
    human's ruling of 2026-12-17 on #243: `find_call`, `strip_call`,
