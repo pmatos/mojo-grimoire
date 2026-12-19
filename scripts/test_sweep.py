@@ -109,7 +109,7 @@ class Arguments(unittest.TestCase):
 
 class Guard(unittest.TestCase):
     """`check`, which runs every recorded probe and lets only those that
-    tests/sweep/behind.json lists disagree."""
+    a list of the sweep names disagree."""
 
     def test_the_verdict_on_one_probe(self):
         behind = {"f/listed": 1582}

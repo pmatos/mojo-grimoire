@@ -1,0 +1,11 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "raise",
+    "del 3",
+    "del 2",
+    "del 1"
+  ],
+  "class": null,
+  "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"
+}

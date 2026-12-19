@@ -12,8 +12,9 @@ Usage:
   scripts/sweep.py check [--no-build] [--jobs N]
       Builds the model unless --no-build says, runs it on every recorded
       program of the sweep, 8 at a time unless --jobs says, and fails when
-      a program disagrees with the compiler and tests/sweep/behind.json
-      does not list it, or when a listed program agrees, so that the change
+      a program disagrees with the compiler and no list of the sweep, its
+      tests/sweep/behind.json or a FEATURE/behind.json, names it, or when a
+      listed program agrees, so that the change
       that fixes it takes it off the list. A program with no recorded result
       is counted and skipped. The `probes` hook runs it.
   scripts/sweep.py --base MODEL --head MODEL [--jobs N] [PROGRAM...]
@@ -48,10 +49,9 @@ from conformance import (
     run_model,
 )
 from conformance_compiler import Result
-from conformance_lists import parse_behind
+from conformance_lists import load_sweep_behind
 
 KINDS = ("agree", "fixed", "disagree", "class changed", "regressed")
-BEHIND = SWEEP / "behind.json"
 LISTED = ("fixed", "class changed", "regressed")
 
 
@@ -122,8 +122,8 @@ def parse_args(args: list[str]) -> tuple[Path, Path, int, list[Path]]:
     return models["--base"], models["--head"], jobs, chosen
 
 
-def load_behind(path: Path = BEHIND) -> dict[str, int]:
-    return parse_behind(path.read_text()) if path.exists() else {}
+def load_behind() -> dict[str, int]:
+    return load_sweep_behind(SWEEP.parent.parent)
 
 
 def list_problems(behind: dict[str, int], names: set[str]) -> list[str]:
