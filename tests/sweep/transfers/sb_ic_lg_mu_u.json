@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "go",
+    "get",
+    "in 1",
+    "del 1",
+    "set 101",
+    "after",
+    "then 101",
+    "del 101",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

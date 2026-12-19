@@ -1,0 +1,23 @@
+struct T(ImplicitlyCopyable, RegisterPassable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def dup(self) -> T:
+        return T(self.n + 4)
+
+
+@fieldwise_init
+struct P(Movable):
+    var t: T
+
+
+def main():
+    var x = T(1)
+    print("go")
+    ref y = x.dup()
+    print("in", y.n)
+    print("after")
+    print("then", x.n)
+    print("end")
