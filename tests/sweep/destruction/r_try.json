@@ -1,0 +1,27 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "new 1",
+    "new 2",
+    "del 2",
+    "g",
+    "check True",
+    "del 1",
+    "caught",
+    "after",
+    "end",
+    "--",
+    "new 1",
+    "new 2",
+    "del 2",
+    "g",
+    "check False",
+    "use 1",
+    "del 1",
+    "t2",
+    "after",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
