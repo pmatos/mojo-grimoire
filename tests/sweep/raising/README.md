@@ -162,7 +162,8 @@ The `iNNNN` programs are the examples of the folded issues.
 
 ## Disagreements with the model
 
-`behind.json` lists every probe of this folder that the model gets wrong.
+This folder's own `behind.json` lists every probe of it that the model
+gets wrong.
 When they were recorded, the model agreed with 76 of the 309 new probes
 and with none of the folded ones. In outline, the model:
 

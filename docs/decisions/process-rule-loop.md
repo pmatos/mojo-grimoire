@@ -24,7 +24,7 @@ operands or when a value is destroyed. Its working files live in
 `scripts/sweep.py` counts how many probes of a feature the model agrees
 with, before and after a change. A probe on which they disagree is the
 record of that disagreement; it needs no issue of its own, only its line
-in `tests/sweep/behind.json` (see [the probe guard](#the-probe-guard)).
+in a list of the sweep (see [the probe guard](#the-probe-guard)).
 
 ## The loop
 
@@ -68,15 +68,21 @@ the rule, back to step 3, or is a compiler bug with a decision-log entry.
 Every recorded probe is a test of the model from the moment it is
 recorded (ADR-2026-12-17-2055). The `probes` hook,
 `scripts/sweep.py check`, runs in CI with the conformance suite and fails
-when a probe disagrees with the compiler and `tests/sweep/behind.json`
-does not list it, or when a listed probe agrees. Each entry names the
-probe and the issue of its feature, as in
-`"operand-order/i1550": 1582`; a probe with no recorded result is skipped.
+when a probe disagrees with the compiler and no list of the sweep names
+it, or when a listed probe agrees. Each entry names the probe and the
+issue of its feature, as in `"operand-order/i1550": 1582`; a probe with
+no recorded result is skipped.
+
+The lists are `tests/sweep/behind.json` and a `behind.json` in any folder
+of the sweep. A folder's own list names only probes of that folder, and
+no probe is in two lists. A feature whose probes would push the shared
+list past the size budget for text files keeps them in its own list, as
+`raising/` does.
 
 - The change that makes a probe agree takes it off the list.
 - A probe joins the list only in the change that records its result, as
   a new probe is, or in a move of the pin. The `behind-list` hook,
-  `scripts/conformance_lists.py`, compares the list with `main`'s.
+  `scripts/conformance_lists.py`, compares the lists with `main`'s.
 - The weekly run on the newest nightly builds the probes with the suite,
   and its report names a probe `sweep/FEATURE/NAME`.
 
