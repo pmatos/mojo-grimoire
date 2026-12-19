@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "argumentExclusivity",
+  "diagnostic": "aliasing values passed immutably to 'self' argument and passed mutably to 'o' argument in 'take' call"
+}

@@ -1,0 +1,29 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+@fieldwise_init
+struct P(Movable):
+    var t: T
+
+
+def mk() -> T:
+    return T(5)
+
+
+def fm(mut a: T):
+    print("in", a.n)
+    a.n += 100
+
+
+def main():
+    print("go")
+    fm(mk())
+    print("after")
+    print("end")
