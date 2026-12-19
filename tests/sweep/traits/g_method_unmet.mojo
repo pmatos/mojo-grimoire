@@ -1,0 +1,15 @@
+trait K:
+    def f(self) -> Int:
+        ...
+
+
+@fieldwise_init
+struct S:
+    var n: Int
+
+    def m[T: K](self, x: T) -> Int:
+        return x.f()
+
+
+def main():
+    print(S(1).m(S(2)))

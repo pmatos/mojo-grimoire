@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "traits do not support 'var' fields; use 'comptime' to declare associated types"
+}

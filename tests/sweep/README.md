@@ -118,6 +118,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   issues closed into it on 2026-12-17.
 - `error-classes/`: the feature of #1596, with the examples of the single-program
   issues closed into it on 2026-12-17.
+- `traits/`: the probes of the feature of #1333, trait declarations,
+  conformance and generic functions with trait bounds. Its README states
+  the rule that explains them, and its own `behind.json` lists the probes
+  on which the model is behind.
 - `names/`: the feature of #1597, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `literal-types/`: the feature of #1598, with the examples of the single-program
