@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "implicitCopy",
+  "diagnostic": "value of type '_ListIter[T, origin_of(xs)].Element' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"
+}

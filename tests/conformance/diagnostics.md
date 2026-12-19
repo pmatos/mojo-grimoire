@@ -114,7 +114,9 @@ names. Match the fixed examples and unit choices in each message.
   names the `move` argument and the constructed result (#158).
 - `does not designate a value with an origin` gives `transferFromElement`
   for moving an element out of a list or array, or a value out through a
-  `ref` binding. `use of invalidated interior reference` gives
+  `ref` binding. `does not live in a memory location, so it need not be
+  transferred` gives it too, for `^` on a value that is no place, such as
+  the result of a late getter. `use of invalidated interior reference` gives
   `invalidatedReference` when a reference to a list element is used after
   the list changes.
 - `invalid use of mutating method on rvalue` reports a `mut self` method

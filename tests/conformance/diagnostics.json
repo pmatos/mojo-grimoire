@@ -410,6 +410,10 @@
       "class": "transferFromElement"
     },
     {
+      "pattern": "does not live in a memory location, so it need not be transferred",
+      "class": "transferFromElement"
+    },
+    {
       "pattern": "attempt to resolve a recursive reference to declaration",
       "class": "recursiveStruct"
     },
