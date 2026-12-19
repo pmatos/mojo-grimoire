@@ -57,6 +57,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
       pure (os, ← mark)
     | none =>
       if prm.conv == .mutable then
+        if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
         deferMatch? rest typing (throw (notPlaceError prog fit f e))
       valueArg prog rest e fit prm.ty check (returnsRef prog e)
       let k ← mark
@@ -69,7 +70,7 @@ theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (loa
   cases e <;> first
     | (simp only [pass]; done)
     | (rw [argChecked_other (by simp)]
-       simp only [pass, p.normal, p.run_eq, checkArg, passExprArg]
+       simp only [pass, p.normal, p.run_eq, checkArg, passExprArg, passedArg, elemArg, ite_self]
        rfl)
 
 def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) :=

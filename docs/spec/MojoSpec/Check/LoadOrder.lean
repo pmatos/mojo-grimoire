@@ -14,6 +14,12 @@ open MojoSpecSite
 An operand with a deferred getter, or a marked element of an `Int`, is loaded after every operand is evaluated, and so is a literal that contains one. A literal is built then too, and reads its elements' places then. A literal of one `Int` is its element, and is loaded as that element is.
 :::
 
+:::readable MojoGrimoire.Check.refElement
+A getter that returns a reference through a `mut` or `ref` `self` gives
+the element itself to an operation that takes its result `mut`: the
+operation changes it through the reference, and no setter stores it back.
+:::
+
 :::readable MojoGrimoire.Check.copiedField
 A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct or a String. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
 :::
@@ -66,4 +72,6 @@ MojoGrimoire.Check.LoadOrder.steps 10080312230002779511
 MojoGrimoire.Check.LoadOrder.step 15179276083792772962
 
 MojoGrimoire.Check.copiedField 10626942096214969597
+
+MojoGrimoire.Check.refElement 8032019108262869139
 ```

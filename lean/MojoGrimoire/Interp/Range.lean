@@ -14,7 +14,7 @@ open MojoGrimoire.Core
 the argument expressions have run. -/
 def rangeInt : Arg → EvalM Int
   | .value v => asInt v
-  | .temp r | .tempBack _ r => do asInt (← readRef r)
+  | .temp r | .tempWith r _ _ => do asInt (← readRef r)
   | .place _ => stuck "range reads its Ints by value"
 
 /-- The bounds of a call of `range`. -/

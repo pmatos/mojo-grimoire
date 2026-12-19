@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "G 0",
+    "sget 1",
+    "sget 1",
+    "sset 1 12",
+    "12",
+    "sget 1",
+    "sget 1",
+    "sset 1 17",
+    "17"
+  ],
+  "class": null,
+  "diagnostic": null
+}

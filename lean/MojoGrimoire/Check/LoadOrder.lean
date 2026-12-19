@@ -19,6 +19,13 @@ def getterOperand (prog : Program) : Expr → Bool
   | .list _ es | .withDrops (.list _ es) _ _ _ => es.any (getterOperand prog)
   | _ => false
 
+/-- Whether the getter `f` returns a reference through a `mut` or `ref`
+`self`: an operation that takes its result `mut` changes the element
+through that reference, and no setter stores it back. -/
+def refElement (prog : Program) (f : Name) : Bool :=
+  (findCallee prog f).any fun fd =>
+    fd.origin.isSome && fd.params.head?.any (·.conv matches .mutable | .ref)
+
 /-- A literal that is built when its operation reads its operands. A literal
 `[e]` of one `Int` is read as `e` is. -/
 def literalOperand : Expr → Bool

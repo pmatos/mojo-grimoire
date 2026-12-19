@@ -25,10 +25,11 @@ the moves of a statement unchanged. This includes transfers by consuming
 methods inside arguments and subscript indices.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.direct MojoGrimoire.Elab.MustCtx.args MojoGrimoire.Elab.MustCtx.places MojoGrimoire.Elab.MustCtx.load MojoGrimoire.Elab.MustCtx.laterUses MojoGrimoire.Elab.MustCtx.op MojoGrimoire.Elab.MustCtx.keeps
+:::readable MojoGrimoire.Elab.MustCtx.direct MojoGrimoire.Elab.MustCtx.args MojoGrimoire.Elab.MustCtx.places MojoGrimoire.Elab.MustCtx.load MojoGrimoire.Elab.MustCtx.laterUses MojoGrimoire.Elab.MustCtx.op MojoGrimoire.Elab.MustCtx.keeps MojoGrimoire.Elab.MustCtx.held MojoGrimoire.Elab.MustCtx.backs
 *Theorem.* The slots that an operand uses directly, those read when
-its value is loaded and those kept until the load are independent of
-future writes.
+its value is loaded, those kept until the load, those that a
+subscript read late passed `mut` reads and those that its store reads
+again are independent of future writes.
 :::
 
 :::readable MojoGrimoire.Elab.MustCtx.inTurn MojoGrimoire.Elab.MustCtx.plain MojoGrimoire.Elab.MustCtx.valueOf MojoGrimoire.Elab.MustCtx.elements MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.wrapped MojoGrimoire.Elab.MustCtx.placeSum MojoGrimoire.Elab.MustCtx.place MojoGrimoire.Elab.MustCtx.lateIndices
@@ -76,7 +77,7 @@ MojoGrimoire.Elab.MustCtx.op 5257033566746612318
 
 MojoGrimoire.Elab.MustCtx.expr 4850923868334065905
 
-MojoGrimoire.Elab.MustCtx.ops 10963477465060788324
+MojoGrimoire.Elab.MustCtx.ops 14974739543066962420
 
 MojoGrimoire.Elab.MustCtx.late 4801487277036273671
 
@@ -108,7 +109,11 @@ MojoGrimoire.Elab.MustCtx.laterUses 1846579051238938623
 
 MojoGrimoire.Elab.MustCtx.keeps 16075516671376665513
 
-MojoGrimoire.Elab.MustCtx.lateIndices 14626359237624891719
+MojoGrimoire.Elab.MustCtx.lateIndices 13742986139449189558
 
 MojoGrimoire.Elab.MustCtx.wrapped 2457901198469105274
+
+MojoGrimoire.Elab.MustCtx.held 12601006693106113327
+
+MojoGrimoire.Elab.MustCtx.backs 16223439008334394186
 ```

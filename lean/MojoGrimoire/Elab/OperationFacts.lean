@@ -70,13 +70,14 @@ termination_by structural w
 
 /-- Elaboration finds the slots that operands use. -/
 theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {order : OperandOrder} :
-    (elabOps ctx es after held copies order).uses = usesList ctx.sl es := by
+    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place} :
+    (elabOps ctx es after held copies order backs live).uses = usesList ctx.sl es := by
   match es with
   | [] => simp [elabOps, usesList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
+    split <;> (try split) <;> (try split) <;> (try split) <;> (try cases backs.headD none) <;>
+      simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
 /-- Elaboration finds the slots that an operand read late, a subscript or
@@ -194,13 +195,15 @@ termination_by structural w
 
 /-- Elaboration finds the slots that the elaborated operands destroy. -/
 theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place)
-    {order : OperandOrder} :
-    s ∈ (elabOps ctx es after held copies order).dropped ↔ s ∈ droppedList (elabOps ctx es after held copies order).out := by
+    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place} :
+    s ∈ (elabOps ctx es after held copies order backs live).dropped ↔
+      s ∈ droppedList (elabOps ctx es after held copies order backs live).out := by
   match es with
   | [] => simp [elabOps, droppedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
+    split <;> (try split) <;> (try split) <;> (try split) <;> (try cases backs.headD none) <;>
+      simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
 /-- Elaboration finds the slots that the elaborated operand read late, a

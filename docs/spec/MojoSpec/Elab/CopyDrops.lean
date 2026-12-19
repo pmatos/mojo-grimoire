@@ -63,7 +63,10 @@ getter use live.
 reads its base by reference and its index by value once every operand is
 evaluated, with the drops of any getter (`getterPlan`); those after it are
 split as an operation's last drops are, and the temporaries of its index
-die after the element is read.
+die after the element is read. What its index and the indices of its base
+both read lives until the element is read: its base, itself an element
+read late, reads its own index again once the element is stored back, so
+in `inc(n[z[1]][z[2]], 5)` the element does not destroy `z`.
 :::
 
 :::readable MojoGrimoire.Elab.mergeDrops MojoGrimoire.Elab.elementDrops
@@ -140,7 +143,7 @@ MojoGrimoire.Elab.elementDrops 615304534673890972
 
 MojoGrimoire.Elab.ElemPlan 1311585323429185142
 
-MojoGrimoire.Elab.elemPlan 10658196087453808656
+MojoGrimoire.Elab.elemPlan 3540829767899926066
 
 MojoGrimoire.Elab.elemOut 6660412378537019682
 

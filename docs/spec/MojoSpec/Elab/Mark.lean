@@ -28,9 +28,11 @@ the subscripts read late among the operands of an operation are known by
 their form.
 
 :::readable MojoGrimoire.Elab.callMarks MojoGrimoire.Elab.methodMarks MojoGrimoire.Elab.callStanding
-*Definition: the operands of a call.* An argument of a call, of a method
-or of a fieldwise initializer is an operand read late when its parameter
-is not `mut`; a call with no signature, but `range`, reads none so. The
+*Definition: the operands of a call.* Each argument of a call, of a
+method or of a fieldwise initializer that a parameter takes is an operand
+read late, one passed `mut` included, which is read late into a temporary
+that the call stores back; a call with no signature, but `range`, reads
+none so. The
 value that a subscript assignment assigns is not one: it is evaluated
 where it stands, and a literal there reads its elements in their turn.
 :::
@@ -40,8 +42,8 @@ where it stands, and a literal there reads its elements in their turn.
 operand read late is marked, its base and its index marked inside; its
 index is its getter's argument, so an element of an `Int` there is read
 late too. The
-arguments of calls, methods and function values are operands read late as
-their parameters say, and so are the arguments of `print`, the operands
+arguments of calls, methods and function values are operands read late,
+as many as their parameters, and so are the arguments of `print`, the operands
 of a binary operator other than `and` and `or`, and the elements of a
 literal that does not stand. The operand of a unary operator, the
 operands of `and` and `or`, the indices of a place and the value of a
@@ -57,13 +59,13 @@ variables declared before each.
 :::
 
 ```pins
-MojoGrimoire.Elab.callMarks 15389770793878852020
+MojoGrimoire.Elab.callMarks 15181180888626044413
 
-MojoGrimoire.Elab.methodMarks 2612052538710621271
+MojoGrimoire.Elab.methodMarks 7219112700335304775
 
 MojoGrimoire.Elab.callStanding 5499537373148699652
 
-MojoGrimoire.Elab.markExpr 3798674013510362203
+MojoGrimoire.Elab.markExpr 11230769161783153449
 
 MojoGrimoire.Elab.markPlace 7181108693423983372
 

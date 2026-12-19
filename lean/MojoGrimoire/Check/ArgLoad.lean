@@ -21,6 +21,15 @@ def literalArg : Expr → Expr
   | .withDrops inner@(.list ..) _ _ _ => inner
   | e => e
 
+/-- The element of an `Int` read late (`MojoGrimoire.Elab.markLate`) with
+the getter in its index bare of its drops: passed `mut`, the call reads the
+index again once it is done, and its drops come only then (`backDrops`,
+#1582). Any other expression is itself. -/
+def elemArg : Expr → Expr
+  | .withDrops (.place (.index q (.withDrops g@(.call ..) _ _ _))) pre early post =>
+    .withDrops (.place (.index q g)) pre early post
+  | e => e
+
 /-- The expression that an argument is checked as: the argument itself
 when it is an operand of a literal, which no call reads its arguments
 after, and its inner literal otherwise. -/
@@ -49,6 +58,15 @@ theorem literalArg_other {e : Expr}
 theorem argChecked_place (load : ArgLoad) (p : Place) : argChecked load (.place p) = .place p := by
   cases load <;> rfl
 
+/-- Checking an element of an `Int` with its index bare makes no expression
+larger. -/
+theorem sizeOf_elemArg_le (e : Expr) : sizeOf (elemArg e) ≤ sizeOf e := by
+  unfold elemArg
+  split
+  · simp only [Expr.withDrops.sizeOf_spec, Expr.place.sizeOf_spec, Place.index.sizeOf_spec]
+    omega
+  · exact Nat.le_refl _
+
 /-- An argument that is no wrapped literal is checked as it is. -/
 theorem argChecked_other {load : ArgLoad} {e : Expr}
     (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
@@ -74,5 +92,25 @@ theorem sizeOf_argChecked_le (load : ArgLoad) (e : Expr) : sizeOf (argChecked lo
   | call => exact sizeOf_literalArg_le e
   | assigned => exact sizeOf_literalArg_le e
   | value => exact sizeOf_literalArg_le e
+
+/-- The argument `e` as a call passes it to `prm`: passed `mut`, an element
+of an `Int` with its index bare (`elemArg`). -/
+def passedArg (prm : Param) (e : Expr) : Expr :=
+  if prm.conv == .mutable then elemArg e else e
+
+/-- The argument as it is passed is no larger. -/
+theorem sizeOf_passedArg_le (prm : Param) (e : Expr) : sizeOf (passedArg prm e) ≤ sizeOf e := by
+  unfold passedArg
+  split
+  · exact sizeOf_elemArg_le e
+  · exact Nat.le_refl _
+
+/-- A pair whose first part is no larger and whose second is smaller comes
+first. -/
+theorem lex_of_le {a b m n : Nat} (h : a ≤ b) (k : m < n) :
+    Prod.Lex (· < ·) (· < ·) (a, m) (b, n) := by
+  rcases Nat.lt_or_eq_of_le h with h | h
+  · exact Prod.Lex.left _ _ h
+  · subst h; exact Prod.Lex.right _ k
 
 end MojoGrimoire.Check

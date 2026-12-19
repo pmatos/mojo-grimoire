@@ -122,20 +122,27 @@ def storedSlots (ctx : Ctx) : Expr → List Place
 
 /-- The slots that the indices of the target `p` read after the value of the
 assignment is evaluated, the outermost index first: each is an index into an
-`Int`, whose setter takes it as an argument (#127, #1538). -/
-def lateIndexSlots (ctx : Ctx) : Place → List (List Place)
+`Int`, whose setter takes it as an argument (#127, #1538). Unless `getters`
+holds, those that a getter read late in such an index reads are left out:
+the getter destroys what it last uses itself, before it is called
+(#1582). -/
+def lateIndexSlots (ctx : Ctx) (getters : Bool) : Place → List (List Place)
   | .var _ | .deref .. => []
-  | .field p _ | .transferred p => lateIndexSlots ctx p
+  | .field p _ | .transferred p => lateIndexSlots ctx getters p
   | .index p i =>
-    let inner := lateIndexSlots ctx p
+    let inner := lateIndexSlots ctx getters p
     if placeTyOf ctx.prog ctx.env p == some .int then
-      ((leaves i).map (loadPlaces ctx)).flatten :: inner
+      ((leaves i).map fun e =>
+        if getters || !isGetter ctx.prog e then loadPlaces ctx e else []).flatten :: inner
     else inner
 
 /-- The elaboration of the assignment `p = e`, given the slots live after
 it. The indices of `p` are evaluated first, and a slot whose last use is
 one of them dies there (#306), but what an index into an `Int` reads late
-(`lateIndexSlots`) dies after the store. The old value dies with
+(`lateIndexSlots`) dies after the store, but, when the target has one
+such index, what a getter read late there last uses, which it destroys
+itself once its arguments are read, unless the store reads it of `e`
+(#1582). The old value dies with
 the values `e` last uses, before or at the store, unless it dies at the top
 of `e` too (`storeSplit`).
 
@@ -157,11 +164,15 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let x := (splitPlace p).1
   let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
     (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
-  let late := lateIndexSlots ctx p
+  let levels := lateIndexSlots ctx true p
+  let loads := levels.flatten
+  let late := if levels.length ≤ 1 then lateIndexSlots ctx false p else levels
   let read := late.flatten
-  let live := union (union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held) read
+  let live := union (union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held) loads
   let defer := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
-  let (q, pending) := elabPlace ctx p (union after (union (uses sl e) read)) defer
+  let valueUses := if defer then union (diff (uses sl e) (diff loads read)) (storedSlots ctx e)
+    else uses sl e
+  let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
   let e' := elabExpr (ctx.valueOf e) true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx q e e'.out

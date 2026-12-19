@@ -39,6 +39,22 @@ def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
       | e => do pure (← eval e).show
     pure (String.join parts)
 
+/-- The in-place operator `op` of `Int` (`MojoGrimoire.Check.intInPlace`,
+#1582): its arguments are prepared and loaded, the `Int` it takes `mut`
+first, then the values last used are released, and the `Int`'s cell is
+changed before `finish` stores any temporary back. -/
+def intInPlaceResult (op : BinOp) (prepare : EvalM (List Pending))
+    (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
+    (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
+  let ps ← prepare
+  let args ← load ps
+  drop
+  let [self, rhs] := args | stuck "an in-place operator with two operands"
+  let some r := self.cell | stuck "an in-place operator without a location"
+  writeRef r (← binary op (← readRef r) (← rhs.read))
+  finish ps (pure .none) args
+  pure (.value .none)
+
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
@@ -49,6 +65,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   if let some op := Check.stringOp f then
     return ← stringResult fuel op (prepare op.signature.params args) load drop cleanup
+  if let some op := Check.intInPlaceOp f then
+    return ← intInPlaceResult op (prepare Check.intInPlaceSig.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release

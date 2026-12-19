@@ -128,6 +128,14 @@ def getsReference (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :
       env.refResult prog (.method p "__getitem__" [i])
   | none => false
 
+/-- Whether a subscript in the place `p`, outside its indices, has a getter
+that returns a reference and no setter (`getsReference`), under a field or
+an element too (#1582). -/
+def refSubscript (prog : Program) (env : TyEnv) : Place → Bool
+  | .field p _ | .transferred p => refSubscript prog env p
+  | .index p i => getsReference prog env p i || refSubscript prog env p
+  | .var _ | .deref .. => false
+
 mutual
 /-- The place `p` with each subscript whose getter returns a reference, in
 `p` or in an index that a write reads late, as a call of that getter, whose
@@ -225,26 +233,72 @@ def lateStore (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Stmt → 
       (.call f (args.dropLast ++ (args.getLast?.map (elementAfterValue prog env op e)).toList)))
   | s => s
 
-/-- Save the call's location before a write. An augmented assignment
-also saves computed indices for the read and write. Their names end in the
+/-- The struct of the subscript `p` whose element `p op= e` changes in place
+through its getter's result, passed `mut` to the element's in-place operator
+(#1582), and the type of that element: `p` is a subscript of a struct that
+declares `__getitem__` and `__setitem__` (`lateBase`), and not
+`lateElement`, or one whose getter alone returns a reference that may change
+(`refElement`). -/
+def inPlaceStruct (prog : Program) (env : TyEnv) : Place → Option (Name × Option Ty)
+  | p@(.index q _) => match env.placeTy prog q with
+    | some (.struct s) => if (lateBase prog env q || refElement prog (methodCallee s "__getitem__"))
+        && !lateElement prog env p
+      then some (s, (inferExpr prog env .unknown (.place p)).2) else none
+    | _ => none
+  | _ => none
+
+/-- The inferred `p op= e` through the getter of the struct `s`, whose
+element has the type `t` (`inPlaceStruct`), from the inferred store
+`p = p op e`, a call of the setter with the receiver `q` and the index `i`:
+the element's in-place operator, a String's, a struct's or else an `Int`'s
+(`MojoGrimoire.Check.intInPlace`), takes the getter's call `mut`, which
+gives the reference it returns or the temporary that the setter stores
+back, and the value `e` inferred on its own. -/
+def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op : BinOp)
+    (e : Expr) : Stmt → Stmt
+  | .expr (.call _ [.place q, i, _]) | .assign (.index q i) _ =>
+    let g := Expr.call (methodCallee s "__getitem__") [.place q, i]
+    match t with
+    | some .string | some (.str _) =>
+      if op == .add then .expr (stringCall "+=" g [(inferExpr prog env .string e).1]).1
+      else .expr (.call (textMulInPlace (t matches some (.str _))) [g, (inferExpr prog env .unknown e).1])
+    | some (.struct u) =>
+      let m := inPlaceMethod op
+      let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
+      .expr (.call (methodCallee u m) (g :: inferArgs prog env prms [e]))
+    | _ => .expr (.call (intInPlace op)
+      [g, (inferExpr prog env (if e matches .list .. then .int else .unknown) e).1])
+  | st => st
+
+/-- Save the call's location before a write: a subscript whose getter
+returns a reference, and whose struct has no setter (`getsReference`), is
+a call of that getter (`getterCalls`), located before the value, also
+under a field or an element (`refSubscript`, #1582).
+An augmented assignment also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
 in a block are the same. With them comes what the inferred store then needs:
-`lateStore` into an element that a getter reads (`lateElement`). -/
+`lateStore` into an element that a getter reads (`lateElement`), and
+`inPlaceThrough` into one that changes in place (`inPlaceStruct`). -/
 def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt × (Stmt → Stmt))
   | .assign p rhs => do
+    let p := if refSubscript prog env p
+      then getterCalls prog env (toString env.vars.length) p else p
     let (x, e) ← targetCall p
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
   | .expr (.call f [.place p, rhs]) => do
     let (_, op) ← augOps.find? (·.1 == f)
     let late := lateElement prog env p
+    let through := inPlaceStruct prog env p
     let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
       then (fun q => .assign q (.binary op (.place q) rhs), lateStore prog env op rhs)
+      else if let some (s, t) := through
+      then (fun q => .assign q (.binary op (.place q) rhs), inPlaceThrough prog env s t op rhs)
       else (fun q => .expr (.call f [.place q, rhs]), id)
     let key := match (p.refCalls []).head? with
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
     match key with
-    | none => if late then pure ([], store p, after) else none
+    | none => if late || through.isSome then pure ([], store p, after) else none
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
       let (bindings, q, _) := saveDestination key generic (inElement prog env)

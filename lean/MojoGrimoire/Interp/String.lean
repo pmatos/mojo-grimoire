@@ -15,8 +15,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Load a borrowed argument at the call, after evaluating the others. -/
 def Arg.read : Arg → EvalM Value
-  | .place r | .temp r | .tempBack _ r => readRef r
+  | .place r | .temp r | .tempWith r _ _ => readRef r
   | .value v => pure v
+
+/-- The cell that an argument passed by reference names: a place or a
+temporary, which a `mut` parameter changes. -/
+def Arg.cell : Arg → Option Ref
+  | .place r | .temp r | .tempWith r _ _ => some r
+  | .value _ => none
 
 /-- The text of a String argument. -/
 def Arg.text (a : Arg) : EvalM String := do
@@ -85,7 +91,7 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .toInt, [] => pure ((intOfString text).map Value.int)
   | .add, [other] => pure (.ok (.string (text ++ (← other.text))))
   | .append, [other] =>
-    let .place r := self | stuck "append without a location"
+    let some r := self.cell | stuck "append without a location"
     writeRef r (.string (text ++ (← other.text)))
     pure (.ok .none)
   | .compare test, [other] =>

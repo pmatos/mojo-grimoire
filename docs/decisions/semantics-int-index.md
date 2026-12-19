@@ -30,12 +30,13 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   located before its value (#1396). The setter then takes its operands
   from the right, as a reflected operator does: the subscripts read late
   in `v` are called, and its places read, before those in `i` (#1582).
-  So `v` may invalidate neither `k` nor a place `i` is read from, nor one
-  that the index of an `Int` holding `k[i]` is read from, as in
-  `k[r][0] = low(ys)`, though the model still evaluates such an inner
-  index before the value, where the compiler reads `k[r]` as a late getter
-  passed `mut` (Appendix A); `k[i] = zero(i)` stores at the `i` that `zero`
-  leaves, and `k[z[i]] = i` stores the `i` that `z`'s getter leaves.
+  So `v` may invalidate neither `k` nor a place `i` is read from;
+  `k[i] = zero(i)` stores at the `i` that `zero` leaves, and
+  `k[z[i]] = i` stores the `i` that `z`'s getter leaves. Into an element
+  of an `Int` that is itself an element of an `Int`, `k[r][0] = v`, the
+  store goes through the temporary of `k[r]` passed `mut` (below): read
+  once `v` and `0` are, then stored back after `r` is read again, so
+  `n[z[k]][0] = bump(k)` calls `z`'s getter after `bump`, then again.
   The interpreter decides this from the place's static type, never from
   what its lists hold.
 - As an operand of an operation, `k[i]` is a subscript read late, as a
@@ -58,25 +59,62 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   `z`'s getter first, `r[k] + n[z[k]]` `r`'s.
   Elaboration marks such an element (`MojoGrimoire.Elab.markLate`); the
   interpreter reads a marked element late (`Operand.intElem`). Elsewhere
-  the element is read where it stands: passed `mut` (below), under a
+  the element is read where it stands: under a
   unary operator or `and` and `or`, in the index of another place, as the
   target of an assignment or the value of a subscript assignment
   (`s[r[k]] = n[z[k]]` calls `z`'s getter before `r`'s), as the whole
   value of a statement and in a literal that stands.
-- Passed `mut`, `k[0]` is a temporary the compiler writes back (#222).
-  The call receives a copy of the element in a cell of its own, so
+- Passed `mut`, `k[0]` is a temporary the compiler writes back (#222),
+  read late, as a subscript of a struct with a setter passed `mut` is
+  (#1582): it takes its turn with the plain places, once the later
+  operands' subscripts read late are called, and once the call is done
+  its index is loaded and read again, its getters called again, to store
+  it back. So `two(n[z[k]], bump(k))` runs `bump`, then `z`'s getter
+  twice. The call receives a copy of the element in a cell of its own, so
   argument exclusivity does not cover it, and once the call returns the
   cell is stored into the `Int` that the argument located, the last such
   argument first: `two(k[0], k)` and `two(k[0], k[0])` print `8`.
   `setk(k[0], k)` prints `5`, and `setk(k, k[0])` prints `100`: the
   temporary's value is written back over the `5` the call stored in `k`.
-  A computed index is evaluated once, when the argument is prepared, and
-  the write-back stores where the base was located then, whatever the
-  index expression says later (`two(k[pr(0)], k[pr(0)])` prints `eval 0`
-  twice, then `8`). The cell is the call's, as a temporary argument's
+  The calls in the index run once, as the arguments are evaluated, and
+  the write-back stores where the base was located then
+  (`two(k[pr(0)], k[pr(0)])` prints `eval 0` twice, then `8`). The cell is the call's, as a temporary argument's
   is. Its indices are checked as any `Int` index: a constant out of range is
   `constantIndexOutOfBounds`, a negative one `negativeIndex`, and a
   computed index other than 0 fails at run time (D-0009).
+  The write-back is an operation of its own after the call: the callee's
+  parameters, the call's temporaries and what the call last used die
+  first, then each write-back runs, the last argument first, reading the
+  index again, whose getters destroy what they last use once their
+  arguments are read, and then the temporaries of the index die. What the
+  index reads lives until then, `bump2(n[t.n], t.n + 1)` included. A base
+  that is itself such an element, `inc(n[z[1]][z[2]], 5)`, is read into
+  its own temporary, which the element's write-back stores into and then
+  writes back in its turn, reading its own index again, so what the
+  getters of its index read lives too when they have a setter:
+  `inc(n[a[0]][b[0]], a)` calls `a`'s getter again after `inc`. Any
+  other call in the index runs once, and what it reads may die before
+  the call: in `eat(n[v[k.n]], k^)`, where `V` has no setter, `k` moves. Since the write-back reads them,
+  another argument is not the last use of the places in the index: `eat(n[u.n], u)` copies `u` for a `var`
+  parameter, `eat(n[u.n], u^)` is `uninitializedUse`, and in
+  `inc(u[d.v], d)` `d` dies in the write-back, after the call's own drops
+  and before the setter. A method, a construction and a function value
+  write back as a function does. When the callee raises, nothing is
+  written back, and the temporaries die in reverse order of creation: the
+  arguments' temporaries, the last first, then those of their indices,
+  the last first; a setter that raises destroys its own temporary and
+  index first. A struct subscript passed `mut` whose receiver may not
+  change is `immutablePlace` only when its setter is called, once the
+  whole call matches: a type misfit of it or of a later argument comes
+  first (`recheckBack`).
+- A method of the element that a getter gives, `u[0].bump()`, is a call
+  with the getter's result as its receiver: a `mut self` is stored back
+  by the setter, or is the reference that a getter with no setter
+  returns, and is `immutablePlace` otherwise (`TyEnv.elementCall`).
+  Overload resolution takes a subscript whose setter stores it back as a
+  place (`TyEnv.setterSubscript`): `g(s[0], "a")` fits `g(mut x: Int, y:
+  String)`, and `h(s[0])` picks `h(x: Int)` over `h(var x: Int)`; with no
+  setter it is a value, and that call is ambiguous (#1582).
 - Passed `ref`, `k[0]` is an immutable temporary: `ref r = same(k[0])`
   binds `r` to the copy, so a later `k = 9` does not change `r`, which
   prints `7`. The binding is accepted although it points into a
@@ -93,12 +131,24 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   assigns `xs`, is `invalidatedReference`, as the compiler reports it. A
   change of the element through the same call's other arguments does not
   invalidate it, since the write-back stores where the base was located.
+  The write-back reads the index again, so another argument that takes
+  `mut` a list the index reads invalidates it: `rlm(xs, n[xs[0]])` and
+  `rlm(xs, u[xs[0]])`, where `u`'s struct has a setter, are
+  `invalidatedReference` (`storedBack`).
 - `k[0]` passed to a `read` parameter that the callee's origin names is a
   signature the compiler rejects. Passed `read` or owned otherwise,
   `k[0]` is copied, as the ruling allows.
 - The slots that the indices into an `Int` of an assigned element read late
   live until the store (`lateIndexSlots`), so `k[w.n] = w.n + 1` and
-  `k[w.n][0] = 1` destroy `w` after it, as the compiler does. An index may also be a call that returns a reference,
+  `k[w.n][0] = 1` destroy `w` after it, as the compiler does. A getter
+  read late in such an index destroys what it last uses itself, once its
+  arguments are read and before it is called: `n[t[d.v]] = p(1)` destroys
+  `d` after `p` and before `t`'s getter, and `n[t[d.v]] += p(1)` between
+  the getter's two calls, unless the store reads it of the value,
+  `n[t[d.v]] = d.v`. Into an element of an element of an `Int` this is
+  not yet modelled (#1582): `n[t[d.v]][0] = 3` destroys `d` between the
+  getter's two calls, but the model keeps what the late indices read
+  until the store. An index may also be a call that returns a reference,
   such as `k[num(w)]`: the call runs before the value, and the reference is
   read after it. For a target of any type passed in registers, the
   order at the store does not depend on the declarations: what the value
@@ -121,7 +171,16 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   reads the element after the value, as a literal of one `Int` on the left
   of an operator is read, and the setter then loads and reads the index
   again (#1582): the calls in the index run once, its subscripts read late
-  twice. So `k[g[0]] += 1`, where `g`'s struct has a setter, calls `g`'s
+  twice. Into a subscript of a struct whose getter gives a `String` or a
+  struct, the element's in-place operator changes the getter's result, a
+  temporary that the setter stores back. A getter that returns a reference
+  through a `mut` or `ref` `self` gives the element itself: the operator
+  changes it in place and no setter runs, and passed `mut` such a
+  subscript is that reference. A struct element must declare the
+  operator (`missingMethod`). With no setter, the getter's reference is a
+  place, located before the value: `g[bump(k)] = bump(k)` calls the getter
+  between the two calls of `bump`. An element of an `Int` that a struct's
+  getter gives, `s[i][0] += v`, is not yet modelled (#1582). So `k[g[0]] += 1`, where `g`'s struct has a setter, calls `g`'s
   getter twice (#1577), and `k[z[i]] += r[i]` calls `r`'s getter first.
   The operator is the `Int`'s own, as in `x op= e`: the value is typed on
   its own, so one whose type has only `__radd__` does not fit it. The

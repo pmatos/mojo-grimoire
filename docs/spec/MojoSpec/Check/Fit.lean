@@ -143,11 +143,11 @@ misfit of the call.
 :::readable MojoGrimoire.Check.notPlaceError
 *Definition: a value passed `mut`.* A value that is not a place, passed
 `mut`, is a temporary passed `mut`, $`\mathsf{immutablePlace}`. A
-subscript of a struct that Mojo reads late, passed `mut`, such as the receiver of an operator method that takes
-`mut self`, is $`\mathsf{notAList}` of its struct, as is any subscript
-of a struct used as a place beyond reading and assigning it, whose
-write-back is not yet modelled. Either is reported as the call's
-fit says. An empty literal that writes its list type,
+subscript of a struct that Mojo reads late, passed `mut`, such as the
+receiver of an operator method that takes `mut self`, is the temporary
+that its setter stores back (`lateMutArg`) when its receiver is a place,
+and otherwise $`\mathsf{notAList}` of its struct. Either error is
+reported as the call's fit says. An empty literal that writes its list type,
 $`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
 (`rejectTypeName`), before it is a temporary passed `mut`.
 :::

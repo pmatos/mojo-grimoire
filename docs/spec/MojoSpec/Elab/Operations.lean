@@ -43,7 +43,13 @@ depth, also inside the argument of $`\mathsf{List}[u](e)`.
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
-after it. A literal operand is built only once every operand is
+after it; a subscript read late passed `mut` keeps alive what it reads
+(`mutHeld`), and a call that stores one back destroys what it last uses
+itself, before the store, even at the top of a statement (`writesBack`);
+what each store reads again lives until it (`backReads`), so such an
+operand is made explicit with what the stores after it read live, and
+destroys what it last uses itself in its own store. A function, a
+method, a construction and a call of a value do so alike. A literal operand is built only once every operand is
 evaluated, so its own wrapper keeps live only the places that the later
 operands read at the operation's load (`argLoads`): the places it reads
 and no later load uses die once it is built. Its elements are evaluated
@@ -153,11 +159,11 @@ MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 278875074830392899
+MojoGrimoire.Elab.elabExpr 1234321117834947107
 
-MojoGrimoire.Elab.elabOps 17245862948684412851
+MojoGrimoire.Elab.elabOps 420109958057297855
 
-MojoGrimoire.Elab.elabLate 11724264454680861000
+MojoGrimoire.Elab.elabLate 17271747780898740491
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

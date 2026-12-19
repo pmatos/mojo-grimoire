@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Fit
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
+import MojoGrimoire.Check.LoadOrder
 
 /-!
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -192,17 +193,42 @@ def passIntElem (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
     checkType
     pure ([], ← mark)
 
-/-- Rejects a `mut` argument through the element of an `Int`, `k[i]`, that
-a change of the call's own arguments invalidated (#222): the temporary
-holds a location in the `Int`'s base, and the call changes the base when
-it is passed `mut`. A `ref` temporary is a copy, and no location. -/
+/-- Whether the argument `a`, passed `mut`, is stored back once the call is
+done, reading again what it read when it was passed (#1582): the element of
+an `Int`, `k[i]`, or a subscript read late whose setter stores it, not one
+whose getter returns a reference that the call changes in place. -/
+def storedBack (prog : Program) : Expr → CheckM Bool
+  | .place p => intElemBool prog p
+  | .call g _ | .withDrops (.call g _) .. => pure (lateGetter prog g && !refElement prog g)
+  | _ => pure false
+
+/-- The step of `recheckIntElemArgs` for a `mut` argument `a` stored back,
+read from `locs` once `k` changes were recorded. A subscript read late
+whose receiver `q` is immutable is rejected only now, when its setter is
+called, once the whole call matched (#1582). Then each place it reads
+again must still be readable, neither moved by the call nor invalidated by
+a change of its own arguments. -/
+def recheckBack (prog : Program) (a : Expr) (locs : List Place) (k : Nat) : CheckM Unit := do
+  match a with
+  | .call _ (.place q :: _) | .withDrops (.call _ (.place q :: _)) .. => requireMutableArg prog q .call
+  | _ => pure ()
+  locs.forM fun p => do
+    requireReadable prog p
+    requireUnchanged prog p k
+
+/-- Rejects a `mut` argument stored back (`storedBack`) whose receiver is
+immutable or that reads a place that the call left uninitialized or that a
+change of the call's own arguments invalidated, all those it read when it
+was passed (`recheckBack`, #222, #1582): the base of the element of an
+`Int`, which holds its location, and what its index reads, which it reads
+again, as the receiver and index of a subscript read late are. A `ref`
+temporary is a copy, and no location. -/
 def recheckIntElemArgs (prog : Program) (prms : List Param) (args : List Expr)
     (marks : List (List Place × Nat)) : CheckM Unit :=
   match prms, args, marks with
-  | prm :: prms, a :: args, (_, k) :: marks => do
+  | prm :: prms, a :: args, (locs, k) :: marks => do
     if prm.conv == .mutable then
-      if let .place p := a then
-        if ← intElemBool prog p then requireUnchanged prog p k
+      if ← storedBack prog a then recheckBack prog a locs k
     recheckIntElemArgs prog prms args marks
   | _, _, _ => pure ()
 
@@ -219,23 +245,34 @@ theorem recheckIntElemArgs_args_nil (prog : Program) (prm : Param) (prms : List 
 theorem recheckIntElemArgs_marks_nil (prog : Program) (prm : Param) (prms : List Param)
     (a : Expr) (args : List Expr) : recheckIntElemArgs prog (prm :: prms) (a :: args) [] = pure () := rfl
 
-/-- The step of the re-check for a place argument: a `mut` element of an
-`Int` must not have changed since its mark. -/
+/-- The step of the re-check for a place argument: what a `mut` element of
+an `Int` read must not have changed since its mark. -/
 theorem recheckIntElemArgs_place (prog : Program) (prm : Param) (prms : List Param) (p : Place)
     (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat)) :
     recheckIntElemArgs prog (prm :: prms) (.place p :: args) ((loc, k) :: marks) = (do
       if prm.conv == .mutable then
-        if ← intElemBool prog p then requireUnchanged prog p k
+        if ← intElemBool prog p then
+          loc.forM fun q => do
+            requireReadable prog q
+            requireUnchanged prog q k
       recheckIntElemArgs prog prms args marks) := by
-  simp only [recheckIntElemArgs]
+  simp only [recheckIntElemArgs, storedBack, recheckBack]
 
-/-- The step of the re-check for an argument that is no place. -/
+/-- The step of the re-check for an argument that is neither a place nor a
+call, wrapped or not. -/
 theorem recheckIntElemArgs_other (prog : Program) (prm : Param) (prms : List Param) (a : Expr)
     (loc : List Place) (k : Nat) (args : List Expr) (marks : List (List Place × Nat))
-    (notPlace : ∀ p, a ≠ .place p) :
+    (notPlace : ∀ p, a ≠ .place p) (notCall : ∀ g es, a ≠ .call g es)
+    (notWrapped : ∀ g es pre early post, a ≠ .withDrops (.call g es) pre early post) :
     recheckIntElemArgs prog (prm :: prms) (a :: args) ((loc, k) :: marks) =
       recheckIntElemArgs prog prms args marks := by
-  cases a <;> first | exact absurd rfl (notPlace _) | (simp only [recheckIntElemArgs]; split <;> rfl)
+  have hs : storedBack prog a = pure false := by
+    unfold storedBack; split
+    · exact absurd rfl (notPlace _)
+    · exact absurd rfl (notCall _ _)
+    · exact absurd rfl (notWrapped _ _ _ _ _)
+    · rfl
+  simp only [recheckIntElemArgs, hs]; split <;> simp
 
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
@@ -263,16 +300,15 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
 of an `Int`, `k[i]`, passed `mut` or `ref`, the temporary the compiler
 passes (`passIntElem`, #222), and otherwise at the parameter's convention,
 read from late as itself (`lateLocs`). The getter of an element of an `Int`
-not passed `mut` reads the places in its index late too (#1582). -/
+reads the places in its index late too, passed `mut` in its turn among the
+plain places (#1582). -/
 def passPlaceArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (p : Place) :
     CheckM (List Place × Nat) :=
   if prm.conv == .mutable || prm.conv == .ref then do
     if ← intElemBool prog p then
       let (ps, k) ← passIntElem prog fit prm p
-      if prm.conv == .ref then
-        if let .index _ i := p then
-          return (ps ++ (← lateLocs prog i).filter (!dropCovered i ·), k)
-      pure (ps, k)
+      let .index _ i := p | pure (ps, k)
+      pure (ps ++ (← lateLocs prog i).filter (!dropCovered i ·), k)
     else do
       passPlace prog fit callee prm.conv prm.ty p
       pure ([p], ← mark)

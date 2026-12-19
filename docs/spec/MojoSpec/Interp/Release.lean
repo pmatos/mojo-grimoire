@@ -30,7 +30,7 @@ expression reads
 itself first and then runs all three groups in that order.
 :::
 
-:::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.finishCall
+:::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.lateDrops MojoGrimoire.Interp.finishCall
 *Releases on return from a call.* Each explicit argument may fill hidden
 places that live until the call returns. Their order in that argument
 is the order in which the places are filled. A call through a function
@@ -38,14 +38,19 @@ value uses the same rule as a direct call. The callee and the receiver
 are separate from the explicit arguments.
 
 On return, release the places that die at that point. If the result is
-discarded, destroy it next. Write back mutable element temporaries and
-destroy argument temporaries and hidden places in reverse creation order.
+discarded, destroy it next. Then destroy argument temporaries and hidden
+places in reverse creation order. A call that writes back the
+temporaries of subscripts read late passed `mut` then releases the places
+that die after it, which a call releases after it returns otherwise
+(`lateDrops`), and writes those temporaries back last.
 :::
 
 ```pins
-MojoGrimoire.Interp.finishCall 6773953097147056531
+MojoGrimoire.Interp.finishCall 11444922396891739199
 
 MojoGrimoire.Interp.callTemps 9209877874701723643
 
 MojoGrimoire.Interp.evalReleased 5198329896740222039
+
+MojoGrimoire.Interp.lateDrops 1810666862093070403
 ```

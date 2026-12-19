@@ -35,14 +35,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- An argument as a call receives it: a place, passed by reference, or a
 value, passed by moving or copying it. `temp` is a value passed to a
 borrowing parameter in its own slot, which the caller destroys after the call.
-`tempBack base r` is the temporary that the element of an `Int` passed `mut`
-is (#222): its value is copied from the base location `base` into the slot
-`r`, and the caller writes it back into `base` once the call returns. -/
+`tempWith r back made` is the temporary in the slot `r` of a subscript read
+late passed `mut`, an element of an `Int` among them (#222, #1582), whose
+value `back` stores once the call returns, and whose index holds the
+temporaries `made`, which `back` destroys. -/
 inductive Arg where
   | place (r : Ref)
   | value (v : Value)
   | temp (r : Ref)
-  | tempBack (base : Ref) (r : Ref)
+  | tempWith (r : Ref) (back : EvalM Unit) (made : List Ref)
 
 mutual
 /-- An operand as evaluation first finds it: a place passed by value, or
@@ -52,7 +53,8 @@ post`, whose getter `fd` is called with the arguments `args` when the
 operand is read, destroying the values in `pre` once they are read, and
 those in `early` then `post` once it is done, before and after the
 temporaries it borrows (`Core.Expr.withDrops`); an element of an `Int`,
-`intElem base i pre early post`, whose base `base` is located and whose
+`intElem base i pre early post`, whose base `base` is located, or read late
+itself when it is an element of an `Int` too, and whose
 index `i` is evaluated, but which reads its index and its element only
 when the operand is read, as a subscript read late does, destroying the
 values in `pre` once the index is read and those in `early` then `post`
@@ -63,7 +65,7 @@ inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
   | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
-  | intElem (base : Result) (index : Operand) (pre early post : List Place)
+  | intElem (base : Operand) (index : Operand) (pre early post : List Place)
   | literal (os : List Operand) (drops : List Place)
   | moved (r : Ref)
 
@@ -71,7 +73,10 @@ inductive Operand where
 read into a value when the call is made, `copy o` too, for a `var`
 parameter, and `temp o` into a temporary passed to a borrowing
 parameter. For a borrowed scalar literal, `literal o name` copies the
-loaded operand into its named slot or a call-owned temporary. -/
+loaded operand into its named slot or a call-owned temporary. `mutLate o
+set` is a subscript read late passed `mut`, read into a temporary that the
+setter `set` stores back, or, with no setter, the reference that its getter
+returns (#1582). -/
 inductive Pending where
   | arg (a : Arg)
   | load (o : Operand)
@@ -79,7 +84,59 @@ inductive Pending where
   | temp (o : Operand)
   | literal (o : Operand) (name : Option Name)
   | move (p : Place)
+  | mutLate (o : Operand) (set : Option FunDecl)
 
+end
+
+mutual
+/-- The operand `o` read with none of the drops of its subscripts read late
+and its literals, at any depth, and none of the temporaries of their
+arguments destroyed: read first of the two reads of the index of a
+subscript read late passed `mut`, whose second read destroys them
+(#1582). -/
+def Operand.undropped : Operand → Operand
+  | .getter fd args _ _ _ => .getter fd (Pending.undroppedAll args) [] [] []
+  | .intElem base i _ _ _ => .intElem base.undropped i.undropped [] [] []
+  | .literal os _ => .literal (Operand.undroppedAll os) []
+  | o => o
+
+/-- The operands `os`, each `Operand.undropped`. -/
+def Operand.undroppedAll : List Operand → List Operand
+  | [] => []
+  | o :: os => o.undropped :: Operand.undroppedAll os
+
+/-- The pending argument `p` with its operand `Operand.undropped`, and a
+temporary passed as a place, which the second read destroys. -/
+def Pending.undropped : Pending → Pending
+  | .arg (.temp r) => .arg (.place r)
+  | .load o => .load o.undropped
+  | .copy o => .copy o.undropped
+  | .temp o => .temp o.undropped
+  | .literal o x => .literal o.undropped x
+  | .mutLate o set => .mutLate o.undropped set
+  | p => p
+
+/-- The pending arguments `ps`, each `Pending.undropped`. -/
+def Pending.undroppedAll : List Pending → List Pending
+  | [] => []
+  | p :: ps => p.undropped :: Pending.undroppedAll ps
+end
+
+mutual
+/-- The temporaries that the arguments of the subscripts read late in the
+operand `o` hold, at any depth, in the order they were made. -/
+def Operand.temps : Operand → List Ref
+  | .getter _ args _ _ _ => Pending.tempsAll args
+  | .intElem base i _ _ _ => base.temps ++ i.temps
+  | _ => []
+
+/-- The temporaries that the pending arguments `ps` hold (`Operand.temps`). -/
+def Pending.tempsAll : List Pending → List Ref
+  | [] => []
+  | .arg (.temp r) :: ps => r :: Pending.tempsAll ps
+  | .load o :: ps | .copy o :: ps | .temp o :: ps | .literal o _ :: ps | .mutLate o _ :: ps =>
+    o.temps ++ Pending.tempsAll ps
+  | _ :: ps => Pending.tempsAll ps
 end
 
 /-- The operand retained from evaluating an expression. A returned
@@ -115,12 +172,12 @@ def Operand.copyRank : Operand → Nat
 
 /-- When the pending argument `p` is read among its call's: a copy into a
 `var` parameter, a subscript read late and a literal, `1`, in operand
-order, then any other, and last a transfer, which moves once every argument
-is read. -/
+order, then any other, a subscript read late passed `mut` among them, and
+last a transfer, which moves once every argument is read. -/
 def Pending.rank : Pending → Nat
   | .copy o => o.copyRank
   | .load o | .temp o | .literal o _ => o.rank
-  | .arg _ => 2
+  | .arg _ | .mutLate .. => 2
   | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
@@ -203,6 +260,15 @@ def lateCall (prog : Program) :
   | .temp _ e => lateCall prog e
   | _ => none
 
+/-- The setter that stores back the temporary of the subscript read late
+whose getter is `f`, passed `mut` (`Pending.mutLate`, #1582): none when the
+getter returns a reference through a `mut` or `ref` `self`, which may change
+and is passed as it is. -/
+def lateSetter (prog : Program) (f : Name) : Option FunDecl := do
+  let (s, _, _) ← calleeMethod f
+  if refElement prog f then none
+  findCallee prog (methodCallee s "__setitem__")
+
 /-- The base, the index and the drops of the operand `e` when it is an
 element of an `Int`, `q[i]`, that elaboration marks as read late, with what
 dies once it is read and with the hidden variable that it fills: an operand
@@ -249,7 +315,7 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
             unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, prm.conv == .owned, prm.ty, false⟩
           | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
-          | .temp r | .tempBack _ r => pure ⟨r, false, prm.ty, false⟩
+          | .temp r | .tempWith r _ _ => pure ⟨r, false, prm.ty, false⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []
 

@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "p 0",
+    "gget 0",
+    "p 3",
+    "inc 0 3",
+    "3"
+  ],
+  "class": null,
+  "diagnostic": null
+}

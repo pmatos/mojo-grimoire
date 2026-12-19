@@ -312,6 +312,18 @@ def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p :
   | [a] => source a
   | _ => pure (.packed [])
 
+/-- The value of the call `p.m(args)` in the variables `env` when it is a
+method of a range, which `rangeCall` runs with the receiver located by
+`locate` and the arguments read by `load`, or `__init__`, which `listInit`
+runs with `source`; none for any other method. -/
+def builtinMethod (prog : Program) (env : Env) (locate : Place → EvalM Ref)
+    (load : List Param → List Expr → EvalM (List Arg)) (source : Expr → EvalM Value)
+    (p : Place) (m : Name) (args : List Expr) : EvalM (Option Value) := do
+  let range := if boundRangeMethod m then (placeTy prog env p).bind rangeType? else none
+  if let some t := range then return some (← rangeCall t (← locate p) m args load)
+  if m == "__init__" then return some (← listInit locate source p args)
+  pure none
+
 /-- Runs the call of the method `m` of the list at `r` with the arguments
 `args`: reads them (`listArgs`), runs `before`, which drops the places
 that the call ends, calls the method (`listMethodRun`) with the fuel

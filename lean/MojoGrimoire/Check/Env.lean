@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
+import MojoGrimoire.Check.IntInPlace
 
 /-!
 What the checker looks up in a program: its structs and functions, the
@@ -173,7 +174,8 @@ select the function `f` or the method it names, with its receiver as its first
 argument. A struct wins over a function of the same name. An undeclared
 function is `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
-`checkExprAs` handles them separately.
+`checkExprAs` handles them separately. The in-place operators of `Int`
+have their own signature (`intInPlaceSig`).
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), as is `p *= e` on a String or a literal
@@ -184,6 +186,7 @@ that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
+  if (intInPlaceOp f).isSome then pure intInPlaceSig else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with

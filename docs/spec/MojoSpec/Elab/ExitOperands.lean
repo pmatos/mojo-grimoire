@@ -30,11 +30,11 @@ scope, so the same literals are built in their turn. A receiver or argument pass
 The same variables may have a part moved out.
 :::
 
-:::readable MojoGrimoire.Elab.locOperand_exits MojoGrimoire.Elab.loadPlaces_exits MojoGrimoire.Elab.literalReads_exits MojoGrimoire.Elab.lateUses_exits MojoGrimoire.Elab.directOf_exits MojoGrimoire.Elab.directArgs_exits MojoGrimoire.Elab.placeUses_exits MojoGrimoire.Elab.opKeep_exits MojoGrimoire.Elab.getterKeeps_exits MojoGrimoire.Elab.loadUses_exits
+:::readable MojoGrimoire.Elab.locOperand_exits MojoGrimoire.Elab.loadPlaces_exits MojoGrimoire.Elab.literalReads_exits MojoGrimoire.Elab.lateUses_exits MojoGrimoire.Elab.directOf_exits MojoGrimoire.Elab.directArgs_exits MojoGrimoire.Elab.placeUses_exits MojoGrimoire.Elab.opKeep_exits MojoGrimoire.Elab.getterKeeps_exits MojoGrimoire.Elab.loadUses_exits MojoGrimoire.Elab.mutHeld_exits MojoGrimoire.Elab.rereads_exits MojoGrimoire.Elab.rereadIndices_exits MojoGrimoire.Elab.rereadsList_exits MojoGrimoire.Elab.backReads_exits
 *Theorem.* The places an operand names, the slots it reads directly,
 and the slots it keeps until it is read are independent of both loop
-destinations. This includes the element places of a literal and the
-arguments of a subscript read late.
+destinations. This includes the element places of a literal, the
+arguments of a subscript read late and what one passed `mut` reads.
 :::
 
 ```pins
@@ -101,4 +101,14 @@ MojoGrimoire.Elab.getterKeeps_exits 9770149724766332301
 MojoGrimoire.Elab.slots_exits 11074430529364584952
 
 MojoGrimoire.Elab.argSlots_exits 11057039189242086000
+
+MojoGrimoire.Elab.mutHeld_exits 285468046676698526
+
+MojoGrimoire.Elab.rereads_exits 7564347308671253328
+
+MojoGrimoire.Elab.rereadIndices_exits 10569720968217327839
+
+MojoGrimoire.Elab.rereadsList_exits 2935938697653343469
+
+MojoGrimoire.Elab.backReads_exits 3004173509739295046
 ```

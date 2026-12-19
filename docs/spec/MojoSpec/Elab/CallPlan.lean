@@ -22,7 +22,10 @@ A call takes its possible origins from its arguments. An argument
 passed by reference keeps those slots alive through the operation.
 Passing a copy to a `var` parameter leaves its source free to die after
 the copy, even when the result points into the parameter.
-When the arguments are evaluated, each also keeps alive what the
+A subscript read late passed `mut` keeps alive what it reads, as
+`mutHeld` says, and a call that stores one back destroys what it last
+uses itself, before the store (`writesBack`), keeping alive what each
+store reads again until it (`backReads`). When the arguments are evaluated, each also keeps alive what the
 later arguments will use. A last copy can leave its original due for
 release at the next late getter. Each operand takes its own group of
 these releases, leaving the other groups for the operands that follow.
@@ -43,11 +46,11 @@ still live afterwards.
 ```pins
 MojoGrimoire.Elab.CallPlan 15449074200743505271
 
-MojoGrimoire.Elab.OperandPlan 13922308154565259905
+MojoGrimoire.Elab.OperandPlan 10388900265569046915
 
-MojoGrimoire.Elab.OperandPlan.call 16656893439821002036
+MojoGrimoire.Elab.OperandPlan.call 9917285133059092505
 
-MojoGrimoire.Elab.CallPlan.cons 10746684595956118765
+MojoGrimoire.Elab.CallPlan.cons 475088642457776684
 
 MojoGrimoire.Elab.CallPlan.binary 12880613373452389415
 
@@ -55,7 +58,7 @@ MojoGrimoire.Elab.CallPlan.unary 5189780045973966061
 
 MojoGrimoire.Elab.planCall 11266064130522841242
 
-MojoGrimoire.Elab.planOperands 13604484353268002360
+MojoGrimoire.Elab.planOperands 984057709525246347
 
 MojoGrimoire.Elab.elabPrepared 5198232709026754917
 

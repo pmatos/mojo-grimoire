@@ -202,9 +202,8 @@ def passValue (fit : Fit) (callee : Name) (c : Conv) : CheckM Unit := do
 
 /-- The error for a value `e` passed `mut` to `callee`, of a call of fit
 `fit`: `temporaryPassedMut`, but `notAList` for a subscript of a struct
-that Mojo reads late, as for any subscript of a struct used as a place
-beyond reading and assigning it, whose write-back is not yet modelled
-(#198). -/
+that Mojo reads late whose receiver is no place, which `lateMutArg` does
+not take (#198, #1582). -/
 def notPlaceError (prog : Program) (fit : Fit) (callee : Name) (e : Expr) : CheckError :=
   fit.misfit <| match e with
   | .call g _ =>
