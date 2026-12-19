@@ -267,11 +267,18 @@ Two other errors concern how much of a value has been initialized.
   `cannot use a dynamic value in subscript` gives the same class for
   a successful inner subscript in a type position
   ([#1522](https://github.com/pmatos/mojo-grimoire/issues/1522#issuecomment-7771683540)).
-- `cannot convert function to non-function type 'T'` gives `invalidType`
-  for a function's name used as a type parameter, as in `List[f]`
-  (#1389). `cannot use a dynamic value in call argument` gives
+- Names of the wrong kind where a type is expected follow one rule,
+  recorded in `tests/sweep/error-classes/` (#1596): the class says what
+  is wrong with what the name denotes. `'X' parameter 'P' has 'A' type,
+  but value has type 'B'` and `cannot convert function to non-function
+  type 'T'` give `typeMismatch`, for a value of the wrong type in a
+  generic's parameter list, as a function's name in `List[f]` (#1389).
+  `cannot form a reference to overloaded declaration of 'f'` gives
+  `ambiguousCall`, for an overloaded name where one declaration is
+  needed. `cannot access instance field 'a' directly; did you mean
+  'self.'?` and its `method` form give `unknownVariable`, for a member
+  named without `self.`. `struct fields do not support trait types; …`
+  gives `invalidType`. `cannot use a dynamic value in call argument` gives
   `valueAsType`, like the other dynamic values in a type (#1553).
   `unnamed argument must be positional-only` gives `invalidType`, like
-  `unnamed argument cannot follow named argument` (#1436). Which class a
-  name of the wrong kind gets in each place a type is expected is probed
-  in `tests/sweep/error-classes/` (#1596).
+  `unnamed argument cannot follow named argument` (#1436).

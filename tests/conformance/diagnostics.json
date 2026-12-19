@@ -87,6 +87,22 @@
     },
     {
       "pattern": "^cannot convert function to non-function type '.*'$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^'.*' parameter '.*' has '.*' type, but value has type '.*'$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^cannot form a reference to overloaded declaration of '.*'$",
+      "class": "ambiguousCall"
+    },
+    {
+      "pattern": "^cannot access (instance field|method) '.*' directly; did you mean 'self\\.'\\?$",
+      "class": "unknownVariable"
+    },
+    {
+      "pattern": "^struct fields do not support trait types; '.*' is a trait, use a concrete type or compile-time generic$",
       "class": "invalidType"
     },
     {
