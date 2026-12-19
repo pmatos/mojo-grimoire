@@ -1,0 +1,30 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def use(t: T):
+    print("use", t.n)
+
+
+def f(x: T, var y: T, k: Int) raises:
+    print("call", x.n, y.n, k)
+    raise Error("f")
+
+
+def main():
+    try:
+        var o = T(9)
+        var a = T(1)
+        var b = T(2)
+        f(a, b^, 0)
+        use(a)
+        use(o)
+    except:
+        print("handler")
+    print("end")

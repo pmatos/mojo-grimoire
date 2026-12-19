@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "call 1 2 0",
+    "del 2",
+    "del 1",
+    "del 1",
+    "del 9",
+    "handler",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -26,10 +26,12 @@ from conformance_lists import (
     load_behind,
     load_known,
     main,
+    merge_sweep_lists,
     move_problems,
     parse_behind,
     read_pin,
     recorded_here,
+    sweep_lists,
     sweep_problems,
 )
 
@@ -222,6 +224,42 @@ class SweepList(unittest.TestCase):
         self.assertEqual(sweep_problems({"a/c": 1}, {}, set(), False), [])
 
 
+class SweepLists(unittest.TestCase):
+    """The shared list of the sweep and each folder's own."""
+
+    def test_the_lists_are_the_shared_one_and_each_folders(self):
+        paths = [
+            "tests/sweep/behind.json",
+            "tests/sweep/f/behind.json",
+            "tests/sweep/f/g/behind.json",
+            "tests/sweep/f/a.json",
+            "tests/conformance/behind.json",
+        ]
+        self.assertEqual(
+            sweep_lists(paths), ["tests/sweep/behind.json", "tests/sweep/f/behind.json"]
+        )
+
+    def test_the_lists_merge(self):
+        texts = {
+            "tests/sweep/behind.json": json.dumps({"behind": {"g/b": 2}}),
+            "tests/sweep/f/behind.json": json.dumps({"behind": {"f/a": 1}}),
+        }
+        self.assertEqual(merge_sweep_lists(texts), {"f/a": 1, "g/b": 2})
+
+    def test_a_folder_lists_only_its_own_probes(self):
+        texts = {"tests/sweep/f/behind.json": json.dumps({"behind": {"g/a": 1}})}
+        with self.assertRaisesRegex(ValueError, "not in f/"):
+            merge_sweep_lists(texts)
+
+    def test_a_probe_is_in_one_list(self):
+        texts = {
+            "tests/sweep/behind.json": json.dumps({"behind": {"f/a": 1}}),
+            "tests/sweep/f/behind.json": json.dumps({"behind": {"f/a": 1}}),
+        }
+        with self.assertRaisesRegex(ValueError, "as another list does"):
+            merge_sweep_lists(texts)
+
+
 class InARepository(unittest.TestCase):
     """`main` in a repository whose origin/main is the first commit."""
 
@@ -270,8 +308,8 @@ class InARepository(unittest.TestCase):
         with redirect_stdout(out), redirect_stderr(out):
             return main([]), out.getvalue()
 
-    def write_sweep(self, behind):
-        path = self.root / conformance_lists.SWEEP_BEHIND
+    def write_sweep(self, behind, folder=""):
+        path = self.root / "tests" / "sweep" / folder / "behind.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"behind": behind}))
 
@@ -291,6 +329,18 @@ class InARepository(unittest.TestCase):
         (self.root / "tests" / "sweep" / "f" / "a.json").write_text("{}")
         self.git("add", "-A")
         self.assertEqual(self.run_main()[0], 0)
+
+    def test_a_folder_list_is_one_of_the_lists(self):
+        self.write_sweep({"f/a": 1582})
+        self.base("v1", {})
+        # Moving an entry to its folder's list adds nothing.
+        self.write_sweep({})
+        self.write_sweep({"f/a": 1582}, "f")
+        self.assertEqual(self.run_main()[0], 0)
+        self.write_sweep({"f/a": 1582, "f/b": 1582}, "f")
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("add f/b", out)
 
     def test_the_first_list_and_a_shorter_one_pass(self):
         self.base("v1", None)
