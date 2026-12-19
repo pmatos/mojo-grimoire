@@ -4,18 +4,183 @@ A feature of the rule loop (#1593)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
 The human ruled on 2026-12-17 that the issues below, each one program on
 which the model and the compiler disagree, are closed into this feature.
+It combines with the order of an operation's operands
+([operand-order](../operand-order/README.md), #1582) and with when a value
+is destroyed ([destruction](../destruction/README.md), #1592).
 
-## Hypothesis
+## Rule
 
-A first guess, to be tested by the probes, not yet confirmed:
+This rule explains the recorded result of every probe in this folder
+(steps 1 to 3 of the loop). It replaces the first hypothesis, which
+destroyed every live value at the edge newest first: the probes showed
+that the raising operation's own values go first, that parameters go
+before locals, and where an edge leaves inside an operation.
 
-Every call that can raise is also an edge to the enclosing handler or out of the function. On that edge, every live value, temporaries of earlier arguments included, is destroyed, newest first, and the flow checks (moved, uninitialized) follow the edge. A handler whose `try` body cannot raise never runs.
+An operation *can raise* when it is a `raise` statement or a call of a
+function, method, operator, getter, setter or `__init__` declared
+`raises`.
+
+1. **The error edge.** Each operation that can raise and that can be
+   reached has two ways out: its normal end, and an *error edge* to the
+   innermost enclosing `except`, else to the `finally` of the innermost
+   `try` that has one, else out of the function, to the same edge of the
+   call in the caller (`c_frames_*`), or, out of `main`, out of the
+   program, which fails (`a_main_*`). After an `except` that falls
+   through, the error path rejoins the normal one after the `try`; a
+   `finally` reached by the edge runs and then sends the error on
+   (`f_finally_*`, `f_only_fall`). An `else` is on the normal path only
+   (`f_else_*`, `d_else_init`). A `raise` inside a handler takes the
+   edge of the next enclosing `try` (`f_nested_raise`, `d_handler_raises`).
+   Nothing else in a `try` body leads to its handler.
+
+2. **A handler no edge reaches is dead code.** A `try` body with no
+   operation that can raise, or whose every raise is caught by an inner
+   handler that cannot raise, never reaches its handler: no value is kept
+   alive for it, and its reads are not checked (`e_none_*`, `e_quiet_*`,
+   `e_caught_*`, `i1570_1`, `i1570_2`). An operation under `if False` is
+   not reached (`e_false_*`); any other condition counts, whatever its
+   value when the program runs (`e_cond_*`, `e_while_*`), and so does a
+   call declared `raises` that does not raise when it runs (`e_maybe0_*`).
+   Code after an unconditional `raise` is dead too: a value used only
+   there dies at its last use before it (`a_S_*`).
+
+3. **Where in an operation the edge leaves.** The edge leaves at the step
+   of the operand-order rule in which the raising call runs: a nested call
+   in step 1, a late getter in step 2, after the copies of the operands
+   before it (`g_get_after_copy`, `g_get_before_copy`), the operation
+   itself in step 5, after its moves and copies (`b_callee_*`,
+   `d_move_into_raising`). What came before that step is done and what
+   comes after is not: a value moved in step 4 is still in place when a
+   nested call raised in step 1 (`d_move_arg_then_raise`,
+   `d_raise_then_move_arg`, `g_get_after_move`), and the target of an
+   assignment whose value raised keeps its old value
+   (`g_assign_target_kept`, `i1542`).
+
+4. **The flow checks follow the edge.** The edge carries the state of
+   every variable at the step where it leaves. A variable assigned before
+   the raising operation is initialized in the handler, one assigned after
+   it is not (`d_IB_*`, `d_IA_*`); a value moved before it is gone, one
+   moved after it is not (`d_MB_*`, `d_MA_C_H`, `d_two_raises`, `i1462`).
+   Where the paths meet after the `try`, a value must be initialized on
+   each of them, the normal path and every handler that falls through
+   (`d_*_T`, `d_handler_refills`, `d_handler_returns`,
+   `d_else_init_handler`). An edge out of a function needs every `mut`
+   parameter initialized, and a use of a moved one is `uninitializedUse`
+   at the raising operation (`c_mut_*`).
+
+5. **Destruction on the edge.** A value dies right after the last step
+   that uses it on each path, and the error edge is one more path. So a
+   value that the normal path still needs but the error path does not
+   dies on the edge, before the handler, the `finally` or the caller sees
+   the error. One the error path uses, in the handler, the `finally` or
+   after the `try`, lives to its last use there (`a_scope_*`, `f_*`,
+   `e_finally_L`, `i1477`). Where a `raise` statement stands under a
+   condition, the values its branch no longer uses die where the paths
+   split, at the start of the branch (`a_K_*`, `c_init_*`). On the edge
+   they die in this order:
+   1. **The raising call's own frame**, if the call ran: its parameters,
+      newest first, then its locals, newest first (`c_params_*`,
+      `c_conv_*`, `g_ctor_args`). `mut` and borrowed parameters belong to
+      the caller and stay. In an `__init__`, `self` counts as a parameter:
+      the fields assigned so far die one by one, in the order the struct
+      declares them, whatever the order they were assigned in
+      (`c_init_*`); once every field is assigned, `self` is whole and its
+      destructor runs (`c_initdel_*`).
+   2. **What the call's normal end destroys**, if the call ran, in the
+      order in which its normal end destroys it: the temporaries it
+      borrowed and the operands whose last use it is (`b_callee_*` against
+      `b_normal_*`; `b_callee_DL` against `b_arg_DL`; `a_last_call`,
+      `c_dying_local`, `b_nest_dying`, `g_temp_receiver`). Where the call
+      never ran, because the edge left in step 1 or 2, an operand whose
+      last use it would have been is like any other value.
+   3. **The parameters** of the function where the operation stands,
+      newest first (`c_params_*`, `c_temp_param`).
+   4. **Every other value, newest first**: the temporaries of the statement
+      made so far, such as the results of earlier nested calls, copies
+      loaded in step 2 and the elements of a literal being built, which
+      are newer than any local (`b_arg_*`, `b_nest_live`, `g_literal_*`,
+      `i1489`), then the locals, newest first by where they are declared,
+      whatever the order in which they were initialized, assigned again
+      or would be used (`a_*`, `a_init_*`, `a_reassign_*`, `i1571`). A
+      literal already built dies as a whole, its elements in order
+      (`g_literal_nested`).
+
+   This is the destruction rule seen from the edge
+   ([destruction](../destruction/README.md), rules 2 and 3): the raising
+   call's own values were last used by the call, an earlier step than the
+   edge, so they die first; steps 3 and 4 are the order of several deaths
+   at one point, which holds on the normal path too (`b_normal_*`). The
+   probes here add that a variable counts as made where it is declared,
+   not where it gets its first or a later value (`a_init_*`,
+   `a_reassign_*`).
 
 ## Probes
 
-The `iNNNN` programs are the examples of the folded issues, copied as
-they were; none is recorded yet. Step 1 of the loop adds probes that try
-to break the hypothesis.
+Each program prints what it does, so the order of its lines shows when
+each value dies and where the error goes. `W(n)` prints `del n` when it
+dies; `bad()` prints `raise` and raises.
+
+- `a_SRC_PERM`: locals `q`(1), `b`(2), `m`(3) declared in that order in a
+  `try`, a raising operation, then the three used in the order `PERM`.
+  `SRC`: `C` a call that returns a value, `V` one that returns none, `M` a
+  method of `b`, `G` a late getter, `O` `b + m` with a raising `__add__`,
+  `I` a raising `__init__`, `L` an element of a literal, `F` a call two
+  frames deep, `S` an unconditional `raise`, `K` a `raise` under `if`.
+  `a_out_*` raise out of a function with no `try`, `a_main_*` out of
+  `main`. `a_init_PERM` declares the three uninitialized and assigns them
+  in the order `PERM`; `a_reassign_V` assigns `V` again; `a_scope_*`
+  declares two of four locals before the `try` and uses the named ones
+  after it; `a_last_*` uses `b` last before, by or after the raising call.
+- `b_AT_XY`: `f(X, Y, k)` beside a local `o` that lives on. `AT`: `arg`,
+  where `k` is `bad()` and raises in step 1; `callee`, where `f` raises
+  once it runs; `normal`, where nothing raises. Kinds: `R` a temporary
+  borrowed, `T` a temporary into a `var` parameter, `D` a local borrowed
+  for the last time, `L` a local borrowed and used later, `C` a local
+  copied into a `var` parameter and used later, `M` a local moved in.
+  `b_nest_*` raise in `f_r(a)` inside `h(T(5), f_r(a))`.
+- `c_params_PERM`, `c_conv_*`, `c_frames_*`, `c_dying_*` and
+  `c_temp_param`: parameters, `self` and locals of a function the error
+  leaves. `c_init_PERM_K`: an `__init__` that assigns its fields `a`, `b`,
+  `c` in the order `PERM` and raises after `K` of them; `c_initdel_*` the
+  same with a destructor. `c_mut_*`: a `mut` parameter moved out, and
+  given a value again or not before the error leaves.
+- `d_AP_S_U`: a variable initialized (`I`) or moved (`M`) before (`B`) or
+  after (`A`) a `raise` (`S`) or a raising call (`C`), then used in the
+  handler (`H`), after the `try` (`T`) or in a `finally` (`F`). The other
+  `d_*` probes move into a raising call, beside a raising argument, and
+  give values again in handlers, `else` and nested `try`s.
+- `e_BODY_H`: a `try` body that may or may not reach its handler, whose
+  handler reads a live value (`L`) or an uninitialized one (`U`).
+- `f_SHAPE_END`: values used in the handler, in `else` or `finally` and
+  after the `try`, with a handler that falls through, raises again or
+  returns. `f_loop_*` catch in a loop and `continue`, `break` or fall
+  through; `f_nested_*` nest two `try`s.
+- `g_*`: raising getters, setters, operators, constructors, literal
+  elements, conditions and assignments inside the steps of an operation.
+
+The `iNNNN` programs are the examples of the folded issues.
+
+## Disagreements with the model
+
+`behind.json` lists every probe of this folder that the model gets wrong.
+When they were recorded, the model agreed with 76 of the 309 new probes
+and with none of the folded ones. In outline, the model:
+
+- destroys the values on an edge oldest first, and leaves out the
+  temporaries of the statement and some of the raising call's own values;
+- keeps a value declared before the `try` alive past the handler when
+  only the normal path uses it again (`f_except_raise`);
+- destroys what a conditional `raise` leaves behind at the `raise`, not
+  where the paths split;
+- does not carry the flow checks along the edge: it accepts a handler or
+  a `finally` that reads a value moved before the raise, and then gets
+  stuck when it runs, and it does not reject a `mut` parameter left moved
+  out by an error;
+- checks a handler that no edge reaches, and keeps the values that such a
+  handler, or any handler, reads alive to the end of the `try`;
+- does not destroy the fields of a `self` whose `__init__` raised;
+- cannot read a method of a call's result (`g_temp_receiver`,
+  `c_conv_self_var`).
 
 ## Folded issues
 
