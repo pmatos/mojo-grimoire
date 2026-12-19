@@ -14,4 +14,5 @@ struct S(K):
 
 
 def main():
-    print(S(1).n)
+    var t0 = S(1)
+    print(t0.n)

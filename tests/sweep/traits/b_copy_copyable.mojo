@@ -16,4 +16,5 @@ def g[T: K & Copyable](x: T) -> T:
 
 
 def main():
-    print(g(S(2)).f())
+    var t0 = g(S(2))
+    print(t0.f())

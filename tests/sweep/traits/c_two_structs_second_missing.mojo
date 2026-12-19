@@ -17,4 +17,5 @@ struct B(K):
 
 
 def main():
-    print(A(1).f(2))
+    var t0 = A(1)
+    print(t0.f(2))

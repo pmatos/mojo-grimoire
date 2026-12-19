@@ -13,6 +13,7 @@ struct S(K):
 
 def main():
     try:
-        print(S(5).f())
+        var t0 = S(5)
+        print(t0.f())
     except:
         print(0)

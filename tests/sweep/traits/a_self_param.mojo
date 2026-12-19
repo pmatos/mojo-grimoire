@@ -12,4 +12,6 @@ struct S(K):
 
 
 def main():
-    print(S(1).same(S(1)), S(1).same(S(2)))
+    var t0 = S(1)
+    var t1 = S(1)
+    print(t0.same(S(1)), t1.same(S(2)))

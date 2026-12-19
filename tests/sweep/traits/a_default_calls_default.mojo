@@ -12,4 +12,5 @@ struct S(K):
 
 
 def main():
-    print(S(4).twice())
+    var t0 = S(4)
+    print(t0.twice())

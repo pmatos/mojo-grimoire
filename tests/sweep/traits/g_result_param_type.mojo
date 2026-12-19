@@ -16,4 +16,5 @@ def g[T: K & ImplicitlyCopyable](x: T) -> T:
 
 
 def main():
-    print(g(S(5)).f())
+    var t0 = g(S(5))
+    print(t0.f())

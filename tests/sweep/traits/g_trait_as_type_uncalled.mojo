@@ -16,4 +16,5 @@ def g(x: K) -> Int:
 
 
 def main():
-    print(S(1).f())
+    var t0 = S(1)
+    print(t0.f())

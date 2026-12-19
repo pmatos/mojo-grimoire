@@ -9,5 +9,6 @@ struct S(K):
 
 
 def main():
-    S(1).f()
+    var t0 = S(1)
+    t0.f()
     print(2)

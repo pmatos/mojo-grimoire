@@ -15,4 +15,6 @@ struct S(K):
 
 
 def main():
-    print(S(1).f(4), S(1).f(True))
+    var t0 = S(1)
+    var t1 = S(1)
+    print(t0.f(4), t1.f(True))

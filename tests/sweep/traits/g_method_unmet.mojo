@@ -12,4 +12,5 @@ struct S:
 
 
 def main():
-    print(S(1).m(S(2)))
+    var t0 = S(1)
+    print(t0.m(S(2)))

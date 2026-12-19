@@ -20,4 +20,6 @@ struct S(L):
 
 
 def main():
-    print(S(3).f(), S(3).h())
+    var t0 = S(3)
+    var t1 = S(3)
+    print(t0.f(), t1.h())

@@ -12,4 +12,5 @@ trait K:
 
 
 def main():
-    print(S(2).f())
+    var t0 = S(2)
+    print(t0.f())
