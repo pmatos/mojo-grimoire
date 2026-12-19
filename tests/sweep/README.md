@@ -108,8 +108,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `destruction/`: the probes of the feature of #1592, when a value is
   destroyed, with the examples of the single-program issues closed into it
   on 2026-12-17. Its README states the rule that explains them.
-- `raising/`: the feature of #1593, with the examples of the single-program
-  issues closed into it on 2026-12-17.
+- `raising/`: the probes of the feature of #1593, raising as a path out,
+  with the examples of the single-program issues closed into it on
+  2026-12-17. Its README states the rule that explains them.
 - `transfers/`: the feature of #1594, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `error-order/`: the feature of #1595, with the examples of the single-program

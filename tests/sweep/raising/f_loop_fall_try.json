@@ -1,0 +1,22 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "maybe 0",
+    "use 10",
+    "del 10",
+    "next 0",
+    "maybe 1",
+    "del 11",
+    "caught 1",
+    "next 1",
+    "maybe 2",
+    "use 12",
+    "del 12",
+    "next 2",
+    "use 9",
+    "del 9",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
