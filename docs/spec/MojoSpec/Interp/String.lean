@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.Arg.read MojoGrimoire.Interp.Arg.text
+:::readable MojoGrimoire.Interp.Arg.read MojoGrimoire.Interp.Arg.text MojoGrimoire.Interp.Arg.cell
 A borrowed argument gives the current contents of its place. A
 temporary gives its stored value. A String argument supplies the
-text of that value.
+text of that value. An append changes the place or the temporary its
+first argument names (`Arg.cell`).
 :::
 
 :::readable MojoGrimoire.Interp.countIn MojoGrimoire.Interp.stringCount MojoGrimoire.Interp.stringIsCase MojoGrimoire.Interp.stringRepeat MojoGrimoire.Interp.stringJustify
@@ -54,11 +55,11 @@ raises an error.
 :::
 
 ```pins
-MojoGrimoire.Interp.Arg.read 13076083194735050271
+MojoGrimoire.Interp.Arg.read 12995874260835769979
 
 MojoGrimoire.Interp.Arg.text 17651921307481749088
 
-MojoGrimoire.Interp.stringValue 14025916086506471214
+MojoGrimoire.Interp.stringValue 9447155914901792431
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
 
@@ -74,10 +75,11 @@ MojoGrimoire.Interp.countIn 5683089292279212206
 
 MojoGrimoire.Interp.stringCount 567930059196395281
 
-
 MojoGrimoire.Interp.stringIsCase 15827423845243722506
 
 MojoGrimoire.Interp.stringRepeat 15951880454848996648
 
 MojoGrimoire.Interp.stringJustify 15734127808034556141
+
+MojoGrimoire.Interp.Arg.cell 13860902591516613625
 ```

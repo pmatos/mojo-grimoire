@@ -1,7 +1,7 @@
 import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Invert
 import MojoGrimoire.Interp.ListMethods
-import MojoGrimoire.Interp.Prepare
+import MojoGrimoire.Interp.Assign
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Thunk
 
@@ -142,7 +142,8 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match lateElem prog env e with
     | some (q, i, pre, early, post) => do
-      let o := .intElem (← placeResult prog n env q) (← evalOperand prog n env i) pre early post
+      let o := .intElem (← intElemBase prog env (placeResult prog n env) (evalOperand prog n env) q)
+        (← evalOperand prog n env i) pre early post
       standingOperand standing (loadOperand prog n env) o
     | none => match e with
     | .place p => do pure (.ofResult (← placeResult prog n env p))
@@ -204,7 +205,8 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <|
-    loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (placeRef prog n env) p
+    loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (dropAll prog n env)
+      (placeRef prog n env) p
 
 /-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as `logicWith` says. -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)
@@ -232,12 +234,14 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) setter
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- Calls `fd` with `args`, then `fin` on its result and arguments. -/
+/-- Calls `fd` with `args`, then `fin` on its result and arguments; if it
+raises, the temporaries of subscripts read late passed `mut` die
+(`releasingBacks`). -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 do
+  | n + 1 => nested 1 <| releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params args
     let r ← outResult prog fd bound (← runBody prog n fd.origin.isSome bound fd.body)
     fin r args
@@ -250,7 +254,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
     let hid := callTemps e post
-    let fin := finishCall (destroy prog n) (dropAll prog n env) early discard hid
+    let (late, due) := lateDrops (writesBack prog env e) (post.filter (!hid.flatten.contains ·))
+    let fin := finishCall (destroy prog n) (dropAll prog n env) early late discard hid
     let load := fun ps es => evalArgs prog n env ps es >>= loadArgs prog n env
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let finishValue (v : Value) : EvalM Result := do
@@ -283,13 +288,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
           (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
     | .method p m args => do
-      let range := if boundRangeMethod m then (placeTy prog env p).bind rangeType? else none
-      if let some t := range then
-        let v ← rangeCall t (← placeRef prog n env p) m args load
-        finishValue v
-      else
-      if m == "__init__" then
-        let v ← listInit (placeRef prog n env) (listSource n (evalListArg prog n env ·)) p args
+      let source := listSource n (evalListArg prog n env ·)
+      if let some v ← builtinMethod prog env (placeRef prog n env) load source p m args then
         finishValue v
       else
       let r ← placeRef prog n env p
@@ -320,7 +320,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         (dropAll prog n env pre) (callFun prog n · · ·) (destroy prog n)
         (fin 0) t c args
     | _ => stuck "not a call"
-    dropAll prog n env (post.filter (!hid.flatten.contains ·))
+    dropAll prog n env due
     pure (if discard && r matches .value _ then .value .none else r)
 
 /-- The value that `len` reads or the iterable that supplies the elements
@@ -359,12 +359,9 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       else declareWith (evalExpr prog n env · true) (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
-      let (v, r) ← assignTo prog env (placeRef prog n env) (evalOperand prog n env)
+      assignTo prog env (placeRef prog n env) (evalOperand prog n env)
         (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
-        (loadGetter prog n env) p e
-      let old ← inspectRef r
-      writeRef r v.narrow
-      unless old.empty do destroy prog n old
+        (loadGetter prog n env) (storeInto (destroy prog n)) p e
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env

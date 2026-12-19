@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "sget 0",
+    "eiadd 5 1",
+    "del E 5",
+    "sset 0 6",
+    "del E 6",
+    "after 6",
+    "del E 6"
+  ],
+  "class": null,
+  "diagnostic": null
+}

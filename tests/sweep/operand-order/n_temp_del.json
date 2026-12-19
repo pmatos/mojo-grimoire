@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "get 0",
+    "bump 11",
+    "del 1",
+    "set 0 11",
+    "del 11",
+    "after 11",
+    "del 11"
+  ],
+  "class": null,
+  "diagnostic": null
+}

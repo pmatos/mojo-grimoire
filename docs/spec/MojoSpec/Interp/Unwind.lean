@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.releasing MojoGrimoire.Interp.loadOrRelease MojoGrimoire.Interp.dropArg MojoGrimoire.Interp.dropPendingArg MojoGrimoire.Interp.loadPending
+:::readable MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.releasing MojoGrimoire.Interp.loadOrRelease MojoGrimoire.Interp.dropBack MojoGrimoire.Interp.dropArg MojoGrimoire.Interp.releasingBacks MojoGrimoire.Interp.dropPendingArg MojoGrimoire.Interp.loadPending
 *Rule: a getter that raises.* The getter of a subscript read late runs
 once every operand of its operation is evaluated. When it raises, the
 operation takes none of its operands, so the values made for them are
@@ -23,7 +23,23 @@ are not destroyed yet. A value that an earlier getter returned and the
 operation has not read yet dies with these. A variable that was still to be
 moved keeps its value and dies at the end of its own scope. In
 `f([C(1)], e[0])`, where the getter of `e` raises, the list that holds
-`C(1)` is already built, and `C(1)` is destroyed before a handler runs.
+`C(1)` is already built, and `C(1)` is destroyed before a handler runs. A subscript read late passed
+`mut` is read so too, its getter raising or not. When the call it is
+passed to raises, its temporary is not stored back. The temporaries die
+in reverse order of their making: those of the arguments, the last
+argument's first, and then those that their indices hold, the last made
+first (`dropBack`, `releasingBacks`). A function, a method, a
+construction and a call of a value do so alike.
+:::
+
+:::readable MojoGrimoire.Interp.writeBacks
+*Definition: writing a temporary back.* Once a call returns and what it
+last used has died, the temporary of a subscript read late passed `mut`
+is stored back as it says: into the element of an $`\mathsf{Int}` once
+its index is read again, or by the setter of its struct. The last such
+argument goes first, as Mojo does. When a setter raises, its own
+temporary and the temporaries its index holds die first, and then those
+of the arguments before it that are not yet stored back.
 :::
 
 :::readable MojoGrimoire.Interp.fieldwiseValue
@@ -37,19 +53,25 @@ call are.
 :::
 
 ```pins
-MojoGrimoire.Interp.searchTemps 11610595180032992269
+MojoGrimoire.Interp.searchTemps 6230589073947344521
 
 MojoGrimoire.Interp.loadOrRelease 5846628861739829877
 
-MojoGrimoire.Interp.dropArg 5308077904424387768
+MojoGrimoire.Interp.dropArg 15667559116607433989
 
-MojoGrimoire.Interp.dropPendingArg 9657809694139182340
+MojoGrimoire.Interp.dropPendingArg 4073169503805030942
 
-MojoGrimoire.Interp.loadPending 4511784841935463823
+MojoGrimoire.Interp.loadPending 10110759134199211592
 
 MojoGrimoire.Interp.fieldwiseValue 9793190444297962888
 
 MojoGrimoire.Interp.dropOnRaise 11565306323666702791
 
 MojoGrimoire.Interp.releasing 13934134253988786468
+
+MojoGrimoire.Interp.dropBack 96562147087133741
+
+MojoGrimoire.Interp.releasingBacks 10933756924881320862
+
+MojoGrimoire.Interp.writeBacks 1126574821618204096
 ```

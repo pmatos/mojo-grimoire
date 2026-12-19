@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.InferFn
+import MojoGrimoire.Parse.SequenceCalls
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -119,6 +120,13 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
+/-- Whether the place `p` is a subscript of a struct that declares
+`__getitem__`. -/
+def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q _ => (declaredMethod prog (inferPlace prog env q).ty "__getitem__").isSome
+  | _ => false
+  termination_by p => (sizeOf p, 2)
+
 /-- Infers inside the expression `e`, expected to have the type `exp`
 (`unknown` when nothing is expected), and gives its type, if it has one. -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
@@ -182,8 +190,20 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
-    let ⟨p', pt, _⟩ := inferPlace prog env p
     let typed := Thunk.mk fun _ => inferList prog env [] args
+    let element := match hp : p with
+      | .index q i =>
+        let ⟨q', qt, _⟩ := inferPlace prog env q
+        match declaredMethod prog qt "__getitem__" with
+        | some (s0, fd) => (elementMethod prog fd m).map fun s =>
+          have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
+          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q',
+            (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1]) typed
+            (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
+        | none => none
+      | _ => none
+    if let some r := element then r else
+    let ⟨p', pt, _⟩ := inferPlace prog env p
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
@@ -280,13 +300,17 @@ def inferArgsWith (prog : Program) (env : TyEnv) :
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
 (`inferArgs`): passed `mut` or `ref`, a place is not read, but a function's
-name is still the function as a value (`nameValue`). -/
+name is still the function as a value (`nameValue`), and a subscript of a
+struct that declares `__getitem__`, passed `mut`, is a call of its getter,
+whose result the setter stores back, or which is the reference it returns,
+or else a value that may not change (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
     if prm.conv == .mutable || prm.conv == .ref then (nameValue prog env x).1
     else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
-    if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
+    if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
+    else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
   | a =>
     let a' := (inferExpr prog env prm.ty a).1

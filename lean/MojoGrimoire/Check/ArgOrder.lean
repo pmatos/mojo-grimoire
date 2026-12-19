@@ -133,6 +133,26 @@ def lateCheck {α : Type} (prog : Program) (rest : Option (CheckError → CheckM
     else x
   | _, _ => x
 
+/-- Passes `e`, a subscript read late (`lateGetter`), to a `mut` parameter
+of type `t` (#1582): its getter's result, which `check` types, is a
+temporary that the setter, which takes its receiver `mut`, stores back; it
+reads late what the getter reads. The receiver of a getter that returns a
+reference into it must be mutable here, as a place passed `mut` must; that
+of a setter is checked once the whole call matches, when the setter is
+called (`recheckBack`), so a misfit of this argument or a later one comes
+first. Its match waits as `deferMatch?` says, when `rest` checks what comes
+after it, as that of a place passed `mut` does. Any other value gives none. -/
+def lateMutArg (prog : Program) (fit : Fit) (t : Ty) (e : Expr) (check : CheckM Ty)
+    (rest : Option (CheckError → CheckM Unit)) : CheckM (Option (List Place × Nat)) := do
+  let some (g, q) := (match e with
+    | .call g (.place q :: _) | .withDrops (.call g (.place q :: _)) .. => some (g, q)
+    | _ => none) | pure none
+  unless lateGetter prog g do return none
+  let u ← check
+  if refElement prog g then deferMatch? rest (pure ()) (requireMutableArg prog q fit)
+  deferMatch? rest (pure ()) (expectBound fit t u)
+  pure (some (← lateLocs prog e, ← mark))
+
 /-- Whether `callee` is the one that the elements of a literal are checked
 for, a list's or an array's (`checkArgs`, `literalCallee`). -/
 def elementCallee (callee : Name) : Bool :=
@@ -312,6 +332,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     pure (os, ← mark)
   | none =>
     if prm.conv == .mutable then
+      if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
       mutableTransfer
       deferMatch? rest typing (throw (notPlaceError prog fit callee e))
     valueArg prog rest e fit prm.ty (fun r => valueAt prog prm.ty e (check r)) (returnsRef prog e)

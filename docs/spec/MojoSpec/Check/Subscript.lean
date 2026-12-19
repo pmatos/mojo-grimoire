@@ -28,6 +28,16 @@ assigned only through a reference that may be changed through
 typed the subscript's receiver, before its index and the value
 (`rejectSetterOnly`).
 
+:::readable MojoGrimoire.Check.intElemIndices MojoGrimoire.Check.bareIntElemIndices
+*Definition: the indices a store into an `Int` reads late.* A store into
+the element of an $`\mathsf{Int}`, $`k[i]`, reads $`i` once the value is
+evaluated, and so does a store into an element of an $`\mathsf{Int}`
+that holds it, $`k[j][i]`, which reads $`j` too. A getter read late in
+such an index is called then, after the value, and destroys what it last
+uses only then: its index is checked where the place is, bare of those
+destructions, and the getter's load is checked once the value is.
+:::
+
 :::readable MojoGrimoire.Check.valueSubscript
 *Definition: a subscript read through its getter.* A subscript `q[i]` of
 a struct that declares `__getitem__` but not `__setitem__` is what its
@@ -54,11 +64,9 @@ copies come first, but not the errors of a later pass, such as a read of
 a moved receiver. When the getter returns a value, or a reference that may
 not be changed through, such as one of a `self` that is `read`, the
 assignment is $`\mathsf{immutablePlace}`, before those later errors and
-before the value assigned is checked. Through a reference that may be changed, the
-value is checked against the type it points to; the assignment itself,
-which writes through that reference, is not yet modelled and is
-$`\mathsf{notAList}`, as for the other subscripts of a struct used as
-places.
+before the value assigned is checked. A reference that may be changed
+is assigned through as the reference that a call returns, which inference
+makes of it (*Destinations of writes*), so it does not reach this rule.
 :::
 
 :::readable MojoGrimoire.Check.setterLiteral
@@ -109,4 +117,8 @@ MojoGrimoire.Check.checkSetter 14950778739478208806
 MojoGrimoire.Check.setterLiteral 13060375423716199706
 
 MojoGrimoire.Check.recheckByRef 11990946587707471591
+
+MojoGrimoire.Check.intElemIndices 2945379391098459073
+
+MojoGrimoire.Check.bareIntElemIndices 9129327730164099495
 ```

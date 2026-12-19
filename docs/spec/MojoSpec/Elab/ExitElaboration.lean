@@ -46,7 +46,7 @@ MojoGrimoire.Elab.elementDrops_exits 16991900363120980854
 
 MojoGrimoire.Elab.elabExpr_exits 95585607008571276
 
-MojoGrimoire.Elab.elabOps_exits 9460720997922074465
+MojoGrimoire.Elab.elabOps_exits 3208134868523488683
 
 MojoGrimoire.Elab.elabLate_exits 6558146415656614995
 
@@ -72,7 +72,7 @@ MojoGrimoire.Elab.elabPrintArgs_exits 8308633826008475265
 
 MojoGrimoire.Elab.elabReturn_exits 221774249693431938
 
-MojoGrimoire.Elab.lateIndexSlots_exits 15804037810345258486
+MojoGrimoire.Elab.lateIndexSlots_exits 11076575576532154745
 
 MojoGrimoire.Elab.storedSlots_exits 15389493952740313568
 

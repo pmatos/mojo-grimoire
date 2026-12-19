@@ -232,12 +232,34 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
       (·.origin.isSome)
   | _ => false
 
+/-- The receiver of `e` when it is a call of the getter of a struct that
+declares a setter too: a subscript that a `mut` parameter takes as a place,
+which the setter stores back (#1582). -/
+def TyEnv.setterSubscript (prog : Program) (env : TyEnv) : Expr → Option Place
+  | .call f [.place p, _] => match env.placeTy prog p with
+    | some (.struct s) =>
+      if f == methodCallee s "__getitem__" &&
+        (declaredMethod prog (some (.struct s)) "__setitem__").isSome then some p else none
+    | _ => none
+  | _ => none
+
+/-- The struct that the getter `fd` of a subscript gives, when it declares
+the method `m`: the method is then called with the element as its receiver,
+which a `mut` receiver passes as the getter's result, stored back or
+returned by reference (#1582). -/
+def elementMethod (prog : Program) (fd : FunDecl) (m : Name) : Option Name :=
+  match fd.result with
+  | .struct s => if (declaredMethod prog (some (.struct s)) m).isSome then some s else none
+  | _ => none
+
 /-- What a call knows of the argument `e`, of the type `t`: its type, the
 form it is passed with, a place that may change being one of a variable
 that may (`TyEnv.freePlace`), or an `Int` element of an `Int` of any
 variable (`TyEnv.intElemPlace`), and a
 call that returns a reference being a place, which may change when what
-it points into may (`TyEnv.mutableAt`); when it is a list literal with
+it points into may (`TyEnv.mutableAt`), and a subscript that a setter
+stores back being a place, which may change when its receiver may
+(`TyEnv.setterSubscript`); when it is a list literal with
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); and whether it is a constant
 (`constantArg`). -/
@@ -245,14 +267,19 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
   let form : ArgForm := match e with
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | .transfer _ => .transfer
-    | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
+    | e => if env.refResult prog e then .place (env.mutableAt prog e) else
+      match env.setterSubscript prog e with
+      | some p => .place (env.freePlace prog p)
+      | none => .value
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
   ⟨t, form, litFit, constantArg e⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
-`mut` or `ref` parameter needs the original place instead of a getter.
+`mut` or `ref` parameter needs the original place instead of a getter;
+passed `mut`, a subscript of a struct that declares `__getitem__` stays a
+call of its getter, as with one declaration (`inferArg`, #1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
@@ -261,6 +288,8 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
       if prm.conv != .mutable && prm.conv != .ref then some e
+      else if prm.conv == .mutable &&
+        (declaredMethod prog (env.placeTy prog p) "__getitem__").isSome then some e
       else if i matches .list .. | .withDrops .. | .temp .. then none
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
@@ -292,87 +321,20 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
     | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
 
-/-- An index whose bounds the program checks only at run time. A
-constant selected by `defer` stands as the one element of an `Int`
-literal, so it remains a subscript with the same element reference.
-An array's named getter defers every constant (#912). A list's
-`unsafe_get` defers only negative constants (#998). -/
-def runtimeIndex (i : Expr) (defer : Int → Bool := fun _ => true) : Expr :=
-  if (constInt i).any defer then .list .int [i] else i
-
-/-- The index `i` with any literal of one `Int` around it taken off: Mojo
-makes a literal `[e]` passed where an `Int` is expected the `Int` `e`. -/
-def unwrapIntLiteral : Expr → Expr
-  | .list .int [a] => unwrapIntLiteral a
-  | e => e
-
-/-- The call `p.m(raw)` on a value of type `pt`, whose result has the type
-`res`, with its arguments inferred against its signature (`args`), or with
-no type expected (`typed`), where the names of `env` are in scope. The
-subscript `p[i]` is a call `p.__getitem__(i)` of a list's getter with one
-argument, so it is checked and run as the subscript (#427). A list's
-`p.unsafe_get(i)` is that subscript too, a reference to the element, when
-its index, once a literal of one `Int` around it is taken off
-(`unwrapIntLiteral`), is an `Int`. For a constant below zero the
-ordinary subscript would report `negativeIndex`, so its bounds are
-checked only at run time (`runtimeIndex`, #910, #998). On an
-array, the getter, whose index an `Int` must be, is the subscript of its
-index read at run time (`runtimeIndex`, #912). An array's `unsafe_get`,
-named `arrayGetName`, stays a call, whose index the compiler passes by reference
-(`MojoGrimoire.Check.arrayMethod`), with its arguments inferred with no
-type expected, as its parameter takes any `Indexer`, which no list
-literal converts to. The same holds for `concat` and `extend` except for a list literal,
-which its parameter types. Any other call stays as it is. Each call infers
-its arguments once, so nested calls take time linear in their depth. -/
-def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
-    (pt : Option Ty) (p : Place) (m : Name) (res : Option Ty) (raw : List Expr)
-    (args : Thunk (List Expr)) : Expr × Option Ty :=
-  let call := fun (as : List Expr) => (Expr.method p m as, res)
-  match pt, m, concatLength m with
-  | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _ => match args.get with
-    | [i] => (.place (.index p (if pt matches some (.array ..) then runtimeIndex i else i)), res)
-    | as => call as
-  | some (.list _), "unsafe_get", _ => match args.get with
-    | [i] =>
-      let k := unwrapIntLiteral i
-      if env.leafTy prog k == some .int then
-        (.place (.index p (runtimeIndex k (fun n => wrap n < 0))), res)
-      else call [i]
-    | as => call as
-  | some (.array ..), _, some _ => match raw with
-    | [.list ..] => call args.get
-    | _ => call (typed.get.map (·.1))
-  | some (.list _), _, _ =>
-    if listMethodName m == "extend" && !(raw matches [.list ..]) then call (typed.get.map (·.1))
-    else
-      let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
-      if m == "index" then (env.indexCall prog p es, res) else call es
-  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (·.1)) else call args.get
-
-/-- The name of the method `m` called on a value of type `pt` with the
-arguments `args`, inferred as `typed`: a call of an array's `concat` whose
-argument is an array of `j` elements, or a list literal of `j` elements,
-whose type inference may not tell with no type expected, is named with `j`
-(`concatName`), as the signature of the call depends on it, and a call of
-an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
-where a list's `unsafe_get` that stays a call gives a copy (#912). A call of `extend` with an array
-records its length for the span parameter. An `Int` on a list of `Int`s
-selects the scalar overload. A literal takes the list parameter's type
-and other calls use that signature to diagnose misfits (#907). A slice records which parts have type `None`
-(`sliceName`, #1225). -/
-def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
-    (typed : Thunk (List (Expr × Option Ty))) : Name :=
-  match pt, m, args with
-  | some (.list _), "extend", [.list ..] => m
-  | some (.list t), "extend", [_] => match typed.get with
-    | [(_, some (.array _ j))] => s!"extend${j}"
-    | [(_, some .int)] => if t == .int then "extend$int" else m
-    | _ => m
-  | some (.array ..), "concat", [.list _ es] => concatName es.length
-  | some (.array ..), "concat", [_] => match typed.get with
-    | [(_, some (.array _ j))] => concatName j
-    | _ => m
-  | some (.array ..), "unsafe_get", _ => arrayGetName
-  | _, _, _ => sliceName m (Thunk.mk fun _ => typed.get.map (·.2))
+/-- The call of the method `m` of the struct `s` with the receiver `recv`
+and arguments inferred as `typed`, and by `argsFor` for the parameters
+after the receiver: the call of the overload that fits best, or of its one
+declaration. -/
+def TyEnv.elementCall (prog : Program) (env : TyEnv) (s m : Name) (recv : Expr)
+    (typed : Thunk (List (Expr × Option Ty)))
+    (argsFor : List Param → List Expr) : Expr × Option Ty :=
+  let build := fun n as => Expr.call (methodCallee s n) (recv :: as)
+  match env.overloadCall prog (methodCandidates prog (.struct s) m) m
+      (Thunk.mk fun _ => (recv, some (.struct s)) :: typed.get) true
+      (fun ps => argsFor ps) build with
+  | some r => r
+  | none =>
+    let sig := (declaredMethod prog (some (.struct s)) m).map fun (_, fd) => funSig fd true
+    (build m (argsFor (sig.elim [] (·.params))), sig.map (·.result))
 
 end MojoGrimoire.Parse

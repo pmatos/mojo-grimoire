@@ -29,6 +29,33 @@ When the getter returns a reference, what the reference points into
 lives until the operation is done (`getterKeeps`).
 :::
 
+:::readable MojoGrimoire.Elab.mutUse MojoGrimoire.Elab.mutHeld MojoGrimoire.Elab.backArg MojoGrimoire.Elab.writesBack MojoGrimoire.Elab.rereads MojoGrimoire.Elab.rereadIndices MojoGrimoire.Elab.rereadsList MojoGrimoire.Elab.backReads MojoGrimoire.Elab.backUses MojoGrimoire.Elab.backLive
+*Definition: what a subscript passed `mut` reads.* A subscript read late
+passed `mut`, an element of an `Int` among them, is a temporary that the
+call changes. Its getter is called in its turn among the plain places,
+after the getters of the operands after it, so what its getter reads
+lives until then. When the temporary is stored back once the call is
+done, its index is read again, and what it last uses dies then, as its
+own drops say, so the call holds nothing more for it. A getter that
+returns a reference through a `mut` or `ref` `self` gives the element
+itself, and nothing is stored back (`MojoGrimoire.Check.refElement`):
+then only what its own operands read late lives until it is called
+(`mutUse`), and the rest dies once its operands are read. So in
+`inc(t[e.v], 1)`, `e` dies before the getter of `t` is called. A call
+that stores such a temporary back destroys what it last uses itself,
+before the store, even at the top of a statement (`writesBack`).
+
+What the store reads again, the places that the index reads, with those
+that the getters of subscripts read late take, at any depth, but not
+those of any other call, which runs once (`rereads`, `backReads`), lives
+until the store, even when
+another argument reads it last (`backUses`): in `inc(u[d.v], d)`, `d`
+dies in the store, after the call's own drops, and in `eat(n[u.n], u)`,
+where `eat` takes its second parameter `var`, `u` is copied. The last
+argument is stored back first, so what the stores of the arguments
+before it read lives through its store too (`backLive`).
+:::
+
 :::readable MojoGrimoire.Elab.OperandOrder MojoGrimoire.Elab.operandOrder MojoGrimoire.Elab.readAfter MojoGrimoire.Elab.afterRest MojoGrimoire.Elab.assigned
 *Definition: calls that read their operands in another order.* A
 reflected operator, such as `a + b` that calls `b.__radd__(a)`, reads its
@@ -71,4 +98,24 @@ MojoGrimoire.Elab.OperandOrder 373905325063487478
 MojoGrimoire.Elab.operandOrder 9992642939123793369
 
 MojoGrimoire.Elab.afterRest 13091506697450076157
+
+MojoGrimoire.Elab.mutUse 14561252132765605097
+
+MojoGrimoire.Elab.mutHeld 7572724420753023518
+
+MojoGrimoire.Elab.writesBack 186492593168986449
+
+MojoGrimoire.Elab.backArg 13422497564438834020
+
+MojoGrimoire.Elab.rereads 3775558392799007986
+
+MojoGrimoire.Elab.rereadIndices 10469077170081865465
+
+MojoGrimoire.Elab.rereadsList 1906979724330234845
+
+MojoGrimoire.Elab.backReads 14023360694608032426
+
+MojoGrimoire.Elab.backUses 9062157325513455177
+
+MojoGrimoire.Elab.backLive 1138019186009632312
 ```

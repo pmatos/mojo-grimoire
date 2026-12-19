@@ -105,6 +105,22 @@ to it as a function's name does, and its own type otherwise; any other
 value has its own type.
 :::
 
+:::readable MojoGrimoire.Check.lateMutArg
+*Rule: a subscript read late passed `mut`.* A subscript of a struct that
+declares `__getitem__` and `__setitem__` passed `mut` is the temporary
+that its getter returns, which the setter stores back once the call is
+done. The getter's result must be bound to the parameter's type. Its
+receiver must be a place that may change (`immutablePlace`): where the
+getter returns a reference into it, here, as for a place passed `mut`;
+where a setter stores the element back, only when the setter is called,
+once the whole call matches, so that a misfit of this argument, or of a
+later one, comes first: with `def g(mut x: String, y: Int)`, `g(s[0], 3)`
+on an immutable `s` whose getter gives an $`\mathsf{Int}` is a type
+mismatch. Each misfit waits as a failed match does, so an unknown name in a
+later argument comes first. The places it reads are read late, as those of
+its index are.
+:::
+
 :::readable MojoGrimoire.Check.passExprArg MojoGrimoire.Check.passTransferArg
 *Rule: passing a value or a transfer.* A quoted literal fits an
 overload only where it converts to the parameter's type, and nothing may
@@ -113,7 +129,8 @@ somewhere and taken by reference is checked where it is located and must
 fit, and passed `mut` it must be a place that may change, before its
 type fits. Any other operand is checked as a value, with a
 function name converted to the parameter’s type when possible, and passed `mut` it is rejected once its
-own checks pass. A transfer `q^` is checked as a transfer of `q`, and
+own checks pass, but a subscript read late, which is a temporary that its
+setter stores back (`lateMutArg`). A transfer `q^` is checked as a transfer of `q`, and
 passed `mut` it is a value that cannot change. As $`q` moves last, it must
 still be initialized once every operand is checked: in `s[k^] += 1`, where
 the getter takes its key `var`, the getter uses $`k` up, and the setter's
@@ -159,7 +176,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 17205146537191725151
+MojoGrimoire.Check.passExprArg 13153740035232339734
 
 MojoGrimoire.Check.passTransferArg 10907864506404638940
 
@@ -178,4 +195,6 @@ MojoGrimoire.Check.funRefAt 8200602720108332535
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
 
 MojoGrimoire.Check.asElement 1459638424109451345
+
+MojoGrimoire.Check.lateMutArg 17248173754567185028
 ```

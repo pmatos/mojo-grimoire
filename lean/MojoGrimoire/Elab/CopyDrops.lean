@@ -214,9 +214,12 @@ structure ElemPlan where
   inner : List Place
 
 /-- The `ElemPlan` of the element `q[i]` of an `Int` read late, given the
-slots live once it is read, `after`, and the releases `due` before it. -/
+slots live once it is read, `after`, and the releases `due` before it. What
+both the indices of `q` and the index `i` read lives on: passed `mut`, the
+element reads `q` again after `i` to store into it (#1582). -/
 def elemPlan (ctx : Ctx) (q : Place) (i : Expr) (after due : List Place) : ElemPlan :=
-  let k := getterPlan ctx [.place q, i] [false, true] after due
+  let shared := (indexUses ctx.sl q).filter (uses ctx.sl i).contains
+  let k := getterPlan ctx [.place q, i] [false, true] (union after shared) due
   let s := splitPost ctx k.post
   ⟨k.pre, s.1, s.2, k.live, k.inner.getD 1 []⟩
 

@@ -71,30 +71,62 @@ def loadOrRelease {α β : Type} (rank : α → Nat) (load : α → EvalM β)
         made := (x, y) :: made
   pure (out.toList.filterMap id)
 
+/-- Destroys the temporary `r` of a subscript read late passed `mut`, which
+is not stored back, and then the temporaries `made` of its index, the last
+made first, those that are left (#1582). -/
+def dropBack (destroy : Value → EvalM Unit) (r : Ref) (made : List Ref) : EvalM Unit :=
+  (r :: made.reverse).forM fun t => destroyRef t destroy (ifPresent := true)
+
+/-- Writes back the temporaries of the subscripts read late passed `mut`,
+the last argument first, once the call returns (#222, #1582): each reads its
+index again and stores its value, into the base of an element of an `Int`
+or through the setter of a subscript of a struct. A setter that raises
+leaves its temporary and the temporaries of its index to be destroyed
+then (`dropBack`), before those of the arguments it did not reach. -/
+def writeBacks (destroy : Value → EvalM Unit) : List Arg → EvalM Unit
+  | [] => pure ()
+  | a :: as => do
+    writeBacks destroy as
+    if let .tempWith r back made := a then releasing (dropBack destroy r made) back
+
 /-- Destroys the argument `a` that a call was to take: a value or the
-temporary that holds it, and no place. -/
+temporary that holds it, that of a subscript read late passed `mut`
+included (`dropBack`), and no place. -/
 def dropArg (destroy : Value → EvalM Unit) : Arg → EvalM Unit
   | .value v => destroy v
   | .temp r => do destroy (← readRef r)
-  | .place _ | .tempBack .. => pure ()
+  | .tempWith r _ made => dropBack destroy r made
+  | .place _ => pure ()
+
+/-- Runs the call `x` that takes the arguments `as`; if it raises, destroys
+the temporaries of its subscripts read late passed `mut`, which it does not
+store back, in reverse order of creation (#1582): each one's, the last
+argument's first, then the temporaries of their indices, the last made
+first. -/
+def releasingBacks {α : Type} (destroy : Value → EvalM Unit) (as : List Arg) (x : EvalM α) :
+    EvalM α :=
+  let backs := as.filterMap fun | .tempWith r _ made => some (r, made) | _ => none
+  releasing ((backs.reverse.map (·.1) ++ (backs.flatMap (·.2)).reverse).forM fun t =>
+    destroyRef t destroy (ifPresent := true)) x
 
 /-- Destroys what the evaluation of the pending argument `p` made, the last
 made first (`searchTemps`). -/
 def dropPendingArg (destroy : Value → EvalM Unit) : Pending → EvalM Unit
   | .arg a => dropArg destroy a
-  | .load o | .copy o | .temp o | .literal o _ => (searchTemps o).reverse.forM destroy
+  | .load o | .copy o | .temp o | .literal o _ | .mutLate o _ => (searchTemps o).reverse.forM destroy
   | .move _ => pure ()
 
 /-- The arguments of a call read from `ps`, by `Pending.rank`, which releases
-what the call has made if a getter raises. `call` calls the getter of an
-argument that is read, not copied, in the first round (`loadFirst`). -/
+what the call has made if a getter raises, the getter of a subscript read
+late passed `mut` included. `call` calls the getter of an argument that is
+read, not copied, in the first round (`loadFirst`). -/
 def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
     (ps : List Pending) (reflected := false)
     (call : GetterCall) : EvalM (List Arg) :=
   let stage := fun
     | Pending.load o => do pure ((← stageWith call o).map .load)
     | _ => pure none
-  if ps.any (·.rank == 1) then
+  if ps.any fun p => p.rank == 1 || p matches .mutLate .. then
     loadOrRelease Pending.rank load (fun _ => dropArg destroy) (dropPendingArg destroy) ps
       reflected stage
   else loadFirst Pending.rank load ps reflected stage

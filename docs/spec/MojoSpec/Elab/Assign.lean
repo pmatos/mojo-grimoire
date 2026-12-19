@@ -25,7 +25,11 @@ before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
 reads after $`e`, keeps what it reads alive until the store
 (`lateIndexSlots`). So in `k[w.n] = f()` and in `k[w.n][0] = f()`, $`w` dies
-after the store.
+after the store. When $`p` has one such index, a getter read late in it
+is called after $`e` too, and destroys what it last uses itself once its
+arguments are read, before it is called, but what the store reads of
+$`e`: `n[t[d.v]] = p(1)` destroys $`d` after `p` and before the getter of
+$`t`, and `n[t[d.v]] = d.v` after that getter.
 
 A value that Mojo passes in registers, such as an $`\mathsf{Int}`, is stored
 once it is there. What dies at the statement then dies in this order,
@@ -105,9 +109,9 @@ MojoGrimoire.Elab.keptSlots 1324030290316302955
 
 MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 13333570755864175325
+MojoGrimoire.Elab.elabAssign 8685831094511778585
 
-MojoGrimoire.Elab.lateIndexSlots 7866474302825531049
+MojoGrimoire.Elab.lateIndexSlots 12854220318533147477
 
 MojoGrimoire.Elab.storedSlots 13839252999607316055
 

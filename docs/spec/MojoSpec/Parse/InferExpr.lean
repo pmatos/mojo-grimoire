@@ -123,7 +123,7 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
@@ -149,7 +149,11 @@ call, is the function as a value, of its function type, and a call of a
 variable, a field or any other expression of a function type is a call of
 that value, as the section "Inference of function values" says. An
 argument passed `mut` or `ref` that is a place is not read, but a
-function's name there is still the function as a value. A call or a method call
+function's name there is still the function as a value, and a subscript
+of a struct that declares `__getitem__` passed `mut` is a call of its
+getter: a temporary that its setter stores back, the reference it
+returns, or a value that may not change (`getterSubscript`), as is the
+receiver of a method of its element (`TyEnv.elementCall`). A call or a method call
 has the result of its signature; a call of an overloaded function,
 initializer or method names the declaration that fits
 its arguments best and has its result. For a method, the choice
@@ -289,13 +293,13 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.inferPlace 7421615274588424245
 
-MojoGrimoire.Parse.inferExpr 5656091850403587641
+MojoGrimoire.Parse.inferExpr 8689951709700139683
 
 MojoGrimoire.Parse.literalResult 8948036178913767253
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 14351042560695651518
+MojoGrimoire.Parse.inferArg 7506639660319816996
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
@@ -320,4 +324,6 @@ MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 MojoGrimoire.Parse.TyEnv.binary 16083515544589313094
 
 MojoGrimoire.Parse.stringReceiver 12208058626008464052
+
+MojoGrimoire.Parse.getterSubscript 3233539949108337817
 ```

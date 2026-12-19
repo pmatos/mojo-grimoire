@@ -238,6 +238,16 @@ def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Plac
   checkPreCall prog e pre target
   endDrops prog post t
 
+/-- Whether the operand `e`, passed to `prm`, is stored back once its call
+is done (#1582): a subscript read late passed `mut` whose setter stores it,
+or an element of an `Int`, wrapped with its drops or not. Its getters read
+their operands and destroy what they last use only then (`backDrops`). -/
+def loadsBack (prog : Program) (prm : Option Param) (e : Expr) : Bool :=
+  prm.any (·.conv == .mutable) && match e with
+    | .call f _ | .withDrops (.call f _) .. => lateGetter prog f && !refElement prog f
+    | .withDrops (.place (.index ..)) .. => true
+    | _ => false
+
 mutual
 /-- Reads the operands of a getter at its load and consumes its own
 cleanup, and that of its literal arguments (#783), before the following
@@ -286,7 +296,7 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : Che
         let moved := (order matches .source _) && (match e with
           | .place p => moves.any (overlaps · p)
           | _ => false)
-        unless moved do checkGetterLoad prog (order.param i) moves e
+        unless moved || loadsBack prog (order.param i) e do checkGetterLoad prog (order.param i) moves e
         if order matches .source _ | .binary _ then checkArgLiteralDrops prog e
       i := i + 1
   if let .arguments params false _ := order then readBorrowingArgs prog params es []
@@ -343,6 +353,19 @@ theorem forM_checkArgLiteralDrops_other (prog : Program) (es : List Expr)
     simp only [List.forM_eq_forM, List.forM_cons, ha, pure_bind] at ih ⊢
     exact ih fun e m inner pre early post => h e (List.mem_cons_of_mem a m) inner pre early post
 
+/-- Reads the operands of the arguments `args` stored back once a call is
+done (`loadsBack`), which their loads skipped, and performs their cleanups,
+the last argument first (#1582): each reads its index again, with the
+getters in it, and releases what it last uses then. -/
+def backDrops (prog : Program) : List Param → List Expr → CheckM Unit
+  | prm :: prms, a :: args => do
+    backDrops prog prms args
+    if loadsBack prog (some prm) a then
+      if let .withDrops (.place (.index _ i)) .. := a then
+        if i matches .withDrops (.call ..) .. then checkGetterLoad prog none [] i
+      checkGetterLoad prog none [] a
+  | _, _ => pure ()
+
 /-- Rechecks captured arguments, then performs any getter cleanups that
 become due as a call loads them, then takes the places that a `var`
 argument transfers (#572), and finally records the places the call
@@ -361,6 +384,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
   for q in takenArgs sig.params pending do markMoved prog q
   for q in ← changed do changePlace prog q
   recheckIntElemArgs prog sig.params args marks
+  backDrops prog sig.params args
   instCall prog callee
   refResult prog asRef sig args
 

@@ -189,6 +189,7 @@
     "raising/c_params_pqab": 1593,
     "raising/c_params_qpba": 1593,
     "raising/c_temp_param": 1593,
+    "raising/callee_temp_arg": 1593,
     "raising/d_IB_C_F": 1593,
     "raising/d_IB_C_H": 1593,
     "raising/d_IB_C_T": 1593,

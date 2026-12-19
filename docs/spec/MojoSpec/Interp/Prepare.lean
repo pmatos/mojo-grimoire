@@ -39,11 +39,28 @@ The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
 :::
 
-:::readable MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.loadArgWith
+:::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.storeInto MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
 *Definition: loading a pending operand.* An element of an
-$`\mathsf{Int}` read late reads its index, destroys the values due before
+$`\mathsf{Int}` read late reads its base, its index, destroys the values due before
 its getter reads, reads the element at that index of its base, which
-checks the index, then destroys the values due after it. A pending
+checks the index, then destroys the values due after it. Its base is the
+place located, or, when that place is itself an element of an
+$`\mathsf{Int}`, `q[j]`, an element read late too, whose index `j` is read
+then (`intElemBase`): in `[n[z[k]][0]] + bump(k)` the getter of `z` runs
+after `bump`. A subscript read late passed `mut` reads its index and the
+element, or calls its getter with no drops, into a temporary; once the
+call is done the temporary is stored back into the element, once its
+index is read again, or by the setter, which the getter's receiver and
+index, read again, take (`loadMutLate`), with the temporary last, which
+the setter's call destroys, or moves into a `var` value. An element whose
+base is itself such an element is stored into the base's own temporary,
+read again once the element's index is, and what the element's index
+last uses dies then, before the base is stored back in its turn
+(`storeElem`). A getter with no setter passes the reference it returns. A
+call that stores a temporary back so destroys what it last uses before
+the store, even at the top of a statement, whether it calls a function, a
+method, an initializer or a value (`backsIn`, `writesBack`). A store into a place writes the new value, then
+destroys the old one (`storeInto`). A pending
 argument gives, once loaded, its value, the reference or the temporary
 that its getter returns, a temporary that holds the value of a literal or
 of a borrowed operand, or the value moved out of a transferred place.
@@ -58,7 +75,10 @@ evaluator's frame. A returned reference becomes a located operand, and a
 value becomes an immediate operand. Both stay marked for copying at the
 usual load point. Such an argument is copied, or its transfer moved, when
 the arguments are loaded. A `read`, `ref` or `mut` argument that is a transfer borrows
-its place, located at once. A subscript read late that is a temporary
+its place, located at once. A subscript read late passed `mut`, the
+element of an $`\mathsf{Int}` included, waits for its turn with the
+plain places; the base of such an element that is itself an element of
+an $`\mathsf{Int}` is read late too (`intElemBase`). A subscript read late that is a temporary
 origin argument is read when the arguments are loaded, and its value fills
 its hidden variable, whose place is passed.
 Passing a value by reference gives it a temporary slot. A literal argument that the explicit form wrapped with
@@ -71,14 +91,12 @@ the remaining arguments have been evaluated.
 :::readable MojoGrimoire.Interp.intElemAt MojoGrimoire.Interp.intElemArg MojoGrimoire.Interp.intElemArg_eq_pure MojoGrimoire.Interp.intElemArg_var
 *Definition: the element of an $`\mathsf{Int}` as an argument.* A place
 through the element of an `Int`, `k[i]`, prepared as the location of its
-base, holds no memory location of its own: passed `mut` it is copied into
-a temporary and written back into the base once the call returns, and
-passed `ref` into an immutable temporary. The base is located, and its
-index evaluated, when the argument is prepared, so the write-back stores
-into the same place even if the index changes later. A marked element
-passed `ref` is read late instead: its index is read, and its value copied
-into the immutable temporary, when the arguments are loaded. An argument
-that is no such place, and a variable, are left as they are.
+base, holds no memory location of its own: passed `ref` it is copied into
+an immutable temporary. A marked element passed `ref` is read late
+instead: its index is read, and its value copied into the immutable
+temporary, when the arguments are loaded; passed `mut`, it is a temporary
+read late that is stored back. An argument that is no such place, and a
+variable, are left as they are.
 :::
 
 :::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue
@@ -100,11 +118,11 @@ MojoGrimoire.Interp.callParams 5302248982974667824
 
 MojoGrimoire.Interp.inPlace 4724891439204805953
 
-MojoGrimoire.Interp.prepareArg 9462730619088242458
+MojoGrimoire.Interp.prepareArg 1297125851613952610
 
-MojoGrimoire.Interp.intElemAt 8698936210793900520
+MojoGrimoire.Interp.intElemAt 4055512142263914522
 
-MojoGrimoire.Interp.intElemArg 6102955819077006363
+MojoGrimoire.Interp.intElemArg 9129824945957384920
 
 MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
 
@@ -124,7 +142,21 @@ MojoGrimoire.Interp.Result.location 10963503869726161875
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.loadElem 14444759920017299437
+MojoGrimoire.Interp.loadElem 16306994027414688695
 
-MojoGrimoire.Interp.loadArgWith 11781060820910334697
+MojoGrimoire.Interp.loadArgWith 18321640151127309788
+
+MojoGrimoire.Interp.baseResult 11375430904158694889
+
+MojoGrimoire.Interp.intElemBase 3007555701161768866
+
+MojoGrimoire.Interp.storeInto 12785595210009943803
+
+MojoGrimoire.Interp.loadMutLate 13111596827249916355
+
+MojoGrimoire.Interp.storeElem 6615844232790906601
+
+MojoGrimoire.Interp.writesBack 10160008477655376700
+
+MojoGrimoire.Interp.backsIn 10653665839766216984
 ```

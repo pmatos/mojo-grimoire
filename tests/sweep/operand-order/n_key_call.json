@@ -1,0 +1,18 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mk 1",
+    "sget 1",
+    "inc 5 2",
+    "sset 1 7",
+    "del K 1",
+    "7",
+    "sget 7",
+    "inc 7 3",
+    "sset 7 10",
+    "del K 7",
+    "end 10"
+  ],
+  "class": null,
+  "diagnostic": null
+}

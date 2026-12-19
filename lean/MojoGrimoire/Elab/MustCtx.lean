@@ -57,6 +57,16 @@ theorem laterUses (es : List Expr) :
   simp only [lateUses, places ctx w]
   rfl
 
+theorem held (es : List Expr) (ps : List Param) :
+    mutHeld { ctx with mustWrite := w } es ps = mutHeld ctx es ps := by
+  have h (e : Expr) : mutUse { ctx with mustWrite := w } e = mutUse ctx e := by
+    cases e <;> simp only [mutUse, laterUses ctx w]
+  induction es generalizing ps <;> cases ps <;> simp_all only [mutHeld]
+
+theorem backs (es : List Expr) (ps : List Param) :
+    backReads { ctx with mustWrite := w } es ps = backReads ctx es ps := by
+  induction es generalizing ps <;> cases ps <;> simp_all only [backReads, places ctx w]
+
 theorem keeps (e : Expr) : getterKeeps { ctx with mustWrite := w } e = getterKeeps ctx e := rfl
 
 theorem op : opKeep { ctx with mustWrite := w } = opKeep ctx := by
@@ -89,13 +99,14 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     simp only [copiesFirst, operandLoads, load c w]
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, wrapped c, args c w, direct c w,
-    transferred c w, places c w, copies, first, elements c w, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
+    held c w, backs c w, transferred c w, places c w, copies, first, elements c w, op c w, inTurn w c, firstLoadUses, secondLoadUses, laterLoadUses,
     load c w, laterUses c w] <;> rfl
 termination_by structural e
 
 theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {order : OperandOrder} :
-    elabOps { c with mustWrite := w } es after held copies order = elabOps c es after held copies order := by
+    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place} :
+    elabOps { c with mustWrite := w } es after held copies order backs live =
+      elabOps c es after held copies order backs live := by
   cases es <;> simp only [elabOps, expr c, ops c, places c w, argLoads, load c w,
     laterUses c w, keeps c w, inTurn w c, plain w c, expr c.plain,
     late c.plain, valueOf w c, expr (c.valueOf _)] <;> rfl
@@ -162,10 +173,10 @@ theorem build : buildInPlace { ctx with mustWrite := w } = buildInPlace ctx := b
   funext p e out
   cases e <;> simp only [buildInPlace, buildPlaces, byRefPlaces, borrowed ctx w] <;> rfl
 
-theorem lateIndices (p : Place) :
-    lateIndexSlots { ctx with mustWrite := w } p = lateIndexSlots ctx p := by
+theorem lateIndices (g : Bool) (p : Place) :
+    lateIndexSlots { ctx with mustWrite := w } g p = lateIndexSlots ctx g p := by
   have loads : loadPlaces { ctx with mustWrite := w } = loadPlaces ctx := rfl
-  induction p using lateIndexSlots.induct (ctx := ctx) <;> simp_all only [lateIndexSlots] <;> rfl
+  induction p using lateIndexSlots.induct (ctx := ctx) (getters := g) <;> simp_all only [lateIndexSlots] <;> rfl
 
 /-- An assignment sees only which parts stay with their variable. -/
 theorem assign (p : Place) (e : Expr) (after : List Place)
