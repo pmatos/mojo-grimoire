@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'Array' parameter 'T' has 'AnyType' type, but value has type 'AnyTrait[Copyable]'"
+}

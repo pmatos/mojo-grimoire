@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownVariable",
+  "diagnostic": "cannot access method 'm' directly; did you mean 'self.'?"
+}

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownVariable",
+  "diagnostic": "cannot access instance field 'a' directly; did you mean 'self.'?"
+}

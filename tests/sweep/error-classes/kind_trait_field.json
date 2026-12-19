@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "struct fields do not support trait types; 'K' is a trait, use a concrete type or compile-time generic"
+}

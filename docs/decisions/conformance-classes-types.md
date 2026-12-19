@@ -144,9 +144,12 @@ mutability too (#367). The suite's `rejected/unknown_type_*` programs pin
 it.
 
 A name of a function of the program stands for a value, not a type: the
-compiler reports "expected a type, not a value", which no pattern classes,
-and the model reports `unknownVariable` there until a ruling gives it a
-class.
+compiler reports "expected a type, not a value", `valueAsType`, and an
+overloaded one "cannot form a reference to overloaded declaration",
+`ambiguousCall`; inside `List[…]` or `Array[…]` either is a value of the
+wrong type for the parameter, `typeMismatch`. The rule and its probes are
+in `tests/sweep/error-classes/README.md` (#1596). The model still reports
+`unknownVariable` for all of them.
 
 For undeclared types, #237 rejected `invalidType` and treating the
 programs as outside the subset. Exit 3 would hide a disagreement.

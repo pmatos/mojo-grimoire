@@ -5,22 +5,111 @@ A feature of the rule loop (#1596)
 The human ruled on 2026-12-17 that the issues below, each one program on
 which the model and the compiler disagree, are closed into this feature.
 
-## Hypothesis
+## The rule
 
-A first guess, to be tested by the probes, not yet confirmed:
+Recorded on the cloud pin, 1.4.0.dev2026121305, for the probes of names
+of the wrong kind (below); the rest of the feature is still a guess.
 
-Each compiler diagnostic maps to one class of the model; the class depends on what is wrong, not on how the program reached it.
+**The class says what is wrong with what the name denotes, measured
+against what the place needs. It does not depend on which declaration
+the name came from or on how the program reached it.** For a name where
+a type is expected the compiler first finds what the name denotes, then
+asks of it what the place asks:
+
+1. A name that nothing in scope declares is `unknownVariable`. A field
+   or a method of the struct named bare, without `self.`, counts as
+   undeclared ("cannot access instance field 'a' directly", `fieldname_field`,
+   `methodname_field`).
+2. A name with several declarations, an overloaded function of the
+   program's or the prelude's `len`, is `ambiguousCall` wherever a
+   single declaration is needed ("cannot form a reference to overloaded
+   declaration"). A String method named without a call is the same
+   message (`../string-members/eq_bound`).
+3. A value where a type is needed is `valueAsType`: a variable (a
+   dynamic value), a function or a literal (a compile-time value).
+4. A compile-time value whose type is not the type of the parameter it
+   fills is `typeMismatch` ("'List' parameter 'T' has 'AnyType' type,
+   but value has type …"). An overloaded function there is the same
+   mismatch, in other words ("cannot convert function to non-function
+   type 'AnyType'"). A variable there is still rule 3: a parameter must
+   be a compile-time value before its type is asked.
+5. A type of the wrong sort for its place: a struct, `Int` included,
+   in a conformance list is `traitConformance`, and a trait as a field's
+   type is `invalidType`.
+
+The places come in two families, and only the family matters, never
+the position within it:
+
+- **Type places**: a variable's annotation (`ann`), a parameter's type
+  (`param`), a result (`result`), a field's type (`field`), a parameter
+  of a function type (`fntype`), and a struct's conformance list (`conf`),
+  which also needs a type first.
+- **Parameter places**: an argument of a generic struct's parameter list,
+  `List[K]` (`list`), `Array[K, 1]` (`array`), `List[List[K]]` (`nested`)
+  and `List[K]()` (`ctor`). The argument is converted to the parameter's
+  declared type, `AnyType` for an element type, so a value is a mismatch
+  (rule 4), not a value where a type was wanted (rule 3).
 
 ## Probes
 
+### Names of the wrong kind where a type is expected
+
+The `kind_K_P` probes put a name of each kind `K` in each place `P`.
+The kinds are a local variable (`var`), a function of the program's
+(`fn`), an overloaded one (`fnover`), the prelude's overloaded `len`
+(`len`), an integer literal (`lit`), a struct of the program's
+(`struct`), `Int` (`int`), a trait of the program's (`trait`) and the
+prelude's `Copyable` (`copyable`). `ok` means the compiler accepts the
+program; an empty cell is not probed (a variable cannot be in scope
+there, or a literal is no name at all).
+
+| | `ann` | `param` | `result` | `field` | `fntype` | `conf` | `list` | `array` | `nested` | `ctor` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `var` | valueAsType |  |  |  | valueAsType |  | valueAsType | valueAsType | valueAsType | valueAsType |
+| `fn` | valueAsType | valueAsType | valueAsType | valueAsType | valueAsType | valueAsType | typeMismatch | typeMismatch | typeMismatch | typeMismatch |
+| `fnover` | ambiguousCall | ambiguousCall | ambiguousCall | ambiguousCall | ambiguousCall | ambiguousCall | typeMismatch | typeMismatch | typeMismatch | typeMismatch |
+| `len` | ambiguousCall | ambiguousCall | ambiguousCall | ambiguousCall | ambiguousCall | ambiguousCall | typeMismatch | typeMismatch | typeMismatch | typeMismatch |
+| `lit` | valueAsType | valueAsType |  | valueAsType | valueAsType |  | typeMismatch | typeMismatch | typeMismatch | typeMismatch |
+| `struct` | ok | ok | ok | ok | ok | traitConformance | ok | ok | ok | ok |
+| `int` | ok | ok | ok | ok | ok | traitConformance | ok | ok | ok | ok |
+| `trait` | ok | ok | (body) | invalidType | ok | ok | typeMismatch | typeMismatch | typeMismatch | typeMismatch |
+| `copyable` | ok | ok | (body) | invalidType | ok | ok | typeMismatch | typeMismatch | typeMismatch | typeMismatch |
+
+Every cell follows the rule. Each row keeps one class across a family,
+and the class changes only between the two families. The 22 first
+probes (`ann`, `list`, `param`, `result` and `conf` of the first five
+kinds) were recorded by #1647; this change adds the other 64 and the
+last four kinds.
+
+The model reports `unknownVariable` for every name that is not a
+type, so it agrees with `var` (all six), with every cell the compiler
+accepts for `struct` and `int`, with `copyable_conf`, and with the two
+bare member names. It cannot read a literal where it reads a type
+(`lit`, a syntax error).
+
+### Trait cases
+
+Traits are their own feature (#1333), so `behind.json` lists the
+`trait` and `copyable` probes that disagree under it, not under this
+one. What they show, for that feature: the compiler accepts a trait as
+a variable's, a parameter's or a function type's parameter type, and as
+a result (`kind_trait_result` and `kind_copyable_result` are rejected
+in the body, by `K(1)` with "invalid call to '__init__': no candidates
+found", which has no class, and by `return 1` with "cannot implicitly
+convert 'IntLiteral[1]' value to 'Copyable'"). A trait is no type of a
+field ("struct fields do not support trait types") and no value of a
+parameter whose type is `AnyType` (its value is an `AnyTrait[K]`). The
+model cannot read a `trait` declaration at all.
+
+### The folded examples
+
 The `iNNNN` programs are the examples of the folded issues, copied as
 they were, and recorded by #1607. Six of their diagnostics had no class;
-the patterns of `tests/conformance/diagnostics.json` now class them, by
-the class of the nearest message already classed:
+the patterns of `tests/conformance/diagnostics.json` now class them:
 
 | Program | Compiler's first error | Class |
 | --- | --- | --- |
-| `i1389` | cannot convert function to non-function type 'AnyType' | `invalidType` |
+| `i1389` | cannot convert function to non-function type 'AnyType' | `typeMismatch`, by rule 4 (was `invalidType`) |
 | `i1436` | unnamed argument must be positional-only | `invalidType`, as "unnamed argument cannot follow named argument" |
 | `i1553` | cannot use a dynamic value in call argument | `valueAsType`, as the other "dynamic value" messages |
 | `i638_1` | structs only conform to traits or trait compositions; … | `traitConformance` |
@@ -33,18 +122,10 @@ The seventh, `i1557` ("expected argument name" for a parameter named
 `tests/parse/reserved_7.cases.json` already has it as
 `reserved_prose_113`, and the model agrees, so it is removed here.
 
-### Names of the wrong kind where a type is expected
-
-`i1389`, `i638_1` and `i638_2` are one question: what the compiler
-reports when a name that is not a type stands where a type is expected.
-The model reports `unknownVariable` for all of them. The `kind_K_P`
-probes put a name of each kind `K` (`fn`, an overloaded `fnover`,
-`struct`, `trait`, a local `var`) in each position `P`: a variable's
-annotation (`ann`), a `List` parameter (`list`), a parameter's
-annotation (`param`), a result (`result`) and a conformance list
-(`conf`). Unrecorded. The folded examples suggest the rule depends on the
-position, not only on the kind: a function is `invalidType` as a `List`
-parameter but `valueAsType` in a conformance list. The recording decides.
+The rest of the folded examples (`i857`, `i922`, `i933`, `i1123`,
+`i1154`, `i1166`, `i1173`, `i1248`, `i1250`, `i1285`, `i1485`, `i1565`)
+are not about names of the wrong kind; whether the same rule explains
+them is the next set of probes.
 
 ## Folded issues
 
