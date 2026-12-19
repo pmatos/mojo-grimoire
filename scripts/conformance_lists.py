@@ -6,9 +6,11 @@
 - tests/conformance/behind.json lists those on which the model is behind
   since the last move of the pin, each with the number of its open issue
   (docs/decisions/conformance-pin.md#programs-on-which-the-model-is-behind).
-- tests/sweep/behind.json lists the probes on which the model is behind, each
-  with the number of its feature's issue
-  (docs/decisions/process-rule-loop.md#the-probe-guard).
+- tests/sweep/behind.json, with a FEATURE/behind.json in any folder of the
+  sweep, lists the probes on which the model is behind, each with the number
+  of its feature's issue
+  (docs/decisions/process-rule-loop.md#the-probe-guard). A folder's own list
+  names only probes of that folder, and no probe is in two lists.
 
 Usage:
   scripts/conformance_lists.py
@@ -17,8 +19,8 @@ Usage:
       origin/main and HEAD, with the merge that is being committed, if any.
       It fails when a program is added and the pin did not move, when the
       pin moves and the base's list is not empty, or when the version changes
-      without the rest of the pin. It also fails when tests/sweep/behind.json
-      adds a probe whose recorded result the change does not write.
+      without the rest of the pin. It also fails when the sweep's lists add a
+      probe whose recorded result the change does not write.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
 COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
 BEHIND = "tests/conformance/behind.json"
 SWEEP_BEHIND = "tests/sweep/behind.json"
+SWEEP_LIST = re.compile(r"^tests/sweep/(?:[^/]+/)?behind\.json$")
 INSTALLER = "scripts/install-mojo.sh"
 REFERENCE = "lean/MojoGrimoire/Reference.lean"
 
@@ -54,6 +57,36 @@ def parse_behind(text: str) -> dict[str, int]:
         case {"behind": dict(behind)}:
             return behind
     raise ValueError('behind.json needs an object under "behind"')
+
+
+def sweep_lists(paths: list[str]) -> list[str]:
+    """The sweep's lists among `paths`, relative to the repository: the shared
+    one and each folder's own."""
+    return sorted(p for p in paths if SWEEP_LIST.match(p))
+
+
+def merge_sweep_lists(texts: dict[str, str]) -> dict[str, int]:
+    """The probes that the sweep's lists name, from each list's path and text.
+    A folder's list names only probes of its folder, and a probe is in one
+    list at most."""
+    merged: dict[str, int] = {}
+    for path, text in sorted(texts.items()):
+        folder = Path(path).parent.relative_to("tests/sweep").as_posix()
+        for name, issue in parse_behind(text).items():
+            if folder != "." and Path(name).parent.as_posix() != folder:
+                raise ValueError(f"{path} lists {name}, which is not in {folder}/")
+            if name in merged:
+                raise ValueError(f"{path} lists {name}, as another list does")
+            merged[name] = issue
+    return merged
+
+
+def load_sweep_behind(root: Path = ROOT) -> dict[str, int]:
+    """The probes that the sweep's lists name in the working tree."""
+    paths = [
+        p.relative_to(root).as_posix() for p in root.glob("tests/sweep/**/behind.json")
+    ]
+    return merge_sweep_lists({p: (root / p).read_text() for p in sweep_lists(paths)})
 
 
 def is_entry(entry: str, log: str) -> bool:
@@ -185,13 +218,13 @@ def recorded_here(name: str, changed: set[str]) -> bool:
 def sweep_problems(
     old: dict[str, int], new: dict[str, int], changed: set[str], moved: bool
 ) -> list[str]:
-    """What is wrong with the change of tests/sweep/behind.json: a probe joins
-    it only with its recorded result, as a new probe or a move of the pin
+    """What is wrong with the change of the sweep's lists: a probe joins them
+    only with its recorded result, as a new probe or a move of the pin
     records one, so that no change can excuse a probe that it breaks."""
     if moved:
         return []
     return [
-        f"{SWEEP_BEHIND} adds {name}, but this change does not record its result"
+        f"the sweep's lists add {name}, but this change does not record its result"
         for name in sorted(new.keys() - old.keys())
         if not recorded_here(name, changed)
     ]
@@ -235,12 +268,11 @@ def main(argv: list[str]) -> int:
         return 1
     problems = base_problems(old, new, old_pin, new_pin, reference)
     try:
-        listed = git("ls-tree", "--name-only", base, "--", SWEEP_BEHIND)
-        old_sweep = (
-            parse_behind(git("show", f"{base}:{SWEEP_BEHIND}")) if listed else {}
+        listed = sweep_lists(
+            git("ls-tree", "-r", "--name-only", base, "--", "tests/sweep").split()
         )
-        path = ROOT / SWEEP_BEHIND
-        new_sweep = parse_behind(path.read_text()) if path.exists() else {}
+        old_sweep = merge_sweep_lists({p: git("show", f"{base}:{p}") for p in listed})
+        new_sweep = load_sweep_behind(ROOT)
         changed = set(git("diff", "--name-only", base, "--", "tests/sweep").split())
     except subprocess.CalledProcessError as e:
         print(f"no base to compare with: {e.stderr.strip()}", file=sys.stderr)
@@ -254,7 +286,7 @@ def main(argv: list[str]) -> int:
     for p in problems:
         print(p, file=sys.stderr)
     print(f"behind.json: {len(new)} programs, {len(old)} at the base {base[:9]}")
-    print(f"{SWEEP_BEHIND}: {len(new_sweep)} probes, {len(old_sweep)} at the base")
+    print(f"the sweep's lists: {len(new_sweep)} probes, {len(old_sweep)} at the base")
     return 1 if problems else 0
 
 

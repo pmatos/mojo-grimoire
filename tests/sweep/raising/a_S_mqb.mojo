@@ -1,0 +1,25 @@
+@fieldwise_init
+struct W(Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def use(w: W):
+    print("use", w.n)
+
+
+def main():
+    try:
+        var q = W(1)
+        var b = W(2)
+        var m = W(3)
+        print("raise")
+        raise Error("s")
+        use(m)
+        use(q)
+        use(b)
+    except:
+        print("handler")
+    print("end")
