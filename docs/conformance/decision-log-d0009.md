@@ -45,6 +45,18 @@ In `tests/conformance/basics/`, each listed in `known.json` under D-0009:
   at run time with `indexOutOfBounds`;
 - `int_index_popped.mojo`: `k[xs.pop()]`, with `xs = [0, 2]`, prints `7`
   twice; the model fails at the first, which pops 2.
+- `int_index_mut_reread.mojo`: `rm(n[i], i)`, with `rm` adding 1 to both,
+  prints `6 1`. The index is read again to store the element back, after
+  the call made it 1 (`int_index_mut_reread_getter` shows the second
+  read through a getter); the model fails there with `indexOutOfBounds`.
+
+In `tests/conformance/order/`, seven generated cases of
+`int_element_index_1`, also listed under D-0009, store through an element
+of an element: `int_element_index_c1_0023`, `_0024`, `_0035`, `_0045`,
+`_0046`, `_0047` and `_0052`. In `k[J][I] += st(x, 1)`, the inner index `J`
+is read after the value, as for a struct's getter, so it reads the 1 that
+the call stored. These programs finish; the model fails at run time with
+`indexOutOfBounds`.
 
 The programs on which the model agrees are `basics/int_index.mojo`, index 0
 read and written through a variable, a field, an element of a list, another

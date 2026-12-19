@@ -55,10 +55,10 @@ parameter is passed by value: Mojo copies it.
 by reference to a `read`, `mut`, `ref` or `out` parameter; as a value,
 moved or copied into a `var` parameter, which the callee owns, or copied
 into a `read` parameter of type $`\mathsf{Int}` or $`\mathsf{Bool}`; or
-as a temporary stored in a location that the caller owns, or, for an
-element of an $`\mathsf{Int}` passed `mut`, as such a temporary together
-with the $`\mathsf{Int}` its argument located, which the call writes it
-back into. A borrowing parameter and the caller's cleanup refer to that
+as a temporary stored in a location that the caller owns, or, for a
+subscript read late passed `mut`, an element of an $`\mathsf{Int}`
+included, as such a temporary together with how it is stored back and
+the temporaries its index holds, which die once it is stored back. A borrowing parameter and the caller's cleanup refer to that
 same location. Once cleanup takes its value, reading through a reference
 to it is stuck.
 The callee binds each parameter to its argument. A transferred argument
@@ -87,7 +87,10 @@ located and its index evaluated in order, and its getter is called, with
 the drops that the destruction of values gave it, when it is read. So is
 a marked element of an $`\mathsf{Int}`: its base is located and its index
 evaluated in order, and its index is read, the element read and its drops
-made when it is read. A
+made when it is read. A base that is itself an element of an
+$`\mathsf{Int}` is read late too, before the index. A subscript read late
+passed `mut` waits as one: its turn comes with the plain places, and it
+gives a temporary that is stored back once the call is done. A
 pending argument read into a temporary is passed to a borrowing
 parameter. For a scalar literal `[e]`, the caller copies the loaded value
 of `e` into that temporary. A named temporary occupies the hidden slot
@@ -113,6 +116,19 @@ drops around a wrapped one waiting for that build, and a transfer, which
 moves then. Passing a value by reference gives it a
 temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
+:::
+
+:::readable MojoGrimoire.Interp.Operand.undropped MojoGrimoire.Interp.Operand.undroppedAll MojoGrimoire.Interp.Pending.undropped MojoGrimoire.Interp.Pending.undroppedAll MojoGrimoire.Interp.lateSetter MojoGrimoire.Interp.Operand.temps MojoGrimoire.Interp.Pending.tempsAll
+*Definition: a subscript read late passed `mut`.* Its index is read twice:
+once when its getter is called, then again when its temporary is stored
+back, so what the index and the getter last use dies only at the second
+read; the first reads the operand with none of its drops, at any depth,
+and keeps the temporaries of its arguments, which the second read takes
+as places and which die once the temporary is stored back
+(`Operand.temps`).
+The setter of its struct stores the temporary back, unless its getter
+returns a reference through a `mut` or `ref` `self`, whose element the
+call changes as it is.
 :::
 
 :::readable MojoGrimoire.Interp.lateElem MojoGrimoire.Interp.lateOperand
@@ -151,27 +167,27 @@ value of a declaration is. Only then is anything in the index read.
 :::
 
 ```pins
-MojoGrimoire.Interp.Arg 9578070565323236717
+MojoGrimoire.Interp.Arg 6246624517509629269
 
-MojoGrimoire.Interp.bindParams 17222342004223690337
+MojoGrimoire.Interp.bindParams 5356458864250955002
 
-MojoGrimoire.Interp.Operand 5114907907404391328
+MojoGrimoire.Interp.Operand 8037136719520077620
 
-MojoGrimoire.Interp.Pending 1362986592600869121
+MojoGrimoire.Interp.Pending 10586452866549952258
 
 MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
 
 MojoGrimoire.Interp.lateCall 10207566575262037757
 
-MojoGrimoire.Interp.Operand.rank 17884601663344847499
+MojoGrimoire.Interp.Operand.rank 3644672107539518016
 
-MojoGrimoire.Interp.Pending.rank 18051535137587745592
+MojoGrimoire.Interp.Pending.rank 3440121680037615258
 
 MojoGrimoire.Interp.fieldRank 9172634002903865936
 
 MojoGrimoire.Interp.loadFirst 7215901749399444801
 
-MojoGrimoire.Interp.Operand.literalRank 14111002437759357554
+MojoGrimoire.Interp.Operand.literalRank 4466641449927693620
 
 MojoGrimoire.Interp.literalValues 16851141311943941744
 
@@ -179,19 +195,33 @@ MojoGrimoire.Interp.literalValue 18109538120776277915
 
 MojoGrimoire.Interp.lateTemp 13441091071451075211
 
-MojoGrimoire.Interp.standingOperand 7797661772416464608
+MojoGrimoire.Interp.standingOperand 1130376903520506376
 
-MojoGrimoire.Interp.loadPair 4658593268175040033
+MojoGrimoire.Interp.loadPair 1603712944328774364
 
 MojoGrimoire.Interp.assignedOperand 5250674995682874849
 
-MojoGrimoire.Interp.Operand.copyRank 16998480822578436034
+MojoGrimoire.Interp.Operand.copyRank 9637715579134259906
 
 MojoGrimoire.Interp.GetterCall 8261095385587875308
 
-MojoGrimoire.Interp.stageWith 9437564657456888322
+MojoGrimoire.Interp.stageWith 16995133103169903736
 
 MojoGrimoire.Interp.lateElem 2258850100366869248
 
 MojoGrimoire.Interp.lateOperand 2271512610142455127
+
+MojoGrimoire.Interp.Operand.undropped 8207658046538459453
+
+MojoGrimoire.Interp.Operand.undroppedAll 14850685944652789909
+
+MojoGrimoire.Interp.Pending.undropped 13389756477437580697
+
+MojoGrimoire.Interp.Pending.undroppedAll 8561081093308597159
+
+MojoGrimoire.Interp.lateSetter 8142694968840591329
+
+MojoGrimoire.Interp.Operand.temps 248635889637737952
+
+MojoGrimoire.Interp.Pending.tempsAll 6114469935196034911
 ```

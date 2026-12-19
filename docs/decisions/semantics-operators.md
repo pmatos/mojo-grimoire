@@ -222,10 +222,10 @@ is: `t < u` may give an `Int`.
   compiler checks the getter call `p[i]` by reference first. A getter that
   returns a value, or a reference that may not be changed through, makes
   `p[i] = v` `immutablePlace`, before `v` is checked. Through a reference
-  that may be changed, `v` is checked against what it points to; the
-  write through the reference is not yet modelled, so the model then
-  reports `notAList`, as for the other subscripts of a struct used as
-  places (#198).
+  that may be changed, the getter is called before `v`, stored through
+  it, under a field or an element too (`h[p(0)].n = p(7)`, #1582).
+- A method of a getter's element and an overloaded call take the
+  subscript as [its write-back](semantics-int-index.md) says (#1582).
 - `p[i] = v` and `p[i] op= v` on a struct that declares `__setitem__`
   but not `__getitem__` are `missingMethod` of `__getitem__`, as the
   compiler reports them once it has typed `p`, before `i`, `v` and a
@@ -255,7 +255,10 @@ is: `t < u` may give an `Int`.
   method is `missingMethod`. The destination must be a place that may
   change, whatever the convention of the method's `self`
   (`immutablePlace`), which the compiler checks once it has typed the
-  destination's indices, before it looks the method up or checks `e`. On any other type, `p op= e` is `p = p op e`,
+  destination's indices, before it looks the method up or checks `e`.
+  Through a struct's getter, the element's operator takes the getter's
+  call `mut` ([its order](semantics-int-index.md), #1582).
+  On any other type, `p op= e` is `p = p op e`,
   with no reflected method, and its destination is checked first, as an
   assignment's is: a destination that may not change is `immutablePlace`
   before any error of `e`, as the compiler reports it on every type
@@ -279,11 +282,9 @@ is: `t < u` may give an `Int`.
 
 Each of these keeps the result the model gave before #191:
 
-- A subscript of a struct used as a place beyond reading and assigning it:
-  `p[i] op= e` but where the getter gives an `Int`, no mutable reference (#1582), passing it `mut`
-  (the compiler writes the getter's value back), reading a field, an element or a method of its value, its
+- Reading a field or an element of a struct subscript's value, its
   transfer, its copy and `ref r = p[i]`, which the model rejects as
-  `notAList` (#198).
+  `notAList` (#198, #1582).
 - A call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).

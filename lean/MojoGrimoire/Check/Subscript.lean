@@ -8,7 +8,8 @@ which the checker checks as any call, after what the compiler checks
 first (`checkSetter`). A subscript of a struct that declares
 `__getitem__` but not `__setitem__` is what the getter gives, and is
 assigned only through a reference that may be changed through
-(`valueSubscript`, `assignGetter`). A subscript of a struct that declares
+(`valueSubscript`, `assignGetter`). A store into an element of an `Int`
+calls the getters in its index after the value (`bareIntElemIndices`). A subscript of a struct that declares
 `__setitem__` but not `__getitem__`, read or in a place assigned to, is
 `missingMethod` of its getter, which the compiler reports once it has
 typed the subscript's receiver, before its index and the value
@@ -57,12 +58,10 @@ implicit copies come first, but not a later pass's errors, such as a read
 of a moved receiver. A getter that returns a value, or a reference that
 may not be changed through, gives a place that may not change:
 `immutablePlace`, before those later errors and before `e` is checked.
-Through a
-reference that may be changed, `e` is checked against the type it points
-to, and the assignment is then `notAList`, as main reports it, as for any
-subscript of a struct used as a place beyond reading it and assigning it
-through a setter: its write through the reference is not yet modelled
-(#198). -/
+Inference assigns through a reference that may be changed, as through the
+reference that a call returns (`MojoGrimoire.Parse.bindTarget`, #1582), so
+one that reaches the check is `notAList`, once `e` is checked against the
+type it points to. -/
 def assignGetter (prog : Program) (p : Place) (g : Expr) (value : Ty → CheckM Unit) :
     CheckM Unit := do
   let s0 ← get
@@ -149,5 +148,24 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
       | .list _ es | .withDrops (.list _ es) .. => setterLiteral prog q get.result set.params es
       | v => expect get.result (← typeArg prog v)
   set s0
+
+/-- The indices of `p`, an element of an `Int`, and of each element of an
+`Int` that holds it, which a store reads after its value (#1582). -/
+def intElemIndices (prog : Program) : Place → CheckM (List Expr)
+  | .index q i => do
+    if (← placeTy prog q) == .int then pure (i :: (← intElemIndices prog q)) else pure []
+  | _ => pure []
+
+/-- The place `p` with the index of each element of an `Int` in it bare of
+the drops of the getter it calls: a store calls that getter after its
+value, and destroys what the getter destroys only then, but for what it
+reads, which the store rechecks (`intElemIndices`, #1582). -/
+def bareIntElemIndices (prog : Program) : Place → CheckM Place
+  | .index q i => do
+    let q' ← bareIntElemIndices prog q
+    if (← placeTy prog q) == .int then
+      if let .withDrops g@(.call ..) _ _ _ := i then return .index q' g
+    pure (.index q' i)
+  | p => pure p
 
 end MojoGrimoire.Check

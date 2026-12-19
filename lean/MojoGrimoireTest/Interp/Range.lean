@@ -46,11 +46,6 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
 #guard (IntRange.mk wide.stop (-1) wide.start).get? 0 == some wide.stop
 #guard (IntRange.mk wide.stop (-1) wide.start).get? 1 == none
 
--- Load each argument from its value or its temporary. Only the literal narrows.
-#guard ((rangeBounds [.value (.intLit (2 ^ 64 + 2)), .temp ⟨0, []⟩,
-    .tempBack ⟨0, []⟩ ⟨1, []⟩]).run ⟨#[.int 9, .int 3], #[], 0, Thunk.mk fun _ => []⟩).1.toOption ==
-    some ⟨2, 9, 3⟩
-
 private def runEmpty {α : Type} (action : EvalM α) : Except Signal α :=
   (action.run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1
 

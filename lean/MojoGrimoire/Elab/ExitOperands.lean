@@ -157,6 +157,34 @@ theorem lateUses_exits (es : List Expr) : lateUses (ctx.withExits x) es = lateUs
   simp only [lateUses, placeUses_exits, h]
   rfl
 
+theorem mutHeld_exits (es : List Expr) (ps : List Param) :
+    mutHeld (ctx.withExits x) es ps = mutHeld ctx es ps := by
+  have h (e : Expr) : mutUse (ctx.withExits x) e = mutUse ctx e := by
+    cases e <;> simp only [mutUse, withExits_prog, lateUses_exits]
+  induction es generalizing ps <;> cases ps <;> simp only [mutHeld, withExits_prog, *]
+
+mutual
+theorem rereads_exits (prog : Program) (e : Expr) :
+    rereads prog {sl with exits := x} e = rereads prog sl e := by
+  cases e <;> simp only [rereads, rereads_exits, rereadIndices_exits, rereadsList_exits] <;> rfl
+termination_by structural e
+
+theorem rereadIndices_exits (prog : Program) (p : Place) :
+    rereadIndices prog {sl with exits := x} p = rereadIndices prog sl p := by
+  cases p <;> simp only [rereadIndices, rereadIndices_exits, rereads_exits]
+termination_by structural p
+
+theorem rereadsList_exits (prog : Program) (es : List Expr) :
+    rereadsList prog {sl with exits := x} es = rereadsList prog sl es := by
+  cases es <;> simp only [rereadsList, rereads_exits, rereadsList_exits]
+termination_by structural es
+end
+
+theorem backReads_exits (es : List Expr) (ps : List Param) :
+    backReads (ctx.withExits x) es ps = backReads ctx es ps := by
+  induction es generalizing ps <;> cases ps <;>
+    simp only [backReads, withExits_prog, withExits_sl, rereads_exits, placeUses_exits, *]
+
 theorem getterKeeps_exits (e : Expr) : getterKeeps (ctx.withExits x) e = getterKeeps ctx e := by
   simp only [getterKeeps, locOperand_exits]
   rfl

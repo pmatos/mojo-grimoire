@@ -176,8 +176,8 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 975 of the 1,194 recorded probes here. The other
-219 are listed in `../behind.json` under #1594. By cause:
+The model agrees with 985 of the 1,194 recorded probes here. The other
+209 are listed in `../behind.json` under #1594. By cause:
 
 - The model always copies at rule 3's last use, and moves `return` of a
   variable even where a copy is needed: `rp_*_x`, `ls_*_x`, i1549 move
@@ -196,7 +196,9 @@ The model agrees with 975 of the 1,194 recorded probes here. The other
   copy and move initializers (all `cm_`, `cc_`, `cv_`, `rc_` probes and
   their `ret_` ones), `for var` and `for ref` (`lp_*`), an assignment to
   a call (`rr_*`, #1010), a method of a call's result (`dn_*_mk`), and the
-  subscripts of `sb_*`, which the model takes for a list (`notAList`).
+  subscripts of `sb_*_vaT` and `sb_*_rb`, a late getter's value moved
+  and a `ref` binding to a getter's reference, which the model takes for
+  a list (`notAList`).
 - `deinit` arguments: `dn_*_init` (`invalidConvention`, #658) and
   `dn_*_take_self`, which the model runs into an uninitialized value
   instead of rejecting.

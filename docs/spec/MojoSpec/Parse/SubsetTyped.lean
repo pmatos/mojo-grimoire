@@ -232,7 +232,7 @@ MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
 
 MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
-MojoGrimoire.Parse.inferExpr 5656091850403587641
+MojoGrimoire.Parse.inferExpr 8689951709700139683
 
 MojoGrimoire.Parse.inferSimpleStmt 8562827940782880452
 

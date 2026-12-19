@@ -97,14 +97,17 @@ selects the synthesized initializer. With a `List[Int]` field and a
 and a transfer selects the synthesized one.
 :::
 
-:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall
+:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, as one of a variable that may does, and an
 $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
 transfer, a call that returns a reference being a place, which may
-change when what it points into may,
+change when what it points into may, and a subscript of a struct that
+declares a setter being a place, which may change when its receiver may
+(`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
+`h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits, and
 whether it is a constant (`constantArg`). When each argument
 has a type, the call names the declaration that
@@ -121,61 +124,23 @@ argument is inferred once: for the declaration chosen, a list literal
 with no type of its own takes the type of its parameter as it would
 have, had it expected it from the start (`TyEnv.retype`). A place that
 remains a place keeps its inferred indices, including when a different
-argument prevents selection. A getter passed to a `mut` or `ref`
-parameter keeps its place. An index literal then takes the type
+argument prevents selection. A getter passed to a `ref` parameter keeps
+its place, and one passed `mut` stays a call of a struct's getter, as
+with one declaration. An index literal then takes the type
 expected in a place. Extra arguments retain the types inferred
 without any parameter expectations.
 A call that no declaration fits, or that two fit equally well, is
 rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
-:::
 
-:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg)
-*Definition: sequence calls.* A range's `__getitem__` and an array's
-`unsafe_get` take a generic index. Each argument keeps the type
-inferred without an expected type. A list's `index` accepts a
-stop of type `None`. A literal `None` supplies the default. An expression
-of that type runs for its effects before the search.
-A call
-`p.__getitem__(i)` of the getter of a list with one argument is the
-subscript `p[i]`, and is checked and runs as the subscript does. With any
-other number of arguments, the call fits none of the getter's overloads.
-A list's `p.unsafe_get(i)` with an $`\mathsf{Int}` index names the same
-element as the subscript. An index written as a literal of one
-$`\mathsf{Int}`, `[e]`, is the $`\mathsf{Int}` `e`, at any depth.
-A constant below zero after narrowing to $`\mathsf{Int}` still gives
-an element reference. It stands as the one element of an integer
-literal so that its bounds are checked only at run time. A call
-with an index of another type stays a method call. In a call of any other
-list method, the literals are those of `literalsInTurn`.
-On an array, `p.__getitem__(i)` is the
-subscript `p[i]` with an index that is read only when the program runs:
-a constant index stands as the one element of an $`\mathsf{Int}`
-literal, which is not computed beforehand, so one out of range fails as
-the program runs. An array's `p.unsafe_get(i)` stays a call, its
-arguments as they are with no type expected, since its parameter takes
-any `Indexer` and no list literal converts to one, and so does the
-argument of `concat` or `extend` except for a list literal, which is typed
-against its parameter. Every other argument is typed against the parameter it is
-passed to. Each argument is typed once.
-:::
-
-:::readable MojoGrimoire.Parse.sequenceMethodName
-*Definition: names of sequence methods.* On a list, `extend` selects
-its overload by the type of its argument. A list literal takes the
-list's type. An array selects the span overload, whose name carries the
-length. An `Int` selects the scalar overload on a list of `Int`s. A call
-$`p.\mathtt{concat}(b)` on an array whose argument is an array of $`j`
-elements, or a list literal of $`j` elements, is named with $`j`, since
-its signature depends on it. A call of an array's `unsafe_get` is named
-apart from a list's, since it gives a reference into the array where a
-list's that stays a call gives a copy of its element. The name of a slice
-records which of its parts have the type `None` (`sliceName`).
+A method of the element that a struct's getter gives, `u[0].bump()`, is
+a call of the element's method with the getter's call as its receiver
+(`elementMethod`), of the overload that fits best, or of its one
+declaration (`TyEnv.elementCall`): a `mut self` is then stored back by
+the setter, or is the reference that a getter with no setter returns.
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 3346433948526156505
-
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
 MojoGrimoire.Parse.Declared.distinct 196119042476892869
@@ -216,17 +181,15 @@ MojoGrimoire.Parse.constantArg 10166158023542059334
 
 MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
 
-MojoGrimoire.Parse.TyEnv.resArg 5618543600858282971
+MojoGrimoire.Parse.TyEnv.resArg 234692861192922789
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 14385734341967642221
+MojoGrimoire.Parse.TyEnv.reusedArgs 346878870084089783
 
-MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
+MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
 
-MojoGrimoire.Parse.listSubscript 6076655216750150750
+MojoGrimoire.Parse.TyEnv.setterSubscript 1133236454581926008
 
-MojoGrimoire.Parse.runtimeIndex 12335611687646492295
+MojoGrimoire.Parse.elementMethod 13949894170679812296
 
-MojoGrimoire.Parse.sequenceMethodName 2379305531323886982
-
-MojoGrimoire.Parse.genericIndexArg 13740909591431573889
+MojoGrimoire.Parse.TyEnv.elementCall 15668000754307233645
 ```

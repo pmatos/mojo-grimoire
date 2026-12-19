@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Unwind
 
 /-!
 Releases around expressions, including a call’s argument temporaries.
@@ -43,14 +43,24 @@ def callTemps (e : Expr) (post : List Place) : List (List Place) :=
     | _ => []
   if post.isEmpty then [] else args.map fun a => fillOrder ((tempsIn a).filter post.contains)
 
-/-- Release the places that die on return, the result if discarded, and
-finally the temporaries made by the call, in reverse order of creation.
-The first explicit argument has index `k` in the full argument list. -/
+/-- The places `post` that die once a call is done, split into those that
+die before its write-backs, when it writes back (`finishCall`), and those
+that die after it otherwise. -/
+def lateDrops (backs : Bool) (post : List Place) : List Place × List Place :=
+  if backs then (post, []) else ([], post)
+
+/-- Release the places that die on return, the result if discarded, the
+temporaries made by the call, in reverse order of creation, and then `late`,
+the places that die once a call that writes back is done, before its
+write-backs (`writeBacks`, #1582). The first explicit argument has index `k`
+in the full argument list. -/
 def finishCall (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit)
-    (early : List Place) (discard : Bool) (hid : List (List Place))
+    (early late : List Place) (discard : Bool) (hid : List (List Place))
     (k : Nat) (ps : List Pending) (res : EvalM Value) (args : List Arg) : EvalM Unit := do
   drop early
   if discard then destroy (← res)
   dropMade destroy (drop [·]) args (madeBy k hid ps)
+  drop late
+  writeBacks destroy args
 
 end MojoGrimoire.Interp

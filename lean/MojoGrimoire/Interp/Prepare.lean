@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Range
+import MojoGrimoire.Check.FnTypes
 
 /-!
 The preparation of a call's arguments, in the order that
@@ -26,16 +27,62 @@ def indexedRef (base : Result) (k : Int) : EvalM Result := do
     pure (.value (← rangeIndex t fs k))
   | _ => stuck "index into a value that is not a sequence"
 
+/-- The base `base` of an element of an `Int` read late: the place it
+locates, or the value of an element of an `Int` read late itself, read
+with `load`. -/
+def baseResult (load : Operand → EvalM Value) : Operand → EvalM Result
+  | .loc r => pure (.ref r)
+  | o => do pure (.value (← load o))
+
+/-- The base of the element of an `Int` read late at the place `p`, with
+`locate` and `operand`: the place located, or, when it is itself an element
+of an `Int`, `q[j]`, an element read late too, whose index `j` is read with
+it, as the index of a subscript read late is (#1582). -/
+def intElemBase (prog : Program) (env : Env) (locate : Place → EvalM Result)
+    (operand : Expr → EvalM Operand) : Place → EvalM Operand
+  | p@(.index q j) =>
+    if placeTy prog env q == some .int then do
+      pure (.intElem (← intElemBase prog env locate operand q) (← operand j) [] [] [])
+    else do pure (.ofResult (← locate p))
+  | p => do pure (.ofResult (← locate p))
+
 /-- The value of the element of an `Int` read late, at `base`
-(`Operand.intElem`): its index `i` is read with `load`, then `pre` dies,
-the element is read, its index checked, and `early` then `post` die. -/
-def loadElem (load : Operand → EvalM Value) (drop : List Place → EvalM Unit) (base : Result)
+(`Operand.intElem`): its base is read (`baseResult`), its index `i` with
+`load`, then `pre` dies, the element is read, its index checked, and
+`early` then `post` die. -/
+def loadElem (load : Operand → EvalM Value) (drop : List Place → EvalM Unit) (base : Operand)
     (i : Operand) (pre early post : List Place) : EvalM Value := do
+  let b ← baseResult load base
   let k ← asInt (← load i)
   drop pre
-  let v ← (← indexedRef base k).read
+  let v ← (← indexedRef b k).read
   drop (early ++ post)
   pure v
+
+/-- Stores `w` with `store` into the element `k` of `base`, the base of an
+element of an `Int` read late: into the place it locates, or, when it is
+itself an element of an `Int` read late, `q[j]`, into the temporary that
+element is read into, which reads `j`, and which is stored back into `q`
+once `j` is read again, as a temporary passed `mut` is (`loadMutLate`,
+#1582). `mid` runs once the base is read, before the store. -/
+def storeElem (load : Operand → EvalM Value) (store : Value → Ref → EvalM Unit) (mid : EvalM Unit) :
+    Operand → Int → Value → EvalM Unit
+  | .intElem b j _ _ _, k, w => do
+    let _ ← loadElem load (fun _ => pure ()) b.undropped j.undropped [] [] []
+    let _ ← position 1 k
+    mid
+    storeElem load store (pure ()) b (← asInt (← load j)) w
+  | o, k, w => do
+    let .ref r ← indexedRef (← baseResult load o) k | stuck "a store into a computed element"
+    mid
+    store w r
+
+/-- Stores the value `v` into `r`, then destroys with `destroy` the value
+that `r` held, if any. -/
+def storeInto (destroy : Value → EvalM Unit) (v : Value) (r : Ref) : EvalM Unit := do
+  let old ← inspectRef r
+  writeRef r v.narrow
+  unless old.empty do destroy old
 
 /-- A reference already has a location. A computed result passed on
 as a place needs storage of its own. -/
@@ -122,10 +169,14 @@ def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (
 a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not
 need to move. A scalar literal borrowed by the callee is copied when the
-pending arguments are loaded. -/
+pending arguments are loaded. A subscript read late passed `mut`, an
+element of an `Int` among them, whose base is read late too when it is an
+element of an `Int` (`intElemBase`), is read into a temporary that it
+stores back (`Pending.mutLate`, #1582). -/
 @[inline] def prepareArg (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
     (prm : Param) (a : Expr) : EvalM Pending :=
+  let elemBase := intElemBase prog env (fun p => do pure (.ref (← locate p))) operand
   match prm.conv, a with
   | .owned, .transfer p => pure (.move p)
   | .deinit, .transfer p => pure (.move p)
@@ -144,8 +195,10 @@ pending arguments are loaded. -/
   | _, .transfer p =>
     if passedByValue prog prm then do pure (.load (.loc (← locate p)))
     else do pure (.arg (.place (← locate p)))
-  | _, .place p =>
-    if passedByValue prog prm then do pure (.load (← operand (.place p)))
+  | c, .place p =>
+    if let (.mutable, some (q, i)) := (c, intElem prog env p) then do
+      pure (.mutLate (.intElem (← elemBase q) (← operand i) [] [] []) none)
+    else if passedByValue prog prm then do pure (.load (← operand (.place p)))
     else do pure (.arg (.place (← locate p)))
   | _, .list .int [e] => do
     let o ← operand e
@@ -157,7 +210,11 @@ pending arguments are loaded. -/
   | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
-  | _, a => match lateTemp prog env a with
+  | c, a => if let (.mutable, some (f, _)) := (c, lateCall prog a) then do
+      pure (.mutLate (← operand a) (lateSetter prog f))
+    else if let (.mutable, some (q, i, pre, early, post)) := (c, lateElem prog env a) then do
+      pure (.mutLate (.intElem (← elemBase q) (← operand i) pre early post) none)
+    else match lateTemp prog env a with
     | some (x, _) => do
       let o ← operand a
       if passedByValue prog prm then pure (.load o) else pure (.literal o (some x))
@@ -171,11 +228,47 @@ pending arguments are loaded. -/
           if passedByValue prog prm then pure (.arg (.value v))
           else do pure (.arg (.temp (← alloc v)))
 
+/-- The argument that the subscript read late `o` passed `mut` gives once
+it is read (`Pending.mutLate`, #1582): its index is read, then the element,
+into a temporary that is stored back once the call is done, the last
+argument first, after the index is read again: into the base of an element
+of an `Int` (`storeElem`), with `drop` destroying what the index last uses
+once the base is read and what the element does once it is stored, or
+with the setter `set`, which `getter` calls with the receiver and the index
+of the getter, read again, and the temporary, which the setter's call
+destroys, or moves into a `var` value. The first read neither drops nor
+destroys anything (`Operand.undropped`). With no setter, the getter's
+reference is passed. -/
+def loadMutLate (load : Operand → EvalM Value) (getter : GetterCall)
+    (drop : List Place → EvalM Unit) : Operand → Option FunDecl → EvalM Arg
+  | .intElem base i pre early post, _ => do
+    let r ← alloc (← loadElem load drop base.undropped i.undropped [] [] []).narrow
+    pure (.tempWith r (do
+      storeElem load (fun v r => writeRef r v) (drop pre) base (← asInt (← load i)) (← readRef r)
+      drop (early ++ post)) (base.temps ++ i.temps))
+  | .getter fd args pre early post, none => do
+    match ← getter fd args pre early post with
+    | .ref r => pure (.place r)
+    | .value v => do pure (.temp (← alloc v.narrow))
+  | .getter fd args pre early post, some set => do
+    let v ← getter fd (Pending.undroppedAll args) [] [] []
+    let self := match args with
+      | .load (.loc r) :: rest => .arg (.place r) :: rest
+      | args => args
+    let r ← alloc (← v.read).narrow
+    pure (.tempWith r (do
+      let value ← if set.params.getLast?.any (·.conv == .owned) then do pure (Arg.value (← take r))
+        else pure (.temp r)
+      discard (getter set (self ++ [.arg value]) pre early post)) (Pending.tempsAll args))
+  | o, _ => do pure (.temp (← alloc (← load o).narrow))
+
 /-- The argument that the pending argument `p` gives once it is read, given
 how to read an operand, `load`, call the getter of a subscript read late,
-`getter`, and locate a place, `locate`. -/
+`getter`, destroy places, `drop`, and locate a place, `locate`; a subscript
+read late passed `mut` is read as `loadMutLate` says. -/
 @[inline] def loadArgWith (env : Env) (load : Operand → EvalM Value) (getter : GetterCall)
-    (locate : Place → EvalM Ref) : Pending → EvalM Arg
+    (drop : List Place → EvalM Unit) (locate : Place → EvalM Ref) : Pending → EvalM Arg
+  | .mutLate o set => loadMutLate load getter drop o set
   | .arg a => pure a
   | .load o | .copy o => do pure (.value (← load o))
   | .temp (.getter fd as pre early post) => do
@@ -192,22 +285,17 @@ def intElemAt (prog : Program) (env : Env) : Place → Bool
   | .index q _ => placeTy prog env q == some .int
   | _ => false
 
-/-- The temporary that the element of an `Int` is passed as (#222). A
-place through the element of an `Int`, `p[i]`, prepared as the location of
-its base, holds no memory location: passed `mut` its value is copied into a
-temporary written back into that base once the call returns, and passed
-`ref` into an immutable temporary. The base location was located, and its
-index evaluated, when the argument was prepared, so the write-back stores
-into the same place even if the index changes later. An element marked as
-read late, passed `ref`, is no place here: it is read into its immutable
-temporary when the arguments are loaded (`loadArgWith`, #1582). -/
+/-- The temporary that the element of an `Int` passed `ref` is passed as
+(#222). A place through the element of an `Int`, `p[i]`, prepared as the
+location of its base, holds no memory location: its value is copied into
+an immutable temporary. An element marked as read late, passed `ref`, is
+no place here: it is read into its immutable temporary when the arguments
+are loaded (`loadArgWith`, #1582), and one passed `mut` is a temporary that
+is stored back (`Pending.mutLate`). -/
 def intElemArg (prog : Program) (env : Env) (prm : Param) (a : Expr) (arg : Pending) : EvalM Pending :=
   match arg, a with
   | .arg (.place r), .place p =>
-    if intElemAt prog env p && (prm.conv == .mutable || prm.conv == .ref) then do
-      let v ← readRef r
-      if prm.conv == .mutable then pure (.arg (.tempBack r (← alloc v.narrow)))
-      else pure (.arg (.temp (← alloc v.narrow)))
+    if intElemAt prog env p && prm.conv == .ref then do pure (.arg (.temp (← alloc (← readRef r).narrow)))
     else pure (.arg (.place r))
   | _, _ => pure arg
 
@@ -222,17 +310,42 @@ theorem intElemArg_eq_pure (prog : Program) (env : Env) (prm : Param) (a : Expr)
     | arg a =>
       cases a with
       | place r => simp only [intElemArg]; rw [noIndex q rfl]; simp
-      | value v | temp r | tempBack b r => rfl
-    | load o | copy o | temp o | literal o n | move p => rfl
+      | value v | temp r | tempWith r b m => rfl
+    | load o | copy o | temp o | literal o n | move p | mutLate o s => rfl
   | int _ | bool _ | str _ | transfer _ | copy _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _
   | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ | funRef _ | callValue _ _ _ =>
     cases arg with
     | arg a => cases a <;> rfl
-    | load o | copy o | temp o | literal o n | move p => rfl
+    | load o | copy o | temp o | literal o n | move p | mutLate o s => rfl
 
 /-- The temporary step of an argument of a variable leaves it as it is. -/
 theorem intElemArg_var (prog : Program) (env : Env) (prm : Param) (x : Name) (arg : Pending) :
     intElemArg prog env prm (.place (.var x)) arg = pure arg :=
   intElemArg_eq_pure prog env prm _ arg (fun _ h => by cases h; rfl)
+
+/-- Whether a call whose parameters `prms` take the arguments `args` writes
+back: whether an argument that it passes `mut` is a subscript read late
+with a setter or an element of an `Int`, whose temporary is stored back
+once it is done (`writeBacks`, #1582). -/
+def backsIn (prog : Program) (env : Env) (prms : List Param) (args : List Expr) : Bool :=
+  (prms.zip args).any fun (prm, a) => prm.conv == .mutable &&
+    match lateCall prog a, a with
+    | some (g, _), _ => (lateSetter prog g).isSome
+    | none, .place p => intElemAt prog env p
+    | none, a => (lateElem prog env a).isSome
+
+/-- Whether the call `e` writes back (`backsIn`): a call of a function, a
+construction, a method call or a call of a function value. -/
+def writesBack (prog : Program) (env : Env) : Expr → Bool
+  | .call f args => match findStruct prog f with
+    | some sd => sd.init.any fun fd => backsIn prog env fd.params.tail args
+    | none => (findCallee prog f).any fun fd => backsIn prog env (callParams fd args) args
+  | .method p m args =>
+    match placeTy prog env p with
+    | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).any fun fd =>
+      (methodParams fd args).any fun (_, ps) => backsIn prog env ps args
+    | _ => false
+  | .callValue (.fn tps _ _) _ args => backsIn prog env (fnParamList tps) args
+  | _ => false
 
 end MojoGrimoire.Interp

@@ -120,8 +120,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   transfer, whose place moves then, after every other operand is read. A
   subscript of a struct that is read late (`lateGetter`)
   has its arguments evaluated then, and calls its getter, with its drops,
-  when it is read. A marked element of an $`\mathsf{Int}` locates its base
-  and evaluates its index in its turn, and reads its index and the element,
+  when it is read. A marked element of an $`\mathsf{Int}` locates its base,
+  or makes it an element read late when it is itself an element of an
+  $`\mathsf{Int}` (`intElemBase`), and evaluates its index in its turn, and reads its index and the element,
   with its drops, when it is read (`loadElem`), ranked with the getters.
   An operator, a call, a construction and `print` call
   the getters of the subscripts read late among their operands, and
@@ -229,7 +230,9 @@ uses the same loading order and fills its hidden slot then. A literal
   it locates the $`\mathsf{Int}`, evaluates the index as an operand, then
   the value, and reads both as the arguments of `__setitem__`, the value
   first, a getter in either called in its turn; then it checks the index
-  against 1 (`assignTo`). Whether the base is an
+  against 1 (`assignTo`). An $`\mathsf{Int}` that is itself the element of
+  an $`\mathsf{Int}` is read late into a temporary that takes the value and
+  is stored back. Whether the base is an
   $`\mathsf{Int}` is decided from the place's static type, never from what
   its lists hold. An expression statement destroys a value
   result: the value a call returns dies once the values in $`q^*` die,
@@ -265,7 +268,7 @@ MojoGrimoire.Interp.advanceRange 7705946447595254629
 
 MojoGrimoire.Interp.rangeCall 4902755472712098734
 
-MojoGrimoire.Interp.builtinResult 1620039301267144341
+MojoGrimoire.Interp.builtinResult 1628482497129939576
 
 MojoGrimoire.Interp.destroy 9791684265657896471
 
@@ -281,29 +284,29 @@ MojoGrimoire.Interp.evalResult 11916280403992017867
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 14058148730287138046
+MojoGrimoire.Interp.evalOperand 9742924572095604365
 
-MojoGrimoire.Interp.loadOperand 16447481424814828189
+MojoGrimoire.Interp.loadOperand 10825513644137177865
 
 MojoGrimoire.Interp.loadGetter 6617640949640881298
 
 MojoGrimoire.Interp.loadArgs 12070622380817695803
 
-MojoGrimoire.Interp.loadArg 16656915009474261248
+MojoGrimoire.Interp.loadArg 677847629329507819
 
 MojoGrimoire.Interp.evalLogic 6121578416360805553
 
 MojoGrimoire.Interp.evalArgs 1275636888216273665
 
-MojoGrimoire.Interp.callFun 12665040619795759761
+MojoGrimoire.Interp.callFun 15545721164627852162
 
-MojoGrimoire.Interp.evalCall 3240063322430097635
+MojoGrimoire.Interp.evalCall 12293808824833629892
 
 MojoGrimoire.Interp.evalListArg 721504338194819631
 
 MojoGrimoire.Interp.evalRef 3085405710417500688
 
-MojoGrimoire.Interp.execStmt 7508453657936673250
+MojoGrimoire.Interp.execStmt 14093314601631149437
 
 MojoGrimoire.Interp.evalReturn 2696899726323311300
 
@@ -329,5 +332,5 @@ MojoGrimoire.Interp.writingResult 9295380939880481194
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 
-MojoGrimoire.Interp.assignTo 8982437328873867367
+MojoGrimoire.Interp.assignTo 12840591723169766894
 ```

@@ -83,7 +83,8 @@ receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
 `len`, `range`, `iter`, `next`, `String` and `print` have their own rules,
 with no declared signature. A String operation has a signature that
-takes the receiver as its first argument.
+takes the receiver as its first argument, and an in-place operator of
+$`\mathsf{Int}` the signature that `intInPlaceSig` gives.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -283,7 +284,7 @@ MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 3194290813858943396
+MojoGrimoire.Check.callSig 13072527633107326330
 
 MojoGrimoire.Check.methodSig 811313271238555794
 
