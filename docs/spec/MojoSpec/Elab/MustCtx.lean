@@ -47,7 +47,7 @@ the releases due before each getter of a literal.
 `return` are unchanged when only the future writes change.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.borrow MojoGrimoire.Elab.MustCtx.borrowed MojoGrimoire.Elab.MustCtx.build MojoGrimoire.Elab.MustCtx.assign
+:::readable MojoGrimoire.Elab.MustCtx.borrow MojoGrimoire.Elab.MustCtx.borrowed MojoGrimoire.Elab.MustCtx.build MojoGrimoire.Elab.MustCtx.built MojoGrimoire.Elab.MustCtx.assign
 *Theorem.* The places borrowed by a call and the construction of a
 value in place are independent of future writes. The assignment as a
 whole has the same explicit statements whenever both accounts of the
@@ -116,4 +116,6 @@ MojoGrimoire.Elab.MustCtx.wrapped 2457901198469105274
 MojoGrimoire.Elab.MustCtx.held 12601006693106113327
 
 MojoGrimoire.Elab.MustCtx.backs 16223439008334394186
+
+MojoGrimoire.Elab.MustCtx.built 866005954691863246
 ```

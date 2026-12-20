@@ -211,4 +211,26 @@ theorem mem_ownedSlots {prog : Program} {params : List Param} {q : Place} (mem :
         exact ⟨s, sd, f, t, rfl, found, mem_firstFields inFirst, rfl⟩
     | _ => simp [dyingSlots, dyingFields, hc, ht] at field
 
+/-- The statements `pre` with the drop of the old value of the parameter
+`x`, which dies field by field, after the last of them that uses one of
+its fields (`liveStmt`), or before them all when none does. -/
+def oldWholeDrop (prog : Program) (sl : Slots) (env : TyEnv) (x : Name) (fs : List Name)
+    (pre : List Stmt) : List Stmt :=
+  let used (s : Stmt) := (liveStmt prog sl env s []).any fun q => fs.any (q == .field (.var x) ·)
+  match (List.range pre.length).reverse.find? fun i => (pre[i]?.map used).getD false with
+  | some i => pre.take (i + 1) ++ .drop (.var x) :: pre.drop (i + 1)
+  | none => .drop (.var x) :: pre
+
+/-- The body `b` of a method that assigns its `deinit` parameter `x` whole,
+at the top of the body: the old value dies whole, its `__deinit__` and
+then its fields, at its last use before the first such assignment, as the
+old value of a variable does, and the new value then dies field by field
+(#918, #1592). `dying` maps each such parameter to its fields. -/
+def wholeDrops (prog : Program) (sl : Slots) (env : TyEnv) (dying : List (Name × List Name))
+    (b : List Stmt) : List Stmt :=
+  dying.foldl (fun b (x, fs) =>
+    match b.findIdx? (fun | .assign (.var y) _ => y == x | _ => false) with
+    | some k => oldWholeDrop prog sl env x fs (b.take k) ++ b.drop k
+    | none => b) b
+
 end MojoGrimoire.Elab

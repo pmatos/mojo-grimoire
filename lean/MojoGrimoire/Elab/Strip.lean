@@ -257,12 +257,28 @@ theorem stripExpr_beforeStore (e : Expr) (ds : List Place) :
     stripExpr (beforeStore e ds) = stripExpr e := by
   cases ds <;> simp [beforeStore, stripExpr]
 
+/-- Moving an operation's drops to its store only moves drops. -/
+theorem stripExpr_clearEarly (e : Expr) : stripExpr (clearEarly e) = stripExpr e := by
+  cases e <;> simp [clearEarly, stripExpr]
+
+/-- The same, for the value an assignment stores. -/
+theorem stripExpr_ite_clearEarly (c : Prop) [Decidable c] (e : Expr) :
+    stripExpr (if c then e else clearEarly e) = stripExpr e := by
+  split <;> simp [stripExpr_clearEarly]
+
 /-- Elaborating an assignment only inserts drops. -/
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
   simp only [elabAssign]
   split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
-    stripExpr_elabExpr, stripPlace_elabPlace]
+    stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
+
+/-- Destroying a handler's values early in a `try` body only inserts
+drops. -/
+theorem stripBlock_tryEarly (prog : Program) (owned keep : List Place) (b : List Stmt) :
+    stripBlock (tryEarly prog owned keep b).1 = stripBlock b := by
+  simp only [tryEarly, stripBlock_append, stripBlock_drops, List.append_nil]
+  rw [← stripBlock_append, List.take_append_drop]
 
 mutual
 /-- Elaborating a statement only inserts drops. -/
@@ -272,7 +288,8 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   | .ifElse c a b =>
     simp only [elabStmt, elabStmtLive, elabIfWith]
     split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-      stripBlock_elabBlockLive, stripExpr_elabExpr]
+      stripBlock_elabBlockLive, stripExpr_elabExpr, apply_ite (fun x : List Stmt × List Place => stripBlock x.1),
+      stripBlock_tryEarly]
   | .whileLoop c body =>
     simp [elabStmt, elabStmtLive, elabLoopWith, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]

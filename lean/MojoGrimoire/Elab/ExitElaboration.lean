@@ -105,6 +105,10 @@ theorem buildInPlace_exits (p : Place) (e e' : Expr) :
     borrowArgs_exits]
   rfl
 
+theorem buildPlaces_exits (e : Expr) : buildPlaces (ctx.withExits x) e = buildPlaces ctx e := by
+  simp only [buildPlaces, byRefPlaces, withExits_sl, expandPlace_exits, borrowArgs_exits]
+  rfl
+
 theorem keptSlots_exits : keptSlots (ctx.withExits x) = keptSlots ctx := by
   funext e
   cases e <;> simp only [keptSlots, withExits_sl, locSlots_exits] <;> rfl
@@ -125,7 +129,7 @@ theorem lateIndexSlots_exits (g : Bool) (p : Place) :
 
 theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
     elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
-  simp only [elabAssign, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
+  simp only [elabAssign, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, buildPlaces_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
     storedSlots_exits, keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]
   rfl

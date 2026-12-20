@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -45,7 +45,11 @@ however it is declared (`dropGroups`):
 So `d.k[w.n] = u.n` destroys $`w`, $`u` and then $`d`, and
 `k[v.n][w.n] = u.n` destroys $`w`, $`u` and then $`v`. A literal of one
 element is an operation, so `d.k[w.n] = [u.n]` destroys $`u` first. Any
-other value is built in $`p`. The values that the operation at the top of
+other value is built in $`p`. When $`p` is indexed, the parameters that
+such a call last uses die after the store, with the statement's other
+values, not once the call is done (`topEarly`, `clearEarly`): in
+`ws[0] = r(a)`, where $`a` is a `var` parameter that `r` borrows, $`a`
+dies after the store. The values that the operation at the top of
 $`e` last uses then die with the statement's other values, in the order of
 the owned slots. When that operation returns a reference, the store reads
 what it may point into, so that dies after the others, together with the
@@ -109,11 +113,15 @@ MojoGrimoire.Elab.keptSlots 1324030290316302955
 
 MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 8685831094511778585
+MojoGrimoire.Elab.elabAssign 7711668036438089031
 
 MojoGrimoire.Elab.lateIndexSlots 12854220318533147477
 
 MojoGrimoire.Elab.storedSlots 13839252999607316055
 
 MojoGrimoire.Elab.dropGroups 3302306815324650488
+
+MojoGrimoire.Elab.topEarly 7030385129513163481
+
+MojoGrimoire.Elab.clearEarly 4524243113442672357
 ```
