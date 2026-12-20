@@ -7,9 +7,6 @@
     "traits/c_req_static_impl_method": 1333,
     "traits/c_req_static_impl_static": 1333,
     "traits/c_static": 1333,
-    "traits/g_method": 1333,
-    "traits/g_method_unmet": 1333,
-    "traits/g_trait_as_type_method": 1333,
     "traits/g_user_trait_on_int": 1333,
     "traits/r_writable_struct": 1333
   }

@@ -233,6 +233,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
+      match (genericMethod prog pt m).bind fun g => genericCall prog g (typed.get.map (·.2)) with
+      | some (g, ps, r) => (.method p' g (inferArgs prog env ps args), some r)
+      | none =>
       match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
           (Thunk.mk fun _ => (.place p', pt) :: typed.get) true
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with

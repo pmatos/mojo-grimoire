@@ -169,8 +169,11 @@ def conformanceText (sd : StructDecl) : String :=
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
-`__deinit__(deinit self)` with the body it records. -/
-def memberLines (sd : StructDecl) : Member → List String
+`__deinit__(deinit self)` with the body it records. A generic method's
+type parameters, which `generics` records under `S.m`, go with the first
+method of its name. -/
+def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List Name)) := []) :
+    Member → List String
   | .field i => match sd.fields[i]? with
     | some (f, t) => line 1 ("var " ++ f ++ ": " ++ tyText t)
     | none => []
@@ -183,19 +186,22 @@ def memberLines (sd : StructDecl) : Member → List String
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
+      let tps := if sd.methods.findIdx (·.name == fd.name) == i then
+        (generics.lookup (sd.name ++ "." ++ fd.name)).getD [] else []
       if sd.trait && sd.required.contains fd.name then
-        (funLines 1 fd).take 1 ++ line 2 "..."
-      else funLines 1 fd
+        (funLines 1 fd tps).take 1 ++ line 2 "..."
+      else funLines 1 fd tps
     | none => []
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
-def structLines (sd : StructDecl) (ms : List Member) : List String :=
+def structLines (sd : StructDecl) (ms : List Member)
+    (generics : List (Name × List (Name × List Name)) := []) : List String :=
   let header := (if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
     [(if sd.trait then "trait " else "struct ") ++ sd.name ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd) ++ ":"]
-  let body := ms.flatMap (memberLines sd)
+  let body := ms.flatMap (memberLines sd generics)
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
 /-- The text of a program, its declarations in the order of
@@ -206,7 +212,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let decls := prog.declOrder.filterMap fun
     | .func i => prog.funs[i]?.map fun fd =>
       funLines 0 fd (if prog.funs.findIdx (·.name == fd.name) == i then (prog.generics.lookup fd.name).getD [] else [])
-    | .struct i ms => prog.structs[i]?.map (structLines · ms)
+    | .struct i ms => prog.structs[i]?.map (structLines · ms prog.generics)
   "\n\n".intercalate (decls.map ("\n".intercalate ·)) ++ "\n"
 
 mutual

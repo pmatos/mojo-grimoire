@@ -67,9 +67,9 @@ A free function or a parameter may have none of these names
 parameters, the result and the body. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
 in the type of the second, so the brackets denote a subscript.
-A function that is not a method may take type parameters, each a name
-with the traits that bound it (`typeParams`, `bounds`), which make it
-generic; the program records them with the function.
+A function or a method may take type parameters, each a name with the
+traits that bound it (`typeParams`, `bounds`), which make it generic; the
+program records them with the function, or with the method's struct.
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for overload resolution and the permission to propagate errors.
@@ -136,7 +136,7 @@ line among the members continues the line before when it stands right of
 the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). Of the others, a dedent to no enclosing indentation and
@@ -155,7 +155,9 @@ in each function body.
 The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
-with it (`addFun`), unless a function of its name comes first.
+with it (`addFun`), unless a function of its name comes first, and a
+generic method's with its struct, as `S.m` (`addStruct`), unless a method
+of its name comes first.
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~(\mathit{fields} \mid \mathit{fun})^+~\mathsf{dedent}`
 
@@ -173,17 +175,17 @@ MojoGrimoire.Parse.params 4030164708549426755
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 7138442766469764425
+MojoGrimoire.Parse.funDecl 4903267417514245046
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 16833066612388274027
+MojoGrimoire.Parse.PState.deinitScope 14010271947414534010
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 11335466888428977033
+MojoGrimoire.Parse.members 15298917060597818959
 
 MojoGrimoire.Parse.structDecl 13745624735413993426
 
@@ -193,13 +195,13 @@ MojoGrimoire.Parse.fileScopeError 8618853639772654148
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.addStruct 8610951900075673690
+MojoGrimoire.Parse.addStruct 11388913567352384523
 
 MojoGrimoire.Parse.addFun 5454893794037175878
 
-MojoGrimoire.Parse.decls 14423938216957315342
+MojoGrimoire.Parse.decls 5054606769877432194
 
-MojoGrimoire.Parse.parseLines 14195006954054965934
+MojoGrimoire.Parse.parseLines 665164312431108094
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -207,11 +209,13 @@ MojoGrimoire.Parse.simpleMember 12369941177111230497
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 13751347145327290434
+MojoGrimoire.Parse.traitMembers 17073482267723952178
 
 MojoGrimoire.Parse.traitDecl 18224019530378590982
 
 MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
+
+MojoGrimoire.Parse.takeMemberGenerics 17708919763206274739
 ```
