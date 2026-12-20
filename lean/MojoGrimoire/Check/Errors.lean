@@ -57,7 +57,12 @@ expression statement needs a location: a subscript read late as an origin
 argument (#378), or a reference returned through one bound to a temporary
 (#379). `notInLoop` is a `break` or a `continue`, written `keyword`, that
 no loop holds: the compiler reports both alike, and the human ruled on
-2026-12-09 that they are one class (#276). -/
+2026-12-09 that they are one class (#276). `notMovable` is a transfer out of
+a value of the type `ty`, a type parameter whose bound does not give
+`Movable`, and `missingExplicitDestruction` the value named `name`, a
+variable or `(expression temporary)`, of such a type parameter, whose
+bound does not give `Deinitable`, left where it would be destroyed: the
+human ruled on 2026-12-16 that both are classes of their own (#1333). -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownStruct (name : Name)
@@ -106,6 +111,8 @@ inductive CheckError where
   | notInLoop (keyword : Name)
   | unsupportedBoundMethod (name : Name)
   | raisingCall
+  | notMovable (ty : Ty)
+  | missingExplicitDestruction (name : Name)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,

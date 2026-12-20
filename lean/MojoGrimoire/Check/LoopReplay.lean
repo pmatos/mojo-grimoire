@@ -117,6 +117,7 @@ def branches (prog : Program) (c : Expr) (yes no : CheckM Unit) : CheckM Unit :=
   let s1 ← get
   restoreKeeping (s0.taking c false)
   no
+  checkJoinEnds prog s1 (← get)
   restoreKeeping (joinStates s1 (← get))
 
 mutual
@@ -133,6 +134,7 @@ def stmt (prog : Program) (sig : FunDecl) : Stmt → Replay
       let s1 ← get
       restoreKeeping (s0.taking c false)
       let right ← scope prog sig no
+      checkJoinEnds prog s1 (← get)
       restoreKeeping (joinStates s1 (← get))
       pure (branches prog c left right)
   | .whileLoop c body => do

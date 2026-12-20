@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Reach
+import MojoGrimoire.Check.Generics
 
 /-!
 What the checking of statements and blocks needs where variables end,
@@ -90,12 +91,29 @@ def cannotEnd (prog : Program) (t : Ty) (us ms hs ts ps : List Path) (start : Na
     ts.any (fun c => fields.any (c.isPrefixOf ·)) ||
     partlyBuilt prog t us hs ps start
 
+/-- Rejects the value named `name`, of the type `t`, where it would be
+destroyed, when `t` is a type parameter whose bound does not give
+`Deinitable` (`lacksBound`): `missingExplicitDestruction`, an error of the
+flow phase (#1333). -/
+def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
+  if lacksBound prog t "Deinitable" then
+    flowThrowAt .ends (CheckError.missingExplicitDestruction name)
+  else pure ()
+
+/-- Rejects the owned variable `v` where its value would be destroyed, when
+it holds one (`requireDeinitable`). -/
+def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
+  if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  else pure ()
+
 /-- Rejects a variable that cannot end in its present state. Each direct
-field of destructor `self` may end independently. -/
+field of destructor `self` may end independently. An owned value of a type
+parameter must be one that may be destroyed (`checkAbandoned`). -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
+  checkAbandoned prog v
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
@@ -192,6 +210,15 @@ def joinStates (a b : State) : State :=
              { joinMay v w with uninit := joinUninit v.uninit w.uninit })
            a.vars b.vars,
          stale := union a.stale b.stale }
+
+/-- Rejects, where two branches `a` and `b` that both reach their end
+join, an owned variable that holds its value on one of them only: the
+join destroys it on the other (`checkAbandoned`). -/
+def checkJoinEnds (prog : Program) (a b : State) : CheckM Unit := do
+  if a.live && b.live then
+    for (v, w) in List.zip a.vars b.vars do
+      if initialized v.uninit [] != initialized w.uninit [] then
+        checkAbandoned prog (if initialized v.uninit [] then v else w)
 
 /-- Rejects a loop that, from the state `before` its condition, ends its
 body in the state `after` with a part uninitialized that was initialized

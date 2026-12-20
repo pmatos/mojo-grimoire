@@ -44,6 +44,14 @@ archetype of a type parameter meets its bounds and what they inherit.
 no trait of the program.
 :::
 
+:::readable MojoGrimoire.Check.lacksBound
+*Definition: a bound that lacks a trait.* A type parameter lacks `Movable`
+unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
+inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
+`ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
+A concrete type lacks neither.
+:::
+
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
 *Definition: a type argument.* A type argument is a type's name: `Int`,
 `Bool`, `String`, or a struct's or an archetype's. A literal or a trait
@@ -107,7 +115,9 @@ MojoGrimoire.Check.Ty.substStructs 14077673215189758464
 
 MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
 
-MojoGrimoire.Check.genericCall 7114284756804975544
+MojoGrimoire.Check.genericCall 6519030976085083339
 
 MojoGrimoire.Check.isInstance 12077907807421223820
+
+MojoGrimoire.Check.lacksBound 4394971035811298111
 ```

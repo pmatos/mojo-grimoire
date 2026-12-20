@@ -149,7 +149,7 @@ MojoGrimoire.Check.boolRange 16574716483794422324
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 16801890628871240555
+MojoGrimoire.Check.checkRange 12826294243467465812
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
 

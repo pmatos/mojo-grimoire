@@ -35,7 +35,10 @@ fits. Every class of the file is reached:
   `noMatchingInit` and `partiallyDestroyed` by a struct that holds itself,
   a copyable struct with a field that is not, a `TrivialRegisterPassable`
   struct with a list field, or a use of one of the program's structs that
-  it does not allow.
+  it does not allow;
+- `notMovable` and `missingExplicitDestruction` by a generic function
+  whose type parameter's bound is only `Writable`, that returns its `var`
+  parameter with `^` or leaves it.
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -217,6 +220,20 @@ def bodies : List (String × (Program → Program)) := [
     | none => addFun p ⟨"mf", [⟨.mutable, "a", .list .int⟩], .noneType,
       [.decl "m0" .unknown (some (.transfer (.var "a")))], none, false⟩)]
 
+/-- `prog` with the generic function `fd`, whose one type parameter `T`
+has the bound `k`, added before `main`. -/
+def addGeneric (prog : Program) (fd : FunDecl) (k : Name) : Program :=
+  let p := addFun prog fd
+  { p with generics := p.generics ++ [(fd.name, [("T", [k])])] }
+
+/-- The generic functions whose bodies make the program rejected with each
+class. -/
+def generics : List (String × (Program → Program)) := [
+  ("notMovable", fun p => addGeneric p ⟨"mf", [⟨.owned, "a", .struct "T"⟩], .struct "T",
+    [.ret (some (.transfer (.var "a")))], none, false⟩ "Writable"),
+  ("missingExplicitDestruction", fun p => addGeneric p
+    ⟨"mf", [⟨.owned, "a", .struct "T"⟩], .noneType, [.pass], none, false⟩ "Writable")]
+
 /-- The structs, and uses of them, that make the program rejected with
 each class. -/
 def structs : List (String × (Program → Program)) := [
@@ -259,6 +276,7 @@ def structs : List (String × (Program → Program)) := [
     | none => p)]
 
 /-- Every mutation, with the class of the rejection it makes. -/
-def mutations : List (String × (Program → Program)) := inMain ++ calls ++ bodies ++ structs
+def mutations : List (String × (Program → Program)) :=
+  inMain ++ calls ++ bodies ++ generics ++ structs
 
 end MojoGrimoireGen.Reject
