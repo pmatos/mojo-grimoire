@@ -20,7 +20,7 @@ The slots of a function, the units that the destruction of values destroys
 on their own, and the slots that a use, an assignment or a transfer of a
 place touches.
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots MojoGrimoire.Elab.Slots.atReturn
 *Definition: slots.* A slot is what the destruction of values destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
@@ -54,7 +54,11 @@ values are dropped, `self` among them, are kept: the caller reads them once
 the function returns; so is each assigned part of one, and of an `out`
 parameter. Inside a loop's body, the slots live after the innermost
 loop and those live at its next test are where a `break` and a
-`continue` go.
+`continue` go. A `return` with a value gives a new value to the `self` of
+an initializer and its assigned parts, so they are not live at it
+(`atReturn`): the old value dies at its last use, as the value an
+assignment replaces does. In a function that returns a reference,
+`return x` only locates the variable $`x`.
 :::
 
 :::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.Origin
@@ -81,7 +85,7 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 1223337421769994748
+MojoGrimoire.Elab.Slots 7437949778558002241
 
 MojoGrimoire.Elab.Slots.within 8407302318093249380
 
@@ -116,4 +120,6 @@ MojoGrimoire.Elab.slotPlace 1581089977227036838
 MojoGrimoire.Elab.OriginStep 13585085015584802815
 
 MojoGrimoire.Elab.Origin 10138257175113876608
+
+MojoGrimoire.Elab.Slots.atReturn 2113054944094210362
 ```

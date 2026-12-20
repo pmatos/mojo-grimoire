@@ -32,25 +32,25 @@ to the rest of the block.
 :::
 
 ```pins
-MojoGrimoire.Elab.indexUses_exits 8705989141062556277
+MojoGrimoire.Elab.indexUses_exits 14003953017047942583
 
-MojoGrimoire.Elab.uses_exits 8248626744379337607
+MojoGrimoire.Elab.uses_exits 10175977013567913618
 
-MojoGrimoire.Elab.usesList_exits 4818312097560542371
+MojoGrimoire.Elab.usesList_exits 9896984594946947163
 
-MojoGrimoire.Elab.locSlots_exits 2410250474650378965
+MojoGrimoire.Elab.locSlots_exits 6821862624725789197
 
-MojoGrimoire.Elab.originArgs_exits 14575984970166438485
+MojoGrimoire.Elab.originArgs_exits 2493746234409300206
 
-MojoGrimoire.Elab.expandPlace_exits 14347265418809045304
+MojoGrimoire.Elab.expandPlace_exits 11215063161252401002
 
-MojoGrimoire.Elab.refPlaces_exits 13771892023977715544
+MojoGrimoire.Elab.refPlaces_exits 8985893734983439055
 
-MojoGrimoire.Elab.originPlaces_exits 4430003875965409170
+MojoGrimoire.Elab.originPlaces_exits 5323842895959419675
 
-MojoGrimoire.Elab.refSlots_exits 18182135729846373421
+MojoGrimoire.Elab.refSlots_exits 5652964059070732106
 
-MojoGrimoire.Elab.scopeAfter_exits 4644151444437160711
+MojoGrimoire.Elab.scopeAfter_exits 14613912922498362640
 
 MojoGrimoire.Elab.scopeAfter_keeps_exits 14258321560314800270
 ```

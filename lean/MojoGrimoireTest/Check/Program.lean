@@ -190,8 +190,13 @@ private def verdict (p : Program) : Option CheckError :=
 #guard verdict (prog [] [⟨"h", [], res, [.ret none], none, false⟩]) ==
   some (.typeMismatch res .noneType)
 
--- Returning an owned local moves it; returning a `read` parameter copies it.
-#guard verdict (prog [] [⟨"make", [], res, [newRes "r" 1, .ret (some (use "r"))], none, false⟩]) == none
+-- Returning a variable copies it, an owned local as much as a `read`
+-- parameter, so one that cannot be copied implicitly is `implicitCopy`;
+-- `return r^` moves it (#1592).
+#guard verdict (prog [] [⟨"make", [], res, [newRes "r" 1, .ret (some (use "r"))], none, false⟩]) ==
+  some (.implicitCopy res)
+#guard verdict (prog [] [⟨"make", [], res, [newRes "r" 1, .ret (some (.transfer (.var "r")))], none, false⟩]) ==
+  none
 #guard verdict (prog [] [⟨"same", [⟨.read, "r", res⟩], res, [.ret (some (use "r"))], none, false⟩]) ==
   some (.implicitCopy res)
 

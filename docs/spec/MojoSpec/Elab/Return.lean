@@ -49,6 +49,14 @@ operands are its arguments, and a method call's include its receiver; those
 that its parameters do not take by value are read where they are, in order.
 :::
 
+:::readable MojoGrimoire.Elab.bitCopied MojoGrimoire.Elab.copiedVar
+*Definition: a returned variable that is copied.* A value whose copy is a
+bit copy, of a struct that is not register-passable and whose fields need
+no destruction, such as `Int`s, is copied by `return x`, and $`x` then
+dies; a variable of any other type moves out. In both cases the type must
+be implicitly copyable: `return x^` moves any variable.
+:::
+
 :::readable MojoGrimoire.Elab.elabReturn
 *Definition: the value of a return.* A call that returns a reference is
 read once it is done, so the values it points into that the function owns
@@ -58,7 +66,11 @@ made. A `return` of a place transfers the place through the kept slots; a
 subscript read late keeps only what its getter's reference points into. A
 `return` of a field of a parameter that dies field by field, named
 directly or through a reference, copies it, and the field dies once it is
-read.
+read, and so does a variable the function owns that `return x` copies
+(`copiedVar`), outside a function that returns a reference. In an
+initializer, the value of `return e` replaces `self`, which is not kept
+through it: `self` dies at its last use in $`e`, before what follows it
+in $`e` runs.
 :::
 
 ```pins
@@ -68,5 +80,9 @@ MojoGrimoire.Elab.elabPrintArgs 3940887599292272087
 
 MojoGrimoire.Elab.refOperands 155224387874630755
 
-MojoGrimoire.Elab.elabReturn 17335314006988122297
+MojoGrimoire.Elab.elabReturn 10565383398792413434
+
+MojoGrimoire.Elab.bitCopied 18274773625451725126
+
+MojoGrimoire.Elab.copiedVar 13609095408615216207
 ```
