@@ -188,7 +188,7 @@ MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
 
 MojoGrimoire.Check.methodResolution 4610985746920235862
 
-MojoGrimoire.Parse.writtenIndex 13933379523498900801
+MojoGrimoire.Parse.writtenIndex 16895835991383122652
 
 MojoGrimoire.Check.funSig 4278566203935260465
 

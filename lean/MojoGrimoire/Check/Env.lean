@@ -198,7 +198,10 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
       else throw (.noInitializer f)
-  | none, some fd => pure (funSig fd false)
+  | none, some fd => match calleeMethod f with
+    | some (s, m, _) =>
+      if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else pure (funSig fd false)
+    | none => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
     if isNoMatchName f then
       match calleeMethod (markedBaseName f) with

@@ -150,7 +150,8 @@ def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
 /-- The program `prog` with the archetypes of the generic function `g`,
 whose type parameters are `tps`, before `g` in the order of the
 declarations, and with each parameter replaced by its archetype in `g`'s
-declaration. -/
+declaration; for a generic method `S.m`, before the struct `S`, in the
+method `m`. -/
 def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)) : Program :=
   let σ := tps.map fun (t, _) => (t, archetypeName g t)
   let ty := Ty.substStructs (σ.map fun (t, a) => (t, .struct a))
@@ -158,11 +159,23 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
   let n := prog.structs.length
   let entries := (List.range arch.length).zip arch |>.map fun (i, sd) =>
     Decl.struct (n + i) ((List.range sd.methods.length).map .method)
-  let j := prog.funs.findIdx (·.name == g)
-  { prog with
-    structs := prog.structs ++ arch
-    funs := prog.funs.map fun fd => if fd.name == g then FunDecl.mapIn ty (renameCall σ) fd else fd
-    order := prog.order.flatMap fun d => if d == .func j then entries ++ [d] else [d] }
+  let mapped (fd : FunDecl) := FunDecl.mapIn ty (renameCall σ) fd
+  match g.splitOn "." with
+  | [s, m] =>
+    let i := prog.structs.findIdx (·.name == s)
+    { prog with
+      structs := prog.structs.map (fun sd => if sd.name == s then
+          { sd with methods := sd.methods.map fun fd => if fd.name == m then mapped fd else fd }
+        else sd) ++ arch
+      order := prog.order.flatMap fun d => match d with
+        | .struct i' _ => if i' == i then entries ++ [d] else [d]
+        | _ => [d] }
+  | _ =>
+    let j := prog.funs.findIdx (·.name == g)
+    { prog with
+      structs := prog.structs ++ arch
+      funs := prog.funs.map fun fd => if fd.name == g then mapped fd else fd
+      order := prog.order.flatMap fun d => if d == .func j then entries ++ [d] else [d] }
 
 /-- The program `prog` with each call of an instance written with one
 type argument read as such (`explicitCall`) and the archetypes of its
@@ -180,7 +193,7 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let (g, args) ← decodeInstance f
   let tps ← prog.generics.lookup g
   guard (args.length == tps.length && (instanceError prog f).isNone)
-  let fd ← prog.funs.find? (·.name == g)
+  let fd ← genericDecl prog g
   let tys ← args.mapM fun a => (typeArgTy prog a).toOption
   let arch := tps.map (archetypeName g ·.1)
   let σ := arch.zip tys
@@ -198,7 +211,7 @@ def Place.callNames : Place → List Name
 def Expr.callNames : Expr → List Name
   | .place p | .transfer p | .copy p => Place.callNames p
   | .call f args => f :: Expr.listCallNames args
-  | .method p _ args => Place.callNames p ++ Expr.listCallNames args
+  | .method p m args => m :: Place.callNames p ++ Expr.listCallNames args
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
   | .list _ es | .listInit _ es => Expr.listCallNames es
@@ -237,12 +250,27 @@ def programCallNames (prog : Program) : List Name :=
   bodies.flatMap Stmt.blockCallNames
 
 /-- The program `prog` with the instances `insts` declared after its other
-declarations. -/
+declarations: an instance of a generic method `S.m`, named `S.m[…]`, as
+a method of the struct `S`, after its other members. -/
 def withInstances (prog : Program) (insts : List FunDecl) : Program :=
+  let (methods, funs) := insts.partition fun fd =>
+    (decodeInstance fd.name).any (·.1.contains '.')
+  let ownerOf (fd : FunDecl) := (fd.name.splitOn ".").headD ""
+  let withMethods : Program := { prog with
+    structs := prog.structs.map fun (sd : StructDecl) =>
+      { sd with methods := sd.methods ++ methods.filter (ownerOf · == sd.name) }
+    order := prog.order.map fun (d : Decl) => match d with
+      | .struct i ms => match prog.structs[i]? with
+        | some sd =>
+          let k := (methods.filter (ownerOf · == sd.name)).length
+          Decl.struct i (ms ++ (List.range k).map (Member.method <| sd.methods.length + ·))
+        | none => d
+      | d => d }
+  let prog := withMethods
   { prog with
-    funs := prog.funs ++ insts
+    funs := prog.funs ++ funs
     order := if prog.order.isEmpty then [] else
-      prog.order ++ (List.range insts.length).map (.func <| prog.funs.length + ·) }
+      prog.order ++ (List.range funs.length).map (Decl.func <| prog.funs.length + ·) }
 
 /-- Infers the program `base`, whose archetypes stand in its generic
 functions (`withArchetypes`), with `infer`, with the instances `insts`

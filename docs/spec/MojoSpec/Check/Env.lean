@@ -81,7 +81,9 @@ either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A call of an instance of a generic
+receiver as its first argument. A method called through a trait's name,
+$`K.m(x)`, is `unknownAttribute`: a trait is no value that has
+attributes. A call of an instance of a generic
 function that cannot exist has that instance's error (`instanceError`),
 and a call of any other undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
@@ -290,7 +292,7 @@ MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 8714919758454606144
+MojoGrimoire.Check.callSig 16138175970803805932
 
 MojoGrimoire.Check.methodSig 811313271238555794
 
