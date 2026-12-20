@@ -261,26 +261,6 @@ from its summaries of liveness. This gives the body that `elabBlockLive`
 gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
-:::readable MojoGrimoire.Elab.elabDeinit
-*Definition: destructors.* In `__deinit__(deinit self)` the fields of
-`self` are slots of their own. Those whose values are dropped are owned on
-entry. Fields that die at one operation die in the order it reads them.
-For example, in `self.b.r = pick(self.b.r, self.a)`, if both old values
-die at the call, the old `self.b.r` dies first. Fields the body never
-uses die in declaration order before the body runs. A part inside a
-field that the body assigns, `self.a.x`, is a slot below the field's:
-its old value dies at its own last use, before the body runs when the
-body replaces it before any use; only the parts of `self` can die before
-the body runs, as a local variable does not exist yet. The body's
-elements of an `Int` read late are marked, and its temporaries named, as
-in a function.
-:::
-
-:::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
-*Definition: programs.* A program is made explicit function by function:
-every function, initializer, method and destructor. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
-:::
-
 ```pins
 MojoGrimoire.Elab.elabIfWith 11184834522725651112
 
@@ -315,12 +295,6 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
 MojoGrimoire.Elab.elabFun 7664049720541965734
-
-MojoGrimoire.Elab.elabDeinit 16731260776384528464
-
-MojoGrimoire.Elab.elabStruct 1956398449009617904
-
-MojoGrimoire.Elab.elabProgram 6926828154145543277
 
 MojoGrimoire.Elab.elabStmtLive 14837565259269057359
 

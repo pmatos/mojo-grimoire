@@ -180,6 +180,14 @@ that the destruction of values names gets the hidden variable $`\%k`
 a variable of the program, and a name that starts with `%` is one.
 :::
 
+:::readable MojoGrimoire.Core.movedOf MojoGrimoire.Core.Expr.movedVar? MojoGrimoire.Core.movedVar?_movedOf MojoGrimoire.Core.Expr.asTransfer
+*Definition: a move at a last use.* The value of a variable $`x` that
+dies as it is read, `movedOf x`, is $`x` moved out: the destination takes
+the value of $`x`, as it takes that of the transfer `x^`, and no copy is
+made. Only the destruction of values writes it, where a copy into a
+destination that owns it would be the last use of $`x`.
+:::
+
 :::readable MojoGrimoire.Core.forHeader MojoGrimoire.Core.rangeMore MojoGrimoire.Core.rangeNext
 *The cursor of a range loop.* A `for` header carries an iterable.
 The loop saves a private copy of that range, tests for another
@@ -244,11 +252,11 @@ MojoGrimoire.Core.tempsList 1253913538173496302
 
 MojoGrimoire.Core.methodCallee 14960764588044258106
 
-MojoGrimoire.Core.calleeMethod 12376173765103263475
+MojoGrimoire.Core.calleeMethod 9592899382467372921
 
 MojoGrimoire.Core.inPlaceCallee 12206941056418080988
 
-MojoGrimoire.Core.boolTest 9524934632135215888
+MojoGrimoire.Core.boolTest 4460994769174820484
 
 MojoGrimoire.Core.LoopExit 16051971981709104493
 
@@ -273,4 +281,12 @@ MojoGrimoire.Core.rootTemps 4705107940402127017
 MojoGrimoire.Core.setterCallee 9659537035263435570
 
 MojoGrimoire.Core.reflectedCallee 13776870662275014099
+
+MojoGrimoire.Core.movedOf 9766389197885133514
+
+MojoGrimoire.Core.Expr.movedVar? 17927287000738460824
+
+MojoGrimoire.Core.movedVar?_movedOf 5952774366163250559
+
+MojoGrimoire.Core.Expr.asTransfer 4661965047664569510
 ```

@@ -92,7 +92,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
 - *Expressions.* Literals are values, a quoted literal the String of its
   text, and $`[e]_{\mathsf{Int}}` is the value
   of $`e`; a place is read, a transfer takes its value out, leaving its
-  blank behind, and a built-in `.copy()` reads its initialized value
+  blank behind, as does a move at a last use, and a built-in
+  `.copy()` reads its initialized value
   including every element. Both forms of a built-in copy run the drops due
   before it, then read the value, then those due after it. `and` and `or`
   evaluate their right operand only when the left does not decide. On
@@ -284,7 +285,7 @@ MojoGrimoire.Interp.evalResult 11916280403992017867
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 9742924572095604365
+MojoGrimoire.Interp.evalOperand 8888309213711675675
 
 MojoGrimoire.Interp.loadOperand 10825513644137177865
 

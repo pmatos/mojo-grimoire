@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.TypePhase
-import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 
 /-!
