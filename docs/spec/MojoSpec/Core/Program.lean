@@ -88,7 +88,13 @@ a move initializer for a struct that declares no conformance.
   `deinitDecls` gives them; a struct that makes two is invalid;
 * whether it declares `TrivialRegisterPassable`, in which case its values
   are used by value, as an $`\mathsf{Int}`'s are;
-* the traits it declares, in the order written.
+* the traits it declares, in the order written;
+* whether it is a trait, and if so which of its methods are requirements,
+  declared with the body `...`, the others being default bodies.
+
+A trait uses the shape of a struct: its declared traits are the traits it
+refines, and its methods are its requirements and defaults, in which
+`self` has the trait's type.
 
 Copy and move initializers are always the ones Mojo synthesizes.
 :::
@@ -179,7 +185,7 @@ MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
 
 MojoGrimoire.Core.Copying 6297036913896180406
 
-MojoGrimoire.Core.StructDecl 4137180512690216100
+MojoGrimoire.Core.StructDecl 12459081755874000725
 
 MojoGrimoire.Core.StructDecl.deinitDecls 16812478990924822045
 

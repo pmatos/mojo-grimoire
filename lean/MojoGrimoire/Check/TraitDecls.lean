@@ -1,0 +1,97 @@
+import MojoGrimoire.Check.Env
+
+/-!
+The traits that a program declares (#1333): finding them, the traits that
+a struct conforms to through the ones it names, and whether a method of
+a struct fits a requirement of one of them.
+
+A trait is a declaration of the shape of a struct with `trait` set
+(`MojoGrimoire.Core.StructDecl`). A struct conforms to the traits it
+names among its conformances and to every trait those inherit. A method
+fits a requirement when both are of one name, they take as many
+parameters, each of the requirement's type with the trait standing for
+the struct, they return that type, and the method raises only if the
+requirement does. Each parameter of the method, `self` included, has the
+requirement's convention, or `read` where the requirement's is `mut` or
+`var`: a method that only reads its argument stands in for one that
+changes it or owns it, never the reverse.
+-/
+
+namespace MojoGrimoire.Core
+
+mutual
+/-- The type `t` with the struct `a` replaced by the struct `b`, in it and
+in the types it holds. -/
+def Ty.renameStruct (a b : Name) : Ty → Ty
+  | .struct s => .struct (if s == a then b else s)
+  | .list t => .list (Ty.renameStruct a b t)
+  | .listIter t k => .listIter (Ty.renameStruct a b t) k
+  | .array t n => .array (Ty.renameStruct a b t) n
+  | .fn ps r raises => .fn (FnParams.renameStruct a b ps) (Ty.renameStruct a b r) raises
+  | t => t
+
+/-- The parameters `ps` of a function type with the struct `a` replaced. -/
+def FnParams.renameStruct (a b : Name) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.renameStruct a b t) (FnParams.renameStruct a b ps)
+end
+
+end MojoGrimoire.Core
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+
+/-- The trait of the program named `k`, if it declares one. -/
+def findTrait (prog : Program) (k : Name) : Option StructDecl :=
+  prog.structs.find? fun sd => sd.trait && sd.name == k
+
+/-- The traits of the program that the declaration `sd` names among its
+conformances, and the traits those inherit, each once, nearest first, up
+to `fuel` levels. -/
+def traitClosure (prog : Program) (sd : StructDecl) : Nat → List StructDecl
+  | 0 => []
+  | fuel + 1 =>
+    let direct := sd.conformances.filterMap (findTrait prog)
+    let all := direct ++ direct.flatMap (traitClosure prog · fuel)
+    all.foldl (fun acc t => if acc.any (·.name == t.name) then acc else acc ++ [t]) []
+
+/-- The traits that `sd` conforms to, directly or through inheritance. A
+cycle of inheritance stops at the number of declarations. -/
+def conformedTraits (prog : Program) (sd : StructDecl) : List StructDecl :=
+  traitClosure prog sd (prog.structs.length + 1)
+
+/-- Whether the convention `c` of a method's parameter fits the
+convention `r` of the requirement's: the same, or `read` for `mut` or
+`var`. -/
+def convFits (r c : Conv) : Bool :=
+  c == r || (c == .read && (r == .mutable || r == .owned))
+
+/-- Whether the method `fd` of the struct `s` fits the requirement `req`
+of the trait `k`. -/
+def fitsRequirement (k s : Name) (req fd : FunDecl) : Bool :=
+  let ty (t : Ty) := Ty.renameStruct k s t
+  baseName fd.name == req.name && fd.params.length == req.params.length &&
+    (req.params.zip fd.params).all (fun (r, p) => ty r.ty == p.ty && convFits r.conv p.conv) &&
+    ty req.result == fd.result && (!fd.raises || req.raises)
+
+/-- The first requirement of a trait that the struct `sd` conforms to and
+that none of its methods fits, as the trait's name; none when it meets
+them all. The traits come in the order `conformedTraits` gives, and their
+requirements in the order of their declarations. -/
+def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
+  (conformedTraits prog sd).findSome? fun t =>
+    let reqs := t.methods.filter fun fd => t.required.contains fd.name
+    if reqs.all (fun req => sd.methods.any (fitsRequirement t.name sd.name req)) then none
+    else some t.name
+
+/-- Rejects the first struct of the program, in the order of the
+declarations, that does not meet a requirement of a trait it conforms to
+(`unmetTrait`), as `traitConformance`, at the struct (#1333). -/
+def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
+  for sd in prog.structs do
+    if sd.trait then continue
+    if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
+
+end MojoGrimoire.Check

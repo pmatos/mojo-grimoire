@@ -123,7 +123,8 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
 /-- The member `m` of the struct `sd` that has a body, with where it is
 and its check in a phase, up to a stage: its initializer, its destructor,
 checked with the single parameter `deinit self`, or a method; none for a
-field. -/
+field. A method that a trait requires, whose body is `...`, has its
+signature checked alone (#1333). -/
 def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : List Name) :
     Member → Option (Name × (Phase → Stage → Except CheckError BodyResult))
   | .init => sd.init.map fun fd =>
@@ -132,7 +133,11 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
       (sd.name ++ ".__deinit__", fun ph st =>
         checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
-      (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd resolved)
+      if sd.trait && sd.required.contains fd.name then
+        (sd.name ++ "." ++ fd.name, fun _ _ => do
+          methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
+          pure (none, []))
+      else (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd resolved)
   | .field _ => none
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
@@ -213,7 +218,8 @@ them (`orderedMembers`), a failure located at `S.m` for a member `m`, and
 a method that redefines an earlier one of its name rejected there
 (`repeatedBefore`), with the struct's members (#360). The required strict
 order of a Comparable struct is checked after the source methods and
-before any supplied comparison uses it (#194). The copy initializer
+before any supplied comparison uses it (#194). A trait holds no field:
+its first is `invalidType` (#1333). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where a
 field that holds an `ImplicitlyCopyable` struct by value also meets the
 cycle that the search for trivial copies finds (`copyCycle`), field by
@@ -228,6 +234,8 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
     (resolved : List Name := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
   let atStruct (c : Except CheckError Unit) : Except Rejection Unit := c.mapError (⟨sd.name, ·⟩)
+  if sd.trait then
+    if let some (_, t) := sd.fields.head? then throw ⟨sd.name, .invalidType t⟩
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do

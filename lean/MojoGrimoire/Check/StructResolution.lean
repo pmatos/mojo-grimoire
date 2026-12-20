@@ -36,7 +36,7 @@ parameters before the result. -/
 def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) : Ty → Except Rejection Unit
   | .struct v =>
     match findStruct prog v with
-    | some fd => (checkConformances fd).mapError (⟨v, ·⟩)
+    | some fd => (checkConformances prog fd).mapError (⟨v, ·⟩)
     | none => throw ⟨sd.name, (typeNameError prog (.struct v)).getD (typeError prog t)⟩
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t u
   | .fn ps r raises => do
@@ -190,7 +190,7 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure r
     | some sd => do
-      (checkConformances sd).mapError (⟨s, ·⟩)
+      (checkConformances prog sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       let checks := checkFieldDecls prog sd
       let defers := deferred || !pending.isEmpty

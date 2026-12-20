@@ -67,7 +67,13 @@ there are any (`earlierInits`, #1405).
 then uses its values by value, as it does an `Int`'s (#217).
 `conformances` holds the traits the struct declares, in the order written,
 which a source program records; the checker rejects one that is not a
-trait of the prelude (#435). -/
+trait of the prelude or of the program (#435).
+A trait of the program is a declaration of this shape too, with `trait`
+set: its `conformances` are the traits it inherits, its methods its
+requirements and defaults, and `required` names the methods whose body is
+`...`, which a conforming struct must declare. As the type of its
+defaults' `self`, it stands for any struct that conforms to it, and has
+only the methods it requires, inherits or defaults (#1333). -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -79,6 +85,8 @@ structure StructDecl where
   replacedInits : List FunDecl := []
   registerPassable : Bool := false
   conformances : List Name := []
+  trait : Bool := false
+  required : List Name := []
   deriving BEq
 
 /-- The destructor declarations of the struct, `__deinit__` and its older
