@@ -132,7 +132,8 @@ with its parameters in scope, and the first construct is reported at the
 line recorded for its statement. A syntax error comes first. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
-overload, then a construct in a body. Within a body, a `for` over
+overload, then an excluded default value (`defaultOutside`), then a
+construct in a body. Within a body, a `for` over
 an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
@@ -171,7 +172,7 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 17123015434059178608
+MojoGrimoire.Parse.parseSubset 16977868455150548658
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
 ```

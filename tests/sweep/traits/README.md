@@ -237,10 +237,28 @@ Every probe that declares one uses `trait K` with the requirement
 - `r_*`: what valid programs print.
 - `o_*`: which error comes first when a trait's error meets another.
 
+## Default values
+
+The `d_default_*` probes cover the default values of parameters, which a
+trait's requirement meets only with the same parameters
+(`c_param_extra_default` is `traitConformance`). A call may leave out
+the arguments from the first parameter that has a default, in a
+function, a method, a static method, an initializer and a generic
+function (`d_default_fn`, `_method`, `_static`, `_init`, `_generic`,
+`_bool`, `_negative`, `_var`); leaving out one without a default, or
+passing too many, is `arityMismatch` (`d_default_missing_required`,
+`d_default_too_many`). Mojo evaluates a default value once, when it
+compiles the program: a call there runs no code at run time
+(`d_default_evaluated_once`). A call through a type parameter takes the
+default of the trait, not the struct's (`d_default_trait_and_struct`),
+and none when the trait declares none, even if the struct does
+(`d_default_struct_only_generic` is `arityMismatch`), while a direct call
+takes the struct's (`d_default_struct_only`).
+
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 5 of the 229 recorded probes. The model reads
+gets wrong, under #1333: 7 of the 244 recorded probes. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
 point 9), and models generic functions (points 4 to 8): each type
@@ -253,9 +271,10 @@ A struct's or a trait's method may be static, called through the struct
 or a type parameter; a static requirement is met by a static method only.
 Left behind are:
 
-- the static method called through a value (`r_static_through_*`), which
-  stays outside the subset, and the one with a default parameter value
-  (`c_param_extra_default`);
+- the static method called through a value (`r_static_through_*`), and
+  the default values the subset leaves out: a call or a string literal
+  (`d_default_evaluated_once`, `d_default_string`) and a trait's
+  (`d_default_trait_and_struct`);
 - `g_user_trait_on_int` (`Int(3)` as an argument) and
   `r_writable_struct` (a struct's own `write_to`).
 

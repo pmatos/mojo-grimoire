@@ -1,7 +1,9 @@
 {
   "note": "Probes of tests/sweep/traits/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "traits/c_param_extra_default": 1333,
+    "traits/d_default_evaluated_once": 1333,
+    "traits/d_default_string": 1333,
+    "traits/d_default_trait_and_struct": 1333,
     "traits/g_user_trait_on_int": 1333,
     "traits/r_static_through_value": 1333,
     "traits/r_static_through_variable": 1333,

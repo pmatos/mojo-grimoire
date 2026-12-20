@@ -43,6 +43,7 @@ import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.Generics
+import MojoSpec.Parse.DefaultValues
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -146,3 +147,5 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.TraitDefaults "Methods from traits" MojoSpec.Parse.TraitDefaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}

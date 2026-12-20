@@ -58,5 +58,5 @@ MojoGrimoire.Parse.Stmt.blockMarkListFields 4287130187296692563
 
 MojoGrimoire.Parse.FunDecl.markListFields 16229358312541599542
 
-MojoGrimoire.Parse.markPreludeFields 4380683785625463650
+MojoGrimoire.Parse.markPreludeFields 17350237938101129652
 ```

@@ -36,7 +36,10 @@ def conv : P (Option Conv) := do
 
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
-named `self` still needs a type. An initializer keeps its `out self`. -/
+named `self` still needs a type. An initializer keeps its `out self`. A
+parameter passed `imm` or `var` may have a default value, `x: T = e`,
+which waits in `PState.paramDefaults`; every parameter after one with a
+default has one. -/
 def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
   | 0, _ => fail "too many parameters"
   | n + 1, first => do
@@ -52,6 +55,12 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
         else fail s!"the parameter `{x}` has no type"
       | none => fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
+    if ← acceptSym "=" then
+      unless c == .read || c == .owned do fail "only `imm` and `var` parameters may have defaults"
+      let e ← expr n
+      modify fun s => { s with paramDefaults := s.paramDefaults ++ [(x, e)] }
+    else unless (← get).paramDefaults.isEmpty do
+      fail "required positional argument follows optional positional argument"
     if ← acceptSym "," then
       pure (p :: (← withLocals [x] (params selfTy init n (first && c == .out))))
     else
@@ -90,9 +99,11 @@ def typeParams : Nat → P (List (Name × List Name))
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`. A function or a method may take type parameters, which it
-leaves in the parser's state (`PState.typeParams`). -/
+leaves in the parser's state (`PState.typeParams`), and the default
+values of its parameters go to `PState.defaults`, under its name, or
+`S.m` for a method. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [], nextRef := 0, typeParams := [] }
+  modify fun s => { s with lines := [], nextRef := 0, typeParams := [], paramDefaults := [] }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   if ← acceptSym "[" then
@@ -133,6 +144,9 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let d : Declared := ⟨owner, line, fd, raises⟩
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }
+  let ds := (← get).paramDefaults
+  unless ds.isEmpty do
+    modify fun s => { s with defaults := s.defaults ++ [(owner.elim f (· ++ "." ++ f), ds)] }
   pure fd
 
 /-- Reads the decorator of a struct's or a trait's method, `@staticmethod`

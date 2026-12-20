@@ -228,13 +228,13 @@ MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
 MojoGrimoire.Parse.collectionApplication 9032840124276450570
 
-MojoGrimoire.Parse.primary 14030831330117598656
+MojoGrimoire.Parse.primary 13921540313722139324
 
 MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
 
 MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
-MojoGrimoire.Parse.inferExpr 16328668458298110887
+MojoGrimoire.Parse.inferExpr 4751991879643744079
 
 MojoGrimoire.Parse.inferSimpleStmt 14543944930276703838
 
