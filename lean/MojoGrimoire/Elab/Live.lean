@@ -121,6 +121,13 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | some e => uses sl e
   | none => []
 
+/-- The slots that `return` with the optional value `value` uses: those of
+the value, but in a function that returns a reference, where `return x`
+of a variable only locates it, so that `x` dies at its last use before,
+or where the function starts when it has none (#1186). -/
+def retUses (sl : Slots) (value : Option Expr) : List Place :=
+  if sl.refResult && value matches some (.place (.var _)) then [] else usesOpt sl value
+
 /-- The slots defined by a declaration with an initial value or an assignment
 to a slot: the slot and the assigned parts below it. -/
 def defs (sl : Slots) : Stmt → List Place

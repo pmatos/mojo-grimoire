@@ -61,17 +61,17 @@ MojoGrimoire.Elab.elabBody_live 9020167645141690627
 
 MojoGrimoire.Elab.SameExits 11255589306913687671
 
-MojoGrimoire.Elab.SameExits.atLoop 15611359378042095689
+MojoGrimoire.Elab.SameExits.atLoop 11462594634680159902
 
 MojoGrimoire.Elab.withExits_atLoop 1081743921073082251
 
-MojoGrimoire.Elab.liveStmt_exits 14703150471651320860
+MojoGrimoire.Elab.liveStmt_exits 15821633201045425672
 
 MojoGrimoire.Elab.simple_out_exits 5912207702399535192
 
 MojoGrimoire.Elab.simple_out_congr 7965523728712667676
 
-MojoGrimoire.Elab.heldBy_exits 15602595926940142972
+MojoGrimoire.Elab.heldBy_exits 6856774206794209941
 
 MojoGrimoire.Elab.withExits_env 4343067173210607647
 

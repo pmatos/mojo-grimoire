@@ -118,11 +118,11 @@ MojoGrimoire.Elab.treeStmt_hasExit 968848571176404540
 
 MojoGrimoire.Elab.treeBlock_hasExit 5570419290235583919
 
-MojoGrimoire.Elab.stmtSum_exits 12503225887809234641
+MojoGrimoire.Elab.stmtSum_exits 5306180150776094054
 
-MojoGrimoire.Elab.treeStmt_exits 17848944659815967137
+MojoGrimoire.Elab.treeStmt_exits 10466480272994972243
 
-MojoGrimoire.Elab.treeBlock_exits 14820774420167605867
+MojoGrimoire.Elab.treeBlock_exits 12776238682378554374
 
 MojoGrimoire.Elab.treeBlock_atLoop 6368088961483121199
 
