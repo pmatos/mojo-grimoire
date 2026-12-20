@@ -93,8 +93,9 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
   | _ => false
 
 /-- A member outside the subset. This includes compile-time members,
-uses of a range that depend on another feature, and members
-of a list or array whose types the model lacks. -/
+uses of a range that depend on another feature, members
+of a list or array whose types the model lacks, and a struct's static
+method called through a value. -/
 def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name) (call : Bool) :
     Option String := do
   let t ← receiver
@@ -113,6 +114,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.unmodelledLiteralMembers.contains m then some (outsideLiteralMember m)
     else none
+  | .struct s => if (MojoGrimoire.Check.findStruct sc.prog s).any (·.statics.contains m) then
+      some "a static method called through a value" else none
   | _ => none
 
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns

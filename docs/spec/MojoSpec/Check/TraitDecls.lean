@@ -52,7 +52,8 @@ extra parameter optional.
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
-such trait. A default is not a requirement. This comes once every body has
+such trait. A default is not a requirement. A static requirement is met
+only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
 :::
 
@@ -71,7 +72,7 @@ MojoGrimoire.Check.convFits 11347102280715241363
 
 MojoGrimoire.Check.fitsRequirement 15146466910270588599
 
-MojoGrimoire.Check.unmetTrait 4944919296851722804
+MojoGrimoire.Check.unmetTrait 14917972002067907894
 
 MojoGrimoire.Check.checkTraitRequirements 5795119819187604729
 ```

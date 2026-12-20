@@ -1,0 +1,83 @@
+import VersoManual
+import MojoGrimoire.Parse.FunDecl
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Parse.FunDecl`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Function declarations: readable blocks" =>
+
+:::moduleDocs
+:::
+
+The syntax of a function's declaration, which a method shares.
+
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.bounds MojoGrimoire.Parse.typeParams MojoGrimoire.Parse.funDecl
+*Definition: functions.*
+
+$$`\begin{array}{lcl}
+\mathit{fun} & ::= & \mathsf{def}~f~([\mathit{tparam}^+])^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
+\mathit{tparam} & ::= & T~(:~K~(\&~K)^*)^? \\
+\mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^? \\
+\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit} \\
+\mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
+\end{array}`
+
+`imm` is $`\mathsf{read}`, as is a parameter without a convention, and
+`var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
+syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
+after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
+mutable parameter `mut`. A parameter cannot be named `_`. The name
+`owned` in `owned xs: T` lacks a type. A method's first input may omit its
+type even when a result comes first. The same holds for `out self` in
+an initializer. Omitting the type of a later method input gives
+`invalidType`, even when that input is named `self`. A function
+without a result returns $`\mathsf{None}`. `raises` is part of the
+function type. A call that may raise requires a surrounding handler or a
+function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
+parameters named; it names at least one. In either kind of result,
+`lambda:` starts a lambda expression, outside the subset. The syntax
+error falls at the first token of its body or, if absent, at the end
+of the file. A method's name may be a
+keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
+A free function or a parameter may have none of these names
+(`nonDiscardName`). Each parameter is in scope in the types of later
+parameters, the result and the body. For example, in
+`def f(List: Int, x: List[1])` the first parameter hides `List`
+in the type of the second, so the brackets denote a subscript.
+A function or a method may take type parameters, each a name with the
+traits that bound it (`typeParams`, `bounds`), which make it generic; the
+program records them with the function, or with the method's struct.
+Each function is recorded with the lines where the statements of its
+body start, the struct it belongs to, the line of its `def` and whether it declares
+`raises`, for overload resolution and the permission to propagate errors.
+:::
+
+:::readable MojoGrimoire.Parse.staticDecorator
+*Definition: static methods.* A method of a struct or a trait may follow
+`@staticmethod`, on a line of its own: it is static, and takes no
+receiver. Any other decorator before a method is a syntax error, and so
+is `@staticmethod` before a free function, as an unknown decorator there.
+:::
+
+```pins
+MojoGrimoire.Parse.conv 18215956341364636920
+
+MojoGrimoire.Parse.params 4030164708549426755
+
+MojoGrimoire.Parse.originNames 17112415663723282953
+
+MojoGrimoire.Parse.bounds 8568786737113364919
+
+MojoGrimoire.Parse.typeParams 18372649594283099984
+
+MojoGrimoire.Parse.funDecl 4903267417514245046
+
+MojoGrimoire.Parse.staticDecorator 2358548296609347510
+```

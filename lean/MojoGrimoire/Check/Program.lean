@@ -49,7 +49,9 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
     structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls prog sd.name sd.deinitDecls) &&
       sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
-    methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
+    methods.all fun (s, fd) => ok do
+      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+      checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
   /-- Only an origin naming no parameter can preempt this error. Another

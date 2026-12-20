@@ -131,7 +131,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])
   registerOrigins prog fd byValue (fd.origin.getD [])
-  checkMethodShape s fd
+  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
 
 /-- The structs whose declarations the declarations resolve in their order
