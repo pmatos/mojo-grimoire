@@ -16,9 +16,11 @@ def checkSource (p : SourceProgram) : Except Rejection ElaboratedProgram :=
   (checkedElaboration p.core).map (⟨·⟩)
 
 /-- Runs all three tiers on explicit terms. Type and flow see the ownership
-operations in these terms, and instantiation uses the drops already present. -/
+operations in these terms, and instantiation uses the drops already present.
+A variable moved out at its last use is read as the transfer it is
+(`unmoveProgram`, #1594). -/
 def checkElaborated (ir : ElaboratedProgram) : Except Rejection Unit :=
-  checkWithBodies ir.core (Thunk.pure ir.core)
+  checkWithBodies (unmoveProgram ir.core) (Thunk.pure (unmoveProgram ir.core))
 
 /-- The typed source entry returns the same verdict as the source checker,
 and the exact single elaboration on success. -/
@@ -106,9 +108,10 @@ that none of their values require inserted ownership operations. -/
 theorem checkElaborated_of_fixed (p : SourceProgram) (h : (elaborateSource p).core = p.core) :
     checkElaborated (elaborateSource p) = checkProgram p.core := by
   change elabProgram p.core = p.core at h
-  change checkWithBodies (elabProgram p.core) (Thunk.pure (elabProgram p.core)) =
+  change checkWithBodies (unmoveProgram (elabProgram p.core))
+      (Thunk.pure (unmoveProgram (elabProgram p.core))) =
     checkWithBodies p.core (Thunk.mk fun _ => elabProgram p.core)
-  rw [h]
+  rw [h, unmoveProgram_source]
   rfl
 
 end MojoGrimoire.Check

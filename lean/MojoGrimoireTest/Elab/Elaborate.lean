@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Elab.Program
 
 /-!
 Tests of ASAP elaboration: small bodies, each with the drops that Mojo's

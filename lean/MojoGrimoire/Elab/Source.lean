@@ -107,4 +107,80 @@ theorem stripProgram_elaborateSource (p : SourceProgram) :
   simp only [Program.IsSource, Bool.and_eq_true] at h
   simp [stripProgram, mapList_eq_self_of_all _ h.1 stripFun_source, mapList_eq_self_of_all _ h.2 stripStruct_source]
 
+mutual
+/-- Reading moves as transfers preserves every place occurring in source. -/
+theorem unmovePlace_source (p : Place) (h : p.sourceSyntax = true) : unmovePlace p = p := by
+  match p with
+  | .var _ => rfl
+  | .field _ _ | .index _ _ | .transferred _ | .deref .. =>
+    simp [Place.sourceSyntax] at h
+    simp [unmovePlace, unmovePlace_source, unmoveExpr_source, *]
+termination_by structural p
+
+/-- So does it every expression occurring in source, which holds no move. -/
+theorem unmoveExpr_source (e : Expr) (h : e.sourceSyntax = true) : unmoveExpr e = e := by
+  match e with
+  | .int _ | .bool _ | .str _ | .funRef _ => rfl
+  | .withDrops .. | .temp .. => simp [Expr.sourceSyntax] at h
+  | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .method .. | .call ..
+    | .list .. | .listInit .. | .callValue .. =>
+    simp [Expr.sourceSyntax] at h
+    simp [unmoveExpr, unmovePlace_source, unmoveExpr_source, unmoveExprs_source, *]
+termination_by structural e
+
+/-- So does it every operand in a source argument list. -/
+theorem unmoveExprs_source (es : List Expr) (h : sourceOperands es = true) : unmoveExprs es = es := by
+  match es with
+  | [] => rfl
+  | _ :: _ =>
+    simp [sourceOperands] at h
+    simp [unmoveExprs, unmoveExpr_source, unmoveExprs_source, *]
+termination_by structural es
+end
+
+mutual
+/-- So does it every source statement. -/
+theorem unmoveStmt_source (s : Stmt) (h : s.sourceSyntax = true) : unmoveStmt s = s := by
+  match s with
+  | .drop _ | .dropIfPresent _ => simp [Stmt.sourceSyntax] at h
+  | .pass | .loopExit _ => rfl
+  | .decl _ _ _ =>
+    simp [Stmt.sourceSyntax] at h
+    simp [unmoveStmt, mapOption_eq_self_of_all _ h.2 unmoveExpr_source]
+  | .ret _ =>
+    simp [Stmt.sourceSyntax] at h
+    simp [unmoveStmt, mapOption_eq_self_of_all _ h unmoveExpr_source]
+  | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _
+    | .ifElse .. | .whileLoop .. =>
+    simp [Stmt.sourceSyntax] at h
+    simp [unmoveStmt, unmovePlace_source, unmoveExpr_source, unmoveExprs_source,
+      unmoveBlock_source, *]
+termination_by structural s
+
+/-- So does it every block of source statements. -/
+theorem unmoveBlock_source (b : List Stmt) (h : sourceBlock b = true) : unmoveBlock b = b := by
+  match b with
+  | [] => rfl
+  | _ :: _ =>
+    simp [sourceBlock] at h
+    simp [unmoveBlock, unmoveStmt_source, unmoveBlock_source, *]
+termination_by structural b
+end
+
+/-- A source program holds no move, so reading its moves as transfers
+leaves it as it is. -/
+theorem unmoveProgram_source (p : SourceProgram) : unmoveProgram p.core = p.core := by
+  have h := p.source
+  simp only [Program.IsSource, Bool.and_eq_true] at h
+  have hf : ∀ fd : FunDecl, fd.sourceSyntax = true → unmoveFun fd = fd := by
+    intro fd hfd
+    simp [FunDecl.sourceSyntax] at hfd
+    simp [unmoveFun, unmoveBlock_source _ hfd.2]
+  have hs : ∀ sd : StructDecl, sd.sourceSyntax = true → unmoveStruct sd = sd := by
+    intro sd hsd
+    simp only [StructDecl.sourceSyntax, Bool.and_eq_true] at hsd
+    simp [unmoveStruct, mapOption_eq_self_of_all _ hsd.1.1.1.2 hf,
+      mapOption_eq_self_of_all _ hsd.1.1.2 unmoveBlock_source, mapList_eq_self_of_all _ hsd.1.2 hf]
+  simp [unmoveProgram, mapList_eq_self_of_all _ h.1 hf, mapList_eq_self_of_all _ h.2 hs]
+
 end MojoGrimoire.Elab
