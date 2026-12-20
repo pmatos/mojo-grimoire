@@ -22,7 +22,9 @@ The String constructor joins its arguments' text with no separator,
 giving the empty String for no arguments. A call of `print` writes
 their text separated by spaces and ends the line. It gives `None`.
 Both calls read the values before releasing their temporaries. As a
-statement `print` writes the line and keeps the variables.
+statement `print` writes the line and keeps the variables. `w.write(…)`
+on a String `w` locates `w`, then appends its arguments' text, with no
+separator, and gives `None`.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
@@ -66,9 +68,9 @@ MojoGrimoire.Interp.lenOf 8174873477249386517
 
 MojoGrimoire.Interp.rangeLength 1222275615731334814
 
-MojoGrimoire.Interp.writingResult 9295380939880481194
+MojoGrimoire.Interp.writingResult 6769232063689151941
 
-MojoGrimoire.Interp.printStmt 2548800648169954011
+MojoGrimoire.Interp.printStmt 3856514541802018189
 
 MojoGrimoire.Interp.builtinResult 1628482497129939576
 
