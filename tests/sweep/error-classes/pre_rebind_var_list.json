@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'def rebind_var[SrcType: AnyType, //, DestType: Movable](var src: SrcType) thin -> DestType __accesses(\"__unsafe_nested_origins_read_none\")'"
+}

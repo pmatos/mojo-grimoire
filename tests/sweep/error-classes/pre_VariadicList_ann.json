@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "'VariadicList[_, _]' is not concrete, use '[]' to bind missing parameters"
+}

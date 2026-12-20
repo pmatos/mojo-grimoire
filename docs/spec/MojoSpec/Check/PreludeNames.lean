@@ -28,8 +28,9 @@ prelude are `Absable`, `AnyType`, `Boolable`, `Comparable`, `Copyable`,
 `TrivialRegisterPassable`, `Writable` and `Writer`: the names of the
 prelude that Mojo accepts as a trait, in the constraint `T: NAME & AnyType`
 of a parameter. Each is a name of the prelude, which an assignment may not
-change. They are also the traits a struct may declare: a conformance of
-none of them is Mojo's "use of unknown declaration", `unknownVariable`
+change. They are also the traits a struct may declare, and the traits a type
+place may name (`MojoGrimoire.Check.nameKind`); a conformance of a name
+of nothing is Mojo's "use of unknown declaration", `unknownVariable`
 (`MojoGrimoire.Check.checkConformances`).
 :::
 
@@ -45,6 +46,21 @@ An assignment without `var` to any of them, or an augmented one, is
 "expression must be mutable". For example, `deinit = 1` needs a mutable
 binding named `deinit` in scope. An assignment to the prelude type
 `List` is outside the subset.
+:::
+
+:::readable MojoGrimoire.Check.preludeTypes MojoGrimoire.Check.preludeGenerics MojoGrimoire.Check.preludeValues MojoGrimoire.Check.preludeFunctions MojoGrimoire.Check.preludeOverloaded MojoGrimoire.Check.preludeDynamic
+*Definition: the kinds of the prelude's names.* Each name of the prelude
+that is not a trait is one of these: a type a value may have, such as
+`Int8`, `Float64` or `StopIteration`; a generic type whose parameters a
+type place must bind, such as `SIMD`, `Optional` or `Span`, which is
+"not concrete" alone; a compile-time value that is no function, the
+origins, `SomeTypeList` and `std`; a function declared once, such as
+`print`, `abs` or `swap`; an overloaded function, such as `len`, `min` or
+`range`; or a value known only when the program runs,
+`__is_run_in_comptime_interpreter`. Each was probed as a variable's type
+and as the element type of a list, which give the error of its kind
+(`MojoGrimoire.Check.nameError`). The five `__mlir_` names are Mojo's own
+and have no kind here.
 :::
 
 :::readable MojoGrimoire.Check.preludeNames
@@ -89,4 +105,16 @@ MojoGrimoire.Check.preludeNonTraits 662927319026913186
 MojoGrimoire.Check.unsubscriptablePreludeNames 14244868146337956634
 
 MojoGrimoire.Check.valueFirstPreludeNames 8240892704630861092
+
+MojoGrimoire.Check.preludeTypes 5085162377294345410
+
+MojoGrimoire.Check.preludeGenerics 8655498686939736190
+
+MojoGrimoire.Check.preludeValues 12646010381109410564
+
+MojoGrimoire.Check.preludeFunctions 10368463530357598349
+
+MojoGrimoire.Check.preludeOverloaded 11641034388329349266
+
+MojoGrimoire.Check.preludeDynamic 16537114536942710878
 ```

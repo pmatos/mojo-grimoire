@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "'IntLiteral[_]' is not concrete, use '[]' to bind missing parameters"
+}

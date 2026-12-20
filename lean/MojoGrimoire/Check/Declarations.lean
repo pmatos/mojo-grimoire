@@ -50,16 +50,19 @@ def initSignature (fd : FunDecl) : List (Ty × Conv) :=
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
-(`findTrait`): a struct of the program there is `traitConformance`, since
-only traits can be conformed to (#1333), and any other name the
+(`nameKind`): a type there, a struct of the program or of the prelude,
+`Int` among them, is `traitConformance`, since only traits can be
+conformed to (#1333, #1596), a function or another value is the error
+it is in any type place (`nameError`), and a name of nothing the
 compiler's "use of unknown declaration", `unknownVariable`, at the
 struct's declaration (#435). A trait's conformances are the traits it
 inherits, under the same rule. -/
 def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
-    unless preludeTraits.contains c || (findTrait prog c).isSome do
-      if (findStruct prog c).isSome then throw (.traitConformance sd.name c)
-      throw (.unknownVariable c)
+    match nameKind prog c with
+    | .trait => pure ()
+    | .type | .generic => throw (.traitConformance sd.name c)
+    | _ => throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- The struct that the elements of a list or an array of type `t` lead
 to, under any number of lists and arrays; none for any other type. -/

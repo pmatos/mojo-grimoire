@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'def hash[T: Hashable, //, HasherType: Defaultable & Hasher & Deinitable = AHasher[SIMD[.uint64, 4](0)]](hashable: T) thin -> UInt64'"
+}

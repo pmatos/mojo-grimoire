@@ -125,7 +125,7 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard rejects ["var r = range(3)", "var len = 5", "print(len(r))"] "missingMethod"
 #guard outside ["var r = range(3)", "var s: range = r"] 2
 #guard outside ["var r = range(3)", "var t: range = r.__iter__()"] 2
-#guard rejects ["var s: range = 1"] "unknownVariable"
+#guard rejects ["var s: range = 1"] "ambiguousCall"
 #guard prints ["var r: range = range(3)", "print(r.x)"] ["3"]
   ["@fieldwise_init", "struct range:", "    var x: Int"]
 #guard rejects ["var f = range"] "unknownVariable"
@@ -192,8 +192,8 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 
 #guard outside ["print(first(range(3)))"] 1 first
 #guard outside ["var r = range(3)", "print(first(r.__iter__()))"] 2 first
-#guard rejects ["print(first(1))"] "unknownVariable" first
-#guard rejects ["print(first(bad, 1))"] "unknownVariable"
+#guard rejects ["print(first(1))"] "ambiguousCall" first
+#guard rejects ["print(first(bad, 1))"] "ambiguousCall"
   ["def first(i: Int, r: range) -> Int:", "    return i"]
 #guard prints ["print(first(range(3)))"] ["3"]
   (["@fieldwise_init", "struct range:", "    var i: Int"] ++ first)
