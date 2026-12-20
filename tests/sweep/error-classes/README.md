@@ -95,7 +95,7 @@ one. What they show, for that feature: the compiler accepts a trait as
 a variable's, a parameter's or a function type's parameter type, and as
 a result (`kind_trait_result` and `kind_copyable_result` are rejected
 in the body, by `K(1)` with "invalid call to '__init__': no candidates
-found", which has no class, and by `return 1` with "cannot implicitly
+found", `noMatchingInit` since the traits feature classed it, and by `return 1` with "cannot implicitly
 convert 'IntLiteral[1]' value to 'Copyable'"). A trait is no type of a
 field ("struct fields do not support trait types") and no value of a
 parameter whose type is `AnyType` (its value is an `AnyTrait[K]`). The
