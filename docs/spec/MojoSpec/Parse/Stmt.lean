@@ -67,9 +67,9 @@ A free function or a parameter may have none of these names
 parameters, the result and the body. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
 in the type of the second, so the brackets denote a subscript.
-A function that is not a method may take type parameters, each a name
-with the traits that bound it (`typeParams`, `bounds`), which make it
-generic; the program records them with the function.
+A function or a method may take type parameters, each a name with the
+traits that bound it (`typeParams`, `bounds`), which make it generic; the
+program records them with the function, or with the method's struct.
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for overload resolution and the permission to propagate errors.
