@@ -127,7 +127,9 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
 and its check in a phase, up to a stage: its initializer, its destructor,
 checked with the single parameter `deinit self`, or a method; none for a
 field. A method that a trait requires, whose body is `...`, has its
-signature checked alone (#1333), as is every method of an archetype. -/
+signature checked alone (#1333), as is every method of an archetype; the
+instance of a generic method is not checked again, as an instance of a
+generic function is not (`isInstance`). -/
 def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : List Name) :
     Member → Option (Name × (Phase → Stage → Except CheckError BodyResult))
   | .init => sd.init.map fun fd =>
@@ -136,7 +138,8 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
       (sd.name ++ ".__deinit__", fun ph st =>
         checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
-      if (sd.trait || sd.archetype) && sd.required.contains fd.name then
+      if isInstance prog fd.name then (sd.name ++ "." ++ fd.name, fun _ _ => pure (none, []))
+      else if (sd.trait || sd.archetype) && sd.required.contains fd.name then
         (sd.name ++ "." ++ fd.name, fun _ _ => do
           methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
           pure (none, []))

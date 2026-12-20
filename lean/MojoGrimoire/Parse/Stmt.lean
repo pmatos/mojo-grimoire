@@ -109,16 +109,15 @@ def typeParams : Nat → P (List (Name × List Name))
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
-`raises`. A function that is not a method may take type parameters,
-which it leaves in the parser's state (`PState.typeParams`). -/
+`raises`. A function or a method may take type parameters, which it
+leaves in the parser's state (`PState.typeParams`). -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [], nextRef := 0, typeParams := [] }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
-  if selfTy.isNone then
-    if ← acceptSym "[" then
-      let tps ← typeParams fuel
-      modify fun s => { s with typeParams := tps }
+  if ← acceptSym "[" then
+    let tps ← typeParams fuel
+    modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
   let names := ps.map (·.name)
@@ -232,7 +231,9 @@ def lineMembers : Nat → StructDecl → List Member → P (StructDecl × List M
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and the fields' docstrings, and gives their order in the
 source after the order `ms` of those before them. A second `__init__` or
-`__deinit__` replaces the first, and stands where it is written. -/
+`__deinit__` replaces the first, and stands where it is written. A
+generic method's type parameters wait in `PState.memberGenerics`, under
+`S.m`, unless a method of its name comes first. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a struct too long"
   | n + 1, sd, ms => do
@@ -252,7 +253,11 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
         modify (PState.deinitScope s)
         members s n { sd with deinit := some decl.body, replacedInits := sd.replacedInits ++ [decl] }
           (ms.filter (· != .deinit) ++ [.deinit])
-      | _ => members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
+      | _ =>
+        let tps := (← get).typeParams
+        unless tps.isEmpty || sd.methods.any (·.name == fd.name) do
+          modify fun st => { st with memberGenerics := st.memberGenerics ++ [(s ++ "." ++ fd.name, tps)] }
+        members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ =>
       let (sd, ms) ← simpleMember true n sd ms
       let _ ← memberEnd
@@ -342,9 +347,19 @@ def traitDecl (fuel : Nat) : P (StructDecl × List Member) := do
       traitMembers k fuel empty []
 
 /-- The program `prog` with the struct `sd`, whose members stand in the
-order `ms`, declared after its other declarations. -/
-def addStruct (prog : Program) (sd : StructDecl) (ms : List Member) : Program :=
-  { prog with structs := prog.structs ++ [sd], order := prog.order ++ [.struct prog.structs.length ms] }
+order `ms`, declared after its other declarations, and with the type
+parameters `gs` of its generic methods. -/
+def addStruct (prog : Program) (sd : StructDecl) (ms : List Member)
+    (gs : List (Name × List (Name × List Name)) := []) : Program :=
+  { prog with structs := prog.structs ++ [sd], order := prog.order ++ [.struct prog.structs.length ms],
+              generics := prog.generics ++ gs }
+
+/-- The type parameters of the generic methods of the struct just read,
+which it takes out of the parser's state. -/
+def takeMemberGenerics : P (List (Name × List (Name × List Name))) := do
+  let gs := (← get).memberGenerics
+  modify fun s => { s with memberGenerics := [] }
+  pure gs
 
 /-- The program `prog` with the function `fd` declared after its other
 declarations, and with its type parameters `tps`, if any, unless a
@@ -369,15 +384,15 @@ def decls : Nat → Program → P Program
       if ← atKw "fn" then fnRemoved
       expectKw "struct"
       let (sd, ms) ← structDecl true n
-      decls n (addStruct prog sd ms)
+      decls n (addStruct prog sd ms (← takeMemberGenerics))
     | some (.ident "struct") =>
       let _ ← next
       let (sd, ms) ← structDecl false n
-      decls n (addStruct prog sd ms)
+      decls n (addStruct prog sd ms (← takeMemberGenerics))
     | some (.ident "trait") =>
       let _ ← next
       let (sd, ms) ← traitDecl n
-      decls n (addStruct prog sd ms)
+      decls n (addStruct prog sd ms (← takeMemberGenerics))
     | some (.ident "fn") => fnRemoved
     | some (.ident "def") =>
       let _ ← next

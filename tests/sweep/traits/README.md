@@ -232,21 +232,21 @@ Every probe that declares one uses `trait K` with the requirement
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 11 of the 223 recorded probes. The model reads
+gets wrong, under #1333: 8 of the 223 recorded probes. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
 point 9), and models generic functions (points 4 to 8): each type
 parameter stands in its function for an archetype, a type of its own with
 only what its bounds promise, so the body is checked once, called or not;
 a call runs the instance at its type arguments, written or inferred, and
-an instance's body is not checked again. Left behind are:
+an instance's body is not checked again. A struct's method may take type
+parameters too, and `K.f(x)` through a trait's name is `unknownAttribute`.
+Left behind are:
 
 - the five with a static method (`a_static`, `b_static_through_param`,
   `c_static`, `c_req_static_*`) and the one with a default parameter
   value (`c_param_extra_default`);
-- the generic methods `g_method` and `g_method_unmet`;
-- `g_trait_as_type_method` (`K.f(x)` is `unknownAttribute`),
-  `g_user_trait_on_int` (`Int(3)` as an argument) and
+- `g_user_trait_on_int` (`Int(3)` as an argument) and
   `r_writable_struct` (a struct's own `write_to`).
 
 ## Diagnostics

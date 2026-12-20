@@ -113,7 +113,7 @@ free function and every struct's own declaration is: its initializer, its
 destructor, checked with the single parameter `deinit self`, and its
 methods, each with
 its signature and its body, in that order (`memberCheck`, which the flow
-phase uses too). After the source methods and before the supplied
+phase uses too); an instance of a generic method is not checked again. After the source methods and before the supplied
 methods, a `Comparable` struct must have its required strict order; one
 that is supplied no method has it checked after every rejected cycle of
 its fields.
@@ -185,7 +185,7 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.memberCheck 6364416503542079460
+MojoGrimoire.Check.memberCheck 11854862117154703060
 
 MojoGrimoire.Check.checkStruct 3981504722792493765
 

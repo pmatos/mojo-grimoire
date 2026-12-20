@@ -18,13 +18,14 @@ when the Lean changes under it.
 :::
 
 A generic function takes type parameters, each bound by traits, and a
-call runs it at types that meet those bounds.
+call runs it at types that meet those bounds. A struct's method may take
+type parameters too: it is then a generic method.
 
 :::readable MojoGrimoire.Check.archetypeName MojoGrimoire.Check.archetypesOf MojoGrimoire.Check.isInstance
 *Definition: the archetype of a type parameter.* Each type parameter of a
 generic function stands, in that function, for a type of its own, named
-after the parameter and the function, so that two functions' parameters
-of one name stay apart. A function named as an instance of a generic
+after the parameter and the function, or the struct and the method, so
+that two functions' parameters of one name stay apart. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -72,8 +73,14 @@ type (its error); or when it does not meet a bound of its parameter
 everywhere in a type, gives the types of an instance.
 :::
 
+:::readable MojoGrimoire.Check.genericDecl MojoGrimoire.Check.genericParams MojoGrimoire.Check.genericMethod
+*Definition: a generic method.* A generic method is named by its struct
+and its name, `S.m`. Its type parameters are inferred from its arguments
+after `self`, and a call `x.m(...)` on a value of the struct calls it.
+:::
+
 :::readable MojoGrimoire.Check.genericCall
-*Rule: the instance a call runs.* A call of a generic function with as
+*Rule: the instance a call runs.* A call of a generic function or method with as
 many arguments as parameters binds each type parameter to the type of the
 first argument whose parameter has that type; an integer literal is an
 `Int`. When every one is bound to a type that meets its bounds, the call
@@ -85,11 +92,11 @@ itself, whose arguments do not convert to their parameters' archetypes:
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 15949380449448836088
+MojoGrimoire.Check.archetypeName 14738434327452392206
 
 MojoGrimoire.Check.archetypesOf 12826379849024368574
 
-MojoGrimoire.Check.decodeInstance 6095412212071462598
+MojoGrimoire.Check.decodeInstance 301424845156053508
 
 MojoGrimoire.Check.boundNames 5524143952752980335
 
@@ -115,9 +122,15 @@ MojoGrimoire.Check.Ty.substStructs 14077673215189758464
 
 MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
 
-MojoGrimoire.Check.genericCall 6519030976085083339
+MojoGrimoire.Check.genericCall 16464683625042610002
 
 MojoGrimoire.Check.isInstance 12077907807421223820
 
 MojoGrimoire.Check.lacksBound 4394971035811298111
+
+MojoGrimoire.Check.genericDecl 5939428714303864811
+
+MojoGrimoire.Check.genericParams 17360456301879574961
+
+MojoGrimoire.Check.genericMethod 1584306136386515071
 ```
