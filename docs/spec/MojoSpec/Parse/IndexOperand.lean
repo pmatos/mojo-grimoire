@@ -103,7 +103,7 @@ MojoGrimoire.Check.nameConverts 953902159027987349
 
 MojoGrimoire.Check.rightParam 4835505971228234285
 
-MojoGrimoire.Check.Fit.misfit 18261651404777606129
+MojoGrimoire.Check.Fit.misfit 13876985843150433605
 
 MojoGrimoire.Check.funSig 4278566203935260465
 

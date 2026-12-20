@@ -61,7 +61,9 @@ comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
 is only typed, the origin and the right to change the variable are what it
-needs (`requireMovable`), unless the value is used by value.
+needs (`requireMovable`), unless the value is used by value. A value of a
+type parameter whose bound lacks `Movable` (`lacksBound`) cannot be moved
+at all: $`\mathsf{notMovable}`, once the place has a type.
 :::
 
 :::readable MojoGrimoire.Check.usePlace
@@ -73,7 +75,7 @@ any other use copies it implicitly.
 ```pins
 MojoGrimoire.Check.requireImplicitCopy 15827420840906679206
 
-MojoGrimoire.Check.copyLast 8229076007301651417
+MojoGrimoire.Check.copyLast 6176651386449481989
 
 MojoGrimoire.Check.copyPlace 6536136989762694016
 
@@ -81,7 +83,7 @@ MojoGrimoire.Check.noOwnOrigin 13431295515672006842
 
 MojoGrimoire.Check.requireMovable 7515842228337548926
 
-MojoGrimoire.Check.requireTransferable 1548202429446168074
+MojoGrimoire.Check.requireTransferable 3664960770155898659
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 

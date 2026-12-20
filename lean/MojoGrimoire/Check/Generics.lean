@@ -78,6 +78,16 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
 def isArchetype (prog : Program) (s : Name) : Bool :=
   (findStruct prog s).any (·.archetype)
 
+/-- Whether `t` is a type parameter whose bound does not give the trait
+`k`: `Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as
+they inherit it, and `Deinitable` only with itself or a trait that
+inherits it. A concrete type is never lacking here (#1333). -/
+def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
+  | .struct s => match findStruct prog s with
+    | some sd => sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)
+    | none => false
+  | _ => false
+
 /-- The name of the type `t` as a type argument of an instance; `?` for a
 type that no instance takes. -/
 def tyKey : Ty → String

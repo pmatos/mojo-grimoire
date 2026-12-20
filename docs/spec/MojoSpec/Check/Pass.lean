@@ -187,7 +187,7 @@ MojoGrimoire.Check.lateErrors 13804378650955664163
 
 MojoGrimoire.Check.Phase.rank 9661724467150907106
 
-MojoGrimoire.Check.CheckError.phase 2841076190709744013
+MojoGrimoire.Check.CheckError.phase 8620811435740399406
 
 MojoGrimoire.Check.calleeBody 2328447951143615790
 
@@ -199,7 +199,7 @@ MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 4190455400023663892
+MojoGrimoire.Check.resultCopyLast 7549955816621669587
 
 MojoGrimoire.Check.returnsRef 13123651325726545039
 
@@ -223,7 +223,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 10710725025330973808
 
-MojoGrimoire.Check.typeFirst 1319075317277002255
+MojoGrimoire.Check.typeFirst 255251086397388624
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
