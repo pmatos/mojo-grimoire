@@ -110,8 +110,8 @@ private def rejectsImmutable (body : List String) : Bool :=
 #guard prints ["var s = S(0)", "s[0] = same(p).a"] ["same", "set 0 1"]
 #guard rejects ["print(p.z, same(p, 1).a)"] (.unknownAttribute "P" "z")
 #guard prints ["var a = [0]", "a[0] = same(p).a", "print(a)"] ["same", "[1]"]
-#guard rejects ["ref __call_ref_arbitrary = len([1])"] .notAReference
-#guard rejects ["ref __call_ref1 = len([1])"] .notAReference
+#guard rejects ["ref __call_ref_arbitrary = len([1])"] (.escapingReference "main")
+#guard rejects ["ref __call_ref1 = len([1])"] (.escapingReference "main")
 
 -- A getter that already denotes a place needs no second dereference.
 #guard prints ["var xs: List[List[Int]] = [[7]]", "print(xs.__getitem__(0)[0])"] ["7"]
