@@ -51,6 +51,9 @@ structure PState where
   /-- In a method of a trait, whether a body of `...` was read; none
   elsewhere, where `...` is no statement. -/
   ellipsis : Option Bool := none
+  /-- The type parameters of the function last read, each with its bounds,
+  `def g[T: K & L, U]`; empty for a function that is not generic. -/
+  typeParams : List (Name × List Name) := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

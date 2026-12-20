@@ -67,5 +67,5 @@ MojoGrimoire.Core.rangeType? 97288269633493285
 
 MojoGrimoire.Core.RangeType.fields 11731967754577768742
 
-MojoGrimoire.Core.RangeType.decl 4048525941490234924
+MojoGrimoire.Core.RangeType.decl 13061606747453707014
 ```

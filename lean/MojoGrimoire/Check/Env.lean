@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.TypeNames
+import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
@@ -169,11 +169,12 @@ def failedOperator (f : Name) : Option Name := do
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
-struct type, including a call by an internal overload name. A trait has
-no initializer, so its construction is `noMatchingInit` (#1333). Other calls
-select the function `f` or the method it names, with its receiver as its first
-argument. A struct wins over a function of the same name. An undeclared
-function is `unknownVariable` (#126). The built-in `len`, `print`,
+struct type, also by an internal overload name. A trait or an archetype
+has no initializer: its construction is `noMatchingInit` (#1333). Other calls
+select the function `f` or the method it names, receiver first. A struct
+wins over a function of the same name. An instance of a generic function
+that the program lacks is its `instanceError`, and any other undeclared
+function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately. The in-place operators of `Int`
 have their own signature (`intInPlaceSig`).
@@ -195,7 +196,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | none =>
       if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
-      else if sd.trait then throw (.noMatchingInit (.struct f))
+      else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
@@ -211,7 +212,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
         else memberCallError prog s m)
-    | none => throw (.unknownVariable f)
+    | none => throw ((instanceError prog f).getD (.unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
@@ -327,16 +328,6 @@ unless a variable in scope has that name. A struct or a function of that
 name hides the standard library's `print`, as for `range` (#244). -/
 def builtinPrint (prog : Program) : Bool :=
   builtinName prog "print"
-
-/-- The parameters of the standard library's `range` called with `n`
-arguments, each an `Int` taken `read`: `end`; `start` and `end`; or
-`start`, `end` and `step`. With no argument it has one, and with more than
-three it has three; the checker rejects a wrong number of arguments. -/
-def rangeParams (n : Nat) : List Param :=
-  (match n with
-    | 0 | 1 => ["end"]
-    | 2 => ["start", "end"]
-    | _ => ["start", "end", "step"]).map (⟨.read, ·, .int⟩)
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
 integer length. Struct fields have their declared types. -/

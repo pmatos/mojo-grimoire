@@ -95,7 +95,9 @@ origin, the remaining register-passable origins, the receiver, the operand
 count and any result requirement in order.
 An initializer's first parameter is `out self` of type $`S`, and it
 returns nothing.
-Each is checked in the phase it is given.
+Each is checked in the phase it is given. An instance of a generic
+function is not checked again: its function was checked against its
+bounds, which its type arguments meet.
 :::
 
 :::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore
@@ -128,7 +130,8 @@ the struct checked lies on that cycle.
 
 A trait is checked as a struct, with two differences: it holds no field,
 its first one being `invalidType`, and a requirement, a method whose body
-is `...`, has only its signature checked.
+is `...`, has only its signature checked. So has each method of the
+archetype of a type parameter, all of them requirements.
 :::
 
 :::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
@@ -172,7 +175,7 @@ MojoGrimoire.Check.resolvesBefore 10533792459512993347
 
 MojoGrimoire.Check.resolvedBefore 4147344531325861235
 
-MojoGrimoire.Check.checkFun 211150738539138540
+MojoGrimoire.Check.checkFun 4143690342407913917
 
 MojoGrimoire.Check.checkMethod 142606523727686283
 
@@ -182,7 +185,7 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.memberCheck 5160877986376031727
+MojoGrimoire.Check.memberCheck 6364416503542079460
 
 MojoGrimoire.Check.checkStruct 3981504722792493765
 

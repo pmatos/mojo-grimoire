@@ -90,7 +90,8 @@ a function's bare name is a value of its function type.
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a function of
 the program used as the root
-of a place, at any depth, also in the index of a place, or the bare name
+of a place, at any depth, also in the index of a place, but not a
+generic function indexed by its type argument, or the bare name
 of a function whose value the subset does not cover. The bare name of
 any other function is its value, which the subset covers, and so are the
 callee and the arguments of a call of a value, which are walked in turn. The target of an
@@ -149,9 +150,9 @@ MojoGrimoire.Parse.outSelfOutside 11108583560743598299
 
 MojoGrimoire.Parse.funValue 8318866092176132597
 
-MojoGrimoire.Parse.Place.outside 6528137929580577597
+MojoGrimoire.Parse.Place.outside 6716685155353075954
 
-MojoGrimoire.Parse.Place.outsideTarget 13974361813865701308
+MojoGrimoire.Parse.Place.outsideTarget 16511777470874234727
 
 MojoGrimoire.Parse.Expr.outside 18057738418479298567
 

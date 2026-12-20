@@ -73,7 +73,12 @@ set: its `conformances` are the traits it inherits, its methods its
 requirements and defaults, and `required` names the methods whose body is
 `...`, which a conforming struct must declare. As the type of its
 defaults' `self`, it stands for any struct that conforms to it, and has
-only the methods it requires, inherits or defaults (#1333). -/
+only the methods it requires, inherits or defaults (#1333).
+A type parameter of a generic function is a declaration of this shape
+with `archetype` set: its `conformances` are the parameter's bounds and
+its methods all those its bounds require, inherit or default, every one
+`required`, so that it stands for any type that meets the bounds and has
+only what they promise. -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -87,6 +92,7 @@ structure StructDecl where
   conformances : List Name := []
   trait : Bool := false
   required : List Name := []
+  archetype : Bool := false
   deriving BEq
 
 /-- The destructor declarations of the struct, `__deinit__` and its older
@@ -119,12 +125,30 @@ inductive Decl where
 
 /-- A program: its structs and its functions. It runs by calling `main`.
 The parser also records the order of its declarations in the source,
-`order`, since the compiler reports some errors in that order (#96). -/
+`order`, since the compiler reports some errors in that order (#96), and
+the type parameters of each generic function, `generics`: the function's
+name, then each parameter's name with the traits that bound it, in the
+order written, as `def g[T: K & L, U](…)` declares them (#1333). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
   order : List Decl := []
+  generics : List (Name × List (Name × List Name)) := []
   deriving BEq
+
+/-- The name of the instance of the generic function `g` at the type
+arguments written `args`, as an explicit call writes them:
+`g[S, Int]`. -/
+def instanceName (g : Name) (args : List String) : Name :=
+  g ++ "[" ++ ", ".intercalate args ++ "]"
+
+/-- The text of a type argument as a call writes it: a name, or an integer
+literal, which is no type; `?` for any other expression. -/
+def typeArgText : Expr → String
+  | .place (.var n) => n
+  | .int k => toString k
+  | _ => "?"
+
 
 /-- The order of the members of the struct `sd` when none was recorded:
 its fields, then its `__init__`, its `__deinit__` and its other methods. -/

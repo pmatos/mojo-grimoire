@@ -301,7 +301,11 @@ def chain (fuel : Nat) : P Term :=
   | n + 1 => do
     trailers n (← primary n)
 
-/-- Reads the postfix forms after the term `t` in source order. -/
+/-- Reads the postfix forms after the term `t` in source order. A name
+indexed by more than one expression and called is a call of an instance
+of a generic function with its type arguments written (`instanceName`,
+#1333); with one, it stays an index until the generic functions are
+known (`MojoGrimoire.Parse.explicitCalls`). -/
 def trailers (fuel : Nat) (t : Term) : P Term :=
   match fuel with
   | 0 => fail "an expression too long"
@@ -328,6 +332,12 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start | fail "an index into a value with no index"
+        if let .place (.var g) := t.toExpr then
+          if ← acceptSym "," then
+            let rest ← exprList n "]"
+            expectSym "("
+            let args ← exprList n ")"
+            return ← trailers n (.expr (.call (instanceName g ((i :: rest).map typeArgText)) args))
         expectSym "]"
         trailers n (.place (.index p i))
     else if ← acceptSym "^" then
