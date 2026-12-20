@@ -118,10 +118,13 @@ def initReceiver (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
 
 /-- Checks the shape of the initializer `fd` of the struct `s`: its first
-parameter is `out self`, it returns nothing (`initReceiver`), and no other
-parameter is `out` or `deinit`. -/
+parameter is `out self`, it returns nothing (`initReceiver`), no other
+parameter is `out`, and one passed `deinit` has the struct's type, as the
+move initializer's has (#658, #1594). -/
 def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   initReceiver s fd
-  checkConventions fd.name fd.params.tail
+  checkOuts fd.name fd.params.tail
+  for prm in fd.params.tail do
+    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)
 
 end MojoGrimoire.Check

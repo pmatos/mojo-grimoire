@@ -1,0 +1,178 @@
+import MojoGrimoire.Interp.ListMethods
+import MojoGrimoire.Interp.Release
+
+/-!
+A method call on a place, and the copies and moves that run a struct's own
+copy or move initializer (#1594, `tests/sweep/transfers/README.md`).
+
+Evaluation passes its own functions here as `Evaluators`, so that the
+method call and the initializers run inside its recursion.
+
+A copy of a value whose struct declares a copy initializer,
+`__init__(out self, *, copy: Self)`, runs it with `copy` borrowing the
+value. A move of a value whose struct declares a move initializer,
+`__init__(out self, *, deinit move: Self)`, runs it with `move` taking the
+value, whose destructor then does not run. A struct with neither copies
+or moves its fields one by one, and so a list its elements: each field or
+element with an initializer of its own runs it.
+-/
+
+namespace MojoGrimoire.Interp
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The functions of evaluation that a method call and the initializers
+use: locating a place, evaluating an expression, an operand and loading
+it, calling a getter read late, destroying a value, dropping places,
+calling a function with what to do once it returns, evaluating and
+loading arguments, and reading an iterable. -/
+structure Evaluators where
+  placeRef : Place → EvalM Ref
+  expr : Expr → EvalM Value
+  operand : Expr → EvalM Operand
+  load : Operand → EvalM Value
+  getter : GetterCall
+  destroy : Value → EvalM Unit
+  dropAll : List Place → EvalM Unit
+  call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → EvalM Result
+  args : List Param → List Expr → EvalM (List Pending)
+  loadArgs : List Pending → EvalM (List Arg)
+  listArg : Expr → EvalM Value
+
+/-- The evaluators of a run out of fuel: each stops it with `outOfFuel`. -/
+def Evaluators.outOfFuel : Evaluators :=
+  ⟨fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, fun _ => fail .outOfFuel,
+    fun _ => fail .outOfFuel, fun _ _ _ _ _ => fail .outOfFuel, fun _ => fail .outOfFuel,
+    fun _ => fail .outOfFuel, fun _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
+    fun _ => fail .outOfFuel, fun _ => fail .outOfFuel⟩
+
+/-- Runs the initializer `fd` of the struct `sd` with the argument `a`
+after `self`, and gives the value it builds. -/
+def runInit (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDecl) (fd : FunDecl)
+    (a : Arg) : EvalM Value := do
+  let self ← alloc (← emptyStruct prog fuel sd)
+  let _ ← ev.call (initReturns fd) [.place self, a] fun _ _ => pure ()
+  take self
+
+/-- The value that copying `v` gives, `depth` levels down: a struct with a
+copy initializer runs it on a borrow of `v`; a struct without one copies
+its fields, and a list its elements. -/
+def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
+  | 0, v => pure v
+  | depth + 1, v => match v with
+    | .struct s fs => match dataStruct prog s with
+      | some sd => match sd.copyInit with
+        | some fd => do runInit prog fuel ev sd fd (.place (← alloc v))
+        | none => do
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← copyValue prog fuel ev depth w)))
+      | none => pure v
+    | .list es c => do pure (.list (← es.mapM (copyValue prog fuel ev depth)) c)
+    | v => pure v
+
+/-- The value that moving `v` gives, `depth` levels down: a struct with a
+move initializer runs it, which takes `v`; a struct without one moves its
+fields. A list moves as a whole. -/
+def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
+  | 0, v => pure v
+  | depth + 1, v => match v with
+    | .struct s fs => match dataStruct prog s with
+      | some sd => match sd.moveInit with
+        | some fd => runInit prog fuel ev sd fd (.value v)
+        | none => do
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moveValue prog fuel ev depth w)))
+      | none => pure v
+    | v => pure v
+
+/-- Whether the program declares a copy initializer, or a move
+initializer: without one, a copy or a move is the value itself. -/
+def ownsInits (prog : Program) (copy : Bool) : Bool :=
+  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
+
+/-- `copyValue` as deep as the fuel, when the program has a copy initializer. -/
+def copied (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
+  if ownsInits prog true then copyValue prog fuel ev fuel v else pure v
+
+/-- `moveValue` as deep as the fuel, when the program has a move initializer. -/
+def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
+  if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
+
+/-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
+or a variable moved at its last use (`Expr.asTransfer`), with or without
+the places that die around it. -/
+def takesValue : Expr → Bool
+  | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
+  | e => e.asTransfer matches .transfer _
+
+/-- The elements of `e` when it is a list literal, with or without the
+places that die around it. -/
+def literalElems : Expr → Option (List Expr)
+  | .list _ es => some es
+  | .withDrops e .. => literalElems e
+  | _ => none
+
+/-- The list `v` that the literal of the elements `es` builds: each
+element moved into it, and a variable moved at its last use moved once
+before, as its operand (#1594, `cm_li_x`). -/
+def literalMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (es : List Expr) :
+    Value → EvalM Value
+  | .list vs c => do
+    let ms ← (vs.zip es).mapM fun (v, e) => do
+      moved prog fuel ev (← if e.movedVar?.isSome then moved prog fuel ev v else pure v)
+    pure (.list (ms ++ vs.drop es.length) c)
+  | v => pure v
+
+/-- The value `v` that a declaration, an assignment or a `return` gives
+its destination from `e`: moved there when `e` takes it out of a place
+(`takesValue`), with its elements moved into it when `e` is a list
+literal (`literalMoved`), once the places that die at `e` have died, and
+as is, with no move, when `e` makes it. -/
+def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
+    EvalM Value :=
+  if takesValue e then moved prog fuel ev v
+  else match literalElems e with
+    | some es => literalMoved prog fuel ev es v
+    | none => pure v
+
+/-- The struct `v` that a fieldwise construction builds: each field's
+value moved into it, as the synthesized initializer moves its
+arguments. -/
+def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → EvalM Value
+  | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev w)))
+  | v => pure v
+
+/-- Calls the method `m` on the place `p` with `args`: a built-in one, one
+of a list or a sequence, the comparison of a struct's fields, or the
+struct's method. `fin` releases what the call made, and `dropPre` the
+places that die before the call. -/
+def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
+    (fin : Nat → List Pending → EvalM Value → List Arg → EvalM Unit) (dropPre : EvalM Unit)
+    (p : Place) (m : Name) (args : List Expr) : EvalM Result := do
+  let load := fun ps es => ev.args ps es >>= ev.loadArgs
+  if let some v ← builtinMethod prog env ev.placeRef load (listSource fuel ev.listArg) p m args then
+    dropPre
+    fin 0 [] (pure v) []
+    return .value v
+  let r ← ev.placeRef p
+  if seqMethodCall prog env p m then do
+    let res ← seqMethodValue r ev.placeRef ev.expr m args
+    dropPre
+    fin 0 [] (pure res.owned) []
+    return res
+  let equal := elementsEqual prog (ev.call · · fun _ _ => pure ()) fuel
+  match ← readRef r (elements := false) with
+  | .list .. | .listIter .. =>
+    listCall (equal false) (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
+      dropPre (fin 0 [] · []) fuel r m args
+  | .struct s _ => do
+    if m == fieldEquality then
+      compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
+    else
+    let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
+    let some (self, ps) := methodParams fd args | stuck "a method with no self"
+    let rest ← ev.args ps args
+    let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
+    dropPre
+    ev.call fd args fun r as => fin 1 rest (pure r.owned) as
+  | _ => stuck "a method call on a value that is not a struct"
+
+end MojoGrimoire.Interp

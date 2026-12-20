@@ -64,9 +64,9 @@ private def boolInit (x : String) : String := s!"    def __init__(out self, {x}:
   some ("A", .invalidSelf "__init__")
 #guard rejection (structA ["    def __init__(out self, deinit y: Int, x: Int, x: Int):\n        pass"]) ==
   some ("A", .invalidSelf "__init__")
--- One of `Self` type, which the compiler accepts, is not accepted yet (#658).
-#guard rejection (structA ["    def __init__(out self, deinit o: Self):\n        pass"]) ==
-  some ("A", .invalidConvention "__init__")
+-- One of `Self` type is accepted, as the compiler does (#658, #1594).
+#guard (parse (structA ["    def __init__(out self, deinit o: Self):\n        pass"])).toOption.isSome
+#guard rejection (structA ["    def __init__(out self, deinit o: Self):\n        pass"]) == none
 -- The destructor comes before the initializers and the fields.
 #guard rejection (structA [field, "    def __del__(deinit self):\n        pass",
   "    def __del__(deinit self):\n        pass"]) == some ("A", .duplicate "__deinit__")

@@ -188,26 +188,24 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,065 of the 1,221 recorded probes here. The other
-156 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,187 of the 1,221 recorded probes here. The other
+34 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
 the second, a `ref` binding to a subscript whose getter returns a
-reference since the third, and `^` on a struct's subscript since the
-fourth. The rest, by cause:
+reference since the third, `^` on a struct's subscript since the
+fourth, and a type's own copy and move initializers (keyword-only
+`copy` and `move` parameters) since the fifth. The rest, by cause:
 
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
-- Syntax the model does not read yet: the keyword-only parameters of the
-  copy and move initializers (all `cm_`, `cc_`, `cv_`, `rc_` probes and
-  their `ret_` ones), `for var` and `for ref` (`lp_*`), an assignment to
-  a call (`rr_*`, #1010), a method or a field of a call's result
-  (`dn_*_mk`, `rv_qcopy`, `rv_xfield`), the keyword `T(copy=x)`
-  (`rp_rb_copykw`, `rv_ccopyT`).
-- `deinit` arguments: `dn_*_init` (`invalidConvention`, #658) and
-  `dn_*_take_self`, which the model runs into an uninitialized value
-  instead of rejecting.
+- Syntax the model does not read yet: `for var` and `for ref` (`lp_*`),
+  an assignment to a call (`rr_*`, #1010), a method or a field of a
+  call's result (`dn_*_mk`, `rv_qcopy`, `rv_xfield`), the keyword
+  `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
+- `deinit` arguments: `dn_*_take_self`, which the model runs into an
+  uninitialized value instead of rejecting (#658).
 - The folded issues' probes still listed before this family: i1187,
   i1204, i1303, i1525, i758_2.
 

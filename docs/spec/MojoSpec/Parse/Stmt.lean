@@ -129,16 +129,15 @@ whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 17522748140326850089
+MojoGrimoire.Parse.PState.deinitScope 2867167518996353638
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 6176621998178243143
+MojoGrimoire.Parse.members 13279099093673177289
 
 MojoGrimoire.Parse.structDecl 13380563277430771968
 
@@ -154,7 +153,7 @@ MojoGrimoire.Parse.addFun 5696045058540543896
 
 MojoGrimoire.Parse.decls 7632999792707007944
 
-MojoGrimoire.Parse.parseLines 6066833650041182123
+MojoGrimoire.Parse.parseLines 6350464901279784832
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -162,9 +161,9 @@ MojoGrimoire.Parse.simpleMember 1603992975103486382
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 1004897197631991620
+MojoGrimoire.Parse.traitMembers 3489459995694689142
 
 MojoGrimoire.Parse.traitDecl 15054142636283641957
 
-MojoGrimoire.Parse.takeMemberGenerics 5419085331324492473
+MojoGrimoire.Parse.takeMemberGenerics 10321843856339646567
 ```

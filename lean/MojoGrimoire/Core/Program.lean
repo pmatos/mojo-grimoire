@@ -104,6 +104,26 @@ after the initializers declared before the last. -/
 def StructDecl.deinitDecls (sd : StructDecl) : List FunDecl :=
   sd.replacedInits.filter fun fd => fd.name == "__deinit__" || fd.name == "__del__"
 
+/-- The names under which a struct keeps its copy initializer,
+`__init__(out self, *, copy: Self)`, and its move initializer,
+`__init__(out self, *, deinit move: Self)`, among its methods: no
+program can name a method so, and only copies and moves call them
+(#1594). -/
+def copyInitName : Name := "__init__ copy"
+@[inherit_doc copyInitName] def moveInitName : Name := "__init__ move"
+
+/-- Whether `f` names an initializer: `__init__`, or a copy or a move
+initializer (`copyInitName`). -/
+def initName (f : Name) : Bool := f == "__init__" || f == copyInitName || f == moveInitName
+
+/-- The struct's own copy initializer, if it declares one (`copyInitName`). -/
+def StructDecl.copyInit (sd : StructDecl) : Option FunDecl :=
+  sd.methods.find? (·.name == copyInitName)
+
+/-- The struct's own move initializer, if it declares one (`moveInitName`). -/
+def StructDecl.moveInit (sd : StructDecl) : Option FunDecl :=
+  sd.methods.find? (·.name == moveInitName)
+
 /-- The `__init__`s the struct declares before the last, which the parser
 keeps in `replacedInits` without its destructor declarations. -/
 def StructDecl.earlierInits (sd : StructDecl) : List FunDecl :=

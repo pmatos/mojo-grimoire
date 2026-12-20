@@ -148,11 +148,16 @@ def typeParamsText (tps : List (Name × List Name)) : String :=
       t ++ (if bs.isEmpty then "" else ": " ++ " & ".intercalate bs)) ++ "]"
 
 /-- The lines of a function at the depth `d`, with its type parameters
-`tps`, if it is generic, and the default values `ds` of its parameters. -/
+`tps`, if it is generic, and the default values `ds` of its parameters. A
+copy or a move initializer is an `__init__` whose parameter after
+`out self` is keyword-only, after `*` (`copyInitName`). -/
 def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := [])
     (ds : List (Name × Expr) := []) : List String :=
   let text (p : Param) := paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))
-  line d ("def " ++ fd.name ++ typeParamsText tps ++ "(" ++ ", ".intercalate (fd.params.map text) ++ ")" ++
+  let (name, ps) := if fd.name == copyInitName || fd.name == moveInitName then
+      ("__init__", match fd.params.map text with | s :: rest => s :: "*" :: rest | [] => [])
+    else (fd.name, fd.params.map text)
+  line d ("def " ++ name ++ typeParamsText tps ++ "(" ++ ", ".intercalate ps ++ ")" ++
     (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The conformances of a struct that give how its values are copied. -/

@@ -62,6 +62,15 @@ body start, the struct it belongs to, the line of its `def` and whether it decla
 `raises`, for overload resolution and the permission to propagate errors.
 :::
 
+:::readable MojoGrimoire.Parse.keywordInit
+*Definition: keyword-only parameters.* In an initializer, `*,` makes the
+parameters after it keyword-only. Two initializers have them: the copy
+initializer, `__init__(out self, *, copy: Self)`, and the move
+initializer, `__init__(out self, *, deinit move: Self)`, with the
+struct's name or `Self` as the type. Any other keyword-only parameter is
+a syntax error.
+:::
+
 :::readable MojoGrimoire.Parse.staticDecorator
 *Definition: static methods.* A method of a struct or a trait may follow
 `@staticmethod`, on a line of its own: it is static, and takes no
@@ -72,7 +81,7 @@ is `@staticmethod` before a free function, as an unknown decorator there.
 ```pins
 MojoGrimoire.Parse.conv 18215956341364636920
 
-MojoGrimoire.Parse.params 4145503760058854238
+MojoGrimoire.Parse.params 11486982891640759286
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
@@ -80,7 +89,9 @@ MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 18175227175007466006
+MojoGrimoire.Parse.funDecl 1987870125997465217
 
 MojoGrimoire.Parse.staticDecorator 2358548296609347510
+
+MojoGrimoire.Parse.keywordInit 15210060732622595520
 ```

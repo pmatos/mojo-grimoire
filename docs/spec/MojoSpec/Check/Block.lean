@@ -117,7 +117,7 @@ MojoGrimoire.Check.fieldless 12291210893200363180
 
 MojoGrimoire.Check.initSelfState 1495895989608429784
 
-MojoGrimoire.Check.bodyStates 4299678020835753620
+MojoGrimoire.Check.bodyStates 1853478994805421390
 
 MojoGrimoire.Check.bodyStates_names 5662041576603795106
 
