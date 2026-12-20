@@ -87,14 +87,38 @@ def originNames : Nat → P (List Name)
       expectSym "]"
       pure [x]
 
+/-- Reads the bounds of a type parameter after its `:`, traits joined by
+`&`. -/
+def bounds : Nat → P (List Name)
+  | 0 => fail "a bound too long"
+  | n + 1 => do
+    let k ← name
+    if ← acceptSym "&" then pure (k :: (← bounds n)) else pure [k]
+
+/-- Reads the type parameters of a function after its `[`, each a name
+with its bounds, if any, up to the `]` (#1333). -/
+def typeParams : Nat → P (List (Name × List Name))
+  | 0 => fail "a parameter list too long"
+  | n + 1 => do
+    let t ← name
+    let bs ← if ← acceptSym ":" then bounds n else pure []
+    if ← acceptSym "," then pure ((t, bs) :: (← typeParams n)) else
+      expectSym "]"
+      pure [(t, bs)]
+
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
-`raises`. -/
+`raises`. A function that is not a method may take type parameters,
+which it leaves in the parser's state (`PState.typeParams`). -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [], nextRef := 0 }
+  modify fun s => { s with lines := [], nextRef := 0, typeParams := [] }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
+  if selfTy.isNone then
+    if ← acceptSym "[" then
+      let tps ← typeParams fuel
+      modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
   let names := ps.map (·.name)
@@ -248,7 +272,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
-  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, []⟩
+  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, [], false⟩
   let (sd, ms) ← withCtx do
     if (← peek) == some .newline then
       expectNewline
@@ -323,9 +347,12 @@ def addStruct (prog : Program) (sd : StructDecl) (ms : List Member) : Program :=
   { prog with structs := prog.structs ++ [sd], order := prog.order ++ [.struct prog.structs.length ms] }
 
 /-- The program `prog` with the function `fd` declared after its other
-declarations. -/
-def addFun (prog : Program) (fd : FunDecl) : Program :=
-  { prog with funs := prog.funs ++ [fd], order := prog.order ++ [.func prog.funs.length] }
+declarations, and with its type parameters `tps`, if any, unless a
+function of its name comes first. -/
+def addFun (prog : Program) (fd : FunDecl) (tps : List (Name × List Name) := []) : Program :=
+  { prog with funs := prog.funs ++ [fd], order := prog.order ++ [.func prog.funs.length],
+              generics := if tps.isEmpty || prog.funs.any (·.name == fd.name) then prog.generics
+                else prog.generics ++ [(fd.name, tps)] }
 
 /-- Reads the declarations of a program up to the end of the file. -/
 def decls : Nat → Program → P Program
@@ -354,7 +381,8 @@ def decls : Nat → Program → P Program
     | some (.ident "fn") => fnRemoved
     | some (.ident "def") =>
       let _ ← next
-      decls n (addFun prog (← funDecl none n))
+      let fd ← funDecl none n
+      decls n (addFun prog fd (← get).typeParams)
     | _ => fail "expected a struct or a function"
 
 /-- Parses the text of a `.mojo` file, before inference, and gives each

@@ -140,9 +140,17 @@ def resultText (fd : FunDecl) : String :=
   | some os => " -> ref [" ++ ", ".intercalate os ++ "] " ++ tyText fd.result
   | none => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
-/-- The lines of a function at the depth `d`. -/
-def funLines (d : Nat) (fd : FunDecl) : List String :=
-  line d ("def " ++ fd.name ++ "(" ++ ", ".intercalate (fd.params.map paramText) ++ ")" ++
+/-- The type parameters `tps` of a generic function, `[T: K & L, U]`;
+nothing for a function that has none. -/
+def typeParamsText (tps : List (Name × List Name)) : String :=
+  if tps.isEmpty then "" else
+    "[" ++ ", ".intercalate (tps.map fun (t, bs) =>
+      t ++ (if bs.isEmpty then "" else ": " ++ " & ".intercalate bs)) ++ "]"
+
+/-- The lines of a function at the depth `d`, with its type parameters
+`tps`, if it is generic. -/
+def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := []) : List String :=
+  line d ("def " ++ fd.name ++ typeParamsText tps ++ "(" ++ ", ".intercalate (fd.params.map paramText) ++ ")" ++
     (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The conformances of a struct that give how its values are copied. -/
@@ -192,10 +200,12 @@ def structLines (sd : StructDecl) (ms : List Member) : List String :=
 
 /-- The text of a program, its declarations in the order of
 `Program.declOrder`, a blank line between two, and a line break at the
-end. -/
+end. The type parameters of a generic function go with the first function
+of its name. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let decls := prog.declOrder.filterMap fun
-    | .func i => prog.funs[i]?.map (funLines 0)
+    | .func i => prog.funs[i]?.map fun fd =>
+      funLines 0 fd (if prog.funs.findIdx (·.name == fd.name) == i then (prog.generics.lookup fd.name).getD [] else [])
     | .struct i ms => prog.structs[i]?.map (structLines · ms)
   "\n\n".intercalate (decls.map ("\n".intercalate ·)) ++ "\n"
 

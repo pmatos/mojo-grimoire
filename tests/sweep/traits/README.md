@@ -218,14 +218,27 @@ Every probe that declares one uses `trait K` with the requirement
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 116 of the 207 recorded probes. The model reads
-trait declarations, gives a struct its traits' defaults and checks rule
-points 1 to 3 and the conformance step of point 9, so it agrees with every
-probe of those that has no type parameter. Left behind are the probes
-with a type parameter (the `g_`, `b_` and `r_` families and 11 `o_`
-probes), the four with a static method, the one with a default parameter
-value (`c_param_extra_default`) and `a_trait_after_use`, whose generic
-function precedes its trait.
+gets wrong, under #1333: 20 of the 207 recorded probes. The model reads
+trait declarations, gives a struct its traits' defaults, checks a
+struct's conformance (rule points 1 to 3 and the conformance step of
+point 9), and models generic functions (points 4 to 8): each type
+parameter stands in its function for an archetype, a type of its own with
+only what its bounds promise, so the body is checked once, called or not;
+a call runs the instance at its type arguments, written or inferred, and
+an instance's body is not checked again. Left behind are:
+
+- 9 probes whose error is `notMovable` or `missingExplicitDestruction`
+  (`b_*_abandoned*`, `b_owned_mov*`, `b_transfer_*`, `b_implicit_copy_bound`,
+  `g_local_of_param_type`), which wait for those two classes; the two
+  `o_` probes that end on them agree already, since neither message has
+  a class yet;
+- the five with a static method (`a_static`, `b_static_through_param`,
+  `c_static`, `c_req_static_*`) and the one with a default parameter
+  value (`c_param_extra_default`);
+- the generic methods `g_method` and `g_method_unmet`;
+- `g_trait_as_type_method` (`K.f(x)` is `unknownAttribute`),
+  `g_user_trait_on_int` (`Int(3)` as an argument) and
+  `r_writable_struct` (a struct's own `write_to`).
 
 ## Diagnostics
 

@@ -41,33 +41,6 @@ checks as a transfer but does not move, and `_ = print(…)` is read as
 (`inferCond`). A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.eagerValue
-*Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
-read as it is evaluated, before the getters of the subscripts read late
-in $`i`, as Mojo does: a subscript read late there is a call of
-its getter as a method.
-:::
-
-:::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
-*Rule: a literal that stands.* Where a literal initializes a list, an
-array or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
-assignment or a `return` that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
-call of its getter as a method there too: in
-`var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.
-A literal that gives a variable its type reads such a subscript late.
-An element $`[e]` expected as an $`\mathsf{Int}`, whose element has that
-type, stays a literal $`[e]_{\mathsf{Int}}` there and is built in its turn:
-`var ys: List[Int] = [[x], inc(x)]` reads `x` before `inc` changes it.
-Anywhere else, as in an argument, it is `e` itself.
-:::
-
-:::readable MojoGrimoire.Parse.keptLiteral
-*Rule: a literal as the value of an element.* An element of an
-$`\mathsf{Int}` takes its value as an argument of its setter. A literal
-$`[e]` given to it stays a literal, which is an operation: it is done with
-what $`e` reads before the setter reads the index.
-:::
-
 :::readable MojoGrimoire.Parse.writtenSetter
 *Rule: a setter called by name.* `S.__setitem__(q, i, v)` on a line of its
 own is the method call `q.__setitem__(i, v)`. Only the assignment
@@ -199,7 +172,9 @@ are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
-that a struct of the program takes (`bindBuiltinNames`), marks the types
+that a struct of the program takes (`bindBuiltinNames`), makes each type
+parameter of a generic function stand for its archetype
+(`withArchetypes`), marks the types
 whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
@@ -211,7 +186,8 @@ default bodies of the traits it declares, and each trait its parents'
 methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
-(`inferRaw`).
+(`inferRaw`), with each instance of a generic function that a body calls
+declared after the others (`inferInstances`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -228,17 +204,7 @@ setter, is read after the value (`lateStore`).
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
-MojoGrimoire.Parse.eagerValue 2096269100902916600
-
-MojoGrimoire.Parse.keptLiteral 7299815955385792324
-
-MojoGrimoire.Parse.eagerElems 1675798900515978793
-
-MojoGrimoire.Parse.eagerList 6816369364459151562
-
-MojoGrimoire.Parse.standing 6761066919288675574
-
-MojoGrimoire.Parse.writtenSetter 6928292950326490282
+MojoGrimoire.Parse.writtenSetter 15290280587809290716
 
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
@@ -256,11 +222,11 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 13132887456875034511
+MojoGrimoire.Parse.inferStruct 6518570054806749375
 
-MojoGrimoire.Parse.inferProgram 4060455841705857783
+MojoGrimoire.Parse.inferProgram 1481587125510850708
 
-MojoGrimoire.Parse.inferRaw 13608148263022240627
+MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
@@ -272,7 +238,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 18240479074410525454
 
-MojoGrimoire.Parse.inferSimpleStmt 8562827940782880452
+MojoGrimoire.Parse.inferSimpleStmt 11927358982746957021
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
 ```
