@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
@@ -178,9 +179,11 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       match env.overloadCall prog cands base typed false argsFor .call with
       | some r => r
       | none =>
+      let pad := if hidden then [] else
+        defaultArgs prog (if (findStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (prog.generics.lookup f).isNone then none
-          else genericCall prog f (typed.get.map (·.2)) with
-      | some (g, ps, r) => (.call g (inferArgs prog env ps args), some r)
+          else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
+      | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim
@@ -190,7 +193,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
         else if params.isEmpty then typed.get.map (·.1)
         else inferArgs prog env params args
-      (.call f args', if hidden then none else
+      (.call f (args' ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
@@ -229,12 +232,17 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         match findMethod sd m with
         | some fd =>
           let sig := funSig fd false
-          (.call (methodCallee x m) (inferArgs prog env sig.params args), some sig.result)
+          (.call (methodCallee x m) (inferArgs prog env sig.params args ++
+            defaultArgs prog (methodCallee x m) args.length), some sig.result)
         | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
-      match (genericMethod prog pt m).bind fun g => genericCall prog g (typed.get.map (·.2)) with
-      | some (g, ps, r) => (.method p' g (inferArgs prog env ps args), some r)
+      let pad := match pt with
+        | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)
+        | _ => []
+      match (genericMethod prog pt m).bind fun g =>
+          genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
+      | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
           (Thunk.mk fun _ => (.place p', pt) :: typed.get) true
@@ -246,7 +254,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       | none, some r => r
       | _, _ => listSubscript prog env typed pt p' m (env.methodResult pt sig args.length) args
         (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
-          (inferArgs prog env (sig.elim [] (·.params)) args))
+          (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with
