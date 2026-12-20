@@ -78,9 +78,10 @@ value, so erasing the drops gives the explicit value with its drops
 erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripBlock_elabAssign
+:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripExpr_clearEarly MojoGrimoire.Elab.stripExpr_ite_clearEarly MojoGrimoire.Elab.stripBlock_elabAssign
 *Lemma: assignments.* Destroying values before an assignment stores its
-value only wraps the value in drops, so erasing the drops of an explicit assignment gives the
+value only wraps the value in drops, and moving the drops of its top
+operation to the store only removes drops, so erasing the drops of an explicit assignment gives the
 assignment, with its drops erased.
 :::
 
@@ -156,4 +157,8 @@ MojoGrimoire.Elab.stripBlock_dropList 14643996863697002483
 MojoGrimoire.Elab.stripBlock_dropGroups 13023193329286608957
 
 MojoGrimoire.Elab.stripExpr_elabWrapped 14319790565645667567
+
+MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
+
+MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
 ```

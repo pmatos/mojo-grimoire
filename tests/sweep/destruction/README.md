@@ -194,19 +194,16 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 381 of the 406 probes. Step 4 of the loop models the rule
-in a sequence of PRs; the first made the old `self` of `__init__` die at
+model agrees on 387 of the 406 probes. Step 4 of the loop models the rule
+in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
 6), and a reference returned into a `var` parameter not keep it alive
-(rule 1). It is behind on 25:
+(rule 1). The second made a `deinit self` assigned whole die whole at
+its last use before the assignment (rule 4), and a call stored into a
+list element destroy the parameters it borrowed at the store, not when
+it returns (rule 3). It is behind on 19:
 
-- Whole assignment, 4 probes: the model makes the new value of a
-  `deinit self` before the old one dies (`h_consume_whole`,
-  `h_consume_whole_noread`, `h_consume_whole_read`, `i918`).
-- Several deaths at one point, 2 probes: the model destroys what an
-  assigned call borrowed when the call returns, not at the store
-  (`c_par_elem`, `i1576`).
 - Paths, 1 probe: on the path where the call inside `try` returns, the
   model destroys a value that only `except` uses at the end of `try`, not
   right after the call (`r_except`).

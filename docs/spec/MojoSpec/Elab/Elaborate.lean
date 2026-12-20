@@ -237,7 +237,10 @@ dropped before the body runs, and so is an assigned part of a `var`,
 `mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`), and so is the `self` of an
-initializer, which `return e` replaces too. On entry the result is empty.
+initializer, which `return e` replaces too. A method that assigns its
+`deinit` parameter whole destroys the old value whole, its `__deinit__`
+and then its fields, after its last use before the assignment
+(`wholeDrops`). On entry the result is empty.
 Its drop is skipped even when fields of other parameters die first
 (`skipEntry`). Those fields still die in order (`skipEntry_drops`). If the body assigns
 the result twice, the second assignment destroys the first value.
@@ -309,7 +312,7 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 17223195985325946239
+MojoGrimoire.Elab.elabFun 7664049720541965734
 
 MojoGrimoire.Elab.elabDeinit 16731260776384528464
 
