@@ -1,0 +1,38 @@
+{
+  "issue": 1333,
+  "title": "the compiler segfaults when a struct's field has the name of a method its trait requires",
+  "ruled": "2026-12-20",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "trait K:\n    def f(self) -> Int:\n        ...\n\n\n@fieldwise_init\nstruct S(K):\n    var f: Int\n\n\ndef main():\n    print(1)\n",
+  "compiler": "segfaults (exit status 139) with a stack dump, at the default level and with -O0, in `mojo build` and `mojo run`; the same with the struct's own `__init__` in place of `@fieldwise_init`",
+  "fixed": "rejects the program as it does a struct that lacks the method: 'S' does not implement all requirements for 'K' (`traitConformance`)",
+  "model": "has no recorded result to compare: the probe tests/sweep/traits/c_field_named_like stays unrecorded, since the pin crashes on it",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults when a struct's field has the name of a method its trait requires\n\n### Bug description\n\nWhen a struct declares a trait and has a field whose name is the name of a method that the trait requires, `mojo build` and `mojo run` crash with a segmentation fault (exit status 139) and a stack dump, instead of reporting an error. Nothing in `main` uses the struct.\n\n### Steps to reproduce\n\n```mojo\ntrait K:\n    def f(self) -> Int:\n        ...\n\n\n@fieldwise_init\nstruct S(K):\n    var f: Int\n\n\ndef main():\n    print(1)\n```\n\nRun `mojo build repro.mojo` or `mojo run repro.mojo`.\n\n### Expected behavior\n\nAn error such as `'S' does not implement all requirements for 'K'`, which the compiler already gives when the struct lacks the method and has no field of that name. A field does not implement a method.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139. The same happens with `-O0`.\n\n- It does not depend on `@fieldwise_init`: the same struct with its own `__init__(out self, f: Int)` crashes too.\n- With the trait requiring `g` instead of `f`, the compiler reports `'S' does not implement all requirements for 'K'`, as expected.\n- Without the conformance, `struct S:` with the field `f`, the program builds and prints `1`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-20: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. No search of modular/modular for a duplicate was made from the cloud."
+  },
+  "notes": [
+    "2026-12-20: the human ruled that this crash gets an upstream draft only, with no decision-log entry, like #846 and #1416; no model change depends on it. Found by the traits probes of #1333 (tests/sweep/traits/c_field_named_like).",
+    "2026-12-20: variants run on the pin: the struct's own `__init__` in place of `@fieldwise_init` crashes too; a trait requiring `g` instead gives traitConformance; the struct without the conformance builds and prints 1."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the fixed compiler rejects the program"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-20",
+    "reproduces": true,
+    "result": "the crash, at the default level and with -O0; no newer nightly was run"
+  }
+}
