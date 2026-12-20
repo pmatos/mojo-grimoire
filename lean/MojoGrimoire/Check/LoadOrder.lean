@@ -21,6 +21,11 @@ def calleeOf? : Expr → Option Name
 def getterCall (prog : Program) (e : Expr) : Bool :=
   (calleeOf? e).any (lateGetter prog)
 
+/-- Whether `e` is the call of a late getter that returns a reference
+(`getterCall`). -/
+def refGetter (prog : Program) (e : Expr) : Bool :=
+  getterCall prog e && (calleeOf? e).any fun f => (findCallee prog f).any (·.origin.isSome)
+
 /-- A late getter, including one loaded while building a literal, and an
 element of an `Int` that elaboration marks as read late, whose getter is
 called then too (`MojoGrimoire.Elab.markLate`, #1582). -/
@@ -151,8 +156,7 @@ def argTurn (prog : Program) (callee : Name) (prm : Option Param) (e : Expr) : A
     | .place _ => .located
     | .list .. => .built
     | e => if !getterCall prog e then .evaluated
-      else if (calleeOf? e).any fun f => (findCallee prog f).any (·.origin.isSome) then .referenced
-      else .built
+      else if refGetter prog e then .referenced else .built
 
 /-- Whether an argument so evaluated is a late getter called in its turn,
 or a literal built then: built or referenced. -/
@@ -160,15 +164,12 @@ def ArgTurn.called : ArgTurn → Bool
   | .built | .referenced => true
   | _ => false
 
-/-- The setter of the late getter `g`, called with the arguments `args`,
-and the indices among them that it takes `mut`, which it may change: each
-must be a place that may change, or a reference into one. -/
-def setterMutIndices (prog : Program) (g : Name) (args : List Expr) : Option (Name × List Expr) := do
+/-- The setter of the late getter `g`, with the parameters of `g` and of
+the setter, the receiver first. -/
+def setterParams? (prog : Program) (g : Name) : Option (Name × List Param × List Param) := do
   let (s, _) ← calleeMethod g
   let setter := methodCallee s "__setitem__"
-  let sd ← findCallee prog setter
-  pure (setter, ((sd.params.zip args).drop 1).filterMap fun (sp, a) =>
-    if sp.conv == .mutable then some a else none)
+  pure (setter, (← findCallee prog g).params, (← findCallee prog setter).params)
 
 /-- How each of the arguments `args` of `callee` is evaluated (`argTurn`). -/
 def argTurns (prog : Program) (callee : Name) (args : List Expr) : List ArgTurn :=

@@ -98,7 +98,11 @@ It was split from that page to keep it within the file-size budget.
   is such an operation of its elements, built from them in their order:
   `var l = [xs[0], m[xs]]` and `var l = [mi[xs[0]], m[xs]]` run, while
   `var l = [m[xs], xs[0]]` and `var l = [m[xs], mi[xs[0]]]` are
-  rejected.
+  rejected. In any literal, a getter that returns a reference is called
+  in its turn, but its reference is read once the innermost literal that
+  holds it is built: `[gi[xs[0]], m[xs]]` and `[[gi[xs[0]], m[xs]]]` are
+  rejected, where `gi`'s getter returns a reference to its index, while
+  `[[gi[xs[0]]], [m[xs]]]` runs.
 - A subscript changes nothing (#282, #1395): an array's `__getitem__`
   takes `self` by `ref`. With `v: Array[List[Int], 1]`,
   `print(v[0][0], v[0])` prints `1 [1]`, and `ref r = v[0][0]` stays valid

@@ -78,4 +78,18 @@ private def invalidated (l : String) : Bool :=
 #guard invalidated "var l = [m[xs[0]], mm[xs], m[xs[1]]]"
 #guard invalidated "var l = [m[gi[xs[0]]], grow(xs)]"
 
+-- A getter that returns a reference: the reference is in use until its
+-- literal is built, so a later getter's change invalidates it, but not one
+-- made after an inner literal that holds it is built.
+#guard invalidated "var l = [gi[xs[0]], mm[xs]]"
+#guard invalidated "var l = [gi[xs[0]], 5, mm[xs]]"
+#guard invalidated "var l = [[gi[xs[0]], mm[xs]]]"
+#guard invalidated "print([gi[xs[0]], mm[xs]])"
+#guard invalidated "var l = [mm[xs], gi[xs[0]]]"
+#guard runOf "var l = [[gi[xs[0]]], [mm[xs]]]" == some (.finished ["griget 1", "get 3", "end"])
+#guard runOf "var l = [[gi[xs[0]], 1], [mm[xs], 2]]" ==
+  some (.finished ["griget 1", "get 3", "end"])
+#guard runOf "var l = [gi[xs[0]] + 0, mm[xs]]" == some (.finished ["griget 1", "get 3", "end"])
+#guard runOf "var l = [gi[xs[0]], gi[xs[1]]]" == some (.finished ["griget 1", "griget 2", "end"])
+
 end MojoGrimoireTest.Check.BareLiteral

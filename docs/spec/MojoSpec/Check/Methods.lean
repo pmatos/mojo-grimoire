@@ -323,5 +323,5 @@ MojoGrimoire.Check.operandTy.formTys 7087221529181940626
 
 MojoGrimoire.Check.settleOperands 994267892300395126
 
-MojoGrimoire.Check.recheckIntElemArgs 16216351957980785392
+MojoGrimoire.Check.recheckIntElemArgs 11438560072832696836
 ```

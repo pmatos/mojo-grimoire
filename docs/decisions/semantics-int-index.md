@@ -110,7 +110,12 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   is no place that may change, nor a reference into one (#1582):
   `bump(g[d])`, where `d` is a `read` parameter, `bump(g[h[0]])`, where
   `h` is one and its getter returns a reference into it, and
-  `bump(g[5])`; `bump(g[e])` runs when `e` is a `var`. A method's `mut`
+  `bump(g[5])`; `bump(g[e])` runs when `e` is a `var`. An index that
+  the getter takes by value and that is itself such a subscript, which
+  gives no reference into its receiver, is stored back by its own
+  setter: `bump(g[gr[k]])` runs with a `read` `k` when the setter of `gr`
+  takes `k` `ref`, and is rejected when `gr` may not change or when the
+  setter of `gr` takes `k` `mut`. A method's `mut`
   argument is checked so too, once the call is done (`w.m(g[d])`).
 - A method of the element that a getter gives, `u[0].bump()`, is a call
   with the getter's result as its receiver: a `mut self` is stored back

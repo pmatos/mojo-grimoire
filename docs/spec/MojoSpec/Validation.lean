@@ -24,6 +24,7 @@ import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.FunValue
+import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
@@ -137,6 +138,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 

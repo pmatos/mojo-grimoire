@@ -124,7 +124,13 @@ order of the steps.
   `mut`, `r_self_getter_*` a getter that changes its own struct beside an
   index its setter reads again, `r_raise_built_index*` a built index whose
   getter raises, `r_built_index_last_use*` the last use of a value in a
-  built index, and `r_inner_setter*` a getter passed `mut` as the index
+  built index, `r_ref_getter_index_*` a getter that returns a
+  reference as such an index, `r_set_conv_*readonly*` a setter's `mut`
+  index that cannot change, `r_lit_untyped_*index*` an untyped literal
+  holding a getter with a late index, `r_setter_int_index_back` a
+  setter that changes its `Int` index, and `r_move_beside_getter`,
+  `r_int_index_beside_mut`, `r_getter_by_name_index`,
+  `r_iter_getter_index` other operations beside such a getter, and `r_inner_setter*` a getter passed `mut` as the index
   of another getter.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,

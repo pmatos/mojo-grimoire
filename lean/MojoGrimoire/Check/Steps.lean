@@ -160,10 +160,17 @@ def getterEvents (prog : Program) (pl : SlotPlan) (e : Expr) (stored : Bool)
 /-- The events of the element `e` of a literal that is neither a literal
 nor a literal of one `Int`: a late getter is called, and any other element
 copied then, or, in a literal `converted` to an `Int`, read once all its
-getters are called; gives the events and the groups read so. -/
+getters are called; gives the events and the groups read so. A late
+getter that returns a reference (`refGetter`) is called then, but its
+reference is read only once the literal is built, so what its index reads
+is in use until then. -/
 def leafEvents (prog : Program) (converted : Bool) (pl : SlotPlan) (e : Expr) :
     CheckM (SlotPlan × List SlotEvent × List Nat) := do
-  if getterCall prog e then
+  if refGetter prog e then
+    let g := pl.next
+    let (pl, ev) ← getterEvents prog pl e true
+    pure (pl, ev, [g])
+  else if getterCall prog e then
     let (pl, ev) ← getterEvents prog pl e false
     pure (pl, ev, [])
   else
@@ -183,13 +190,17 @@ def literalEvents (prog : Program) (converted : Bool) (pl : SlotPlan) :
     pure (pl, ev ++ ev', read ++ read')
 
 /-- The events of the element `e` of a literal (`literalEvents`). A
-literal `[x]` of one `Int` is read as `x` is (`intSingle?`). -/
+literal `[x]` of one `Int` is read as `x` is (`intSingle?`). A literal
+among the elements of one that is not `converted` is built in its turn,
+when it reads what it reads once built. -/
 def elementEvents (prog : Program) (converted : Bool) (pl : SlotPlan) (e : Expr) :
     CheckM (SlotPlan × List SlotEvent × List Nat) :=
   match intSingle? e with
   | some x => leafEvents prog converted pl x
   | none => match e with
-    | .list _ es | .withDrops (.list _ es) _ _ _ => literalEvents prog converted pl es
+    | .list _ es | .withDrops (.list _ es) _ _ _ => do
+      let (pl, ev, read) ← literalEvents prog converted pl es
+      pure (if converted then (pl, ev, read) else (pl, ev ++ read.map .ends, []))
     | e => leafEvents prog converted pl e
 end
 

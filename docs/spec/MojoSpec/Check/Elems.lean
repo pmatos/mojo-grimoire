@@ -31,8 +31,11 @@ any other element copied then. So a getter's change invalidates a
 reference into a list among the elements after it, but not one before
 it: `var l = [xs[0], m[xs]]`, where the getter of `m` takes `xs` `mut`,
 copies `xs[0]` before the getter appends to `xs`, while `var l = [m[xs],
-xs[0]]` is rejected as $`\mathsf{invalidatedReference}`. A literal that
-is an operand is built so by its operation.
+xs[0]]` is rejected as $`\mathsf{invalidatedReference}`. A getter that
+returns a reference is called in its turn, but the reference is read
+only once its literal is built, so `var l = [gi[xs[0]], m[xs]]`, where
+the getter of `gi` returns a reference to its index, is rejected too.
+A literal that is an operand is built so by its operation.
 :::
 
 :::readable MojoGrimoire.Check.recheckElements (pin := MojoGrimoire.Check.lateLocs)

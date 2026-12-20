@@ -109,7 +109,7 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 (`misfitFirst`), as an initial value is checked.
 :::
 
-:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.storedBack MojoGrimoire.Check.recheckBack MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.setterMutIndices) (pin := MojoGrimoire.Check.locOf) (pin := MojoGrimoire.Check.intElem) (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
+:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.storedBack MojoGrimoire.Check.recheckBack MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.requireMutableIndices) (pin := MojoGrimoire.Check.intElem) (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
 *Rule: a computed element passed `mut` or `ref`.* A range element
 passed `mut` gives `immutablePlace` before a type mismatch. Passed
 `ref`, it supplies a temporary of the parameter's type. A lane of an
@@ -124,11 +124,10 @@ argument stored back, an element of an `Int` or a subscript read late
 whose setter stores it (`storedBack`), is checked again, as it is stored
 back once the call is done (`recheckBack`). A subscript whose receiver may
 not change is rejected now, as $`\mathsf{immutablePlace}`, when its setter
-is called, and so is one whose setter takes `mut` an index that is no
-place that may change, nor a reference into one: in `bump(g[d])`, where
-the setter of `g` takes its index `mut` and `d` is a `read` parameter,
-the setter cannot change `d`, and a value built for the index is a
-temporary that it cannot change either. Each place it read when it was passed, which the store back
+is called, and so is one whose setter takes `mut` an index that it may
+not change (`requireMutableIndices`): in `bump(g[d])`, where the setter
+of `g` takes its index `mut` and `d` is a `read` parameter, the setter
+cannot change `d`. Each place it read when it was passed, which the store back
 reads again, must still be readable: one that an argument after it moved,
 such as `u` in `eat(n[u.n], u^)`, is a use of an uninitialized value. And
 it is rejected as $`\mathsf{invalidatedReference}` when a change the call
@@ -213,7 +212,7 @@ MojoGrimoire.Check.passIntElem 14818249571147026229
 
 MojoGrimoire.Check.passPlaceArg 12946925125646198582
 
-MojoGrimoire.Check.recheckIntElemArgs 16216351957980785392
+MojoGrimoire.Check.recheckIntElemArgs 11438560072832696836
 
 MojoGrimoire.Check.recheckIntElemArgs_params_nil 912631571381703530
 
@@ -227,7 +226,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 10710725025330973808
 
-MojoGrimoire.Check.typeFirst 6863001640374275130
+MojoGrimoire.Check.typeFirst 14472692294107356941
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -245,9 +244,7 @@ MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 
 MojoGrimoire.Check.storedBack 9400004124843749918
 
-MojoGrimoire.Check.recheckBack 13862062923815079862
+MojoGrimoire.Check.recheckBack 14089770624230090245
 
-MojoGrimoire.Check.setterMutIndices 7083911166262443668
-
-MojoGrimoire.Check.locOf 4749290519612735949
+MojoGrimoire.Check.requireMutableIndices 14578907257054820558
 ```

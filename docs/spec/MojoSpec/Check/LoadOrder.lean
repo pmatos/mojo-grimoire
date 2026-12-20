@@ -44,7 +44,7 @@ The load of `b[0]` precedes the move of `b`, so it never reads the
 empty location left by that move.
 :::
 
-:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.ArgTurn.called MojoGrimoire.Check.setterMutIndices MojoGrimoire.Check.argTurns MojoGrimoire.Check.calledArgs MojoGrimoire.Check.withTurn
+:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.ArgTurn.called MojoGrimoire.Check.refGetter MojoGrimoire.Check.setterParams? MojoGrimoire.Check.argTurns MojoGrimoire.Check.calledArgs MojoGrimoire.Check.withTurn
 An argument passed `ref` as the index of a late getter, or as the index
 of the setter that `s[I] = V` calls when its getter takes that index
 `ref`, whatever the setter takes, is evaluated in its turn, with the late getters in it, which make their changes then, before
@@ -59,8 +59,9 @@ getter of `h` returns a reference into `h`, `h` lives until both getters
 of `g` are called; any other expression is evaluated
 then, as any argument is. Every rule about such an argument, of its
 references, its changes, its loads and its evaluation, reads this one
-classification. The indices that a getter's setter takes `mut` are those
-it may change (`setterMutIndices`).
+classification. A late getter that returns a reference is
+`refGetter`, and a getter's setter, with the parameters of both, is
+`setterParams?`.
 :::
 
 :::readable MojoGrimoire.Check.loadsBack
@@ -119,7 +120,7 @@ MojoGrimoire.Check.argCore 11295411878571008849
 
 MojoGrimoire.Check.ArgTurn 7922268626294258490
 
-MojoGrimoire.Check.argTurn 4739169256408694120
+MojoGrimoire.Check.argTurn 17797740153514273492
 
 
 
@@ -129,5 +130,7 @@ MojoGrimoire.Check.argTurns 12902341667113325898
 
 MojoGrimoire.Check.calledArgs 17653127787159835689
 
-MojoGrimoire.Check.setterMutIndices 7083911166262443668
+MojoGrimoire.Check.setterParams? 9713159959218230333
+
+MojoGrimoire.Check.refGetter 9269592245647442178
 ```

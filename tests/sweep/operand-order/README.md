@@ -171,19 +171,17 @@ the holder of the assigned element, moved to `../destruction/`.
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 570 of the 627 probes. It is behind on 57, which step 4
+model agrees on 582 of the 637 probes. It is behind on 55, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
   with two arguments. The model reads it in step 1, before the call
   beside it changes `k`.
-- `r_lit_untyped*` and `r_listinit_lit*`: `var w = [m[xs], xs[0]]` or
-  `List[Int]([m[xs], xs[0]])`, a literal with no type. The compiler
-  builds it as an operand, so the getter invalidates `xs[0]`; the model
-  takes its elements one by one, as for a `var` with a type
-  (`r_lit_var`), and accepts it. It rejects the reversed order, which
-  the compiler runs. `r_listinit_lit.mojo.held` waits as a held program:
-  the model accepts it but rejects its elaboration.
+- `r_listinit_lit*`: `List[Int]([xs[0], m[xs]])`, a literal with no
+  type as the argument of `List`. The compiler builds it as an operand
+  and runs it; the model rejects it as `invalidatedReference`.
+  `r_listinit_lit.mojo.held` waits as a held program: the model accepts
+  it but rejects its elaboration.
 - `r_ref_getter*`: a late getter passed `ref`. The model rejects it as
   `implicitCopy`, even on its own, as in `rf(m[xs], 1)`, which the
   compiler runs (`r_ref_getter_alone`). Beside an element of the list
@@ -202,11 +200,12 @@ of the loop is to model:
   a getter that takes its index `var`, which the model rejects.
   `g_i_mut_read_call_opeq`: a call as an index that the getter takes
   `mut`, which the compiler rejects as not mutable and the model runs.
-- `r_set_conv_ref_mut_call` `inca(mx[f(k)], 2)` and
-  `r_set_conv_ref_mut_int` `mx[k[0]] = 1`: a value call or an element
-  of an `Int` as an index that the getter takes `ref` and the setter
-  `mut`. The compiler rejects them as `immutablePlace`; the model runs
-  them.
+- `r_set_conv_ref_mut_int` `mx[k[0]] = 1`: an element of an `Int` as
+  an index that the getter takes `ref` and the setter `mut`. The compiler
+  rejects it as `immutablePlace`; the model runs it.
+- `r_setter_int_index_back`: `inca(g[k], 1)`, where the setter of `g`
+  takes `k` `mut` and changes it. The model does not store the change
+  back into `k`.
 - `r_getter_by_name_index` (`notAList`), `r_iter_getter_index`
   (`unknownVariable`) and `r_int_index_beside_mut`
   (`incb(ys[0], k[m[ys]])`, `invalidatedReference`): the compiler runs

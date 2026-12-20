@@ -1,0 +1,51 @@
+import MojoGrimoire.Check.Fit
+
+/-!
+The indices of a subscript read late that its setter takes `mut`, which
+the setter may change when it stores the subscript back (#1582).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- Rejects the index `e` that the setter `s` takes `mut`, unless it is
+located somewhere that may change (`locOf`): a place that may not, or a
+reference into one, is `immutablePlace`; a value built for it is a
+temporary (`temporaryPassedMut`). -/
+def requireLocatedIndex (prog : Program) (s : Name) (e : Expr) : CheckM Unit := do
+  match ← locOf prog e with
+  | some (_, true) => pure ()
+  | some (os, _) => throw (CheckError.immutablePlace (os.headD (.var s)))
+  | none => throw (temporaryPassedMut s)
+
+mutual
+/-- Rejects the index `e` that the setter `s` takes `mut`, which its
+getter takes `late` (`argTurn`), unless the setter may change it. A
+subscript read late that is no reference into its receiver
+(`refElement`), so taken, is stored back by its own setter: its receiver
+must be a place that may change, and so must the indices that its own
+setter takes `mut`, at any depth. Any other index must be located
+somewhere that may change (`requireLocatedIndex`). -/
+def requireMutableIndex (prog : Program) (s : Name) (late : Bool) : Expr → CheckM Unit
+  | .withDrops e _ _ _ => requireMutableIndex prog s late e
+  | e@(.call g (.place q :: rest)) => do
+    if late && lateGetter prog g && !refElement prog g then
+      requireMutableArg prog q .call
+      if let some (s', gps, sps) := setterParams? prog g then
+        requireMutableIndices prog g s' gps.tail sps.tail rest
+    else requireLocatedIndex prog s e
+  | e => requireLocatedIndex prog s e
+
+/-- Rejects an index among `args` of the late getter `g`, for its
+parameters `gps`, that its setter `s` takes `mut`, for `sps`, and may not
+change (`requireMutableIndex`). -/
+def requireMutableIndices (prog : Program) (g s : Name) :
+    List Param → List Param → List Expr → CheckM Unit
+  | gp :: gps, sp :: sps, a :: args => do
+    if sp.conv == .mutable then requireMutableIndex prog s (argTurn prog g (some gp) a == .late) a
+    requireMutableIndices prog g s gps sps args
+  | _, _, _ => pure ()
+end
+
+end MojoGrimoire.Check

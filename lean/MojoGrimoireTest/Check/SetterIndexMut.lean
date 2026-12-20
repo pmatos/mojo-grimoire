@@ -53,6 +53,15 @@ private def decls : List String := [
   "        return i",
   "    def __setitem__(mut self, mut i: Int, v: Int):",
   "        self.a = v",
+  "struct GRI(Movable):",
+  "    var a: Int",
+  "    def __init__(out self):",
+  "        self.a = 0",
+  "    def __getitem__(self, ref i: Int) -> ref[i] Int:",
+  "        print(\"griget\", i)",
+  "        return i",
+  "    def __setitem__(mut self, ref i: Int, v: Int):",
+  "        self.a = v",
   "struct W(Movable):",
   "    var a: Int",
   "    def __init__(out self):",
@@ -63,11 +72,11 @@ private def decls : List String := [
   "    a += 1",
   "    print(\"bump\", a)"]
 
-/-- Runs the program of the declarations, the function `f` that takes `d`
-and `h`, its lines `ls` as its body, and a `main` that calls it. -/
+/-- Runs the program of the declarations, the function `f` that takes `d`,
+`h`, `k` and `rg`, its lines `ls` as its body, and a `main` that calls it. -/
 private def runOf (ls : List String) : Option Outcome :=
-  (parse ("\n".intercalate (decls ++ ["def f(d: D, h: H):", "    var g = GDMS()"] ++
-    ls.map ("    " ++ ·) ++ ["def main():", "    var d = D(3)", "    var h = H(4)", "    f(d, h)",
+  (parse ("\n".intercalate (decls ++ ["def f(d: D, h: H, k: Int, rg: GRI):", "    var g = GDMS()"] ++
+    ls.map ("    " ++ ·) ++ ["def main():", "    var d = D(3)", "    var h = H(4)", "    f(d, h, 1, GRI())",
     "    print(\"end\")"]))).toOption.map (run · 100000)
 
 /-- Whether the program of the lines `ls` is rejected as `immutablePlace`. -/
@@ -82,6 +91,16 @@ private def immutable (ls : List String) : Bool :=
 #guard immutable ["var gi = GI()", "bump(gi[5])"]
 #guard immutable ["var w = W()", "w.bump(g[d])"]
 #guard immutable ["var w = W()", "w.bump(g[h[0]])"]
+
+-- An index that is a subscript read late, which the getter takes by value,
+-- is stored back by its own setter: its receiver, and the indices that its
+-- setter takes `mut`, must be places that may change.
+#guard runOf ["var gi = GI()", "var gr = GRI()", "bump(gi[gr[k]])"] ==
+  some (.finished ["griget 1", "bump 2", "griget 1", "del 4", "del 3", "end"])
+#guard runOf ["var gi = GI()", "var gr = GRI()", "var w = W()", "w.bump(gi[gr[k]])"] ==
+  some (.finished ["griget 1", "griget 1", "del 4", "del 3", "end"])
+#guard immutable ["var gi = GI()", "bump(gi[rg[k]])"]
+#guard immutable ["var gi = GI()", "var g2 = GI()", "bump(gi[g2[k]])"]
 
 -- An index that may change runs.
 #guard runOf ["var e = D(5)", "bump(g[e])", "print(e.n)"] ==

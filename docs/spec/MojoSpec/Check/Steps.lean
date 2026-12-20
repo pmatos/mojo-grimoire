@@ -81,7 +81,12 @@ its places: `inca(k[gl[gl.l[0]]], 1)`, where the getter of `gl` takes
 more, when it is passed `mut`, when its setter stores the result back
 once the operation is done. A literal operand is built in its turn, from
 its elements in their order: a late getter among them is called, a
-literal among them built, and any other element copied. A literal taken
+literal among them built, and any other element copied. A late getter
+that returns a reference is called then too, but its reference is read
+only once the innermost literal that holds it is built, so what its
+index reads is in use until then: `[gi[xs[0]], m[xs]]` is rejected,
+where the getter of `gi` returns a reference to its index, while
+`[[gi[xs[0]]], [m[xs]]]` runs. A literal taken
 as an $`\mathsf{Int}`, as by `range`, is built as a call of its elements,
 which calls its getters and then reads them all. Any other operand is in use
 until it is copied, for a `var` parameter or a field that takes a copy,
@@ -139,11 +144,11 @@ MojoGrimoire.Check.SlotPlan.group 17960737598665253720
 
 MojoGrimoire.Check.getterEvents 12423154777110455609
 
-MojoGrimoire.Check.leafEvents 6771370782401752787
+MojoGrimoire.Check.leafEvents 3128980033399852268
 
 MojoGrimoire.Check.literalEvents 17698406865528779445
 
-MojoGrimoire.Check.elementEvents 12905588571413270019
+MojoGrimoire.Check.elementEvents 14675944070232026362
 
 MojoGrimoire.Check.operandEvents 11032263659854838143
 
