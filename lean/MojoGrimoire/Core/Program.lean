@@ -78,7 +78,9 @@ A type parameter of a generic function is a declaration of this shape
 with `archetype` set: its `conformances` are the parameter's bounds and
 its methods all those its bounds require, inherit or default, every one
 `required`, so that it stands for any type that meets the bounds and has
-only what they promise. -/
+only what they promise. `statics` names the methods declared
+`@staticmethod`, which take no receiver: a call names them through the
+struct, `S.m(...)`, or through a type parameter. -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -93,6 +95,7 @@ structure StructDecl where
   trait : Bool := false
   required : List Name := []
   archetype : Bool := false
+  statics : List Name := []
   deriving BEq
 
 /-- The destructor declarations of the struct, `__deinit__` and its older

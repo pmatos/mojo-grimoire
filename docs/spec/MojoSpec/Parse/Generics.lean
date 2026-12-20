@@ -29,8 +29,9 @@ type and expression its body holds, inner ones first.
 :::readable MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.renameCall
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
-instance `g[S]`. A type's name in a call, a construction or a type
-argument of an instance, is renamed with the type.
+instance `g[S]`. A type's name in a call, a construction, a type
+argument of an instance or the type of a static call `T.m(…)`, is
+renamed with the type.
 :::
 
 :::readable MojoGrimoire.Parse.boundMethods MojoGrimoire.Parse.archetype
@@ -38,6 +39,7 @@ argument of an instance, is renamed with the type.
 fields and no initializer. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
 archetype, and the comparisons that `Equatable` and `Comparable` promise.
+Its static methods are its bounds' static methods.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
 :::
@@ -78,17 +80,17 @@ MojoGrimoire.Parse.Stmt.blockMapIn 9773010686317685097
 
 MojoGrimoire.Parse.FunDecl.mapIn 10489750288332999797
 
-MojoGrimoire.Parse.mapFuns 8532364315256451310
+MojoGrimoire.Parse.mapFuns 9326470552589244659
 
 MojoGrimoire.Parse.explicitCall 17980414615344689606
 
-MojoGrimoire.Parse.renameCall 4085523120156343973
+MojoGrimoire.Parse.renameCall 17168725434170092937
 
-MojoGrimoire.Parse.boundMethods 2713564089504049608
+MojoGrimoire.Parse.boundMethods 5778757139230194976
 
-MojoGrimoire.Parse.archetype 2317503537032667395
+MojoGrimoire.Parse.archetype 15308699083800186553
 
-MojoGrimoire.Parse.withArchetypesOf 9393715079840936141
+MojoGrimoire.Parse.withArchetypesOf 16857425034739880166
 
 MojoGrimoire.Parse.withArchetypes 5752448352754833453
 
@@ -104,7 +106,7 @@ MojoGrimoire.Parse.Stmt.blockCallNames 14419460946523893743
 
 MojoGrimoire.Parse.programCallNames 14429593478534902816
 
-MojoGrimoire.Parse.withInstances 17446381767511224580
+MojoGrimoire.Parse.withInstances 3082959955792009459
 
 MojoGrimoire.Parse.inferInstances 777682345237567959
 

@@ -55,7 +55,9 @@ and use `imm`, `mut`, `var`, `ref` or `deinit`. An absent receiver or
 one whose type differs from $`S` gives `invalidSelf`. A leading `out`
 result precedes that input. There is at most one `out` parameter, and
 a second gives `invalidConvention`. A later `deinit` parameter of
-another type gives `invalidSelf`.
+another type gives `invalidSelf`. A static method takes no receiver, so
+none of the receiver's rules apply to it: a first parameter named `self`
+is an ordinary one.
 
 The special form `out self` in a method requires the struct's type
 and no declared result (`invalidReturn` otherwise). An initializer
@@ -87,7 +89,7 @@ MojoGrimoire.Check.memberParam 6440544832846360728
 
 MojoGrimoire.Check.memberParams 12437535616440872494
 
-MojoGrimoire.Check.checkMethodShape 16537135504989226577
+MojoGrimoire.Check.checkMethodShape 13908825565769086029
 
 MojoGrimoire.Check.initReceiver 8338206482109659804
 

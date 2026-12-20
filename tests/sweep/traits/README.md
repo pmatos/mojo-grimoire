@@ -29,7 +29,13 @@ only at the call and when the body runs.
 
 1. **A trait.** `trait K:` declares requirements: methods whose first
    parameter is `self` (`a_required_no_self` is `invalidSelf`), or
-   `@staticmethod` methods (`a_static`). A body of `...` makes a method
+   `@staticmethod` methods (`a_static`). A static method takes no
+   receiver: `S.m(…)` calls it (`r_static_constructs`), with a function's
+   argument count (`g_static_arity`), and a parameter named `self` is an
+   ordinary one there (`a_static_self_param`). `x.m(…)` through a value
+   evaluates `x` and calls the method without it
+   (`r_static_through_value`, `r_static_through_variable`). A static
+   default is inherited (`a_static_default`). A body of `...` makes a method
    required; any other body is the method's default (`a_default_used`,
    `a_required_body_pass`). `trait L(K):` inherits `K`'s requirements,
    and a trait may inherit several, the prelude's among them
@@ -234,7 +240,7 @@ Every probe that declares one uses `trait K` with the requirement
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 8 of the 223 recorded probes. The model reads
+gets wrong, under #1333: 5 of the 229 recorded probes. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
 point 9), and models generic functions (points 4 to 8): each type
@@ -243,11 +249,13 @@ only what its bounds promise, so the body is checked once, called or not;
 a call runs the instance at its type arguments, written or inferred, and
 an instance's body is not checked again. A struct's method may take type
 parameters too, and `K.f(x)` through a trait's name is `unknownAttribute`.
+A struct's or a trait's method may be static, called through the struct
+or a type parameter; a static requirement is met by a static method only.
 Left behind are:
 
-- the five with a static method (`a_static`, `b_static_through_param`,
-  `c_static`, `c_req_static_*`) and the one with a default parameter
-  value (`c_param_extra_default`);
+- the static method called through a value (`r_static_through_*`), which
+  stays outside the subset, and the one with a default parameter value
+  (`c_param_extra_default`);
 - `g_user_trait_on_int` (`Int(3)` as an argument) and
   `r_writable_struct` (a struct's own `write_to`).
 

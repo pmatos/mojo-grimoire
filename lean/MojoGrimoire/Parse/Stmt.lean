@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Block
+import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.FileScope
 
 /-!
@@ -32,128 +32,6 @@ structs" (#939).
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- Reads an argument convention, if one is next. `imm` is the immutable
-convention, which the checker calls `read`. As in the compiler, `read` where
-a parameter starts is an error, and `owned` is a name. `mut`, `out` and
-`deinit` where a parameter starts are conventions whatever follows them
-(#78); `var` and `ref` are keywords. -/
-def conv : P (Option Conv) := do
-  match ← peek, ← peek2 with
-  | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
-  | some (.ident "imm"), _ => let _ ← next; pure (some .read)
-  | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
-  | some (.ident "out"), _ => let _ ← next; pure (some .out)
-  | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
-  | some (.ident k), some (.ident _) =>
-    let c? : Option Conv := match k with
-      | "var" => some .owned
-      | "ref" => some .ref
-      | _ => none
-    if c?.isSome then let _ ← next
-    pure c?
-  | _, _ => pure none
-
-/-- Reads parameters up to `)`. An ordinary method's first input may
-omit its type, including after a leading `out` result. A later input
-named `self` still needs a type. An initializer keeps its `out self`. -/
-def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
-  | 0, _ => fail "too many parameters"
-  | n + 1, first => do
-    if ← acceptSym ")" then return []
-    let c := (← conv).getD .read
-    let x ← nonDiscardName
-    let receiver := first && !init && c != .out
-    let t ← if ← acceptSym ":" then annotation n else
-      match selfTy with
-      | some t =>
-        if receiver || (x == "self" && (init || c == .out)) then pure t
-        else if !init && c != .out then pure Ty.unknown
-        else fail s!"the parameter `{x}` has no type"
-      | none => fail s!"the parameter `{x}` has no type"
-    let p : Param := ⟨c, x, t⟩
-    if ← acceptSym "," then
-      pure (p :: (← withLocals [x] (params selfTy init n (first && c == .out))))
-    else
-      expectSym ")"
-      pure [p]
-
-/-- Reads the names of an origin, `[a, b]`, after its `[`. -/
-def originNames : Nat → P (List Name)
-  | 0 => fail "an origin too long"
-  | n + 1 => do
-    let x ← name
-    if ← acceptSym "," then pure (x :: (← originNames n)) else
-      expectSym "]"
-      pure [x]
-
-/-- Reads the bounds of a type parameter after its `:`, traits joined by
-`&`. -/
-def bounds : Nat → P (List Name)
-  | 0 => fail "a bound too long"
-  | n + 1 => do
-    let k ← name
-    if ← acceptSym "&" then pure (k :: (← bounds n)) else pure [k]
-
-/-- Reads the type parameters of a function after its `[`, each a name
-with its bounds, if any, up to the `]` (#1333). -/
-def typeParams : Nat → P (List (Name × List Name))
-  | 0 => fail "a parameter list too long"
-  | n + 1 => do
-    let t ← name
-    let bs ← if ← acceptSym ":" then bounds n else pure []
-    if ← acceptSym "," then pure ((t, bs) :: (← typeParams n)) else
-      expectSym "]"
-      pure [(t, bs)]
-
-/-- Reads a function, from its `def`, with the type of `self` for a
-method, and records it with the lines where its statements start, and with
-the struct it belongs to, the line of its `def` and whether it declares
-`raises`. A function or a method may take type parameters, which it
-leaves in the parser's state (`PState.typeParams`). -/
-def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [], nextRef := 0, typeParams := [] }
-  let line ← curLine
-  let f ← if selfTy.isSome then memberName else nonDiscardName
-  if ← acceptSym "[" then
-    let tps ← typeParams fuel
-    modify fun s => { s with typeParams := tps }
-  expectSym "("
-  let ps ← params selfTy (f == "__init__") fuel true
-  let names := ps.map (·.name)
-  let raises ← acceptKw "raises"
-  let arrow ← acceptSym "->"
-  let (origin, result) ← if arrow then
-      let origin ← if ← acceptKw "ref" then
-          expectSym "["
-          pure (some (← originNames fuel))
-        else pure none
-      -- A result starting with `lambda:` requires an expression after
-      -- the colon. Report the first token of that expression (#1012).
-      if (← atKw "lambda") && (← peek2) == some (.sym ":") then
-        let _ ← next
-        let _ ← next
-        if (← peek) == some .newline then
-          let _ ← next
-          -- The final dedents and newline carry the line past EOF.
-          if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
-            throw ⟨(← curLine) - 1, "expected a lambda body"⟩
-        fail "expected a lambda body"
-      pure (origin, ← withLocals names (annotation fuel))
-    else pure (none, .noneType)
-  if ps.countP (·.conv == .out) > 1 then
-    fail "function may not have multiple 'out' arguments"
-  if arrow && ps.any (·.conv == .out) then
-    fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withLocals names (withCtx (block true fuel))
-  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
-  let owner := match selfTy with
-    | some (.struct s) => some s
-    | _ => none
-  let d : Declared := ⟨owner, line, fd, raises⟩
-  modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
-                           declared := d :: s.declared }
-  pure fd
 
 /-- A nonempty composition of traits joined by `&`. Parentheses group
 another composition. Accumulate names in reverse order, including across
@@ -233,7 +111,8 @@ methods, `pass` and the fields' docstrings, and gives their order in the
 source after the order `ms` of those before them. A second `__init__` or
 `__deinit__` replaces the first, and stands where it is written. A
 generic method's type parameters wait in `PState.memberGenerics`, under
-`S.m`, unless a method of its name comes first. -/
+`S.m`, unless a method of its name comes first. A method after
+`@staticmethod` is static (`staticDecorator`). -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a struct too long"
   | n + 1, sd, ms => do
@@ -241,9 +120,11 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some .dedent => let _ ← next; pure (sd, ms)
     | some .newline => let _ ← next; members s n sd ms
     | some (.ident "fn") => fnRemoved
-    | some (.ident "def") =>
+    | some (.sym "@") | some (.ident "def") =>
+      let static ← staticDecorator
       let _ ← next
       let fd ← funDecl (some (.struct s)) n
+      let sd := if static then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
@@ -277,7 +158,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
-  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, [], false⟩
+  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, [], false, []⟩
   let (sd, ms) ← withCtx do
     if (← peek) == some .newline then
       expectNewline
@@ -312,7 +193,8 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some .dedent => let _ ← next; pure (sd, ms)
     | some .newline => let _ ← next; traitMembers k n sd ms
     | some (.ident "fn") => fnRemoved
-    | some (.ident "def") =>
+    | some (.sym "@") | some (.ident "def") =>
+      let static ← staticDecorator
       let _ ← next
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n
@@ -320,7 +202,8 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       modify fun s => { s with ellipsis := none }
       traitMembers k n
         { sd with methods := sd.methods ++ [fd],
-                  required := if required then sd.required ++ [fd.name] else sd.required }
+                  required := if required then sd.required ++ [fd.name] else sd.required,
+                  statics := if static then sd.statics ++ [fd.name] else sd.statics }
         (ms ++ [.method sd.methods.length])
     | _ =>
       let (sd, ms) ← simpleMember true n sd ms

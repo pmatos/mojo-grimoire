@@ -78,12 +78,14 @@ def fitsRequirement (k s : Name) (req fd : FunDecl) : Bool :=
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
-them all. The traits come in the order `conformedTraits` gives, and their
+them all. A static requirement is met by a static method only, and any
+other by a method that is not static. The traits come in the order `conformedTraits` gives, and their
 requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
   (conformedTraits prog sd).findSome? fun t =>
     let reqs := t.methods.filter fun fd => t.required.contains fd.name
-    if reqs.all (fun req => sd.methods.any (fitsRequirement t.name sd.name req)) then none
+    if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement t.name sd.name req fd &&
+        t.statics.contains req.name == sd.statics.contains (baseName fd.name)) then none
     else some t.name
 
 /-- Rejects the first struct of the program, in the order of the
