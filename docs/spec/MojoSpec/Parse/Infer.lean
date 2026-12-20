@@ -187,7 +187,8 @@ methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
-declared after the others (`inferInstances`).
+declared after the others (`inferInstances`), and each transfer that a
+call borrows written as a borrowed place (`borrowProgram`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -224,7 +225,7 @@ MojoGrimoire.Parse.inferFun 10865010196229957111
 
 MojoGrimoire.Parse.inferStruct 16699222060541322111
 
-MojoGrimoire.Parse.inferProgram 8255652810034544679
+MojoGrimoire.Parse.inferProgram 8440095016835423188
 
 MojoGrimoire.Parse.inferRaw 8168286753656263273
 

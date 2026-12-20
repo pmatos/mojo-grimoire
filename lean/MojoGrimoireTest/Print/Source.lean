@@ -1,6 +1,6 @@
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Elab.Elaborate
+import MojoGrimoire.Elab.Program
 
 /-!
 Tests of the printer (#499): the text it writes for the forms whose

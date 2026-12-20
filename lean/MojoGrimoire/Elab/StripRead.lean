@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Elab.Program
 
 /-!
 Putting the fields of a parameter that dies field by field in the order
@@ -320,11 +320,15 @@ theorem stripProgram_elabProgram (prog : Program) :
     | some p =>
       simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock,
         stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
+  have hm : ∀ (fd : FunDecl) (init : Bool), stripFun (elabMoved prog fd init) = stripFun fd := by
+    intro fd init
+    rw [← hf fd init]
+    simp [stripFun, elabMoved, stripBlock_moveBlock]
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd
     simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_tempBlock,
-      stripBlock_markBlock, Option.map_map, Function.comp_def, hf]
-  simp [stripProgram, elabProgram, Function.comp_def, hf, hs]
+      stripBlock_markBlock, Option.map_map, Function.comp_def, hm]
+  simp [stripProgram, elabProgram, Function.comp_def, hm, hs]
 
 end MojoGrimoire.Elab

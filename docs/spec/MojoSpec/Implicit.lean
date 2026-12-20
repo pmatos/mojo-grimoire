@@ -13,6 +13,7 @@ import MojoSpec.Parse.String
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
+import MojoSpec.Parse.BorrowedArgs
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.WriteTargets
 
@@ -59,5 +60,7 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}

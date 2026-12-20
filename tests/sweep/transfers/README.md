@@ -176,18 +176,12 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 992 of the 1,194 recorded probes here. The other
-202 are listed in `../behind.json` under #1594. By cause:
+The model agrees with 1,014 of the 1,194 recorded probes here. The other
+180 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
+borrowing a register-passable trivial field are modelled since the first
+step-4 PR of this feature. The rest, by cause:
 
-- The model always copies at rule 3's last use: `rp_*_x`, `ls_*_x`,
-  i1549 move where the model copies. `return x` follows rule 3 since the
-  first step-4 PR of the destruction feature (#1592), which needed it:
-  `ret_*` agree.
-- A transfer to a read or `ref` parameter is a use that ends the source's
-  life (rule 5): `*_rd_xT`, `*_rf_xT` keep the source to the end in the
-  model.
-- `@fieldwise_init` borrowing a register-passable trivial field:
-  `tr_fw_xT_u`, `tr_fw_fT`, `tr_fw_fT_u`, i1559.
 - A `ref` binding to a value (rule 1): `*_rb_mk`, `*_rb_cp`, `*_rb_ctor`,
   `*_rb_dupf`, `*_rb_dupm`, `rp_rb_copykw`, `rp_rb_cpg`, which the
   model rejects with `notAReference`, as i124.
@@ -202,7 +196,7 @@ The model agrees with 992 of the 1,194 recorded probes here. The other
   `dn_*_take_self`, which the model runs into an uninitialized value
   instead of rejecting.
 - The folded issues' probes still listed before this family: i124,
-  i1187, i1204, i1303, i1525, i1549, i1559, i758_2.
+  i1187, i1204, i1303, i1525, i758_2.
 
 ## Folded issues
 

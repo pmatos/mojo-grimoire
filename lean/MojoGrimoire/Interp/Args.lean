@@ -98,7 +98,8 @@ def discardDeclWith (resolve : Place → EvalM Result) (result : Expr → EvalM 
 
 /-- Recognizes a method-shaped built-in copy from the receiver's type,
 without locating or reading it. A struct's declared method keeps its call
-semantics. -/
+semantics. A variable moved out at its last use is a transfer
+(`Expr.asTransfer`, #1594). -/
 def explicitBuiltinCopy (prog : Program) (env : Env) : Expr → Expr
   | e@(.method p "copy" []) =>
     match placeTy prog env p with
@@ -108,7 +109,7 @@ def explicitBuiltinCopy (prog : Program) (env : Env) : Expr → Expr
         | .struct s => ((findStruct prog s).bind (findMethod · "copy")).isSome
         | _ => false
       if !declared && (methodSig prog t "copy" 0).isOk then .copy p else e
-  | e => e
+  | e => e.asTransfer
 
 /-- The value of a result. A returned reference is read, with a choice
 of whether to read the elements of a list too. -/

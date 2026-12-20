@@ -168,7 +168,8 @@ def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (
 /-- Prepare one call argument in evaluation order. A `var` argument that is
 a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not
-need to move. A scalar literal borrowed by the callee is copied when the
+need to move. A variable moved out at its last use is such a transfer
+(`Expr.asTransfer`, #1594). A scalar literal borrowed by the callee is copied when the
 pending arguments are loaded. A subscript read late passed `mut`, an
 element of an `Int` among them, whose base is read late too when it is an
 element of an `Int` (`intElemBase`), is read into a temporary that it
@@ -177,7 +178,7 @@ stores back (`Pending.mutLate`, #1582). -/
     (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result)
     (prm : Param) (a : Expr) : EvalM Pending :=
   let elemBase := intElemBase prog env (fun p => do pure (.ref (← locate p))) operand
-  match prm.conv, a with
+  match prm.conv, a.asTransfer with
   | .owned, .transfer p => pure (.move p)
   | .deinit, .transfer p => pure (.move p)
   | .owned, a@(.withDrops (.list _ _) _ _ _) => do pure (.copy (← operand a))
