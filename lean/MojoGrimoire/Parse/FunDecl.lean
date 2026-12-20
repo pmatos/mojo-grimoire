@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Block
+import MojoGrimoire.Parse.WriteTo
 
 /-!
 The parsing of a function's declaration: its name, its type parameters
@@ -52,7 +53,11 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
     let c := (← conv).getD .read
     let x ← nonDiscardName
     let receiver := first && !init && c != .out
-    let t ← if ← acceptSym ":" then annotation n else
+    let t ← if ← acceptSym ":" then do
+        match ← someType with
+        | some t => pure t
+        | none => annotation n
+      else
       match selfTy with
       | some t =>
         if receiver || (x == "self" && (init || c == .out)) then pure t
@@ -130,6 +135,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
+  let (ps, tps, writers) := writerParams ps (← get).typeParams
+  modify fun s => { s with typeParams := tps }
   let f ← if (← get).keywordOnly then keywordInit selfTy ps else pure f
   let names := ps.map (·.name)
   let raises ← acceptKw "raises"
@@ -157,6 +164,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
   let body ← withLocals names (withCtx (block true fuel))
+  writerMisused writers body
   let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
   let owner := match selfTy with
     | some (.struct s) => some s

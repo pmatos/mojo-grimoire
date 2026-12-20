@@ -57,6 +57,10 @@ in the type of the second, so the brackets denote a subscript.
 A function or a method may take type parameters, each a name with the
 traits that bound it (`typeParams`, `bounds`), which make it generic; the
 program records them with the function, or with the method's struct.
+A parameter of type `Some[Writer]`, or of a type parameter bounded by
+`Writer` alone, is a `String` parameter, as `String` is the subset's only
+`Writer`, and such a type parameter makes no function generic
+(`someType`, `writerParams`, `writerMisused`).
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for overload resolution and the permission to propagate errors.
@@ -81,7 +85,7 @@ is `@staticmethod` before a free function, as an unknown decorator there.
 ```pins
 MojoGrimoire.Parse.conv 18215956341364636920
 
-MojoGrimoire.Parse.params 11486982891640759286
+MojoGrimoire.Parse.params 10865225892129906272
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
@@ -89,7 +93,7 @@ MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 1987870125997465217
+MojoGrimoire.Parse.funDecl 8462479442727134124
 
 MojoGrimoire.Parse.staticDecorator 2358548296609347510
 

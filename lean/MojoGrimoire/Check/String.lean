@@ -96,16 +96,21 @@ def unmodelledStringMembers : List Name :=
    "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
    "strip", "to_python_object", "_unsafe_append_byte",
    "unsafe_as_bytes_mut", "_unsafe_ptr", "unsafe_ptr", "unsafe_ptr_mut",
-   "write", "write_niche", "write_repr_to", "write_string", "write_to"]
+   "write_niche", "write_repr_to", "write_string", "write_to"]
 
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
 def stringHasMember (m : Name) : Bool :=
-  (StringOp.ofMethod m).isSome || unmodelledStringMembers.contains m
+  (StringOp.ofMethod m).isSome || m == "write" || unmodelledStringMembers.contains m
 
 /-- A private callee cannot be shadowed by a local or a declaration.
 Keep its name distinct from the dotted name of a user method. -/
 def stringCallee (method : Name) : Name := "$String$" ++ method
+
+/-- The callee of `w.write(…)` on a String `w`, a `Writer` (#1333): it
+appends to the mutable `w` what its arguments write, each as `print`
+writes it, with no separator. -/
+def stringWrite : Name := stringCallee "write"
 
 /-- The callee of `p += e` on a String. Unlike an explicit call of
 `__iadd__`, the operator requires a mutable destination before it
@@ -136,7 +141,7 @@ def textMulInPlace (literal : Bool) : Name :=
 /-- Whether `f` is the callee of an in-place operator, on a struct or
 on text. -/
 def inPlaceCall (f : Name) : Bool :=
-  inPlaceCallee f || f == stringInPlace || f == textMulInPlace true || f == textMulInPlace false
+  inPlaceCallee f || f == stringInPlace || f == stringWrite || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
 but the in-place append, which a literal lacks. -/

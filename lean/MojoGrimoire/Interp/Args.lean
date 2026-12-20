@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Operand
+import MojoGrimoire.Check.Printable
 
 /-!
 The argument and operand helpers of the evaluator
@@ -53,22 +54,58 @@ def dropMade (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) (arg
       | _ => pure ()
     | .hidden p => drop p
 
+/-- The function that runs the writer of a value of the struct `s`
+(`Check.writeMethod`) on `self`, borrowed, and `w`, a mutable `String`. -/
+def writerCall (s : Name) : FunDecl :=
+  ⟨Check.writeMethod, [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
+    [.expr (.call (methodCallee s Check.writeMethod) [.place (.var "self"), .place (.var "w")])],
+    none, false⟩
+
+/-- The text that the value `v` writes: a struct's is what its writer
+appends to an empty `String`, which `call` runs (`writerCall`, #1333),
+and any other value's is its `show`. -/
+def writeValue (call : GetterCall) : Value → EvalM String
+  | .struct s fs => do
+    let self ← alloc (.struct s fs)
+    let w ← alloc (.string "")
+    let _ ← call (writerCall s) [.arg (.place self), .arg (.place w)] [] [] []
+    let _ ← take self
+    let .string text ← take w | stuck "a writer that holds no String"
+    pure text
+  | v => pure v.show
+
+/-- The function that destroys a value of the struct `s` that it takes. -/
+def destroyerCall (s : Name) : FunDecl :=
+  ⟨"$destroy", [⟨.owned, "self", .struct s⟩], .noneType, [.drop (.var "self")], none, false⟩
+
+/-- Destroys the values `vs`, temporaries that a write made, the last
+made first (#199), each struct with `call` (`destroyerCall`). -/
+def destroyWritten (call : GetterCall) (vs : List Value) : EvalM Unit :=
+  vs.reverse.forM fun
+    | .struct s fs => do let _ ← call (destroyerCall s) [.arg (.value (.struct s fs))] [] [] []
+    | _ => pure ()
+
 /-- Render the arguments of `print` or `String` separately, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
 operands are evaluated in order and then read (`loadFirst`, with `call`
-for the getters), and a string literal is written as it is. -/
+for the getters and the writers of structs, `writeValue`), and a string
+literal is written as it is. Also the structs that the arguments made,
+temporaries that die once their text is written (#1333). -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) : EvalM (List String) := do
+    (args : List Expr) (call : GetterCall) : EvalM (List String × List Value) := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  loadFirst late (fun
+  let parts ← loadFirst late (fun
     | .inl t => pure t
-    | .inr o => do pure (Value.narrow (← load o)).show) os
+    | .inr o => do writeValue call (Value.narrow (← load o))) os
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
+  pure (parts, os.filterMap fun
+    | .inr (.val v@(.struct ..)) => some v
+    | _ => none)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

@@ -33,6 +33,7 @@ import MojoSpec.Parse.Slices
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.FunDecl
+import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
@@ -42,6 +43,7 @@ import MojoSpec.Parse.Overloads
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
+import MojoSpec.Parse.Writers
 import MojoSpec.Parse.Generics
 import MojoSpec.Parse.DefaultValues
 
@@ -128,6 +130,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.WriteTo "Writer parameters" MojoSpec.Parse.WriteTo (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Outside "Excluded constructs" MojoSpec.Parse.Outside (level := 1)}
@@ -145,6 +149,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Defaults "Comparison defaults" MojoSpec.Parse.Defaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TraitDefaults "Methods from traits" MojoSpec.Parse.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Writers "The writers of structs" MojoSpec.Parse.Writers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
 

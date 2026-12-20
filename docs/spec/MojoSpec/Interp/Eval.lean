@@ -301,7 +301,7 @@ MojoGrimoire.Interp.evalArgs 1275636888216273665
 
 MojoGrimoire.Interp.callFun 15545721164627852162
 
-MojoGrimoire.Interp.evalCall 16157221759698731139
+MojoGrimoire.Interp.evalCall 15089655540560927199
 
 MojoGrimoire.Interp.evalListArg 721504338194819631
 
@@ -329,7 +329,7 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.writingResult 9295380939880481194
+MojoGrimoire.Interp.writingResult 6769232063689151941
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 
