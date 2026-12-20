@@ -148,6 +148,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
       let s1 ← get
       restoreKeeping (s0.taking c false)
       checkScope prog sig elseBlock
+      checkJoinEnds prog s1 (← get)
       restoreKeeping (joinStates s1 (← get))
   | .whileLoop c body =>
     if blockOwnExits body then do

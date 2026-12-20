@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Change
+import MojoGrimoire.Check.Generics
 
 /-!
 Reading a place as a value, and transferring the value out of it, Mojo's
@@ -79,9 +80,12 @@ def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
 /-- Rejects unless the value in the place `p` may be transferred out, and
 gives its type. It must have an origin of its own (`noOwnOrigin`), checked
 before anything else, be initialized, and the function must own it, or
-hold it `mut`: a `read` or `ref` parameter cannot give its value away. -/
+hold it `mut`: a `read` or `ref` parameter cannot give its value away.
+A value of a type parameter moves only under a bound that gives
+`Movable` (`lacksBound`); else it is `notMovable` (#1333). -/
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
-  let _ ← placeTy prog p
+  let t ← placeTy prog p
+  if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do

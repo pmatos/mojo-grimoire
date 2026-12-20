@@ -270,6 +270,15 @@ temporary exclusion under #938. Match the complete diagnostics in
 `tests/conformance/diagnostics.json`. A type mismatch in an argument
 still comes first.
 
+## Type parameters that cannot move or end
+
+On 2026-12-16 the human ruled two classes of their own for the body of a
+generic function (#1333): `notMovable`, a transfer `x^` of a value of a
+type parameter whose bound does not give `Movable`, and
+`missingExplicitDestruction`, such a value whose bound does not give
+`Deinitable` left where it would be destroyed. Both apply even when every
+call passes `Int`, since the body is checked once against its bounds.
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

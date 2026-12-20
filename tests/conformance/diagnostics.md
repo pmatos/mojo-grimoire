@@ -235,6 +235,13 @@ Two other errors concern how much of a value has been initialized.
   “Direct access of trait members is not supported.” gives
   `unknownAttribute`. The [traits feature](../sweep/traits/README.md#diagnostics)
   says why.
+- “cannot transfer value into destination, because 'T' doesn't conform
+  to 'Movable'” gives `notMovable`, and “'x' abandoned without being
+  explicitly destroyed: unhandled explicitly destroyed type 'K'”, for a
+  variable or an `(expression temporary)`, gives
+  `missingExplicitDestruction`: the two classes the human ruled on
+  2026-12-16 for a type parameter's value moved without `Movable` or left
+  to be destroyed without `Deinitable` (#1333).
 
 ## Names and types
 

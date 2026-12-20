@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "missingExplicitDestruction",
+  "diagnostic": "'y' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'Writable'"
+}

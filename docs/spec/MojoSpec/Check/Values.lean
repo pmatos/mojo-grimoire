@@ -1,0 +1,99 @@
+import VersoManual
+import MojoGrimoire.Check.Values
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.Values`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Values of statements: readable blocks" =>
+
+:::moduleDocs
+:::
+
+The values that statements use, each checked before the statement that
+uses it: an expression used as a value, a value that `print` writes, a
+value that initializes a variable, a place assigned to or a function's
+result, and the value that `return` gives back. The rules of the
+statements themselves follow in the next section.
+
+:::readable MojoGrimoire.Check.checkExpr
+*Definition: an expression's type.* An expression used as a value is
+checked by `checkExprAs`, not as a reference, and has the type it gives.
+:::
+
+:::readable MojoGrimoire.Check.checkPrintArg (pin := MojoGrimoire.Check.printable)
+*Rule: printing.* `print` takes string literals and writable values
+(`printable`), including stored Strings. Other values give `notPrintable`.
+After checking its indices it reads a place by reference, so a list can
+be printed from a `read` parameter or a reference. It checks every other
+argument as an expression. A call returning a reference supplies the
+value it points to without copying it. The drops of a literal argument
+are checked once the operands are read, when the literal is built and
+before `print` writes
+(`checkPrintLiteralDrops`). An empty literal that leaves the argument
+pack unresolved gives `typeMismatch` (`unresolvedPrint`). The arguments'
+own expressions are typed first. For example, `print([], zz)` reports
+an undeclared `zz`. Literal elements move when their literal is built,
+after the arguments have been evaluated (`checkPrintMoves`).
+:::
+
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
+*Rule: initializing values.* A value that initializes a declared variable,
+a place assigned to, or a function's result must have its type, to which
+a function's name converts as `valueAt` says. A literal's elements
+convert first, one at a time (`convertLiteral`), and a literal of which
+a list or an array type is expected builds the literals among its
+elements in their turn
+(`standingLiteral`, `standingLocs`). A literal
+$`[e^*]_{?}`, which has no list or array expected, where that
+type is neither, such as a struct or a $`\mathsf{Bool}`, is
+`noMatchingInit` of that type once its elements' own expressions are typed:
+Mojo calls the type's initializer with the elements and the keyword
+`__list_literal__`, which none takes. A call that returns a
+reference to a value that is not implicitly copyable reports a type that
+does not fit before its copy (`misfitFirst`), and so does any other value; when that misfit is found, the value's own expression is
+typed first (`valueOwn`), its copies included: a literal with no type
+expected in full, and any other value as an argument's (`argOwn`), a
+call by reference, and any other argument as its own expression, but a
+place through a struct's getter. A range element and its integer
+lanes still type their indices here. A subscript of
+a struct that has a setter and no getter is `missingMethod` of its
+getter, before its index and the arguments after it. A literal
+$`[e^*]_{\mathsf{Int}}` of any length but 1 initializes an
+$`\mathsf{Int}`, and is rejected by `rejectIntLiteral` as an initializer
+of the type reports it. An assignment of either literal
+types its place first.
+In the type phase, which skips that literal's failure, it initializes the
+value with no other check.
+:::
+
+:::readable MojoGrimoire.Check.checkReturnValue
+*Rule: returned values.* `return x` copies the variable $`x`
+implicitly, whether or not the function owns it, so a type that is not
+implicitly copyable is `implicitCopy`; any other returned expression is
+checked as an expression, so a place is copied implicitly.
+:::
+
+```pins
+MojoGrimoire.Check.checkExpr 7065650413709393334
+
+MojoGrimoire.Check.checkPrintArg 10994226246237667627
+
+MojoGrimoire.Check.printable 3485028281342194606
+
+MojoGrimoire.Check.argOwn 3931781442493440444
+
+MojoGrimoire.Check.valueOwn 15268283025866412430
+
+MojoGrimoire.Check.checkInitValue 7797014256498392857
+
+MojoGrimoire.Check.rangeIndexed 2834710257749250333
+
+MojoGrimoire.Check.checkReturnValue 310050571444552388
+```

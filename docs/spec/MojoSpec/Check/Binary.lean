@@ -298,7 +298,7 @@ MojoGrimoire.Check.literalLeaves 13890158271409558017
 
 MojoGrimoire.Check.leavesTy 8101885554633938408
 
-MojoGrimoire.Check.checkBinary 15504937618232472780
+MojoGrimoire.Check.checkBinary 2449479844965945798
 
 MojoGrimoire.Check.structMisfit 4241350108818488828
 

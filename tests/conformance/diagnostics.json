@@ -18,6 +18,14 @@
       "class": "raisingCall"
     },
     {
+      "pattern": "^cannot transfer value into destination, because '.*' doesn't conform to 'Movable'$",
+      "class": "notMovable"
+    },
+    {
+      "pattern": "^'.*' abandoned without being explicitly destroyed: unhandled explicitly destroyed type '.*'$",
+      "class": "missingExplicitDestruction"
+    },
+    {
       "pattern": "^function instantiation failed: rebind input type '.*' does not match result type '.*'$",
       "class": "typeMismatch"
     },

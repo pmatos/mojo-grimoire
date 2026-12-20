@@ -115,16 +115,30 @@ only at the call and when the body runs.
      with `Copyable` alone, are `implicitCopy`), and moved, `x^`, only
      under `Movable`, else `notMovable`, which the type phase reports
      (`b_transfer_not_movable`, `b_transfer_user_trait`,
-     `o_not_movable_then_fn_error`);
+     `b_mv_return_unmovable`, `o_not_movable_then_fn_error`); `Copyable`
+     and `ImplicitlyCopyable` inherit `Movable`
+     (`b_mv_copyable_moves`, `b_mv_implicitly_copyable_moves`);
    - a value of it that the body owns, a `var` parameter or a local, may
      reach the point where it would be destroyed only under `Deinitable`;
      otherwise it is `missingExplicitDestruction`, which the flow phase
      reports (`b_owned_abandoned*`, `b_local_abandoned`,
      `g_local_of_param_type`, `b_implicit_copy_bound`,
      `o_abandoned_then_fn_error`, `o_abandoned_then_flow_error`).
-     `Movable` alone does not allow it (`b_owned_movable_only`), and a value
-     moved into another owner hands the obligation on
-     (`b_owned_moved_out`, `b_transfer_movable`);
+     `Movable` alone does not allow it (`b_owned_movable_only`), nor does
+     `ImplicitlyCopyable` (`b_mv_implicit_copy_not_deinit`); `Deinitable`
+     does (`b_mv_deinitable_owned`), and a value moved into another owner
+     hands the obligation on (`b_owned_moved_out`, `b_transfer_movable`,
+     `b_mv_chain_moves`, `b_mv_both_branches_move`, `b_mv_branch_moves_on`).
+     Such a point is the end of the variable's scope or of the function
+     (`b_mv_owned_unused`), an assignment that replaces the whole value
+     (`b_mv_overwrite`), the join after an `if` one branch of which moved
+     it out (`b_mv_one_branch_moves`, after the branch's own local), and
+     the end of a call's result that nothing takes, named
+     `(expression temporary)`: an expression statement, `_ = e`, or an
+     argument of `print` (`b_mv_statement_temporary`,
+     `b_mv_discard_temporary`, `b_mv_print_temporary`), but not one passed
+     on as a `var` argument (`b_mv_nested_temporaries`). A local declared
+     without a value holds nothing (`b_mv_declared_unset`);
    - it is no concrete type: an argument of it does not convert to a
      struct (`b_pass_to_concrete`, `typeMismatch`), and it meets the bound
      of a generic it calls only when its own bound is that bound or
@@ -218,7 +232,7 @@ Every probe that declares one uses `trait K` with the requirement
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 20 of the 207 recorded probes. The model reads
+gets wrong, under #1333: 11 of the 223 recorded probes. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
 point 9), and models generic functions (points 4 to 8): each type
@@ -227,11 +241,6 @@ only what its bounds promise, so the body is checked once, called or not;
 a call runs the instance at its type arguments, written or inferred, and
 an instance's body is not checked again. Left behind are:
 
-- 9 probes whose error is `notMovable` or `missingExplicitDestruction`
-  (`b_*_abandoned*`, `b_owned_mov*`, `b_transfer_*`, `b_implicit_copy_bound`,
-  `g_local_of_param_type`), which wait for those two classes; the two
-  `o_` probes that end on them agree already, since neither message has
-  a class yet;
 - the five with a static method (`a_static`, `b_static_through_param`,
   `c_static`, `c_req_static_*`) and the one with a default parameter
   value (`c_param_extra_default`);
@@ -261,9 +270,8 @@ candidate fits, a second declaration of a name, a member a trait cannot
 hold, as a struct cannot hold a trait, and a member that cannot be read.
 The new pattern for `__init__` also classes `error-classes/kind_trait_result`.
 
-The two classes of the 2026-12-16 ruling, `notMovable` ("cannot transfer
-value into destination, because 'T' doesn't conform to 'Movable'") and
+The two classes of the 2026-12-16 ruling are `CheckError` classes with
+patterns of their own: `notMovable` ("cannot transfer value into
+destination, because 'T' doesn't conform to 'Movable'") and
 `missingExplicitDestruction` ("'x' abandoned without being explicitly
-destroyed: unhandled explicitly destroyed type 'K'"), are not
-`CheckError` classes yet, so their messages stay unclassed until the model
-step adds both classes with their patterns.
+destroyed: unhandled explicitly destroyed type 'K'").

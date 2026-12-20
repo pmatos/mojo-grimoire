@@ -82,6 +82,8 @@ def CheckError.className : CheckError → String
   | .notInLoop .. => "notInLoop"
   | .unsupportedBoundMethod .. => "unsupportedBoundMethod"
   | .raisingCall => "raisingCall"
+  | .notMovable .. => "notMovable"
+  | .missingExplicitDestruction .. => "missingExplicitDestruction"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
