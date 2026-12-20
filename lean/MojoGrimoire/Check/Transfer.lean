@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.Operators
 
 /-!
 Reading a place as a value, and transferring the value out of it, Mojo's
@@ -67,6 +68,16 @@ array, which would be left with a hole, or is reached through a reference
 bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
+
+/-- The error of `p^` once typing `p` fails with `e`. A subscript of a
+struct that declares `__getitem__` is a call of its getter, whose value
+has no origin of its own (`transferFromElement`, #1594); without a getter
+the struct is no list (`notAList`). -/
+def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
+  | .notAList (.struct s) =>
+    if p matches .index .. && hasMethod prog (.struct s) "__getitem__" then .transferFromElement p
+    else .notAList (.struct s)
+  | e => e
 
 /-- Rejects `p^` inside a place whose own value is not moved, when the value
 in `p` is not used by value and no transfer could take it: it has no origin

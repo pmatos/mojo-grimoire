@@ -269,14 +269,6 @@
     "transfers/rv_intctor": 1594,
     "transfers/rv_listlit": 1594,
     "transfers/rv_qcopy": 1594,
-    "transfers/rv_xfield": 1594,
-    "transfers/sb_ic_lg_vaT": 1594,
-    "transfers/sb_ic_lg_vaT_u": 1594,
-    "transfers/sb_ic_rg_vaT": 1594,
-    "transfers/sb_ic_rg_vaT_u": 1594,
-    "transfers/sb_mo_lg_vaT": 1594,
-    "transfers/sb_mo_lg_vaT_u": 1594,
-    "transfers/sb_mo_rg_vaT": 1594,
-    "transfers/sb_mo_rg_vaT_u": 1594
+    "transfers/rv_xfield": 1594
   }
 }
