@@ -110,10 +110,8 @@ later one, comes first: with `def g(mut x: String, y: Int)`, `g(s[0], 3)`
 on an immutable `s` whose getter gives an $`\mathsf{Int}` is a type
 mismatch. Each misfit waits as a failed match does, so an unknown name in a
 later argument comes first. The places it reads are read late, as those of
-its index are. Where the getter takes an index `ref` and builds it in its
-turn into a value of its own, a setter that takes that index `mut` is
-passed a temporary (`immutablePlace`): with both taking an
-$`\mathsf{Int}`, `inca(mx[mip[k]], 2)` is rejected.
+its index are. An index that the setter takes `mut` is checked when the
+setter is called (`recheckBack`).
 :::
 
 :::readable MojoGrimoire.Check.passExprArg MojoGrimoire.Check.passTransferArg
@@ -185,5 +183,5 @@ MojoGrimoire.Check.copiesRef 9519969615352652267
 
 MojoGrimoire.Check.asElement 1459638424109451345
 
-MojoGrimoire.Check.lateMutArg 8531177560652971129
+MojoGrimoire.Check.lateMutArg 17248173754567185028
 ```

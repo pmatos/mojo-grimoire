@@ -108,8 +108,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         (checkExprAs prog · b delayed) (literalArgs prog a) (literalArgs prog b · true)
         (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
-  | .list .unknown (e :: es) => do
-    let lit : CheckM Ty := do
+  | l@(.list .unknown (e :: es)) => do
+    let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
       let t := Ty.array u (es.length + 1)
       unless declarableTy prog u do throw (typeError prog t)

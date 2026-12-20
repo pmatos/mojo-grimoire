@@ -23,6 +23,18 @@ but 1 where an `Int` is expected. Each check is given the
 checks of the expressions and places inside the literal (`Below`), so that
 it stands apart from the mutual definition of the checks of expressions.
 
+:::readable MojoGrimoire.Check.bareLiteral (pin := MojoGrimoire.Check.operation) (pin := MojoGrimoire.Check.settleOperands)
+*Rule: a literal that is no operand.* A literal with no type expected
+that initializes a value is built from its elements once they are all
+evaluated, in their order: a late getter among them is called then, and
+any other element copied then. So a getter's change invalidates a
+reference into a list among the elements after it, but not one before
+it: `var l = [xs[0], m[xs]]`, where the getter of `m` takes `xs` `mut`,
+copies `xs[0]` before the getter appends to `xs`, while `var l = [m[xs],
+xs[0]]` is rejected as $`\mathsf{invalidatedReference}`. A literal that
+is an operand is built so by its operation.
+:::
+
 :::readable MojoGrimoire.Check.recheckElements (pin := MojoGrimoire.Check.lateLocs)
 A bare literal or a literal passed to `len` takes its element type from
 its first element. The places that element reads late, including the
@@ -71,4 +83,10 @@ MojoGrimoire.Check.intMisfit 9686120131700119641
 MojoGrimoire.Check.readIntElems 367761059966193335
 
 MojoGrimoire.Check.rejectIntElems 11781721782051501088
+
+MojoGrimoire.Check.bareLiteral 6698082140392327489
+
+MojoGrimoire.Check.operation 17604708920792989661
+
+MojoGrimoire.Check.settleOperands 994267892300395126
 ```

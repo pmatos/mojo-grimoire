@@ -1,0 +1,90 @@
+import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Interp.Run
+import MojoGrimoire.Driver.Main
+
+/-!
+Tests of a subscript read late passed `mut` and stored back whose setter
+takes its index `mut`: the setter may change the index only when it is a
+place that may change, or a reference into one that a getter called in
+its turn returns. Each expected outcome is the compiler's (the pinned
+nightly), as `tests/sweep/operand-order/` records it. The programs are
+parsed from text, one line per string, after the shared declarations.
+-/
+
+namespace MojoGrimoireTest.Check.SetterIndexMut
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
+
+/-- `D` prints its number when it dies; the getter of `GDMS` takes a `D`
+`ref` and its setter takes it `mut`, as that of `GI` takes an `Int`; that
+of `H` returns a reference into its receiver; `bump` and `W.bump` add one
+to their `mut` argument. -/
+private def decls : List String := [
+  "struct D(Movable):",
+  "    var n: Int",
+  "    def __init__(out self, n: Int):",
+  "        self.n = n",
+  "    def __del__(deinit self):",
+  "        print(\"del\", self.n)",
+  "struct H(Movable):",
+  "    var d: D",
+  "    def __init__(out self, n: Int):",
+  "        self.d = D(n)",
+  "    def __getitem__(ref self, i: Int) -> ref[self] D:",
+  "        return self.d",
+  "    def __setitem__(mut self, i: Int, var v: D):",
+  "        self.d = v^",
+  "struct GDMS(Movable):",
+  "    var a: Int",
+  "    def __init__(out self):",
+  "        self.a = 0",
+  "    def __getitem__(self, ref d: D) -> Int:",
+  "        print(\"gdmsget\", d.n)",
+  "        return d.n",
+  "    def __setitem__(mut self, mut d: D, v: Int):",
+  "        d.n += 100",
+  "        print(\"gdmsset\", d.n, v)",
+  "        self.a = v",
+  "struct GI(Movable):",
+  "    var a: Int",
+  "    def __init__(out self):",
+  "        self.a = 0",
+  "    def __getitem__(self, i: Int) -> Int:",
+  "        return i",
+  "    def __setitem__(mut self, mut i: Int, v: Int):",
+  "        self.a = v",
+  "struct W(Movable):",
+  "    var a: Int",
+  "    def __init__(out self):",
+  "        self.a = 0",
+  "    def bump(self, mut a: Int):",
+  "        a += 1",
+  "def bump(mut a: Int):",
+  "    a += 1",
+  "    print(\"bump\", a)"]
+
+/-- Runs the program of the declarations, the function `f` that takes `d`
+and `h`, its lines `ls` as its body, and a `main` that calls it. -/
+private def runOf (ls : List String) : Option Outcome :=
+  (parse ("\n".intercalate (decls ++ ["def f(d: D, h: H):", "    var g = GDMS()"] ++
+    ls.map ("    " ++ ·) ++ ["def main():", "    var d = D(3)", "    var h = H(4)", "    f(d, h)",
+    "    print(\"end\")"]))).toOption.map (run · 100000)
+
+/-- Whether the program of the lines `ls` is rejected as `immutablePlace`. -/
+private def immutable (ls : List String) : Bool :=
+  (runOf ls).any (· matches .rejected ⟨_, .immutablePlace _⟩)
+
+-- The index is a `read` parameter, or a reference into one.
+#guard immutable ["bump(g[d])"]
+#guard immutable ["bump(g[h[0]])"]
+
+-- A value built for the index, and a method's argument.
+#guard immutable ["var gi = GI()", "bump(gi[5])"]
+#guard immutable ["var w = W()", "w.bump(g[d])"]
+#guard immutable ["var w = W()", "w.bump(g[h[0]])"]
+
+-- An index that may change runs.
+#guard runOf ["var e = D(5)", "bump(g[e])", "print(e.n)"] ==
+  some (.finished ["gdmsget 5", "bump 6", "gdmsset 105 6", "105", "del 105", "del 4", "del 3", "end"])
+
+end MojoGrimoireTest.Check.SetterIndexMut

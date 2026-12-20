@@ -224,7 +224,9 @@ an operator's operand count and result requirement (`operatorMisfit`,
 #231, #200, #1172). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
 are read. A range initializer needs only the type of a plain receiver.
-The arguments pass the locations of `methodArgLocs`. -/
+The arguments pass the locations of `methodArgLocs`, and an argument
+stored back is checked again once the call is done, as a function's is
+(`recheckIntElemArgs`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
@@ -261,6 +263,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     for q in takenArgs sig.params args do markMoved prog q
     recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
       (← changedArgs prog sig.allParams (.place p :: args))
+    recheckIntElemArgs prog sig.params args ks
     refResult prog asRef sig args
 
 /-- Checks a call of the built-in `len` with the arguments `args`, which

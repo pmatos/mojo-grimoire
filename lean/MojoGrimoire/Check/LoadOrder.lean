@@ -161,15 +161,14 @@ def ArgTurn.called : ArgTurn → Bool
   | _ => false
 
 /-- The setter of the late getter `g`, called with the arguments `args`,
-when it takes `mut` an index that `g` builds in its turn into a value of
-its own (`argTurn`): a temporary, which the setter cannot change. -/
-def builtMutIndex? (prog : Program) (g : Name) (args : List Expr) : Option Name := do
+and the indices among them that it takes `mut`, which it may change: each
+must be a place that may change, or a reference into one. -/
+def setterMutIndices (prog : Program) (g : Name) (args : List Expr) : Option (Name × List Expr) := do
   let (s, _) ← calleeMethod g
   let setter := methodCallee s "__setitem__"
-  let gd ← findCallee prog g
   let sd ← findCallee prog setter
-  if (gd.params.zip (sd.params.zip args)).any fun (gp, sp, a) =>
-      sp.conv == .mutable && argTurn prog g (some gp) a == .built then some setter else none
+  pure (setter, ((sd.params.zip args).drop 1).filterMap fun (sp, a) =>
+    if sp.conv == .mutable then some a else none)
 
 /-- How each of the arguments `args` of `callee` is evaluated (`argTurn`). -/
 def argTurns (prog : Program) (callee : Name) (args : List Expr) : List ArgTurn :=

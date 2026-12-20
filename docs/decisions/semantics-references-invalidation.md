@@ -94,7 +94,11 @@ It was split from that page to keep it within the file-size budget.
   element is loaded. The model checks these steps once per operation
   (`Check.Steps`) and makes the changes deferred since the operation
   started when it is done (`Check.Operation`), so none outlives a
-  statement.
+  statement. A literal with no type expected that initializes a value
+  is such an operation of its elements, built from them in their order:
+  `var l = [xs[0], m[xs]]` and `var l = [mi[xs[0]], m[xs]]` run, while
+  `var l = [m[xs], xs[0]]` and `var l = [m[xs], mi[xs[0]]]` are
+  rejected.
 - A subscript changes nothing (#282, #1395): an array's `__getitem__`
   takes `self` by `ref`. With `v: Array[List[Int], 1]`,
   `print(v[0][0], v[0])` prints `1 [1]`, and `ref r = v[0][0]` stays valid

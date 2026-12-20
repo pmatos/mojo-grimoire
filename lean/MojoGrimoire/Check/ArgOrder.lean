@@ -140,20 +140,17 @@ reference into it must be mutable here, as a place passed `mut` must; that
 of a setter is checked once the whole call matches, when the setter is
 called (`recheckBack`), so a misfit of this argument or a later one comes
 first. Its match waits as `deferMatch?` says, when `rest` checks what comes
-after it, as that of a place passed `mut` does. A setter that takes `mut`
-an index that the getter builds in its turn is passed a temporary
-(`builtMutIndex?`), which it cannot change. Any other value gives none. -/
+after it, as that of a place passed `mut` does. Any other value gives
+none. -/
 def lateMutArg (prog : Program) (fit : Fit) (t : Ty) (e : Expr) (check : CheckM Ty)
     (rest : Option (CheckError → CheckM Unit)) : CheckM (Option (List Place × Nat)) := do
-  let some (g, q, as) := (match e with
-    | .call g as@(.place q :: _) | .withDrops (.call g as@(.place q :: _)) .. => some (g, q, as)
+  let some (g, q) := (match e with
+    | .call g (.place q :: _) | .withDrops (.call g (.place q :: _)) .. => some (g, q)
     | _ => none) | pure none
   unless lateGetter prog g do return none
   let u ← check
   if refElement prog g then deferMatch? rest (pure ()) (requireMutableArg prog q fit)
   deferMatch? rest (pure ()) (expectBound fit t u)
-  if let some f := builtMutIndex? prog g as then
-    deferMatch? rest (pure ()) (throw (fit.misfit (temporaryPassedMut f)))
   pure (some (← lateLocs prog e, ← mark))
 
 /-- Whether `callee` is the one that the elements of a literal are checked

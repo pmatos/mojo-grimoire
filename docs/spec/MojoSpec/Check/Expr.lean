@@ -118,7 +118,9 @@ type:
   $`?`, no type is expected, and the literal is an array of the type of
   its first element. The rest must have that type. Once every element
   is evaluated, the first element's place, returned reference origins
-  or late getter arguments must still be valid (`lateLocs`). A retained
+  or late getter arguments must still be valid (`lateLocs`). One that is
+  no operand is then built from its elements in their order
+  (`bareLiteral`). A retained
   literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
@@ -294,7 +296,7 @@ MojoGrimoire.Check.printArg 12373966877653756199
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 16304194754620896242
+MojoGrimoire.Check.checkExprAs 7140219386690246830
 
 MojoGrimoire.Check.typeArg 2434045392179703711
 

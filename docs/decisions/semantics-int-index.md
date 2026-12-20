@@ -106,7 +106,12 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   index first. A struct subscript passed `mut` whose receiver may not
   change is `immutablePlace` only when its setter is called, once the
   whole call matches: a type misfit of it or of a later argument comes
-  first (`recheckBack`).
+  first (`recheckBack`). So is one whose setter takes `mut` an index that
+  is no place that may change, nor a reference into one (#1582):
+  `bump(g[d])`, where `d` is a `read` parameter, `bump(g[h[0]])`, where
+  `h` is one and its getter returns a reference into it, and
+  `bump(g[5])`; `bump(g[e])` runs when `e` is a `var`. A method's `mut`
+  argument is checked so too, once the call is done (`w.m(g[d])`).
 - A method of the element that a getter gives, `u[0].bump()`, is a call
   with the getter's result as its receiver: a `mut self` is stored back
   by the setter, or is the reference that a getter with no setter

@@ -154,7 +154,7 @@ When its argument gives a reference into a consumed `var` parameter,
 reading the argument is `uninitializedUse`.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (pin := MojoGrimoire.Check.settleOperands)
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.recheckIntElemArgs) (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (pin := MojoGrimoire.Check.settleOperands)
 *Rule: a method call.* For `List.index`, argument matching precedes the
 equality requirement, which in turn precedes the raising-context check.
 For a range initializer on a variable or a field of one, the receiver
@@ -184,7 +184,12 @@ call otherwise. Once the arguments match, a list's `count` and
 to `Equatable`. The receiver and the arguments are checked again once all are read, and so
 is what a literal argument reads late (`recheckLiterals`); the drops
 that a literal argument's build makes are checked then, before the
-places the call changes are changed, and the call gives its result.
+places the call changes are changed. A `mut` argument stored back, a
+subscript read late whose setter stores it, is checked again once the
+call is done, as a function's is (`recheckIntElemArgs`): with `w.m(g[d])`,
+where `m` takes its argument `mut` and the setter of `g` takes its index
+`mut`, a `read` `d` is $`\mathsf{immutablePlace}`. Then the call gives
+its result.
 A named range initializer checks for changes by earlier getters just
 as a direct range constructor does. A struct method loads its pending
 arguments in parameter order of priority.
@@ -296,7 +301,7 @@ MojoGrimoire.Check.lenMisfit 12547697510968782271
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 13984765272340704260
+MojoGrimoire.Check.methodCall 12990984309251915057
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -317,4 +322,6 @@ MojoGrimoire.Check.noAttributes 11434473392230766661
 MojoGrimoire.Check.operandTy.formTys 7087221529181940626
 
 MojoGrimoire.Check.settleOperands 994267892300395126
+
+MojoGrimoire.Check.recheckIntElemArgs 16216351957980785392
 ```
