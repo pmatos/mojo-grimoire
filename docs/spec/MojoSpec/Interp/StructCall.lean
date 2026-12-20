@@ -1,0 +1,93 @@
+import VersoManual
+import MojoGrimoire.Interp.StructCall
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Interp.StructCall`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Method calls and a struct's own copies and moves: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A struct may declare how its values are copied and moved, with an
+initializer whose parameter after `out self` is keyword-only:
+`__init__(out self, *, copy: Self)` and `__init__(out self, *, deinit move: Self)`.
+
+:::readable MojoGrimoire.Interp.Evaluators MojoGrimoire.Interp.Evaluators.outOfFuel MojoGrimoire.Interp.runInit
+*Definition: running a copy or a move initializer.* The initializer runs
+as a construction does: `self` starts with no field set, the argument
+follows it, and the value is what `self` holds at the end. The
+evaluation of expressions, operands and calls comes with the fuel left,
+and with none left each of them stops the run with
+$`\mathsf{outOfFuel}`.
+:::
+
+:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved
+*Rule: copying and moving a value.* A copy of a struct that declares a
+copy initializer runs it, with `copy` borrowing the value copied: the
+source is left as it was. A move of a struct that declares a move
+initializer runs it, with `move` taking the value moved, so that its
+destructor does not run. A struct with no initializer of its own copies
+or moves each field in turn, and a list copies each element, so that a
+field or an element with an initializer of its own runs it. In a
+program that declares no such initializer, a copy or a move is the value
+itself.
+:::
+
+:::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.literalElems MojoGrimoire.Interp.literalMoved MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.fieldsMoved
+*Rule: where a value moves.* A value taken out of a place, by `p^` or by
+a variable's last use, moves into the variable that a declaration binds,
+the place that an assignment writes and the result of `return`. A value
+that a call or a construction makes goes there with no move. A `var`
+parameter takes its argument where it is, with no move. Each element of a
+list literal moves into the list once the places that die at the literal
+have died, and a variable used for the last time there moves once more
+before, as the literal's operand. Each field of a fieldwise construction
+moves into the struct, after the places that die at the construction,
+from the parameter that took it.
+:::
+
+:::readable MojoGrimoire.Interp.methodCallWith
+*Definition: a method call on a place.* A method of the standard
+library's, of a list or of a sequence runs as such; the comparison of a
+struct's fields compares them; any other method of a struct is called
+with its receiver located and its arguments loaded, after the places
+that die before the call.
+:::
+
+```pins
+MojoGrimoire.Interp.Evaluators 10431099066447921268
+
+MojoGrimoire.Interp.Evaluators.outOfFuel 13522456875723248104
+
+MojoGrimoire.Interp.runInit 14109654591772043686
+
+MojoGrimoire.Interp.copyValue 8815116629628271960
+
+MojoGrimoire.Interp.moveValue 15926850551604556880
+
+MojoGrimoire.Interp.ownsInits 1483430404881413374
+
+MojoGrimoire.Interp.copied 7085041907523742720
+
+MojoGrimoire.Interp.moved 5698530801524959117
+
+MojoGrimoire.Interp.takesValue 986436426222991371
+
+MojoGrimoire.Interp.literalElems 11607855814839760868
+
+MojoGrimoire.Interp.literalMoved 7630998710450399811
+
+MojoGrimoire.Interp.movedFrom 17141646776460342441
+
+MojoGrimoire.Interp.fieldsMoved 15214677889119974763
+
+MojoGrimoire.Interp.methodCallWith 10572250432389840452
+```

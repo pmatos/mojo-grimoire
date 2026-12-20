@@ -63,6 +63,9 @@ structure PState where
   /-- The default values of the functions read so far, each under its
   name, or `S.m` for a method. -/
   defaults : List (Name × List (Name × Expr)) := []
+  /-- Whether the parameters of the initializer being read hold `*`, which
+makes the ones after it keyword-only. -/
+  keywordOnly : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

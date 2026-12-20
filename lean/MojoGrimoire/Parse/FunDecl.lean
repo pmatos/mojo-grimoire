@@ -39,11 +39,16 @@ omit its type, including after a leading `out` result. A later input
 named `self` still needs a type. An initializer keeps its `out self`. A
 parameter passed `imm` or `var` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
-default has one. -/
+default has one. In an initializer, `*,` makes the parameters after it
+keyword-only (`PState.keywordOnly`). -/
 def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
   | 0, _ => fail "too many parameters"
   | n + 1, first => do
     if ← acceptSym ")" then return []
+    if init && (← peek) == some (.sym "*") && (← peek2) == some (.sym ",") then
+      let _ ← next
+      let _ ← next
+      modify fun s => { s with keywordOnly := true }
     let c := (← conv).getD .read
     let x ← nonDiscardName
     let receiver := first && !init && c != .out
@@ -95,6 +100,19 @@ def typeParams : Nat → P (List (Name × List Name))
       expectSym "]"
       pure [(t, bs)]
 
+/-- The name of an initializer whose parameters after `out self` are
+keyword-only, `ps`: the copy initializer, `*, copy: Self`, or the move
+initializer, `*, deinit move: Self` (`copyInitName`, #1594). Any other
+keyword-only parameter is a syntax error. -/
+def keywordInit (selfTy : Option Ty) (ps : List Param) : P Name :=
+  match selfTy, ps with
+  | some t, [⟨.out, "self", _⟩, ⟨.read, "copy", u⟩] =>
+    if u == t || u == .struct "Self" then pure copyInitName else bad
+  | some t, [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] =>
+    if u == t || u == .struct "Self" then pure moveInitName else bad
+  | _, _ => bad
+where bad := fail "expected a name"
+
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
@@ -103,7 +121,8 @@ leaves in the parser's state (`PState.typeParams`), and the default
 values of its parameters go to `PState.defaults`, under its name, or
 `S.m` for a method. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [], nextRef := 0, typeParams := [], paramDefaults := [] }
+  modify fun s =>
+    { s with lines := [], nextRef := 0, typeParams := [], paramDefaults := [], keywordOnly := false }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   if ← acceptSym "[" then
@@ -111,6 +130,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
+  let f ← if (← get).keywordOnly then keywordInit selfTy ps else pure f
   let names := ps.map (·.name)
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"

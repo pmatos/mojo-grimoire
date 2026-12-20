@@ -102,7 +102,17 @@ refines, and its methods are its requirements and defaults, in which
 a generic function: its declared traits are the parameter's bounds, and
 its methods, all requirements, are those the bounds promise.
 
-Copy and move initializers are always the ones Mojo synthesizes.
+A struct may declare its own copy initializer,
+`__init__(out self, *, copy: Self)`, and its own move initializer,
+`__init__(out self, *, deinit move: Self)`; a struct that declares
+neither has the ones Mojo synthesizes.
+:::
+
+:::readable MojoGrimoire.Core.copyInitName MojoGrimoire.Core.moveInitName MojoGrimoire.Core.initName MojoGrimoire.Core.StructDecl.copyInit MojoGrimoire.Core.StructDecl.moveInit
+*Definition: a struct's own copy and move initializers.* A struct keeps
+its copy and move initializers among its methods, under names that no
+method of a program can have. A construction never calls them: only a
+copy and a move do. Each is an initializer, as `__init__` is.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.deinitDecls
@@ -230,4 +240,14 @@ MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
 MojoGrimoire.Core.instanceName 11131257750672118347
 
 MojoGrimoire.Core.typeArgText 719166844281607693
+
+MojoGrimoire.Core.copyInitName 10359633608812003542
+
+MojoGrimoire.Core.moveInitName 11754060400828471066
+
+MojoGrimoire.Core.initName 3044842258926448390
+
+MojoGrimoire.Core.StructDecl.copyInit 2976933948370578963
+
+MojoGrimoire.Core.StructDecl.moveInit 10531168015996546662
 ```

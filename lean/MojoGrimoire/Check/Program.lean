@@ -131,7 +131,8 @@ checked with the single parameter `deinit self`, or a method; none for a
 field. A method that a trait requires, whose body is `...`, has its
 signature checked alone (#1333), as is every method of an archetype; the
 instance of a generic method is not checked again, as an instance of a
-generic function is not (`isInstance`). -/
+generic function is not (`isInstance`). A copy or a move initializer
+(`copyInitName`) is checked as an initializer. -/
 def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : List Name) :
     Member → Option (Name × (Phase → Stage → Except CheckError BodyResult))
   | .init => sd.init.map fun fd =>
@@ -145,6 +146,8 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
         (sd.name ++ "." ++ fd.name, fun _ _ => do
           methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
           pure (none, []))
+      else if fd.name == copyInitName || fd.name == moveInitName then
+        (sd.name ++ "." ++ fd.name, fun ph st => checkInit prog strict ph st sd.name fd resolved)
       else (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd resolved)
   | .field _ => none
 

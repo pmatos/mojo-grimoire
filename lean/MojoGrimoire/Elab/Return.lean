@@ -56,7 +56,8 @@ def bitCopyType (known : List Name) : Ty → Bool
   | .array t _ => bitCopyType known t
   | _ => false
 
-/-- The structs whose copies copy their bits: those whose fields all do
+/-- The structs whose copies copy their bits: those with no copy
+initializer of their own (`StructDecl.copyInit`) whose fields all do
 (`bitCopyType`), whatever their destructors, found by iteration as
 `trivialStructs` finds its structs. -/
 def bitCopyStructs (decls : List StructDecl) : List Name :=
@@ -66,7 +67,7 @@ where
     | 0, known => known
     | n + 1, known =>
       let next := decls.filterMap fun sd =>
-        if sd.fields.all (bitCopyType known ·.2) then some sd.name else none
+        if sd.copyInit.isNone && sd.fields.all (bitCopyType known ·.2) then some sd.name else none
       if next == known then known else collect n next
 
 /-- Whether a copy of a value of type `t` is a bit copy that a last use
@@ -76,7 +77,7 @@ fields, or of fields of such structs, destructors or not (#1592, #1594).
 Any other variable moves at its last use. -/
 def bitCopied (prog : Program) : Ty → Bool
   | .struct s => (dataStruct prog s).any fun sd =>
-      !passedInRegisters sd && sd.fields.all (bitCopyType (bitCopyStructs prog.structs) ·.2)
+      !passedInRegisters sd && bitCopyType (bitCopyStructs prog.structs) (.struct s)
   | _ => false
 
 /-- Whether `return p` copies the variable `p` and destroys it once it is
