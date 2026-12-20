@@ -85,9 +85,10 @@ operation to the store only removes drops, so erasing the drops of an explicit a
 assignment, with its drops erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
+:::readable MojoGrimoire.Elab.stripBlock_tryEarly MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
-explicit value of a `return` gives the value, and erasing the drops of
+explicit value of a `return` gives the value, destroying a handler's
+values early in a `try` body only inserts drops, and erasing the drops of
 an explicit statement, block or body gives what was made explicit, with its
 drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
@@ -161,4 +162,6 @@ MojoGrimoire.Elab.stripExpr_elabWrapped 14319790565645667567
 MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
 
 MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
+
+MojoGrimoire.Elab.stripBlock_tryEarly 16468015263668021738
 ```

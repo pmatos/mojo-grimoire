@@ -114,8 +114,10 @@ explicit statements, blocks and bodies.
 *Definition: branch and loop completion.* A branch combines the live slots
 of its two arms, makes the condition's destruction explicit, and releases
 values on each edge in ownership order. A protected body also keeps the
-values its handler or cleanup can read. Normal completion of a protected
-body releases values needed only by its handler. On a raise, any value
+values its handler or cleanup can read. On the path that completes a
+protected body, a value needed only by its handler dies right after the
+body's last statement that may raise (`tryEarly`), or else when the body
+completes. On a raise, any value
 that remains in a slot needed only by the protected body dies before
 the handler begins. Both releases skip slots that are already empty.
 
@@ -280,7 +282,7 @@ every function, initializer, method and destructor. The initializers a struct de
 :::
 
 ```pins
-MojoGrimoire.Elab.elabIfWith 18314139107291822393
+MojoGrimoire.Elab.elabIfWith 11184834522725651112
 
 MojoGrimoire.Elab.elabLoopWith 2163108210661390566
 

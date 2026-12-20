@@ -194,7 +194,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 387 of the 406 probes. Step 4 of the loop models the rule
+model agrees on 388 of the 406 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -202,11 +202,10 @@ owner of its index (rule 3), `return x` copy a bit-copied variable (rule
 (rule 1). The second made a `deinit self` assigned whole die whole at
 its last use before the assignment (rule 4), and a call stored into a
 list element destroy the parameters it borrowed at the store, not when
-it returns (rule 3). It is behind on 19:
+it returns (rule 3), and a value that only a handler uses die right after
+the last statement of the `try` body that may raise (rule 2). It is
+behind on 18:
 
-- Paths, 1 probe: on the path where the call inside `try` returns, the
-  model destroys a value that only `except` uses at the end of `try`, not
-  right after the call (`r_except`).
 - Parts where paths split, 2 probes: the model accepts a field's part
   dying on its own while another path assigns the field whole
   (`f_q_assign_br`, `i800`).
