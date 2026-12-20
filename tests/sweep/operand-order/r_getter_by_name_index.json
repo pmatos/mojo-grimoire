@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mipget 4",
+    "miget 4",
+    "get 3",
+    "0 0",
+    "3"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -45,7 +45,7 @@ def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPl
       let pre := copiesFirst ctx (.call f args) args (diff d.1 gone)
       let copies := copyDrops ctx (.call f args) args pre
       let r := plan.run (union d.2.2 gone) [] copies (operandOrder f) (backLive [] backs) after
-        (builtArgs ctx.prog f args)
+        (calledArgs ctx.prog f args)
       .opAt ctx (top && !writesBack ctx.prog args (callParams ctx.prog f)) (.call f args) (.call f r.out)
         r.uses (diff pre copies.flatten) (diff d.2.1 gone) r.dropped (union gone r.transferred)
     slots_eq := by simp only [plan.origins_eq, locSlots]; rfl

@@ -146,9 +146,11 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 
 /-- The arguments `args` of the late getter `f` that it reads when it is
 called: all but those that it builds in its turn into a value of its own
-(`builtArgs`), which read their places then. -/
+(`ArgTurn.built`), which read their places then. A late getter that it
+calls in its turn and that returns a reference (`ArgTurn.referenced`)
+stays: the getter reads through that reference. -/
 def lateArgs (prog : Program) (f : Name) (args : List Expr) : List Expr :=
-  (args.zip (builtArgs prog f args)).filterMap fun (a, b) => if b then none else some a
+  (args.zip (argTurns prog f args)).filterMap fun (a, t) => if t == .built then none else some a
 
 /-- The slots that the element `e` of a literal reads once every operand of
 its operation is evaluated (`literalReads`): a place uses its slot, whose

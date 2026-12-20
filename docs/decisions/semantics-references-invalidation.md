@@ -64,8 +64,11 @@ It was split from that page to keep it within the file-size budget.
   (`two(mi[g[ys[0]]], f(m[ys]))` calls `g`'s getter, then `m`'s, then
   `mi`'s), and is a value of its own, which a setter that takes the index
   `mut` cannot change (`mx[m[ys]] = 1` and `inca(mx[mip[k]], 2)` are
-  `immutablePlace`). Whether an
-  argument is so taken, and as a place, a built value or any other value,
+  `immutablePlace`), but one that returns a reference stays a reference,
+  as a place does (`two(g[h[0]], eat(h^))` is `uninitializedUse`, where
+  `h`'s getter returns a reference into `h`). Whether an
+  argument is so taken, and as a place, a built value, a reference or any
+  other value,
   is one classification (`Check.argTurn`) that the checker, the
   elaboration and the interpreter all read. The setter that `s[I] = V` calls builds its index so too,
   before the value, when its getter takes the index `ref`, whatever the

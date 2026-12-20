@@ -98,7 +98,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
     let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f) (backLive [] backs) after
-      (builtArgs ctx.prog f args)
+      (calledArgs ctx.prog f args)
     .opAt ctx (top && !writesBack ctx.prog args (callParams ctx.prog f)) e (.call f r.out) r.uses
       (diff pre copies.flatten) (diff d.2.1 gone) r.dropped (union gone r.transferred)
   | .method p m args =>
@@ -209,7 +209,7 @@ reads its right operand first (`readAfter`, `assigned`, `afterRest`). A
 subscript stored back once the call is done destroys what it last uses
 then, given the slots live once it is: `callLive`, those live once the
 call is, and its entry of `backs` (`backLive`, #1582). An operand marked
-in `turns`, built in its turn (`builtArgs`), is evaluated then, as a
+in `turns`, called in its turn (`calledArgs`), is evaluated then, as a
 literal among the elements of one that stands is. -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := [])
     (order : OperandOrder := .written) (backs : List (Option (List Place)) := [])
@@ -248,7 +248,7 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
   match e with
   | .call f args =>
     let k := getterPlan ctx args (callModes ctx.prog f) after due
-    let r := elabOps ctx args k.live held k.inner (turns := builtArgs ctx.prog f args)
+    let r := elabOps ctx args k.live held k.inner (turns := calledArgs ctx.prog f args)
     .opAt ctx false e (.call f r.out) r.uses k.pre k.post r.dropped r.transferred
   | .temp x v =>
     let r := elabLate ctx v after held due

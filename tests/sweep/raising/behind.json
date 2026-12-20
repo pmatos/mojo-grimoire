@@ -236,7 +236,9 @@
     "raising/i1570_1": 1593,
     "raising/i1570_2": 1593,
     "raising/i1571": 1593,
+    "raising/raise_var_param_first": 1593,
     "raising/try_getter_invalidated_in_except": 1593,
+    "raising/try_hidden_temp_order": 1593,
     "raising/try_index_temp_leak": 1593,
     "raising/try_invalidated_in_except": 1593
   }

@@ -44,14 +44,19 @@ The load of `b[0]` precedes the move of `b`, so it never reads the
 empty location left by that move.
 :::
 
-:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.builtMutIndex? MojoGrimoire.Check.builtArgs MojoGrimoire.Check.withTurn
+:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.ArgTurn.called MojoGrimoire.Check.builtMutIndex? MojoGrimoire.Check.argTurns MojoGrimoire.Check.calledArgs MojoGrimoire.Check.withTurn
 An argument passed `ref` as the index of a late getter, or as the index
 of the setter that `s[I] = V` calls when its getter takes that index
 `ref`, whatever the setter takes, is evaluated in its turn, with the late getters in it, which make their changes then, before
 the operands after it are located. What it is, without the drops and the
 named temporaries that wrap it, says how: a place is located then and
-stays a reference; a literal or a late getter is built then into a value
-of its own, its getters called then; any other expression is evaluated
+stays a reference; a literal or a late getter that returns a value is
+built then into a value of its own, its getters called then; a late
+getter that returns a reference is called then, and the reference stays
+one, as a place does, so that what it points into lives until the
+getter that takes it reads it: in `two(g[h[0]], g[h[1]])`, where the
+getter of `h` returns a reference into `h`, `h` lives until both getters
+of `g` are called; any other expression is evaluated
 then, as any argument is. Every rule about such an argument, of its
 references, its changes, its loads and its evaluation, reads this one
 classification. A value built so is a temporary: a setter that takes such
@@ -112,11 +117,16 @@ MojoGrimoire.Check.getterParam 6362629146765019878
 
 MojoGrimoire.Check.argCore 11295411878571008849
 
-MojoGrimoire.Check.ArgTurn 13442215162519086135
+MojoGrimoire.Check.ArgTurn 7922268626294258490
 
-MojoGrimoire.Check.argTurn 18158418469295904580
+MojoGrimoire.Check.argTurn 4739169256408694120
 
-MojoGrimoire.Check.builtArgs 18122184931449389362
 
 MojoGrimoire.Check.builtMutIndex? 4011980978163245396
+
+MojoGrimoire.Check.ArgTurn.called 13494312925670421744
+
+MojoGrimoire.Check.argTurns 12902341667113325898
+
+MojoGrimoire.Check.calledArgs 17653127787159835689
 ```

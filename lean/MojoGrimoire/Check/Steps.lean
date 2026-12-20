@@ -38,15 +38,15 @@ open MojoGrimoire.Core
 evaluated in its turn into a value of its own (`argTurn`): a literal or a
 late getter built then, or a call that returns a value, whose references
 and changes are then its own, not those of the call. A place passed so,
-or a call that returns a reference (`returnsRef`), stays a reference until
-the call. -/
+a late getter that returns a reference, or a call that returns one
+(`returnsRef`), stays a reference until the call. -/
 def argInTurn (prog : Program) (callee : Option Name) (prm : Option Param) (a : Expr) :
     CheckM Bool := do
   let some f := callee | return false
   match argTurn prog f prm a with
   | .built => pure true
   | .evaluated => pure !(← returnsRef prog (argCore a))
-  | .late | .located => pure false
+  | .late | .located | .referenced => pure false
 
 /-- The arguments `args` of `callee`, for the parameters `prms`, as the
 call reads them once they are evaluated: one built in its turn

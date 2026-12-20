@@ -59,8 +59,8 @@ literal stands and where it is an operand (`elementDrops`). Among
 the elements of a literal that stands (`Ctx.inTurn`), an inner literal
 is made explicit in its turn instead, as an operation of its own: what
 it last uses dies once it is built, before the next element is
-evaluated. An argument that its callee takes in its turn and builds into
-a value of its own (`builtArgs`), a literal or a subscript read late, is
+evaluated. An argument that its callee takes in its turn and calls or
+builds then (`calledArgs`), a literal or a subscript read late, is
 made explicit in its turn the same way, with what the later operands and
 the operands read late before it use live: in `two(m[ys], s[m[ys]])`,
 where the getter of `s` takes its index `ref`, the getter of `m` in the
@@ -156,11 +156,11 @@ on each path without traversing that operand again.
 
 ```pins
 
-MojoGrimoire.Elab.elabExpr 4318482140799733553
+MojoGrimoire.Elab.elabExpr 9617625763901716864
 
 MojoGrimoire.Elab.elabOps 8676738284844637371
 
-MojoGrimoire.Elab.elabLate 15557968404462146816
+MojoGrimoire.Elab.elabLate 6424074485376668337
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

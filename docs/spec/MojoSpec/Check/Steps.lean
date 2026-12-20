@@ -40,7 +40,8 @@ getter of `mi` taking an $`\mathsf{Int}` `ref`, `two(m[ys], mi[[ys[0]]])`
 runs, while a place passed so stays a reference until the getter is
 called, and `two(m[xs], mi[xs[0]])` is rejected; so does a call that
 returns a reference, and with `idr` returning the reference it takes,
-`two(m[ys], mi[idr(ys[0])])` is rejected. A late getter so taken is
+`two(m[ys], mi[idr(ys[0])])` is rejected, and so does a late getter that
+returns a reference, called in its turn. A late getter so taken is
 called then, before a later operand calls its own: with the getter of `g`
 taking an $`\mathsf{Int}` by value, `two(mi[g[ys[0]]], f(m[ys]))` and
 `two(mi[[g[ys[0]]]], f(m[ys]))` call the getter of `g` first, then that
@@ -156,7 +157,7 @@ MojoGrimoire.Check.recordCall 2582630515599401464
 
 MojoGrimoire.Check.intIndexGetter? 5432439336332407073
 
-MojoGrimoire.Check.argInTurn 2668235662801702550
+MojoGrimoire.Check.argInTurn 10902056769940780489
 
 MojoGrimoire.Check.loadedArgs 10681476913695072551
 

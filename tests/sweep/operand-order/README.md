@@ -171,7 +171,7 @@ the holder of the assigned element, moved to `../destruction/`.
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 570 of the 621 probes. It is behind on 51, which step 4
+model agrees on 570 of the 627 probes. It is behind on 57, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -202,6 +202,16 @@ of the loop is to model:
   a getter that takes its index `var`, which the model rejects.
   `g_i_mut_read_call_opeq`: a call as an index that the getter takes
   `mut`, which the compiler rejects as not mutable and the model runs.
+- `r_set_conv_ref_mut_call` `inca(mx[f(k)], 2)` and
+  `r_set_conv_ref_mut_int` `mx[k[0]] = 1`: a value call or an element
+  of an `Int` as an index that the getter takes `ref` and the setter
+  `mut`. The compiler rejects them as `immutablePlace`; the model runs
+  them.
+- `r_getter_by_name_index` (`notAList`), `r_iter_getter_index`
+  (`unknownVariable`) and `r_int_index_beside_mut`
+  (`incb(ys[0], k[m[ys]])`, `invalidatedReference`): the compiler runs
+  them. In `r_move_beside_getter`, `twod(md[gd[1]], dd^)`, the model
+  destroys the moved `dd` at the end of the function, not in the call.
 - `r_set_conv_read_ref_written`: `ma2.__setitem__([ys[0]], m[ys])`, the
   setter called by name with a literal it takes `ref`. The compiler
   builds the literal in its turn and runs it; the model rejects it.

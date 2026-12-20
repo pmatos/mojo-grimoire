@@ -129,9 +129,13 @@ inductive ArgTurn where
   | late
   /-- In its turn, a place: it is located then, and stays a reference. -/
   | located
-  /-- In its turn, a literal or a late getter: it is built then into a
-  value of its own. -/
+  /-- In its turn, a literal or a late getter that returns a value: it is
+  built then into a value of its own. -/
   | built
+  /-- In its turn, a late getter that returns a reference: it is called
+  then, and the reference it gives stays one until the call, as a place
+  does, so what it points into is still in use. -/
+  | referenced
   /-- In its turn, any other expression: it is evaluated then, as any
   argument is. -/
   | evaluated
@@ -146,7 +150,15 @@ def argTurn (prog : Program) (callee : Name) (prm : Option Param) (e : Expr) : A
   else match argCore e with
     | .place _ => .located
     | .list .. => .built
-    | e => if getterCall prog e then .built else .evaluated
+    | e => if !getterCall prog e then .evaluated
+      else if (calleeOf? e).any fun f => (findCallee prog f).any (·.origin.isSome) then .referenced
+      else .built
+
+/-- Whether an argument so evaluated is a late getter called in its turn,
+or a literal built then: built or referenced. -/
+def ArgTurn.called : ArgTurn → Bool
+  | .built | .referenced => true
+  | _ => false
 
 /-- The setter of the late getter `g`, called with the arguments `args`,
 when it takes `mut` an index that `g` builds in its turn into a value of
@@ -159,11 +171,15 @@ def builtMutIndex? (prog : Program) (g : Name) (args : List Expr) : Option Name 
   if (gd.params.zip (sd.params.zip args)).any fun (gp, sp, a) =>
       sp.conv == .mutable && argTurn prog g (some gp) a == .built then some setter else none
 
-/-- Whether each of the arguments `args` of `callee` is built in its turn
-into a value of its own (`argTurn`). -/
-def builtArgs (prog : Program) (callee : Name) (args : List Expr) : List Bool :=
+/-- How each of the arguments `args` of `callee` is evaluated (`argTurn`). -/
+def argTurns (prog : Program) (callee : Name) (args : List Expr) : List ArgTurn :=
   let prms := ((findCallee prog callee).map (·.params)).getD []
-  args.zipIdx.map fun (a, i) => argTurn prog callee prms[i]? a == .built
+  args.zipIdx.map fun (a, i) => argTurn prog callee prms[i]? a
+
+/-- Whether each of the arguments `args` of `callee` is a literal or a late
+getter that it calls in its turn (`ArgTurn.called`). -/
+def calledArgs (prog : Program) (callee : Name) (args : List Expr) : List Bool :=
+  (argTurns prog callee args).map (·.called)
 
 /-- Runs `x`, the check of the argument `e` of `callee` for `prm`, in its
 turn when it is taken so (`argTurn`): the late getters in it make their

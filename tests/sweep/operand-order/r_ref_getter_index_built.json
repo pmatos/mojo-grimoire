@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "hget 0",
+    "hget 1",
+    "gget 3",
+    "gget 3",
+    "del 3",
+    "3 3",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -104,7 +104,8 @@ variable, are left as they are.
 takes in its turn and builds into a value of its own, a literal or a
 subscript read late passed `ref` as an index, is read as soon as it is
 prepared: its getters run then, before the arguments after it are
-evaluated, and the call takes the value it gives. When the preparation
+evaluated, and the call takes the value it gives, or, from a getter that
+returns a reference, that reference. When the preparation
 of an argument raises, what the arguments before it made dies, the last
 one first, before the error goes on: in `d3(1, mkd(2), mkint(k * 100))`,
 where `mkint` raises, the value of `mkd(2)` dies first.
@@ -171,5 +172,5 @@ MojoGrimoire.Interp.writesBack 10160008477655376700
 
 MojoGrimoire.Interp.backsIn 10653665839766216984
 
-MojoGrimoire.Interp.prepareCallArg 8355298838517422151
+MojoGrimoire.Interp.prepareCallArg 15513633044649163639
 ```

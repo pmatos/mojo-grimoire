@@ -214,3 +214,7 @@ reads every program under `tests/`, would fail on it. It becomes a
 - `try_index_temp_leak`: `two(e[0], a[C(3)])`, where the getter of `e`
   raises. The compiler destroys `C(3)`, made in the index of `a`, before
   the handler runs; the model never destroys it (Appendix A, #1489).
+- `try_hidden_temp_order` and `raise_var_param_first`: the arguments of
+  a call already evaluated when a later one raises die last first, and
+  after a `var` parameter's temporary. The model destroys them in another
+  order.
