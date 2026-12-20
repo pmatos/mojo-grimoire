@@ -248,9 +248,9 @@ uses the same loading order and fills its hidden slot then. A literal
   loop in one (`loopTest`). `break` and `continue` leave the body of the
   innermost loop: the first ends the loop, and the second goes on to its
   next test. `return x` of an owned
-  variable takes it out. In an initializer, `return e` destroys the value
-  in `self` if it holds one, evaluates `e`, and stores it in `self`
-  (`initReturns`). `drop p` takes the value out of $`p` and destroys
+  variable takes it out, unless it is copied (`copiedVar`). In an
+  initializer, `return e` destroys the value in `self` if it still holds
+  one, evaluates `e`, and stores it in `self` (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
 A transfer to a `var` parameter named by the result origin, including

@@ -284,12 +284,13 @@ theorem stripBlock_ordered (xs : Reads) (b : List Stmt) (c : Prop) [Decidable c]
 `withDrops`, temporaries and `%`-named declarations are erased. -/
 theorem stripProgram_elabProgram (prog : Program) :
     stripProgram (elabProgram prog) = stripProgram prog := by
-  have hf : ∀ fd : FunDecl, stripFun (elabFun prog fd) = stripFun fd := by
-    intro fd
+  have hf : ∀ (fd : FunDecl) (init : Bool), stripFun (elabFun prog fd init) = stripFun fd := by
+    intro fd init
     cases h : fd.resultOut with
     | none =>
-      simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock, stripBlock_markBlock,
-        stripBlock_ordered]
+      cases init <;>
+      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock,
+        stripBlock_markBlock, stripBlock_ordered]
     | some p =>
       simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock,
         stripBlock_markBlock, stripBlock_ordered]

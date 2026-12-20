@@ -46,24 +46,42 @@ def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Exp
   elabPrintOps ctx args
     (union after (union keeps (placeUses ctx (args.filter (!isGetter ctx.prog ·))))) args
 
+/-- Whether a copy of a value of type `t` is a bit copy that `return x`
+makes rather than moving `x`: a struct that is not register-passable and
+whose fields need no destruction, such as `Int`s (#1592, #1594). Any other
+variable the function owns moves out. -/
+def bitCopied (prog : Program) : Ty → Bool
+  | .struct s => (dataStruct prog s).any fun sd =>
+      !passedInRegisters sd && sd.fields.all (trivialType (trivialStructs prog.structs) ·.2)
+  | _ => false
+
+/-- Whether `return p` copies the variable `p` and destroys it once it is
+read (`bitCopied`). -/
+def copiedVar (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  p matches .var _ && (placeTyOf prog env p).any (bitCopied prog)
+
 /-- Elaborates the value `e` of a `return`. A call that returns a reference
 is read once it is done, so the values it points into that the function
 owns live until then, and die then in the order of `owned`. The inner
 `withDrops` makes the call one operand, so that they die after it is read,
 not before it is made. A subscript read late keeps only what its getter's
 reference points into: its getter destroys what else it last uses. The
-`mut` parameters live on, for the caller (`Slots.kept`). A field of a
+`mut` parameters live on, for the caller (`Slots.kept`), but the `self` of
+an initializer, which the value replaces: it dies at its last use in the
+value, as the old value of an assignment does (`Slots.atReturn`, #673). A field of a
 parameter that dies field by field, read directly or through a reference,
-is copied, and the field dies once it is read (#842). -/
+is copied, and the field dies once it is read (#842), as a variable does
+whose copy is a bit copy (`copiedVar`, #1592). -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
-  match e, diff (opKeep ctx e) ctx.sl.kept with
+  let kept := ctx.sl.atReturn (some e)
+  match e, diff (opKeep ctx e) kept with
   | .place p, _ =>
-    let q := (elabPlace ctx p ctx.sl.kept false).1
+    let q := (elabPlace ctx p kept false).1
     let dies := diff (outerOnly (ctx.owned.filter fun s =>
-      (ctx.sl.of p).contains s && (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) ctx.sl.kept
+      (ctx.sl.of p).contains s && (copiedVar ctx.prog ctx.env p && !ctx.sl.refResult || (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome))) kept
     if dies.isEmpty then .place q else .withDrops (.place q) [] [] dies
   | e, keep =>
-    let e' := (elabExpr (ctx.valueOf e) false e (union keep ctx.sl.kept)).out
+    let e' := (elabExpr (ctx.valueOf e) false e (union keep kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
 
 /-- The operands among `es` that are not passed by value, as `ms` says. -/

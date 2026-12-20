@@ -5,13 +5,19 @@ what a return does, the state a function must leave at a return, and the
 receiver of a method that declares its `self` `out`. Where the two
 disagree, the model follows the compiler.
 
-- `return x` moves a variable the function owns. Any other returned place
-  is copied implicitly, so it must be implicitly copyable. In an `__init__`,
-  `return e` initializes `self` with `e` of the struct's own type: the old
-  `self`, when it holds a value, is destroyed first, and a place among `e`
-  is copied (or transferred with `^`), not moved implicitly. When the
-  returned expression reads `self`, it is evaluated before the old `self`
-  is destroyed, so it sees the value `self` held.
+- `return x` copies the variable `x` implicitly, so it must be implicitly
+  copyable, or the program is `implicitCopy`; `return x^` moves it
+  (#1592). A variable the function owns is then copied when its copy is a
+  bit copy, of a struct that is not register-passable and whose fields need
+  no destruction, such as `Int`s, and dies once it is read; of any other
+  type, it moves out (the transfers rule, #1594). In a function that
+  returns a reference, `return x` only locates `x`, which dies at its last
+  use before (#1186). Any other returned place is copied implicitly too.
+  In an `__init__`, `return e` initializes `self` with `e` of the struct's
+  own type, as `self = e` does: the old `self`, when it holds a value, dies
+  at its last use, inside `e` when `e` reads it, and before `e` is made
+  otherwise (#673). A place among `e` is copied (or transferred with
+  `^`), not moved implicitly.
 - At every return, explicit or implicit, a `mut` parameter and the `self`
   of `__init__` must be wholly initialized. Otherwise the program is
   rejected as `uninitializedAtExit`, the class of the compiler's "is

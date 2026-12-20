@@ -132,7 +132,8 @@ uses it before defining it again. Liveness runs backwards:
   either branch are live;
 - before a `while`, the slots its test uses, those live after it, and those
   live at the start of its body when those two are live at its end;
-- before a `return`, the slots its value uses and the kept slots;
+- before a `return`, the slots its value uses (`retUses`) and the kept
+  slots, but those its value replaces (`Slots.atReturn`);
 - before a `break`, the slots live after the innermost loop, and before a
   `continue`, those live at the end of its body.
 
@@ -217,11 +218,11 @@ MojoGrimoire.Elab.apartSteps 10290526190436487275
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
-MojoGrimoire.Elab.scopeAfter 13934086151497294017
+MojoGrimoire.Elab.scopeAfter 16689159535562531573
 
-MojoGrimoire.Elab.slotsOf 16048630377624674004
+MojoGrimoire.Elab.slotsOf 9760675283085844
 
-MojoGrimoire.Elab.liveStmt 12605437387746109465
+MojoGrimoire.Elab.liveStmt 1696887629182761626
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
@@ -235,7 +236,7 @@ MojoGrimoire.Elab.withHeld 14343751628532633891
 
 MojoGrimoire.Elab.refTarget 9000749891575176396
 
-MojoGrimoire.Elab.Slots.atLoop 7733859047406331938
+MojoGrimoire.Elab.Slots.atLoop 6997139089126306829
 
 MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
 
@@ -243,7 +244,7 @@ MojoGrimoire.Elab.valueModes 4717339407805522386
 
 MojoGrimoire.Elab.valueParams 2042827210400779427
 
-MojoGrimoire.Elab.callSlots 12744956148055825175
+MojoGrimoire.Elab.callSlots 7687475183559871982
 
 MojoGrimoire.Elab.nestedSlots 16028778720898819376
 

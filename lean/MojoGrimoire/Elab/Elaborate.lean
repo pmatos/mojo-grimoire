@@ -329,22 +329,23 @@ theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
 field by field, each field a slot of its own, and the fields of one such
 parameter that die at one operation die in the order it reads them (#842). -/
-def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
+def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let env := paramEnv fd.params
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
   let body := (tempBlock prog env 0 (markBlock prog env fd.body)).1
   let base := slotsOf dying parts fd.params
   let slots := callSlots prog base env base body
-  let out := outResult fd
+  let out := outResult fd ++ (if init then paramSlots [.out] fd.params else [])
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
-  let elaborated := elabBody prog { slots with kept } env
+  let returned := if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
+  let elaborated := elabBody prog { slots with kept, returned, refResult := fd.origin.isSome } env
     (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
   let ordered := if dying.isEmpty then elaborated else
     readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name ordered
-      | none => ordered }
+      | none => if init then skipEntry "self" ordered else ordered }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. A part
@@ -365,7 +366,7 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=
   { sd with
-    init := sd.init.map (elabFun prog)
+    init := sd.init.map (elabFun prog (init := true))
     deinit := sd.deinit.map (elabDeinit prog sd)
     methods := sd.methods.map (elabFun prog) }
 

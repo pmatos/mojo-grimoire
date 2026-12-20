@@ -238,9 +238,9 @@ theorem stripExprs_elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Pl
 theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
     stripExpr (elabReturn ctx e) = stripExpr e := by
   unfold elabReturn
+  simp only
   split
-  · simp only
-    split <;> (try split) <;> simp [stripExpr, stripPlace_elabPlace]
+  · split <;> (try split) <;> simp [stripExpr, stripPlace_elabPlace]
   · split <;> simp [stripExpr, stripExpr_elabExpr]
 
 /-- Destroying the old value an assignment replaces in place only inserts
