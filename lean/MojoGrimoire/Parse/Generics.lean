@@ -107,14 +107,15 @@ def explicitCall (prog : Program) : Expr → Expr
   | e => e
 
 /-- The names of the types and calls in a declaration with the type
-names `σ` replaced: the construction of a type and the type arguments of
-an instance's name. -/
+names `σ` replaced: the construction of a type, the type arguments of
+an instance's name and the type that a static call `T.m(…)` names. -/
 def renameCall (σ : List (Name × String)) : Expr → Expr
   | .call f args =>
     match σ.lookup f, decodeInstance f with
     | some g, _ => .call g args
     | none, some (g, as) => .call (instanceName g (as.map fun a => (σ.lookup a).getD a)) args
     | none, none => .call f args
+  | .method (.var t) m args => .method (.var ((σ.lookup t).getD t)) m args
   | e => e
 
 /-- The methods that the archetype `a` with the bounds `bs` has: each
@@ -137,7 +138,7 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   fromTraits ++ (ops.filter fun m => !fromTraits.any (·.name == m)).map compare
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
-with the bounds `bs`. -/
+with the bounds `bs`, whose static methods are its traits'. -/
 def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let a := archetypeName g t
   let names := boundNames prog (prog.structs.length + 1) bs
@@ -145,7 +146,8 @@ def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   { name := a, fields := [], fieldwiseInit := false, init := none, deinit := none,
     copying := if names.contains "ImplicitlyCopyable" then .implicit
       else if names.contains "Copyable" then .explicit else .none,
-    methods := ms, conformances := bs, archetype := true, required := ms.map (·.name) }
+    methods := ms, conformances := bs, archetype := true, required := ms.map (·.name),
+    statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
 
 /-- The program `prog` with the archetypes of the generic function `g`,
 whose type parameters are `tps`, before `g` in the order of the

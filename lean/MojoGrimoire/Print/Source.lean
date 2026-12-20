@@ -171,7 +171,7 @@ the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
 `__deinit__(deinit self)` with the body it records. A generic method's
 type parameters, which `generics` records under `S.m`, go with the first
-method of its name. -/
+method of its name, and a static method follows `@staticmethod`. -/
 def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List Name)) := []) :
     Member → List String
   | .field i => match sd.fields[i]? with
@@ -188,6 +188,7 @@ def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List N
     | some fd =>
       let tps := if sd.methods.findIdx (·.name == fd.name) == i then
         (generics.lookup (sd.name ++ "." ++ fd.name)).getD [] else []
+      (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd tps).take 1 ++ line 2 "..."
       else funLines 1 fd tps

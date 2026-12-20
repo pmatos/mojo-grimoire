@@ -65,15 +65,18 @@ def memberParams (prog : Program) (s fn : Name) : List Name → List Param → E
 type, whatever its name. A leading `out` is followed by that input. A
 method has at most one `out` parameter. The special `out self` still
 takes the struct's type here and has type `None` in the body
-(`outSelfState`). A later `deinit` parameter also has the struct's type. -/
-def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let some first := fd.params.head? | throw (.invalidSelf fd.name)
-  if first.conv == .out then
-    if first.name == "self" && first.ty != .struct s then throw (.invalidSelf fd.name)
-    if fd.result != .noneType then throw (.invalidReturn fd.name)
-    let some next := fd.params.tail.head? | throw (.invalidSelf fd.name)
-    unless next.ty == .struct s do throw (.invalidSelf fd.name)
-  else unless first.ty == .struct s do throw (.invalidSelf fd.name)
+(`outSelfState`). A later `deinit` parameter also has the struct's type.
+A static method has no receiver. -/
+def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
+    Except CheckError Unit := do
+  unless static do
+    let some first := fd.params.head? | throw (.invalidSelf fd.name)
+    if first.conv == .out then
+      if first.name == "self" && first.ty != .struct s then throw (.invalidSelf fd.name)
+      if fd.result != .noneType then throw (.invalidReturn fd.name)
+      let some next := fd.params.tail.head? | throw (.invalidSelf fd.name)
+      unless next.ty == .struct s do throw (.invalidSelf fd.name)
+    else unless first.ty == .struct s do throw (.invalidSelf fd.name)
   if (fd.params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fd.name)
   for prm in fd.params.tail do
     if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidSelf fd.name)

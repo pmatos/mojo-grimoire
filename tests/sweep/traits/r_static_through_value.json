@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mk",
+    "make",
+    "5"
+  ],
+  "class": null,
+  "diagnostic": null
+}

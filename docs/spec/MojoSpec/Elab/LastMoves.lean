@@ -149,7 +149,7 @@ MojoGrimoire.Elab.unmoveBlock 17939161731285896219
 
 MojoGrimoire.Elab.unmoveFun 18210064332260779432
 
-MojoGrimoire.Elab.unmoveStruct 17150202605573804964
+MojoGrimoire.Elab.unmoveStruct 8419979670099336285
 
 MojoGrimoire.Elab.unmoveProgram 375453565219752966
 ```

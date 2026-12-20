@@ -105,13 +105,15 @@ def inheritedCopying (sd : StructDecl) (ts : List StructDecl) : Copying :=
   else sd.copying
 
 /-- The declaration `sd` with the methods it takes from its traits
-(`takenMethods`) after its own, outside the order of its members, and
-copied as those traits say (`inheritedCopying`). -/
+(`takenMethods`) after its own, outside the order of its members, each
+static when its trait's is, and copied as those traits say
+(`inheritedCopying`). -/
 def StructDecl.withTraitMethods (prog : Program) (sd : StructDecl) : StructDecl :=
   let ts := conformedTraits prog sd
   let (methods, required) := takenMethods sd ts
   { sd with methods := sd.methods ++ methods, required := sd.required ++ required,
-            copying := inheritedCopying sd ts }
+            copying := inheritedCopying sd ts,
+            statics := sd.statics ++ (methods.map (·.name)).filter fun m => ts.any (·.statics.contains m) }
 
 /-- The program `prog` with the methods that each of its structs and traits
 takes from the traits it conforms to or inherits. -/

@@ -10,7 +10,7 @@ namespace MojoGrimoireTest.Check.ByteLength
 open MojoGrimoire.Core MojoGrimoire.Check
 
 private def struct (name : Name) (fields : List Ty) : StructDecl :=
-  ⟨name, fields.mapIdx fun i t => (s!"f{i}", t), .none, true, none, none, [], [], false, [], false, [], false⟩
+  ⟨name, fields.mapIdx fun i t => (s!"f{i}", t), .none, true, none, none, [], [], false, [], false, [], false, []⟩
 
 private def table : List (Name × Layout) :=
   structLayouts [

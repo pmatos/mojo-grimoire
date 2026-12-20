@@ -91,7 +91,10 @@ a move initializer for a struct that declares no conformance.
 * the traits it declares, in the order written;
 * whether it is a trait, and if so which of its methods are requirements,
   declared with the body `...`, the others being default bodies;
-* whether it is the archetype of a type parameter.
+* whether it is the archetype of a type parameter;
+* which of its methods are static, declared after `@staticmethod`: they
+  take no receiver, and a call names them through the struct, $`S.m(e^*)`,
+  or through a type parameter, $`T.m(e^*)`.
 
 A trait uses the shape of a struct: its declared traits are the traits it
 refines, and its methods are its requirements and defaults, in which
@@ -191,7 +194,7 @@ MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
 
 MojoGrimoire.Core.Copying 6297036913896180406
 
-MojoGrimoire.Core.StructDecl 6161439559281147249
+MojoGrimoire.Core.StructDecl 2506349859687863915
 
 MojoGrimoire.Core.StructDecl.deinitDecls 16812478990924822045
 
