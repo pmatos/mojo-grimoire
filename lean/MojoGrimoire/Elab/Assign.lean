@@ -77,6 +77,19 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
   else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
   else none
 
+/-- The values that the operation at the top of `e` destroys once it is
+done, before the temporaries that it borrows: the parameters among what it
+last uses (`splitPost`). -/
+def topEarly : Expr → List Place
+  | .withDrops _ _ early _ => early
+  | _ => []
+
+/-- The operation `e` with no drops once it is done before its borrowed
+temporaries (`topEarly`). -/
+def clearEarly : Expr → Expr
+  | .withDrops x pre _ post => .withDrops x pre [] post
+  | e => e
+
 /-- The value of an assignment, which destroys `ds` once it is read. -/
 def beforeStore (e : Expr) : List Place → Expr
   | [] => e
@@ -174,10 +187,11 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
     else uses sl e
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
   let e' := elabExpr (ctx.valueOf e) true e live
-  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
-  let out := buildInPlace ctx q e e'.out
-  let dead := union (diff (dying sl (.assign p e) gone after)
-    (retained sl ctx.mustWrite after (.assign p e))) pending
+  let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
+  let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
+  let out := buildInPlace ctx q e (if atStore.isEmpty then e'.out else clearEarly e'.out)
+  let dead := union (union (diff (dying sl (.assign p e) gone after)
+    (retained sl ctx.mustWrite after (.assign p e))) pending) atStore
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   let stored := (placeTyOf ctx.prog ctx.env p).any (byValueIn ctx.prog)

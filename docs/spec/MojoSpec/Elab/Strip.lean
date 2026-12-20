@@ -78,15 +78,17 @@ value, so erasing the drops gives the explicit value with its drops
 erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripBlock_elabAssign
+:::readable MojoGrimoire.Elab.stripExpr_beforeStore MojoGrimoire.Elab.stripExpr_clearEarly MojoGrimoire.Elab.stripExpr_ite_clearEarly MojoGrimoire.Elab.stripBlock_elabAssign
 *Lemma: assignments.* Destroying values before an assignment stores its
-value only wraps the value in drops, so erasing the drops of an explicit assignment gives the
+value only wraps the value in drops, and moving the drops of its top
+operation to the store only removes drops, so erasing the drops of an explicit assignment gives the
 assignment, with its drops erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
+:::readable MojoGrimoire.Elab.stripBlock_tryEarly MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
-explicit value of a `return` gives the value, and erasing the drops of
+explicit value of a `return` gives the value, destroying a handler's
+values early in a `try` body only inserts drops, and erasing the drops of
 an explicit statement, block or body gives what was made explicit, with its
 drops erased. The proof is by mutual induction on statements and blocks,
 using the lemmas on expressions.
@@ -156,4 +158,10 @@ MojoGrimoire.Elab.stripBlock_dropList 14643996863697002483
 MojoGrimoire.Elab.stripBlock_dropGroups 13023193329286608957
 
 MojoGrimoire.Elab.stripExpr_elabWrapped 14319790565645667567
+
+MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
+
+MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
+
+MojoGrimoire.Elab.stripBlock_tryEarly 16468015263668021738
 ```

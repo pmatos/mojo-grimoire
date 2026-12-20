@@ -32,6 +32,7 @@ import MojoSpec.Elab.MustMembers
 import MojoSpec.Elab.MustCtx
 import MojoSpec.Elab.Flat
 import MojoSpec.Elab.LiveHeld
+import MojoSpec.Elab.TryEarly
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.ElaborateLive
 import MojoSpec.Elab.ElaborateTree
@@ -120,6 +121,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Flat "Writes in straight-line blocks" MojoSpec.Elab.Flat (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveHeld "Parts held at last use" MojoSpec.Elab.LiveHeld (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.TryEarly "Values a handler keeps" MojoSpec.Elab.TryEarly (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
