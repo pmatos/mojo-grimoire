@@ -161,6 +161,14 @@ def stringNoOrigin (prog : Program) : Expr → CheckM Bool
     stringNoOrigin prog b
   | _ => pure false
 
+/-- Whether a value of type `t` has no memory origin that a `ref` binding
+can name when a function or an initializer returns it: `Int`, `Bool` and a
+register-passable struct are returned in registers (#1594). -/
+def registerValue (prog : Program) : Ty → Bool
+  | .int | .bool => true
+  | .struct s => (findStruct prog s).any passedInRegisters
+  | _ => false
+
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
 whose releases, if any, are checked with it. A place through the element of
@@ -172,7 +180,9 @@ binding of a place with no memory origin (`refOfPlace`) is
 function of the program used as a value, which lives in no memory, once
 its type is compared with `expected` (#418). A new range, its indexed
 element and its length behave the same way once the arguments are typed (#239).
-A temporary origin argument is left out of the origins (#80). -/
+A temporary origin argument is left out of the origins (#80). A value
+that inference leaves bound by `ref` is `escapingReference` when it is
+register-passable (`registerValue`, #1594). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
   match e with
@@ -208,8 +218,10 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
       if let some r := expected then expect r t
       throw (CheckError.escapingReference fn)
     -- The bound value's own errors come before the binding's verdict on
-    -- it: check the whole expression, then reject it as no reference.
-    discard (typeArg prog e (atOnce := true))
+    -- it: check the whole expression, then reject it. A register-passable
+    -- value has no memory origin; any other is no reference.
+    let t ← typeArg prog e (atOnce := true)
+    if registerValue prog t then throw (CheckError.escapingReference fn)
     throw CheckError.notAReference
 
 /-- The type of the reference that the returned expression `e` gives, in
