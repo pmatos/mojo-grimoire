@@ -19,7 +19,8 @@ q.p.a = T(7)
 the old `q.p.a` dies on its own where `b` is false, while the other path
 assigns `q.p` whole. When the path that splits replaces the variable
 itself, `q = Q(...)`, the program is accepted, and so it is on a single
-path, `q.p = P(...)` then `q.p.a = T(7)`.
+path, `q.p = P(...)` then `q.p.a = T(7)`, and when both paths assign the
+field whole.
 
 The check reads the explicit form of a body, where each such death is a
 `drop` at the start of its path (`splitPart`).
@@ -67,9 +68,10 @@ def droppedParts : List Stmt → List Place
 
 /-- A part that one path destroys on its own while the other assigns whole
 a field of a variable that holds it: what `x` destroys below what `y`
-assigns. -/
+assigns and `x` does not. -/
 def crossPart (x y : List Stmt) : Option Place :=
-  (droppedParts x).find? fun p => (assignedFields y).any (strictlyBelow · p)
+  let own := assignedFields x
+  (droppedParts x).find? fun p => (assignedFields y).any fun f => strictlyBelow f p && !own.contains f
 
 /-- The first part, in the explicit statements `b`, that dies on its own on
 one path of an `if` while the other path assigns whole the field of a
