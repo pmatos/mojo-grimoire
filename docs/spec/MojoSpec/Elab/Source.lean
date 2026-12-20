@@ -30,6 +30,10 @@ Each source statement survives erasure as a single statement. Erasing a block of
 Erasure preserves the body of a source function and every member body of a source struct. Earlier initializers retained for diagnostics keep their original bodies.
 :::
 
+:::readable MojoGrimoire.Elab.unmovePlace_source MojoGrimoire.Elab.unmoveExpr_source MojoGrimoire.Elab.unmoveExprs_source MojoGrimoire.Elab.unmoveStmt_source MojoGrimoire.Elab.unmoveBlock_source MojoGrimoire.Elab.unmoveProgram_source
+A source program has no moves, so writing its moves as transfers leaves it as it is.
+:::
+
 :::readable MojoGrimoire.Elab.stripProgram_elaborateSource
 Adding the ownership operations once and then erasing them recovers the original source program exactly. This equation holds for every source program, including ill-typed programs.
 :::
@@ -56,4 +60,16 @@ MojoGrimoire.Elab.stripFun_source 15789995188468153836
 MojoGrimoire.Elab.stripStruct_source 13941743397186116676
 
 MojoGrimoire.Elab.stripProgram_elaborateSource 11711478401752280478
+
+MojoGrimoire.Elab.unmovePlace_source 15551357844889553675
+
+MojoGrimoire.Elab.unmoveExpr_source 12367571449283260625
+
+MojoGrimoire.Elab.unmoveExprs_source 6541848890573959139
+
+MojoGrimoire.Elab.unmoveStmt_source 8977532502112911822
+
+MojoGrimoire.Elab.unmoveBlock_source 9672298512596596611
+
+MojoGrimoire.Elab.unmoveProgram_source 15951108271637826212
 ```

@@ -33,7 +33,8 @@ locate an element need not read all its elements.
 A built-in `copy` method with no arguments denotes an explicit copy of
 its receiver. The receiver's type resolves the method before the
 receiver is evaluated. A struct's declared `copy` method runs its own
-body.
+body. A variable moved out at its last use is the transfer of the
+variable (`Expr.asTransfer`).
 :::
 
 
@@ -132,7 +133,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.explicitBuiltinCopy 17054037131558855731
+MojoGrimoire.Interp.explicitBuiltinCopy 9645413331662237232
 
 MojoGrimoire.Interp.Made 13073804950842764741
 

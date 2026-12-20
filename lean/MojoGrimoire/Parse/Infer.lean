@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.BorrowedArgs
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -314,12 +315,14 @@ each declaration of one name stands alone and each call of an overloaded
 name names the declaration it runs. The structs that the declarations
 resolve in their order are found once for the program (#880). A program
 with generic functions has the instances its calls name declared too
-(`inferInstances`, #1333). -/
+(`inferInstances`, #1333). The transfers that a call borrows become
+borrowed places (`borrowProgram`, #1594). -/
 def inferProgram (prog : Program) : Program :=
   let renamed := supplyComparisons (supplyTraitMethods (renameOverloads prog))
   let infer := fun (p : Program) =>
     let resolved := resolvedInOrder p
-    { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }
+    borrowProgram
+      { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program of the core calculus that the program `raw`, as parsed,

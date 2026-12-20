@@ -46,13 +46,37 @@ def elabPrintArgs (ctx : Ctx) (args : List Expr) (after : List Place) : List Exp
   elabPrintOps ctx args
     (union after (union keeps (placeUses ctx (args.filter (!isGetter ctx.prog ·))))) args
 
-/-- Whether a copy of a value of type `t` is a bit copy that `return x`
-makes rather than moving `x`: a struct that is not register-passable and
-whose fields need no destruction, such as `Int`s (#1592, #1594). Any other
-variable the function owns moves out. -/
+/-- Whether a copy of a value of type `t` copies its bits, given the
+structs `known` whose copies do: an `Int`, a `Bool`, a function value,
+`None`, an array of such values, or one of those structs. A `String` or a
+list copies its allocation. -/
+def bitCopyType (known : List Name) : Ty → Bool
+  | .int | .bool | .fn .. | .noneType => true
+  | .struct s => known.contains s
+  | .array t _ => bitCopyType known t
+  | _ => false
+
+/-- The structs whose copies copy their bits: those whose fields all do
+(`bitCopyType`), whatever their destructors, found by iteration as
+`trivialStructs` finds its structs. -/
+def bitCopyStructs (decls : List StructDecl) : List Name :=
+  collect decls.length []
+where
+  collect : Nat → List Name → List Name
+    | 0, known => known
+    | n + 1, known =>
+      let next := decls.filterMap fun sd =>
+        if sd.fields.all (bitCopyType known ·.2) then some sd.name else none
+      if next == known then known else collect n next
+
+/-- Whether a copy of a value of type `t` is a bit copy that a last use
+makes rather than moving the value: a struct that is not register-passable
+and whose copy copies its bits (`bitCopyStructs`), such as one of `Int`
+fields, or of fields of such structs, destructors or not (#1592, #1594).
+Any other variable moves at its last use. -/
 def bitCopied (prog : Program) : Ty → Bool
   | .struct s => (dataStruct prog s).any fun sd =>
-      !passedInRegisters sd && sd.fields.all (trivialType (trivialStructs prog.structs) ·.2)
+      !passedInRegisters sd && sd.fields.all (bitCopyType (bitCopyStructs prog.structs) ·.2)
   | _ => false
 
 /-- Whether `return p` copies the variable `p` and destroys it once it is

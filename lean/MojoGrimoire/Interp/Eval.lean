@@ -145,7 +145,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
       let o := .intElem (← intElemBase prog env (placeResult prog n env) (evalOperand prog n env) q)
         (← evalOperand prog n env i) pre early post
       standingOperand standing (loadOperand prog n env) o
-    | none => match e with
+    | none => match e.asTransfer with
     | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
     | .transfer p => do pure (.moved (← placeRef prog n env p))
