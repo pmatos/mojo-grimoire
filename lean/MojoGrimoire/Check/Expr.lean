@@ -300,9 +300,10 @@ def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := d
 /-- Rejects `p^` when the value in `p` has no origin of its own
 (`noOwnOrigin`), as the compiler does once it has typed `p` (#85, #119):
 before it looks at what is initialized or invalidated, at a constant
-index, or at the parameter `p^` is passed to. -/
+index, or at the parameter `p^` is passed to, or a struct's getter
+(`subscriptTransfer`). -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
-  typePlace prog p
+  tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   termination_by (sizeOf p, 1)
 
