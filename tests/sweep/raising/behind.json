@@ -241,6 +241,8 @@
     "raising/i1542": 1593,
     "raising/i1570_1": 1593,
     "raising/i1570_2": 1593,
-    "raising/i1571": 1593
+    "raising/i1571": 1593,
+    "raising/try_getter_invalidated_in_except": 1593,
+    "raising/try_invalidated_in_except": 1593
   }
 }

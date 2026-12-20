@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.Operation
 
 /-!
 The arguments of the standard library's `range` (#121, #1029, #239),
@@ -70,10 +71,10 @@ def readRangeArgs (prog : Program) {r : List Expr} (checkIndices : Below Place U
       | .place p, h => lateErrors (do
         checkIndices p (by below_bound h)
         let _ ← readPlace prog p
-        pure { reads := [(.place p, ← lateLocs prog (.place p), ← mark)] })
+        pure { reads := [(← lateLocs prog (.place p), ← mark)] })
       | a, h => lateErrors (do
         let _ ← check a (by below_bound h)
-        pure { reads := [(a, ← lateLocs prog a, ← mark)] })
+        pure { reads := [(← lateLocs prog a, ← mark)] })
     pure (read.append (← readRangeArgs prog checkIndices check as (by below_bound h)))
   termination_by as => sizeOf as
 
@@ -112,7 +113,7 @@ inductive RangeUse where
 
 /-- Type every argument before resolving the range, then read the
 arguments once, keeping the places of earlier arguments live until the
-last. A list rejects a range of `Bool`s before instantiation. For other
+last, and check the steps of its late getters (`settleOperands`). A list rejects a range of `Bool`s before instantiation. For other
 uses the numeric constraint waits until after flow and constant-index checks.
 An integer literal of the wrong length also fails at instantiation. -/
 def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
@@ -131,15 +132,14 @@ def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
   if misfit && !boolean then throw bad
   if let .list u misfit := use then
     if u != .int || boolean then throw misfit
-  let r ← readRangeArgs prog indices check args (Nat.le_refl _)
-  let (operands, locs) := r.reads.unzip
-  recheckLocs prog locs
-  recheckGetterChanges prog operands locs
-  instCheck do
-    if let some err := r.index then throw err
-    if literal || r.literal then throw bad
-    if boolean then throw (CheckError.violatedConstraint .bool "range")
-  pure (result (if boolean then .bool else .int))
+  operation prog (readRangeArgs prog indices check args (Nat.le_refl _)) fun r => do
+    recheckLocs prog r.reads
+    settleOperands prog (.arguments (rangeParams args.length) false) args
+    instCheck do
+      if let some err := r.index then throw err
+      if literal || r.literal then throw bad
+      if boolean then throw (CheckError.violatedConstraint .bool "range")
+    pure (result (if boolean then .bool else .int))
 
 /-- Resolve a method call with the given arguments, whether the result
 is used as a value or a reference. A slice cannot supply a range's
@@ -185,9 +185,9 @@ def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : Chec
     discard (check [iterator .unknown])
     throw (.typeMismatch .unknown t)
   let params := [if advance then iterator t else ⟨.read, "iterable", t⟩]
-  let marks ← check params
-  checkRaises advance
-  finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
+  operation prog (check params) fun marks => do
+    checkRaises advance
+    finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
 
 /-- A cursor test reads the snapshot. Advancing also requires a mutable
 slot and has the element type of the range. Require the numeric constraint

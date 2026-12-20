@@ -74,7 +74,10 @@ logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands. A wrapped
 literal releases its own places at the binary operation's load, after
 any getters in the literal have been loaded, and after the getter of a
-subscript read late on its right.
+subscript read late on its right. The references that the getters of
+its operands invalidate are checked in the steps of the operation
+(`settleSteps`): `print(m[xs] + xs[0])` is rejected when the getter of
+`m` takes `xs` `mut`.
 :::
 
 :::readable MojoGrimoire.Check.heldLeft
@@ -272,9 +275,9 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 14299335672735999423
+MojoGrimoire.Check.checkLogicTemps 2110001765537234778
 
-MojoGrimoire.Check.checkBinaryTemps 8039744323174981410
+MojoGrimoire.Check.checkBinaryTemps 9075823879094146121
 
 MojoGrimoire.Check.heldLeft 10492955988644501430
 

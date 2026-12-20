@@ -307,9 +307,9 @@ MojoGrimoire.Check.iterableLiteralTy 971489590418814165
 
 MojoGrimoire.Check.callForm 8107723086166867176
 
-MojoGrimoire.Check.RangeArgs 3457604473947082599
+MojoGrimoire.Check.RangeArgs 8402139061568831157
 
-MojoGrimoire.Check.RangeArgs.append 10367455246310416024
+MojoGrimoire.Check.RangeArgs.append 4917043270720500079
 
 MojoGrimoire.Check.wrongIntLiteral 8493998402182362754
 

@@ -18,8 +18,8 @@ The drops that a literal argument's build makes are checked once the call's argu
 A literal argument is read again once it is built. One that stands is built where it is evaluated: the places that its elements transfer are uninitialized from then on, so an index that reads such a place is rejected. The literal that a subscript assignment assigns also loads its getters and makes its own drops there, and leaves nothing for the call to read.
 :::
 
-:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.loadLiteral MojoGrimoire.Check.loadsBack MojoGrimoire.Check.backDrops MojoGrimoire.Check.finishCallWith MojoGrimoire.Check.finishCall
-At load each getter reads its saved operands, a marked element of an `Int` reads its base and makes its drops, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands, but a comparison calls a getter on its right before it builds a literal on its left. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. One that stands built the literals among its elements in their turn, with their getters and their drops, so it reads only its other elements then. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state and recorded in order. An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result. A `mut` argument stored back once the call is done, a subscript whose setter stores it or an element of an `Int` (`loadsBack`), skips that load: after the recheck, the last such argument first, its index's getters read their operands again and destroy what they last use, and then its own drops are made (`backDrops`).
+:::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.loadLiteral MojoGrimoire.Check.backDrops MojoGrimoire.Check.finishCallWith MojoGrimoire.Check.finishCall
+At load each getter reads its saved operands, a marked element of an `Int` reads its base and makes its drops, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands, but a comparison calls a getter on its right before it builds a literal on its left. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. One that stands built the literals among its elements in their turn, with their getters and their drops, so it reads only its other elements then. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, but one built in its turn (`argInTurn`), loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state. Once its steps are checked (`settleSteps`), they are recorded in order, after those of its late getters; a late getter that is an operand of an operation leaves its own to that operation (`recordCall`). An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result. A `mut` argument stored back once the call is done, a subscript whose setter stores it or an element of an `Int` (`loadsBack`), skips that load: after the recheck, the last such argument first, its index's getters read their operands again and destroy what they last use, and then its own drops are made (`backDrops`).
 :::
 
 :::readable MojoGrimoire.Check.cannotEndPart
@@ -64,15 +64,15 @@ MojoGrimoire.Check.checkArgLiteralDrops_other 14081309004567021064
 
 MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
-MojoGrimoire.Check.checkGetterLoad 11366434577463924586
+MojoGrimoire.Check.checkGetterLoad 13497995706740616355
 
-MojoGrimoire.Check.checkGetterLoads 6211463573026568619
+MojoGrimoire.Check.checkGetterLoads 3251455471532850938
 
-MojoGrimoire.Check.finishGetterLoads 6564530859392267186
+MojoGrimoire.Check.finishGetterLoads 12905018576028303015
 
 MojoGrimoire.Check.loadLiteral 16765531391820185605
 
-MojoGrimoire.Check.finishCallWith 4165663299415572661
+MojoGrimoire.Check.finishCallWith 10894633746631412522
 
 MojoGrimoire.Check.finishCall 1802330982146611825
 
@@ -117,8 +117,6 @@ MojoGrimoire.Check.checkCleanup 11327490862324078868
 MojoGrimoire.Check.buildArg 14074350909889408712
 
 MojoGrimoire.Check.argLocs 6288981258248988682
-
-MojoGrimoire.Check.loadsBack 17903258475810860771
 
 MojoGrimoire.Check.backDrops 11387072252747505922
 ```

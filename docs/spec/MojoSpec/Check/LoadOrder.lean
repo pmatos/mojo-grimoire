@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.getterOperand MojoGrimoire.Check.literalOperand
+:::readable MojoGrimoire.Check.calleeOf? MojoGrimoire.Check.getterCall MojoGrimoire.Check.getterOperand MojoGrimoire.Check.literalOperand
 An operand with a deferred getter, or a marked element of an `Int`, is loaded after every operand is evaluated, and so is a literal that contains one. A literal is built then too, and reads its elements' places then. A literal of one `Int` is its element, and is loaded as that element is.
 :::
 
@@ -24,7 +24,7 @@ operation changes it through the reference, and no setter stores it back.
 A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct or a String. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
 :::
 
-:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.isReflected MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
+:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.isReflected MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.stepAt MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
 A call first loads the deferred getters, builds the literals and copies the values passed to `var` parameters, in argument
 order. A fieldwise construction copies the operands of some of its struct fields so (`copiedField`). The other operands follow. A reflected operator loads its right operand first in each of these steps. So `show([g.n], w[g.n])` builds its
 literal before it calls the getter of `w`. A one-element literal of `Int`
@@ -44,12 +44,26 @@ The load of `b[0]` precedes the move of `b`, so it never reads the
 empty location left by that move.
 :::
 
+:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.withTurn
+An argument passed `ref` as the index of a late getter, or as the index
+of the setter that `s[I] = V` calls when its getter takes that index
+`ref`, whatever the setter takes, is evaluated in its turn, with the late getters in it, which make their changes then, before
+the operands after it are located.
+:::
+
+:::readable MojoGrimoire.Check.loadsBack
+A late getter passed `mut` whose setter stores its result back, and an
+element of an `Int` passed `mut`, are stored back once their call is done:
+their getters read their operands then, and destroy what they last use
+only then.
+:::
+
 :::readable MojoGrimoire.Check.pendingArgs
 The literal that a subscript assignment assigns is built as it is evaluated. Once every argument is evaluated, the call of the setter reads only the others.
 :::
 
 ```pins
-MojoGrimoire.Check.getterOperand 8882915091477183749
+MojoGrimoire.Check.getterOperand 4821906096998590392
 
 MojoGrimoire.Check.literalOperand 559086747504972641
 
@@ -57,7 +71,7 @@ MojoGrimoire.Check.LoadOrder 13533596954942619402
 
 MojoGrimoire.Check.LoadOrder.param 13194433254438571194
 
-MojoGrimoire.Check.LoadOrder.rank 434068339489104400
+MojoGrimoire.Check.LoadOrder.rank 583251511695151433
 
 MojoGrimoire.Check.callLoadOrder 6389167221859545472
 
@@ -69,9 +83,23 @@ MojoGrimoire.Check.LoadOrder.isReflected 12617881622679968093
 
 MojoGrimoire.Check.LoadOrder.steps 10080312230002779511
 
-MojoGrimoire.Check.LoadOrder.step 15179276083792772962
+MojoGrimoire.Check.LoadOrder.step 1516064556074222461
 
 MojoGrimoire.Check.copiedField 10626942096214969597
 
 MojoGrimoire.Check.refElement 8032019108262869139
+
+MojoGrimoire.Check.getterCall 2814939343657690333
+
+MojoGrimoire.Check.LoadOrder.stepAt 4339531752633340229
+
+MojoGrimoire.Check.loadsBack 3012056538613689915
+
+MojoGrimoire.Check.calleeOf? 17450039441631178517
+
+MojoGrimoire.Check.takenInTurn 11632578149178081640
+
+MojoGrimoire.Check.withTurn 491465887095461007
+
+MojoGrimoire.Check.getterParam 13151783502818989057
 ```

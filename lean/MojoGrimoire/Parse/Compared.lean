@@ -287,6 +287,14 @@ def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
 
+/-- The index `i'` that inference gave the index `i` of a struct's
+subscript, for the getter's parameter `prm`: a literal stays one when it
+is passed `mut` or `ref` (`literalArg`). -/
+def indexArg (prm : Option Param) (i i' : Expr) : Expr :=
+  match prm with
+  | some p => if i matches .list .. then literalArg p i' else i'
+  | none => i'
+
 /-- The arguments `args` of a list method, written `raw`, where one that
 was written `[e]` and became its `Int` element `e` is a literal again when
 `e` is a place or a call that returns a reference (`isRef`), and an

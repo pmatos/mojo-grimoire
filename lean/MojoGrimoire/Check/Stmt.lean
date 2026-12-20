@@ -332,9 +332,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     deadValue prog e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
-    let ks ← deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
-      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
-    finishPrint prog args ks
+    operation prog (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
+      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)) (finishPrint prog args)
   | .ret value => do
     match value, sig.origin with
     | none, os => do

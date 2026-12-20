@@ -141,7 +141,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     match declaredMethod prog qt "__getitem__" with
     | some (s, fd) =>
       let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
-      (.call (methodCallee s "__getitem__") [.place q', i'], some fd.result)
+      (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
+        some fd.result)
     | none =>
       let a := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
       (a.read, a.ty)
@@ -197,8 +198,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         match declaredMethod prog qt "__getitem__" with
         | some (s0, fd) => (elementMethod prog fd m).map fun s =>
           have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
-          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q',
-            (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1]) typed
+          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q', indexArg
+            (otherParam fd) i (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1])
+            typed
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
         | none => none
       | _ => none

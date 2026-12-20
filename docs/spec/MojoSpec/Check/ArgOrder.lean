@@ -65,7 +65,10 @@ where the literal initializes a variable, a place assigned to or a
 function's result whose type is known before it: `var y: List[Int] =
 [r[p], nope]` reports the copy. A literal that gives a variable its type,
 and one passed to a function, wait: `var y = [r[p], nope]` and
-`f([r[p], nope])` report the unknown name.
+`f([r[p], nope])` report the unknown name. An argument passed `ref` as
+the index of a late getter is evaluated in its turn instead
+(`takenInTurn`), so that what its getters change is changed before the
+later operands are located.
 :::
 
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest
@@ -146,7 +149,7 @@ MojoGrimoire.Check.deferMatch 11634706592522149978
 
 MojoGrimoire.Check.deferMatch? 131829072707928064
 
-MojoGrimoire.Check.retryCopies 11655958956741196682
+MojoGrimoire.Check.retryCopies 15743768668246089697
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
@@ -158,15 +161,15 @@ MojoGrimoire.Check.deferList? 16326705315913534044
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
-MojoGrimoire.Check.withoutCopies 1742679281059934525
+MojoGrimoire.Check.withoutCopies 2215497726642146705
 
-MojoGrimoire.Check.lateArg 9180270177240354908
+MojoGrimoire.Check.lateArg 2433892428261454571
 
 MojoGrimoire.Check.lateCheck 15775867953415330720
 
 MojoGrimoire.Check.copyTier 16409796716384389453
 
-MojoGrimoire.Check.misfitRest 15026639345792910397
+MojoGrimoire.Check.misfitRest 16950300830668629610
 
 MojoGrimoire.Check.argRest 12667048810601651099
 

@@ -195,9 +195,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .assign (.index q i) e =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
-    | some _, some (s, fd) =>
+    | some (_, gd), some (s, fd) =>
       let args := match inferArgs prog env fd.params.tail [i, e] with
-        | [i', e'] => [i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>

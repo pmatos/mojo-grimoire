@@ -26,12 +26,16 @@ literal of the joined text, however they nest
 a mutable argument must be disjoint from all other borrowed places.
 Conversion of a String to `Int` must be allowed to raise, even if its
 argument is known to represent an integer. Finally apply the changes
-to the borrowed places and return the result type.
+to the borrowed places and return the result type. The late getters
+among the arguments wait for the call, which checks its steps
+(`settleSteps`) and then makes their changes before its own.
 :::
 
 :::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
 `String` and `print` both take a sequence of writable values. Each
 argument is evaluated before the borrowed places are read together.
+The late getters among them wait for the operation, which checks its
+steps (`settleSteps`).
 A value lacking the writing operation gives `notPrintable` in `print`
 and `noMatchingInit` in `String`. The latter also has no initializer
 for `None`. A variable named `None` is an ordinary argument instead. `String` gives a stored string and `print` gives `None`.
@@ -54,17 +58,17 @@ the literal does not declare is `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 17523075334508373709
+MojoGrimoire.Check.checkInvocation 1662086642272114767
 
-MojoGrimoire.Check.callOrder 9754292265316904619
+MojoGrimoire.Check.callOrder 11487988206609031403
 
 MojoGrimoire.Check.writableArg 5530356322954203488
 
-MojoGrimoire.Check.checkWriting 6562941376672738685
+MojoGrimoire.Check.checkWriting 7636924430030813642
 
 MojoGrimoire.Check.printable 5123400473735656855
 
-MojoGrimoire.Check.finishPrint 16252076961625599815
+MojoGrimoire.Check.finishPrint 6341958214304622851
 
 MojoGrimoire.Check.checkSubscriptType 387791628350452306
 

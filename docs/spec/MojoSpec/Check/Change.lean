@@ -69,7 +69,7 @@ stays valid across later subscripts of `v`.
 The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.dropCovered MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.getterChanges MojoGrimoire.Check.getterChangesArgs MojoGrimoire.Check.recheckGetterChanges MojoGrimoire.Check.recheckArgs
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.shapesInvalidated MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.dropCovered MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -123,8 +123,8 @@ while `var z: List[List[Int]] = [[b[0]], take(b^)]` runs.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
 
 A getter of a subscript read late is called only once every argument is
-located. A list method or range constructor rejects a place that such a getter of an
-earlier argument invalidates: `xs.insert(m[xs], xs[0])` is rejected when
+located, and the places that it changes are checked in the steps of its
+operation (`settleSteps`): `xs.insert(m[xs], xs[0])` is rejected when
 the getter of `m` takes its list `mut`. A subscript that is itself the
 index of another getter, passed by reference, is called in its turn
 instead, so `xs.insert(h[m[ys]], ys[0])` is accepted when the getter of
@@ -142,7 +142,7 @@ MojoGrimoire.Check.mark 10891676139977718732
 
 MojoGrimoire.Check.invalidatedBy 7997196923572926748
 
-MojoGrimoire.Check.changePlace 3853496585359292706
+MojoGrimoire.Check.changePlace 10017095407703098633
 
 MojoGrimoire.Check.consumedArgs 9417830777206749430
 
@@ -160,7 +160,7 @@ MojoGrimoire.Check.changedArgs_cons_other 2470007460335894062
 
 MojoGrimoire.Check.subscript 2603744989080683653
 
-MojoGrimoire.Check.requireUnchanged 4799545963288277655
+MojoGrimoire.Check.requireUnchanged 1562394613840839006
 
 MojoGrimoire.Check.recheckLocs 15281639144094612129
 
@@ -179,12 +179,6 @@ MojoGrimoire.Check.recheckPlaces 4165201836783349210
 MojoGrimoire.Check.recheckLiterals 12965564243633416256
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
-
-MojoGrimoire.Check.getterChanges 7851363248676542587
-
-MojoGrimoire.Check.getterChangesArgs 13102419541530150032
-
-MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.elemLocs 12409954965740835385
 
@@ -209,4 +203,6 @@ MojoGrimoire.Check.recheckBuilt 11077333259088123322
 MojoGrimoire.Check.standingLocs 8945311701648847945
 
 MojoGrimoire.Check.dropCovered 5428835580678828783
+
+MojoGrimoire.Check.shapesInvalidated 7233359400263717590
 ```

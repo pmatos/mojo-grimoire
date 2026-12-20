@@ -203,3 +203,8 @@ reads every program under `tests/`, would fail on it. It becomes a
 - `callee_temp_arg`: a temporary argument of a call is destroyed when
   the callee raises, before the handler runs. Found in the review of the
   late getters passed `mut` (#1582).
+- `try_invalidated_in_except` and `try_getter_invalidated_in_except`: a
+  reference that an append or a late getter invalidates in a `try` body,
+  before the body raises, is invalidated in the handler too. The model
+  accepts its use there. Found in the review of the late getters that
+  invalidate references (#1582).

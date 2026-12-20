@@ -32,6 +32,51 @@ It was split from that page to keep it within the file-size budget.
   invalidated interior reference", as the nightly 1.4.0.dev2026121305
   reports them. This retired D-0002, as the human ruled on 2026-12-14
   (#1393).
+- A late getter, a subscript of a struct with `__getitem__` and
+  `__setitem__`, whose getter takes a place `mut` changes it when it is
+  called, whatever its body does (#1582, #1463). An operation locates
+  every operand first; then, in operand order, from the right for a
+  reflected operator, it calls such a getter when it loads its operands,
+  or, when the getter is passed `mut`, when it reads them. The change
+  invalidates a reference into an element of the list that is located
+  first and still in use: a use ends when it is copied (a `var`
+  parameter, a field taken by copy, an element of a literal operand, which
+  is copied when the literal is built from its elements in their order),
+  when it is read for a value passed
+  `read` by value (an `Int` or a register-passable struct), and otherwise
+  when the operation is done. So `two(m[xs], xs[0])` and
+  `eatv(m[xs], xs[0])` are `invalidatedReference`, while
+  `eatv(xs[0], m[xs])` runs. This holds for calls, methods,
+  constructions, function values, `print`, `String(a, b)`, `len`,
+  operators, comparisons and `s[I] op= V` through a setter, but not
+  `s[I] = V`. A nested call runs before, in text order; an argument,
+  a getter or a literal, that another getter takes `ref` as its index is
+  evaluated in its turn, with its getters, which make their changes then,
+  as a nested call does: a reference located before it, or bound with
+  `ref` before the operation and used after it, is invalidated
+  (`two(ys[0], mr[[m[ys]]])` and, after `ref r = ys[0]`,
+  `two(mr[[m[ys]]], r)` are rejected; `two(mr[[m[ys]]], ys[0])` runs).
+  Such a literal is built in its turn, in a literal's steps, and what it
+  reads is no reference of the operation then (`two(m[ys], mi[[ys[0]]])`
+  runs, `two(m[xs], mi[xs[0]])` is rejected), and a call that returns a
+  reference stays one, as a place does (`two(m[ys], mi[idr(ys[0])])` is
+  rejected). The setter that `s[I] = V` calls builds its index so too,
+  before the value, when its getter takes the index `ref`, whatever the
+  setter takes (`mr[[m[ys]]] = ys[1]` and `mlb[[m[ys]]] = ys[1]` run, where
+  only `mlb`'s getter takes it `ref`; `ma2[[ys[0]]] = m[ys]`, where only
+  `ma2`'s setter does, and `mr.__setitem__([m[ys]], ys[1])` are
+  rejected), and so does a late getter as its index (`ma1[m[ys]] = ys[0]`
+  runs, where `ma1`'s getter takes the index `ref`). A literal that a late
+  getter takes by value or `var` is built when the getter is called, and
+  reads its elements then: a late getter called before invalidates them
+  (`two(m[ys], mrr[[ys[0]]])` is rejected). A
+  literal taken as an `Int`, as `range` takes one, is built as a call of
+  its elements: it calls its getters, then reads its elements. The getter
+  in the index of an element of an `Int` read late is called when the
+  element is loaded. The model checks these steps once per operation
+  (`Check.Steps`) and makes the changes deferred since the operation
+  started when it is done (`Check.Operation`), so none outlives a
+  statement.
 - A subscript changes nothing (#282, #1395): an array's `__getitem__`
   takes `self` by `ref`. With `v: Array[List[Int], 1]`,
   `print(v[0][0], v[0])` prints `1 [1]`, and `ref r = v[0][0]` stays valid

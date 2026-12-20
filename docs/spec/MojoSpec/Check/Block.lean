@@ -57,7 +57,8 @@ in a program that holds a constant test that makes code dead
   that loop alone.
 
 A block checks its statements in order, and the changes recorded for
-operands start afresh with each statement: its empty case succeeds and
+operands start afresh with each statement, and no change that a late
+getter makes waits for an operation then (`operation`): its empty case succeeds and
 leaves the state, and its head checks after that reset, then its tail. What the instantiation phase records in a
 branch or a loop's body is kept after it, in the order of the text.
 :::
@@ -95,13 +96,13 @@ effects are checked where the call occurs.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 3392704879647749770
+MojoGrimoire.Check.checkGuarded 18263922991286238686
 
 MojoGrimoire.Check.guardedHead 15292486185939633997
 
 MojoGrimoire.Check.checkCond 6836905371045433280
 
-MojoGrimoire.Check.checkStmt 874436667329039153
+MojoGrimoire.Check.checkStmt 783529232653164468
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
@@ -127,5 +128,5 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 13922887113805366998
+MojoGrimoire.Check.prepareRefs 14634541829944491578
 ```

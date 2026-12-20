@@ -171,6 +171,9 @@ type:
   operand, is borrowed for reading. A $`\mathsf{Bool}`, `None`, a user-defined
   struct or another number of arguments fits no overload of `len`.
   This gives `noMatchingInit` at `lenCall` before any argument is read.
+  The late getters in its argument wait for it, as in a call
+  (`settleSteps`): `len([m[xs], xs[0]])` is rejected when the getter of
+  `m` takes `xs` `mut`.
   A length request on a String gives `ambiguousStringLength`.
   A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
@@ -291,7 +294,7 @@ MojoGrimoire.Check.printArg 12373966877653756199
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 5885865824622142755
+MojoGrimoire.Check.checkExprAs 7274604882675631264
 
 MojoGrimoire.Check.typeArg 2434045392179703711
 
@@ -307,7 +310,7 @@ MojoGrimoire.Check.lenFirst 6064061134969096888
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 17608279158160492944
+MojoGrimoire.Check.checkArg 3654749899859626305
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
@@ -329,5 +332,5 @@ MojoGrimoire.Check.listIndexOrder 4775320369201484133
 
 MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
 
-MojoGrimoire.Check.checkDeref 2842794598078486924
+MojoGrimoire.Check.checkDeref 13458469306448759783
 ```

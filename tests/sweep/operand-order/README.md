@@ -9,7 +9,8 @@ another feature: a value dies right after the last step that uses it.
 
 ## Rule
 
-This rule explains the recorded result of every probe in this folder. The
+This rule explains the recorded result of every probe in this folder,
+but the `r_ref_getter*` probes, listed under Status. The
 first hypothesis came from the results quoted in the folded issues below;
 the probes of step 3 of the loop added the late getters of `Int`, the
 stores through a setter and the literals that stand on their own.
@@ -59,6 +60,44 @@ loads and reads the index again. What only the call used dies first;
 what the index reads again lives until the store, even when another
 operand reads it last (`o_wb_*`). Passed `ref`, an index into an `Int`
 is an operand like any other (`f_ref_*`).
+
+A getter that takes a place `mut` changes it, whatever its body does
+(`r_nochange`). That change invalidates every reference into an element
+of a list that the place holds, located in step 1 and still in use when
+the getter runs. A late getter runs in step 2, or in step 3 when it is
+passed `mut`, in operand order: from the right for a reflected operator
+(`r_radd_var`). The use of a reference ends:
+
+- when it is copied in step 2, for a `var` parameter, a field taken by
+  copy or an element of a literal operand, which the literal copies
+  when it is built (`r_var_*`, `r_lit_*`, `i1463_2`);
+- when it is read in step 3, for a value passed `read` by value, such as
+  an `Int` or a `TrivialRegisterPassable` struct (`r_mut_before`,
+  `r_trivial_before`);
+- once the operation is done, for any other operand passed `read`, such
+  as a `String` or a struct, and for one passed `mut` or `ref`
+  (`r_str_mut_before`, `r_struct_before`, `r_ref_param`).
+
+So `two(m[xs], xs[0])` is `invalidatedReference` when the getter of `m`
+takes `xs` `mut`: the getter runs in step 2, before `xs[0]` is read in
+step 3 (`i1463_*`). This holds in every operation, `op=` through a
+setter included (`r_store_add`), but not for `s[I] = V`, whose setter
+runs once the value is read (`r_store_grow`). A nested call runs in
+step 1, in the order of the text, so it does not invalidate a reference
+located after it (`r_nested_call`, `r_place_index`).
+
+The index of a late getter that takes it `ref` is built in its turn,
+when the operation reaches it: a literal or a call there runs as an
+operation of its own, so its getters change their places then
+(`r_ref_lit_*`), a reference bound before the operation and read after
+it is invalidated (`r_ref_lit_bound*`), and the elements of the literal
+are copied then (`r_mi_lit_*`). A place, or a call that returns a
+reference, passed `ref` stays a reference until the getter runs
+(`r_ref_index_elem*`, `r_mi_refcall*`). A literal passed `read` or `var`
+is built when its getter runs, so a getter before it invalidates the
+references in it (`g_l_*_lit_*`, `g_l_*_xim_*`). A store `s[I] = V` takes
+its index as the getter of `s` takes it, whatever its setter takes
+(`r_set_conv_*`, `r_set_ref_lit*`).
 
 An index into an `Int` that is not itself an operand of the operation
 follows the rule of what holds it. In the index of a place it is
@@ -126,123 +165,65 @@ the holder of the assigned element, moved to `../destruction/`.
 
 ## Probes
 
-Each program prints what it does, so the order of its lines shows the
-order of the steps.
-
-- `a_CTX_X_Y`: two operands, one that changes a counter `k` and one that
-  reads it. `CTX` is a free call (`call`), `print`, a `@fieldwise_init`
-  construction (`init`) or `+` (`op`). Kinds: `P` reads `k`, `L1` is
-  `[k]`, `L2` is `[k, 0]`, `RR` is a call that returns a reference to
-  `k`, `C` is a call that changes `k` (`bump(k)`), `G` is a late getter
-  that changes `k` (`r[k]`).
-- `b_two_X_Y`: two operands over two values, `t1` and `t2`, whose
-  destructors print. Kinds: `VC` copies into a `var` parameter, `VM`
-  moves into one, `RD` borrows, `FD` reads a field, `LN` is a literal
-  of a field, `GT` is a late getter indexed by a field, `CT` is a call
-  that reads the value. The order of `del` lines shows when each value's
-  last use happened.
-- `b_one_X_Y`: the same, with one value in both operands.
-- `c_set_I_V` and `c_add_I_V`: `xs[I] = V` and `xs[I] += V`, with an
-  index and a value that read or change `k`.
-- `d_*`: programs that the reviews of #1538 and #1540 found, on which `main`
-  and the compiler differed.
-- `e_ref_getters_CTX`: two subscripts of one struct whose getter changes it
-  and returns a reference into it, as the operands of a call (`call`), a
-  method call (`method`), `print`, a `@fieldwise_init` construction
-  (`init`), a literal (`literal`) and a chain of operators (`chain`). The
-  rule says that both getters run before either reference is read, as
-  #1550 showed for an operator.
-- `f_CTX_X_Y`: an index into an `Int`, `n[peek(k)]` (`NC`) or `n[z[k]]`
-  (`NG`), beside a call that changes `k` (`C`) or a late getter (`G`), in
-  a call, `print`, a construction, `+`, a method call and a literal that
-  is the value of a `var`. `peek` and the getter of `z` print and give 0.
-  `NR` and `GR` are `n[xs[0]]` and a call that appends to `xs`. `f_two_*`
-  and `f_one_*` are the `b_` probes of a late getter, `w[t1.n]`, with an
-  index into an `Int`, `n[t1.z]` (`NT`), where the field `z` holds 0.
-  `f_mut_*` and `f_ref_*` pass `n[z[k]]` to a `mut` or a `ref`
-  parameter, beside a call, a late getter or `k` (`P`). `f_listidx_*`
-  index a list with it, `f_neg_*` and `f_and_*` put it under `-` and
-  `and`, `f_field_*` and `f_elem_*` index a field and an element of a
-  list, and `f_str_*` pass it to `String`, `f_str_two_*` with two
-  arguments. `f_call_NZR_GR` is `n[z[xs[0]]]` beside a call that appends
-  to `xs`, and `f_mut_NR_GR` passes `n[xs[0]]` `mut` beside it.
-  `f_call_NNG_C` and `f_call_NND_C` nest an index into an `Int` in the
-  index of another, `n[n[z[k]]]` and `n[m[d.v]]`, where `d` dies once it
-  is read. `f_op_LG_G`, `f_op_LG_NG` and `f_op_LNG_G` put a literal of
-  one `Int` on the left of `+`. `f_set_SG_NG` is `s[r[k]] = n[z[k]]`.
-- `g_mut_X_Y`: `s[z[k]]` (`SG`), a subscript of the struct of the `g_`
-  probes, passed `mut` beside a call or a late getter.
-- `g_set_I_V` and `g_add_I_V`: the `c_` probes with a struct whose getter
-  returns a value, and whose setter prints, as the target. `g_add_str_G`
-  and `g_add_V_C` are `s[r[k]] += V` where the element is a `String` or a
-  struct with `__iadd__`.
-- `h_set_I_V` and `h_add_I_V`: `n[I] = V` and `n[I] += V` into an `Int`.
-  The index is a call that changes `k` (`ZC`), a late getter that changes
-  `k` (`ZG`), both giving 0, or `xs[0]` (`XS`). The value is a call (`C`),
-  a late getter (`G`), `k` (`P`) or a call that appends to `xs` (`GR`).
-  `h_set_NZG_C` and `h_add_NZG_C` store into `n[z[k]][0]`.
-
-- `j_*`: probes from the review of the second step-4 PR (#1582).
-  `j_radd_N` and `j_radd_S` are `n[k] += v` and `s[k] += v` with a
-  value that has only `__radd__`, and `j_strkey_C` a setter with a
-  `String` index that runs a call. `j_varkey_*` and `j_key_call` pass a
-  `String` key to a getter that takes it `var` or borrows it, and
-  `j_vk_*` take such a key in an assignment, a nested index and a
-  variable. `j_transfer_twice` is `take(d^, eat(d^))`, which moves `d`
-  twice. `j_refget_*` use a getter that returns
-  a reference, beside a setter. `j_refval_N` is `n[z[q.a]] = q[0]`, and
-  `j_del_N` is `n[t[d.v]] += p(1)`, where `d` dies once its field is
-  read.
-- `k_*`: probes from the third step-4 PR (#1582). `k_nested_struct*`
-  store through `s[J][0]`, where `s` has a getter and a setter and its
-  element is an `Int`, with `J` an element of a list, a place a getter
-  returns, or a variable. `k_refnoset_assign` assigns through a getter
-  that returns a reference and has no setter. `k_mut_self_add` uses a
-  `mut self` operator on a setter's element, and `k_mut_imm_base` passes
-  `mut` a subscript of an immutable base.
-- `n_*`: probes from the review of that PR. `n_key_*` and `n_idx_owner`
-  pass `mut` a late getter whose key is a call, a literal or what a
-  value owns. `n_temp_*`, `n_drop_*`, `n_getraise` and `n_err_*` raise
-  in the getter, the call or the setter, and destroy the temporaries.
-  `n_inval_*` hold a reference that the stored-back element invalidates.
-  `n_nest_*` pass `mut` or store into a late getter inside another, and
-  `n_refnoset_mut` passes `mut` a getter that returns a reference and
-  has no setter.
-- `o_*`, `p_*`, `q_*`: probes from the later reviews of that PR. `o_wb_*`
-  store back after a call whose other arguments read the index last,
-  and after a method, a constructor or a function value. `o_raise_*`
-  raise there, `o_err_*` misfit beside a setter subscript, and
-  `o_refnoset_*`, `o_overload_mut` and `o_method_*` use the subscript as
-  a field's base, an overloaded call's argument or a receiver. `p_*` pass
-  a `var` copy beside a subscript stored back. `q_*` extend `o_*`.
-- `l_CTX_*`: a literal that holds a late getter and a call, or an element
-  of a list and a call that appends to it, as an operand (`print`, `call`,
-  `op`) or on its own, as the value of a `var` (`var`) or of an assignment
-  (`set`).
-- `m_CTX_X_Y`: an element of a list, `xs[k]` (`XP`), `xs[r[k]]` (`XG`) or
-  `xs[idr(k)]` (`XRR`), beside a call (`C`) or a late getter (`G`).
-
-Every index into an `Int` in these probes is 0 on the compiler too: the
-compiler ignores the index, which is a compiler bug, and the model checks
-it as an array's of length 1 (D-0009), so another index would test that
-ruling, not the order.
+[PROBES.md](PROBES.md) says what the probes of each prefix test.
 
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 434 of the 466 probes. It is behind on 32, which step 4
+model agrees on 544 of the 604 probes. It is behind on 60, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
   with two arguments. The model reads it in step 1, before the call
   beside it changes `k`.
-- `i1463_1` to `i1463_5`: a late getter that changes a list does not
-  invalidate the model's references into it in a call, a method call,
-  `print` and an operator. The model agrees on `range` (`i1463_6`) and on
-  the other order (`i1463_7`).
-- `i1464_1` and `i1464_2`: the model does not keep a one-element literal
-  apart from the place it reads. It reports `argumentExclusivity` for the
-  first, and passes `k` `mut` in the second.
+- `r_lit_untyped*` and `r_listinit_lit*`: `var w = [m[xs], xs[0]]` or
+  `List[Int]([m[xs], xs[0]])`, a literal with no type. The compiler
+  builds it as an operand, so the getter invalidates `xs[0]`; the model
+  takes its elements one by one, as for a `var` with a type
+  (`r_lit_var`), and accepts it. It rejects the reversed order, which
+  the compiler runs. `r_listinit_lit.mojo.held` waits as a held program:
+  the model accepts it but rejects its elaboration.
+- `r_ref_getter*`: a late getter passed `ref`. The model rejects it as
+  `implicitCopy`, even on its own, as in `rf(m[xs], 1)`, which the
+  compiler runs (`r_ref_getter_alone`). Beside an element of the list
+  that its getter changes, the compiler reports `invalidatedReference`,
+  also in `rf3(xs[0], m[xs])`, where `rf3` copies `xs[0]` into a `var`
+  first, so the rule above does not say when such a getter runs.
+- `r_opeq_ref_lit*`, `r_recv_ref_lit` and `r_set_mi_getter`: `op=` on
+  a late getter with a literal `ref` index, a method of its result, and a
+  store through a getter whose index is a late getter, are `notAList` in
+  the model.
+- `r_set_ref_lit_order`, `r_set_ref_lit_value_rev`, `r_nested_mi_after`,
+  `r_nested_mi_store` and `r_ref_lit_two_turns`: the getters inside a literal passed `ref` as an
+  index run in the literal's turn. The model runs them with the outer
+  getter or setter, so its output is in another order.
+- `r_two_index_*`: `gv[xs[0], m[xs]]`, a subscript with two indices, is a
+  syntax error in the model (#1386).
+- `g_i_read_ref_get_st_get` (`notAList`), `g_l_ref_read_glit_opeq`
+  (`typeMismatch`): a store or `op=` through a getter whose index is a
+  late getter or a literal holding one. `g_i_var_*_opeq`: `op=` through
+  a getter that takes its index `var`, which the model rejects.
+  `g_i_mut_read_call_opeq`: a call as an index that the getter takes
+  `mut`, which the compiler rejects as not mutable and the model runs.
+- `r_set_conv_read_ref_written`: `ma2.__setitem__([ys[0]], m[ys])`, the
+  setter called by name with a literal it takes `ref`. The compiler
+  builds the literal in its turn and runs it; the model rejects it.
+- `r_field_lit_*`, `r_bind_getter_ret` and `r_list_getter_elem*`: a
+  field of a late getter's result, a `ref` bound to it and an element of
+  a list it returns are `notAList` in the model.
+- `r_ref_lit_mut_first`, `r_inca_ref_lit_elems`, `r_nested_mi_mut`,
+  `r_nested_mi_inca` and `g_i_ref_read_get_opeq`:
+  `inca(mr[[m[ys]]], ys[0])`, a late getter with an index taken `ref`
+  that holds a getter, passed `mut` or under `op=`. The compiler's setter
+  stores it back through the same index, so `m[ys]` runs once; the model
+  builds the literal again, and calls the getter of `m` a second time.
+- `r_inner_setter*`: `m[sl[0]]`, where the getter of `m` takes `sl[0]`
+  `mut`. The compiler stores the temporary back through the setter of
+  `sl` once the getter of `m` has run, before the operation runs; the
+  model never stores it back, and rejects the elaboration of the programs
+  it accepts, so both wait as held programs (`.mojo.held`).
+- `i1464_1`: the model does not keep a one-element literal apart from
+  the place it reads, and reports `argumentExclusivity`.
 - `i1452`: a literal `[k]` of one `Int` is built in its turn, before a
   later getter changes `k`. The model reads it as it reads `k`, after
   the getters.
@@ -291,10 +272,12 @@ itself a late getter, and `op=` through a getter that returns a mutable
 reference. So are the write-backs of every call form, which keep what
 they read again alive until they run, the order in which temporaries die
 when a call raises, a struct subscript as an overloaded call's `mut`
-argument or as a method's receiver, and a reference getter with no setter
-under a field or an element of the target of `=`. What remains is
-listed above: the literals of one `Int`, the references that a late
-getter invalidates, the owners that die in a nested index, the stores
+argument or as a method's receiver, a reference getter with no setter
+under a field or an element of the target of `=`, and the references
+that a getter invalidates while they are in use. What remains is listed
+above: the literals of one `Int`, the literals with no type, the late
+getters passed `ref`, the store back of a getter passed `mut` as the
+index of another, the owners that die in a nested index, the stores
 through a struct's element read late, a reference getter's element
 outside the target of `=`, the sources of copies that die before a
 getter stored back runs, and a misfit after an immutable `Int` element.

@@ -192,7 +192,11 @@ temporary origin argument is rejected (`strictOrigins`), whether the test
 of an `Int` or a list is rejected, in a program where a constant test
 makes code dead (`folds`, #346), whether the literal being checked
 initializes a value where it stands, so that it builds each literal among
-its elements in its turn (`standing`, #1397), what the
+its elements in its turn (`standing`, #1397), whether the operand being
+checked is one of an operation that runs its late getters once all its
+operands are evaluated (`slotted`), the changes of such getters that wait
+for their operations (`deferred`), innermost last, and where those of the
+operation being checked start (`slotFrom`), what the
 instantiation phase records (`InstEvent`), and the structs that the
 declarations resolve in their order (`resolved`, `resolvedInOrder`), which
 the body never changes (#880). Inside a loop's body, `loop`
@@ -212,6 +216,9 @@ structure State where
   strictOrigins : Bool := false
   folds : Bool := false
   standing : Bool := false
+  slotted : Bool := false
+  deferred : Array (List Place) := #[]
+  slotFrom : Nat := 0
   events : List InstEvent := []
   resolved : List Name
   raises : Bool := false
@@ -238,20 +245,34 @@ def standingLiteral : Expr → Bool
   | .list t _ | .withDrops (.list t _) .. => (t matches .list _ | .array ..)
   | _ => false
 
+/-- The element of a literal `[a]` of one `Int`, wrapped with its drops or
+in a named temporary or not, which is read as `a` is. -/
+def intSingle? : Expr → Option Expr
+  | .list .int [a] | .temp _ (.list .int [a]) | .withDrops (.list .int [a]) _ _ _ => some a
+  | _ => none
+
 /-- Whether the element `e` of a literal that stands is a literal, which is
 built in its turn. A literal `[e]` of one `Int` is read as `e` is. -/
-def builtInTurn : Expr → Bool
-  | .list .int [_] | .withDrops (.list .int [_]) .. => false
-  | .list .. | .withDrops (.list ..) .. => true
-  | _ => false
+def builtInTurn (e : Expr) : Bool :=
+  (intSingle? e).isNone && e matches .list .. | .withDrops (.list ..) ..
+
+/-- Runs `x` with the flag that `flag` reads and `put` writes set to `b`,
+and restores it after. -/
+def withFlag {α : Type} (flag : State → Bool) (put : State → Bool → State) (b : Bool)
+    (x : CheckM α) : CheckM α := do
+  let s := flag (← get)
+  modify (put · b)
+  let r ← x
+  modify (put · s)
+  pure r
 
 /-- Runs `x` with `standing` set to `b`, and restores it after. -/
-def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α := do
-  let s := (← get).standing
-  modify ({ · with standing := b })
-  let r ← x
-  modify ({ · with standing := s })
-  pure r
+def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α :=
+  withFlag (·.standing) ({ · with standing := · }) b x
+
+/-- Runs `x` with `slotted` set to `b`, and restores it after. -/
+def withSlotted {α : Type} (b : Bool) (x : CheckM α) : CheckM α :=
+  withFlag (·.slotted) ({ · with slotted := · }) b x
 
 /-- Runs a check of the flow stage `k` on a reachable path, in the
 flow phase from that stage onward. After

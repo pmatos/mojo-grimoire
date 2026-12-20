@@ -11,7 +11,9 @@ passed to one is not changed. A change invalidates the references into
 the elements of a list that the place holds: the `ref` bindings, and the
 operands of an enclosing operation that were located before the call. A
 literal operand is built only once every operand of its operation is evaluated,
-so what its elements read is read late too (`literalLocs`).
+so what its elements read is read late too (`literalLocs`). The changes
+of a late getter wait for its operation, which checks them in its steps
+(`MojoGrimoire.Check.settleSteps`).
 
 Mojo reads a place operand only once every operand of its operation is
 evaluated, and so it reads a call that returns a reference, used as a
@@ -92,14 +94,19 @@ theorem changedArgs_cons_other (prog : Program) (prm : Param) (prms : List Param
   · dsimp only [changedArgs]
   · dsimp only [changedArgs]
 
+/-- Whether a change of a place of one of the shapes `ms` invalidates a
+reference into a place of one of the shapes `os` (`invalidates`). -/
+def shapesInvalidated (ms os : List Shape) : Bool :=
+  os.any fun o => ms.any (invalidates · o)
+
 /-- Rejects the place `p`, located once `k` changes were recorded, when a
 change recorded since then invalidates it. -/
 def requireUnchanged (prog : Program) (p : Place) (k : Nat) : CheckM Unit := do
   let s ← get
   let later := s.changes.drop k
   unless later.isEmpty do
-    for o in ← placeShapes prog p do
-      if later.any (invalidates · o) then flowThrow (CheckError.invalidatedReference p)
+    if shapesInvalidated later (← placeShapes prog p) then
+      flowThrow (CheckError.invalidatedReference p)
 
 /-- The subscript `p[i]`, once its index `i` is evaluated: rejects `p`,
 located once `k` changes were recorded, when the index invalidated it
@@ -365,43 +372,6 @@ def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
         unless err matches .uninitializedUse _ && moved.any (overlaps · p) do throw err
       requireUnchanged prog p k
     recheckLiterals prog es ks
-  | _, _ => pure ()
-
-mutual
-/-- The places that the getters of the subscripts read late in the operand
-`e` change once they are called, each a place passed `mut`. -/
-def getterChanges (prog : Program) : Expr → CheckM (List Place)
-  | .call f args | .withDrops (.call f args) _ _ _ => do
-    unless lateGetter prog f do return []
-    let .ok sig := callSig prog f | return []
-    pure ((← changedArgs prog sig.params args) ++ (← getterChangesArgs prog sig.params args))
-  | .list _ es | .withDrops (.list _ es) _ _ _ => getterChangesArgs prog [] es
-  | _ => pure []
-
-/-- The places that the getters read late in the arguments `es` of the
-parameters `prms`, or in the elements of a literal, change. An argument
-passed by reference is evaluated in order, so its getter is not late. -/
-def getterChangesArgs (prog : Program) : List Param → List Expr → CheckM (List Place)
-  | _, [] => pure []
-  | prms, e :: es => do
-    let rest ← getterChangesArgs prog prms.tail es
-    if prms.head?.any fun prm => prm.conv == .ref || prm.conv == .mutable then pure rest
-    else pure ((← getterChanges prog e) ++ rest)
-end
-
-/-- Rejects a place that a list method or range constructor reads, `ls`
-and what a literal reads, when the getter of an earlier argument changes
-the list that holds it: every argument is located before a getter read
-late is called. A change by a later argument is recorded after the place
-is located, so `recheckLocs` and `recheckLiterals` find it. -/
-def recheckGetterChanges (prog : Program) : List Expr → List (List Place × Nat) → CheckM Unit
-  | e :: es, _ :: ls => do
-    for q in ← getterChanges prog e do
-      for m in ← placeShapes prog q do
-        for p in ls.flatMap (·.1) ++ (← es.mapM (literalLocs prog)).flatten do
-          if (← placeShapes prog p).any (invalidates m) then
-            flowThrow (CheckError.invalidatedReference p)
-    recheckGetterChanges prog es ls
   | _, _ => pure ()
 
 /-- Rechecks the arguments `args` of a call once every one is evaluated:

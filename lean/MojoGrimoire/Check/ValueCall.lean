@@ -52,10 +52,10 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
     let sig := { fnSig ps r with params := ⟨.read, valueCallee, t⟩ :: fnParamList ps }
     let n := sig.params.length
     let locs ← locationArgs prog sig.params (c :: args)
-    let ks ← callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
-      (check sig.params n (args.length + 1))
-    checkRaises raises
-    finishCall prog asRef late valueCallee sig (c :: args) ks
+    callOrder prog own (arityMisfit .call valueCallee n (args.length + 1)) locs
+      (check sig.params n (args.length + 1)) fun ks => do
+        checkRaises raises
+        finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
     match ← callee with
     | ct@(.fn ..) => throw (.typeMismatch t ct)

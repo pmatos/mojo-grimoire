@@ -298,10 +298,14 @@ theorem valueAt_of_ne {prog : Program} {t : Ty} {e : Expr} {value : CheckM Ty}
 `lateCheck` does, taking a list literal's element type (`asElement`) and
 requiring a literal type where the callee takes only one (`staticArg`).
 Without the checks of copies, a misfit of a value with `prm` counts as an
-error of `x`, so that it comes before the copies of a subscript read late. -/
+error of `x`, so that it comes before the copies of a subscript read late.
+An argument passed `ref` as the index of a late getter is evaluated in
+its turn (`withTurn`), so that the changes of its late getters do not
+wait for the call (`slotted`). -/
 def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
     (callee : Name) (e : Expr) (fit : Fit) (prm : Param) (x : CheckM Ty) : CheckM Ty :=
   lateCheck prog rest typing e do
+    let x := withTurn prog callee prm x
     let t ← staticArg callee prm (← asElement callee e x)
     unless (← get).copyChecks || prm.conv matches .mutable | .ref do expectArg fit prm.ty t
     pure t

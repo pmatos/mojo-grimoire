@@ -27,6 +27,7 @@ type's parameters, in the order and with the errors of an ordinary call:
 a callee that is an expression is evaluated before the arguments, and a
 callee that is a place is read after them. The arguments are passed by
 the type's conventions, and the call gives a value of the type's result.
+Its late getters wait for it, as those of an ordinary call do.
 A callee of a function type other than the recorded one is a type
 mismatch; a callee of any other type has no `__call__`: once its
 arguments are typed, the call is `missingMethod`.
@@ -35,16 +36,17 @@ arguments are typed, the call is `missingMethod`.
 :::readable MojoGrimoire.Check.checkErrorCall
 *Raising a value.* An error carries a message. Each argument of
 `Error` must be writable as text. The arguments are read as those of
-`print` are, so a getter among them can release what it last uses. The operand of `raise`
+`print` are, so a getter among them can release what it last uses, and
+waits for the call. The operand of `raise`
 can be the error itself or a value that supplies its text. A bare
 `raise` needs a current error and propagates it again. Execution cannot
 reach the next statement through a `raise`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkErrorCall 12948658697824308677
+MojoGrimoire.Check.checkErrorCall 9049914715924585079
 
 MojoGrimoire.Check.valueCallee 4461224663499496554
 
-MojoGrimoire.Check.checkValueCall 12084540116360781491
+MojoGrimoire.Check.checkValueCall 8507699157006400424
 ```

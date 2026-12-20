@@ -26,3 +26,11 @@ to break the hypothesis.
 - #1206, Report the compiler's line for malformed constructs at file scope: no whole program; its examples are still to be written as probes
 - #1207, Report the compiler's line for a bracket left open in a body: no whole program; its examples are still to be written as probes
 - #1208, Accept a top-level pass, as the compiler does: no whole program; its examples are still to be written as probes
+
+## Disagreements found later
+
+- `ternary_getter`: `var z = mr[[m[ys]]] if len(xs) > 5 else ys[0]`, a
+  conditional expression, is a syntax error in the model. Found in the
+  review of the late getters that invalidate references (#1582).
+- `in_list_literal`: `print(m[xs] in [xs[0]])`, the `in` operator, is a
+  syntax error in the model. Found in the same review.

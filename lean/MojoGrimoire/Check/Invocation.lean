@@ -13,7 +13,8 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Argument locations, arity, exclusivity and result in evaluation
-order. The String conversion to `Int` may raise, even on a known input.
+order. The late getters among the arguments wait for the call
+(`slotted`). The String conversion to `Int` may raise, even on a known input.
 Like any other call, it checks its arguments first. -/
 def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc))
@@ -26,10 +27,11 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
       .overload f
     else .call
   let locs ← locations
-  let marks ← callOrder typing
+  callOrder prog typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
-  if op matches some .toInt then checkRaises true
-  finish marks
+    fun marks => do
+      if op matches some .toInt then checkRaises true
+      finish marks
 
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). -/
@@ -62,8 +64,7 @@ def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM T
 pack. All arguments are evaluated before reading their places. -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
-  let ks ← deferMatch? (some fun _ => pure ()) typing check
-  finishPrint prog args ks
+  operation prog (deferMatch? (some fun _ => pure ()) typing check) (finishPrint prog args)
   pure (if f == "String" then .string else .noneType)
 
 /-- A valid integer subscript is still ambiguous without a unit. A

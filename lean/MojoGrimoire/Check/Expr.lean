@@ -52,7 +52,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
-        checkErrorCall f es do finishPrint prog es (← printArgs prog es)
+        checkErrorCall f es (operation prog (printArgs prog es) (finishPrint prog es))
       | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
         checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
       | "range", es, .unknownVariable _ => do
@@ -61,13 +61,16 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | rangeMore, [.place (.var x)], .unknownVariable _
       | rangeNext, [.place (.var x)], .unknownVariable _ =>
         checkCursor prog x (f == rangeNext)
-      | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
-        | .place p => do checkIndices prog p; readPlace prog p
-        | e@(.list t es) =>
-          if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
-          else if t matches .array .. then lenLiteral prog false es
-          else checkExprAs prog false e
-        | e => do checkExprAs prog (← locOf prog e).isSome e)
+      | "len", [e], .unknownVariable _ =>
+        let read : CheckM Ty := match e with
+          | .place p => do checkIndices prog p; readPlace prog p
+          | e@(.list t es) =>
+            if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
+            else if t matches .array .. then lenLiteral prog false es
+            else checkExprAs prog false e
+          | e => do checkExprAs prog (← locOf prog e).isSome e
+        lenCall prog args (typeArgs prog args)
+          (operation prog read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
         let construct := f == "String"
@@ -363,7 +366,8 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .place p, rest => do
     checkIndices prog p
     deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
-  | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) do
+  | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) <|
+    turnLiteral prog callee prm (.list t es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let stands ← literalStands callee load

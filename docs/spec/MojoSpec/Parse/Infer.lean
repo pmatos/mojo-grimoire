@@ -129,7 +129,9 @@ For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
 $`q[i] = e` on a struct that declares `__getitem__` and `__setitem__`
 calls the setter, $`e` read by `eagerValue`, and a literal $`e` read as the
-value of a declaration of the setter's type is (`standing`); with a getter and no setter
+value of a declaration of the setter's type is (`standing`); a literal
+index $`i` stays one when the getter takes it `mut` or `ref`, whatever the
+setter takes (`indexArg`); with a getter and no setter
 it stays an assignment, which validation rejects.
 $`p \mathrel{\mathit{op}{=}} e` calls the in-place method of $`p`'s
 struct (`inPlaceMethod`), which validation reports when the struct lacks
@@ -270,7 +272,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 18240479074410525454
 
-MojoGrimoire.Parse.inferSimpleStmt 8562827940782880452
+MojoGrimoire.Parse.inferSimpleStmt 12025918395720562173
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
 ```

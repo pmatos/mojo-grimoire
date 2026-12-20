@@ -10,12 +10,24 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The callee of `e` when it is a call, wrapped with its drops or in a
+named temporary or not. -/
+def calleeOf? : Expr → Option Name
+  | .call f _ | .withDrops (.call f _) _ _ _ => some f
+  | .temp _ e => calleeOf? e
+  | _ => none
+
+/-- Whether `e` is the call of a late getter (`calleeOf?`). -/
+def getterCall (prog : Program) (e : Expr) : Bool :=
+  (calleeOf? e).any (lateGetter prog)
+
 /-- A late getter, including one loaded while building a literal, and an
 element of an `Int` that elaboration marks as read late, whose getter is
 called then too (`MojoGrimoire.Elab.markLate`, #1582). -/
 def getterOperand (prog : Program) : Expr → Bool
-  | .call f _ | .withDrops (.call f _) _ _ _ => lateGetter prog f
+  | e@(.call ..) | e@(.temp ..) => getterCall prog e
   | .withDrops (.place (.index _ _)) _ _ _ => true
+  | e@(.withDrops (.call ..) _ _ _) => getterCall prog e
   | .list _ es | .withDrops (.list _ es) _ _ _ => es.any (getterOperand prog)
   | _ => false
 
@@ -70,9 +82,9 @@ def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : N
   | .arguments ps fieldwise _ =>
     let p := ps[i]?
     let scalar := !fieldwise && p.any (·.conv != .owned)
-    let operand := match e with
-      | .list .int [a] | .temp _ (.list .int [a]) => if scalar then a else e
-      | _ => e
+    let operand := match intSingle? e with
+      | some a => if scalar then a else e
+      | none => e
     let copied := p.any fun prm => if fieldwise
       then copiedField prog (Thunk.mk fun _ => trivialStructs prog.structs) prm.ty else prm.conv == .owned
     if getterOperand prog operand || literalOperand operand || copied then 1 else 2
@@ -88,9 +100,50 @@ their own for each rank, the right one first. -/
 def LoadOrder.steps (order : LoadOrder) : List Nat :=
   if order.isReflected then [2, 3, 4, 5] else [0, 1, 2]
 
+/-- The parameter of the getter of the struct whose setter `s[I] = V`
+calls (`setterCallee`) that takes the index that the setter `callee` takes
+for `prm`, at the same position, or none when `prm` takes the value. -/
+def getterParam (prog : Program) (callee : Name) (prm : Option Param) : Option Param := do
+  let p ← prm
+  let (s, _) ← calleeMethod callee
+  let sd ← findStruct prog s
+  let i ← (← findMethod sd "__setitem__").params.findIdx? (·.name == p.name)
+  (← findMethod sd "__getitem__").params[i]?
+
+/-- Whether the argument of `callee` for its parameter `prm` is evaluated
+in its turn: one passed `ref` as the index of a late getter, or as the
+index of the setter that `s[I] = V` calls when its getter takes that index
+`ref` (`getterParam`), whatever the setter takes. The late getters in it
+are called then, so that their changes do not wait for the operation. -/
+def takenInTurn (prog : Program) (callee : Name) (prm : Option Param) : Bool :=
+  if setterCallee callee then (getterParam prog callee prm).any (·.conv == .ref)
+  else lateGetter prog callee && prm.any (·.conv == .ref)
+
+/-- Runs `x`, the check of the argument of `callee` for `prm`, in its turn
+when it is taken so (`takenInTurn`): the late getters in it make their
+changes then, as a nested call does, so that the references and the
+operands located after it see them. -/
+def withTurn {α : Type} (prog : Program) (callee : Name) (prm : Param) (x : CheckM α) :
+    CheckM α :=
+  if takenInTurn prog callee (some prm) then withSlotted false x else x
+
+/-- The step in which the operand at the index `i` that has the rank `r`
+is loaded. -/
+def LoadOrder.stepAt (order : LoadOrder) (i r : Nat) : Nat :=
+  if order.isReflected then 2 * r + (if i == 0 then 1 else 0) else r
+
 def LoadOrder.step (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
-  let rank := order.rank prog i e
-  if order.isReflected then 2 * rank + (if i == 0 then 1 else 0) else rank
+  order.stepAt i (order.rank prog i e)
+
+/-- Whether the operand `e`, passed to `prm`, is stored back once its call
+is done (#1582): a subscript read late passed `mut` whose setter stores it,
+or an element of an `Int`, wrapped with its drops or not. Its getters read
+their operands and destroy what they last use only then
+(`MojoGrimoire.Check.backDrops`). -/
+def loadsBack (prog : Program) (prm : Option Param) (e : Expr) : Bool :=
+  prm.any (·.conv == .mutable) && match e with
+    | .withDrops (.place (.index ..)) .. => true
+    | e => (calleeOf? e).any fun f => lateGetter prog f && !refElement prog f
 
 /-- The pending-argument order of a named call, including fieldwise construction. -/
 def callLoadOrder (prog : Program) (callee : Name) (ps : List Param) : LoadOrder :=

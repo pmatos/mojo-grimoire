@@ -147,13 +147,16 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.literalArg
+:::readable MojoGrimoire.Parse.literalArg MojoGrimoire.Parse.indexArg
 *Definition: a literal argument.* Given the form that inference gave a
 literal passed to a parameter, with the parameter's type expected, the
 argument is that form; when the parameter is `mut` or `ref` and the
 literal became an $`\mathsf{Int}`, it is put back in a literal, so that
 it stays a temporary. It infers nothing itself, and its callers pass it
-only the form of a literal.
+only the form of a literal. The index of a struct's subscript is such an
+argument of its getter (`indexArg`): `mi[[ys[0]]]`, whose getter takes
+its $`\mathsf{Int}` `ref`, passes a temporary, not `ys[0]`, and so does
+`mi[[ys[0]]] = v` to the setter, whatever the setter takes.
 :::
 
 :::readable MojoGrimoire.Parse.literalsInTurn
@@ -211,4 +214,6 @@ MojoGrimoire.Parse.lenConverted 10627972790977335799
 MojoGrimoire.Parse.literalArg 14587142475168977513
 
 MojoGrimoire.Parse.literalsInTurn 16956104155589197899
+
+MojoGrimoire.Parse.indexArg 16983141445449211882
 ```

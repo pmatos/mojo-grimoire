@@ -79,7 +79,7 @@ computed by `r[0]` cannot change. Once the argument matches, `next`
 requires permission to raise, even if the result is discarded.
 :::
 
-:::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor (pin := MojoGrimoire.Check.recheckGetterChanges)
+:::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor (pin := MojoGrimoire.Check.settleOperands)
 *Using a range.* A missing or fourth argument or a set of arguments
 that fits neither form gives `noMatchingInit`, after every argument
 has been typed. A list requires an integer range and element type
@@ -121,7 +121,7 @@ MojoGrimoire.Check.checkRaises 8473163036741614150
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Check.checkIteration 15585912457028368643
+MojoGrimoire.Check.checkIteration 17720807567922988634
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
@@ -135,23 +135,23 @@ MojoGrimoire.Check.resolveMethodArgs.holdsRange 4661484572940296781
 
 MojoGrimoire.Check.resolveMethodArgs 330174319530433374
 
-MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
-
 MojoGrimoire.Check.boolForm 12209205519177669131
 
 MojoGrimoire.Check.typeLiteral 16545112587966406760
 
 MojoGrimoire.Check.typeRangeArgs 16899492668270921326
 
-MojoGrimoire.Check.readRangeArgs 12272827888546497382
+MojoGrimoire.Check.readRangeArgs 79768400852521509
 
 MojoGrimoire.Check.boolRange 16574716483794422324
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 16801890628871240555
+MojoGrimoire.Check.checkRange 5989489552489559760
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
 
 MojoGrimoire.Check.requireMutableArg 7730122465879352033
+
+MojoGrimoire.Check.settleOperands 994267892300395126
 ```
