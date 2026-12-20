@@ -114,6 +114,8 @@ start of its body, is no statement: a `;` that starts the next line is a
 statement of its own, which no `;` on the next line continues. A body
 that holds only the docstring, where it is no syntax error
 (`docstringOnly`), is read as $`\mathsf{pass}`. A
+In the body of a trait's method, the statement `...` is read as
+$`\mathsf{pass}` and marks the method as a requirement. A
 statement that starts with unary `-`, `~` or `not` is an expression statement
 read by the full expression grammar. Otherwise, a statement that starts
 with a postfix chain is an assignment when the chain is a place followed
@@ -165,17 +167,17 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.simpleStmt 128355937042640818
+MojoGrimoire.Parse.simpleStmt 8045283385362058574
 
 MojoGrimoire.Parse.exprTail 16012444538632422634
 
-MojoGrimoire.Parse.simpleStmts 13291853965142484449
+MojoGrimoire.Parse.simpleStmts 9121357072726156413
 
-MojoGrimoire.Parse.stmt 13894263177928329833
+MojoGrimoire.Parse.stmt 13577435922660094528
 
 MojoGrimoire.Parse.ifRest 4805102785211023483
 
-MojoGrimoire.Parse.block 14226979451248495096
+MojoGrimoire.Parse.block 1873757473569209092
 
 MojoGrimoire.Parse.stmts 6096857240652686345
 ```

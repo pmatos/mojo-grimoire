@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
+import MojoGrimoire.Parse.TraitDefaults
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -354,12 +355,13 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
 
 /-- Infers inside every declaration of a program, whose supported overload
 sets it first puts under their internal names (`renameOverloads`), then
-supplying each comparison default (`supplyComparisons`), so that
+supplying the methods of traits (`supplyTraitMethods`) and each
+comparison default (`supplyComparisons`), so that
 each declaration of one name stands alone and each call of an overloaded
 name names the declaration it runs. The structs that the declarations
 resolve in their order are found once for the program (#880). -/
 def inferProgram (prog : Program) : Program :=
-  let renamed := supplyComparisons (renameOverloads prog)
+  let renamed := supplyComparisons (supplyTraitMethods (renameOverloads prog))
   let resolved := resolvedInOrder renamed
   { renamed with
     structs := renamed.structs.map (inferStruct renamed resolved),

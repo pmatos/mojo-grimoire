@@ -150,7 +150,7 @@ MojoGrimoire.Check.registerOrigins 543139154048157435
 
 MojoGrimoire.Check.resolveReached 16121004526835501959
 
-MojoGrimoire.Check.resolveConformances 10174723016195301679
+MojoGrimoire.Check.resolveConformances 2958343842664375834
 
 MojoGrimoire.Check.resolveParams 2087275070777312758
 

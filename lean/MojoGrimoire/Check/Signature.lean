@@ -37,7 +37,7 @@ which the model does not yet do (#951, #873). -/
 def resolveConformances (prog : Program) : List Name → Except Rejection Unit
   | [] => pure ()
   | s :: ss => do
-    if let some sd := findStruct prog s then (checkConformances sd).mapError (⟨s, ·⟩)
+    if let some sd := findStruct prog s then (checkConformances prog sd).mapError (⟨s, ·⟩)
     resolveConformances prog ss
 
 /-- Resolves the structs whose declarations the parameters `qs` reach, one

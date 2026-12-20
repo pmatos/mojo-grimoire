@@ -9,8 +9,8 @@ declaration's signature or of a body, even one earlier in the file (#1035).
 `fileScopeError` reads the tokens of the whole file for such a line, and
 `firstFileError` puts it in order with the error in the text of the file,
 before any declaration is parsed. A line that starts a declaration that the model
-does not read, such as a `trait` or a `comptime` constant, is left to
-`decls`, which reports it in the order of the file.
+does not read, such as a `comptime` constant, is left to `decls`, which
+reports it in the order of the file.
 -/
 
 namespace MojoGrimoire.Parse
