@@ -333,7 +333,7 @@ MojoGrimoire.Check.checkAssign 13817206654394102487
 
 MojoGrimoire.Check.listUnknown 18344902041105784443
 
-MojoGrimoire.Check.checkSimple 17722700035744571204
+MojoGrimoire.Check.checkSimple 15006487510091116747
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 

@@ -207,3 +207,10 @@ reads every program under `tests/`, would fail on it. It becomes a
   before the body raises, is invalidated in the handler too. The model
   accepts its use there. Found in the review of the late getters that
   invalidate references (#1582).
+- `try_nested_call_arg_leak` and `try_lit_index_arg_leak`: an argument
+  that is evaluated before a nested call or a literal index, and is then
+  raised past, is destroyed before the handler runs. The model did not
+  destroy it. Found in the same review, and fixed there with `i1489`.
+- `try_index_temp_leak`: `two(e[0], a[C(3)])`, where the getter of `e`
+  raises. The compiler destroys `C(3)`, made in the index of `a`, before
+  the handler runs; the model never destroys it (Appendix A, #1489).

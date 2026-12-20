@@ -52,7 +52,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
-        checkErrorCall f es (operation prog (printArgs prog es) (finishPrint prog es))
+        checkErrorCall f es (operation (printArgs prog es) (finishPrint prog es))
       | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
         checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
       | "range", es, .unknownVariable _ => do
@@ -70,7 +70,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
             else checkExprAs prog false e
           | e => do checkExprAs prog (← locOf prog e).isSome e
         lenCall prog args (typeArgs prog args)
-          (operation prog read fun t => do settleOperands prog .getters args; pure t)
+          (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
         let construct := f == "String"

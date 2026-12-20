@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Range
+import MojoGrimoire.Interp.Unwind
 import MojoGrimoire.Check.FnTypes
 
 /-!
@@ -322,6 +323,24 @@ theorem intElemArg_eq_pure (prog : Program) (env : Env) (prm : Param) (a : Expr)
 theorem intElemArg_var (prog : Program) (env : Env) (prm : Param) (x : Name) (arg : Pending) :
     intElemArg prog env prm (.place (.var x)) arg = pure arg :=
   intElemArg_eq_pure prog env prm _ arg (fun _ h => by cases h; rfl)
+
+/-- The argument `a` of `callee` for `prm`, `rest` after it, prepared
+(`prepareArg`, `intElemArg`) with `eval`, `operand`, `result`,
+`copyResult` and `locate`, where the setter of `s[I] = V` builds the value
+assigned as it evaluates it (`assignedOperand`). An argument built in its
+turn into a value of its own (`argTurn`), a literal or a late getter
+taken `ref` as an index, is read then (`load`), so that its getters run
+before the arguments after it are evaluated. If its preparation raises,
+what the arguments before it made, `made`, the last one first, dies
+(`dropPendingArg`) before the error goes on. -/
+def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
+    (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
+    (result copyResult : Expr → EvalM Result) (load : Pending → EvalM Arg)
+    (made : List Pending) (destroy : Value → EvalM Unit) (prm : Param) (a : Expr) :
+    EvalM Pending := releasing (made.forM (dropPendingArg destroy)) do
+  let arg ← prepareArg prog env locate (assignedOperand (setterCallee callee) rest eval operand)
+    result copyResult prm a >>= intElemArg prog env prm a
+  if argTurn prog callee (some prm) a == .built then pure (.arg (← load arg)) else pure arg
 
 /-- Whether a call whose parameters `prms` take the arguments `args` writes
 back: whether an argument that it passes `mut` is a subscript read late

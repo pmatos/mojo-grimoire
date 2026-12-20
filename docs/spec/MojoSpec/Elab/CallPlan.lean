@@ -46,11 +46,11 @@ still live afterwards.
 ```pins
 MojoGrimoire.Elab.CallPlan 15449074200743505271
 
-MojoGrimoire.Elab.OperandPlan 10388900265569046915
+MojoGrimoire.Elab.OperandPlan 1589940211414289270
 
-MojoGrimoire.Elab.OperandPlan.call 9917285133059092505
+MojoGrimoire.Elab.OperandPlan.call 1683159986260355657
 
-MojoGrimoire.Elab.CallPlan.cons 475088642457776684
+MojoGrimoire.Elab.CallPlan.cons 11118343184938368268
 
 MojoGrimoire.Elab.CallPlan.binary 12880613373452389415
 
@@ -58,7 +58,7 @@ MojoGrimoire.Elab.CallPlan.unary 5189780045973966061
 
 MojoGrimoire.Elab.planCall 11266064130522841242
 
-MojoGrimoire.Elab.planOperands 984057709525246347
+MojoGrimoire.Elab.planOperands 5493768472043691595
 
 MojoGrimoire.Elab.elabPrepared 5198232709026754917
 

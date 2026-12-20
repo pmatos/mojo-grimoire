@@ -104,7 +104,7 @@ def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM
     modify fun s => { s with live := s.live && s1.live, raises := s0.raises }
 
 /-- Start a new statement with no operand changes; none waits for an
-operation then, as each is made once its operation is done (`operation`). Give each call-rooted place the same static alias information as a
+operation then, as each is made by its operation's last step (`operation`). Give each call-rooted place the same static alias information as a
 reference binding. Probing a result reads no argument and records no
 change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/

@@ -144,6 +144,12 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   let ls := locSlots ctx.prog ctx.sl ctx.env e
   (if m then ctx.owned.filter (ls.contains ·) else ls, m)
 
+/-- The arguments `args` of the late getter `f` that it reads when it is
+called: all but those that it builds in its turn into a value of its own
+(`builtArgs`), which read their places then. -/
+def lateArgs (prog : Program) (f : Name) (args : List Expr) : List Expr :=
+  (args.zip (builtArgs prog f args)).filterMap fun (a, b) => if b then none else some a
+
 /-- The slots that the element `e` of a literal reads once every operand of
 its operation is evaluated (`literalReads`): a place uses its slot, whose
 indices were read when it was evaluated, a call that returns a reference
@@ -155,7 +161,8 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
   | .place p | .transfer p => ctx.sl.of p
   | .call f args | .withDrops (.call f args) _ _ _ =>
-    let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
+    let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env (lateArgs ctx.prog f args)
+      else []
     if lateValue ctx.prog (.call f args) then index
     else union index (locSlots ctx.prog ctx.sl ctx.env (.call f args))
   | .withDrops (.place (.index _ _)) _ _ _ => argSlots ctx.prog ctx.sl ctx.env e
@@ -202,8 +209,9 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   | .list .int [x] => directOf ctx x true
   | e =>
     match e with
-    | .call _ args =>
-      if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl ctx.env args, true) else locOperand ctx e m
+    | .call f args =>
+      if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl ctx.env (lateArgs ctx.prog f args), true)
+      else locOperand ctx e m
     | .withDrops (.place (.index _ _)) _ _ _ => (argSlots ctx.prog ctx.sl ctx.env e, true)
     | e => locOperand ctx e m
 
@@ -234,12 +242,14 @@ def directArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Boo
 
 /-- The slots that the operands `es`, read by reference, use directly; for
 a subscript read late, the places among its getter's arguments, which live
-until its getter is called. -/
+until its getter is called, but those of an argument that it builds in its
+turn into a value of its own (`lateArgs`), which reads them then. -/
 def placeUses (ctx : Ctx) : List Expr → List Place
   | [] => []
   | e :: es =>
     let own := match e with
-      | .call f args => if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
+      | .call f args => if lateGetter ctx.prog f then
+          placeSlots ctx.prog ctx.sl ctx.env (lateArgs ctx.prog f args) else []
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 

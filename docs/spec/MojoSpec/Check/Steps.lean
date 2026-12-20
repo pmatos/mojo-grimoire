@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.argInTurn MojoGrimoire.Check.loadedArgs MojoGrimoire.Check.turnLocs MojoGrimoire.Check.getterLocs MojoGrimoire.Check.slotChanges MojoGrimoire.Check.slotChangesArgs MojoGrimoire.Check.indexGetterForm MojoGrimoire.Check.intIndexGetter?
+:::readable MojoGrimoire.Check.argInTurn MojoGrimoire.Check.loadedArgs MojoGrimoire.Check.slotChanges MojoGrimoire.Check.slotChangesArgs MojoGrimoire.Check.getterArgParts MojoGrimoire.Check.getterParts MojoGrimoire.Check.intIndexGetter?
 *Definition: the changes of late getters.* A late getter whose
 `__getitem__` takes a place `mut` changes that place when it is called,
 whatever its body does: with `mn[xs]` such a getter that leaves `xs` as
@@ -40,7 +40,11 @@ getter of `mi` taking an $`\mathsf{Int}` `ref`, `two(m[ys], mi[[ys[0]]])`
 runs, while a place passed so stays a reference until the getter is
 called, and `two(m[xs], mi[xs[0]])` is rejected; so does a call that
 returns a reference, and with `idr` returning the reference it takes,
-`two(m[ys], mi[idr(ys[0])])` is rejected. In `mr[[m[ys]]] = ys[1]`, and
+`two(m[ys], mi[idr(ys[0])])` is rejected. A late getter so taken is
+called then, before a later operand calls its own: with the getter of `g`
+taking an $`\mathsf{Int}` by value, `two(mi[g[ys[0]]], f(m[ys]))` and
+`two(mi[[g[ys[0]]]], f(m[ys]))` call the getter of `g` first, then that
+of `m`, then that of `mi`, and both run. In `mr[[m[ys]]] = ys[1]`, and
 in `mlb[[m[ys]]] = ys[1]`, where only the getter takes the index `ref`,
 the index is built before the value is located, and both run; a literal
 that the getter takes by value, as with `mrr`, or with `ma2`, whose setter
@@ -52,7 +56,12 @@ rejected. A literal that a late getter takes otherwise is built when the
 getter is called, and reads its elements then, so a late getter called
 before invalidates them: `two(m[ys], mrr[[ys[0]]])` is rejected, and so is
 `two(m[ys], mlv[[ys[0]]])`, where the getter of `mlv` takes its list
-`var`. The getter in the index of an element of an
+`var`, and so are `two(mrr[[ys[0]]], f(m[ys]))` and
+`two(mlv[[ys[0]]], f(m[ys]))`, where the nested call runs first. The
+index of a late getter passed `mut` and stored back is read again once
+the operation is done, so it is still in use when a late getter that
+takes it changes its places: with the getter of `gm` taking `self` and
+its index `mut`, `print(gm[mip[gm.l[0]]])` is rejected. The getter in the index of an element of an
 $`\mathsf{Int}` read late is called when the element is loaded: with
 `k` an $`\mathsf{Int}`, `two(k[m[xs]], xs[0])` is rejected.
 :::
@@ -63,7 +72,11 @@ located, and every reference among them, before any of its late getters
 is called, but those of an argument evaluated in its turn. In the steps that follow, in operand order (from the right for
 a reflected operator), a late getter is called when the operands are
 loaded, with the copies, or, passed `mut` and stored back, when they are
-read, with the plain places (`loadsBack`). Its own index is read just before it is called, and once
+read, with the plain places (`loadsBack`). The getter in the index of an
+element of an $`\mathsf{Int}` passed `mut` is called again when the
+element is stored back, so what it reads is still in use when it changes
+its places: `inca(k[gl[gl.l[0]]], 1)`, where the getter of `gl` takes
+`self` `mut`, is rejected. Its own index is read just before it is called, and once
 more, when it is passed `mut`, when its setter stores the result back
 once the operation is done. A literal operand is built in its turn, from
 its elements in their order: a late getter among them is called, a
@@ -115,41 +128,39 @@ before the next statement starts, in a loop's body and a branch too.
 ```pins
 MojoGrimoire.Check.slotChanges 6411260302923978344
 
-MojoGrimoire.Check.slotChangesArgs 8065214742674964451
-
-MojoGrimoire.Check.indexGetterForm 2114923682161480737
+MojoGrimoire.Check.slotChangesArgs 9169366065635489799
 
 MojoGrimoire.Check.SlotEvent 10221411033501361813
 
-MojoGrimoire.Check.SlotPlan 6695501109802714799
+MojoGrimoire.Check.SlotPlan 8583735302633491662
 
-MojoGrimoire.Check.SlotPlan.group 13915513816913614486
+MojoGrimoire.Check.SlotPlan.group 17960737598665253720
 
-MojoGrimoire.Check.getterEvents 8715073457208784068
+MojoGrimoire.Check.getterEvents 12423154777110455609
 
-MojoGrimoire.Check.leafEvents 2965466521306138328
+MojoGrimoire.Check.leafEvents 6771370782401752787
 
 MojoGrimoire.Check.literalEvents 17698406865528779445
 
 MojoGrimoire.Check.elementEvents 12905588571413270019
 
-MojoGrimoire.Check.operandEvents 9310267804928914964
+MojoGrimoire.Check.operandEvents 11032263659854838143
 
-MojoGrimoire.Check.settleSteps 15449456332717368934
+MojoGrimoire.Check.settleSteps 11604278851908806071
 
 MojoGrimoire.Check.claimSlots 585084204915520472
 
 MojoGrimoire.Check.settleOperands 994267892300395126
 
-MojoGrimoire.Check.recordCall 1235300349852753996
+MojoGrimoire.Check.recordCall 2582630515599401464
 
-MojoGrimoire.Check.intIndexGetter? 7605796381089426638
+MojoGrimoire.Check.intIndexGetter? 5432439336332407073
 
-MojoGrimoire.Check.argInTurn 11592708198785601091
+MojoGrimoire.Check.argInTurn 2668235662801702550
 
-MojoGrimoire.Check.turnLocs 228623331020481921
+MojoGrimoire.Check.loadedArgs 10681476913695072551
 
-MojoGrimoire.Check.getterLocs 11200621046432102634
+MojoGrimoire.Check.getterArgParts 1143455365775946616
 
-MojoGrimoire.Check.loadedArgs 15434602147195339846
+MojoGrimoire.Check.getterParts 3736421114846063052
 ```

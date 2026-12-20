@@ -32,12 +32,6 @@ right-nested chain of operators, such as `a and (b or (a and …))` or
 `k + (k + …)`, is made explicit in time linear in its depth, and so is a
 chain of indices, such as `xs[xs[xs[i].copy()].copy()]`.
 
-:::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList
-*Definition: what an explicit expression destroys.* The slots that the
-drops of an explicit expression, or list of operands, name, at every
-depth, also inside the argument of $`\mathsf{List}[u](e)`.
-:::
-
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabWrapped MojoGrimoire.Elab.elabPlaceSum MojoGrimoire.Elab.elabPlace MojoGrimoire.Elab.elabPlaceSum_out
 *Definition: elaborating expressions.* Each call, call of a value, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
@@ -65,7 +59,13 @@ literal stands and where it is an operand (`elementDrops`). Among
 the elements of a literal that stands (`Ctx.inTurn`), an inner literal
 is made explicit in its turn instead, as an operation of its own: what
 it last uses dies once it is built, before the next element is
-evaluated. The literal that a subscript assignment assigns is made
+evaluated. An argument that its callee takes in its turn and builds into
+a value of its own (`builtArgs`), a literal or a subscript read late, is
+made explicit in its turn the same way, with what the later operands and
+the operands read late before it use live: in `two(m[ys], s[m[ys]])`,
+where the getter of `s` takes its index `ref`, the getter of `m` in the
+index runs in its turn, before that of the first operand, which runs when
+the operands are loaded, so `m` lives until then. The literal that a subscript assignment assigns is made
 explicit as such a value is, while what the index reads lives
 (`assigned`). The right operand of a reflected operator is read before
 what the left one reads late (`afterRest`). A `var` argument
@@ -155,15 +155,12 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 10146276379004629903
 
-MojoGrimoire.Elab.droppedList 15373149855560703649
+MojoGrimoire.Elab.elabExpr 4318482140799733553
 
-MojoGrimoire.Elab.elabExpr 1234321117834947107
+MojoGrimoire.Elab.elabOps 8676738284844637371
 
-MojoGrimoire.Elab.elabOps 420109958057297855
-
-MojoGrimoire.Elab.elabLate 17271747780898740491
+MojoGrimoire.Elab.elabLate 15557968404462146816
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

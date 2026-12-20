@@ -152,7 +152,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
     | e => match lateCall prog e with
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
-        pure (.getter fd (← evalArgs prog n env fd.params args) pre early post)
+        pure (.getter fd (← evalArgs prog n env fd.params args [] f) pre early post)
       | none => match e with
         | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .list _ es => do
@@ -218,9 +218,9 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
       (callFun prog n · ·) (destroy prog n) (dropAll prog n env) (evalExpr prog n env) isOr a b
       pre post
 
-/-- The arguments `args` for `params`, in reverse order in `acc`; each spends a unit. -/
+/-- The arguments `args` of `callee` for `params` (`prepareCallArg`), in reverse order in `acc`; each spends a unit. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
-    (args : List Expr) (acc : List Pending := []) (setter := false) : EvalM (List Pending) :=
+    (args : List Expr) (acc : List Pending := []) (callee : Name := "") : EvalM (List Pending) :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => match prms, args with
@@ -228,10 +228,10 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       let copyResult a := match n with
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
-      let arg ← nested 1 <| prepareArg prog env (placeRef prog n env)
-        (assignedOperand setter rest (evalExpr prog n env · true) (evalOperand prog n env))
-        (evalResult prog n env ·) copyResult prm a >>= intElemArg prog env prm a
-      evalArgs prog n env tail rest (arg :: acc) setter
+      let arg ← nested 1 <| prepareCallArg prog env callee rest (placeRef prog n env)
+        (evalExpr prog n env · true) (evalOperand prog n env) (evalResult prog n env ·) copyResult
+        (loadArg prog n env) acc (destroy prog n) prm a
+      evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments; if it
@@ -278,7 +278,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let v ← fieldwiseValue prog sd ev ld (destroy prog n) args get
           finishValue v
       | none, some fd, _, _ => do
-        let ps ← evalArgs prog n env (callParams fd args) args [] (setterCallee f)
+        let ps ← evalArgs prog n env (callParams fd args) args [] f
         let as ← loadArgs prog n env ps (reflectedCallee f)
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as

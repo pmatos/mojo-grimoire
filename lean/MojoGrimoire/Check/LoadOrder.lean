@@ -25,11 +25,9 @@ def getterCall (prog : Program) (e : Expr) : Bool :=
 element of an `Int` that elaboration marks as read late, whose getter is
 called then too (`MojoGrimoire.Elab.markLate`, #1582). -/
 def getterOperand (prog : Program) : Expr → Bool
-  | e@(.call ..) | e@(.temp ..) => getterCall prog e
   | .withDrops (.place (.index _ _)) _ _ _ => true
-  | e@(.withDrops (.call ..) _ _ _) => getterCall prog e
   | .list _ es | .withDrops (.list _ es) _ _ _ => es.any (getterOperand prog)
-  | _ => false
+  | e => getterCall prog e
 
 /-- Whether the getter `f` returns a reference through a `mut` or `ref`
 `self`: an operation that takes its result `mut` changes the element
@@ -106,9 +104,8 @@ for `prm`, at the same position, or none when `prm` takes the value. -/
 def getterParam (prog : Program) (callee : Name) (prm : Option Param) : Option Param := do
   let p ← prm
   let (s, _) ← calleeMethod callee
-  let sd ← findStruct prog s
-  let i ← (← findMethod sd "__setitem__").params.findIdx? (·.name == p.name)
-  (← findMethod sd "__getitem__").params[i]?
+  let i ← (← findCallee prog callee).params.findIdx? (·.name == p.name)
+  (← findCallee prog (methodCallee s "__getitem__")).params[i]?
 
 /-- Whether the argument of `callee` for its parameter `prm` is evaluated
 in its turn: one passed `ref` as the index of a late getter, or as the
@@ -119,13 +116,62 @@ def takenInTurn (prog : Program) (callee : Name) (prm : Option Param) : Bool :=
   if setterCallee callee then (getterParam prog callee prm).any (·.conv == .ref)
   else lateGetter prog callee && prm.any (·.conv == .ref)
 
-/-- Runs `x`, the check of the argument of `callee` for `prm`, in its turn
-when it is taken so (`takenInTurn`): the late getters in it make their
+/-- The argument `e` without the drops and the named temporaries that wrap
+it. -/
+def argCore : Expr → Expr
+  | .withDrops e _ _ _ => argCore e
+  | .temp _ e => argCore e
+  | e => e
+
+/-- How an argument is evaluated (`argTurn`). -/
+inductive ArgTurn where
+  /-- Not in its turn: its late getters and its literal wait for the call. -/
+  | late
+  /-- In its turn, a place: it is located then, and stays a reference. -/
+  | located
+  /-- In its turn, a literal or a late getter: it is built then into a
+  value of its own. -/
+  | built
+  /-- In its turn, any other expression: it is evaluated then, as any
+  argument is. -/
+  | evaluated
+  deriving BEq
+
+/-- How the argument `e` of `callee`, for its parameter `prm`, is
+evaluated: when it is taken in its turn (`takenInTurn`), from what it is
+without its wrappers (`argCore`). Every check of an argument's turn reads
+this one classification. -/
+def argTurn (prog : Program) (callee : Name) (prm : Option Param) (e : Expr) : ArgTurn :=
+  if !takenInTurn prog callee prm then .late
+  else match argCore e with
+    | .place _ => .located
+    | .list .. => .built
+    | e => if getterCall prog e then .built else .evaluated
+
+/-- The setter of the late getter `g`, called with the arguments `args`,
+when it takes `mut` an index that `g` builds in its turn into a value of
+its own (`argTurn`): a temporary, which the setter cannot change. -/
+def builtMutIndex? (prog : Program) (g : Name) (args : List Expr) : Option Name := do
+  let (s, _) ← calleeMethod g
+  let setter := methodCallee s "__setitem__"
+  let gd ← findCallee prog g
+  let sd ← findCallee prog setter
+  if (gd.params.zip (sd.params.zip args)).any fun (gp, sp, a) =>
+      sp.conv == .mutable && argTurn prog g (some gp) a == .built then some setter else none
+
+/-- Whether each of the arguments `args` of `callee` is built in its turn
+into a value of its own (`argTurn`). -/
+def builtArgs (prog : Program) (callee : Name) (args : List Expr) : List Bool :=
+  let prms := ((findCallee prog callee).map (·.params)).getD []
+  args.zipIdx.map fun (a, i) => argTurn prog callee prms[i]? a == .built
+
+/-- Runs `x`, the check of the argument `e` of `callee` for `prm`, in its
+turn when it is taken so (`argTurn`): the late getters in it make their
 changes then, as a nested call does, so that the references and the
 operands located after it see them. -/
-def withTurn {α : Type} (prog : Program) (callee : Name) (prm : Param) (x : CheckM α) :
-    CheckM α :=
-  if takenInTurn prog callee (some prm) then withSlotted false x else x
+def withTurn {α : Type} (prog : Program) (callee : Name) (prm : Param) (e : Expr)
+    (x : CheckM α) : CheckM α :=
+  if argTurn prog callee (some prm) e != .late then withSlotted false x else x
 
 /-- The step in which the operand at the index `i` that has the rank `r`
 is loaded. -/

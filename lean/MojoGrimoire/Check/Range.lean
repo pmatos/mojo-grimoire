@@ -132,7 +132,7 @@ def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
   if misfit && !boolean then throw bad
   if let .list u misfit := use then
     if u != .int || boolean then throw misfit
-  operation prog (readRangeArgs prog indices check args (Nat.le_refl _)) fun r => do
+  operation (readRangeArgs prog indices check args (Nat.le_refl _)) fun r => do
     recheckLocs prog r.reads
     settleOperands prog (.arguments (rangeParams args.length) false) args
     instCheck do
@@ -185,7 +185,7 @@ def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : Chec
     discard (check [iterator .unknown])
     throw (.typeMismatch .unknown t)
   let params := [if advance then iterator t else ⟨.read, "iterable", t⟩]
-  operation prog (check params) fun marks => do
+  operation (check params) fun marks => do
     checkRaises advance
     finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
 

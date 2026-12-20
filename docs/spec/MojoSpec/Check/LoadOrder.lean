@@ -44,11 +44,18 @@ The load of `b[0]` precedes the move of `b`, so it never reads the
 empty location left by that move.
 :::
 
-:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.withTurn
+:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.builtMutIndex? MojoGrimoire.Check.builtArgs MojoGrimoire.Check.withTurn
 An argument passed `ref` as the index of a late getter, or as the index
 of the setter that `s[I] = V` calls when its getter takes that index
 `ref`, whatever the setter takes, is evaluated in its turn, with the late getters in it, which make their changes then, before
-the operands after it are located.
+the operands after it are located. What it is, without the drops and the
+named temporaries that wrap it, says how: a place is located then and
+stays a reference; a literal or a late getter is built then into a value
+of its own, its getters called then; any other expression is evaluated
+then, as any argument is. Every rule about such an argument, of its
+references, its changes, its loads and its evaluation, reads this one
+classification. A value built so is a temporary: a setter that takes such
+an index `mut` cannot change it (`builtMutIndex?`).
 :::
 
 :::readable MojoGrimoire.Check.loadsBack
@@ -63,7 +70,7 @@ The literal that a subscript assignment assigns is built as it is evaluated. Onc
 :::
 
 ```pins
-MojoGrimoire.Check.getterOperand 4821906096998590392
+MojoGrimoire.Check.getterOperand 4364495681503395073
 
 MojoGrimoire.Check.literalOperand 559086747504972641
 
@@ -99,7 +106,17 @@ MojoGrimoire.Check.calleeOf? 17450039441631178517
 
 MojoGrimoire.Check.takenInTurn 11632578149178081640
 
-MojoGrimoire.Check.withTurn 491465887095461007
+MojoGrimoire.Check.withTurn 6764719904137706642
 
-MojoGrimoire.Check.getterParam 13151783502818989057
+MojoGrimoire.Check.getterParam 6362629146765019878
+
+MojoGrimoire.Check.argCore 11295411878571008849
+
+MojoGrimoire.Check.ArgTurn 13442215162519086135
+
+MojoGrimoire.Check.argTurn 18158418469295904580
+
+MojoGrimoire.Check.builtArgs 18122184931449389362
+
+MojoGrimoire.Check.builtMutIndex? 4011980978163245396
 ```

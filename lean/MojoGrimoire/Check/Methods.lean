@@ -239,7 +239,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if !reads || passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← methodArgLocs prog t m sig.params args)
-  callOrder prog typing (arityMisfit fit m sig.params.length args.length) locs (do
+  callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do
     if reads && consumed.isNone then
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
@@ -251,7 +251,6 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
     recheckLocs prog (if reads then ([p], k) :: ks else ks)
     recheckLiterals prog args (ks.map (·.2))
-    settleOperands prog (.arguments sig.allParams false) (.place p :: args)
     if gettersHaveCleanup prog args then
       checkGetterLoads prog args (.arguments sig.params false)
       if reads && self.conv != .owned then discard (readPlace prog p)
@@ -260,7 +259,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if m == "$moveIterator" && (t matches .listIter ..) then markMoved prog p
     if consumed.isNone then copiedReceiver sig self args
     for q in takenArgs sig.params args do markMoved prog q
-    for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
+    recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
+      (← changedArgs prog sig.allParams (.place p :: args))
     refResult prog asRef sig args
 
 /-- Checks a call of the built-in `len` with the arguments `args`, which

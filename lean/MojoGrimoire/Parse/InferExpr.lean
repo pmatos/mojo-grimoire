@@ -314,9 +314,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
     else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
-  | a =>
-    let a' := (inferExpr prog env prm.ty a).1
-    if a matches .list .. then literalArg prm a' else a'
+  | a => indexArg (some prm) a (inferExpr prog env prm.ty a).1
   termination_by a => (sizeOf a, 1)
 
 /-- Infers inside the arguments `args` of the built-in `len`: one literal

@@ -27,7 +27,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
       .overload f
     else .call
   let locs ← locations
-  callOrder prog typing
+  callOrder typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
     fun marks => do
       if op matches some .toInt then checkRaises true
@@ -64,7 +64,7 @@ def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM T
 pack. All arguments are evaluated before reading their places. -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
-  operation prog (deferMatch? (some fun _ => pure ()) typing check) (finishPrint prog args)
+  operation (deferMatch? (some fun _ => pure ()) typing check) (finishPrint prog args)
   pure (if f == "String" then .string else .noneType)
 
 /-- A valid integer subscript is still ambiguous without a unit. A

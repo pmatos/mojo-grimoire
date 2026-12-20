@@ -129,7 +129,7 @@ def checkBinaryTemps (prog : Program) (original : Expr)
     if op == .and || op == .or then check false (checkLogicTemps prog op a b pre post)
     else
       let order := binaryLoadOrder prog a b
-      operation prog (check true id) fun t => do
+      operation (check true id) fun t => do
         settleOperands prog order [a, b]
         endDrops prog (pre ++ post) (← finishGetterLoads prog [a, b] order t)
   match original with

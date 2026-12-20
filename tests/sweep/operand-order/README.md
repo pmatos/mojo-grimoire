@@ -136,10 +136,11 @@ operands:
   type (`j_strkey_C`), but its late getters run twice (`g_add_*`,
   `h_add_*`, `i1577`). The operator is the element's in-place one, such
   as `Int`'s `__iadd__`, so the value must convert to its argument: a
-  value with only `__radd__` is `typeMismatch` (`j_radd_*`). A key that
-  the getter takes `var` is used up there, so the setter's use of it is
-  `uninitializedUse`, whether it is moved with `^` or the temporary of a
-  call (`j_varkey_move`, `j_varkey_call`). A key the getter borrows is
+  value with only `__radd__` is `typeMismatch` (`j_radd_*`). A `String`
+  key that the getter takes `var` is used up there, so the setter's use
+  of it is `uninitializedUse`, whether it is moved with `^` or the
+  temporary of a call (`j_varkey_move`, `j_varkey_call`). An `Int` key is
+  copied, so the setter gets it too (`g_i_var_*_opeq`). A key the getter borrows is
   used by both (`j_key_call`).
 - When the getter returns a mutable reference, as a getter on `ref self`
   or `mut self` does, `s[I] op= V` does not call the setter: the in-place
@@ -170,7 +171,7 @@ the holder of the assigned element, moved to `../destruction/`.
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 544 of the 604 probes. It is behind on 60, which step 4
+model agrees on 570 of the 621 probes. It is behind on 51, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -193,10 +194,6 @@ of the loop is to model:
   a late getter with a literal `ref` index, a method of its result, and a
   store through a getter whose index is a late getter, are `notAList` in
   the model.
-- `r_set_ref_lit_order`, `r_set_ref_lit_value_rev`, `r_nested_mi_after`,
-  `r_nested_mi_store` and `r_ref_lit_two_turns`: the getters inside a literal passed `ref` as an
-  index run in the literal's turn. The model runs them with the outer
-  getter or setter, so its output is in another order.
 - `r_two_index_*`: `gv[xs[0], m[xs]]`, a subscript with two indices, is a
   syntax error in the model (#1386).
 - `g_i_read_ref_get_st_get` (`notAList`), `g_l_ref_read_glit_opeq`
@@ -211,12 +208,15 @@ of the loop is to model:
 - `r_field_lit_*`, `r_bind_getter_ret` and `r_list_getter_elem*`: a
   field of a late getter's result, a `ref` bound to it and an element of
   a list it returns are `notAList` in the model.
-- `r_ref_lit_mut_first`, `r_inca_ref_lit_elems`, `r_nested_mi_mut`,
-  `r_nested_mi_inca` and `g_i_ref_read_get_opeq`:
-  `inca(mr[[m[ys]]], ys[0])`, a late getter with an index taken `ref`
-  that holds a getter, passed `mut` or under `op=`. The compiler's setter
-  stores it back through the same index, so `m[ys]` runs once; the model
-  builds the literal again, and calls the getter of `m` a second time.
+- `g_i_ref_read_get_opeq`: `mr[[m[ys]]] += ys[0]`, `op=` through a
+  late getter with an index taken `ref` that holds a getter. The
+  compiler's setter stores it back through the same index, so `m[ys]`
+  runs once; the model builds the literal again, and calls the getter of
+  `m` a second time.
+- `r_self_getter_store.mojo.held`: `print(gm[mip[ys[0]]])`, where the
+  getter of `gm` takes `mip[ys[0]]` `mut`. The compiler stores the index back
+  through the setter of `mip`; the model leaves the store out, and
+  rejects its elaboration, so it waits as a held program.
 - `r_inner_setter*`: `m[sl[0]]`, where the getter of `m` takes `sl[0]`
   `mut`. The compiler stores the temporary back through the setter of
   `sl` once the getter of `m` has run, before the operation runs; the

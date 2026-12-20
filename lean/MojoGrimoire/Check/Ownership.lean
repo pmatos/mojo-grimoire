@@ -290,9 +290,9 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder)
         let moved := (order matches .source _) && (match e with
           | .place p => moves.any (overlaps · p)
           | _ => false)
-        unless moved || loadsBack prog (order.param i) e ||
-            (← argInTurn prog callee (order.param i).toList e) do
-          checkGetterLoad prog (order.param i) moves e
+        unless moved || loadsBack prog (order.param i) e do
+          unless ← argInTurn prog callee (order.param i) e do
+            checkGetterLoad prog (order.param i) moves e
         if order matches .source _ | .binary _ then checkArgLiteralDrops prog e
       i := i + 1
   if let .arguments params false _ := order then readBorrowingArgs prog params es []
@@ -376,12 +376,13 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
     | none => (findCallee prog callee).any (·.raises))
   let pending := pendingArgs callee args
   let loaded ← loadedArgs prog callee sig.params pending
+  let order := callLoadOrder prog callee sig.params
   recheckArgs prog loaded marks
   unless late && lateGetter prog callee do
-    let _ ← finishGetterLoads prog loaded (callLoadOrder prog callee sig.params) .noneType
+    let _ ← finishGetterLoads prog loaded order .noneType
     pending.forM (checkArgLiteralDrops prog)
   for q in takenArgs sig.params pending do markMoved prog q
-  recordCall prog late callee loaded (callLoadOrder prog callee sig.params) (← changed)
+  recordCall prog late callee loaded order (← changed)
   recheckIntElemArgs prog sig.params args marks
   backDrops prog sig.params args
   instCall prog callee

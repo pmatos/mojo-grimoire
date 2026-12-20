@@ -24,7 +24,8 @@ too; `MR`'s getter takes its list `ref`, `MRR`'s by value and `MI`'s an
 struct, and `MLV`'s takes its list `var`. `MA1`, `MA2`, `MA3` and `MLB`
 take their index with another
 convention in their getter than in their setter, and `MIP`'s getter takes
-an `Int` by value. The functions print their arguments, `inca`, `incb` and
+an `Int` by value. `GM`'s getter appends its index to a list of its own,
+which it takes `mut`. The functions print their arguments, `inca`, `incb` and
 `mixv` change the one they take `mut`, and `idr` returns the reference it
 takes. -/
 
@@ -123,6 +124,17 @@ private def decls : List String := [
   "        return 0",
   "    def __setitem__(mut self, ref l: List[Int], v: Int):",
   "        self.a = v",
+  "struct GM(Movable):",
+  "    var l: List[Int]",
+  "    def __init__(out self):",
+  "        self.l = [5]",
+  "    def __getitem__(mut self, mut i: Int) -> Int:",
+  "        self.l.append(i)",
+  "        i += 1",
+  "        print(\"gmget\", len(self.l), i)",
+  "        return i",
+  "    def __setitem__(mut self, mut i: Int, v: Int):",
+  "        self.l[0] = v",
   "struct MIP(Movable):",
   "    var a: Int",
   "    def __init__(out self):",
@@ -145,6 +157,26 @@ private def decls : List String := [
   "        print(\"tget\", len(ts))",
   "        return 0",
   "    def __setitem__(mut self, mut ts: List[T], v: Int):",
+  "        self.a = v",
+  "struct G(Movable):",
+  "    var l: List[Int]",
+  "    def __init__(out self):",
+  "        self.l = [5]",
+  "    def __getitem__(mut self, i: Int) -> Int:",
+  "        self.l.append(i)",
+  "        print(\"gget\", len(self.l))",
+  "        return i",
+  "    def __setitem__(mut self, i: Int, v: Int):",
+  "        self.l[0] = v",
+  "struct MX(Movable):",
+  "    var a: Int",
+  "    def __init__(out self):",
+  "        self.a = 0",
+  "    def __getitem__(self, ref i: Int) -> Int:",
+  "        print(\"mxget\", i)",
+  "        return i",
+  "    def __setitem__(mut self, mut i: Int, v: Int):",
+  "        print(\"mxset\", i, v)",
   "        self.a = v",
   "def two(a: Int, b: Int):",
   "    print(a, b)",
@@ -181,7 +213,10 @@ private def decls : List String := [
   "    var mlb = MLB()",
   "    var mip = MIP()",
   "    var mlv = MLV()",
+  "    var gm = GM()",
   "    var mt = MT()",
+  "    var g = G()",
+  "    var mx = MX()",
   "    var k = 5",
   "    var xs: List[Int] = [3]",
   "    var ys: List[Int] = [4, 6]",
@@ -205,6 +240,10 @@ private def invalidated (ls : List String) : Bool :=
 /-- Whether the program of the lines `ls` is rejected as `noMatchingInit`. -/
 private def noMatch (ls : List String) : Bool :=
   (runOf ls).any (· matches .rejected ⟨_, .noMatchingInit _⟩)
+
+/-- Whether the program of the lines `ls` is rejected as `immutablePlace`. -/
+private def immutable (ls : List String) : Bool :=
+  (runOf ls).any (· matches .rejected ⟨_, .immutablePlace _⟩)
 
 /-- Whether the program of the lines `ls` prints `out`, and is accepted
 again once elaborated (`checkElaborated`). -/
@@ -377,6 +416,38 @@ private def accepts (ls out : List String) : Bool :=
 #guard accepts ["ma1[m[ys]] = ys[0]"]
   ["get 3", "ma1set 0 4", "1 3 1"]
 #guard invalidated ["mip[m[ys]] = ys[0]"]
+
+-- The index of a getter passed `mut` and stored back is read again once
+-- the enclosing getter has made its changes.
+#guard invalidated ["print(gm[mip[gm.l[0]]])"]
+#guard invalidated ["two(gm[mip[gm.l[0]]], 1)"]
+#guard invalidated ["var r = gm[mip[gm.l[0]]]", "print(r)"]
+
+-- A late getter taken `ref` as an index is called in its turn, before a
+-- later operand calls its own getters, and a literal so taken is built
+-- then: its references are not in use any more.
+#guard accepts ["two(mi[g[ys[0]]], f(m[ys]))"]
+  ["gget 2", "get 3", "miget 4", "0 0", "1 3 1"]
+#guard accepts ["two(mi[[g[ys[0]]]], f(m[ys]))"]
+  ["gget 2", "get 3", "miget 4", "0 0", "1 3 1"]
+#guard accepts ["print(mi[g[ys[0]]], f(m[ys]))"]
+  ["gget 2", "get 3", "miget 4", "0 0", "1 3 1"]
+#guard accepts ["two(m[ys], ma1[m[ys]])"]
+  ["get 3", "get 4", "0 0", "1 4 1"]
+#guard accepts ["two(m[ys], mr[[m[ys]]])"]
+  ["get 3", "get 4", "mrget 1", "0 0", "1 4 1"]
+#guard accepts ["ma1[m[ys]] = m[ys]"]
+  ["get 3", "get 4", "ma1set 0 0", "1 4 1"]
+
+-- A literal taken otherwise as an index is built when its getter is
+-- called, so the references of its elements are in use until then.
+#guard invalidated ["two(mrr[[ys[0]]], f(m[ys]))"]
+#guard invalidated ["two(mlv[[ys[0]]], f(m[ys]))"]
+
+-- An index that a getter takes `ref` is built into a value of its own,
+-- which a setter that takes it `mut` cannot change.
+#guard immutable ["mx[m[ys]] = 1"]
+#guard immutable ["mx[m[ys]] = ys[0]"]
 
 -- A literal taken as an `Int`, by `range` or a function, reads its
 -- elements once its getters are called; one before the getter is read

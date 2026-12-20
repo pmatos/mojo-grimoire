@@ -161,7 +161,7 @@ the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
 :::
 ```pins
-MojoGrimoire.Check.checkIteration 17720807567922988634
+MojoGrimoire.Check.checkIteration 12619857558429514774
 
 MojoGrimoire.Check.checkRefCall 6378790719656851073
 
@@ -197,7 +197,7 @@ MojoGrimoire.Check.rangeResult.isRange 2943213659104202950
 
 MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
 
-MojoGrimoire.Check.checkValueCall 8507699157006400424
+MojoGrimoire.Check.checkValueCall 4377255271229140580
 
 MojoGrimoire.Core.calleeMethod 12376173765103263475
 

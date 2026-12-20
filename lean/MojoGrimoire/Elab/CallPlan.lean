@@ -22,11 +22,12 @@ structure OperandPlan (ctx : Ctx) (es : List Expr) where
   origins : List Name → List Param → List Place
   direct : List Bool → List (List Place × Bool)
   run : List Place → List Place → List (List Place) → OperandOrder → List (Option (List Place)) →
-    List Place → Elaborated (List Expr)
+    List Place → List Bool → Elaborated (List Expr)
   origins_eq : ∀ os ps, origins os ps = originArgs ctx.prog ctx.sl ctx.env os ps es
   direct_eq : ∀ ms, direct ms = directArgs ctx es ms
-  run_eq : ∀ after held copies order backs live,
-    run after held copies order backs live = elabOps ctx es after held copies order backs live
+  run_eq : ∀ after held copies order backs live turns,
+    run after held copies order backs live turns =
+      elabOps ctx es after held copies order backs live turns
 
 def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPlan ctx args) :
     CallPlan ctx (.call f args) :=
@@ -44,6 +45,7 @@ def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPl
       let pre := copiesFirst ctx (.call f args) args (diff d.1 gone)
       let copies := copyDrops ctx (.call f args) args pre
       let r := plan.run (union d.2.2 gone) [] copies (operandOrder f) (backLive [] backs) after
+        (builtArgs ctx.prog f args)
       .opAt ctx (top && !writesBack ctx.prog args (callParams ctx.prog f)) (.call f args) (.call f r.out)
         r.uses (diff pre copies.flatten) (diff d.2.1 gone) r.dropped (union gone r.transferred)
     slots_eq := by simp only [plan.origins_eq, locSlots]; rfl
@@ -72,14 +74,17 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         directOf ctx inner true :: directOf ctx e (ms.headD false) :: next
       | _ =>
         (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) :: next
-    run := fun after held copies order backs callLive =>
-      if ctx.standing then elabOps ctx (e :: rest) after held copies order backs callLive else
-      let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
+    run := fun after held copies order backs callLive turns =>
+      if ctx.standing then elabOps ctx (e :: rest) after held copies order backs callLive turns else
+      let turn := turns.headD false
+      let held' := if turn then held else if isGetter ctx.prog e then union held (placeUses ctx [e])
         else union held (literalReads ctx e)
       let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
       let rs := tail.run (afterRest order after last) held' copies.tail order backs.tail callLive
+        turns.tail
       let due := copies.headD []
       let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
+        else if turn then p.run false (union (union after held) rs.uses)
         else if isGetter ctx.prog e then
           let live := union after (union (getterKeeps ctx e) (lateUses ctx (readAfter ctx.prog order rest)))
           (backs.headD none).elim (elabLate ctx e live (union held rs.uses) due) fun back =>
@@ -101,12 +106,12 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         subst e
         rename_i _ h; exact h n i rfl
     run_eq := by
-      intro after held copies order backs callLive
+      intro after held copies order backs callLive turns
       cases h : ctx.standing
       · have ht : ∀ x, ctx.inTurn x = false := fun x => by simp [Ctx.inTurn, h]
         have hf : rest.filter (fun _ => true) = rest := List.filter_eq_self.2 (by simp)
         simp only [Bool.false_eq_true, ↓reduceIte, elabOps, p.run_eq, tail.run_eq, ht,
-          Bool.not_false, hf, Ctx.plain_eq ctx h]
+          Bool.not_false, hf, Ctx.plain_eq ctx h, Bool.false_or]
       · simp only [↓reduceIte] }
 
 /-- Operators evaluate their operands in the original order. Carry the
@@ -160,7 +165,7 @@ def planCall (ctx : Ctx) : (e : Expr) → CallPlan ctx e
   | e => ⟨locSlots ctx.prog ctx.sl ctx.env e, fun top => elabExpr ctx top e,
       rfl, fun _ _ => rfl⟩
 def planOperands (ctx : Ctx) : (es : List Expr) → OperandPlan ctx es
-  | [] => ⟨fun _ _ => [], fun _ => [], fun _ _ _ _ _ _ => ⟨[], [], [], []⟩,
+  | [] => ⟨fun _ _ => [], fun _ => [], fun _ _ _ _ _ _ _ => ⟨[], [], [], []⟩,
       by intro _ ps; cases ps <;> simp [originArgs], by simp [directArgs], by simp [elabOps]⟩
   | e :: rest => (planCall ctx e).cons (planOperands ctx rest)
 end

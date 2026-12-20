@@ -59,15 +59,15 @@ for what comes after its argument (`deferMatch`). A call is an operation
 :::
 
 ```pins
-MojoGrimoire.Check.operation 9096961074666271223
+MojoGrimoire.Check.operation 17604708920792989661
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
 MojoGrimoire.Check.rejectMisfit 2374949963433748596
 
-MojoGrimoire.Check.callOrder 11487988206609031403
+MojoGrimoire.Check.callOrder 4692337122464703614
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.turnLiteral 7583253629653318318
+MojoGrimoire.Check.turnLiteral 14739050913189577405
 ```

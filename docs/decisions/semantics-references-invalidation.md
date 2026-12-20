@@ -60,7 +60,14 @@ It was split from that page to keep it within the file-size budget.
   reads is no reference of the operation then (`two(m[ys], mi[[ys[0]]])`
   runs, `two(m[xs], mi[xs[0]])` is rejected), and a call that returns a
   reference stays one, as a place does (`two(m[ys], mi[idr(ys[0])])` is
-  rejected). The setter that `s[I] = V` calls builds its index so too,
+  rejected). A getter so taken runs before a later operand's getters
+  (`two(mi[g[ys[0]]], f(m[ys]))` calls `g`'s getter, then `m`'s, then
+  `mi`'s), and is a value of its own, which a setter that takes the index
+  `mut` cannot change (`mx[m[ys]] = 1` and `inca(mx[mip[k]], 2)` are
+  `immutablePlace`). Whether an
+  argument is so taken, and as a place, a built value or any other value,
+  is one classification (`Check.argTurn`) that the checker, the
+  elaboration and the interpreter all read. The setter that `s[I] = V` calls builds its index so too,
   before the value, when its getter takes the index `ref`, whatever the
   setter takes (`mr[[m[ys]]] = ys[1]` and `mlb[[m[ys]]] = ys[1]` run, where
   only `mlb`'s getter takes it `ref`; `ma2[[ys[0]]] = m[ys]`, where only
@@ -69,7 +76,15 @@ It was split from that page to keep it within the file-size budget.
   runs, where `ma1`'s getter takes the index `ref`). A literal that a late
   getter takes by value or `var` is built when the getter is called, and
   reads its elements then: a late getter called before invalidates them
-  (`two(m[ys], mrr[[ys[0]]])` is rejected). A
+  (`two(m[ys], mrr[[ys[0]]])` is rejected, and so is
+  `two(mrr[[ys[0]]], f(m[ys]))`, whose nested call runs first). The index
+  of a getter passed `mut` and stored back is read again once the
+  operation is done, after the getter that takes it changes its places
+  (`print(gm[mip[gm.l[0]]])` is rejected, where `gm`'s getter takes
+  `self` and its index `mut`), and so is the index of an element of an
+  `Int` passed `mut`, read again when the element is stored back
+  (`inca(k[gl[gl.l[0]]], 1)` is rejected, where `gl`'s getter takes
+  `self` `mut`). A
   literal taken as an `Int`, as `range` takes one, is built as a call of
   its elements: it calls its getters, then reads its elements. The getter
   in the index of an element of an `Int` read late is called when the

@@ -2,35 +2,61 @@
 
 ```
 @fieldwise_init
-struct Tag(Movable):
+struct C(Movable):
     var n: Int
 
     def __deinit__(deinit self):
-        print("drop", self.n)
+        print("del", self.n)
 
-def consume(var first: Tag, second: Int):
-    print("called", first.n, second)
+
+struct E(Movable):
+    var l: List[Int]
+
+    def __init__(out self):
+        self.l = [1]
+
+    def __getitem__(self, i: Int) raises -> Int:
+        raise Error("e")
+
+    def __setitem__(mut self, i: Int, v: Int):
+        self.l[0] = v
+
+
+struct A(Movable):
+    var l: List[Int]
+
+    def __init__(out self):
+        self.l = [1]
+
+    def __getitem__(self, c: C) -> Int:
+        return c.n
+
+    def __setitem__(mut self, c: C, v: Int):
+        self.l[0] = v
+
+
+def two(a: Int, b: Int):
+    print(a, b)
+
 
 def main():
-    var r = range(0)
+    var e = E()
+    var a = A()
     try:
-        consume(Tag(9), next(r))
+        two(e[0], a[C(3)])
     except err:
         print("caught", err)
     print("after")
 ```
 
-The compiler destroys `Tag(9)` when the second argument raises. It
-prints `drop 9`, then `caught StopIteration`, then `after`. The
-specification omits the first line. This also happens without a
-range when the second argument calls a function that raises, or
-searches a list for an element that is absent.
+The compiler destroys `C(3)`, made in the index of `a`, when the getter
+of `e` raises. It prints `del 3`, then `caught e`, then `after`. The
+specification omits the first line.
 
 When the getter of a subscript read late raises, the specification
 destroys what the operation's other operands made, with these exceptions:
 
-- A value made in the index of another such subscript, as `C(3)` in
-  `two(e[0], a[C(3)])`.
+- A value made in the index of another such subscript, as `C(3)` above.
 - What the same literal has loaded before, a copied place or the result of
   a getter, as in `show([c, w[0], w[1]])`.
 - What a literal made that is not an argument of a call, as `C(1)` in

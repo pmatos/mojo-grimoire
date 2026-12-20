@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "D 4",
+    "gddget 4",
+    "D 14",
+    "peek 4",
+    "del 4",
+    "mdget 14",
+    "del 14",
+    "14 4",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

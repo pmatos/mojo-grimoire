@@ -121,7 +121,7 @@ MojoGrimoire.Check.checkRaises 8473163036741614150
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Check.checkIteration 17720807567922988634
+MojoGrimoire.Check.checkIteration 12619857558429514774
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
@@ -147,7 +147,7 @@ MojoGrimoire.Check.boolRange 16574716483794422324
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 5989489552489559760
+MojoGrimoire.Check.checkRange 15686014446796765968
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
 

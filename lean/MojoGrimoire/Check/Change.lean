@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Loc
+import MojoGrimoire.Check.LoadOrder
 
 /-!
 The changes that the checker records, and the operands it checks again
@@ -165,13 +166,19 @@ end
 destroys once it is called, so that reading `i` late does not read it. -/
 def dropCovered (i : Expr) (p : Place) : Bool := (exprDrops i).any (overlaps · p)
 
+/-- The parameters of the callee `f`, none when it has no signature. -/
+def calleeParams (prog : Program) (f : Name) : List Param :=
+  match callSig prog f with
+  | .ok sig => sig.params
+  | .error _ => []
+
 mutual
 /-- The places that the operand `e` is read from once every operand of its
 operation is evaluated: a place itself, or the origins of a call that
 returns a reference, those of its origin arguments that are temporaries
 left out. Mojo reads such a call's reference only then. A subscript that
 Mojo reads late reads those of its getter's arguments then, when it calls
-the getter (`lateGetter`, #191), and so does an element of an `Int`,
+the getter (`lateGetter`, #191; `getterArgLocs`), and so does an element of an `Int`,
 `n[i]`, those of its index (#1582), but the parts of what the getters in
 its index destroy once they are called. -/
 def lateLocs (prog : Program) : Expr → CheckM (List Place)
@@ -181,18 +188,28 @@ def lateLocs (prog : Program) : Expr → CheckM (List Place)
     else pure [.index q i]
   | .place p => pure [p]
   | e@(.call f args) | e@(.withDrops (.call f args) _ _ _) =>
-    if lateGetter prog f then lateLocsList prog args else locsOf prog e
+    if lateGetter prog f then do pure (← getterArgLocs prog f (calleeParams prog f) args).flatten
+    else locsOf prog e
   | e@(.withDrops (.place (.index q i)) _ _ _) => do
     if ← intElemBool prog (.index q i) then
       pure (.index q i :: (← lateLocs prog i).filter (!dropCovered i ·))
     else locsOf prog e
   | e => locsOf prog e
 
-/-- The places that the operands `es` are read from late (`lateLocs`). -/
-def lateLocsList (prog : Program) : List Expr → CheckM (List Place)
-  | [] => pure []
-  | e :: es => do pure ((← lateLocs prog e) ++ (← lateLocsList prog es))
-end
+/-- The places that the arguments `es` of the late getter `f`, for the
+parameters `prms`, read when it is called, one list for each: none for an
+argument built in its turn into a value of its own (`argTurn`), which no
+operand after it reads; what the elements of a literal read once it is
+built then (`elemLocsList`); and what any other argument reads late of
+its own. -/
+def getterArgLocs (prog : Program) (f : Name) :
+    List Param → List Expr → CheckM (List (List Place))
+  | _, [] => pure []
+  | prms, e :: es => do
+    let ps ← if argTurn prog f prms.head? e == .built then pure [] else match e with
+      | .list _ es' | .withDrops (.list _ es') _ _ _ => elemLocsList prog es'
+      | e => lateLocs prog e
+    pure (ps :: (← getterArgLocs prog f prms.tail es))
 
 /-- The places that `e`, an element of a literal or an argument, reads late
 of its own (`lateLocs`). A literal reads only what a literal `[e]` of an
@@ -204,7 +221,6 @@ def nestedLocs (prog : Program) : Expr → CheckM (List Place)
   | .list .. => pure []
   | e => lateLocs prog e
 
-mutual
 /-- The places that `e`, an element of a literal, reads once the literal
 is built: a literal inside a literal, at any depth, is built in its turn,
 so it reads what its own elements read so (`elemLocsList`), before the

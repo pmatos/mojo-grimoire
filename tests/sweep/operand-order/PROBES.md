@@ -118,7 +118,13 @@ order of the steps.
   passed `read` and written as a call, `r_mi_lit_*` a literal of one
   `Int` passed `ref` to a late getter, `r_ref_lit_two_turns` two such
   indices in one call and `r_two_index_*` a
-  subscript with two indices, and `r_inner_setter*` a getter passed `mut` as the index
+  subscript with two indices, `r_nested_call_ref` a reference passed to a
+  nested call after a late getter, `r_getter_*ref_index_*` a late getter as
+  such an index, `r_set_conv_ref_mut*` a store whose setter takes it
+  `mut`, `r_self_getter_*` a getter that changes its own struct beside an
+  index its setter reads again, `r_raise_built_index*` a built index whose
+  getter raises, `r_built_index_last_use*` the last use of a value in a
+  built index, and `r_inner_setter*` a getter passed `mut` as the index
   of another getter.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,

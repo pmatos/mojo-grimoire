@@ -58,13 +58,13 @@ the literal does not declare is `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 1662086642272114767
+MojoGrimoire.Check.checkInvocation 17890086009582915034
 
-MojoGrimoire.Check.callOrder 11487988206609031403
+MojoGrimoire.Check.callOrder 4692337122464703614
 
 MojoGrimoire.Check.writableArg 5530356322954203488
 
-MojoGrimoire.Check.checkWriting 7636924430030813642
+MojoGrimoire.Check.checkWriting 5288776525427225696
 
 MojoGrimoire.Check.printable 5123400473735656855
 

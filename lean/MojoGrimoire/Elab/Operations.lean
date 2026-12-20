@@ -24,24 +24,6 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-mutual
-/-- The slots that the elaborated expression `e` destroys. -/
-def droppedIn : Expr → List Place
-  | .withDrops e pre early post => pre ++ early ++ post ++ droppedIn e
-  | .call _ args | .list _ args | .listInit _ args => droppedList args
-  | .method p _ args => placeDrops p ++ droppedList args
-  | .binary _ a b => droppedIn a ++ droppedIn b
-  | .unary _ a | .temp _ a => droppedIn a
-  | .place p | .transfer p | .copy p => placeDrops p
-  | .callValue _ c args => droppedIn c ++ droppedList args
-  | _ => []
-
-/-- The slots that the elaborated expressions `es` destroy. -/
-def droppedList : List Expr → List Place
-  | [] => []
-  | e :: es => droppedIn e ++ droppedList es
-end
-
 /-- Whether the expression is a place read. -/
 def isPlace : Expr → Bool
   | .place _ => true
@@ -116,6 +98,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let pre := copiesFirst ctx e args (diff d.1 gone)
     let copies := copyDrops ctx e args pre
     let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f) (backLive [] backs) after
+      (builtArgs ctx.prog f args)
     .opAt ctx (top && !writesBack ctx.prog args (callParams ctx.prog f)) e (.call f r.out) r.uses
       (diff pre copies.flatten) (diff d.2.1 gone) r.dropped (union gone r.transferred)
   | .method p m args =>
@@ -225,18 +208,21 @@ assignment builds the literal assigned first, and a reflected operator
 reads its right operand first (`readAfter`, `assigned`, `afterRest`). A
 subscript stored back once the call is done destroys what it last uses
 then, given the slots live once it is: `callLive`, those live once the
-call is, and its entry of `backs` (`backLive`, #1582). -/
+call is, and its entry of `backs` (`backLive`, #1582). An operand marked
+in `turns`, built in its turn (`builtArgs`), is evaluated then, as a
+literal among the elements of one that stands is. -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := [])
     (order : OperandOrder := .written) (backs : List (Option (List Place)) := [])
-    (callLive : List Place := []) : Elaborated (List Expr) :=
+    (callLive : List Place := []) (turns : List Bool := []) : Elaborated (List Expr) :=
   match es with
   | [] => ⟨[], [], [], []⟩
   | e :: rest =>
-    let turn := ctx.inTurn e
-    let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
-      else if turn then held else union held (literalReads ctx e)
+    let turn := ctx.inTurn e || turns.headD false
+    let held' := if turn then held else if isGetter ctx.prog e then union held (placeUses ctx [e])
+      else union held (literalReads ctx e)
     let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
     let rs := elabOps ctx rest (afterRest order after last) held' copies.tail order backs.tail callLive
+      turns.tail
     let due := copies.headD []
     let late := ctx.plain
     let next := readAfter ctx.prog order (rest.filter (!ctx.inTurn ·))
@@ -262,7 +248,7 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
   match e with
   | .call f args =>
     let k := getterPlan ctx args (callModes ctx.prog f) after due
-    let r := elabOps ctx args k.live held k.inner
+    let r := elabOps ctx args k.live held k.inner (turns := builtArgs ctx.prog f args)
     .opAt ctx false e (.call f r.out) r.uses k.pre k.post r.dropped r.transferred
   | .temp x v =>
     let r := elabLate ctx v after held due

@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.lateArgs MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -67,7 +67,11 @@ struct that Mojo reads late (`lateGetter`) whose getter returns a
 reference uses, as any call that returns one, what the reference points
 into; one whose getter returns a value uses nothing directly, since its
 getter, called once the operands are read, destroys what it last uses. The places among a late getter's arguments live until its getter
-is called (`placeUses`). Its other operands
+is called (`placeUses`), and it reads them then (`loadPlaces`,
+`directOf`), but those of an argument that it builds in its turn, which
+reads them as it is built (`lateArgs`): in `two(md[gdd[dv]], peek(dv))`, where the
+getter of `md` takes its index `ref`, `dv` dies after `peek(dv)`, before
+the getter of `md` is called. Its other operands
 are operations of their own. Given the slots live once it is done, the
 slots it uses by value and nowhere later die once its operands are read,
 in the order they are read; those it uses by reference and nowhere later
@@ -133,7 +137,7 @@ MojoGrimoire.Elab.Ctx 1540719505571266329
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
-MojoGrimoire.Elab.loadPlaces 16796870466801785568
+MojoGrimoire.Elab.loadPlaces 6762081008786998501
 
 MojoGrimoire.Elab.leaves 14434677367085417397
 
@@ -143,13 +147,13 @@ MojoGrimoire.Elab.literalReads 325146575586955792
 
 MojoGrimoire.Elab.wrapLiteral 15699556893172693693
 
-MojoGrimoire.Elab.directOf 9421515635295409848
+MojoGrimoire.Elab.directOf 1050670527723622298
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 
 MojoGrimoire.Elab.directArgs 16539178491767250139
 
-MojoGrimoire.Elab.placeUses 4140356380992425401
+MojoGrimoire.Elab.placeUses 3143785661198607474
 
 MojoGrimoire.Elab.opDrops 5170919276120496627
 
@@ -194,4 +198,6 @@ MojoGrimoire.Elab.Ctx.plain_env 1189016877216955008
 MojoGrimoire.Elab.Ctx.plain_eq 3365517562938236911
 
 MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
+
+MojoGrimoire.Elab.lateArgs 7736195544496454927
 ```

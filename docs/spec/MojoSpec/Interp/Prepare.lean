@@ -99,6 +99,17 @@ read late that is stored back. An argument that is no such place, and a
 variable, are left as they are.
 :::
 
+:::readable MojoGrimoire.Interp.prepareCallArg
+*Definition: an argument built in its turn.* An argument that its callee
+takes in its turn and builds into a value of its own, a literal or a
+subscript read late passed `ref` as an index, is read as soon as it is
+prepared: its getters run then, before the arguments after it are
+evaluated, and the call takes the value it gives. When the preparation
+of an argument raises, what the arguments before it made dies, the last
+one first, before the error goes on: in `d3(1, mkd(2), mkint(k * 100))`,
+where `mkint` raises, the value of `mkd(2)` dies first.
+:::
+
 :::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue
 *Definition: a comparison method called by name.* A call of one of a
 sequence's six comparison methods is recognised from the method's name and
@@ -159,4 +170,6 @@ MojoGrimoire.Interp.storeElem 6615844232790906601
 MojoGrimoire.Interp.writesBack 10160008477655376700
 
 MojoGrimoire.Interp.backsIn 10653665839766216984
+
+MojoGrimoire.Interp.prepareCallArg 8355298838517422151
 ```
