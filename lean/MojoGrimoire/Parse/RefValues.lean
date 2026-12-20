@@ -1,0 +1,39 @@
+import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.Ref
+
+/-!
+`ref` bindings to values (#1594, rule 1 of `tests/sweep/transfers/README.md`,
+#124).
+
+A `ref` binding given a value, such as the result of a call that returns
+a value or a construction, binds a temporary of its own that holds the
+value. The binding may change it, and it lives until the binding's last
+use, as a `var` binding does. A register-passable value that a function
+or an initializer returns has no memory origin, and the binding is
+`escapingReference` (`registerValue`); an explicit copy of one, or the
+result of a generic function, is held as any other value.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether the inferred `e` of type `t`, bound by `ref`, is a value that
+the binding holds as a temporary of its own: an explicit copy, or a call
+or a method call that returns a value. A register-passable value only as
+a copy or as the result of a generic function. A range, a call that
+returns a reference and an element taken out of a list are left to the
+rules of references. -/
+def TyEnv.valueTemporary (prog : Program) (env : TyEnv) (e : Expr) : Option Ty → Bool
+  | none | some .unknown => false
+  | some t =>
+    (rangeType? t).isNone && !env.refResult prog e && match e with
+    | .copy _ => true
+    | .call f _ =>
+      !registerValue prog t || (prog.generics.lookup f).isSome || isInstance prog f
+    | .method p m _ =>
+      !registerValue prog t && !(storageMethod m && (env.placeTy prog p matches some (.list _)))
+    | _ => false
+
+end MojoGrimoire.Parse

@@ -72,7 +72,7 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
+:::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -80,8 +80,10 @@ signature returns a reference. A list's `capacity()`, `reserve(n)`, private
 growth, annotation and teardown methods give results without a memory
 origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
-Any other $`e` gives no reference, $`\mathsf{notAReference}`, but
-only after $`e` itself is checked whole: its own errors, of its callee,
+Any other $`e` left bound by reference is a value: one of a
+register-passable type has no memory origin, $`\mathsf{escapingReference}`
+(`registerValue`), and any other gives no reference,
+$`\mathsf{notAReference}`, but only after $`e` itself is checked whole: its own errors, of its callee,
 its arguments and its indices, come first, as an error inside an
 operand comes before the operation's. For example, `ref r = f(a)` where
 no overload of `f` fits gives `noMatchingInit`; `ref r = nope(a)` gives
@@ -179,7 +181,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 9785489873398530779
+MojoGrimoire.Check.refTarget 5041093603881991253
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
@@ -210,4 +212,6 @@ MojoGrimoire.Check.stringNoOrigin 11023098585089253186
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.returnsPart 12493794828308566011
+
+MojoGrimoire.Check.registerValue 4502748627915829801
 ```
