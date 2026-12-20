@@ -206,7 +206,9 @@ struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
 own (`unshadow`), gives each
 declaration of a set of
-overloads a name of its own (`renameOverloads`), supplies comparison
+overloads a name of its own (`renameOverloads`), gives each struct the
+default bodies of the traits it declares, and each trait its parents'
+methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
 (`inferRaw`).
@@ -254,9 +256,9 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 16727080882283324125
+MojoGrimoire.Parse.inferStruct 13132887456875034511
 
-MojoGrimoire.Parse.inferProgram 5321323300552073858
+MojoGrimoire.Parse.inferProgram 4060455841705857783
 
 MojoGrimoire.Parse.inferRaw 13608148263022240627
 

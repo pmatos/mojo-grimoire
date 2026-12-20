@@ -218,10 +218,14 @@ Every probe that declares one uses `trait K` with the requirement
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 206 of the 207 recorded probes. The model cannot
-read a `trait` declaration or a type parameter, so it agrees only with
-`a_conformance_unknown`, whose unknown name it rejects as the compiler
-does.
+gets wrong, under #1333: 116 of the 207 recorded probes. The model reads
+trait declarations, gives a struct its traits' defaults and checks rule
+points 1 to 3 and the conformance step of point 9, so it agrees with every
+probe of those that has no type parameter. Left behind are the probes
+with a type parameter (the `g_`, `b_` and `r_` families and 11 `o_`
+probes), the four with a static method, the one with a default parameter
+value (`c_param_extra_default`) and `a_trait_after_use`, whose generic
+function precedes its trait.
 
 ## Diagnostics
 

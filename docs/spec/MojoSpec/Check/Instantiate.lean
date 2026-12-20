@@ -87,7 +87,10 @@ Only calls in reachable statements count. This includes derived equality,
 which requires every field to conform to `Equatable` when its body is
 instantiated. An explicit equality method bypasses field derivation.
 The first error rejects the program. Type errors come before flow
-errors, which come before instantiation errors.
+errors, which come before instantiation errors. A struct that misses a
+requirement of a trait it conforms to (`checkTraitRequirements`) is
+rejected after the type errors of every body and before any flow
+error.
 
 A temporary origin argument in a place's index is named and dies when
 the index is read. A program that the tiers accept and that holds a
@@ -149,7 +152,7 @@ MojoGrimoire.Check.checkInstBodies 3478733137240452574
 
 MojoGrimoire.Check.checkInst 16674635119175891693
 
-MojoGrimoire.Check.checkTiers 16145566142158203812
+MojoGrimoire.Check.checkTiers 15774486786813177788
 
 MojoGrimoire.Check.checkProgramAs 7978008614184111697
 
