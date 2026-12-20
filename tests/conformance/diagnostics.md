@@ -290,7 +290,10 @@ Two other errors concern how much of a value has been initialized.
   needed. `cannot access instance field 'a' directly; did you mean
   'self.'?` and its `method` form give `unknownVariable`, for a member
   named without `self.`. `struct fields do not support trait types; …`
-  gives `invalidType`. `cannot use a dynamic value in call argument` gives
+  gives `invalidType`, and so does `'Array[_, _]' is not concrete, use
+  '[]' to bind missing parameters`, a generic type of the prelude written
+  as a type without its parameters, as its `'Some' is not a concrete type`
+  form (#1596). `cannot use a dynamic value in call argument` gives
   `valueAsType`, like the other dynamic values in a type (#1553).
   `unnamed argument must be positional-only` gives `invalidType`, like
   `unnamed argument cannot follow named argument` (#1436).

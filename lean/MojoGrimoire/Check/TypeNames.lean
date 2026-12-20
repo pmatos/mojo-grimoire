@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
 
 /-!
@@ -121,19 +122,88 @@ def hiddenTypeError (x : Name) : CheckError :=
     else if let some s := x.dropPrefix? "$setterOnly:" then .missingMethod (.struct s.toString) "__getitem__"
     else .valueAsType x
 
+/-- What a name written where a type is expected denotes (#1596): a type
+values may have, a trait, a generic type whose parameters are not bound,
+a compile-time value that is not a function, a function declared once,
+an overloaded function, a value known only when the program runs, or
+nothing in scope. -/
+inductive NameKind where
+  | type | trait | generic | value | function | overloaded | dynamic | unknown
+  deriving BEq, Repr
+
+/-- What the name `s` denotes where a type is expected (`NameKind`): a
+declaration of the program before one of the prelude's. A struct of the
+program, the built-in error and the private types of `range` are types,
+and a trait of the program a trait; a function of the program declared
+twice is overloaded, its second declaration under its internal name
+(`overloadName`). A name of the prelude has its kind as the prelude's
+tables give it, and any other name is unknown. A variable that hides
+the name is found before this (`hiddenTy`). -/
+def nameKind (prog : Program) (s : Name) : NameKind :=
+  if Ty.struct s == errorTy prog then .type else
+  match findStruct prog s with
+  | some sd => if sd.trait then .trait else .type
+  | none =>
+    if (dataStruct prog s).isSome then .type
+    else if prog.funs.any (·.name == overloadName s 1) then .overloaded
+    else if prog.funs.any (·.name == s) then .function
+    else if preludeTraits.contains s then .trait
+    else if preludeGenerics.contains s then .generic
+    else if preludeValues.contains s then .value
+    else if preludeOverloaded.contains s then .overloaded
+    else if preludeFunctions.contains s then .function
+    else if preludeDynamic.contains s then .dynamic
+    else if preludeTypes.contains s then .type
+    else .unknown
+
+/-- Whether the name `s` denotes a trait, of the program or the prelude. -/
+def isTraitName (prog : Program) (s : Name) : Bool :=
+  nameKind prog s == .trait
+
+/-- Whether the type `t` is a trait written as a type. -/
+def isTraitTy (prog : Program) : Ty → Bool
+  | .struct s => isTraitName prog s
+  | _ => false
+
+/-- The error of a compile-time value given as a type argument whose
+parameter's type is `AnyType`, as each argument of `List` and the element
+argument of `Array` are (#1596): "'List' parameter 'T' has 'AnyType' type,
+but value has type …". A type value has no type in the core calculus. -/
+def typeArgumentMismatch : CheckError := .typeMismatch .unknown .unknown
+
+/-- The error of the name `s` written where a type is expected (#1596): in
+a type place (`param` false), a variable or a literal hiding it
+(`hiddenTy`, `literalTy`) or a value or function is `valueAsType`, an
+overloaded function `ambiguousCall`, a generic type whose parameters are
+not bound `invalidType`, and a type or a trait none; as a type argument
+(`param` true), a literal, a trait or any compile-time value that is not
+a type is `typeArgumentMismatch`, while a variable stays `valueAsType`,
+since an argument must be known at compile time before its type is
+asked, and so does a value of the prelude known only when the program
+runs. A name of nothing is `unknownVariable` in either place. -/
+def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
+  match (Ty.struct s).hidden with
+  | some x => some (if param && x.startsWith "#" then typeArgumentMismatch else hiddenTypeError x)
+  | none =>
+    match nameKind prog s with
+    | .type => none
+    | .trait => if param then some typeArgumentMismatch else none
+    | .generic => some (if param then typeArgumentMismatch else .invalidType (.struct s))
+    | .value | .function => some (if param then typeArgumentMismatch else .valueAsType s)
+    | .overloaded => some (if param then typeArgumentMismatch else .ambiguousCall s)
+    | .dynamic => some (.valueAsType s)
+    | .unknown => some (.unknownVariable s)
+
 mutual
 /-- Resolve names in source order. A later hidden name must not take
-precedence over an earlier unknown type or duplicate parameter (#1410). -/
-def annotationError (prog : Program) : Ty → Option CheckError
-  | .struct s =>
-    match (Ty.struct s).hidden with
-    | some x => some (hiddenTypeError x)
-    | none =>
-      if Ty.struct s == errorTy prog || (dataStruct prog s).isSome then none else some (.unknownVariable s)
-  | .list u | .listIter u _ | .array u _ => annotationError prog u
+precedence over an earlier unknown type or duplicate parameter (#1410).
+The element type of a list or an array is a type argument (`param`). -/
+def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
+  | .struct s => nameError prog param s
+  | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
   | .fn ps r raises =>
     if isIndexInvalid ps raises then some (.invalidType r)
-    else paramNameError prog [] ps <|> annotationError prog r
+    else paramNameError prog [] ps <|> annotationErrorIn prog false r
   | _ => none
 
 /-- Each parameter's type precedes its name. Repetition is local to the
@@ -141,10 +211,15 @@ function type, even inside another parameter's type. -/
 def paramNameError (prog : Program) (seen : List Name) : FnParams → Option CheckError
   | .nil => none
   | .cons x _ t ps =>
-    annotationError prog t <|> match x with
+    annotationErrorIn prog false t <|> match x with
       | none => paramNameError prog seen ps
       | some n => if seen.contains n then some (.duplicate n) else paramNameError prog (n :: seen) ps
 end
+
+/-- The error of a name in the type `t` written in a type place
+(`annotationErrorIn`). -/
+def annotationError (prog : Program) (t : Ty) : Option CheckError :=
+  annotationErrorIn prog false t
 
 mutual
 /-- Whether a function type in this annotation has an unnamed parameter

@@ -106,6 +106,10 @@
       "class": "invalidType"
     },
     {
+      "pattern": "^'.*' is not (concrete|a concrete type), use '\\[\\]' to bind missing parameters$",
+      "class": "invalidType"
+    },
+    {
       "pattern": "^structs only conform to traits or trait compositions; remove the struct type from the conformance list$",
       "class": "traitConformance"
     },

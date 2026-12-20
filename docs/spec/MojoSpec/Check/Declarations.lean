@@ -37,8 +37,10 @@ names a struct the program does not declare is `unknownVariable`.
 :::readable MojoGrimoire.Check.checkConformances
 *Rule: a struct's conformances.* Each trait a struct declares is a trait
 of the prelude (`preludeTraits`) or of the program. The first one, in the
-order written, that is not is `traitConformance` when it names a struct of
-the program, since only a trait can be conformed to, and otherwise
+order written, that is not is `traitConformance` when it names a type, a
+struct of the program or a type of the prelude such as `Int`, since only
+a trait can be conformed to; a function or another value has the error
+it has in any type place (`nameError`), and a name of nothing is
 `unknownVariable`, as Mojo reports "use of unknown
 declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule. The conformances are checked when the struct is
@@ -96,7 +98,7 @@ MojoGrimoire.Check.checkFieldNames 9882130368146305851
 
 MojoGrimoire.Check.checkSignature 9849106702708647902
 
-MojoGrimoire.Check.checkConformances 5791065150273518401
+MojoGrimoire.Check.checkConformances 12594134208407291784
 
 MojoGrimoire.Check.containerStruct 12773919688701951559
 

@@ -137,7 +137,8 @@ def namedType : Name → Ty
 mutual
 /-- Reads a type: `Int`, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
-`def(…) thin -> T` (#418). The argument reader
+`def(…) thin -> T` (#418). An integer literal there is a value where a
+type is expected, which the checker rejects (`literalTy`, #1596). The argument reader
 distinguishes a subscript on a local name from a type application. -/
 def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
@@ -151,6 +152,9 @@ def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
           withLocals (ps.toList.filterMap (·.1)) (ty argument fuel)
         else pure .noneType
       return .fn ps r raises
+    if let some (.int n) ← peek then
+      let _ ← next
+      return literalTy n
     match ← name with
     | "List" => do
       expectSym "["

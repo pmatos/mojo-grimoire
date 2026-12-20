@@ -21,8 +21,8 @@ build fails when the Lean changes under it.
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
-checked first (`checkConformances`): a name that is no trait of the
-prelude is `unknownVariable`. Once its fields have distinct names and no
+checked first (`checkConformances`): a name that is no trait has the
+error of its kind. Once its fields have distinct names and no
 method has a field's name (`checkFieldNames`), a
 `TrivialRegisterPassable` struct with a destructor breaks its trait,
 `traitConformance` (`checkTrivialDestructor`). Then the rest of its
@@ -40,7 +40,9 @@ names are resolved. The type is then taken from left to right:
 each struct's conformances, a name that names no
 type and a parameter name that repeats an earlier one of its function
 type are rejected in the order they are written, each parameter's type
-before its name (`checkTyNames`). A subscript in the field's type
+before its name (`checkTyNames`), a name by the error of its kind and
+place (`nameError`). A trait is no field's type: Mojo reports "struct
+fields do not support trait types", `invalidType`. A subscript in the field's type
 can require a method. If an unnamed parameter follows a named one
 in that method's signature, the lookup gives `invalidType` for the
 offending type at this point. A field that wraps a struct in two
@@ -129,15 +131,15 @@ MojoGrimoire.Check.resolveRoot 1518442268437831661
 
 MojoGrimoire.Check.waitingStruct 9746108384427962622
 
-MojoGrimoire.Check.checkFieldTypes 17103702233194780974
+MojoGrimoire.Check.checkFieldTypes 13541589911544361680
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 10075491179290587600
+MojoGrimoire.Check.checkTyNames 17813255113494586121
 
-MojoGrimoire.Check.checkParamNames 13535014048046944775
+MojoGrimoire.Check.checkParamNames 18284218095339045385
 
 MojoGrimoire.Check.isIndexInvalid 2146698668021203842
 
