@@ -158,12 +158,11 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
     misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value
 
-/-- The type of the value of `return e`: a variable that the function owns
-is moved out, and any other expression is checked as usual. -/
+/-- The type of the value of `return e`: a variable is copied, one that the
+function owns as much as any other, so its type must be implicitly copyable
+(`return x^` moves it, #1592); any other expression is checked as usual. -/
 def checkReturnValue (prog : Program) : Expr → CheckM Ty
-  | .place (.var x) => do
-    let v ← lookup x
-    if v.access == .owned then transferPlace prog (.var x) else copyPlace prog (.var x)
+  | .place (.var x) => copyPlace prog (.var x)
   | e => checkExpr prog e
 
 /-- Checks a local declaration's name, type and optional initializer before

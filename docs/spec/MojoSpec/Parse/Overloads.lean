@@ -167,7 +167,7 @@ MojoGrimoire.Parse.overloadGroups 7425645932809345239
 
 MojoGrimoire.Parse.renameDecls 1166936180641707990
 
-MojoGrimoire.Parse.renameOverloads 10818320851107756477
+MojoGrimoire.Parse.renameOverloads 5303872798411140821
 
 MojoGrimoire.Parse.callCandidates 9944157725245651464
 

@@ -139,8 +139,8 @@ excluded before checking the Boolean index.
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
-shadowing variable under its own name. Comparison defaults are available
-when inferring calls. The walk starts from the
+shadowing variable under its own name. The methods that traits give and
+comparison defaults are available when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
@@ -178,7 +178,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
 
-MojoGrimoire.Parse.typedOutsideSubset 17999068738277014849
+MojoGrimoire.Parse.typedOutsideSubset 1203172195759179477
 
 MojoGrimoire.Parse.Declared.typedOutside 2294072401338696727
 
@@ -226,7 +226,7 @@ MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
 MojoGrimoire.Parse.collectionApplication 9032840124276450570
 
-MojoGrimoire.Parse.primary 161574923993125411
+MojoGrimoire.Parse.primary 13388506976598038179
 
 MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
 

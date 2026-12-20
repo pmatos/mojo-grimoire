@@ -37,9 +37,42 @@ method. An unknown name earlier in the enclosing signature still
 takes precedence.
 :::
 
-:::readable MojoGrimoire.Check.annotationError MojoGrimoire.Check.paramNameError
+:::readable MojoGrimoire.Check.NameKind MojoGrimoire.Check.nameKind MojoGrimoire.Check.isTraitName MojoGrimoire.Check.isTraitTy
+*Definition: what a name denotes.* A name written where a type is
+expected denotes one of eight kinds of thing: a type that values may
+have, a trait, a generic type whose parameters are not bound, a value
+known at compile time that is no function, a function declared once, an
+overloaded function, a value known only when the program runs, or
+nothing. A declaration of the program comes before one of the prelude's:
+a struct is a type and a trait a trait, and a function declared twice is
+overloaded. The prelude's names have the kinds its tables give
+(`preludeTypes` and the tables beside it). A variable of that name hides
+the declaration, as for any type.
+:::
+
+:::readable MojoGrimoire.Check.typeArgumentMismatch MojoGrimoire.Check.nameError
+*Rule: the error of a name by its place.* The places where a type is
+written come in two families, and only the family decides the error. In
+a *type place*, a variable's, a parameter's or a field's type, a result,
+a function type's parameter or result, a type or a trait is fine, a value
+or a function is `valueAsType`, an overloaded function `ambiguousCall`,
+and a generic type without its parameters `invalidType`. A *type
+argument*, the element type of a list or an array, must be a type: any
+other compile-time value there, a trait, a function or a literal among
+them, is `typeMismatch`, since the argument is a value of the wrong type
+for a parameter whose type is `AnyType`. A variable, or a value known
+only when the program runs, is `valueAsType` in either place, since an
+argument must be known at compile time before its type is asked. A name
+of nothing is `unknownVariable` in both. For example, with `trait K`,
+`var x: K` is fine and `var xs: List[K] = []` is `typeMismatch`; with a
+function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
+`typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError
 *Rule: order of name resolution.* Resolve names from left to right,
-including inside lists and arrays. Each function type introduces its own
+including inside lists and arrays, whose element types are type
+arguments. Each function type introduces its own
 parameter names. Resolve each parameter's type before checking its name
 for repetition, then resolve the result. An earlier unknown type or
 duplicate takes precedence over a later use of a value as a type.
@@ -65,8 +98,8 @@ to its getter are `arityMismatch`. An integer index of a String is
 matching getter. A list or array has no matching
 getter for a type argument. A value with no subscript is `notAList`,
 and one with a setter alone lacks the getter. A subscript yielding
-an `Int` used as a callee lacks `__call__`. A name of a struct the
-program does not declare is `unknownVariable`. A repeated parameter name gives `duplicate`.
+an `Int` used as a callee lacks `__call__`. Any other name has the error
+of its kind and place (`nameError`). A repeated parameter name gives `duplicate`.
 :::
 
 :::readable MojoGrimoire.Check.repeatedParam
@@ -86,13 +119,13 @@ for a repeated parameter, and with `invalidType` otherwise.
 ```pins
 MojoGrimoire.Check.errorTy 15367958385890727234
 
-MojoGrimoire.Check.findStruct 2093697652801618961
+MojoGrimoire.Check.findStruct 8372221175992439418
 
 MojoGrimoire.Check.hiddenTypeError 12641879649255952509
 
-MojoGrimoire.Check.annotationError 3200457549709788385
+MojoGrimoire.Check.annotationError 17931608420998386750
 
-MojoGrimoire.Check.paramNameError 9240895051848282162
+MojoGrimoire.Check.paramNameError 10246891199645455620
 
 MojoGrimoire.Check.badParamOrder 7241139406724336483
 
@@ -119,4 +152,18 @@ MojoGrimoire.Check.indexCall 7653225048271249266
 MojoGrimoire.Check.indexCallError 4603405835060040812
 
 MojoGrimoire.Check.indexErrorType 6028853488013498614
+
+MojoGrimoire.Check.NameKind 3304755488147807431
+
+MojoGrimoire.Check.nameKind 17099525752206769825
+
+MojoGrimoire.Check.isTraitName 11392165283664824500
+
+MojoGrimoire.Check.isTraitTy 16195102347797411829
+
+MojoGrimoire.Check.typeArgumentMismatch 15764309048563472297
+
+MojoGrimoire.Check.nameError 6492162706011450068
+
+MojoGrimoire.Check.annotationErrorIn 15945820438769561377
 ```

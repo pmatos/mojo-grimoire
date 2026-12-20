@@ -77,7 +77,7 @@ temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -87,7 +87,13 @@ Only calls in reachable statements count. This includes derived equality,
 which requires every field to conform to `Equatable` when its body is
 instantiated. An explicit equality method bypasses field derivation.
 The first error rejects the program. Type errors come before flow
-errors, which come before instantiation errors.
+errors, which come before instantiation errors. A struct that misses a
+requirement of a trait it conforms to (`checkTraitRequirements`) is
+rejected after the type errors of every body and before any flow
+error. The last flow check reads the bodies with their points of
+destruction explicit: a part that dies on its own on one path while
+another assigns whole the field of a variable that holds it is
+`partiallyDestroyed` (`checkSplitParts`).
 
 A temporary origin argument in a place's index is named and dies when
 the index is read. A program that the tiers accept and that holds a
@@ -149,7 +155,7 @@ MojoGrimoire.Check.checkInstBodies 3478733137240452574
 
 MojoGrimoire.Check.checkInst 16674635119175891693
 
-MojoGrimoire.Check.checkTiers 16145566142158203812
+MojoGrimoire.Check.checkTiers 1468341584202904231
 
 MojoGrimoire.Check.checkProgramAs 7978008614184111697
 
@@ -166,4 +172,6 @@ MojoGrimoire.Check.checkedElaboration 11912764759510715729
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
 MojoGrimoire.Check.instConversion 6368527648254065540
+
+MojoGrimoire.Check.checkSplitParts 14106560088251269071
 ```

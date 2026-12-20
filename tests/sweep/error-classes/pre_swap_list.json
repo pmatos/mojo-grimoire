@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'def swap[T: Movable](mut lhs: T, mut rhs: T) thin -> None'"
+}

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'g': value passed to 'x' cannot be converted from 'R' to 'T', argument type 'R' does not conform to trait 'K'"
+}

@@ -107,6 +107,12 @@ method's signature.
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
+:::readable MojoGrimoire.Elab.retUses
+*Definition: uses of a return.* Those of its value, but `return x` of a
+variable in a function that returns a reference only locates $`x`, so
+$`x` dies at its last use before, or where the function starts.
+:::
+
 :::readable MojoGrimoire.Elab.locatedReads MojoGrimoire.Elab.locatedUses MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying
 *Definition: what dies at a simple statement.* A declaration, `ref`
 binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do;
@@ -173,7 +179,6 @@ name, and then share a slot, since neither is live in the other.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.diff 9653185907753345644
 
 MojoGrimoire.Elab.indexUses 5711123586935579417
@@ -198,11 +203,11 @@ MojoGrimoire.Elab.locatedReads 1650114979942327713
 
 MojoGrimoire.Elab.locatedUses 5169913935939359206
 
-MojoGrimoire.Elab.defs 12365293513355134702
+MojoGrimoire.Elab.defs 4236102391041927815
 
 MojoGrimoire.Elab.usesStmt 18207923404853549700
 
-MojoGrimoire.Elab.movesStmt 18218118709301498322
+MojoGrimoire.Elab.movesStmt 5822680716326812291
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
@@ -237,4 +242,6 @@ MojoGrimoire.Elab.outerOnly_filter_var_mem 1392088548168054463
 MojoGrimoire.Elab.outerOnly_filter_singleton 16821000928041326563
 
 MojoGrimoire.Elab.paramParts 15140909143938414016
+
+MojoGrimoire.Elab.retUses 15301450644027452559
 ```

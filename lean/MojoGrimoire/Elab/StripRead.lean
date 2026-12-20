@@ -280,19 +280,46 @@ theorem stripBlock_ordered (xs : Reads) (b : List Stmt) (c : Prop) [Decidable c]
     stripBlock (if c then b else readBlock xs [] b) = stripBlock b := by
   split <;> simp [stripBlock_readBlock]
 
+/-- The drop of the old value of a parameter assigned whole erases. -/
+theorem stripBlock_oldWholeDrop (prog : Program) (sl : Slots) (env : TyEnv) (x : Name)
+    (fs : List Name) (pre : List Stmt) :
+    stripBlock (oldWholeDrop prog sl env x fs pre) = stripBlock pre := by
+  unfold oldWholeDrop
+  simp only
+  split
+  · rw [stripBlock_append, stripBlock]
+    simp only [stripStmt, List.nil_append]
+    rw [← stripBlock_append, List.take_append_drop]
+  · simp [stripBlock, stripStmt]
+
+/-- So do the drops of the old values of the parameters assigned whole. -/
+theorem stripBlock_wholeDrops (prog : Program) (sl : Slots) (env : TyEnv)
+    (dying : List (Name × List Name)) (b : List Stmt) :
+    stripBlock (wholeDrops prog sl env dying b) = stripBlock b := by
+  unfold wholeDrops
+  induction dying generalizing b with
+  | nil => rfl
+  | cons d rest ih =>
+    simp only [List.foldl_cons]
+    rw [ih]
+    split
+    · rw [stripBlock_append, stripBlock_oldWholeDrop, ← stripBlock_append, List.take_append_drop]
+    · rfl
+
 /-- A program and its elaboration are the same once their drops,
 `withDrops`, temporaries and `%`-named declarations are erased. -/
 theorem stripProgram_elabProgram (prog : Program) :
     stripProgram (elabProgram prog) = stripProgram prog := by
-  have hf : ∀ fd : FunDecl, stripFun (elabFun prog fd) = stripFun fd := by
-    intro fd
+  have hf : ∀ (fd : FunDecl) (init : Bool), stripFun (elabFun prog fd init) = stripFun fd := by
+    intro fd init
     cases h : fd.resultOut with
     | none =>
-      simp [stripFun, elabFun, h, stripBlock_elabBody, stripBlock_tempBlock, stripBlock_markBlock,
-        stripBlock_ordered]
+      cases init <;>
+      simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock,
+        stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
     | some p =>
       simp [stripFun, elabFun, h, stripBlock_skipEntry, stripBlock_elabBody, stripBlock_tempBlock,
-        stripBlock_markBlock, stripBlock_ordered]
+        stripBlock_markBlock, stripBlock_ordered, stripBlock_wholeDrops]
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd

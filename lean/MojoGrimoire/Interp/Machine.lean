@@ -408,12 +408,13 @@ def position (len : Nat) (i : Int) : EvalM Nat :=
 
 /-- What a variable of type `t` declared without a value holds: the blank
 of a struct with fields, whose fields can then be assigned one by one, and
-`uninit` for any other type. -/
+`uninit` for any other type, a trait among them, which no value has. -/
 def blankOf (prog : Program) : Nat → Ty → EvalM Value
   | 0, _ => fail .outOfFuel
   | n + 1, .struct s => do
     let some sd := dataStruct prog s |
-      if Ty.struct s == errorTy prog then pure .uninit else stuck s!"unknown struct {s}"
+      if Ty.struct s == errorTy prog || isTraitName prog s then pure .uninit
+      else stuck s!"unknown struct {s}"
     if sd.fields.isEmpty then pure .uninit
     else pure (.struct s (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog n t)))
   | _ + 1, _ => pure .uninit

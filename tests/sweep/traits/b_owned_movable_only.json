@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "'x' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'Writable'"
+}

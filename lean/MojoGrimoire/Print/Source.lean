@@ -173,13 +173,20 @@ def memberLines (sd : StructDecl) : Member → List String
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.flatMap (funLines 1)
     | none => []
-  | .method i => (sd.methods[i]?.map (funLines 1)).getD []
+  | .method i => match sd.methods[i]? with
+    | some fd =>
+      if sd.trait && sd.required.contains fd.name then
+        (funLines 1 fd).take 1 ++ line 2 "..."
+      else funLines 1 fd
+    | none => []
 
-/-- The lines of the struct `sd`, its members in the order `ms`. A struct
-with no members holds `pass`. -/
+/-- The lines of the struct `sd`, its members in the order `ms`, or of the
+trait it stands for. One with no members holds `pass`. -/
 def structLines (sd : StructDecl) (ms : List Member) : List String :=
   let header := (if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    ["struct " ++ sd.name ++ conformanceText sd ++ ":"]
+    [(if sd.trait then "trait " else "struct ") ++ sd.name ++
+      (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+       else if sd.trait then "" else conformanceText sd) ++ ":"]
   let body := ms.flatMap (memberLines sd)
   header ++ (if body.isEmpty then line 1 "pass" else body)
 

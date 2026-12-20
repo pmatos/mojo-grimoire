@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'def print[*Ts: Writable](*values: *Ts, *, sep: StringSpan[*?], end: StringSpan[*?], flush: Bool, var file: BorrowedFileDescriptor[*?]) thin -> None'"
+}

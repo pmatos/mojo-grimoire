@@ -225,6 +225,16 @@ Two other errors concern how much of a value has been initialized.
 - `destructor must not declare 'raises'; remove the 'raises' keyword`
   gives `invalidReturn`, as a special method's other wrong signatures do
   (#976, #1596).
+- The messages of trait declarations and generic calls (#1333):
+  “'g' parameter 'T' has 'K' type, but value has type …”, an explicit
+  type argument that fails its bound, gives `typeMismatch`, as the human
+  ruled on 2026-12-16; “unexpected parameter” and “failed to infer
+  parameter 'T'” give `arityMismatch`; “no candidates found” for
+  `__init__` gives `noMatchingInit`; “cannot define a struct here with
+  name 'K'” gives `duplicate`; a trait's `var` gives `invalidType`; and
+  “Direct access of trait members is not supported.” gives
+  `unknownAttribute`. The [traits feature](../sweep/traits/README.md#diagnostics)
+  says why.
 
 ## Names and types
 
@@ -280,7 +290,10 @@ Two other errors concern how much of a value has been initialized.
   needed. `cannot access instance field 'a' directly; did you mean
   'self.'?` and its `method` form give `unknownVariable`, for a member
   named without `self.`. `struct fields do not support trait types; …`
-  gives `invalidType`. `cannot use a dynamic value in call argument` gives
+  gives `invalidType`, and so does `'Array[_, _]' is not concrete, use
+  '[]' to bind missing parameters`, a generic type of the prelude written
+  as a type without its parameters, as its `'Some' is not a concrete type`
+  form (#1596). `cannot use a dynamic value in call argument` gives
   `valueAsType`, like the other dynamic values in a type (#1553).
   `unnamed argument must be positional-only` gives `invalidType`, like
   `unnamed argument cannot follow named argument` (#1436).

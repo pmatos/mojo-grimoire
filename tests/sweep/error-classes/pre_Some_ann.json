@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "'Some' is not a concrete type, use '[]' to bind missing parameters"
+}

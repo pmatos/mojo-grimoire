@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Check.SplitParts
 
 /-!
 The instantiation phase, and the checking of whole programs in the
@@ -308,11 +309,23 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkInstBodies prog (elabProgram prog) strict
 
-/-- Runs the type and flow checks on the supplied terms. Only their success
-forces the explicit bodies for instantiation. -/
+/-- Rejects explicit bodies where a part dies on its own on one path while
+another assigns whole the field that holds it (`splitPart`). -/
+def checkSplitParts (ir : Program) : Except Rejection Unit :=
+  for (w, fd) in sourceBodies ir do
+    if let some p := splitPart fd.body then throw ⟨w, .partiallyDestroyed (placeRoot p)⟩
+
+/-- Runs the type and flow checks on the supplied terms, the last of them on
+their explicit bodies (`checkSplitParts`). Only their success forces the
+explicit bodies for instantiation. A struct that does not meet a
+requirement of a trait it conforms to is reported between the two, once
+every body has been through the type phase (#1333). -/
 def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
     Except Rejection Unit := do
-  checkFlow terms strict (← checkTypes terms strict)
+  let missing ← checkTypes terms strict
+  checkTraitRequirements terms
+  checkFlow terms strict missing
+  checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
 
 /-- Checks a program: it is accepted, or rejected with the first error of

@@ -22,12 +22,12 @@ private def say (s : String) : Stmt := .print [.str s]
 def __deinit__(deinit self): print("drop", self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.str "drop", .place (fld "self" "id")]], [], [], false, []⟩
+    some [.print [.str "drop", .place (fld "self" "id")]], [], [], false, [], false, []⟩
 
 /-- `@fieldwise_init struct Pair: var a: Res; var b: Res`, with the
 destructor body `deinit` when it is given. -/
 private def pairDecl (deinit : Option (List Stmt)) : StructDecl :=
-  ⟨"Pair", [("a", res), ("b", res)], .none, true, none, deinit, [], [], false, []⟩
+  ⟨"Pair", [("a", res), ("b", res)], .none, true, none, deinit, [], [], false, [], false, []⟩
 
 /-- `struct Counter: var count: Int; def __init__(out self, start: Int):
 self.count = start; def get(self) -> Int: return self.count` -/
@@ -36,7 +36,7 @@ private def counterDecl : StructDecl :=
     some ⟨"__init__", [⟨.out, "self", .struct "Counter"⟩, ⟨.read, "start", .int⟩], .noneType,
       [.assign (fld "self" "count") (use "start")], none, false⟩, none,
     [⟨"get", [⟨.read, "self", .struct "Counter"⟩], .int,
-      [.ret (some (.place (fld "self" "count")))], none, false⟩], [], false, []⟩
+      [.ret (some (.place (fld "self" "count")))], none, false⟩], [], false, [], false, []⟩
 
 private def lib : List FunDecl :=
   [⟨"show", [⟨.read, "r", res⟩], .noneType, [.print [.place (fld "r" "id")]], none, false⟩,
@@ -45,7 +45,7 @@ private def lib : List FunDecl :=
    ⟨"bump", [⟨.mutable, "r", res⟩], .noneType,
      [.assign (fld "r" "id") (.binary .add (.place (fld "r" "id")) (.int 10))], none, false⟩,
    ⟨"make", [⟨.read, "n", .int⟩], res, [newRes "r" 0,
-     .assign (fld "r" "id") (use "n"), .ret (some (use "r"))], none, false⟩,
+     .assign (fld "r" "id") (use "n"), .ret (some (.transfer (v "r")))], none, false⟩,
    ⟨"pick", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩, ⟨.read, "first", .bool⟩], res,
      [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]], some ["a", "b"], false⟩,
    ⟨"bumpGet", [⟨.mutable, "r", res⟩], .int,

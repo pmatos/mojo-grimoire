@@ -7,6 +7,7 @@ import MojoGrimoire.Elab.LiveTree
 import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
+import MojoGrimoire.Elab.TryEarly
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -39,20 +40,17 @@ without walking its body again (#811), and each block finds what the rest
 of it assigns on every path in one pass from its end (`mustStep`, #959);
 `elabStmtLive` and `elabBlockLive` compute both again at each statement,
 and `MojoGrimoire.Elab.ElaborateTree` proves that both give the same
-statements. The two traversals share control-flow completion through
-`elabIfWith` and `elabLoopWith`, supplying only their recursive blocks and
-the source of loop-entry liveness.
+statements. Both end branches and loops with `elabIfWith` and
+`elabLoopWith`.
 -/
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Completes an `if` from its two recursive block traversals. Owns the
-condition, held parts and ordered edge destruction. A protected body is
-visited again with its handler's live slots added to `after`. For `$try`,
-a remaining body-only value dies before the handler, and values kept
-solely for the handler die on normal completion. Each adapter elaborates
-its fixed source block with the supplied continuation. -/
+/-- Completes an `if` from its two block traversals. A protected body
+keeps its handler's live slots; under `$try` a body-only value dies before
+the handler, a handler-only one after the last raising statement
+(`tryEarly`). -/
 def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
     (yesBlock noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
@@ -68,8 +66,10 @@ def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
     if guardedHead c then
       let body := yesBlock (union no.1 after)
       let done := if c == .call "$try" [] then diff live after else []
+      let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
+        else (body.2, [])
       let onError := drops ctx.owned (diff done no.1) (fun _ => true)
-      .ifElse c'.out body.2 (onError ++ no.2) :: drops ctx.owned done (fun _ => true)
+      .ifElse c'.out early.1 (onError ++ no.2) :: drops ctx.owned (diff done early.2) (fun _ => true)
     else [.ifElse c'.out
     (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
     (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
@@ -328,23 +328,26 @@ theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
 field by field, each field a slot of its own, and the fields of one such
-parameter that die at one operation die in the order it reads them (#842). -/
-def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
+parameter that die at one operation die in the order it reads them (#842).
+One assigned whole dies whole first (`wholeDrops`). -/
+def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let env := paramEnv fd.params
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
   let body := (tempBlock prog env 0 (markBlock prog env fd.body)).1
   let base := slotsOf dying parts fd.params
   let slots := callSlots prog base env base body
-  let out := outResult fd
+  let body := wholeDrops prog slots env dying body
+  let out := outResult fd ++ (if init then paramSlots [.out] fd.params else [])
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
-  let elaborated := elabBody prog { slots with kept } env
+  let returned := if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
+  let elaborated := elabBody prog { slots with kept, returned, refResult := fd.origin.isSome } env
     (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
   let ordered := if dying.isEmpty then elaborated else
     readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name ordered
-      | none => ordered }
+      | none => if init then skipEntry "self" ordered else ordered }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. A part
@@ -365,7 +368,7 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=
   { sd with
-    init := sd.init.map (elabFun prog)
+    init := sd.init.map (elabFun prog (init := true))
     deinit := sd.deinit.map (elabDeinit prog sd)
     methods := sd.methods.map (elabFun prog) }
 

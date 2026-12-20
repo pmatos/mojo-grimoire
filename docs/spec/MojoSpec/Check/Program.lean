@@ -125,6 +125,10 @@ with its fields' cycles when they are copied; then no field leads to a
 rejected cycle when it is moved. A field leads to a rejected cycle when the search from it
 enters a struct a second time, which is rejected there, whether or not
 the struct checked lies on that cycle.
+
+A trait is checked as a struct, with two differences: it holds no field,
+its first one being `invalidType`, and a requirement, a method whose body
+is `...`, has only its signature checked.
 :::
 
 :::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
@@ -178,9 +182,9 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.memberCheck 1496923754385666584
+MojoGrimoire.Check.memberCheck 5160877986376031727
 
-MojoGrimoire.Check.checkStruct 12383764934810928599
+MojoGrimoire.Check.checkStruct 3981504722792493765
 
 MojoGrimoire.Check.checkCopying 13687394848775117268
 

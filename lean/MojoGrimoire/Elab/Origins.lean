@@ -306,7 +306,8 @@ it; a subscript or `q^` on the way is read (`bindUses`). A loop's live slots are
 condition, those live after it, and those its body uses before defining
 them; one pass through the body reaches that fixed point, since the body's
 liveness only adds the slots it uses and keeps or removes the others. A
-`return` uses its value and the slots that the caller reads (`kept`).
+`return` uses its value and the slots that the caller reads (`kept`), but
+those its value replaces (`Slots.atReturn`).
 Where a slot dies, at a statement, at the start of a branch, of a loop's
 body or after the loop, the assigned parts it still holds are live before
 (`heldBy`), so that they die with it; the loop's body then runs again with
@@ -350,8 +351,8 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
       let start := union start held
       union start (liveBlock prog (sl.atLoop body after start) env body start)
   | .ret value =>
-    let live := union (usesOpt sl value) sl.kept
-    union live (heldBy sl (diff live sl.kept) [])
+    let live := union (retUses sl value) (sl.atReturn value)
+    union live (heldBy sl (diff live (sl.atReturn value)) [])
   | .loopExit .breakLoop => sl.exits.1
   | .loopExit .continueLoop => sl.exits.2
 

@@ -106,6 +106,10 @@
       "class": "invalidType"
     },
     {
+      "pattern": "^'.*' is not (concrete|a concrete type), use '\\[\\]' to bind missing parameters$",
+      "class": "invalidType"
+    },
+    {
       "pattern": "^structs only conform to traits or trait compositions; remove the struct type from the conformance list$",
       "class": "traitConformance"
     },
@@ -120,6 +124,34 @@
     {
       "pattern": "^invalid (call to '.*'|indirect call): unexpected argument$",
       "class": "arityMismatch"
+    },
+    {
+      "pattern": "^invalid call to '.*': unexpected parameter$",
+      "class": "arityMismatch"
+    },
+    {
+      "pattern": "^invalid call to '.*': failed to infer parameter '.*'$",
+      "class": "arityMismatch"
+    },
+    {
+      "pattern": "^invalid call to '.*': '.*' parameter '.*' has '.*' type, but value has type '.*'$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^invalid call to '__init__': no candidates found$",
+      "class": "noMatchingInit"
+    },
+    {
+      "pattern": "^cannot define a struct here with name '.*'$",
+      "class": "duplicate"
+    },
+    {
+      "pattern": "^traits do not support 'var' fields; use 'comptime' to declare associated types$",
+      "class": "invalidType"
+    },
+    {
+      "pattern": "^Direct access of trait members is not supported\\.$",
+      "class": "unknownAttribute"
     },
     {
       "pattern": "^'.*' requires (\\d+ operands?|at least 2 operands|at most 3 operands)$",

@@ -177,8 +177,7 @@ and with none of the folded ones. In outline, the model:
   a `finally` that reads a value moved before the raise, and then gets
   stuck when it runs, and it does not reject a `mut` parameter left moved
   out by an error;
-- checks a handler that no edge reaches, and keeps the values that such a
-  handler, or any handler, reads alive to the end of the `try`;
+- checks a handler that no edge reaches;
 - does not destroy the fields of a `self` whose `__init__` raised;
 - cannot read a method of a call's result (`g_temp_receiver`,
   `c_conv_self_var`).

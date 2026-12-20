@@ -85,7 +85,7 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     else heldFrom sl (union used (union (sl.of p) (indexUses sl p))) after after []
   | .refDecl .. | .expr .. | .discard .. | .print .. =>
     heldFrom sl (usesStmt sl s) after after []
-  | .ret value => heldFrom sl (usesOpt sl value) sl.kept sl.kept []
+  | .ret value => heldFrom sl (retUses sl value) (sl.atReturn value) (sl.atReturn value) []
   | .ifElse c a b =>
     let yes := blockHeld prog sl env a after
     let no := blockHeld prog sl env b after

@@ -148,7 +148,7 @@ MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 
 MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
-MojoGrimoire.Parse.markHidden 8208458225527550175
+MojoGrimoire.Parse.markHidden 8220378306000641255
 
 MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
@@ -188,7 +188,7 @@ MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
 
 MojoGrimoire.Check.methodResolution 4610985746920235862
 
-MojoGrimoire.Parse.writtenIndex 7203574075775902124
+MojoGrimoire.Parse.writtenIndex 2693993351401825912
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
@@ -196,7 +196,7 @@ MojoGrimoire.Parse.TyEnv.signatureType 13230646991504792434
 
 MojoGrimoire.Parse.StructDecl.signatureTypes 4041445506042081119
 
-MojoGrimoire.Parse.StructDecl.collectionTypes 4797776935651686556
+MojoGrimoire.Parse.StructDecl.collectionTypes 17915132613476813935
 
 MojoGrimoire.Parse.resolveCollections 14322091161477552460
 

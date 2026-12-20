@@ -40,8 +40,8 @@ not be assigned whole while it still holds a refilled field. Assigning
 through a reference, or to an element, needs the old value initialized,
 with no field moved out.
 
-Returning a variable that the function owns moves it out, as Mojo does; any
-other place is copied, implicitly. A literal with no list or array expected
+Returning a variable copies it implicitly, as any other returned place is
+copied, so its type must be implicitly copyable; `return x^` moves it. A literal with no list or array expected
 that initializes a declared variable, a place assigned to or a function's
 result fits no initializer of its type, nor, where an `Int` is
 expected, does one of any length but 1. A function that returns a reference
@@ -145,9 +145,10 @@ value with no other check.
 :::
 
 :::readable MojoGrimoire.Check.checkReturnValue
-*Rule: returned values.* `return x` moves the variable $`x` out when the
-function owns it, as Mojo does; any other returned expression is checked as
-an expression, so a place is copied implicitly.
+*Rule: returned values.* `return x` copies the variable $`x`
+implicitly, whether or not the function owns it, so a type that is not
+implicitly copyable is `implicitCopy`; any other returned expression is
+checked as an expression, so a place is copied implicitly.
 :::
 
 :::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
@@ -320,7 +321,7 @@ MojoGrimoire.Check.valueOwn 15268283025866412430
 
 MojoGrimoire.Check.checkInitValue 7797014256498392857
 
-MojoGrimoire.Check.checkReturnValue 16263001174950432114
+MojoGrimoire.Check.checkReturnValue 310050571444552388
 
 MojoGrimoire.Check.checkDeclInput 11199865341083252029
 

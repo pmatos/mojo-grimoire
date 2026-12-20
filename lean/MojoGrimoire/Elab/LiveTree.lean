@@ -209,7 +209,7 @@ theorem stmtSum_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (x 
   case decl _ _ init => cases init <;> simp only [usesOpt, uses_exits] <;> rfl
   case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits] <;> rfl
   case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
-  case ret v => cases v <;> simp only [liveStmt, usesOpt, uses_exits] <;> rfl
+  case ret v => cases v <;> simp only [liveStmt, retUses, usesOpt, uses_exits] <;> rfl
 
 mutual
 /-- The tree leaves the destinations of exits open. -/
