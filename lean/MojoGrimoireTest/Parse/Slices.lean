@@ -133,7 +133,9 @@ private def roundTrip (body : List String) : Bool :=
 #guard outside ["print(xs[::1].__len__())"]
 #guard outside ["print(xs[::1]^)"]
 #guard outside ["print(mk()[::1])"] ["def mk() -> List[Int]:", "    return [1]"]
-#guard outside ["ref a = xs[0:3:2]"]
+-- A strided slice of a typed list is a value, held as a temporary
+-- (#124, #1594).
+#guard prints ["ref a = xs[0:3:2]", "a.append(9)", "print(len(a), len(xs))"] ["3 3"]
 #guard outside ["print(xs[0:2, 1])"]
 #guard outside ["print(xs[1:2:3:4])"]
 #guard outside ["print(xs.try_index(1))"]

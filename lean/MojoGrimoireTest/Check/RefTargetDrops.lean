@@ -154,13 +154,15 @@ private def bindError (e : Expr) : Option CheckError :=
   | .ok () => none
   | .error r => some r.error
 
--- A wrapped call that returns no reference, and a wrapped place, are no
--- references, as they are unwrapped.
-#guard bindError (.call "one" [.place (.var "a")]) == some .notAReference
-#guard bindError (.withDrops (.call "one" [.place (.var "a")]) [] [] [.var "a"]) == some .notAReference
+-- A wrapped call that returns no reference, and a wrapped place, are
+-- values, as they are unwrapped: an `Int` value has no memory origin
+-- (`registerValue`, #1594).
+#guard bindError (.call "one" [.place (.var "a")]) == some (.escapingReference "main")
+#guard bindError (.withDrops (.call "one" [.place (.var "a")]) [] [] [.var "a"]) ==
+  some (.escapingReference "main")
 #guard bindError (.withDrops (.withDrops (.call "one" [.place (.var "a")]) [] [] []) [.var "a"] [] []) ==
-  some .notAReference
-#guard bindError (.withDrops (.place (.var "a")) [] [] []) == some .notAReference
+  some (.escapingReference "main")
+#guard bindError (.withDrops (.place (.var "a")) [] [] []) == some (.escapingReference "main")
 #guard bindError (.place (.var "a")) == none
 
 end MojoGrimoireTest.Check.RefTargetDrops

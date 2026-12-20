@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
+import MojoGrimoire.Parse.RefValues
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -19,7 +20,8 @@ place it is assigned to, or the function's result when it is returned.
 A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a user struct there is not read
 through its getter (#198). A range subscript produces a value even here
-(#239). Binding `ref r = p^` borrows the transfer:
+(#239). A `ref` binding of a value holds it in a temporary of its own
+(`valueTemporary`, #1594). Binding `ref r = p^` borrows the transfer:
 `p` must be transferable, but stays live for use through `r` or `p`
 (#102). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
@@ -124,9 +126,11 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let e' := borrowedTransfer e'
     -- A search result, a copied range, iter(r) and either way of
     -- taking an element have fresh mutable storage. Binding the result
-    -- of r.__iter__() directly still fails. A copy of a field or an
-    -- element is an ordinary Int copy (#124).
-    let fresh := if literal || env.stringTemporary prog e' t then t else match e' with
+    -- of r.__iter__() directly still fails. Any other value, a copy or
+    -- a call's result, is held as a temporary too (`valueTemporary`,
+    -- #124, #1594).
+    let fresh := if literal || env.stringTemporary prog e' t || env.valueTemporary prog e' t
+      then t else match e' with
       | .call f [_] =>
         if (env.lookup f).isNone && builtinIteration prog f then t else none
       | .method p "__next__" [] =>
