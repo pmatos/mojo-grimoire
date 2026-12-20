@@ -24,7 +24,7 @@ The syntax of a function's declaration, which a method shares.
 $$`\begin{array}{lcl}
 \mathit{fun} & ::= & \mathsf{def}~f~([\mathit{tparam}^+])^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
 \mathit{tparam} & ::= & T~(:~K~(\&~K)^*)^? \\
-\mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^? \\
+\mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^?~(=~e)^? \\
 \mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit} \\
 \mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
 \end{array}`
@@ -46,7 +46,10 @@ parameters named; it names at least one. In either kind of result,
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
-A free function or a parameter may have none of these names
+A parameter passed `imm` or `var` may have a default value
+$`= e`, and every parameter after one that has a default value has one
+too; the program records the values with the function. A free function
+or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
 parameters, the result and the body. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
@@ -69,7 +72,7 @@ is `@staticmethod` before a free function, as an unknown decorator there.
 ```pins
 MojoGrimoire.Parse.conv 18215956341364636920
 
-MojoGrimoire.Parse.params 4030164708549426755
+MojoGrimoire.Parse.params 4145503760058854238
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
@@ -77,7 +80,7 @@ MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 4903267417514245046
+MojoGrimoire.Parse.funDecl 18175227175007466006
 
 MojoGrimoire.Parse.staticDecorator 2358548296609347510
 ```

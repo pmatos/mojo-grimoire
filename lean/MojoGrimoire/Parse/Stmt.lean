@@ -257,7 +257,7 @@ def decls : Nat → Program → P Program
   | 0, _ => fail "a program too long"
   | n + 1, prog => do
     match ← peek with
-    | none => pure prog
+    | none => pure { prog with defaults := (← get).defaults }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next

@@ -116,7 +116,8 @@ that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
 with it (`addFun`), unless a function of its name comes first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
-of its name comes first.
+of its name comes first. The default values of parameters are recorded with
+the program once its last declaration is read (`decls`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
@@ -133,11 +134,11 @@ MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 14010271947414534010
+MojoGrimoire.Parse.PState.deinitScope 17522748140326850089
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 4569920810981264807
+MojoGrimoire.Parse.members 6176621998178243143
 
 MojoGrimoire.Parse.structDecl 13380563277430771968
 
@@ -147,13 +148,13 @@ MojoGrimoire.Parse.fileScopeError 8618853639772654148
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.addStruct 11388913567352384523
+MojoGrimoire.Parse.addStruct 3779353041319832854
 
-MojoGrimoire.Parse.addFun 5454893794037175878
+MojoGrimoire.Parse.addFun 5696045058540543896
 
-MojoGrimoire.Parse.decls 5054606769877432194
+MojoGrimoire.Parse.decls 7632999792707007944
 
-MojoGrimoire.Parse.parseLines 15707490499052714701
+MojoGrimoire.Parse.parseLines 6066833650041182123
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -161,9 +162,9 @@ MojoGrimoire.Parse.simpleMember 1603992975103486382
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 9948544094283194884
+MojoGrimoire.Parse.traitMembers 1004897197631991620
 
 MojoGrimoire.Parse.traitDecl 15054142636283641957
 
-MojoGrimoire.Parse.takeMemberGenerics 17708919763206274739
+MojoGrimoire.Parse.takeMemberGenerics 5419085331324492473
 ```

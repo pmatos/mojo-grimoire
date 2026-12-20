@@ -148,9 +148,11 @@ def typeParamsText (tps : List (Name × List Name)) : String :=
       t ++ (if bs.isEmpty then "" else ": " ++ " & ".intercalate bs)) ++ "]"
 
 /-- The lines of a function at the depth `d`, with its type parameters
-`tps`, if it is generic. -/
-def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := []) : List String :=
-  line d ("def " ++ fd.name ++ typeParamsText tps ++ "(" ++ ", ".intercalate (fd.params.map paramText) ++ ")" ++
+`tps`, if it is generic, and the default values `ds` of its parameters. -/
+def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := [])
+    (ds : List (Name × Expr) := []) : List String :=
+  let text (p : Param) := paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))
+  line d ("def " ++ fd.name ++ typeParamsText tps ++ "(" ++ ", ".intercalate (fd.params.map text) ++ ")" ++
     (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The conformances of a struct that give how its values are copied. -/
@@ -171,14 +173,16 @@ the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
 `__deinit__(deinit self)` with the body it records. A generic method's
 type parameters, which `generics` records under `S.m`, go with the first
-method of its name, and a static method follows `@staticmethod`. -/
-def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List Name)) := []) :
-    Member → List String
+method of its name, a static method follows `@staticmethod`, and a
+parameter has the default value that `defaults` records under `S.m`. -/
+def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List Name)) := [])
+    (defaults : List (Name × List (Name × Expr)) := []) : Member → List String
   | .field i => match sd.fields[i]? with
     | some (f, t) => line 1 ("var " ++ f ++ ": " ++ tyText t)
     | none => []
   | .init => (sd.replacedInits.filter (fun fd => fd.name == "__init__") ++
-      sd.init.toList).flatMap (funLines 1)
+      sd.init.toList).flatMap fun fd => funLines 1 fd []
+        ((defaults.lookup (sd.name ++ ".__init__")).getD [])
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
@@ -188,21 +192,23 @@ def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List N
     | some fd =>
       let tps := if sd.methods.findIdx (·.name == fd.name) == i then
         (generics.lookup (sd.name ++ "." ++ fd.name)).getD [] else []
+      let ds := (defaults.lookup (sd.name ++ "." ++ fd.name)).getD []
       (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
       if sd.trait && sd.required.contains fd.name then
-        (funLines 1 fd tps).take 1 ++ line 2 "..."
-      else funLines 1 fd tps
+        (funLines 1 fd tps ds).take 1 ++ line 2 "..."
+      else funLines 1 fd tps ds
     | none => []
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
 def structLines (sd : StructDecl) (ms : List Member)
-    (generics : List (Name × List (Name × List Name)) := []) : List String :=
+    (generics : List (Name × List (Name × List Name)) := [])
+    (defaults : List (Name × List (Name × Expr)) := []) : List String :=
   let header := (if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
     [(if sd.trait then "trait " else "struct ") ++ sd.name ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd) ++ ":"]
-  let body := ms.flatMap (memberLines sd generics)
+  let body := ms.flatMap (memberLines sd generics defaults)
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
 /-- The text of a program, its declarations in the order of
@@ -213,7 +219,8 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let decls := prog.declOrder.filterMap fun
     | .func i => prog.funs[i]?.map fun fd =>
       funLines 0 fd (if prog.funs.findIdx (·.name == fd.name) == i then (prog.generics.lookup fd.name).getD [] else [])
-    | .struct i ms => prog.structs[i]?.map (structLines · ms prog.generics)
+        ((prog.defaults.lookup fd.name).getD [])
+    | .struct i ms => prog.structs[i]?.map (structLines · ms prog.generics prog.defaults)
   "\n\n".intercalate (decls.map ("\n".intercalate ·)) ++ "\n"
 
 mutual

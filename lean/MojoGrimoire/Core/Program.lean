@@ -137,6 +137,7 @@ structure Program where
   funs : List FunDecl
   order : List Decl := []
   generics : List (Name × List (Name × List Name)) := []
+  defaults : List (Name × List (Name × Expr)) := []
   deriving BEq
 
 /-- The name of the instance of the generic function `g` at the type
