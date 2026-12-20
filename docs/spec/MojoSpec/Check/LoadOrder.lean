@@ -44,7 +44,7 @@ The load of `b[0]` precedes the move of `b`, so it never reads the
 empty location left by that move.
 :::
 
-:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.ArgTurn.called MojoGrimoire.Check.refGetter MojoGrimoire.Check.setterParams? MojoGrimoire.Check.argTurns MojoGrimoire.Check.calledArgs MojoGrimoire.Check.withTurn
+:::readable MojoGrimoire.Check.getterParam MojoGrimoire.Check.takenInTurn MojoGrimoire.Check.argCore MojoGrimoire.Check.ArgTurn MojoGrimoire.Check.argTurn MojoGrimoire.Check.ArgTurn.called MojoGrimoire.Check.refGetter MojoGrimoire.Check.storedGetter MojoGrimoire.Check.builtShape MojoGrimoire.Check.builtTurn MojoGrimoire.Check.builtTurn_eq MojoGrimoire.Check.setterParams? MojoGrimoire.Check.argTurns MojoGrimoire.Check.calledArgs MojoGrimoire.Check.withTurn
 An argument passed `ref` as the index of a late getter, or as the index
 of the setter that `s[I] = V` calls when its getter takes that index
 `ref`, whatever the setter takes, is evaluated in its turn, with the late getters in it, which make their changes then, before
@@ -60,8 +60,11 @@ of `g` are called; any other expression is evaluated
 then, as any argument is. Every rule about such an argument, of its
 references, its changes, its loads and its evaluation, reads this one
 classification. A late getter that returns a reference is
-`refGetter`, and a getter's setter, with the parameters of both, is
-`setterParams?`.
+`refGetter`, one whose setter stores its result back `storedGetter`, and a
+getter's setter, with the parameters of both, is `setterParams?`. Whether
+an argument is built in its turn is read from its shape first: only a
+literal or a late getter that returns no reference can be (`builtShape`,
+`builtTurn`).
 :::
 
 :::readable MojoGrimoire.Check.loadsBack
@@ -133,4 +136,12 @@ MojoGrimoire.Check.calledArgs 17653127787159835689
 MojoGrimoire.Check.setterParams? 9713159959218230333
 
 MojoGrimoire.Check.refGetter 9269592245647442178
+
+MojoGrimoire.Check.storedGetter 13487352041389888293
+
+MojoGrimoire.Check.builtShape 13888534213334455308
+
+MojoGrimoire.Check.builtTurn 92686289606211501
+
+MojoGrimoire.Check.builtTurn_eq 16143639477156305640
 ```

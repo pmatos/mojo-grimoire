@@ -19,18 +19,29 @@ def requireLocatedIndex (prog : Program) (s : Name) (e : Expr) : CheckM Unit := 
   | some (os, _) => throw (CheckError.immutablePlace (os.headD (.var s)))
   | none => throw (temporaryPassedMut s)
 
+/-- Whether the place `p` lies in an index that a write saves by value
+before it reads it again (`$index`): a temporary, that may not be changed
+through. -/
+def savedIndex (p : Place) : Bool := (splitPlace p).1.startsWith "$index"
+
 mutual
 /-- Rejects the index `e` that the setter `s` takes `mut`, which its
 getter takes `late` (`argTurn`), unless the setter may change it. A
 subscript read late that is no reference into its receiver
-(`refElement`), so taken, is stored back by its own setter: its receiver
+(`refElement`), so taken, is changed through the reference it returns when
+that may be changed through, into no index saved by value
+(`savedIndex`), and is stored back by its own setter
+otherwise: its receiver
 must be a place that may change, and so must the indices that its own
 setter takes `mut`, at any depth. Any other index must be located
 somewhere that may change (`requireLocatedIndex`). -/
 def requireMutableIndex (prog : Program) (s : Name) (late : Bool) : Expr → CheckM Unit
   | .withDrops e _ _ _ => requireMutableIndex prog s late e
   | e@(.call g (.place q :: rest)) => do
-    if late && lateGetter prog g && !refElement prog g then
+    if late && storedGetter prog e then
+      if refGetter prog e then
+        if let some (os, true) ← locOf prog e then
+          unless os.any savedIndex do return
       requireMutableArg prog q .call
       if let some (s', gps, sps) := setterParams? prog g then
         requireMutableIndices prog g s' gps.tail sps.tail rest

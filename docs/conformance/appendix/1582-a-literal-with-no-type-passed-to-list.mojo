@@ -15,5 +15,5 @@ struct M(Movable):
 def main():
     var m = M()         # M declares __getitem__ and __setitem__
     var xs: List[Int] = [3]
-    var w = [m[xs], xs[0]]   # the getter appends to its mut argument
+    var w = List[Int]([xs[0], m[xs]])   # the getter appends to its mut argument
     print(w)

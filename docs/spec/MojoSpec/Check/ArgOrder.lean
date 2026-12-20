@@ -114,13 +114,21 @@ its index are. An index that the setter takes `mut` is checked when the
 setter is called (`recheckBack`).
 :::
 
-:::readable MojoGrimoire.Check.passExprArg MojoGrimoire.Check.passTransferArg
+:::readable MojoGrimoire.Check.passExprArg MojoGrimoire.Check.passTransferArg (pin := MojoGrimoire.Check.storedGetter)
 *Rule: passing a value or a transfer.* A quoted literal fits an
 overload only where it converts to the parameter's type, and nothing may
 be passed `out`. An operand located
 somewhere and taken by reference is checked where it is located and must
 fit, and passed `mut` it must be a place that may change, before its
-type fits. Any other operand is checked as a value, with a
+type fits, but a subscript read late, not taken in its turn (`argTurn`),
+whose getter returns a reference that may not be changed through, such as
+one into a temporary index: its setter stores it back, as `lateMutArg`
+says, so `bump(gr[[k]])` and `bump(gr[3])` run where the getter of `gr`
+returns a reference to its index, taken `ref`, while they are
+$`\mathsf{immutablePlace}` when `gr` may not change. Taken in its turn, as
+the index of a getter that takes it `ref`, it stays a reference: with the
+setter of `ri` taking that index `mut`, `ri[gr[[k]]] = 5` is
+$`\mathsf{immutablePlace}`. Any other operand is checked as a value, with a
 function name converted to the parameter’s type when possible, and passed `mut` it is rejected once its
 own checks pass, but a subscript read late, which is a temporary that its
 setter stores back (`lateMutArg`), unless it is built in its turn into a
@@ -171,7 +179,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 4952636539803663937
+MojoGrimoire.Check.passExprArg 13124362381118159195
 
 MojoGrimoire.Check.passTransferArg 10907864506404638940
 
@@ -184,4 +192,6 @@ MojoGrimoire.Check.copiesRef 9519969615352652267
 MojoGrimoire.Check.asElement 1459638424109451345
 
 MojoGrimoire.Check.lateMutArg 17248173754567185028
+
+MojoGrimoire.Check.storedGetter 13487352041389888293
 ```

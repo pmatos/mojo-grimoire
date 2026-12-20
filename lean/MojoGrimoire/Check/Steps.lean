@@ -243,35 +243,34 @@ into an element of a list that a place the getter changes holds
 (`shapesInvalidated`). Nothing is checked when no late getter's change
 waits for the operation and no operand is an element read late through a
 late getter, a literal that holds one or such an element, or when none of
-its late getters changes a place; the shapes of a reference are found
-only once a change could invalidate it. -/
+its late getters changes a place; the shapes of each place are found once. -/
 def settleSteps (prog : Program) (order : LoadOrder) (es : List Expr) : CheckM Unit := do
   let s ← get
   unless s.deferred.size > s.slotFrom || es.any fun e => getterOperand prog e ||
       match e with | .place (.index _ i) => getterCall prog i | _ => false do return
   let mut pl : SlotPlan := {}
-  let mut ops : List (Nat × List SlotEvent) := []
+  let mut ops : Array (Nat × List SlotEvent) := #[]
   for (e, i) in es.zipIdx do
     let (pl', st, ev) ← operandEvents prog order pl i e
     pl := pl'
-    ops := ops ++ [(st, ev)]
-  let events := order.steps.flatMap fun step => (ops.filter (·.1 == step)).flatMap (·.2)
+    ops := ops.push (st, ev)
+  let events := order.steps.flatMap fun step => (ops.toList.filter (·.1 == step)).flatMap (·.2)
   unless events.any (fun | .change (_ :: _) _ => true | _ => false) do return
+  let mut known : List (Place × List Shape) := []
+  for p in events.flatMap (fun | .change ps _ => ps | _ => []) ++ pl.refs.toList.map (·.2) do
+    unless (known.lookup p).isSome do known := (p, ← placeShapesOr prog p) :: known
+  let shapesOf p := (known.lookup p).getD []
+  let refs := pl.refs.toList.map fun (g, p) => (g, p, shapesOf p)
   let mut ended : Array Bool := Array.replicate pl.next false
-  let mut shapes : Array (Option (List Shape)) := Array.replicate pl.refs.size none
   for x in events do
     match x with
     | .ends g => ended := ended.set! g true
     | .change ps own =>
       for q in ps do
-        let ms ← placeShapesOr prog q
-        for ((g, p), k) in pl.refs.toList.zipIdx do
-          if g != own && !ended.getD g false then
-            let os ← match shapes[k]? with
-              | some (some os) => pure os
-              | _ => placeShapesOr prog p
-            shapes := shapes.set! k (some os)
-            if shapesInvalidated ms os then flowThrow (CheckError.invalidatedReference p)
+        let ms := shapesOf q
+        for (g, p, os) in refs do
+          if g != own && !ended.getD g false && shapesInvalidated ms os then
+            flowThrow (CheckError.invalidatedReference p)
 
 /-- Makes every change deferred since the operands of the operation being
 checked started (`slotFrom`), in order. -/

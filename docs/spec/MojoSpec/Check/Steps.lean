@@ -152,7 +152,7 @@ MojoGrimoire.Check.elementEvents 14675944070232026362
 
 MojoGrimoire.Check.operandEvents 11032263659854838143
 
-MojoGrimoire.Check.settleSteps 11604278851908806071
+MojoGrimoire.Check.settleSteps 13346716147339874074
 
 MojoGrimoire.Check.claimSlots 585084204915520472
 

@@ -279,7 +279,8 @@ the wrapper here too, after the getter. A literal reads places that
 direct transfers move before those moves. `recheckLiterals` has already
 validated such places against the changes made while evaluating operands.
 An argument of `callee` built in its turn is not loaded again
-(`argInTurn`). -/
+(`argInTurn`), but a scalar literal in its named cell, which its turn
+leaves to the load. -/
 def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder)
     (callee : Option Name := none) : CheckM Unit := do
   let moves := literalTransfers es ++ (match order with | .source ps => ps | _ => [])
@@ -291,7 +292,7 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder)
           | .place p => moves.any (overlaps · p)
           | _ => false)
         unless moved || loadsBack prog (order.param i) e do
-          unless ← argInTurn prog callee (order.param i) e do
+          unless (← argInTurn prog callee (order.param i) e) && !(e matches .temp _ (.list .int [_])) do
             checkGetterLoad prog (order.param i) moves e
         if order matches .source _ | .binary _ then checkArgLiteralDrops prog e
       i := i + 1

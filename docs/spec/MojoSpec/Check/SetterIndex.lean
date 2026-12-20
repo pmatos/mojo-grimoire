@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.requireLocatedIndex MojoGrimoire.Check.requireMutableIndex MojoGrimoire.Check.requireMutableIndices (pin := MojoGrimoire.Check.setterParams?) (pin := MojoGrimoire.Check.locOf) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.argTurn) (pin := MojoGrimoire.Check.refElement)
+:::readable MojoGrimoire.Check.requireLocatedIndex MojoGrimoire.Check.requireMutableIndex MojoGrimoire.Check.requireMutableIndices MojoGrimoire.Check.savedIndex (pin := MojoGrimoire.Check.setterParams?) (pin := MojoGrimoire.Check.locOf) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.argTurn) (pin := MojoGrimoire.Check.refElement) (pin := MojoGrimoire.Check.storedGetter) (pin := MojoGrimoire.Check.refGetter)
 *Rule: an index that a setter changes.* A subscript of a struct that
 declares `__getitem__` and `__setitem__`, stored back by its setter, may
 be changed through each index that the setter takes `mut`. Such an index
@@ -25,7 +25,12 @@ must be one that may change. When the getter takes it by value and it is
 itself such a subscript, which gives no reference into its receiver, it
 is stored back in turn by its own setter: its receiver must be a place
 that may change, and so must each index that its own setter takes `mut`,
-at any depth. So `bump(g[gr[k]])` runs where the getter of `g` takes its
+at any depth, unless its getter returns a reference that may be changed
+through, which the index changes: `bump(g[rg[k]])` runs where the getter
+of `rg` returns a reference to its index `k`, a place that may change,
+whatever `rg` is. An index that an assignment such as `g[h[rg[f(k)]]] += 1`
+evaluates once and keeps, here `f(k)`, is a temporary, and a reference
+into it may not be changed through (`savedIndex`). So `bump(g[gr[k]])` runs where the getter of `g` takes its
 index by value, its setter takes it `mut`, `gr` may change and its setter
 takes `k` `ref`, even when `k` is a `read` parameter; it is rejected as
 $`\mathsf{immutablePlace}` when `gr` may not change, or when the setter
@@ -38,7 +43,7 @@ and so is a value built for it, a temporary.
 ```pins
 MojoGrimoire.Check.requireLocatedIndex 18230127343027481982
 
-MojoGrimoire.Check.requireMutableIndex 9185276046499177951
+MojoGrimoire.Check.requireMutableIndex 11359627635942156456
 
 MojoGrimoire.Check.requireMutableIndices 14578907257054820558
 
@@ -51,4 +56,10 @@ MojoGrimoire.Check.requireMutableArg 7730122465879352033
 MojoGrimoire.Check.argTurn 17797740153514273492
 
 MojoGrimoire.Check.refElement 8032019108262869139
+
+MojoGrimoire.Check.savedIndex 11866003576332037461
+
+MojoGrimoire.Check.storedGetter 13487352041389888293
+
+MojoGrimoire.Check.refGetter 9269592245647442178
 ```

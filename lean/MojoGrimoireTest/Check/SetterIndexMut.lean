@@ -16,7 +16,8 @@ namespace MojoGrimoireTest.Check.SetterIndexMut
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 /-- `D` prints its number when it dies; the getter of `GDMS` takes a `D`
-`ref` and its setter takes it `mut`, as that of `GI` takes an `Int`; that
+`ref` and its setter takes it `mut`, as that of `GI` takes an `Int` and
+that of `RI` one its getter takes `ref`; that
 of `H` returns a reference into its receiver; `bump` and `W.bump` add one
 to their `mut` argument. -/
 private def decls : List String := [
@@ -68,6 +69,16 @@ private def decls : List String := [
   "        self.a = 0",
   "    def bump(self, mut a: Int):",
   "        a += 1",
+  "struct RI(Movable):",
+  "    var a: Int",
+  "    def __init__(out self):",
+  "        self.a = 0",
+  "    def __getitem__(self, ref i: Int) -> Int:",
+  "        return i",
+  "    def __setitem__(mut self, mut i: Int, v: Int):",
+  "        self.a = v",
+  "def fid(a: Int) -> Int:",
+  "    return a",
   "def bump(mut a: Int):",
   "    a += 1",
   "    print(\"bump\", a)"]
@@ -100,7 +111,33 @@ private def immutable (ls : List String) : Bool :=
 #guard runOf ["var gi = GI()", "var gr = GRI()", "var w = W()", "w.bump(gi[gr[k]])"] ==
   some (.finished ["griget 1", "griget 1", "del 4", "del 3", "end"])
 #guard immutable ["var gi = GI()", "bump(gi[rg[k]])"]
+-- Taken in its turn, a reference that may not be changed through is no
+-- index a setter changes; nor is one into an index saved by value.
+#guard immutable ["var ri = RI()", "var gr = GRI()", "var vk = 1", "ri[gr[[vk]]] = 5"]
+#guard immutable ["var ri = RI()", "var gr = GRI()", "var vk = 1", "ri[gr[[vk]]] += 1"]
+#guard immutable ["var gi = GI()", "var g2 = GI()", "var vk = 1", "gi[g2[rg[fid(vk)]]] += 1"]
+#guard runOf ["var gi = GI()", "var g2 = GI()", "var vk = 1", "gi[g2[rg[vk]]] += 1", "print(vk)"] ==
+  some (.finished ["griget 1", "griget 1", "griget 1", "1", "del 4", "del 3", "end"])
 #guard immutable ["var gi = GI()", "var g2 = GI()", "bump(gi[g2[k]])"]
+
+-- A getter that returns a reference that may not be changed through, into
+-- a temporary index, is stored back by its setter; one whose reference may
+-- be changed through is passed as it is, whatever its receiver.
+#guard runOf ["var gr = GRI()", "var vk = 1", "bump(gr[[vk]])", "print(vk)"] ==
+  some (.finished ["griget 1", "bump 2", "1", "del 4", "del 3", "end"])
+#guard runOf ["var gi = GI()", "var gr = GRI()", "var vk = 1", "gi[gr[[vk]]] = 5", "print(vk)"] ==
+  some (.finished ["griget 1", "1", "del 4", "del 3", "end"])
+#guard runOf ["var gi = GI()", "var gr = GRI()", "var vk = 1", "gi[gr[[vk]]] += 1", "print(vk)"] ==
+  some (.finished ["griget 1", "griget 1", "1", "del 4", "del 3", "end"])
+#guard runOf ["var gr = GRI()", "bump(gr[3])"] ==
+  some (.finished ["griget 3", "bump 4", "del 4", "del 3", "end"])
+#guard runOf ["var gr = GRI()", "var w = W()", "var vk = 1", "w.bump(gr[[vk]])", "print(vk)"] ==
+  some (.finished ["griget 1", "1", "del 4", "del 3", "end"])
+#guard immutable ["bump(rg[[k]])"]
+#guard immutable ["bump(rg[3])"]
+#guard runOf ["var gi = GI()", "var vk = 1", "bump(gi[rg[vk]])", "print(vk)"] ==
+  some (.finished ["griget 1", "bump 2", "griget 1", "1", "del 4", "del 3", "end"])
+#guard immutable ["var gi = GI()", "bump(gi[rg[k]])"]
 
 -- An index that may change runs.
 #guard runOf ["var e = D(5)", "bump(g[e])", "print(e.n)"] ==

@@ -115,8 +115,20 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   gives no reference into its receiver, is stored back by its own
   setter: `bump(g[gr[k]])` runs with a `read` `k` when the setter of `gr`
   takes `k` `ref`, and is rejected when `gr` may not change or when the
-  setter of `gr` takes `k` `mut`. A method's `mut`
+  setter of `gr` takes `k` `mut`. When the getter of `gr` returns a
+  reference into its index, that reference is the index when it may be
+  changed through: `bump(g[gr[k]])` runs with a `var` `k` even when `gr`
+  may not change, but an index that `g[h[gr[f(k)]]] += 1` saves by value,
+  `f(k)`, is a temporary. A method's `mut`
   argument is checked so too, once the call is done (`w.m(g[d])`).
+- A struct subscript passed `mut`, not taken in its turn, whose getter
+  returns a reference that may not be changed through, such as one into a
+  temporary index, is stored back by its setter too: `bump(gr[[k]])`,
+  `bump(gr[3])` and `g[gr[[k]]] = 5` run, where the getter of `g` takes
+  its index by value, and are `immutablePlace` when `gr` may not change.
+  Taken in its turn, by a getter that takes it `ref`, it stays a
+  reference: `ri[gr[[k]]] = 5` is `immutablePlace` when the setter of
+  `ri` takes that index `mut` (#1582).
 - A method of the element that a getter gives, `u[0].bump()`, is a call
   with the getter's result as its receiver: a `mut self` is stored back
   by the setter, or is the reference that a getter with no setter

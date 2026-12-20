@@ -287,7 +287,10 @@ place. Its match waits as `deferMatch?` says, when `rest` checks what comes
 after it: a string literal's misfit and a convention that takes no value
 come before `e` is checked, and wait for `typing`, which types it; so does
 a value passed `mut`. A located value passed `mut` must be mutable before
-its type is matched (#884). A late getter built in its turn into a value
+its type is matched (#884), but for a late getter whose setter stores its
+result back (`storedGetter`), not taken in its turn (`argTurn`): when the
+reference it returns may not be changed through, the setter stores it
+back, once the call is done (`recheckBack`). A late getter built in its turn into a value
 of its own (`argTurn`) is a temporary then, no element that its setter
 stores back, and reads no place late. -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
@@ -303,7 +306,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
-    if prm.conv == .mutable && !mq then
+    if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog callee (some prm) e == .late) then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
     deferMatch? rest (pure ())
       (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)

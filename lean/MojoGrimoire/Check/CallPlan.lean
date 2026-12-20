@@ -51,7 +51,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true
-      if prm.conv == .mutable && !mq then
+      if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog f (some prm) e == .late) then
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
       deferMatch? rest (pure ())
         (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)

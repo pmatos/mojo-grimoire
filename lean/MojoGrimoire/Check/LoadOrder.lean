@@ -41,6 +41,12 @@ def refElement (prog : Program) (f : Name) : Bool :=
   (findCallee prog f).any fun fd =>
     fd.origin.isSome && fd.params.head?.any (·.conv matches .mutable | .ref)
 
+/-- Whether `e` is the call of a late getter whose setter stores its result
+back, passed `mut`: one that returns no reference through a `mut` or
+`ref` `self` (`refElement`). -/
+def storedGetter (prog : Program) (e : Expr) : Bool :=
+  (calleeOf? e).any fun g => lateGetter prog g && !refElement prog g
+
 /-- A literal that is built when its operation reads its operands. A literal
 `[e]` of one `Int` is read as `e` is. -/
 def literalOperand : Expr → Bool
@@ -157,6 +163,28 @@ def argTurn (prog : Program) (callee : Name) (prm : Option Param) (e : Expr) : A
     | .list .. => .built
     | e => if !getterCall prog e then .evaluated
       else if refGetter prog e then .referenced else .built
+
+/-- Whether an argument has the shape of one built in its turn: a literal
+or a late getter that returns no reference. -/
+def builtShape (prog : Program) (e : Expr) : Bool :=
+  match argCore e with
+  | .place _ => false
+  | .list .. => true
+  | e => getterCall prog e && !refGetter prog e
+
+/-- Whether the argument `e` of `callee` for `prm` is built in its turn
+(`ArgTurn.built`), its shape (`builtShape`) looked at first. -/
+def builtTurn (prog : Program) (callee : Name) (prm : Option Param) (e : Expr) : Bool :=
+  builtShape prog e && takenInTurn prog callee prm
+
+/-- `builtTurn` is whether `argTurn` gives `ArgTurn.built`. -/
+theorem builtTurn_eq (prog : Program) (callee : Name) (prm : Option Param) (e : Expr) :
+    builtTurn prog callee prm e = (argTurn prog callee prm e == .built) := by
+  unfold builtTurn builtShape argTurn
+  generalize argCore e = c
+  cases takenInTurn prog callee prm <;> cases c <;>
+    simp only [Bool.not_true, Bool.not_false, Bool.and_false, Bool.and_true, ite_true] <;>
+    first | rfl | (cases getterCall prog _ <;> cases refGetter prog _ <;> rfl)
 
 /-- Whether an argument so evaluated is a late getter called in its turn,
 or a literal built then: built or referenced. -/
