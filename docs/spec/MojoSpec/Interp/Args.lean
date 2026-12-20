@@ -55,6 +55,15 @@ filled (`fillOrder`). So
 then `S(3)`, then `S(1)`.
 :::
 
+:::readable MojoGrimoire.Interp.writerCall MojoGrimoire.Interp.writeValue MojoGrimoire.Interp.destroyerCall MojoGrimoire.Interp.destroyWritten
+*Definition: the text of a struct.* A value of a struct writes the text
+that its writer appends to an empty String, `self` borrowed: its own
+`write_to`, or `Writable`'s default. So a `print` inside `write_to` comes
+out before the line that holds the struct's text. A struct that an
+argument of `print` or `String` makes is a temporary: it is destroyed once
+the text is written, after the line comes out, the last made first.
+:::
+
 :::readable MojoGrimoire.Interp.writtenParts MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
 *Definition: four statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values
@@ -165,7 +174,7 @@ MojoGrimoire.Interp.copiedTest 11492609385923160208
 
 MojoGrimoire.Interp.listMethodOn 15415135120976857957
 
-MojoGrimoire.Interp.logicWith 14317470169487566182
+MojoGrimoire.Interp.logicWith 2309599588369249826
 
 MojoGrimoire.Interp.tempNumber 10798074635257308341
 
@@ -177,5 +186,13 @@ MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
-MojoGrimoire.Interp.writtenParts 9329643915389637248
+MojoGrimoire.Interp.writtenParts 1593798180241201540
+
+MojoGrimoire.Interp.writerCall 15812139264229774421
+
+MojoGrimoire.Interp.writeValue 6440575677615400379
+
+MojoGrimoire.Interp.destroyerCall 5928579976478970968
+
+MojoGrimoire.Interp.destroyWritten 11559791067694347581
 ```

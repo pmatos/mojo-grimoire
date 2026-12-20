@@ -295,7 +295,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let as ← loadArgs prog n env ps (reflectedCallee f)
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
-      | none, none, "print", args | none, none, "String", args =>
+      | none, none, "print", args | none, none, "String", args | none, none, "$String$write", args =>
         writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>
         builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)

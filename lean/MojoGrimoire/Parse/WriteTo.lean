@@ -1,0 +1,113 @@
+import MojoGrimoire.Parse.Parser
+
+/-!
+The `Writer` parameters of a function (#1333).
+
+`String` is the only type of the subset that conforms to `Writer`, so a
+parameter of type `Some[Writer]`, or of a type parameter whose only bound
+is `Writer`, is a `String` parameter: `def write_to(self, mut w:
+Some[Writer])` and `def write_to[W: Writer](self, mut w: W)` both read as
+`def write_to(self, mut w: String)`, and the function is not generic.
+`Some[K]` with any other trait `K` is a syntax error.
+
+A `Writer` that is a `String` has more members than `Writer` promises. So
+the body may only write to such a parameter, `w.write(…)`, or pass it on
+to a `write_to`, `x.write_to(w)`; any other use of it is a construct
+outside the subset (`writerMisused`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The type that the parser gives a parameter declared `Some[Writer]`,
+until the function's declaration makes it a `String` (`writerParams`):
+no name of a struct has brackets. -/
+def writerMark : Ty := .struct "Some[Writer]"
+
+/-- Reads `Some[K]` where a parameter's type starts, if it is next: the
+mark of a `Writer` (`writerMark`) for `Some[Writer]`, and a syntax error
+for any other trait. -/
+def someType : P (Option Ty) := do
+  unless (← peek) == some (.ident "Some") && (← peek2) == some (.sym "[") do return none
+  let _ ← next
+  let _ ← next
+  let k ← name
+  expectSym "]"
+  unless k == "Writer" do fail s!"a `Some[{k}]` parameter: only `Some[Writer]` is in the subset"
+  pure (some writerMark)
+
+/-- The parameters `ps` and type parameters `tps` of a function with each
+`Writer` parameter a `String` one: a parameter of type `Some[Writer]`, or
+of a type parameter whose only bound is `Writer`, which is then no longer
+a type parameter of the function. Also the names of those parameters. -/
+def writerParams (ps : List Param) (tps : List (Name × List Name)) :
+    List Param × List (Name × List Name) × List Name :=
+  let writers := (tps.filter (·.2 == ["Writer"])).map (·.1)
+  let isWriter (t : Ty) : Bool := t == writerMark || writers.any (t == .struct ·)
+  (ps.map fun p => if isWriter p.ty then { p with ty := .string } else p,
+   tps.filter (·.2 != ["Writer"]),
+   (ps.filter (isWriter ·.ty)).map (·.name))
+
+mutual
+/-- Whether the place `p` names the variable `w` anywhere. -/
+def Place.mentions (w : Name) : Place → Bool
+  | .var x => x == w
+  | .field p _ | .transferred p => Place.mentions w p
+  | .index p i => Place.mentions w p || Expr.misuses w i
+  | .deref _ e => Expr.misuses w e
+
+/-- Whether the expression `e` uses the `Writer` parameter `w` other than
+by writing to it, `w.write(…)`, or passing it to a `write_to`. -/
+def Expr.misuses (w : Name) : Expr → Bool
+  | .place p | .transfer p | .copy p => Place.mentions w p
+  | .method p m args =>
+    (!(m == "write" && p == .var w) && Place.mentions w p) ||
+      Expr.listMisuses (m == "write_to") w args
+  | .call _ args | .list _ args | .listInit _ args => Expr.listMisuses false w args
+  | .callValue _ c args => Expr.misuses w c || Expr.listMisuses false w args
+  | .unary _ a | .temp _ a | .withDrops a .. => Expr.misuses w a
+  | .binary _ a b => Expr.misuses w a || Expr.misuses w b
+  | .int _ | .bool _ | .str _ | .funRef _ => false
+
+/-- Whether the arguments `es` misuse `w` (`Expr.misuses`); with `pass`,
+an argument that is `w` itself passes it on. -/
+def Expr.listMisuses (pass : Bool) (w : Name) : List Expr → Bool
+  | [] => false
+  | e :: es =>
+    (match e with
+     | .place (.var x) => !pass && x == w
+     | e => Expr.misuses w e) || Expr.listMisuses pass w es
+end
+
+mutual
+/-- Whether the statement `st` misuses the `Writer` parameter `w`
+(`Expr.misuses`). -/
+def Stmt.misuses (w : Name) : Stmt → Bool
+  | .decl x _ init => x == w || init.any (Expr.misuses w)
+  | .refDecl x e => x == w || Expr.misuses w e
+  | .assign p e => Place.mentions w p || Expr.misuses w e
+  | .expr e | .discard e => Expr.misuses w e
+  | .print args => Expr.listMisuses false w args
+  | .ifElse c a b => Expr.misuses w c || Stmt.blockMisuses w a || Stmt.blockMisuses w b
+  | .whileLoop c body => Expr.misuses w c || Stmt.blockMisuses w body
+  | .ret v => v.any (Expr.misuses w)
+  | .drop p | .dropIfPresent p => Place.mentions w p
+  | _ => false
+
+/-- Whether a statement of the block `body` misuses `w`. -/
+def Stmt.blockMisuses (w : Name) : List Stmt → Bool
+  | [] => false
+  | st :: rest => Stmt.misuses w st || Stmt.blockMisuses w rest
+end
+
+/-- What a body that misuses a `Writer` parameter is. -/
+def outsideWriter : String :=
+  "a `Writer` parameter used other than by `write` or passed to a `write_to`"
+
+/-- Fails, as outside the subset, if the body `body` misuses one of the
+`Writer` parameters `ws` (`Stmt.misuses`). -/
+def writerMisused (ws : List Name) (body : List Stmt) : P Unit := do
+  if ws.any (Stmt.blockMisuses · body) then fail s!"outside the subset: {outsideWriter}"
+
+end MojoGrimoire.Parse

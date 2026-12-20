@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.TraitDecls
+import MojoGrimoire.Parse.Writers
 
 /-!
 The methods that a struct takes from the traits it conforms to (#1333).
@@ -116,8 +117,10 @@ def StructDecl.withTraitMethods (prog : Program) (sd : StructDecl) : StructDecl 
             statics := sd.statics ++ (methods.map (·.name)).filter fun m => ts.any (·.statics.contains m) }
 
 /-- The program `prog` with the methods that each of its structs and traits
-takes from the traits it conforms to or inherits. -/
+takes from the traits it conforms to or inherits, then the writers of the
+structs that declare `Writable` (`withWriters`). -/
 def supplyTraitMethods (prog : Program) : Program :=
-  { prog with structs := prog.structs.map (StructDecl.withTraitMethods prog) }
+  let taken := { prog with structs := prog.structs.map (StructDecl.withTraitMethods prog) }
+  { taken with structs := taken.structs.map (withWriters taken) }
 
 end MojoGrimoire.Parse

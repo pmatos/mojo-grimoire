@@ -13,7 +13,7 @@ open MojoSpecSite
 A stored `String` owns its text. A method can read a named String, one
 reached through a reference or a value supplied by an earlier call.
 
-:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
+:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.stringWrite MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
 The operations `copy`, `upper`, `lower`, `byte_length`, `startswith` and
 `endswith` act on the receiver. Its `__int__` and `__bool__` supply
 conversions. Addition calls `__add__` and an in-place addition calls
@@ -25,7 +25,11 @@ explicit calls of `__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`
 and `__ge__`. `count`, `count_codepoints`, `isupper`, `islower` and
 `is_ascii_digit` count and test the text, `__mul__` repeats it, and
 `ascii_rjust`, `ascii_ljust` and `ascii_center` pad it, on the right,
-the left or both sides.
+the left or both sides. `w.write(a, b, …)` on a String `w` appends the
+text of each argument, as `print` writes it, with nothing between them:
+it checks its destination first, as an in-place operator does, so a `w`
+that is not mutable is `immutablePlace`, and an argument that cannot be
+written is `notPrintable`.
 :::
 
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
@@ -95,11 +99,11 @@ MojoGrimoire.Check.StringOp.signature 8023364004662457841
 
 MojoGrimoire.Check.stringInPlace 14021357899251519646
 
-MojoGrimoire.Check.inPlaceCall 8258827761225715480
+MojoGrimoire.Check.inPlaceCall 5862358191667991768
 
-MojoGrimoire.Check.unmodelledStringMembers 10279945168973930365
+MojoGrimoire.Check.unmodelledStringMembers 5016424843095576336
 
-MojoGrimoire.Check.stringHasMember 17046889133059410005
+MojoGrimoire.Check.stringHasMember 9639480077631259442
 
 MojoGrimoire.Check.unmodelledLiteralMembers 12071031330281265576
 
@@ -126,4 +130,6 @@ MojoGrimoire.Check.textMulInPlace 5039697440177912854
 MojoGrimoire.Check.literalOperatorCallee 6148047342636380891
 
 MojoGrimoire.Check.literalOperatorCall 5703456114110121331
+
+MojoGrimoire.Check.stringWrite 12966056774036860651
 ```
