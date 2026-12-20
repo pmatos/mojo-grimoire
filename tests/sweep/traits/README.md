@@ -258,7 +258,8 @@ takes the struct's (`d_default_struct_only`).
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 7 of the 244 recorded probes. The model reads
+gets wrong: 7 of the 244 recorded probes, each under the issue that
+covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
 point 9), and models generic functions (points 4 to 8): each type
@@ -271,12 +272,13 @@ A struct's or a trait's method may be static, called through the struct
 or a type parameter; a static requirement is met by a static method only.
 Left behind are:
 
-- the static method called through a value (`r_static_through_*`), and
-  the default values the subset leaves out: a call or a string literal
+- `r_writable_struct` (a struct's own `write_to`), under #1333;
+- the static method called through a value (`r_static_through_*`),
+  under #781;
+- the default values the subset leaves out: a call or a string literal
   (`d_default_evaluated_once`, `d_default_string`) and a trait's
-  (`d_default_trait_and_struct`);
-- `g_user_trait_on_int` (`Int(3)` as an argument) and
-  `r_writable_struct` (a struct's own `write_to`).
+  (`d_default_trait_and_struct`), under #1689;
+- `g_user_trait_on_int` (`Int(3)` as an argument), under #978.
 
 ## Diagnostics
 
