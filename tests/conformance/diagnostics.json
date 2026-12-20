@@ -374,7 +374,7 @@
       "class": "ambiguousStringSlice"
     },
     {
-      "pattern": "^invalid call to 'print': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$",
+      "pattern": "^invalid call to '(print|write)': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$",
       "class": "notPrintable"
     },
     {
