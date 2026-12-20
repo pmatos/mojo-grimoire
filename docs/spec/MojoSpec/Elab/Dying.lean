@@ -52,6 +52,16 @@ distinct, so are the slots a function owns. Each is a whole `var` or
 `deinit` parameter.
 :::
 
+:::readable MojoGrimoire.Elab.oldWholeDrop MojoGrimoire.Elab.wholeDrops
+*Definition: a `deinit` parameter assigned whole.* A method that assigns
+its `deinit` parameter whole, at the top of its body, destroys the old
+value whole, its `__deinit__` and then its fields, as the old value of a
+variable dies: after the last statement before the assignment that uses
+one of its fields, or before the body when none does. The new value then
+dies field by field. So `self = Pair(1, 2)` in a method that takes
+`deinit self` runs the `__deinit__` of the old value first.
+:::
+
 ```pins
 MojoGrimoire.Elab.firstFields 10297146945040103756
 
@@ -84,4 +94,8 @@ MojoGrimoire.Elab.paramOwned_nodup 12192691978258037766
 MojoGrimoire.Elab.ownedSlots_nodup 2385806788247338844
 
 MojoGrimoire.Elab.mem_ownedSlots 9963969040889955175
+
+MojoGrimoire.Elab.oldWholeDrop 11208261703501094991
+
+MojoGrimoire.Elab.wholeDrops 14814891236189478930
 ```

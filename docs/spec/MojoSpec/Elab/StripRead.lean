@@ -57,6 +57,12 @@ erases to what it erases to unmarked. The proof is by mutual induction on
 places, expressions and lists of them, then on statements and blocks.
 :::
 
+:::readable MojoGrimoire.Elab.stripBlock_oldWholeDrop MojoGrimoire.Elab.stripBlock_wholeDrops
+*Lemma: a `deinit` parameter assigned whole.* Inserting the drop of the
+old value of a `deinit` parameter assigned whole only adds a `drop`, so
+the body erases to what it erases to without it.
+:::
+
 :::readable MojoGrimoire.Elab.stripProgram_elabProgram
 *Theorem: the destruction of values only inserts drops.* A program and its explicit form
 are the same once their drops, `withDrops`, temporaries and declarations
@@ -117,4 +123,8 @@ MojoGrimoire.Elab.stripExprs_markArgs 10124414822234336197
 MojoGrimoire.Elab.stripStmt_markStmt 1887380264132385757
 
 MojoGrimoire.Elab.stripBlock_markBlock 5522777694272679425
+
+MojoGrimoire.Elab.stripBlock_oldWholeDrop 11726046099311575672
+
+MojoGrimoire.Elab.stripBlock_wholeDrops 14559007703351877061
 ```

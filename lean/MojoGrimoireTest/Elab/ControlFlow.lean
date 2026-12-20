@@ -36,12 +36,13 @@ private def both (s : Stmt) (after live : List Place) (out : List Stmt)
 #guard both (.ifElse (.bool true) showX []) [z] [x, z]
   [.ifElse (.bool true) [.print [.place x], .drop x] [.dropIfPresent x]]
 
--- A protected body keeps the handler's values. On failure it releases
--- a remaining body-only value before the handler starts. On success
--- the handler-only value is released after the protected body.
+-- A protected body keeps the handler's values while it may raise. On
+-- failure it releases a remaining body-only value before the handler
+-- starts. On success the handler-only value is released after the body's
+-- last statement that may raise: here none may, so at its start (#1592).
 #guard both (.ifElse (.call "$try" []) showX showY) [] [x, y]
-  [.ifElse (.call "$try" []) [.print [.place x], .drop x]
-    [.dropIfPresent x, .print [.place y], .drop y], .dropIfPresent y, .dropIfPresent x]
+  [.ifElse (.call "$try" []) [.dropIfPresent y, .print [.place x], .drop x]
+    [.dropIfPresent x, .print [.place y], .drop y], .dropIfPresent x]
 
 -- A raise can skip the last uses of both x and y. Drop the live
 -- values in ownership order and preserve z across both exits.
