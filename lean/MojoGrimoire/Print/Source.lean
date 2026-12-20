@@ -97,10 +97,13 @@ def stmtLines (d : Nat) : Stmt → List String
         line d "else:" ++ blockLines (d + 1) success
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
   | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines d b
-  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) =>
-    -- A suite of skipped string literals has no statements, unlike `pass`.
-    line d ("for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++
-      (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
+  | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
+    match loopBinding? f with
+    | some b =>
+      -- A suite of skipped string literals has no statements, unlike `pass`.
+      line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
+        (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
+    | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
   | .whileLoop c body => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
 

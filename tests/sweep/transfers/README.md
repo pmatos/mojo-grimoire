@@ -111,8 +111,13 @@ one by one (`dn_ic_init`).
 (`lp_ic_for`, `lp_ic_forref`), and need a copyable element
 (`violatedConstraint`, `lp_mo_for`); `for var e in xs` copies each element
 (`lp_ic_forvar`, `implicitCopy` in `lp_mo_forvar`); `for e in xs^` and
-`for var e in xs^` move each element out and leave `xs` uninitialized
-(`lp_ic_forT`, `lp_ic_forvarT_u`).
+`for var e in xs^` move each element out, by the move initializer
+(`lp_cm_forT`, `lp_cm_forvarT`), and leave `xs` uninitialized
+(`lp_ic_forT`, `lp_ic_forvarT_u`). `for var` may change its variable, and
+`for ref` the element where the list may change (`lp_int_forvar`,
+`lp_int_forref`; `immutablePlace` over a `read` list,
+`lp_ic_forref_rd`). Over a range, `for var` and `for ref` both bind a
+variable that may change (`lp_rg_forvar`, `lp_rg_forref`).
 
 **Paths.** Rule 4 holds per path: a variable moved on one path of an `if`,
 in a loop body without being assigned again, or in a `try` body is
@@ -171,7 +176,8 @@ read again; every value's destructor prints `del N`. A copy is a second
   whole value assigned (`reinit_whole`) or used (`then_whole`), and fields
   moved out of `deinit self` (`deinit_self`).
 - `lp_TY_*`: `for` loops over a list: `for`, `forref`, `forvar`,
-  `forvarT` and `forT` (over `xs^`).
+  `forvarT` and `forT` (over `xs^`); `lp_int_*` over a list of `Int`,
+  `lp_rg_*` over a range, `lp_ic_forref_rd*` over a `read` list.
 - `br_TY_*`: a transfer or a last use inside `if`, `else`, a loop,
   `while` or `try`, and a variable assigned again after a move.
 - `sb_TY_*`: subscripts of a struct, `lg` a late getter (a getter that
@@ -188,22 +194,22 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,187 of the 1,221 recorded probes here. The other
-34 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,205 of the 1,231 recorded probes here. The other
+26 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
 the second, a `ref` binding to a subscript whose getter returns a
 reference since the third, `^` on a struct's subscript since the
-fourth, and a type's own copy and move initializers (keyword-only
-`copy` and `move` parameters) since the fifth. The rest, by cause:
+fourth, a type's own copy and move initializers (keyword-only
+`copy` and `move` parameters) since the fifth, and `for var` and
+`for ref` since the sixth. The rest, by cause:
 
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
-- Syntax the model does not read yet: `for var` and `for ref` (`lp_*`),
-  an assignment to a call (`rr_*`, #1010), a method or a field of a
-  call's result (`dn_*_mk`, `rv_qcopy`, `rv_xfield`), the keyword
-  `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
+- Syntax the model does not read yet: an assignment to a call (`rr_*`,
+  #1010), a method or a field of a call's result (`dn_*_mk`, `rv_qcopy`,
+  `rv_xfield`), the keyword `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
 - The folded issues' probes still listed before this family: i1187,

@@ -199,16 +199,20 @@ that reference. A consuming traversal instead takes the first remaining
 element into a fresh slot. Its remaining elements live until the last
 use of the traversal. An empty list skips the body. Advancing precedes
 the body, so that `continue` reaches the next element.
+`for var` binds instead a variable of its own: a copy of a borrowed
+element, or the element or the range's value itself. `for ref` binds a
+reference to the element at the cursor's position of a borrowed list,
+which may change where the list may, or a range's value as a variable.
 :::
 
 ```pins
 MojoGrimoire.Parse.borrowedIterator 17604741691737566946
 
-MojoGrimoire.Parse.TyEnv.forLoop 4197503266177410439
+MojoGrimoire.Parse.TyEnv.forLoop 17009289194437741144
 
-MojoGrimoire.Parse.TyEnv.listLoop 6774252243802688985
+MojoGrimoire.Parse.TyEnv.listLoop 13175619678353372836
 
-MojoGrimoire.Parse.ForLoop 6623826328940930753
+MojoGrimoire.Parse.ForLoop 4846245756239085431
 
 MojoGrimoire.Parse.iteratorOrigin 7897910002342180097
 

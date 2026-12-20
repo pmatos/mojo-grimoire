@@ -184,7 +184,7 @@ MojoGrimoire.Parse.typedOutsideSubset 1203172195759179477
 
 MojoGrimoire.Parse.Declared.typedOutside 2294072401338696727
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 13228473183051771044
+MojoGrimoire.Parse.Stmt.blockTypedOutside 14181525478640015967
 
 MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
