@@ -48,6 +48,9 @@ structure PState where
   ctx : Nat := 0
   nextRef : Nat := 0
   locals : List Name := []
+  /-- In a method of a trait, whether a body of `...` was read; none
+  elsewhere, where `...` is no statement. -/
+  ellipsis : Option Bool := none
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

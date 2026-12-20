@@ -132,13 +132,13 @@ line among the members continues the line before when it stands right of
 the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
-:::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). Of the others, a dedent to no enclosing indentation and
 the first error of a declaration are reported in the order of the file, the
 former when both are on one line. A program is a
-sequence of structs and functions,
+sequence of structs, traits and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
 `@fieldwise_init`. A function declared with `fn` is a syntax error
@@ -151,6 +151,14 @@ in each function body.
 The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`).
+
+$$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~(\mathit{fields} \mid \mathit{fun})^+~\mathsf{dedent}`
+
+A trait is read as a struct marked as a trait (`traitDecl`): the traits in
+its parentheses are the ones it refines, and its body, which may start with
+a docstring, holds methods, `pass` and fields, read as a struct's
+(`traitMembers`). In each method `self` has the trait's type, and a method
+whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
@@ -160,19 +168,19 @@ MojoGrimoire.Parse.params 4030164708549426755
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 16601870824471023967
+MojoGrimoire.Parse.funDecl 17755458818317186830
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 1259085389550981671
+MojoGrimoire.Parse.PState.deinitScope 522521643559000893
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 15797305688943558804
+MojoGrimoire.Parse.members 2204101835097774049
 
-MojoGrimoire.Parse.structDecl 8340455366895214998
+MojoGrimoire.Parse.structDecl 1181258774948866286
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
@@ -184,13 +192,17 @@ MojoGrimoire.Parse.addStruct 1547940709712580163
 
 MojoGrimoire.Parse.addFun 7896299472636129246
 
-MojoGrimoire.Parse.decls 16315503279871421624
+MojoGrimoire.Parse.decls 10745360045179165135
 
-MojoGrimoire.Parse.parseLines 5440103009027828853
+MojoGrimoire.Parse.parseLines 954880626997922483
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
-MojoGrimoire.Parse.simpleMember 17131268548660853623
+MojoGrimoire.Parse.simpleMember 4681082883951651273
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
+
+MojoGrimoire.Parse.traitMembers 17226808344861474250
+
+MojoGrimoire.Parse.traitDecl 14973895757260909954
 ```

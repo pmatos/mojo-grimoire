@@ -309,10 +309,14 @@ def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkInstBodies prog (elabProgram prog) strict
 
 /-- Runs the type and flow checks on the supplied terms. Only their success
-forces the explicit bodies for instantiation. -/
+forces the explicit bodies for instantiation. A struct that does not meet
+a requirement of a trait it conforms to is reported between the two, once
+every body has been through the type phase (#1333). -/
 def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
     Except Rejection Unit := do
-  checkFlow terms strict (← checkTypes terms strict)
+  let missing ← checkTypes terms strict
+  checkTraitRequirements terms
+  checkFlow terms strict missing
   checkInstBodies terms bodies.get strict
 
 /-- Checks a program: it is accepted, or rejected with the first error of

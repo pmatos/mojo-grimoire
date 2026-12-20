@@ -371,7 +371,7 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
-  let prog := supplyComparisons (renameOverloads (unshadow (resolveSelf (markHidden raw))))
+  let prog := supplyComparisons (supplyTraitMethods (renameOverloads (unshadow (resolveSelf (markHidden raw)))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 

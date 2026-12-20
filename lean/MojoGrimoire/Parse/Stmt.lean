@@ -248,7 +248,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
-  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names⟩
+  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, []⟩
   let (sd, ms) ← withCtx do
     if (← peek) == some .newline then
       expectNewline
@@ -272,6 +272,50 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   pure ({ sd with replacedInits :=
       (sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ++
       sd.deinitDecls }, ms)
+
+/-- Reads the members of the trait `k` up to the dedent that ends them:
+its methods, each required when its body is `...`, `pass`, and fields,
+which the checker rejects in a trait (#1333). -/
+def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
+  | 0, _, _ => fail "a trait too long"
+  | n + 1, sd, ms => do
+    match ← peek with
+    | some .dedent => let _ ← next; pure (sd, ms)
+    | some .newline => let _ ← next; traitMembers k n sd ms
+    | some (.ident "fn") => fnRemoved
+    | some (.ident "def") =>
+      let _ ← next
+      modify fun s => { s with ellipsis := some false }
+      let fd ← funDecl (some (.struct k)) n
+      let required := (← get).ellipsis == some true
+      modify fun s => { s with ellipsis := none }
+      traitMembers k n
+        { sd with methods := sd.methods ++ [fd],
+                  required := if required then sd.required ++ [fd.name] else sd.required }
+        (ms ++ [.method sd.methods.length])
+    | _ =>
+      let (sd, ms) ← simpleMember true n sd ms
+      let _ ← memberEnd
+      traitMembers k n sd ms
+
+/-- Reads a trait, from its `trait`: its name, the traits it inherits,
+written as a struct's conformances, and its indented body, which may start
+with a docstring (#1333). -/
+def traitDecl (fuel : Nat) : P (StructDecl × List Member) := do
+  let k ← nonDiscardName
+  let parents ← if ← acceptSym "(" then conformances fuel [] else pure []
+  expectSym ":"
+  let empty : StructDecl :=
+    { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none,
+      deinit := none, methods := [], conformances := parents, trait := true }
+  withCtx do
+    expectNewline
+    let some (.indent col) ← peek | fail "expected an indented trait body"
+    let _ ← next
+    withBlock col do
+      if ← atDocstring then
+        unless ← docstringOnly false do let _ ← next
+      traitMembers k fuel empty []
 
 /-- The program `prog` with the struct `sd`, whose members stand in the
 order `ms`, declared after its other declarations. -/
@@ -302,6 +346,10 @@ def decls : Nat → Program → P Program
     | some (.ident "struct") =>
       let _ ← next
       let (sd, ms) ← structDecl false n
+      decls n (addStruct prog sd ms)
+    | some (.ident "trait") =>
+      let _ ← next
+      let (sd, ms) ← traitDecl n
       decls n (addStruct prog sd ms)
     | some (.ident "fn") => fnRemoved
     | some (.ident "def") =>

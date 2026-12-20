@@ -45,7 +45,7 @@ inside a default uses the implementation of the trait signature.
 ```pins
 MojoGrimoire.Parse.comparisonDefaults 10786779500472021419
 
-MojoGrimoire.Parse.withDefaults 17284697475834474950
+MojoGrimoire.Parse.withDefaults 1328464589670707053
 
 MojoGrimoire.Parse.supplyComparisons 6079858277101527148
 

@@ -132,6 +132,13 @@ def simpleStmt (fuel : Nat) : P Stmt :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "pass" then pure .pass
+    else if (← get).ellipsis.isSome && (← peek) == some (.sym ".") &&
+        (← peek2) == some (.sym ".") && (← peek3) == some (.sym ".") then
+      let _ ← next
+      let _ ← next
+      let _ ← next
+      modify fun s => { s with ellipsis := some true }
+      pure .pass
     else if let some k ← loopExits.findM? acceptKw then
       pure (.loopExit (if k == "break" then .breakLoop else .continueLoop))
     else if ← acceptKw "raise" then
