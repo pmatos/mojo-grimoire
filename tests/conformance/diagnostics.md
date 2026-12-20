@@ -225,6 +225,16 @@ Two other errors concern how much of a value has been initialized.
 - `destructor must not declare 'raises'; remove the 'raises' keyword`
   gives `invalidReturn`, as a special method's other wrong signatures do
   (#976, #1596).
+- The messages of trait declarations and generic calls (#1333):
+  “'g' parameter 'T' has 'K' type, but value has type …”, an explicit
+  type argument that fails its bound, gives `typeMismatch`, as the human
+  ruled on 2026-12-16; “unexpected parameter” and “failed to infer
+  parameter 'T'” give `arityMismatch`; “no candidates found” for
+  `__init__` gives `noMatchingInit`; “cannot define a struct here with
+  name 'K'” gives `duplicate`; a trait's `var` gives `invalidType`; and
+  “Direct access of trait members is not supported.” gives
+  `unknownAttribute`. The [traits feature](../sweep/traits/README.md#diagnostics)
+  says why.
 
 ## Names and types
 
