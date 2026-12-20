@@ -67,6 +67,7 @@ import MojoSpec.Check.Declarations
 import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
 import MojoSpec.Check.TypePhase
+import MojoSpec.Check.SplitParts
 import MojoSpec.Check.Instantiate
 
 open Verso.Genre Manual
@@ -214,5 +215,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypePhase "The type phase" MojoSpec.Check.TypePhase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}
