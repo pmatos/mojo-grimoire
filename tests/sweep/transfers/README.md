@@ -187,12 +187,13 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,053 of the 1,221 recorded probes here. The other
-168 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,057 of the 1,221 recorded probes here. The other
+164 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
-step-4 PR of this feature, and rule 1's `ref` bindings to values since
-the second. The rest, by cause:
+step-4 PR of this feature, rule 1's `ref` bindings to values since
+the second, and a `ref` binding to a subscript whose getter returns a
+reference since the third. The rest, by cause:
 
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
@@ -202,9 +203,8 @@ the second. The rest, by cause:
   a call (`rr_*`, #1010), a method or a field of a call's result
   (`dn_*_mk`, `rv_qcopy`, `rv_xfield`), the keyword `T(copy=x)`
   (`rp_rb_copykw`, `rv_ccopyT`), and the
-  subscripts of `sb_*_vaT` and `sb_*_rb`, a late getter's value moved
-  and a `ref` binding to a getter's reference, which the model takes for
-  a list (`notAList`).
+  subscripts of `sb_*_vaT`, a getter's value or reference moved, which
+  the model takes for a list (`notAList`).
 - `deinit` arguments: `dn_*_init` (`invalidConvention`, #658) and
   `dn_*_take_self`, which the model runs into an uninitialized value
   instead of rejecting.
