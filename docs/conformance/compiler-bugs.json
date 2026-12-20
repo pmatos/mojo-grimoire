@@ -376,6 +376,13 @@
         "ownership/span_from_call_iadd_part"
       ],
       "entry": "compiler-bugs/d0035.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1333,
+      "title": "the compiler segfaults when a struct's field has the name of a method its trait requires",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1333.json"
     }
   ]
 }

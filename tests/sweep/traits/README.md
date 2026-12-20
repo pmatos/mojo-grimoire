@@ -222,7 +222,9 @@ Every probe that declares one uses `trait K` with the requirement
 - `c_*`: a struct's method against a requirement
   `def f(self, y: Int) -> Int` (`c_req_*` change the requirement too).
   `c_field_named_like`, a field named like the requirement, crashes the
-  compiler (exit -11 at every level), so it is not recorded.
+  compiler (exit -11 at every level), so it is not recorded; the human
+  ruled it a draft only, kept in
+  [its record](../../../docs/conformance/compiler-bugs/issue-1333.json).
 - `g_*`: generic functions and their calls: bounds, inference, explicit
   type arguments, arity, compositions and generics calling generics.
 - `b_*`: what a generic body may do with a value of its type parameter.
