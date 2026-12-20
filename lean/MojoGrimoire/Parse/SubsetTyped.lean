@@ -48,6 +48,7 @@ that an operator calls.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
+open MojoGrimoire.Check (callSig findStruct methodSig)
 
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). The others that
@@ -87,7 +88,7 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
     if let some r := rangeType? t then
       flag || ["Element", "IteratorType", "ReversedType", "dtype"].contains m ||
         (r.form == .strided && m == "forward")
-    else flag && (MojoGrimoire.Check.findStruct prog s).any fun sd =>
+    else flag && (findStruct prog s).any fun sd =>
       (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
         (MojoGrimoire.Check.findMethod sd m).isNone
   | _ => false
@@ -114,7 +115,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.unmodelledLiteralMembers.contains m then some (outsideLiteralMember m)
     else none
-  | .struct s => if (MojoGrimoire.Check.findStruct sc.prog s).any (·.statics.contains m) then
+  | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else none
   | _ => none
 
@@ -131,7 +132,7 @@ that does not resolve is left for the checker. Method calls share the
 receiver type of the walk in `TypedScope.methodOutside`. -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
-  | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
+  | .call f args => match callSig sc.prog f with
     | .ok sig => if returnsValue args.length sig then some outsideValueCall else none
     | .error _ =>
       if (env.lookup f).isNone && (f == "len" ||
@@ -142,7 +143,7 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
   | .callValue (.fn ps r _) _ args =>
     if returnsValue args.length (MojoGrimoire.Check.fnSig ps r) then some outsideValueCall else none
   | .copy p =>
-    let sig := (env.placeTy sc.prog p).bind fun u => (MojoGrimoire.Check.methodSig sc.prog u "copy" 0).toOption
+    let sig := (env.placeTy sc.prog p).bind fun u => (methodSig sc.prog u "copy" 0).toOption
     if sig.any (returnsValue 0) then some outsideValueCall else none
   | _ => none
 
@@ -189,7 +190,7 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     (args : List Expr) (receiver : Option String × Option Ty) (checkArgs : List Param → Option String)
     (asPlace : Bool) : Option String × Option Ty :=
   let (found, t) := receiver
-  let sig := t.bind fun u => (MojoGrimoire.Check.methodSig sc.prog u m args.length).toOption
+  let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
   let excluded := found <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
     checkArgs (sig.elim [] (·.params))
   let value := asPlace && !MojoGrimoire.Check.searchResult t m && sig.any (returnsValue args.length)
@@ -229,7 +230,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
       | _ => []
     Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call f args =>
-    let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
+    let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
@@ -335,12 +336,16 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
 def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     List Stmt → Except (Nat × TypedExclusion) Nat
   | [] => pure k
-  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest => do
+  | st@(.whileLoop (.call f [source]) (.decl x _ none :: body)) :: rest => do
+    let some b := loopBinding? f | do
+      let (k', env') ← Stmt.typedOutside sc env k st
+      Stmt.blockTypedOutside sc env' k' rest
     let (source, t) := inferExpr sc.prog env .unknown source
     let storage := t.getD .unknown
     unless (storage matches .list _ | .listIter ..) || (rangeType? storage).isSome ||
         storage == invalidRangeResult do throw (k, .loopHeader)
-    let inner := (env.forLoop x source storage (env.refResult sc.prog source)).inner
+    unless env.coveredBinding sc.prog b source storage do throw (k, .expression outsideBinding)
+    let inner := (env.forLoop sc.prog x source storage (env.refResult sc.prog source) b).inner
     foundTyped k (Expr.typedOutside sc env source)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
     Stmt.blockTypedOutside sc env k' rest

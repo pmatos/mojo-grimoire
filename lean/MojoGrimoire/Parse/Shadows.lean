@@ -132,7 +132,11 @@ def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
     let (a', k₁) := Stmt.blockUnshadow ([] :: sc) k a
     let (b', k₂) := Stmt.blockUnshadow ([] :: sc) k₁ b
     (.ifElse (Expr.unshadow sc c) a' b', sc, k₂)
-  | .whileLoop c@(.call forHeader _) (.decl x t none :: body) =>
+  | .whileLoop c@(.call f _) whole@(.decl x t none :: body) =>
+    if (loopBinding? f).isNone then
+      let (body', k') := Stmt.blockUnshadow ([] :: sc) k whole
+      (.whileLoop (Expr.unshadow sc c) body', sc, k')
+    else
     let (y, inner, k) := if x == "_" then (x, [], k) else
       let y := shadowName x k
       (y, [(x, y)], k + 1)

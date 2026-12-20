@@ -97,10 +97,12 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
   if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
-or a variable moved at its last use (`Expr.asTransfer`), with or without
-the places that die around it. -/
+a variable moved at its last use (`Expr.asTransfer`), or the next element
+an owned traversal removes from its list (`$takeFirst`, #1594), with or
+without the places that die around it. -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
+  | .method _ "$takeFirst" _ => true
   | e => e.asTransfer matches .transfer _
 
 /-- The elements of `e` when it is a list literal, with or without the
