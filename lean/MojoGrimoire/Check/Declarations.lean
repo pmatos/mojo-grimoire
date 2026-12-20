@@ -56,12 +56,14 @@ conformed to (#1333, #1596), a function or another value is the error
 it is in any type place (`nameError`), and a name of nothing the
 compiler's "use of unknown declaration", `unknownVariable`, at the
 struct's declaration (#435). A trait's conformances are the traits it
-inherits, under the same rule. -/
+inherits, under the same rule. The bounds of a type parameter are its
+archetype's conformances: a type there is a value where a trait is
+expected, `valueAsType`. -/
 def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
     match nameKind prog c with
     | .trait => pure ()
-    | .type | .generic => throw (.traitConformance sd.name c)
+    | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
     | _ => throw ((nameError prog false c).getD (.unknownVariable c))
 
 /-- The struct that the elements of a list or an array of type `t` lead

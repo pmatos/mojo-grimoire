@@ -110,11 +110,15 @@ def thinValue (prog : Program) (x : Name) : Bool :=
 mutual
 /-- The first construct outside the subset in the place `p`, where the
 names `vs` are in scope: a function of the program as its root, or one in
-its indices. -/
+its indices. A generic function indexed by its type argument is no value
+(`explicitCall`, #1333). -/
 def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .var x => if funValue prog vs x then some (outsideFunValue x) else none
   | .field p _ => Place.outside prog vs p
-  | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
+  | .index p i =>
+    (match p with
+      | .var g => if (prog.generics.lookup g).isSome then none else Place.outside prog vs p
+      | _ => Place.outside prog vs p) <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
   | .deref _ e => Expr.outside prog vs e
 

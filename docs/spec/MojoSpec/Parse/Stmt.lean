@@ -34,11 +34,12 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field is the field's; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.bounds MojoGrimoire.Parse.typeParams MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
-\mathit{fun} & ::= & \mathsf{def}~f(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
+\mathit{fun} & ::= & \mathsf{def}~f~([\mathit{tparam}^+])^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
+\mathit{tparam} & ::= & T~(:~K~(\&~K)^*)^? \\
 \mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^? \\
 \mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit} \\
 \mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
@@ -66,6 +67,9 @@ A free function or a parameter may have none of these names
 parameters, the result and the body. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
 in the type of the second, so the brackets denote a subscript.
+A function that is not a method may take type parameters, each a name
+with the traits that bound it (`typeParams`, `bounds`), which make it
+generic; the program records them with the function.
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for overload resolution and the permission to propagate errors.
@@ -150,7 +154,8 @@ included, with its struct, the line of its `def` and whether it declares
 in each function body.
 The builtin type names
 that the program's structs take are bound to them as it is read
-(`bindBuiltinNames`).
+(`bindBuiltinNames`). A generic function's type parameters are recorded
+with it (`addFun`), unless a function of its name comes first.
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~(\mathit{fields} \mid \mathit{fun})^+~\mathsf{dedent}`
 
@@ -168,19 +173,19 @@ MojoGrimoire.Parse.params 4030164708549426755
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 17755458818317186830
+MojoGrimoire.Parse.funDecl 7138442766469764425
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 522521643559000893
+MojoGrimoire.Parse.PState.deinitScope 16833066612388274027
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 2204101835097774049
+MojoGrimoire.Parse.members 11335466888428977033
 
-MojoGrimoire.Parse.structDecl 1181258774948866286
+MojoGrimoire.Parse.structDecl 13745624735413993426
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
@@ -188,21 +193,25 @@ MojoGrimoire.Parse.fileScopeError 8618853639772654148
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.addStruct 1547940709712580163
+MojoGrimoire.Parse.addStruct 8610951900075673690
 
-MojoGrimoire.Parse.addFun 7896299472636129246
+MojoGrimoire.Parse.addFun 5454893794037175878
 
-MojoGrimoire.Parse.decls 10745360045179165135
+MojoGrimoire.Parse.decls 14423938216957315342
 
-MojoGrimoire.Parse.parseLines 954880626997922483
+MojoGrimoire.Parse.parseLines 14195006954054965934
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
-MojoGrimoire.Parse.simpleMember 4681082883951651273
+MojoGrimoire.Parse.simpleMember 12369941177111230497
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 17226808344861474250
+MojoGrimoire.Parse.traitMembers 13751347145327290434
 
-MojoGrimoire.Parse.traitDecl 14973895757260909954
+MojoGrimoire.Parse.traitDecl 18224019530378590982
+
+MojoGrimoire.Parse.bounds 8568786737113364919
+
+MojoGrimoire.Parse.typeParams 18372649594283099984
 ```

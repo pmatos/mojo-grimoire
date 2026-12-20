@@ -43,7 +43,9 @@ a trait can be conformed to; a function or another value has the error
 it has in any type place (`nameError`), and a name of nothing is
 `unknownVariable`, as Mojo reports "use of unknown
 declaration" for it; `_` is one, which Mojo reports as a read of the
-discard pattern. The traits a trait refines follow the same rule. The conformances are checked when the struct is
+discard pattern. The traits a trait refines follow the same rule, and so
+do the bounds of a type parameter, its archetype's traits, except that a
+type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
 resolved, before its fields.
 :::
 
@@ -98,7 +100,7 @@ MojoGrimoire.Check.checkFieldNames 9882130368146305851
 
 MojoGrimoire.Check.checkSignature 9849106702708647902
 
-MojoGrimoire.Check.checkConformances 12594134208407291784
+MojoGrimoire.Check.checkConformances 10112668267693183502
 
 MojoGrimoire.Check.containerStruct 12773919688701951559
 

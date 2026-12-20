@@ -95,6 +95,14 @@ where `len = zz` is `immutablePlace`. An augmented assignment,
 `None += zz`, reports the name first.
 :::
 
+:::readable MojoGrimoire.Check.rangeParams
+*Definition: the parameters of `range`.* The standard library's `range`
+called with $`n` arguments takes that many `Int`s, read: `end`; `start`
+and `end`; or `start`, `end` and `step`. With no argument it has one, and
+with more than three it has three, so that a wrong number of arguments is
+rejected against them.
+:::
+
 ```pins
 MojoGrimoire.Check.preludeTraits 8328280624661020367
 
@@ -117,4 +125,6 @@ MojoGrimoire.Check.preludeFunctions 10368463530357598349
 MojoGrimoire.Check.preludeOverloaded 11641034388329349266
 
 MojoGrimoire.Check.preludeDynamic 16537114536942710878
+
+MojoGrimoire.Check.rangeParams 13639151940936900013
 ```

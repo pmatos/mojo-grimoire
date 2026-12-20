@@ -160,7 +160,8 @@ its arguments best and has its result. For a method, the choice
 uses the type and mutability of the resolved receiver, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
-(`inferArgsWith`). A call `p.__getitem__(i)` of a list's getter with one
+(`inferArgsWith`). A generic call runs the instance its arguments'
+types name (`genericCall`). A call `p.__getitem__(i)` of a list's getter with one
 argument is the subscript `p[i]`, including as the base of another
 subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
@@ -293,7 +294,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.inferPlace 7421615274588424245
 
-MojoGrimoire.Parse.inferExpr 8689951709700139683
+MojoGrimoire.Parse.inferExpr 14658419251943793667
 
 MojoGrimoire.Parse.literalResult 8948036178913767253
 

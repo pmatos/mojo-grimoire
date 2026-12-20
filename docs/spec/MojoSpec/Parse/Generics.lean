@@ -1,0 +1,111 @@
+import VersoManual
+import MojoGrimoire.Parse.Generics
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Parse.Generics` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Archetypes and instances: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A generic function is checked once, with each type parameter standing
+for its archetype, and runs as the instances its calls name.
+
+:::readable MojoGrimoire.Parse.Place.mapIn MojoGrimoire.Parse.Expr.mapIn MojoGrimoire.Parse.Expr.listMapIn MojoGrimoire.Parse.Stmt.mapIn MojoGrimoire.Parse.Stmt.blockMapIn MojoGrimoire.Parse.FunDecl.mapIn MojoGrimoire.Parse.mapFuns
+*Definition: types and expressions mapped through a declaration.* A
+change of the types and of the expressions of a declaration reaches every
+type and expression its body holds, inner ones first.
+:::
+
+:::readable MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.renameCall
+*Definition: the calls that name types.* A call `g[S](x)` of a generic
+function, which reads as the call of a value at an index, calls the
+instance `g[S]`. A type's name in a call, a construction or a type
+argument of an instance, is renamed with the type.
+:::
+
+:::readable MojoGrimoire.Parse.boundMethods MojoGrimoire.Parse.archetype
+*Rule: what an archetype has.* The archetype of a type parameter has no
+fields and no initializer. It has every method that its bounds require,
+inherit or default, each a requirement, with the trait standing for the
+archetype, and the comparisons that `Equatable` and `Comparable` promise.
+Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
+under `Copyable`, and not at all otherwise.
+:::
+
+:::readable MojoGrimoire.Parse.withArchetypesOf MojoGrimoire.Parse.withArchetypes
+*Definition: a generic function with its archetypes.* Each type parameter
+stands for its archetype in the function's parameters, result and body,
+and the archetypes stand just before the function, where their bounds
+are checked.
+:::
+
+:::readable MojoGrimoire.Parse.instanceOf
+*Definition: an instance.* The instance of a generic function at type
+arguments that meet its bounds is the function with each archetype
+replaced by its type argument, in its types and in the calls it holds.
+:::
+
+:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
+*Rule: the instances a program has.* A program has each instance that one
+of its bodies or one of its instances' bodies calls, found round by
+round, after its other declarations. An instance that calls its function
+at a deeper type makes another each round; the rounds are bounded.
+:::
+
+```pins
+MojoGrimoire.Parse.instanceOf 7060244145155970317
+
+MojoGrimoire.Parse.Place.mapIn 7105792341202715652
+
+MojoGrimoire.Parse.Expr.mapIn 8955671185155120609
+
+MojoGrimoire.Parse.Expr.listMapIn 7342565312230480599
+
+MojoGrimoire.Parse.Stmt.mapIn 10471663708427250983
+
+MojoGrimoire.Parse.Stmt.blockMapIn 9773010686317685097
+
+MojoGrimoire.Parse.FunDecl.mapIn 10489750288332999797
+
+MojoGrimoire.Parse.mapFuns 8532364315256451310
+
+MojoGrimoire.Parse.explicitCall 17980414615344689606
+
+MojoGrimoire.Parse.renameCall 4085523120156343973
+
+MojoGrimoire.Parse.boundMethods 2713564089504049608
+
+MojoGrimoire.Parse.archetype 2317503537032667395
+
+MojoGrimoire.Parse.withArchetypesOf 6154352161179707517
+
+MojoGrimoire.Parse.withArchetypes 5752448352754833453
+
+MojoGrimoire.Parse.Place.callNames 16024509301732454107
+
+MojoGrimoire.Parse.Expr.callNames 5816123076018115661
+
+MojoGrimoire.Parse.Expr.listCallNames 16478603380546500631
+
+MojoGrimoire.Parse.Stmt.callNames 3604169857526661782
+
+MojoGrimoire.Parse.Stmt.blockCallNames 14419460946523893743
+
+MojoGrimoire.Parse.programCallNames 14429593478534902816
+
+MojoGrimoire.Parse.withInstances 16375407894131330765
+
+MojoGrimoire.Parse.inferInstances 17746783663527722848
+
+MojoGrimoire.Parse.instanceRounds 13018609152452998201
+```

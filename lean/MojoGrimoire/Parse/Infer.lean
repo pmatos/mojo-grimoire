@@ -3,7 +3,7 @@ import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
-import MojoGrimoire.Parse.TraitDefaults
+import MojoGrimoire.Parse.Generics
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -64,53 +64,6 @@ def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
   if (lacks prog "__bool__" t).isSome then .unary .truth c'
   else toBool prog c' t
-
-/-- The value `e` of `q[i] = e`, which the compiler reads before it calls
-the getters of the subscripts read late in `i` (#191): such a subscript is
-a call of its getter as a method, made as `e` is evaluated. -/
-def eagerValue (prog : Program) : Expr → Expr
-  | .call g (.place r :: args) =>
-    if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
-  | e => e
-
-mutual
-/-- The literal `e` that initializes a value of a known type where it
-stands, in a declaration, an assignment, a `return` or a discard
-`_: t = e`; `source` is the literal as written. The compiler reads each element in its turn there, a
-subscript read late too (#1421), as `eagerValue` does. An element written
-`[x]`, which inference replaced by its `Int` element `x`, is a literal
-again, built in its turn (#1397). -/
-def eagerElems (prog : Program) (source : Expr) : Expr → Expr
-  | .list t es => .list t (eagerList prog (match source with | .list _ ss => ss | _ => []) es)
-  | e => e
-
-/-- Each element of `es` as `eagerElems` says, written as in `sources`. -/
-def eagerList (prog : Program) (sources : List Expr) : List Expr → List Expr
-  | [] => []
-  | .list t xs :: es =>
-    eagerElems prog (sources.headD (.list t xs)) (.list t xs) :: eagerList prog sources.tail es
-  | e :: es =>
-    let v := eagerValue prog e
-    (if sources.head? matches some (.list .unknown [_]) then .list .int [v] else v) ::
-      eagerList prog sources.tail es
-end
-
-/-- The value `e`, written `source`, that initializes a value of the type
-`t` where it stands: its literals are read as `eagerElems` says when `t`
-takes a literal. -/
-def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
-  match t with
-  | .list _ | .array .. | .int => eagerElems prog source e
-  | _ => e
-
-/-- The value `e`, written `source`, that an element of an `Int` takes. A
-literal `[x]` of type `Int` stays one: it is an operation, which is done
-with what it reads before the setter reads the index (#1538). -/
-def keptLiteral (source e : Expr) : Expr :=
-  match source, e with
-  | .list .unknown [_], .list .. => e
-  | .list .unknown [_], e => .list .int [e]
-  | _, e => e
 
 /-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
 call `q.__setitem__(i, v)`: only `q[i] = v` types `v` against what the
@@ -359,24 +312,27 @@ supplying the methods of traits (`supplyTraitMethods`) and each
 comparison default (`supplyComparisons`), so that
 each declaration of one name stands alone and each call of an overloaded
 name names the declaration it runs. The structs that the declarations
-resolve in their order are found once for the program (#880). -/
+resolve in their order are found once for the program (#880). A program
+with generic functions has the instances its calls name declared too
+(`inferInstances`, #1333). -/
 def inferProgram (prog : Program) : Program :=
   let renamed := supplyComparisons (supplyTraitMethods (renameOverloads prog))
-  let resolved := resolvedInOrder renamed
-  { renamed with
-    structs := renamed.structs.map (inferStruct renamed resolved),
-    funs := renamed.funs.map (inferFun renamed resolved) }
+  let infer := fun (p : Program) =>
+    let resolved := resolvedInOrder p
+    { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }
+  if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`) and
-the fields of the type `List` (`markPreludeFields`), then
+the fields of the type `List` (`markPreludeFields`), once each type
+parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017), then
 inference fills in what the program leaves open. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden raw))))
+  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw)))))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the
