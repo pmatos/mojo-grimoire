@@ -50,8 +50,23 @@ hold each of its fields. A part held whole whose field was moved out and
 assigned again is recorded as its fields, which hold all of it.
 :::
 
+:::readable MojoGrimoire.Check.requireDeinitable MojoGrimoire.Check.checkAbandoned
+*Rule: a value that may not be destroyed.* A value of a type parameter
+whose bound lacks `Deinitable` (`lacksBound`) may not reach a point where
+it would be destroyed: an owned variable, a `var` parameter or a local,
+that still holds it when its scope ends or the function returns, or when
+an assignment replaces it whole, and a call's result that nothing takes,
+dropped by an expression statement, by `_ = e` or after `print`. Each is
+$`\mathsf{missingExplicitDestruction}`, an error of the flow phase, named
+after the variable or `(expression temporary)`. Moving the value into
+another owner, `y = x^`, a `var` argument or a `return`, hands the
+obligation on.
+:::
+
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
-*Rule: the end of a variable.* Mojo destroys a struct whole, so a
+*Rule: the end of a variable.* An owned variable that still holds a value
+of a type parameter must be one that may be destroyed (`checkAbandoned`).
+Mojo destroys a struct whole, so a
 variable may not end when it still holds a part, in $`H`, and a field is
 in $`M`, moved out and not assigned again, or $`\epsilon` is in both
 $`M` and $`P`, so that it was moved out whole and then built from its
@@ -119,6 +134,13 @@ that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 :::
 
+:::readable MojoGrimoire.Check.checkJoinEnds
+*Rule: a value destroyed at a join.* When both branches of an `if` reach
+their end and an owned variable holds its value after one branch only,
+the join destroys it after the other, so it must be one that may be
+destroyed (`checkAbandoned`).
+:::
+
 :::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
 Marking a part uninitialized also removes definite initialization from
 its ancestors and descendants. After two paths join, a field or nested
@@ -165,7 +187,7 @@ MojoGrimoire.Check.partlyBuilt 198358868566012107
 
 MojoGrimoire.Check.cannotEnd 5346715026741049081
 
-MojoGrimoire.Check.checkEnd 13194619127335181239
+MojoGrimoire.Check.checkEnd 17403244788032407649
 
 MojoGrimoire.Check.checkExit 16869283448793651026
 
@@ -181,7 +203,7 @@ MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
 MojoGrimoire.Check.initialized_join 591734202313884487
 
-MojoGrimoire.Check.checkLoop 18358043729125519016
+MojoGrimoire.Check.checkLoop 7993846534113066848
 
 MojoGrimoire.Check.joinEdge 1810682156482036606
 
@@ -216,4 +238,10 @@ MojoGrimoire.Check.stmtExitFrom 14711941335942983032
 MojoGrimoire.Check.blockExitFrom 7756765896121238789
 
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
+
+MojoGrimoire.Check.requireDeinitable 1698561224854877163
+
+MojoGrimoire.Check.checkAbandoned 1326868883264381228
+
+MojoGrimoire.Check.checkJoinEnds 178986779159581359
 ```

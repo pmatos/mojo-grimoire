@@ -77,10 +77,13 @@ in declaration order, equals it.
 $`f` when the program declares one. The selected initializer takes the
 parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
-either initializer the construction is rejected; a trait has none, and
-its construction is `noMatchingInit`. Otherwise a call names
+either initializer the construction is rejected; a trait or the
+archetype of a type parameter has none, and its construction is
+`noMatchingInit`. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A call of an undeclared name is
+receiver as its first argument. A call of an instance of a generic
+function that cannot exist has that instance's error (`instanceError`),
+and a call of any other undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
 `len`, `range`, `iter`, `next`, `String` and `print` have their own rules,
 with no declared signature. A String operation has a signature that
@@ -150,7 +153,7 @@ while resolving signatures are a smaller list: the declarations treated
 as builtins, rather than every immutable prelude target.
 :::
 
-:::readable MojoGrimoire.Check.builtinRange MojoGrimoire.Check.rangeParams
+:::readable MojoGrimoire.Check.builtinRange (pin := MojoGrimoire.Check.rangeParams)
 *Definition: the standard library's range.* A call of $`f` is the
 standard library's `range` when $`f` is `range` and the program declares
 no struct and no function of that name; validation also needs
@@ -287,7 +290,7 @@ MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 4441609571747099861
+MojoGrimoire.Check.callSig 8714919758454606144
 
 MojoGrimoire.Check.methodSig 811313271238555794
 

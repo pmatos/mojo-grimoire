@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "notMovable",
   "diagnostic": "cannot transfer value into destination, because 'T' doesn't conform to 'Movable'"
 }

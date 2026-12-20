@@ -90,10 +90,13 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       return none).run start
   pure (missing, s.events)
 
-/-- Checks a function. -/
+/-- Checks a function. An instance of a generic function is not checked
+again: its function was checked against its bounds, which its type
+arguments meet (#1333). -/
 def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
+  if isInstance prog fd.name then return (none, [])
   checkFunctionName fd
   checkConventions fd.name fd.params
   checkBody prog strict phase stage fd (owner := some none) (resolved := resolved)
@@ -124,7 +127,7 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
 and its check in a phase, up to a stage: its initializer, its destructor,
 checked with the single parameter `deinit self`, or a method; none for a
 field. A method that a trait requires, whose body is `...`, has its
-signature checked alone (#1333). -/
+signature checked alone (#1333), as is every method of an archetype. -/
 def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : List Name) :
     Member → Option (Name × (Phase → Stage → Except CheckError BodyResult))
   | .init => sd.init.map fun fd =>
@@ -133,7 +136,7 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
       (sd.name ++ ".__deinit__", fun ph st =>
         checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
-      if sd.trait && sd.required.contains fd.name then
+      if (sd.trait || sd.archetype) && sd.required.contains fd.name then
         (sd.name ++ "." ++ fd.name, fun _ _ => do
           methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
           pure (none, []))

@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "missingExplicitDestruction",
   "diagnostic": "'x' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'K'"
 }

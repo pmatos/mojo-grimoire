@@ -13,7 +13,6 @@ import MojoSpec.Parse.String
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
-import MojoSpec.Parse.AssignValue
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.WriteTargets
 
@@ -61,6 +60,5 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.AssignValue "Values that assignments store" MojoSpec.Parse.AssignValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}

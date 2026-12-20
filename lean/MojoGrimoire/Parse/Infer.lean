@@ -1,9 +1,9 @@
 import MojoGrimoire.Parse.PreludeFields
-import MojoGrimoire.Parse.AssignValue
+import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
-import MojoGrimoire.Parse.TraitDefaults
+import MojoGrimoire.Parse.Generics
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -64,6 +64,18 @@ def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
   if (lacks prog "__bool__" t).isSome then .unary .truth c'
   else toBool prog c' t
+
+/-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
+call `q.__setitem__(i, v)`: only `q[i] = v` types `v` against what the
+getter gives, and that assignment is the call of the setter by name. -/
+def writtenSetter (prog : Program) (env : TyEnv) : Expr → Expr
+  | .call f (.place q :: args) =>
+    match calleeMethod f with
+    | some (s, "__setitem__", false) =>
+      if (inferPlace prog env q).ty == some (.struct s) then .method q "__setitem__" args
+      else .call f (.place q :: args)
+    | _ => .call f (.place q :: args)
+  | e => e
 
 /-- Infers inside `print(args)`: a call of the `__call__` of a variable
 named `print` whose struct declares one (#191), with no variable of that
@@ -300,24 +312,27 @@ supplying the methods of traits (`supplyTraitMethods`) and each
 comparison default (`supplyComparisons`), so that
 each declaration of one name stands alone and each call of an overloaded
 name names the declaration it runs. The structs that the declarations
-resolve in their order are found once for the program (#880). -/
+resolve in their order are found once for the program (#880). A program
+with generic functions has the instances its calls name declared too
+(`inferInstances`, #1333). -/
 def inferProgram (prog : Program) : Program :=
   let renamed := supplyComparisons (supplyTraitMethods (renameOverloads prog))
-  let resolved := resolvedInOrder renamed
-  { renamed with
-    structs := renamed.structs.map (inferStruct renamed resolved),
-    funs := renamed.funs.map (inferFun renamed resolved) }
+  let infer := fun (p : Program) =>
+    let resolved := resolvedInOrder p
+    { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }
+  if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`) and
-the fields of the type `List` (`markPreludeFields`), then
+the fields of the type `List` (`markPreludeFields`), once each type
+parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017), then
 inference fills in what the program leaves open. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden raw))))
+  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw)))))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

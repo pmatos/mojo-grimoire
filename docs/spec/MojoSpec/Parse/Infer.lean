@@ -19,9 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 Type inference for what a program leaves open: the type of a variable
 declared as `var x = e`, and the type of a literal `[e₁, …, eₙ]`. This
 section infers statements, functions and the program; inference inside
-an expression, and what it expects there, is the section on type
-inference in expressions; the values that assignments store are the
-section before.
+an expression, and what it expects there, is the section before.
 
 A variable takes the type of its initial value, `None` for a call that
 returns nothing, unless it declares one. A literal there is
@@ -42,6 +40,12 @@ checks as a transfer but does not move, and `_ = print(…)` is read as
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
 (`inferCond`). A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
+
+:::readable MojoGrimoire.Parse.writtenSetter
+*Rule: a setter called by name.* `S.__setitem__(q, i, v)` on a line of its
+own is the method call `q.__setitem__(i, v)`. Only the assignment
+`q[i] = v` checks the type of `v` against what the getter gives.
+:::
 
 :::readable MojoGrimoire.Parse.inferPrint
 *Definition: `print`.* `print(…)` is a call of the value of a variable
@@ -170,7 +174,9 @@ are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
-that a struct of the program takes (`bindBuiltinNames`), marks the types
+that a struct of the program takes (`bindBuiltinNames`), makes each type
+parameter of a generic function stand for its archetype
+(`withArchetypes`), marks the types
 whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
@@ -182,7 +188,8 @@ default bodies of the traits it declares, and each trait its parents'
 methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
-(`inferRaw`).
+(`inferRaw`), with each instance of a generic function that a body calls
+declared after the others (`inferInstances`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -215,11 +222,11 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 13132887456875034511
+MojoGrimoire.Parse.inferStruct 6518570054806749375
 
-MojoGrimoire.Parse.inferProgram 4060455841705857783
+MojoGrimoire.Parse.inferProgram 1481587125510850708
 
-MojoGrimoire.Parse.inferRaw 13608148263022240627
+MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
@@ -231,7 +238,9 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 18240479074410525454
 
-MojoGrimoire.Parse.inferSimpleStmt 15843066867512912346
+MojoGrimoire.Parse.inferSimpleStmt 7417398611987782893
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
+
+MojoGrimoire.Parse.writtenSetter 15290280587809290716
 ```

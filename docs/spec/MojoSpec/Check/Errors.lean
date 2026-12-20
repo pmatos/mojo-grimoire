@@ -34,6 +34,11 @@ of these classes, each with the names or types it concerns:
   handler to catch it, or a bare `raise` without a current error
   (`raisingCall`),
 
+* type parameters: a transfer out of a value of a type parameter whose
+  bound does not give `Movable` (`notMovable`), and a value of one whose
+  bound does not give `Deinitable` left where it would be destroyed
+  (`missingExplicitDestruction`),
+
 * names: an undeclared name read as a variable, called as a function or
   used as a type (`unknownVariable`), a missing struct when looking up a
   member (`unknownStruct`), a field or a method that
@@ -123,7 +128,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 4126239993450988700
+MojoGrimoire.Check.CheckError 1874302981679388611
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

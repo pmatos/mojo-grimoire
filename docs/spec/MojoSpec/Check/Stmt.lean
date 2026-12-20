@@ -93,70 +93,14 @@ added, since the next iteration starts so; the state after the loop has
 them too. The changes recorded for operands start afresh with each
 statement.
 
-:::readable MojoGrimoire.Check.checkExpr
-*Definition: an expression's type.* An expression used as a value is
-checked by `checkExprAs`, not as a reference, and has the type it gives.
-:::
-
-:::readable MojoGrimoire.Check.checkPrintArg (pin := MojoGrimoire.Check.printable)
-*Rule: printing.* `print` takes string literals and writable values
-(`printable`), including stored Strings. Other values give `notPrintable`.
-After checking its indices it reads a place by reference, so a list can
-be printed from a `read` parameter or a reference. It checks every other
-argument as an expression. A call returning a reference supplies the
-value it points to without copying it. The drops of a literal argument
-are checked once the operands are read, when the literal is built and
-before `print` writes
-(`checkPrintLiteralDrops`). An empty literal that leaves the argument
-pack unresolved gives `typeMismatch` (`unresolvedPrint`). The arguments'
-own expressions are typed first. For example, `print([], zz)` reports
-an undeclared `zz`. Literal elements move when their literal is built,
-after the arguments have been evaluated (`checkPrintMoves`).
-:::
-
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
-*Rule: initializing values.* A value that initializes a declared variable,
-a place assigned to, or a function's result must have its type, to which
-a function's name converts as `valueAt` says. A literal's elements
-convert first, one at a time (`convertLiteral`), and a literal of which
-a list or an array type is expected builds the literals among its
-elements in their turn
-(`standingLiteral`, `standingLocs`). A literal
-$`[e^*]_{?}`, which has no list or array expected, where that
-type is neither, such as a struct or a $`\mathsf{Bool}`, is
-`noMatchingInit` of that type once its elements' own expressions are typed:
-Mojo calls the type's initializer with the elements and the keyword
-`__list_literal__`, which none takes. A call that returns a
-reference to a value that is not implicitly copyable reports a type that
-does not fit before its copy (`misfitFirst`), and so does any other value; when that misfit is found, the value's own expression is
-typed first (`valueOwn`), its copies included: a literal with no type
-expected in full, and any other value as an argument's (`argOwn`), a
-call by reference, and any other argument as its own expression, but a
-place through a struct's getter. A range element and its integer
-lanes still type their indices here. A subscript of
-a struct that has a setter and no getter is `missingMethod` of its
-getter, before its index and the arguments after it. A literal
-$`[e^*]_{\mathsf{Int}}` of any length but 1 initializes an
-$`\mathsf{Int}`, and is rejected by `rejectIntLiteral` as an initializer
-of the type reports it. An assignment of either literal
-types its place first.
-In the type phase, which skips that literal's failure, it initializes the
-value with no other check.
-:::
-
-:::readable MojoGrimoire.Check.checkReturnValue
-*Rule: returned values.* `return x` copies the variable $`x`
-implicitly, whether or not the function owns it, so a type that is not
-implicitly copyable is `implicitCopy`; any other returned expression is
-checked as an expression, so a place is copied implicitly.
-:::
-
 :::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
+A value that a statement destroys follows the rule of values that may not
+be destroyed (`checkAbandoned`).
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -311,35 +255,19 @@ MojoGrimoire.Check.cannotEndPart 10485025801045004826
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
-MojoGrimoire.Check.checkExpr 7065650413709393334
+MojoGrimoire.Check.checkDeclInput 17046711897243019387
 
-MojoGrimoire.Check.checkPrintArg 10994226246237667627
-
-MojoGrimoire.Check.argOwn 3931781442493440444
-
-MojoGrimoire.Check.valueOwn 15268283025866412430
-
-MojoGrimoire.Check.checkInitValue 7797014256498392857
-
-MojoGrimoire.Check.checkReturnValue 310050571444552388
-
-MojoGrimoire.Check.checkDeclInput 11199865341083252029
-
-MojoGrimoire.Check.checkDecl 3168176497979481601
+MojoGrimoire.Check.checkDecl 11101019220841975048
 
 MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 13817206654394102487
+MojoGrimoire.Check.checkAssign 9718331577551658608
 
-MojoGrimoire.Check.listUnknown 18344902041105784443
+MojoGrimoire.Check.listUnknown 13874418421147110089
 
-MojoGrimoire.Check.checkSimple 15006487510091116747
-
-MojoGrimoire.Check.rangeIndexed 2834710257749250333
+MojoGrimoire.Check.checkSimple 15199330589185780407
 
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
-
-MojoGrimoire.Check.printable 5123400473735656855
 
 MojoGrimoire.Check.checkConstructed 3252818367564225649
 ```

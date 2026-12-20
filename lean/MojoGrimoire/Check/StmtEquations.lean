@@ -19,7 +19,8 @@ theorem checkSimple_decl (prog : Program) (sig : FunDecl) (x : Name) (t : Ty)
 
 /-- Validating an expression statement types its expression, by reference
 when it returns one through a `var` parameter (`deadCall`), and checks
-that a returned reference does not point into a temporary. -/
+that a returned reference does not point into a temporary, and that a
+call's result, a temporary that ends there, may be destroyed. -/
 theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
     checkSimple prog sig (.expr e) = (match e with
       | .place p => (do
@@ -33,9 +34,10 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
       | e => (do
         checkSetter prog e
         let dead := (← deadCall prog e).isSome
-        let _ ← if dead then locateResult prog e else checkExprAs prog false e
+        let t ← if dead then locateResult prog e else checkExprAs prog false e
         if (← tempOrigin prog false e) then
-          throw (CheckError.notAPlace (calleeOf e)))) := by
+          throw (CheckError.notAPlace (calleeOf e))
+        if e matches .call .. then requireDeinitable prog t "(expression temporary)")) := by
   cases e <;> rfl
 
 /-- An expression statement that is a place only types and locates it: it

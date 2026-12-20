@@ -15,7 +15,7 @@ private def getter : Name := methodCallee "Box" "__getitem__"
 private def prog : Program :=
   { structs := [⟨"Box", [], .explicit, false, none, none,
       [⟨"__getitem__", [], .int, [], none, false⟩,
-       ⟨"__setitem__", [], .noneType, [], none, false⟩], [], false, [], false, []⟩],
+       ⟨"__setitem__", [], .noneType, [], none, false⟩], [], false, [], false, [], false⟩],
     funs := [⟨"f", [], .int, [], none, false⟩] }
 
 private def binding (x : Name) (t : Ty) : VarState :=

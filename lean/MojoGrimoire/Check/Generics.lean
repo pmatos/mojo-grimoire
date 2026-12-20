@@ -1,0 +1,190 @@
+import MojoGrimoire.Check.TypeNames
+
+/-!
+Generic functions and their instances (#1333).
+
+A generic function, `def g[T: K & L](x: T)`, is checked once, against its
+bounds: each of its type parameters stands for any type that meets them,
+a declaration of its own (an archetype, `StructDecl.archetype`) named
+after the parameter and the function (`archetypeName`). A call runs an
+instance of the function, its declaration with each archetype replaced
+by a type: the call names the instance, `g[S]`, by its type arguments,
+written in the call or inferred from its arguments' types
+(`genericCall`). An instance exists only when its type arguments are
+types that meet the bounds; the call of any other names the error
+(`instanceError`).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The name of the archetype of the type parameter `t` of the generic
+function `g`: an identifier of the parameter and the function, as any
+type's name is. -/
+def archetypeName (g t : Name) : Name := "_" ++ t ++ "_" ++ g
+
+/-- The generic function and the type arguments that the name of an
+instance (`instanceName`) holds; none for any other name. -/
+def decodeInstance (f : Name) : Option (Name × List String) :=
+  match f.splitOn "[" with
+  | [g, rest] =>
+    if rest.endsWith "]" then some (g, (String.ofList rest.toList.dropLast).splitOn ", ")
+    else none
+  | _ => none
+
+/-- The traits `ks` with those they inherit, by the traits of the
+program, `fuel` levels deep. -/
+def boundNames (prog : Program) : Nat → List Name → List Name
+  | 0, ks => ks
+  | n + 1, ks => ks ++ ks.flatMap fun k => match findStruct prog k with
+    | some sd => if sd.trait then boundNames prog n sd.conformances else []
+    | none => []
+
+/-- The traits of the prelude that `Int` conforms to. -/
+def intTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
+   "Absable", "Defaultable", "KeyElement"]
+
+/-- The traits of the prelude that `Bool` conforms to. -/
+def boolTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Defaultable",
+   "KeyElement"]
+
+/-- The traits of the prelude that `String` conforms to. -/
+def stringTraits : List Name :=
+  ["Movable", "Copyable", "Deinitable", "Writable", "Stringable", "Representable",
+   "Equatable", "Comparable", "Hashable", "Boolable", "Sized", "Defaultable", "KeyElement"]
+
+/-- Whether a value of type `t` meets the bound `k`: every type meets
+`AnyType`; a struct or an archetype the traits it names and those they
+inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
+so; `Int`, `Bool` and `String` the prelude's traits they conform to. -/
+def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
+  k == "AnyType" || match t with
+  | .int => intTraits.contains k
+  | .bool => boolTraits.contains k
+  | .string | .str _ => stringTraits.contains k
+  | .struct s => match findStruct prog s with
+    | some sd => !sd.trait &&
+      ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
+        (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit))
+    | none => false
+  | _ => false
+
+/-- Whether `s` names the archetype of a type parameter. -/
+def isArchetype (prog : Program) (s : Name) : Bool :=
+  (findStruct prog s).any (·.archetype)
+
+/-- Whether `t` is a type parameter whose bound does not give the trait
+`k`: `Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as
+they inherit it, and `Deinitable` only with itself or a trait that
+inherits it. A concrete type is never lacking here (#1333). -/
+def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
+  | .struct s => match findStruct prog s with
+    | some sd => sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)
+    | none => false
+  | _ => false
+
+/-- The name of the type `t` as a type argument of an instance; `?` for a
+type that no instance takes. -/
+def tyKey : Ty → String
+  | .int => "Int"
+  | .bool => "Bool"
+  | .string | .str _ => "String"
+  | .struct s => s
+  | _ => "?"
+
+/-- The type that the written type argument `a` denotes, or the error of
+a name of no type there: an integer literal or a trait is a value where a
+type is expected (`typeArgumentMismatch`), and a name of nothing is
+unknown (`nameError`). -/
+def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
+  match a with
+  | "Int" => pure .int
+  | "Bool" => pure .bool
+  | "String" => pure .string
+  | _ =>
+    if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
+    match nameError prog true a, findStruct prog a with
+    | some e, _ => throw e
+    | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
+    | none, none => throw typeArgumentMismatch
+
+/-- The error of a call of the instance `f` that the program does not
+declare, if `f` names an instance of a generic function: a type parameter
+that the call's arguments leave unbound (`?`), or more type arguments than
+parameters, is `arityMismatch`; a type argument that is no type is its
+error (`typeArgTy`), and one that does not meet a bound of its parameter
+`typeMismatch`. -/
+def instanceError (prog : Program) (f : Name) : Option CheckError := do
+  let (g, args) ← decodeInstance f
+  let tps ← prog.generics.lookup g
+  if args.contains "?" then return .arityMismatch g tps.length 0
+  if args.length != tps.length then return .arityMismatch g tps.length args.length
+  let rec firstError : List (String × Name × List Name) → Option CheckError
+    | [] => none
+    | (a, _, bs) :: rest => match typeArgTy prog a with
+      | .error e => some e
+      | .ok t => match bs.find? (!conformsTo prog t ·) with
+        | some k => some (.typeMismatch (.struct k) t)
+        | none => firstError rest
+  firstError (args.zip tps)
+
+/-- Whether `f` names an instance of a generic function of the program. -/
+def isInstance (prog : Program) (f : Name) : Bool :=
+  (decodeInstance f).any fun (g, _) => (prog.generics.lookup g).isSome
+
+mutual
+/-- The type `t` with each struct that `σ` names replaced by its type. -/
+def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
+  | .struct s => (σ.lookup s).getD (.struct s)
+  | .list t => .list (Ty.substStructs σ t)
+  | .listIter t k => .listIter (Ty.substStructs σ t) k
+  | .array t n => .array (Ty.substStructs σ t) n
+  | .fn ps r raises => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) raises
+  | t => t
+
+/-- The parameters `ps` of a function type with the structs `σ` replaced. -/
+def FnParams.substStructs (σ : List (Name × Ty)) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.substStructs σ t) (FnParams.substStructs σ ps)
+end
+
+/-- The archetypes of the type parameters of the generic function `g`,
+in order. -/
+def archetypesOf (prog : Program) (g : Name) : List Name :=
+  ((prog.generics.lookup g).getD []).map (archetypeName g ·.1)
+
+/-- The instance that a call of the generic function `g` runs, from the
+types `ts` of its arguments, with its parameters and its result: each type
+parameter takes the type of the first argument whose parameter has its
+type, an integer literal's as an `Int`. When the arguments are as many as
+the parameters and each type parameter is bound to a type that meets its
+bounds, the instance is that of those types; when one is left unbound, it
+is `g[?]`, which the program never declares (`instanceError`). Otherwise
+the call stays a call of `g`, whose arguments do not convert to its
+parameters' archetypes, or are too few or too many, as it does when an
+argument of no known type stands for a type parameter. -/
+def genericCall (prog : Program) (g : Name) (ts : List (Option Ty)) :
+    Option (Name × List Param × Ty) := do
+  let tps ← prog.generics.lookup g
+  let fd ← prog.funs.find? (·.name == g)
+  let arch := archetypesOf prog g
+  guard (fd.params.length == ts.length)
+  guard ((fd.params.zip ts).all fun (p, t) => t.isSome || !arch.any (Ty.struct · == p.ty))
+  let binds := (fd.params.zip ts).foldl (fun (acc : List (Name × Ty)) (p, t) =>
+    match p.ty, t with
+    | .struct a, some u => if arch.contains a && (acc.lookup a).isNone then acc ++ [(a, u)] else acc
+    | _, _ => acc) []
+  match arch.mapM (fun a => binds.lookup a) with
+  | none => pure (instanceName g ["?"], fd.params, fd.result)
+  | some us =>
+    guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && tyKey u != "?")
+    let σ := arch.zip us
+    pure (instanceName g (us.map tyKey), fd.params.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
+      Ty.substStructs σ fd.result)
+
+end MojoGrimoire.Check

@@ -179,6 +179,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       match env.overloadCall prog cands base typed false argsFor .call with
       | some r => r
       | none =>
+      match if hidden || (prog.generics.lookup f).isNone then none
+          else genericCall prog f (typed.get.map (·.2)) with
+      | some (g, ps, r) => (.call g (inferArgs prog env ps args), some r)
+      | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim
         (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)

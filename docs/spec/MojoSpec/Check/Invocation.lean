@@ -66,7 +66,7 @@ MojoGrimoire.Check.writableArg 5530356322954203488
 
 MojoGrimoire.Check.checkWriting 5288776525427225696
 
-MojoGrimoire.Check.printable 5123400473735656855
+MojoGrimoire.Check.printable 3485028281342194606
 
 MojoGrimoire.Check.finishPrint 6341958214304622851
 
@@ -76,7 +76,7 @@ MojoGrimoire.Check.sliceMisfit 8863678570235711028
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 653133413753195921
+MojoGrimoire.Check.rejectStringMethod 11538292435054112161
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 

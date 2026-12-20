@@ -90,11 +90,14 @@ a move initializer for a struct that declares no conformance.
   are used by value, as an $`\mathsf{Int}`'s are;
 * the traits it declares, in the order written;
 * whether it is a trait, and if so which of its methods are requirements,
-  declared with the body `...`, the others being default bodies.
+  declared with the body `...`, the others being default bodies;
+* whether it is the archetype of a type parameter.
 
 A trait uses the shape of a struct: its declared traits are the traits it
 refines, and its methods are its requirements and defaults, in which
-`self` has the trait's type.
+`self` has the trait's type. So does the archetype of a type parameter of
+a generic function: its declared traits are the parameter's bounds, and
+its methods, all requirements, are those the bounds promise.
 
 Copy and move initializers are always the ones Mojo synthesizes.
 :::
@@ -134,12 +137,15 @@ function, or its $`i`-th struct with the order of its members. Some
 errors of a program are reported in the order of the source.
 :::
 
-:::readable MojoGrimoire.Core.Program
+:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText
 *Definition: programs.* A program is a list of structs and a list of
 functions, with the order of its declarations in the source, which is
-empty for a program that has no source. It runs
+empty for a program that has no source, and the type parameters of each
+generic function, each with the traits that bound it. It runs
 by calling the function $`\mathsf{main}`. Two programs are equal when
-their structs, functions and order of declarations are.
+their structs, functions, order of declarations and type parameters are.
+An instance of a generic function is named by the function and its type
+arguments, `g[S, Int]`, as a call writes them.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder
@@ -185,7 +191,7 @@ MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
 
 MojoGrimoire.Core.Copying 6297036913896180406
 
-MojoGrimoire.Core.StructDecl 12459081755874000725
+MojoGrimoire.Core.StructDecl 6161439559281147249
 
 MojoGrimoire.Core.StructDecl.deinitDecls 16812478990924822045
 
@@ -193,7 +199,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 1897037947152094274
+MojoGrimoire.Core.Program 11569636162065853626
 
 MojoGrimoire.Core.StructDecl.defaultMembers 3386280997823914518
 
@@ -216,4 +222,8 @@ MojoGrimoire.Core.trivialType 10808159528263848036
 MojoGrimoire.Core.trivialStructs 5541452789240339145
 
 MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
+
+MojoGrimoire.Core.instanceName 11131257750672118347
+
+MojoGrimoire.Core.typeArgText 719166844281607693
 ```

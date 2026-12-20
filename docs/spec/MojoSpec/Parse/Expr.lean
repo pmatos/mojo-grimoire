@@ -123,7 +123,7 @@ $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e + e \mid e - e \\
  & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \mid \sim e \\
- & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \\
+ & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
  & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
@@ -139,7 +139,10 @@ from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
 of a name, also in parentheses, names a function or a struct, and a call
 of any other term, such as `xs[0](1)` or `g()(1)`, calls its value, whose
-type inference gives. A field, an index or `^` after a
+type inference gives. A name indexed by two or more expressions and
+called, `g[S, R](x)`, calls the instance of a generic function at those
+type arguments; with one, `g[S](x)`, it reads as the call of an indexed
+value until the generic functions are known (`explicitCall`). A field, an index or `^` after a
 call or a method call reads the location that the call names
 (`Term.asPlace`), and so does a field or a method after an operator
 expression in parentheses. `^` is a transfer only when the token after
@@ -206,9 +209,9 @@ MojoGrimoire.Parse.unaryExpr 12617846030281506473
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 7811373888204319088
+MojoGrimoire.Parse.trailers 3047766628859447819
 
-MojoGrimoire.Parse.primary 13388506976598038179
+MojoGrimoire.Parse.primary 3153909500944172186
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -232,9 +235,9 @@ MojoGrimoire.Parse.indexSpelling 8265396238364557984
 
 MojoGrimoire.Parse.scalarIndex 5987974562004671994
 
-MojoGrimoire.Parse.collectionArgument 14983246920241801232
+MojoGrimoire.Parse.collectionArgument 1791063281346458989
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 2693993351401825912
+MojoGrimoire.Parse.writtenIndex 13933379523498900801
 ```

@@ -1,0 +1,123 @@
+import VersoManual
+import MojoGrimoire.Check.Generics
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Check.Generics` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Generic functions and their instances: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A generic function takes type parameters, each bound by traits, and a
+call runs it at types that meet those bounds.
+
+:::readable MojoGrimoire.Check.archetypeName MojoGrimoire.Check.archetypesOf MojoGrimoire.Check.isInstance
+*Definition: the archetype of a type parameter.* Each type parameter of a
+generic function stands, in that function, for a type of its own, named
+after the parameter and the function, so that two functions' parameters
+of one name stay apart. A function named as an instance of a generic
+function of the program is one.
+:::
+
+:::readable MojoGrimoire.Check.decodeInstance
+*Definition: the type arguments of an instance.* An instance is named by
+its function and its type arguments, `g[S, Int]`, written in a call or
+inferred.
+:::
+
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+*Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
+meets the traits it names and those they inherit, transitively, and
+`Copyable` or `ImplicitlyCopyable` when its values are copied so. The
+archetype of a type parameter meets its bounds and what they inherit.
+`Int`, `Bool` and `String` meet the prelude's traits they conform to: an
+`Int` is `Writable`, `Equatable` and `Comparable`, for example, and meets
+no trait of the program.
+:::
+
+:::readable MojoGrimoire.Check.lacksBound
+*Definition: a bound that lacks a trait.* A type parameter lacks `Movable`
+unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
+inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
+`ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
+A concrete type lacks neither.
+:::
+
+:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
+*Definition: a type argument.* A type argument is a type's name: `Int`,
+`Bool`, `String`, or a struct's or an archetype's. A literal or a trait
+there is a value where a type is expected, `typeMismatch`, and a name of
+nothing is `unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Check.instanceError MojoGrimoire.Check.instanceError.firstError
+*Rule: an instance that cannot exist.* A call names an instance that cannot
+exist when a type parameter is left unbound, or there are more type
+arguments than parameters (`arityMismatch`); when a type argument is no
+type (its error); or when it does not meet a bound of its parameter
+(`typeMismatch`).
+:::
+
+:::readable MojoGrimoire.Check.Ty.substStructs MojoGrimoire.Check.FnParams.substStructs
+*Definition: archetypes replaced by types.* Replacing archetypes by types,
+everywhere in a type, gives the types of an instance.
+:::
+
+:::readable MojoGrimoire.Check.genericCall
+*Rule: the instance a call runs.* A call of a generic function with as
+many arguments as parameters binds each type parameter to the type of the
+first argument whose parameter has that type; an integer literal is an
+`Int`. When every one is bound to a type that meets its bounds, the call
+runs that instance, with its parameters and its result at those types.
+When one is left unbound, the call names an instance that cannot exist
+(`arityMismatch`). Otherwise the call stays a call of the generic function
+itself, whose arguments do not convert to their parameters' archetypes:
+`typeMismatch`, or `arityMismatch` for too few or too many.
+:::
+
+```pins
+MojoGrimoire.Check.archetypeName 15949380449448836088
+
+MojoGrimoire.Check.archetypesOf 12826379849024368574
+
+MojoGrimoire.Check.decodeInstance 6095412212071462598
+
+MojoGrimoire.Check.boundNames 5524143952752980335
+
+MojoGrimoire.Check.intTraits 13632208481863290670
+
+MojoGrimoire.Check.boolTraits 6744264376019678950
+
+MojoGrimoire.Check.stringTraits 9239723477084813259
+
+MojoGrimoire.Check.conformsTo 13952802736789406955
+
+MojoGrimoire.Check.isArchetype 5185527277748824065
+
+MojoGrimoire.Check.tyKey 362839887604217073
+
+MojoGrimoire.Check.typeArgTy 15248470623406544833
+
+MojoGrimoire.Check.instanceError 867065534494376130
+
+MojoGrimoire.Check.instanceError.firstError 2191248726185288358
+
+MojoGrimoire.Check.Ty.substStructs 14077673215189758464
+
+MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
+
+MojoGrimoire.Check.genericCall 6519030976085083339
+
+MojoGrimoire.Check.isInstance 12077907807421223820
+
+MojoGrimoire.Check.lacksBound 4394971035811298111
+```

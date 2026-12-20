@@ -306,4 +306,51 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       pure (bindings, store q, after)
   | _ => none
 
+/-- The value `e` of `q[i] = e`, which the compiler reads before it calls
+the getters of the subscripts read late in `i` (#191): such a subscript is
+a call of its getter as a method, made as `e` is evaluated. -/
+def eagerValue (prog : Program) : Expr → Expr
+  | .call g (.place r :: args) =>
+    if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
+  | e => e
+
+mutual
+/-- The literal `e` that initializes a value of a known type where it
+stands, in a declaration, an assignment, a `return` or a discard
+`_: t = e`; `source` is the literal as written. The compiler reads each element in its turn there, a
+subscript read late too (#1421), as `eagerValue` does. An element written
+`[x]`, which inference replaced by its `Int` element `x`, is a literal
+again, built in its turn (#1397). -/
+def eagerElems (prog : Program) (source : Expr) : Expr → Expr
+  | .list t es => .list t (eagerList prog (match source with | .list _ ss => ss | _ => []) es)
+  | e => e
+
+/-- Each element of `es` as `eagerElems` says, written as in `sources`. -/
+def eagerList (prog : Program) (sources : List Expr) : List Expr → List Expr
+  | [] => []
+  | .list t xs :: es =>
+    eagerElems prog (sources.headD (.list t xs)) (.list t xs) :: eagerList prog sources.tail es
+  | e :: es =>
+    let v := eagerValue prog e
+    (if sources.head? matches some (.list .unknown [_]) then .list .int [v] else v) ::
+      eagerList prog sources.tail es
+end
+
+/-- The value `e`, written `source`, that initializes a value of the type
+`t` where it stands: its literals are read as `eagerElems` says when `t`
+takes a literal. -/
+def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
+  match t with
+  | .list _ | .array .. | .int => eagerElems prog source e
+  | _ => e
+
+/-- The value `e`, written `source`, that an element of an `Int` takes. A
+literal `[x]` of type `Int` stays one: it is an operation, which is done
+with what it reads before the setter reads the index (#1538). -/
+def keptLiteral (source e : Expr) : Expr :=
+  match source, e with
+  | .list .unknown [_], .list .. => e
+  | .list .unknown [_], e => .list .int [e]
+  | _, e => e
+
 end MojoGrimoire.Parse

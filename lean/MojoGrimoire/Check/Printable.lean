@@ -9,10 +9,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether the prelude can write a value of type `t` as text. -/
+/-- Whether the prelude can write a value of type `t` as text. The value
+of a type parameter bound by `Writable` is written as its type writes
+it (#1333). -/
 def printable (prog : Program) : Ty → Bool
   | .int | .bool | .string | .str _ => true
-  | .struct s => Ty.struct s == errorTy prog
+  | .struct s => Ty.struct s == errorTy prog || (isArchetype prog s && conformsTo prog (.struct s) "Writable")
   | .list t | .array t _ => printable prog t
   | _ => false
 
