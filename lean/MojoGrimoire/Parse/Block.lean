@@ -211,7 +211,8 @@ def simpleStmts (fuel : Nat) : P (List Stmt) :=
     else pure [s]
 
 /-- Reads a compound statement, or the simple statements of a line, and
-records where each starts. -/
+records where each starts. A `for` records in its head how it binds each
+element (`LoopBinding`): `for var` and `for ref` (#1594). -/
 def stmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
@@ -255,11 +256,13 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       pure [.whileLoop c (← block false n)]
     else if ← acceptKw "for" then
       markStmt
+      let binding ← if ← acceptKw "var" then pure LoopBinding.var
+        else if ← acceptKw "ref" then pure .ref else pure .plain
       let x ← declName
       expectKw "in"
       let source ← expr n
       let body ← withLocals [x] (block false n)
-      pure [.whileLoop (.call forHeader [source]) (.decl x .unknown none :: body)]
+      pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: body)]
     else simpleStmts n
 
 /-- Reads the rest of an `if` or `elif`, after its keyword, and gives the

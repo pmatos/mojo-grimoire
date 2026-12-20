@@ -51,7 +51,8 @@ list literal moves into the list once the places that die at the literal
 have died, and a variable used for the last time there moves once more
 before, as the literal's operand. Each field of a fieldwise construction
 moves into the struct, after the places that die at the construction,
-from the parameter that took it.
+from the parameter that took it. A `for` over a list it owns moves each
+element out of the list into the loop's variable.
 :::
 
 :::readable MojoGrimoire.Interp.methodCallWith
@@ -79,7 +80,7 @@ MojoGrimoire.Interp.copied 7085041907523742720
 
 MojoGrimoire.Interp.moved 5698530801524959117
 
-MojoGrimoire.Interp.takesValue 986436426222991371
+MojoGrimoire.Interp.takesValue 14070277899353488316
 
 MojoGrimoire.Interp.literalElems 11607855814839760868
 

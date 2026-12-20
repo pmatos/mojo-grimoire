@@ -97,6 +97,12 @@ selects the synthesized initializer. With a `List[Int]` field and a
 and a transfer selects the synthesized one.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.coveredBinding
+*Definition: the loops a binding covers.* `for var` and `for ref` are in
+the subset over a range, `for var` over a list, and `for ref` over a list
+that the loop borrows, a place or a reference that a call returns.
+:::
+
 :::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
@@ -183,13 +189,15 @@ MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
 
 MojoGrimoire.Parse.TyEnv.resArg 234692861192922789
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 346878870084089783
+MojoGrimoire.Parse.TyEnv.reusedArgs 11370286870306919625
 
 MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
 
-MojoGrimoire.Parse.TyEnv.setterSubscript 1133236454581926008
+MojoGrimoire.Parse.TyEnv.setterSubscript 16482729969029531689
 
 MojoGrimoire.Parse.elementMethod 13949894170679812296
 
 MojoGrimoire.Parse.TyEnv.elementCall 15668000754307233645
+
+MojoGrimoire.Parse.TyEnv.coveredBinding 16961154516430840723
 ```

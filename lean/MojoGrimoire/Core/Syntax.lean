@@ -205,6 +205,38 @@ def Expr.asTransfer (e : Expr) : Expr :=
 /-- A raw `for` head, containing its iterable. -/
 @[match_pattern] def forHeader : Name := "$for"
 
+/-- How a `for` binds each element: by its name alone, as a variable of
+its own (`for var`), or as a reference (`for ref`). -/
+inductive LoopBinding where
+  | plain
+  | var
+  | ref
+  deriving DecidableEq, Repr
+
+/-- The raw `for` head of a loop that binds each element as `b` does. -/
+def LoopBinding.header : LoopBinding → Name
+  | .plain => forHeader
+  | .var => "$for var"
+  | .ref => "$for ref"
+
+/-- The binding of the raw `for` head named `f`, if it is one. -/
+def loopBinding? (f : Name) : Option LoopBinding :=
+  [LoopBinding.plain, .var, .ref].find? (·.header == f)
+
+/-- The keyword, with its space, that writes the binding `b` before the
+loop's name: none for a plain one. -/
+def LoopBinding.keyword : LoopBinding → String
+  | .plain => ""
+  | .var => "var "
+  | .ref => "ref "
+
+/-- The statements that bind the name `x`, of type `t`, to the next value
+`e` of a range or of an owned traversal: a declaration with `e`, a name
+that may not change, or for `for var` and `for ref` a declaration and then
+an assignment, a variable of its own (#1594). -/
+def LoopBinding.bind (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : List Stmt :=
+  if b == .plain || x == "_" then [.decl x t (some e)] else [.decl x t none, .assign (.var x) e]
+
 /-- Test a cursor for a remaining element. -/
 @[match_pattern] def rangeMore : Name := "$rangeMore"
 

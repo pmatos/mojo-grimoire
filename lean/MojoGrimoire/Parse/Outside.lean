@@ -36,6 +36,10 @@ def outsideRange : String := "a range length, reversal or overloaded type name"
 /-- A loop whose iterable has no supported traversal. -/
 def outsideFor : String := "a `for` loop over an iterable other than `range`, a list or a list iterator"
 
+/-- A `for var` or `for ref` loop the model does not cover (#1594). -/
+def outsideBinding : String :=
+  "a `for var` or `for ref` loop over an iterable other than a list it may borrow"
+
 /-- What a type argument applied to the struct `n` of the program is, as in
 `List[…]` or `Array[…]` where the program declares that struct: the struct
 takes no type arguments, and the compiler rejects the application. -/

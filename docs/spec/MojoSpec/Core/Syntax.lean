@@ -195,6 +195,14 @@ element and, if there is one, takes it. The cursor and its operations
 have names that cannot occur in a program.
 :::
 
+:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
+*Definition: how a loop binds its elements.* A `for` binds each element
+by its name alone, as a variable of its own (`for var`) or as a reference
+(`for ref`), and its header says which. A name bound alone to the next
+value of a range or of a list the loop owns may not change; `for var` and
+`for ref` declare it first and then assign the value, so that it may.
+:::
+
 :::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.rootTemps MojoGrimoire.Core.tempsList
 *Definition: the temporaries of an expression.* These are the hidden
 variables that the `temp` expressions in an expression name, in the order
@@ -289,4 +297,14 @@ MojoGrimoire.Core.Expr.movedVar? 17927287000738460824
 MojoGrimoire.Core.movedVar?_movedOf 5952774366163250559
 
 MojoGrimoire.Core.Expr.asTransfer 4661965047664569510
+
+MojoGrimoire.Core.LoopBinding 6996456948178585849
+
+MojoGrimoire.Core.LoopBinding.header 10653911204169143763
+
+MojoGrimoire.Core.loopBinding? 2620209191924631251
+
+MojoGrimoire.Core.LoopBinding.keyword 5564525673318610060
+
+MojoGrimoire.Core.LoopBinding.bind 11010901452178884148
 ```
