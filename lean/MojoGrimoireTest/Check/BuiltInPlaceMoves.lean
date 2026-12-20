@@ -73,9 +73,9 @@ private def conflict (p : Place) : Option Outcome := rejected (.argumentExclusiv
 #guard list ["cs[missing] = take(cs^)"] == rejected (.unknownVariable "missing")
 
 -- A borrowing parameter or receiver may not borrow the list either, even
--- immutably (#1396).
-#guard list ["cs[0] = look(cs^)", "print(cs[0].n)"] == conflict (.var "cs")
-#guard list ["cs[0] = s - cs^", "print(cs[0].n)"] == conflict (.var "cs")
+-- immutably (#1396): it borrows the transfer, `cs^` (#1594).
+#guard list ["cs[0] = look(cs^)", "print(cs[0].n)"] == conflict (.transferred (.var "cs"))
+#guard list ["cs[0] = s - cs^", "print(cs[0].n)"] == conflict (.transferred (.var "cs"))
 #guard struct ["h.cs[0] = h^.look()", "print(h.cs[0].n)"] == conflict (.transferred (.var "h"))
 
 -- A separate source and a call that is not the whole value move nothing

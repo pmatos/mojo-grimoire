@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
+import MojoGrimoire.Parse.DefaultValues
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -261,7 +262,8 @@ def parseSubset (source : String) : Except ReadError Program := do
     | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
     | none => syntaxBody
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw declared [] declared) body))
+    (Outside.first (overloadOutside raw declared [] declared)
+      (Outside.first (defaultOutside raw declared) body)))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

@@ -99,7 +99,8 @@ of these classes, each with the names or types it concerns:
   copyable (`implicitCopy`), `.copy()` of a struct that is not copyable
   (`notCopyable`), a transfer out of a value the function does not own
   (`transferFromBorrowed`) or out of an element of a list or an array,
-  or through a reference bound with `ref` (`transferFromElement`), a
+  through a reference bound with `ref`, or out of a subscript of a
+  struct (`transferFromElement`), a
   change to a place the function may not change, or a temporary passed
   `mut`, which Mojo reports alike (`immutablePlace`), a
   temporary origin argument of a returned call (`notAPlace`), a

@@ -138,16 +138,17 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard rejects ["var r = range(3)", "ref y = r[missing].bad[0]"] "unknownVariable"
 #guard rejects ["var r = range(3)", "ref y = r[0].bad[missing]"] "unknownAttribute"
 
--- A copied range has independent storage. A copied integer follows
--- the ordinary rule for a reference to a temporary (#124).
+-- A copied range has independent storage. A copied integer is held as a
+-- temporary of its own (#124, #1594).
 #guard prints ["var rs = [range(3)]", "ref x = rs[0].copy()", "x = range(6)",
   "print(x.end, rs[0].end)"] ["6 3"]
 private def integerCopy (e : String) : Option Outcome :=
   result ["var r = range(3)", "var n = 1", "ref x = " ++ e ++ ".copy()", "print(x)"]
 
-#guard integerCopy "r[1]" == integerCopy "n"
-#guard integerCopy "r[1][0]" == integerCopy "n"
-#guard integerCopy "r.end" == integerCopy "n"
+#guard integerCopy "r[1]" == some (.finished ["1"])
+#guard integerCopy "r[1][0]" == integerCopy "r[1]"
+#guard integerCopy "r.end" == some (.finished ["3"])
+#guard integerCopy "n" == some (.finished ["1"])
 #guard outside ["var r = range(3)", "print(r.copy().end)"] 2
 #guard outside ["var r = range(3)", "print(r.copy()[0])"] 2
 
@@ -224,7 +225,7 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 #guard rejects ["var r = range()", "ref a = r", "ref s = a[::2]"] "noMatchingInit"
 #guard rejects ["var r = range()", "var a = [r]", "ref s = a[0][::2]"] "noMatchingInit"
 #guard rejects ["var r = range()", "ref s = r.__iter__()[::2]"] "noMatchingInit"
-#guard outside ["var a: List[Int] = [1]", "ref s = a[::2]"] 2
+#guard prints ["var a: List[Int] = [1, 2, 3]", "ref s = a[::2]", "print(len(s))"] ["2"]
 #guard outside ["var a = [1]", "ref s = a[::2]"] 2
 #guard outside ["var a = 1", "ref s = a[::2]"] 2
 #guard outside ["var a = missing", "ref s = a[::2]"] 2

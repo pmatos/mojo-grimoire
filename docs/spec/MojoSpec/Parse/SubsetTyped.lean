@@ -64,7 +64,9 @@ has a layout. Only then does the name carry the element size
 (`sizedMethodName`). Other uses of this name on a list are outside the subset.
 The inferred receiver type tells them apart from a struct's own field
 or method of the same name. When inference gives no receiver type,
-the member stays in the subset.
+the member stays in the subset. A struct's static method called through
+a value, `x.m(…)`, is outside the subset: Mojo evaluates `x` and then
+calls the method without it.
 :::
 
 :::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
@@ -196,7 +198,7 @@ MojoGrimoire.Parse.Expr.typedOutside 2583195418783260713
 
 MojoGrimoire.Parse.Place.typedOutside 13148278245158873581
 
-MojoGrimoire.Parse.TypedScope.memberOutside 14583121229688162963
+MojoGrimoire.Parse.TypedScope.memberOutside 9376296333023145908
 
 MojoGrimoire.Parse.TypedScope 9703588380887879933
 
@@ -226,15 +228,15 @@ MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
 MojoGrimoire.Parse.collectionApplication 9032840124276450570
 
-MojoGrimoire.Parse.primary 3153909500944172186
+MojoGrimoire.Parse.primary 15766881363091155278
 
 MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
 
 MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
 
-MojoGrimoire.Parse.inferExpr 14476144218885048573
+MojoGrimoire.Parse.inferExpr 4751991879643744079
 
-MojoGrimoire.Parse.inferSimpleStmt 7417398611987782893
+MojoGrimoire.Parse.inferSimpleStmt 14543944930276703838
 
 MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
 

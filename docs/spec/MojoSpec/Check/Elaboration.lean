@@ -15,7 +15,7 @@ An accepted source program yields the form with ownership made explicit that was
 :::
 
 :::readable MojoGrimoire.Check.checkElaborated
-Validation of an explicit program uses its supplied terms for typing, ownership and instantiation. Every inserted destruction participates in the type and ownership rules.
+Validation of an explicit program uses its supplied terms for typing, ownership and instantiation, with each move written as the transfer of its variable. Every inserted destruction participates in the type and ownership rules.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
@@ -53,7 +53,7 @@ MojoGrimoire.Check.checkSource 11326222326407091617
 
 MojoGrimoire.Check.checkSource_eq 675990494247098976
 
-MojoGrimoire.Check.checkElaborated 15979225364423328429
+MojoGrimoire.Check.checkElaborated 17997904888876857146
 
 MojoGrimoire.Check.destructorOf_elabProgram 12038320931965133889
 

@@ -1,6 +1,6 @@
 import MojoGrimoire.Interp.Eval
 import MojoGrimoire.Check.Instantiate
-import MojoGrimoire.Elab.Elaborate
+import MojoGrimoire.Elab.Program
 
 /-!
 Running a program as the compiler would: check it, elaborate it, and call

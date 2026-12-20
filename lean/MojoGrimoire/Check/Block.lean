@@ -32,13 +32,13 @@ def initSelfState (prm : Param) (whole : Bool) : VarState :=
   ⟨prm.name, prm.ty, .constructing, if whole then [] else [[]], [], if whole then [[]] else [], [], []⟩
 
 /-- The parameter records at body entry. Only `out self` needs the
-declaration context: in `__init__` a fieldless receiver is already whole,
+declaration context: in an initializer (`initName`) a fieldless receiver is already whole,
 in another method the receiver has type `None`. Other `out` parameters
 are ordinary results, including those whose type has no fields. -/
 def bodyStates (prog : Program) (fd : FunDecl) : List VarState :=
   fd.params.reverse.map fun prm =>
     if prm.conv == .out && prm.name == "self" then
-      if fd.name == "__init__" then initSelfState prm (fieldless prog prm.ty)
+      if initName fd.name then initSelfState prm (fieldless prog prm.ty)
       else outSelfState prm
     else paramState prm
 

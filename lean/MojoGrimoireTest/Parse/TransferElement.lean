@@ -135,6 +135,13 @@ private def at_ (x : Name) (k : Int) : Place := .index (.var x) (.int k)
 -- the compiler's "not subscriptable" has no class.
 #guard inMain ["    var s = S(0)", "    g(s[zz]^)"] == rejects (.notAList (.struct "S"))
 
+-- A subscript of a struct that declares a getter is a call of it, whose
+-- value has no origin (`sb_ic_lg_vaT`, #1594).
+#guard go ["struct G(Movable):", "    var k: Int", "    def __init__(out self):",
+    "        self.k = 0", "    def __getitem__(self, i: Int) -> S:", "        return S(self.k)",
+    "def main():", "    var s = G()", "    consume(s[0]^)"] ==
+  rejects (.transferFromElement (at_ "s" 0))
+
 -- An inner `q^` of an `Int` is the place `q`, and the compiler types an
 -- index into an `Int` before it finds no element (#127).
 #guard go ["def main():", "    var n: List[Int] = [1]", "    var u = n[0]^.nope^",

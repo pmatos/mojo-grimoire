@@ -110,7 +110,7 @@ private def struct (name : String) (fields : List String) : List String :=
 #guard rejects ["var k = 1", "print(k.byte_length())"] (· matches .unknownAttribute ..)
 #guard rejects ["var p = P(1)", "print(p.byte_length())"] (· matches .unknownAttribute ..)
   (struct "P" ["Int"])
-#guard rejects [ints, "ref r = xs.byte_length()", "print(r)"] (· matches .notAReference ..)
+#guard rejects [ints, "ref r = xs.byte_length()", "print(r)"] (· matches .escapingReference ..)
 
 -- A struct's own method of the name is its own.
 #guard prints ["var p = P(1)", "print(p.byte_length())"] ["7"]

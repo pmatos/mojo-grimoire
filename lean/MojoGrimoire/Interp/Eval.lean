@@ -4,6 +4,7 @@ import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Assign
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Thunk
+import MojoGrimoire.Interp.StructCall
 
 /-!
 The big-step evaluation of elaborated programs.
@@ -85,7 +86,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .int k => pure (.intLit k)
     | .bool b => pure (.bool b)
     | .str t => pure (.string t)
-    | .place p | .copy p => do (← placeResult prog n env p).read
+    | .place p | .copy p => do copied prog n (evaluators prog n env) (← (← placeResult prog n env p).read)
     | .transfer p => do take (← placeRef prog n env p)
     | .unary .invert a => do
       invertedResult prog (callFun prog n · ·) (destroy prog n) (← evalResult prog n env a)
@@ -106,7 +107,9 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       literalValue (loadOperand prog n env) os
     | .listInit _ [a] => listSource n (evalListArg prog n env ·) a
     | .funRef f => pure (.fn f)
-    | e => do (← evalResult prog n env e (standing := standing)).read
+    | e => do match ← evalResult prog n env e (standing := standing) with
+      | .ref r => copied prog n (evaluators prog n env) (← readRef r)
+      | .value v => pure v
 
 /-- What `e` gives: a call's return (a reference for one), or its value,
 where a literal may be `standing` (`evalExpr`). -/
@@ -124,7 +127,9 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
       match e with
         | .call .. | .method .. | .callValue .. => evalCall prog n env e pre early post discard
         | e =>
-          let locate (p : Place) : EvalM (EvalM Value) := do pure (← placeResult prog n env p).read
+          let locate (p : Place) : EvalM (EvalM Value) := do
+            let r ← placeResult prog n env p
+            pure (do copied prog n (evaluators prog n env) (← r.read))
           evalReleased (evalExpr prog n env · standing) locate (dropAll prog n env) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
@@ -145,7 +150,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
       let o := .intElem (← intElemBase prog env (placeResult prog n env) (evalOperand prog n env) q)
         (← evalOperand prog n env i) pre early post
       standingOperand standing (loadOperand prog n env) o
-    | none => match e with
+    | none => match e.asTransfer with
     | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
     | .transfer p => do pure (.moved (← placeRef prog n env p))
@@ -168,7 +173,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match o with
-    | .loc r => readRef r
+    | .loc r => do copied prog n (evaluators prog n env) (← readRef r)
     | .val v => pure v
     | .literal os drops => do
       let v ← literalValue (loadOperand prog n env) os
@@ -234,6 +239,16 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
+/-- The functions of evaluation, with the fuel left, that a method call
+and the copy and move initializers use (`Evaluators`). -/
+def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
+  match fuel with
+  | 0 => .outOfFuel
+  | n + 1 => ⟨placeRef prog n env, (evalExpr prog n env ·), (evalOperand prog n env ·),
+      loadOperand prog n env, loadGetter prog n env, destroy prog n, dropAll prog n env,
+      (callFun prog n · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
+      (evalListArg prog n env ·)⟩
+
 /-- Calls `fd` with `args`, then `fin` on its result and arguments; if it
 raises, the temporaries of subscripts read late passed `mut` die
 (`releasingBacks`). -/
@@ -256,12 +271,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     let hid := callTemps e post
     let (late, due) := lateDrops (writesBack prog env e) (post.filter (!hid.flatten.contains ·))
     let fin := finishCall (destroy prog n) (dropAll prog n env) early late discard hid
-    let load := fun ps es => evalArgs prog n env ps es >>= loadArgs prog n env
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
-    let finishValue (v : Value) : EvalM Result := do
-      dropAll prog n env pre
-      fin 0 [] (pure v) []
-      pure (.value v)
     let r ← match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
@@ -276,7 +286,10 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
           let v ← fieldwiseValue prog sd ev ld (destroy prog n) args get
-          finishValue v
+          let moves := fieldsMoved prog n (evaluators prog n env) v
+          dropAll prog n env pre
+          fin 0 [] moves []
+          pure (.value (← if discard then pure v else moves))
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args [] f
         let as ← loadArgs prog n env ps (reflectedCallee f)
@@ -287,34 +300,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, _, _ =>
         builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
           (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
-    | .method p m args => do
-      let source := listSource n (evalListArg prog n env ·)
-      if let some v ← builtinMethod prog env (placeRef prog n env) load source p m args then
-        finishValue v
-      else
-      let r ← placeRef prog n env p
-      if seqMethodCall prog env p m then do
-        let res ← seqMethodValue r (placeRef prog n env) (evalExpr prog n env) m args
-        dropAll prog n env pre
-        fin 0 [] (pure res.owned) []
-        pure res
-      else
-      let equal := elementsEqual prog (callFun prog n · ·) n
-      match ← readRef r (elements := false) with
-      | .list .. | .listIter .. =>
-        listCall (equal false) (placeTy prog env p) ev (loadResult ld get) (destroy prog n)
-          (dropAll prog n env pre) (fin 0 [] · []) n r m args
-      | .struct s _ => do
-        if m == fieldEquality then
-          compareFields prog (equal true) r (sideOf (placeRef prog n env) (evalExpr prog n env)) args (dropAll prog n env pre) (fin 0 [] · [])
-        else
-        let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
-        let some (self, ps) := methodParams fd args | stuck "a method with no self"
-        let rest ← evalArgs prog n env ps args
-        let args ← loadArgs prog n env (receiverPending prog fd self p r :: rest)
-        dropAll prog n env pre
-        callFun prog n fd args fun r as => fin 1 rest (pure r.owned) as
-      | _ => stuck "a method call on a value that is not a struct"
+    | .method p m args => methodCallWith prog env n (evaluators prog n env) fin (dropAll prog n env pre) p m args
     | .callValue t c args =>
       callValueWith prog (evalArgs prog n env) (loadArgs prog n env)
         (dropAll prog n env pre) (callFun prog n · · ·) (destroy prog n)
@@ -356,12 +342,16 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
-      else declareWith (evalExpr prog n env · true) (blankOf prog n t) env x t init
+      else declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
+        (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
       assignTo prog env (placeRef prog n env) (evalOperand prog n env)
         (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
         (loadGetter prog n env) (storeInto (destroy prog n)) p e
+      if takesValue e then
+        let r ← placeRef prog n env p
+        writeRef r (← moved prog n (evaluators prog n env) (← take r))
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env
@@ -398,8 +388,9 @@ def evalReturn (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Resu
   | n + 1 => nested 1 <| match e with
     | .place (.var x) => do
       let some b := env.lookup x | stuck s!"unknown variable {x}"
-      pure (.value (← if b.owned then take b.ref else readRef b.ref))
-    | e => do pure (.value (← evalExpr prog n env e true))
+      let evs := evaluators prog n env
+      pure (.value (← if b.owned then do moved prog n evs (← take b.ref) else do copied prog n evs (← readRef b.ref)))
+    | e => do pure (.value (← movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true)))
 
 /-- Runs `while c: body` until `c` fails, each iteration in its own scope
 (`loopTest`). -/

@@ -75,9 +75,9 @@ MojoGrimoire.Parse.Stmt.blockWithSelf 2003818576468509597
 
 MojoGrimoire.Parse.FunDecl.withSelf 3181662310316905032
 
-MojoGrimoire.Parse.resolveSelf 15437536698166182946
+MojoGrimoire.Parse.resolveSelf 14060720764231184565
 
-MojoGrimoire.Parse.StructDecl.withSelfFields 10739427953403433401
+MojoGrimoire.Parse.StructDecl.withSelfFields 11911979032258126719
 
 MojoGrimoire.Parse.FnParams.withSelf 6344755649490537741
 

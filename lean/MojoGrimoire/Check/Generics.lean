@@ -21,8 +21,21 @@ open MojoGrimoire.Core
 
 /-- The name of the archetype of the type parameter `t` of the generic
 function `g`: an identifier of the parameter and the function, as any
-type's name is. -/
-def archetypeName (g t : Name) : Name := "_" ++ t ++ "_" ++ g
+type's name is; a generic method `S.m` gives `S_m`. -/
+def archetypeName (g t : Name) : Name := "_" ++ t ++ "_" ++ g.replace "." "_"
+
+/-- The declaration of the generic function `g`: a function of the
+program, or for `S.m`, a generic method, the method `m` of the struct `S`,
+whose first parameter is its receiver. -/
+def genericDecl (prog : Program) (g : Name) : Option FunDecl :=
+  match g.splitOn "." with
+  | [s, m] => (findStruct prog s).bind fun sd => sd.methods.find? (·.name == m)
+  | _ => prog.funs.find? (·.name == g)
+
+/-- The parameters of the generic function `g` that a call's arguments
+fill: all of a function's, and a method's after its receiver. -/
+def genericParams (g : Name) (fd : FunDecl) : List Param :=
+  if g.contains '.' then fd.params.drop 1 else fd.params
 
 /-- The generic function and the type arguments that the name of an
 instance (`instanceName`) holds; none for any other name. -/
@@ -158,8 +171,16 @@ in order. -/
 def archetypesOf (prog : Program) (g : Name) : List Name :=
   ((prog.generics.lookup g).getD []).map (archetypeName g ·.1)
 
+/-- The generic method `S.m` that a call of the method `m` on a value of
+the type `t`, a struct `S`, calls, if the program declares one. -/
+def genericMethod (prog : Program) (t : Option Ty) (m : Name) : Option Name :=
+  match t with
+  | some (.struct s) => if (prog.generics.lookup (s ++ "." ++ m)).isSome then some (s ++ "." ++ m) else none
+  | _ => none
+
 /-- The instance that a call of the generic function `g` runs, from the
-types `ts` of its arguments, with its parameters and its result: each type
+types `ts` of its arguments, with its parameters (a method's after its
+receiver, `genericParams`) and its result: each type
 parameter takes the type of the first argument whose parameter has its
 type, an integer literal's as an `Int`. When the arguments are as many as
 the parameters and each type parameter is bound to a type that meets its
@@ -171,20 +192,21 @@ argument of no known type stands for a type parameter. -/
 def genericCall (prog : Program) (g : Name) (ts : List (Option Ty)) :
     Option (Name × List Param × Ty) := do
   let tps ← prog.generics.lookup g
-  let fd ← prog.funs.find? (·.name == g)
+  let fd ← genericDecl prog g
+  let ps := genericParams g fd
   let arch := archetypesOf prog g
-  guard (fd.params.length == ts.length)
-  guard ((fd.params.zip ts).all fun (p, t) => t.isSome || !arch.any (Ty.struct · == p.ty))
-  let binds := (fd.params.zip ts).foldl (fun (acc : List (Name × Ty)) (p, t) =>
+  guard (ps.length == ts.length)
+  guard ((ps.zip ts).all fun (p, t) => t.isSome || !arch.any (Ty.struct · == p.ty))
+  let binds := (ps.zip ts).foldl (fun (acc : List (Name × Ty)) (p, t) =>
     match p.ty, t with
     | .struct a, some u => if arch.contains a && (acc.lookup a).isNone then acc ++ [(a, u)] else acc
     | _, _ => acc) []
   match arch.mapM (fun a => binds.lookup a) with
-  | none => pure (instanceName g ["?"], fd.params, fd.result)
+  | none => pure (instanceName g ["?"], ps, fd.result)
   | some us =>
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && tyKey u != "?")
     let σ := arch.zip us
-    pure (instanceName g (us.map tyKey), fd.params.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
+    pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
       Ty.substStructs σ fd.result)
 
 end MojoGrimoire.Check

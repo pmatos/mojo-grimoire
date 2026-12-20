@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -55,8 +55,11 @@ it and of $`P` at or below it are removed, and $`T` records the touches
 of this move (`touchedAfterMove`). The value in $`p` must have an origin
 of its own. An element of a list or an
 array, or a part of one, cannot be transferred out, nor can a value
-through a reference bound with `ref`, even one that may be changed. Mojo rejects both alike (`transferFromElement`), once the place has a
-type and before anything else. Its later errors, which such a transfer
+through a reference bound with `ref`, even one that may be changed, nor
+a subscript of a struct that declares `__getitem__`, a call of the getter
+(`subscriptTransfer`). Mojo rejects all of them alike (`transferFromElement`), once the place has a
+type and before anything else; a struct with no getter is no list
+($`\mathsf{notAList}`). Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
@@ -96,4 +99,6 @@ MojoGrimoire.Check.transferPlace 1690593287825964560
 MojoGrimoire.Check.usePlace 173479358898358411
 
 MojoGrimoire.Check.requireCopyable 17265315244126896102
+
+MojoGrimoire.Check.subscriptTransfer 16701580516366061024
 ```

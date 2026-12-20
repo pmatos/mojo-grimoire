@@ -17,7 +17,7 @@ private def selfM (s : Name) : FunDecl :=
 
 /-- `struct s: def m(self): pass; def m(self): pass` -/
 private def dupM (s : Name) : StructDecl :=
-  ⟨s, [], .none, false, none, none, [selfM s, selfM s], [], false, [], false, [], false⟩
+  ⟨s, [], .none, false, none, none, [selfM s, selfM s], [], false, [], false, [], false, []⟩
 
 /-- `struct s: def m(self): pass; def m(self): pass; def n(self): var b: Bool = 5; print(b)` -/
 private def dupAndBad (s : Name) : StructDecl :=
@@ -27,29 +27,29 @@ private def dupAndBad (s : Name) : StructDecl :=
 
 /-- `struct s: var id: Int`, which its values cannot be copied out of. -/
 private def movable (s : Name) : StructDecl :=
-  ⟨s, [("id", .int)], .none, false, none, none, [], [], false, [], false, [], false⟩
+  ⟨s, [("id", .int)], .none, false, none, none, [], [], false, [], false, [], false, []⟩
 
 /-- `struct ZzBad(Copyable): var r: ZzRes`. -/
 private def copyableBad : StructDecl :=
-  ⟨"ZzBad", [("r", .struct "ZzRes")], .explicit, false, none, none, [], [], false, [], false, [], false⟩
+  ⟨"ZzBad", [("r", .struct "ZzRes")], .explicit, false, none, none, [], [], false, [], false, [], false, []⟩
 
 /-- `struct s: def n(self): var b: Bool = 5; print(b)`. -/
 private def badMethod (s : Name) : StructDecl :=
   ⟨s, [], .none, false, none, none,
     [⟨"n", [⟨.read, "self", .struct s⟩], .noneType,
-      [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none, false⟩], [], false, [], false, [], false⟩
+      [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none, false⟩], [], false, [], false, [], false, []⟩
 
 /-- `struct s: var m: Int; def m(self): pass`. -/
 private def fieldMethod (s : Name) : StructDecl :=
-  ⟨s, [("m", .int)], .none, false, none, none, [selfM s], [], false, [], false, [], false⟩
+  ⟨s, [("m", .int)], .none, false, none, none, [selfM s], [], false, [], false, [], false, []⟩
 
 /-- `struct s: var p: s`. -/
 private def valueCycle (s : Name) : StructDecl :=
-  ⟨s, [("p", .struct s)], .none, false, none, none, [], [], false, [], false, [], false⟩
+  ⟨s, [("p", .struct s)], .none, false, none, none, [], [], false, [], false, [], false, []⟩
 
 /-- `struct s: var halves: Array[s, 2]`. -/
 private def arrayCycle (s : Name) : StructDecl :=
-  ⟨s, [("halves", .array (.struct s) 2)], .none, false, none, none, [], [], false, [], false, [], false⟩
+  ⟨s, [("halves", .array (.struct s) 2)], .none, false, none, none, [], [], false, [], false, [], false, []⟩
 
 /-- `def f(): var b: Bool = 5; print(b)`. -/
 private def badBoolFun : FunDecl :=
@@ -92,7 +92,7 @@ private def uncopyable : Option CheckError := some (.uncopyableField "ZzBad" "r"
 -- A struct resolved from an earlier array field still reports the duplicate
 -- at its own place, after a free function's body.
 #guard verdict (program [⟨"A", [("bs", .array (.struct "B") 1)], .none, false, none, none,
-  [], [], false, [], false, [], false⟩, dupM "B"] [badBoolFun]) == typeErr
+  [], [], false, [], false, [], false, []⟩, dupM "B"] [badBoolFun]) == typeErr
 
 -- Within a struct the compiler checks the declarations of one name
 -- together, in the order the names first appear: an earlier declaration of
@@ -102,12 +102,12 @@ private def badBody : List Stmt :=
 
 private def firstBad : StructDecl :=
   ⟨"B", [], .none, false, none, none,
-    [⟨"m", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none, false⟩, selfM "B"], [], false, [], false, [], false⟩
+    [⟨"m", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none, false⟩, selfM "B"], [], false, [], false, [], false, []⟩
 
 private def badBetween : StructDecl :=
   ⟨"B", [], .none, false, none, none,
     [selfM "B",
-     ⟨"n", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none, false⟩, selfM "B"], [], false, [], false, [], false⟩
+     ⟨"n", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none, false⟩, selfM "B"], [], false, [], false, [], false, []⟩
 
 private def initBad : StructDecl :=
   { dupM "B" with init := some ⟨"__init__", [⟨.out, "self", .struct "B"⟩], .noneType,

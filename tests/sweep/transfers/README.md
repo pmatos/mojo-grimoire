@@ -40,12 +40,16 @@ getter's result. A *transfer* is a place followed by `^`.
 1. A value goes to any destination as it is, with no copy. A borrowing
    destination borrows it as a temporary, which lives until the
    destination's last use (`ic_rb_mk`, i124). It cannot be passed `mut`
-   (`immutablePlace`, `ic_mu_mk`). A `ref` binding cannot hold a value of
-   a register-passable type that a function or an initializer of the
-   program returns (`escapingReference`, `rp_rb_mk`, `rp_rb_ctor`,
-   `rp_rb_dupf`, `rp_rb_dupm`); a copy, `x.copy()` or `T(copy=x)`, or the
-   result of a generic function it can hold (`rp_rb_cp`, `rp_rb_copykw`,
-   `rp_rb_cpg`).
+   (`immutablePlace`, `ic_mu_mk`). The temporary of a `ref` binding may
+   change (i124, `rv_cmut`). A `ref` binding cannot hold a value of a
+   register-passable type, `Int`, `Bool` or a register-passable struct,
+   that a function, a method or an initializer returns, the program's or
+   a built-in one, nor a literal or an operator's result
+   (`escapingReference`, `rp_rb_mk`, `rp_rb_ctor`, `rp_rb_dupf`,
+   `rp_rb_dupm`, `rv_fi`, `rv_intlit`, `rv_arith`, `rv_lenl`, `rv_xget`);
+   a copy, `x.copy()` or `T(copy=x)`, or the result of a generic function
+   it can hold (`rp_rb_cp`, `rp_rb_copykw`, `rp_rb_cpg`, `rv_kcopy`,
+   `rv_gint`).
 2. A place given to a borrowing destination is borrowed: nothing is
    copied, and a `mut` parameter changes the place itself (`ic_mu_x_u`).
 3. A place given to an owning destination is copied. The type must be
@@ -80,7 +84,8 @@ getter's result. A *transfer* is a place followed by `^`.
    transfer out of an element of a list, a `ref` binding or a call that
    returns a reference is `transferFromElement`, whatever the
    destination (`ic_va_eT`, `ic_rd_rT`, `ic_rb_rcT`), and so is `^` on a
-   value, such as a late getter's result (`sb_ic_lg_vaT`).
+   value, such as a late getter's result (`sb_ic_lg_vaT`), or on a
+   subscript of a struct whose getter returns a reference (`sb_ic_rg_vaT`).
 
 **One place, two operands.** While a call runs, a place that one argument
 borrows mutably (`mut`, a mutable `ref`, or `mut self`) cannot also be
@@ -173,36 +178,36 @@ read again; every value's destructor prints `del N`. A copy is a second
   returns a value, with a setter) and `rg` a getter that returns a
   reference, as each kind of destination, and assigned to.
 - `rr_ic_*`: an assignment to a call that returns a reference (#1010).
+- `rv_NAME`: `ref y = …` bound to a value of each kind: a function's
+  `Int`, `Bool`, `T` (`rp`) or register-passable `Q` result (`fi`, `fb`,
+  `ft`, `fq`), a literal (`intlit`, `boollit`, `listlit`), an operator
+  (`arith`, `cmp`, `not`, `scat`), `Int(5)` and `len(l)`, a method's
+  result (`xget`, `ctee`), a construction (`qctor`, `cmut`), copies
+  (`kcopy`, `scopy`, `lcopy`, `ccopy`, `qcopy`, `ccopyT`, `tmut`,
+  `xfield`) and a generic function's result (`gint`, `gT`, `gC`).
 
 ## Disagreements with the model
 
-The model agrees with 992 of the 1,194 recorded probes here. The other
-202 are listed in `../behind.json` under #1594. By cause:
+The model agrees with 1,187 of the 1,221 recorded probes here. The other
+34 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
+borrowing a register-passable trivial field are modelled since the first
+step-4 PR of this feature, rule 1's `ref` bindings to values since
+the second, a `ref` binding to a subscript whose getter returns a
+reference since the third, `^` on a struct's subscript since the
+fourth, and a type's own copy and move initializers (keyword-only
+`copy` and `move` parameters) since the fifth. The rest, by cause:
 
-- The model always copies at rule 3's last use: `rp_*_x`, `ls_*_x`,
-  i1549 move where the model copies. `return x` follows rule 3 since the
-  first step-4 PR of the destruction feature (#1592), which needed it:
-  `ret_*` agree.
-- A transfer to a read or `ref` parameter is a use that ends the source's
-  life (rule 5): `*_rd_xT`, `*_rf_xT` keep the source to the end in the
-  model.
-- `@fieldwise_init` borrowing a register-passable trivial field:
-  `tr_fw_xT_u`, `tr_fw_fT`, `tr_fw_fT_u`, i1559.
-- A `ref` binding to a value (rule 1): `*_rb_mk`, `*_rb_cp`, `*_rb_ctor`,
-  `*_rb_dupf`, `*_rb_dupm`, `rp_rb_copykw`, `rp_rb_cpg`, which the
-  model rejects with `notAReference`, as i124.
-- Syntax the model does not read yet: the keyword-only parameters of the
-  copy and move initializers (all `cm_`, `cc_`, `cv_`, `rc_` probes and
-  their `ret_` ones), `for var` and `for ref` (`lp_*`), an assignment to
-  a call (`rr_*`, #1010), a method of a call's result (`dn_*_mk`), and the
-  subscripts of `sb_*_vaT` and `sb_*_rb`, a late getter's value moved
-  and a `ref` binding to a getter's reference, which the model takes for
-  a list (`notAList`).
-- `deinit` arguments: `dn_*_init` (`invalidConvention`, #658) and
-  `dn_*_take_self`, which the model runs into an uninitialized value
-  instead of rejecting.
-- The folded issues' probes still listed before this family: i124,
-  i1187, i1204, i1303, i1525, i1549, i1559, i758_2.
+- `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
+  and `Int(5)` is not read as a value (`rv_intctor`).
+- Syntax the model does not read yet: `for var` and `for ref` (`lp_*`),
+  an assignment to a call (`rr_*`, #1010), a method or a field of a
+  call's result (`dn_*_mk`, `rv_qcopy`, `rv_xfield`), the keyword
+  `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
+- `deinit` arguments: `dn_*_take_self`, which the model runs into an
+  uninitialized value instead of rejecting (#658).
+- The folded issues' probes still listed before this family: i1187,
+  i1204, i1303, i1525, i758_2.
 
 ## Folded issues
 

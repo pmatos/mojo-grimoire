@@ -70,7 +70,7 @@ of a borrowed operand, or the value moved out of a transferred place.
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
 located, a late getter stays pending, and a transfer `p^` waits as
-`move p`. Any other argument yields its result directly in the argument
+`move p`, and so does a variable moved out at its last use. Any other argument yields its result directly in the argument
 evaluator's frame. A returned reference becomes a located operand, and a
 value becomes an immediate operand. Both stay marked for copying at the
 usual load point. Such an argument is copied, or its transfer moved, when
@@ -130,7 +130,7 @@ MojoGrimoire.Interp.callParams 5302248982974667824
 
 MojoGrimoire.Interp.inPlace 4724891439204805953
 
-MojoGrimoire.Interp.prepareArg 1297125851613952610
+MojoGrimoire.Interp.prepareArg 1052910858429615949
 
 MojoGrimoire.Interp.intElemAt 4055512142263914522
 

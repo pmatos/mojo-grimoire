@@ -105,5 +105,5 @@ MojoGrimoire.Parse.bodyUnshadow 1846078109159984701
 
 MojoGrimoire.Parse.FunDecl.unshadow 7074669407514745116
 
-MojoGrimoire.Parse.unshadow 15287888912338429764
+MojoGrimoire.Parse.unshadow 8332865389074364199
 ```

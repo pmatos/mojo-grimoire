@@ -54,6 +54,18 @@ structure PState where
   /-- The type parameters of the function last read, each with its bounds,
   `def g[T: K & L, U]`; empty for a function that is not generic. -/
   typeParams : List (Name × List Name) := []
+  /-- The type parameters of the generic methods of the struct being read,
+  each under `S.m`, until the struct is added to the program. -/
+  memberGenerics : List (Name × List (Name × List Name)) := []
+  /-- The default values of the parameters of the function being read, by
+  parameter. -/
+  paramDefaults : List (Name × Expr) := []
+  /-- The default values of the functions read so far, each under its
+  name, or `S.m` for a method. -/
+  defaults : List (Name × List (Name × Expr)) := []
+  /-- Whether the parameters of the initializer being read hold `*`, which
+makes the ones after it keyword-only. -/
+  keywordOnly : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

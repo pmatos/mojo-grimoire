@@ -182,6 +182,26 @@ def tempName (k : Nat) : Name := "%" ++ toString k
 /-- Whether `x` is the hidden variable of a temporary (`tempName`). -/
 def isTempName (x : Name) : Bool := x.startsWith "%"
 
+/-- The variable `x` moved out at its last use, which only elaboration
+writes: the value of `x`, with `x` dying as it is read, which the
+destination takes instead of a copy (#1594). -/
+def movedOf (x : Name) : Expr := .withDrops (.place (.var x)) [.var x] [] []
+
+/-- The variable that `e` moves out at its last use (`movedOf`). -/
+def Expr.movedVar? : Expr → Option Name
+  | .withDrops (.place (.var x)) [.var y] [] [] => if x == y then some x else none
+  | _ => none
+
+theorem movedVar?_movedOf (x : Name) : (movedOf x).movedVar? = some x := by
+  simp [Expr.movedVar?, movedOf]
+
+/-- The expression `e`, but a variable moved out at its last use
+(`movedOf x`) as the transfer `x^`, which it is evaluated as. -/
+def Expr.asTransfer (e : Expr) : Expr :=
+  match e.movedVar? with
+  | some x => .transfer (.var x)
+  | none => e
+
 /-- A raw `for` head, containing its iterable. -/
 @[match_pattern] def forHeader : Name := "$for"
 

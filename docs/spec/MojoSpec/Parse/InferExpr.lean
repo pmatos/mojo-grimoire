@@ -30,7 +30,7 @@ A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e`, as Mojo's `SIMD` initializer from a list literal
 makes it. Mojo reads it as it reads the operand `e`: a place in it
 is read once every operand of the operation is evaluated, and destroyed
-then. So inference puts `e` in its stead, unless `e` is made only of
+then. So inference puts `e` there, unless `e` is made only of
 literals and operators: that literal stays, typed `Int`, since Mojo does
 not compute an index that holds it when it compiles the program. Passed
 `mut` or `ref`, the literal is a temporary, so it stays too
@@ -74,7 +74,7 @@ error comes first.
 arguments. With one argument, `e`, Mojo takes it by `ref`, which borrows
 `p^`: inference gives it the place `transferred p`. A call of
 `range` that the program does not declare expects an `Int` of each of its
-arguments, as the standard library's `range` does. A call of a name
+arguments. A call of a name
 that a variable in scope hides follows no signature and has no type: validation rejects it, once it has typed the arguments, unless the
 variable's struct declares `__call__`. So does a method call `p.m(…)` of
 a field `m`, when the receiver's struct has no method `m`: a field whose
@@ -114,11 +114,11 @@ right and under `not`, the call follows the convention of `self`.
 Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 `None`.
 Mojo does not move such a value: it warns that the transfer has no effect,
-and uses the place `p`, which is what inference puts in its stead. That
+and uses the place `p`, which inference puts there. That
 holds wherever `p` is, also an element of a list or an array, or a field of
 one, which keeps its value. It also holds before a field or a method.
 For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
-`x^.nope` is rejected because `Int` has no such field.
+`x^.nope` is rejected: `Int` has no such field.
 
 
 
@@ -157,12 +157,13 @@ receiver of a method of its element (`TyEnv.elementCall`). A call or a method ca
 has the result of its signature; a call of an overloaded function,
 initializer or method names the declaration that fits
 its arguments best and has its result. For a method, the choice
-uses the type and mutability of the resolved receiver, as the section "Overloads the
+uses the resolved receiver's type and mutability, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
-(`inferArgsWith`). A generic call runs the instance its arguments'
-types name (`genericCall`). A call `p.__getitem__(i)` of a list's getter with one
-argument is the subscript `p[i]`, including as the base of another
+(`inferArgsWith`). A call of a generic function or method runs the
+instance its arguments' types name (`genericCall`). Defaults fill left-out arguments
+(`defaultArgs`). A call `p.__getitem__(i)` of a list's getter with one
+argument is the subscript `p[i]`, also as the base of another
 subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
@@ -294,7 +295,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.inferPlace 7421615274588424245
 
-MojoGrimoire.Parse.inferExpr 14476144218885048573
+MojoGrimoire.Parse.inferExpr 4751991879643744079
 
 MojoGrimoire.Parse.literalResult 8948036178913767253
 

@@ -32,6 +32,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
+import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
@@ -42,6 +43,7 @@ import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.Generics
+import MojoSpec.Parse.DefaultValues
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -124,6 +126,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Outside "Excluded constructs" MojoSpec.Parse.Outside (level := 1)}
@@ -143,3 +147,5 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.TraitDefaults "Methods from traits" MojoSpec.Parse.TraitDefaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}

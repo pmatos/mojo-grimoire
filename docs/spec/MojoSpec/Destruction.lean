@@ -34,6 +34,8 @@ import MojoSpec.Elab.Flat
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
 import MojoSpec.Elab.Elaborate
+import MojoSpec.Elab.LastMoves
+import MojoSpec.Elab.Program
 import MojoSpec.Elab.ElaborateLive
 import MojoSpec.Elab.ElaborateTree
 import MojoSpec.Elab.InPlace
@@ -125,6 +127,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.TryEarly "Values a handler keeps" MojoSpec.Elab.TryEarly (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LastMoves "Moves at a last use" MojoSpec.Elab.LastMoves (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Program "Programs made explicit" MojoSpec.Elab.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.ElaborateLive "The liveness of the explicit form" MojoSpec.Elab.ElaborateLive (level := 1)}
 

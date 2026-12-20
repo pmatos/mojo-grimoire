@@ -234,7 +234,8 @@ not, by the same rule and the `read` or `ref` parameter rule above,
 unless $`r` is an $`\mathsf{Int}`, a $`\mathsf{Bool}` or a
 $`\mathsf{None}`, which $`r\,\hat{}` leaves in place. So a moved list, an uninitialized
 or invalidated index, or a constant index out of range is not reported
-for an element's transfer.
+for an element's transfer. A subscript of a struct is a call of its
+getter, whose value has no origin of its own either.
 A call or a method call that returns a reference gives the value it
 points to, which must be implicitly copyable, unless the call is bound
 with `ref`, passed by reference, or read by `len` or `print`.
@@ -320,7 +321,7 @@ MojoGrimoire.Check.indicesOf 16055509282884754082
 
 MojoGrimoire.Check.checkIndex 16934724144315263977
 
-MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
+MojoGrimoire.Check.requireOwnOrigin 2103366807724619719
 
 MojoGrimoire.Check.typePlace 16579293624792521951
 

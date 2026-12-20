@@ -128,8 +128,11 @@ A `ref` bound to an explicit copy of a range or to `iter(r)` names a
 fresh variable, even for a range in an array. A direct binding of
 `r.__iter__()` stays a reference binding. The element given by `next(r)`
 or `r.__next__()` also gets its own mutable storage in a `ref`
-binding. A copy of an integer field has type
-`Int` and follows the ordinary rule for that type. A reference binding
+binding. A `ref` bound to a subscript of a struct whose getter returns
+a reference, and that has no setter, binds the reference the getter
+returns. Any other value, such as an explicit copy or the result of a
+call, gets its own storage as the section on references bound to values
+says (`valueTemporary`). A reference binding
 hides an outer name even if it has no inferred type. In an annotation
 that name still denotes a local reference when its binding gives fresh
 storage, as with a copied range or the result of a list search.
@@ -189,7 +192,8 @@ methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
-declared after the others (`inferInstances`).
+declared after the others (`inferInstances`), and each transfer that a
+call borrows written as a borrowed place (`borrowProgram`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -222,9 +226,9 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 6518570054806749375
+MojoGrimoire.Parse.inferStruct 16699222060541322111
 
-MojoGrimoire.Parse.inferProgram 1481587125510850708
+MojoGrimoire.Parse.inferProgram 8440095016835423188
 
 MojoGrimoire.Parse.inferRaw 8168286753656263273
 
@@ -238,7 +242,7 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 18240479074410525454
 
-MojoGrimoire.Parse.inferSimpleStmt 7417398611987782893
+MojoGrimoire.Parse.inferSimpleStmt 14543944930276703838
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 13431381741470269363
 

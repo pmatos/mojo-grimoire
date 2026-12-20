@@ -114,7 +114,7 @@ MojoGrimoire.Check.overloadKind 7576087872825368724
 
 MojoGrimoire.Check.initSignature 10262873763747649089
 
-MojoGrimoire.Check.initParams 16844731321010648883
+MojoGrimoire.Check.initParams 15330393811932008241
 
 MojoGrimoire.Check.checkInits 18110563567414773086
 

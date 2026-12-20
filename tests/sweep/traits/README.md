@@ -29,7 +29,13 @@ only at the call and when the body runs.
 
 1. **A trait.** `trait K:` declares requirements: methods whose first
    parameter is `self` (`a_required_no_self` is `invalidSelf`), or
-   `@staticmethod` methods (`a_static`). A body of `...` makes a method
+   `@staticmethod` methods (`a_static`). A static method takes no
+   receiver: `S.m(…)` calls it (`r_static_constructs`), with a function's
+   argument count (`g_static_arity`), and a parameter named `self` is an
+   ordinary one there (`a_static_self_param`). `x.m(…)` through a value
+   evaluates `x` and calls the method without it
+   (`r_static_through_value`, `r_static_through_variable`). A static
+   default is inherited (`a_static_default`). A body of `...` makes a method
    required; any other body is the method's default (`a_default_used`,
    `a_required_body_pass`). `trait L(K):` inherits `K`'s requirements,
    and a trait may inherit several, the prelude's among them
@@ -222,32 +228,84 @@ Every probe that declares one uses `trait K` with the requirement
 - `c_*`: a struct's method against a requirement
   `def f(self, y: Int) -> Int` (`c_req_*` change the requirement too).
   `c_field_named_like`, a field named like the requirement, crashes the
-  compiler (exit -11 at every level), so it is not recorded.
+  compiler (exit -11 at every level), so it is not recorded; the human
+  ruled it a draft only, kept in
+  [its record](../../../docs/conformance/compiler-bugs/issue-1333.json).
 - `g_*`: generic functions and their calls: bounds, inference, explicit
   type arguments, arity, compositions and generics calling generics.
 - `b_*`: what a generic body may do with a value of its type parameter.
 - `r_*`: what valid programs print.
 - `o_*`: which error comes first when a trait's error meets another.
 
+## Default values
+
+The `d_default_*` probes cover the default values of parameters, which a
+trait's requirement meets only with the same parameters
+(`c_param_extra_default` is `traitConformance`). A call may leave out
+the arguments from the first parameter that has a default, in a
+function, a method, a static method, an initializer and a generic
+function (`d_default_fn`, `_method`, `_static`, `_init`, `_generic`,
+`_bool`, `_negative`, `_var`); leaving out one without a default, or
+passing too many, is `arityMismatch` (`d_default_missing_required`,
+`d_default_too_many`). Mojo evaluates a default value once, when it
+compiles the program: a call there runs no code at run time
+(`d_default_evaluated_once`). A call through a type parameter takes the
+default of the trait, not the struct's (`d_default_trait_and_struct`),
+and none when the trait declares none, even if the struct does
+(`d_default_struct_only_generic` is `arityMismatch`), while a direct call
+takes the struct's (`d_default_struct_only`).
+
+## Printing a struct
+
+The `w_*` probes (recorded 2026-12-20) settle how `print` writes a
+struct that conforms to `Writable`:
+
+1. `print(a, b, sep=" ", end="\n")` writes each argument's text into one
+   line, `sep` between them and `end` after; the line comes out only once
+   every argument is written, so a `print` inside a `write_to` comes
+   first (`w_side_effect`, `w_print_sep`, `w_print_end`).
+2. An argument of `print`, and of `w.write`, must declare `Writable`:
+   else `notPrintable`, even when the struct has a `write_to`
+   (`w_no_conformance`, `w_wrong_write_arg`).
+3. A struct's text is what its `write_to(self, mut w: Some[Writer])`
+   writes: each `w.write(x, ...)` appends the texts of its arguments with
+   nothing between them (`w_direct_print`, `w_two_writes`, `w_nested`);
+   writing nothing gives the empty text (`w_empty_write`). `w` must be
+   `mut` (`w_read_writer` is `immutablePlace`); `[W: Writer](mut w: W)`
+   fits too (`w_generic_writer`).
+4. Without a fitting `write_to`, `Writable` gives one: `S(a=1, b=True,
+   s=x, i=In(n=2))`, the fields in order, a string unquoted, a struct by
+   its own text (`w_default_*`, `w_missing_write_to`). A raising
+   `write_to` does not fit, and the default is used without an error
+   (`w_raising_write`).
+5. A temporary printed is destroyed after its line (`w_deinit_order`);
+   `write_to` called directly appends to a `String` (`w_call_directly`).
+
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong, under #1333: 11 of the 223 recorded probes. The model reads
+gets wrong: 29 of the 266 recorded probes, each under the issue that
+covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
 point 9), and models generic functions (points 4 to 8): each type
 parameter stands in its function for an archetype, a type of its own with
 only what its bounds promise, so the body is checked once, called or not;
 a call runs the instance at its type arguments, written or inferred, and
-an instance's body is not checked again. Left behind are:
+an instance's body is not checked again. A struct's method may take type
+parameters too, and `K.f(x)` through a trait's name is `unknownAttribute`.
+A struct's or a trait's method may be static, called through the struct
+or a type parameter; a static requirement is met by a static method only.
+Left behind are:
 
-- the five with a static method (`a_static`, `b_static_through_param`,
-  `c_static`, `c_req_static_*`) and the one with a default parameter
-  value (`c_param_extra_default`);
-- the generic methods `g_method` and `g_method_unmet`;
-- `g_trait_as_type_method` (`K.f(x)` is `unknownAttribute`),
-  `g_user_trait_on_int` (`Int(3)` as an argument) and
-  `r_writable_struct` (a struct's own `write_to`).
+- `r_writable_struct` and the 22 `w_*` probes (a struct's text, its own
+  `write_to` or the default), under #1333;
+- the static method called through a value (`r_static_through_*`),
+  under #781;
+- the default values the subset leaves out: a call or a string literal
+  (`d_default_evaluated_once`, `d_default_string`) and a trait's
+  (`d_default_trait_and_struct`), under #1689;
+- `g_user_trait_on_int` (`Int(3)` as an argument), under #978.
 
 ## Diagnostics
 
