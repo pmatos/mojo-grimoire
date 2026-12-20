@@ -28,14 +28,15 @@ mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
 parser reads `None` so (`typeArgument`). A function type is written
-`def(…) thin -> T`, with `raises` when it may raise. -/
+`def(…) thin -> T`, with `raises` when it may raise. An integer literal
+read as a type (`literalTy`) is the literal. -/
 def tyText : Ty → String
   | .int => "Int"
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
   | .noneType | .unknown => "None"
-  | .struct s => s
+  | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"

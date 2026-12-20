@@ -169,7 +169,8 @@ def failedOperator (f : Name) : Option Name := do
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
-struct type, including a call by an internal overload name. Other calls
+struct type, including a call by an internal overload name. A trait has
+no initializer, so its construction is `noMatchingInit` (#1333). Other calls
 select the function `f` or the method it names, with its receiver as its first
 argument. A struct wins over a function of the same name. An undeclared
 function is `unknownVariable` (#126). The built-in `len`, `print`,
@@ -194,6 +195,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | none =>
       if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
+      else if sd.trait then throw (.noMatchingInit (.struct f))
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
@@ -355,14 +357,16 @@ def fieldNames (prog : Program) : Ty → List Name
 
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-`Int`, `Bool`, `String`, a struct of the program, a list or an array of such values,
+`Int`, `Bool`, `String`, a struct of the program, a trait (`isTraitName`,
+which no value converts to, and which is no type argument and no field's
+type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
 one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .int | .bool | .string | .str _ => true
-  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome
-  | .list t | .listIter t _ | .array t _ => validTy prog t
+  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
+  | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r _ =>
     !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && (r == .noneType || validTy prog r)

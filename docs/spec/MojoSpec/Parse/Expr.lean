@@ -218,7 +218,7 @@ MojoGrimoire.Parse.Term.asPlace 1079129712474204753
 
 MojoGrimoire.Parse.annotation 18355931077935998248
 
-MojoGrimoire.Parse.ty 18331035607889101644
+MojoGrimoire.Parse.ty 15018152820993353172
 
 MojoGrimoire.Parse.collectionApplication 9032840124276450570
 

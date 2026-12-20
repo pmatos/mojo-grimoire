@@ -7,7 +7,10 @@ library's prelude, every trait among them (#875), and the few names that
 Mojo itself puts in scope (#890). The lookup that uses them is the
 environment's (`MojoGrimoire.Check.Env`); the check of a struct's
 conformances uses the traits (`MojoGrimoire.Check.checkConformances`,
-#435).
+#435). What each other name denotes where a type is expected, a type, a
+generic type, a value, a function or an overloaded one, was probed in a
+type place and as a type argument (`MojoGrimoire.Check.nameKind`, #1596);
+the five `__mlir_` names are the compiler's own and are not classed.
 -/
 
 namespace MojoGrimoire.Check
@@ -66,6 +69,67 @@ def preludeNonTraits : List Name :=
    "hex", "index", "input", "iter", "len", "map", "materialize", "max", "min", "next", "oct", "open",
    "ord", "partition", "pow", "print", "range", "rebind", "rebind_var", "reflect", "repr",
    "reversed", "round", "slice", "sort", "std", "swap", "zip"]
+
+/-- The names of `preludeNonTraits` that are types a value may have, as
+the pinned compiler takes them, each probed as a variable's annotation
+and as `List`'s element type, both of which it accepts (#1596). The model
+has values of `Int`, `Bool`, `String` and `Error` among them. -/
+def preludeTypes : List Name :=
+  ["AddressSpace", "BFloat16", "Bool", "Byte", "Codepoint", "DType", "Error", "FileHandle",
+   "Float16", "Float32", "Float4_e2m1fn", "Float64", "Float8_e4m3fn", "Float8_e4m3fnuz",
+   "Float8_e5m2", "Float8_e5m2fnuz", "Float8_e8m0fnu", "InlineLevel", "Int", "Int128", "Int16",
+   "Int256", "Int32", "Int64", "Int8", "Never", "NoneType", "OriginSet", "RawFileDescriptor",
+   "SIMDLength", "Slice", "StaticString", "StopIteration", "String", "UInt", "UInt128", "UInt16",
+   "UInt256", "UInt32", "UInt64", "UInt8"]
+
+/-- The names of `preludeNonTraits` that are generic types, or a generic
+function's result type, whose parameters a type place must bind: the
+pinned compiler rejects each as a variable's annotation, as `Array` is
+with "`'Array[_, _]' is not concrete`", `invalidType`, and as
+`List`'s element type, a value of the wrong type for the parameter,
+`typeMismatch` (#1596). -/
+def preludeGenerics : List Name :=
+  ["Array", "BorrowedFileDescriptor", "Dict", "FloatLiteral", "ImmOpaquePointer", "ImmOrigin",
+   "ImmPointer", "ImmSpan", "ImmStringSlice", "ImmStringSpan", "IntLiteral", "MutOpaquePointer",
+   "MutOrigin", "MutPointer", "MutSpan", "OpaquePointer", "Optional", "OptionalImmPointer",
+   "OptionalMutPointer", "OptionalPointer", "Origin", "ParameterList", "Pointer", "SIMD", "Scalar",
+   "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
+   "VariadicList", "VariadicPack", "reflect"]
+
+/-- The names of `preludeNonTraits` that are compile-time values but no
+function: the origins, `SomeTypeList` and the package `std`. Each is
+"expected a type, not a value", `valueAsType`, as a variable's annotation,
+and `typeMismatch` as `List`'s element type (#1596). -/
+def preludeValues : List Name :=
+  ["AnyOrigin", "ImmStaticOrigin", "ImmUnsafeAnyOrigin", "ImmUntrackedOrigin", "ImmutAnyOrigin",
+   "MutAnyOrigin", "MutUnsafeAnyOrigin", "MutUntrackedOrigin", "SomeTypeList", "UnsafeAnyOrigin",
+   "UntrackedOrigin", "std"]
+
+/-- The functions of the prelude declared once: each is a value where a
+type is expected, `valueAsType`, as a variable's annotation, and
+`typeMismatch` as `List`'s element type, as a function of the program
+declared once is (#1596). -/
+def preludeFunctions : List Name :=
+  ["abs", "alloc", "ascii", "atof", "atol", "breakpoint", "chr", "deinit", "divmod", "doc_hidden",
+   "hash", "hash_bytes", "index", "input", "materialize", "next", "open", "partition", "print",
+   "rebind_var", "swap"]
+
+/-- The overloaded functions of the prelude: each is "cannot form a
+reference to overloaded declaration", `ambiguousCall`, as a variable's
+annotation, and "cannot convert function to non-function type 'AnyType'",
+`typeMismatch`, as `List`'s element type, as an overloaded function of the
+program is (#1596). -/
+def preludeOverloaded : List Name :=
+  ["all", "any", "bin", "debug_assert", "enumerate", "filter", "hex", "iter", "len", "map", "max",
+   "min", "oct", "ord", "pow", "range", "rebind", "repr", "reversed", "round", "slice", "sort",
+   "zip"]
+
+/-- The names of `preludeNonTraits` that are values known only when the
+program runs, as a variable's are: "cannot use a dynamic value in type
+specification", `valueAsType`, in a type place and as a type argument
+alike (#1596). -/
+def preludeDynamic : List Name :=
+  ["__is_run_in_comptime_interpreter"]
 
 /-- The names that an assignment without `var` may not take as its target,
 as the pinned compiler says, "expression must be mutable in assignment"

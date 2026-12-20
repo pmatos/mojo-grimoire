@@ -30,19 +30,22 @@ mutual
 /-- Checks the type `u` within the type `t` of a field of the struct `sd`
 from left to right, as the compiler does: each struct named in it has its
 conformances resolved, which rejects that struct (#1394), and a name that
-names no type rejects `sd`; in a function type each parameter's type comes
+names no type rejects `sd` (`nameError`, an element type of a list or an
+array being a type argument, `param`); in a function type each parameter's type comes
 before its name, which rejects `sd` when it repeats an earlier one, and the
 parameters before the result. -/
-def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) : Ty → Except Rejection Unit
+def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := false) :
+    Ty → Except Rejection Unit
   | .struct v =>
-    match findStruct prog v with
-    | some fd => (checkConformances prog fd).mapError (⟨v, ·⟩)
-    | none => throw ⟨sd.name, (typeNameError prog (.struct v)).getD (typeError prog t)⟩
-  | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t u
+    match findStruct prog v, nameError prog param v with
+    | some fd, none => (checkConformances prog fd).mapError (⟨v, ·⟩)
+    | _, some err => throw ⟨sd.name, err⟩
+    | none, none => throw ⟨sd.name, typeError prog t⟩
+  | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r raises => do
     if isIndexInvalid ps raises then throw ⟨sd.name, .invalidType r⟩
     checkParamNames prog sd t [] ps
-    checkTyNames prog sd t r
+    checkTyNames prog sd t false r
   | .int | .bool | .str _ | .string | .noneType | .unknown => pure ()
 
 /-- Checks the parameters `ps` of a function type within the type `t` of a
@@ -52,7 +55,7 @@ def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Nam
     FnParams → Except Rejection Unit
   | .nil => pure ()
   | .cons x _ u ps => do
-    checkTyNames prog sd t u
+    checkTyNames prog sd t false u
     match x with
     | some x =>
       if seen.contains x then throw ⟨sd.name, .duplicate x⟩
@@ -72,7 +75,8 @@ order, each first for parameter order, then from left to right
 (`checkTyNames`): the conformances of the
 structs it names, its unknown names and its repeated parameter names, in
 the order they are written, and then any other type that no field may
-have (#1394). Resolve a struct under two or more lists or arrays here,
+have (#1394), a trait among them: "struct fields do not support trait
+types" (#1333). Resolve a struct under two or more lists or arrays here,
 before the next field, with the current chain of waiting structs (#1406). -/
 def checkFieldTypes (prog : Program) (sd : StructDecl)
     (resolve : Resolution → Name → Except Rejection Resolution) (initial : Resolution) :
@@ -80,8 +84,9 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
   let mut r := initial
   for (_, t) in sd.fields do
     if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
-    checkTyNames prog sd t t
+    checkTyNames prog sd t false t
     unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
+    if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
     if nestedContainer t then
       if let some v := containerStruct t then
         r ← resolve r v

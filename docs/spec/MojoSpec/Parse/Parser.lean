@@ -56,14 +56,16 @@ field or a parameter cannot be named `_` (`nonDiscardName`).
 $$`\begin{array}{lcl}
 \mathit{type} & ::= & \mathsf{Int} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
- & \mid & \mathit{name} \\
+ & \mid & \mathit{name} \mid n \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin}
 \end{array}`
 
-A function type's parameters are separated by commas, and a parameter
+An integer literal $`n` read as a type is a value where a type is
+expected, which is rejected later (`literalTy`). A function type's
+parameters are separated by commas, and a parameter
 with no convention is $`\mathsf{read}`. An unnamed parameter may have
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
@@ -105,7 +107,7 @@ MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
 MojoGrimoire.Parse.namedType 8635920972929320224
 
-MojoGrimoire.Parse.ty 18331035607889101644
+MojoGrimoire.Parse.ty 15018152820993353172
 
 MojoGrimoire.Parse.typeArgument 18398124695501020453
 

@@ -173,6 +173,11 @@ declares, since no name of a program holds `$`. The checker rejects it as
 `valueAsType`. -/
 def hiddenTy (x : Name) : Ty := .struct ("$" ++ x)
 
+/-- The type written as the integer literal `n`, a value where a type is
+expected (#1596): hidden as a variable hides a type (`hiddenTy`), under a
+name that starts with `#`, which no variable's name can. -/
+def literalTy (n : Nat) : Ty := hiddenTy ("#" ++ toString n)
+
 mutual
 /-- The name that a variable hides in the type `t`, itself or through its
 lists, arrays and function types (`hiddenTy`). -/

@@ -211,8 +211,8 @@ $`l` names position $`i` when $`0 \le i < l`; any other index, a negative
 one included, stops the run, since Mojo's `List` does not count from the
 end. A variable declared without a value starts as the blank of its type:
 for a struct type with fields, the struct whose fields are the blanks of
-their types, and $`\bot` for any other type, so that its fields can be
-assigned one by one. The `self` of `__init__` starts as the struct
+their types, and $`\bot` for any other type, a trait among them, so
+that its fields can be assigned one by one. The `self` of `__init__` starts as the struct
 whose fields are the blanks of their types.
 :::
 
@@ -311,7 +311,7 @@ MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 8341775200961369009
+MojoGrimoire.Interp.blankOf 6324160298180827268
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

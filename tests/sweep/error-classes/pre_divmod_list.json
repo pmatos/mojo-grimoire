@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'def divmod[T: DivModable](numerator: T, denominator: T) thin -> Tuple[T, T]'"
+}

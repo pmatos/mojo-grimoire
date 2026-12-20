@@ -77,7 +77,8 @@ in declaration order, equals it.
 $`f` when the program declares one. The selected initializer takes the
 parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
-either initializer the construction is rejected. Otherwise a call names
+either initializer the construction is rejected; a trait has none, and
+its construction is `noMatchingInit`. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
@@ -187,13 +188,15 @@ $`?` is never copied.
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
 type $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
-list or an array of values of such a type, or a function type whose
+trait, of the program or the prelude, a
+list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
 and whose result is one or $`\mathsf{None}`,
 and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
-writes. Range types and the types of quoted literals are available by
+writes. A trait is accepted as a type, but no value converts to it, so
+a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
 inference.
 :::
 
@@ -284,7 +287,7 @@ MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 13072527633107326330
+MojoGrimoire.Check.callSig 4441609571747099861
 
 MojoGrimoire.Check.methodSig 811313271238555794
 
@@ -298,7 +301,7 @@ MojoGrimoire.Check.rangeParams 13639151940936900013
 
 MojoGrimoire.Check.copyingOf 4491991722204643641
 
-MojoGrimoire.Check.validTy 6055500127051132557
+MojoGrimoire.Check.validTy 759416627359068961
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 

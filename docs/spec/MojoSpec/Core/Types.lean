@@ -90,6 +90,14 @@ parameters of a function type hide no name exactly when the type of none
 of them does.
 :::
 
+:::readable MojoGrimoire.Core.literalTy
+*Definition: a literal as a type.* An integer literal written where a
+type is expected is a value, not a type. It is marked as a hidden type
+too, whose name starts with `#`, which no variable's name can. It is
+`valueAsType` where a type is expected, and `typeMismatch` as a type
+argument, which must be a type (`MojoGrimoire.Check.nameError`).
+:::
+
 :::readable MojoGrimoire.Core.Ty.reprTerm MojoGrimoire.Core.FnParams.reprTerm MojoGrimoire.Core.FnParams.toList MojoGrimoire.Core.FnParams.ofList MojoGrimoire.Core.FnParams.types MojoGrimoire.Core.FnParams.types_nil MojoGrimoire.Core.FnParams.types_cons MojoGrimoire.Core.Ty.ind MojoGrimoire.Core.FnParams.ind
 *Definition: the parameters of a function type.* The parameters of a
 function type form a list, in order, of their names, conventions and
@@ -274,4 +282,6 @@ MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 MojoGrimoire.Core.Ty.ind 15334510768739923515
 
 MojoGrimoire.Core.FnParams.ind 2126763899622676734
+
+MojoGrimoire.Core.literalTy 7013453085665354427
 ```
