@@ -98,8 +98,9 @@ structure DeclChecks where
   reached : List Name := []
   result : Except CheckError Unit := .ok ()
 
-/-- Each parameter has a declarable type and a convention other than
-`deinit`. It resolves the struct it reaches before its name is checked
+/-- Each parameter has a declarable type, and one passed `deinit` the
+struct's (`memberParam`), as in the move initializer and the
+initializers of `dn_*_init` (#658, #1594). It resolves the struct it reaches before its name is checked
 against the earlier ones and before any later parameter (#882, #769). -/
 def initParams (prog : Program) (s fn : Name) : List Name → List Param → DeclChecks
   | _, [] => {}
@@ -107,8 +108,6 @@ def initParams (prog : Program) (s fn : Name) : List Name → List Param → Dec
     match memberParam prog s fn q with
     | .error e => { result := .error e }
     | .ok () =>
-      if q.conv == .deinit then { result := .error (.invalidConvention fn) }
-      else
       let rest : DeclChecks := if seen.contains q.name then { result := .error (.duplicate q.name) }
         else initParams prog s fn (q.name :: seen) qs
       match paramStruct q with

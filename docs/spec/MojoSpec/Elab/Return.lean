@@ -88,7 +88,7 @@ MojoGrimoire.Elab.refOperands 155224387874630755
 
 MojoGrimoire.Elab.elabReturn 10565383398792413434
 
-MojoGrimoire.Elab.bitCopied 13946941964856710680
+MojoGrimoire.Elab.bitCopied 6139810431288771020
 
 MojoGrimoire.Elab.copiedVar 13609095408615216207
 

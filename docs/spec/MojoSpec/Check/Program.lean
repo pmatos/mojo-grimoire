@@ -185,7 +185,7 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.memberCheck 11854862117154703060
+MojoGrimoire.Check.memberCheck 1992614517977393412
 
 MojoGrimoire.Check.checkStruct 3981504722792493765
 
