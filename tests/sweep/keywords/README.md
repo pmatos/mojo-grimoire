@@ -108,8 +108,8 @@ later step takes them in the order of the parameters.
      arguments go to the struct's method by position (`tr_names_*`);
    - a function converts to a function type, and a method implements a
      trait's, whatever the names of the parameters, but a parameter that is
-     keyword-only on either side needs the same name on the other
-     (`tr_star_*`, `tr_trait_star*`, `fv_star_*`, `fv_type_param_star`).
+     keyword-only on either side needs the same name, at the same place, on
+     the other (`tr_star_*`, `tr_trait_star*`, `fv_star_*`, `fv_type_param_star`).
      `/` does not matter (`tr_slash`, `tr_struct_slash`, `fv_slash`).
 
 7. **Initializers.** A fieldwise initializer's parameters have the names of
