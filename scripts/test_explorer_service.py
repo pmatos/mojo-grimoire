@@ -138,7 +138,7 @@ class TheServer(unittest.TestCase):
         self.assertEqual(statuses, [200, 200, 200, 200, 429])
 
     def test_health(self):
-        status, _, data = self.call("/healthz", origin=None)
+        status, _, data = self.call("/health", origin=None)
         self.assertEqual(status, 200)
         self.assertIn("compiler", json.loads(data))
 
