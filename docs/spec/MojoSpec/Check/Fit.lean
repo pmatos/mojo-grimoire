@@ -341,5 +341,5 @@ MojoGrimoire.Check.typeName 6643147020984015051
 
 MojoGrimoire.Check.staticArg 14270253069285111869
 
-MojoGrimoire.Check.literalOnly 14701477656159666154
+MojoGrimoire.Check.literalOnly 12931282516716757630
 ```

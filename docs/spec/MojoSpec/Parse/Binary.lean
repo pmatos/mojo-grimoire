@@ -61,7 +61,7 @@ MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
 MojoGrimoire.Check.testedSame 7750292160799278099
 
-MojoGrimoire.Parse.stringCall 16715680317652530591
+MojoGrimoire.Parse.stringCall 9404992460719185973
 
 MojoGrimoire.Parse.TyEnv.heldCopy 6206094298005572252
 

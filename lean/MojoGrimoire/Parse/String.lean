@@ -54,6 +54,26 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
     | _ => args
   (.call callee ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
+/-- Whether a value of type `t` can be an argument of the writer of text
+`m`: `format` takes any value that can be written, and `join` a list or
+an array whose elements can be written and copied. A list literal of
+list literals, whose elements have no type yet, fits no `join`
+(`string-literals/join_*`, `format_*`). -/
+def textWriterFits (prog : Program) (m : Name) (e : Expr) (t : Ty) : Bool :=
+  if m == "format" then printable prog t else
+  match t with
+  | .list u | .array u _ =>
+    printable prog u && copyingOf prog u != .none && !(e matches .list _ (.list .. :: _))
+  | _ => false
+
+/-- The method name of `m` on text with the arguments `args` of the
+inferred types `ts`, which names a writer of text with the types of its
+arguments when they fit it (`textWriterMethod`), and is `m` otherwise. -/
+def textWriterName (prog : Program) (m : Name) (args : List Expr) (ts : List (Option Ty)) : Name :=
+  if m != "join" && m != "format" then m else
+  let fits := (args.zip ts).mapM fun (e, t) => t.filter (textWriterFits prog m e)
+  (fits.bind (textWriterMethod m)).getD m
+
 /-- A method of a receiver of type `t`, a String or a literal. The copy
 of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). -/

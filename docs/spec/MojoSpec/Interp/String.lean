@@ -25,6 +25,21 @@ last, so `"ab"` with the empty text replaced by `-` is `-a-b`, and
 empty text stays empty.
 :::
 
+:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprTypeName MojoGrimoire.Interp.hexByte MojoGrimoire.Interp.reprText MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.reprValues MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show)
+*Joining and formatting.* `sep.join(xs)` writes the elements of `xs`
+as `print` writes them, with `sep` between them: `",".join([1, 2])` is
+`1,2`. `t.format(a, b, …)` writes the pieces of its template `t` in
+order, each field as `print` writes its argument, or as its
+representation with `!r`. A representation writes text in single
+quotes, escaping a quote, a backslash and the ASCII control characters
+(`'it\'s'`, `'\x01'`), an `Int` as `Int(1)`, a `Bool` as `True` or
+`False`, and a list or an array with its type and the representations
+of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])`. A
+template error is raised with its message. A struct written by `join`
+or `format`, by its own writer or as its representation, is outside the
+subset for now.
+:::
+
 :::readable MojoGrimoire.Interp.countIn MojoGrimoire.Interp.stringCount MojoGrimoire.Interp.stringIsCase MojoGrimoire.Interp.stringRepeat MojoGrimoire.Interp.stringJustify
 `count` counts the non-overlapping occurrences of its text from the
 left, and the empty text once more than the receiver has bytes.
@@ -67,7 +82,7 @@ MojoGrimoire.Interp.Arg.read 12995874260835769979
 
 MojoGrimoire.Interp.Arg.text 17651921307481749088
 
-MojoGrimoire.Interp.stringValue 476994123356441373
+MojoGrimoire.Interp.stringValue 12303300603291480291
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
 
@@ -94,4 +109,24 @@ MojoGrimoire.Interp.Arg.cell 13860902591516613625
 MojoGrimoire.Interp.replaceIn 15548649093917179039
 
 MojoGrimoire.Interp.stringReplace 17729343003785573548
+
+MojoGrimoire.Interp.Value.hasStruct 2733137142175484201
+
+MojoGrimoire.Interp.reprTypeName 18328789504633030277
+
+MojoGrimoire.Interp.hexByte 16962508517438823462
+
+MojoGrimoire.Interp.reprText 17194712342599124933
+
+MojoGrimoire.Interp.reprValue 879745665970015985
+
+MojoGrimoire.Interp.reprValues 8752430137557386570
+
+MojoGrimoire.Interp.stringFormat 15412628385756557605
+
+MojoGrimoire.Interp.stringJoin 4641385699738588601
+
+MojoGrimoire.Core.formatTemplate 15766538413868762508
+
+MojoGrimoire.Interp.Value.show 8908731192590476917
 ```

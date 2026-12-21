@@ -94,6 +94,86 @@ def stringReplace (text old new : String) : String :=
   if old.isEmpty then String.join (text.toList.map fun c => new.push c)
   else String.ofList (replaceIn old.toList new.toList text.length text.toList)
 
+/-- Whether the value `v` is a struct or holds one, which `join` and
+`format` would write by its own writer, not modelled here yet. -/
+def Value.hasStruct : Value → Bool
+  | .struct .. => true
+  | .list es _ => es.any Value.hasStruct
+  | _ => false
+
+/-- The name that a representation gives the type `t`: an `Int` is a SIMD
+vector of width 1, and a list or an array names its element type. A
+struct's is not modelled yet. -/
+def reprTypeName : Ty → Option String
+  | .int => some "SIMD[DType.int, 1]"
+  | .bool => some "Bool"
+  | .string | .str _ => some "String"
+  | .list u => do pure s!"List[{← reprTypeName u}]"
+  | .array u n => do pure s!"Array[{← reprTypeName u}, {n}]"
+  | _ => none
+
+/-- The two lowercase hexadecimal digits of the byte `n`. -/
+def hexByte (n : Nat) : String :=
+  String.singleton (Nat.digitChar (n / 16 % 16)) ++ String.singleton (Nat.digitChar (n % 16))
+
+/-- The representation of the text `s`, as `{!r}` writes it: in single
+quotes, with a quote, a backslash, a newline, a tab and a carriage return
+escaped by a backslash, every other ASCII control character as `\xHH`,
+and every other character as it is (`string-literals/repr_str`). -/
+def reprText (s : String) : String :=
+  let esc (c : Char) : String :=
+    if c == '\'' then "\\'" else if c == '\\' then "\\\\"
+    else if c == '\n' then "\\n" else if c == '\t' then "\\t" else if c == '\r' then "\\r"
+    else if c.toNat < 32 || c.toNat == 127 then "\\x" ++ hexByte c.toNat
+    else String.singleton c
+  "'" ++ String.join (s.toList.map esc) ++ "'"
+
+mutual
+/-- The representation of the value `v` of type `t`, as `{!r}` writes it
+(`string-literals/repr_*`): an `Int` names its type, as `Int(1)`, and a
+list or an array names its type and writes its elements'
+representations in brackets. A struct's is not modelled yet. -/
+def reprValue : Ty → Value → Option String
+  | .int, .int n => some s!"Int({n})"
+  | .int, .intLit n => some s!"Int({wrap n})"
+  | .bool, .bool b => some (if b then "True" else "False")
+  | .string, .string s | .str _, .string s => some (reprText s)
+  | t@(.list u), .list es _ | t@(.array u _), .list es _ => do
+    pure s!"{← reprTypeName t}([{", ".intercalate (← reprValues u es)}])"
+  | _, _ => none
+
+/-- The representations of the values `vs` of type `u`. -/
+def reprValues (u : Ty) : List Value → Option (List String)
+  | [] => some []
+  | v :: vs => do pure ((← reprValue u v) :: (← reprValues u vs))
+end
+
+/-- `format` of the template `text` with the arguments `args` of the
+types `ts`: each field writes its argument as `print` does, or its
+representation for `{!r}`. A template error is raised (`formatTemplate`).
+An argument that is or holds a struct is outside the subset for now. -/
+def stringFormat (text : String) (ts : List Ty) (args : List Arg) :
+    EvalM (Except String Value) := do
+  match formatTemplate text args.length with
+  | .error msg => pure (.error msg)
+  | .ok pieces =>
+    let parts ← pieces.mapM fun
+      | .text s => pure s
+      | .field i repr => do
+        let some a := args[i]? | stuck "a format field past its arguments"
+        let v ← a.read
+        if v.hasStruct then throw (.outside "a struct written by format")
+        if !repr then return v.show
+        let some r := reprValue (ts.getD i .unknown) v | stuck "a representation of another type"
+        pure r
+    pure (.ok (.string (String.join parts)))
+
+/-- `join` of the elements `es` with the text `sep` between them, each
+written as `print` writes it. -/
+def stringJoin (sep : String) (es : List Value) : EvalM String := do
+  if es.any Value.hasStruct then throw (.outside "a struct written by join")
+  pure (sep.intercalate (es.map Value.show))
+
 /-- Apply the selected operation with the `fuel` left. Return a
 conversion error as data until the call has released the arguments it
 borrowed. -/
@@ -129,6 +209,10 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .justify side, [width, fill] =>
     pure (.ok (.string (← stringJustify fuel side text (← fill.text) (← asInt (← width.read)))))
   | .replace, [old, new] => pure (.ok (.string (stringReplace text (← old.text) (← new.text))))
+  | .join _, [elems] => do
+    let .list es _ ← elems.read | stuck "join of a value that is not a list"
+    pure (.ok (.string (← stringJoin text es)))
+  | .format ts, args => stringFormat text ts args
   | _, _ => stuck "unexpected arguments to a String operation"
 
 /-- Evaluate an ordinary argument list, preserving the lifetime of a

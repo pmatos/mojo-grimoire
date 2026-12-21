@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "'\\r'|'\u0080'|'\u00a0'|'",
+    "'|'\ud83d\ude00'",
+    "''|'\\''|'\"\\''",
+    "'\\x00'|'\\x1b'"
+  ],
+  "class": null,
+  "diagnostic": null
+}

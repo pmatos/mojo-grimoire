@@ -78,13 +78,34 @@ The rule that explains every recorded probe:
 6. **Escapes.** The escapes `\t`, `\n`, `\"`, `\\` and `\xHH` give their
    character. An unknown escape is rejected with a diagnostic that has
    no class yet (`escape_unknown`).
+7. **Joining.** A literal's `join` is a String's: it takes one list or
+   array of `Writable & Copyable` elements (`join_single`, `join_more`,
+   `join_array_var`, `join_bools`, `join_nested_var`), and gives a String
+   (`join_type`). An empty, mixed or nested list literal, a list literal
+   of `None` or of a struct that cannot be written, and an `Int` give
+   `typeMismatch` (`join_empty_lit`, `join_mixed_lit`, `join_nested`,
+   `join_none_elems`, `join_struct_list`, `join_int_arg`); no argument or
+   two give `arityMismatch` (`join_none`, `join_two`). The receiver is
+   evaluated first (`join_order`).
+8. **Formatting.** A literal's `format` does not raise: its template is
+   checked when its function is instantiated, against the number of
+   arguments, so an error there is `violatedConstraint`
+   (`format_missing`, `format_oob`, `format_mixed`, `format_named`,
+   `format_spec`, `format_stray`, `format_unclosed`, `format_conv_a`),
+   also for a copy or a sum of literals (`format_copy_lit`,
+   `format_concat_lit`), and a function that is never called is not
+   checked (`format_uncalled`). `{!r}` writes a representation:
+   text in single quotes with `\'`, `\\`, `\n`, `\t`, `\r` and
+   `\xHH` for the other ASCII control characters, `Int(n)`, `True`, and
+   a list or an array with its type, an `Int` element being
+   `SIMD[DType.int, 1]` (`repr_str`, `repr_list`, `repr_mixed`,
+   `format_conv_r`). An argument that cannot be written is
+   `notPrintable` (`format_none_arg`, `format_struct`).
 
-The members that the model lacks for both types, such as `find`,
-`join` and `format`, are part 2b of #238 or wait on the open question
-there; `count`, the case and digit tests, repetition and padding are
-probed in `../string-members/`. `format` with a literal format string is checked when
-the program is compiled: `"{} {}".format(1)` fails, with a diagnostic
-that has no class yet.
+The members that the model lacks for both types, such as `find` and
+`split`, are outside the subset by the ruling of 2026-12-17 on #243;
+`count`, the case and digit tests, repetition, padding and `format`'s
+template are probed in `../string-members/`.
 
 ## Probes
 

@@ -22,11 +22,8 @@ The rule that explains every recorded probe:
    a value. Only a name that String lacks gives `unknownAttribute`
    (`lacked_member`). A call of a member whose types the model does not
    have yet is outside the subset (exit 3), by the human's ruling of
-   2026-12-17 on #243: `find_call`, `strip_call` and `join_call`; so is
-   a member that is not a method. So is `format`, whose call may raise:
-   a caller that does not raise gives `raisingCall`
-   (`format_string_nonraising`), and a raising one catches its error
-   (`format_string_raises`).
+   2026-12-17 on #243: `find_call` and `strip_call`; so is a member that
+   is not a method.
 2. **Counts.** `count(substr)` counts the non-overlapping occurrences
    from the left, and the empty text occurs once more than the receiver
    has bytes (`count_empty_utf8`, `count_call`). Its parameter takes a
@@ -79,6 +76,28 @@ The rule that explains every recorded probe:
    arguments may be places, the receiver included (`replace_place_args`).
 7. **Arity.** A missing or extra argument gives `arityMismatch`
    (`count_none`, `count_two`, `pred_arg`).
+8. **Joining.** `sep.join(xs)` writes the elements of one list or array
+   as `print` writes them, with `sep` between them (`join_call`,
+   `join_int_list_var`, `join_mut_list`); its parameter is a `Span` of
+   `Writable & Copyable` elements, so a String gives `typeMismatch`
+   (`join_string_arg_var`). The literal receivers are in
+   `../string-literals/join_*`.
+9. **Formatting.** `t.format(…)` writes its arguments into the template
+   `t`, and raises the template's first error from the left: a caller
+   that does not raise gives `raisingCall` (`format_string_nonraising`),
+   and a raising one catches it (`format_string_raises`,
+   `format_string_errors`, `format_raise_in_call`). The 99 templates of
+   `format_template.cases.json` fix the rule: `{}` takes the next
+   argument, `{n}` the argument at the position that `Int(n)` reads,
+   spaces and underscores included (`{ 1 }`, `{1_0}`), `!r` the
+   representation and `!s` the text; `{{` and `}}` are braces. The
+   errors are an unclosed or stray brace, `Automatic indexing require
+   more args in *args`, `Index n not in *args`, `Index name not in
+   kwargs` (a field that is not a number, such as `{x}` or `{:5}`),
+   `Cannot both use manual and automatic indexing`, `Empty conversion
+   flag.` and `Conversion flag "q" not recognized.`, the conversion
+   checked before the name. A struct that cannot be written is
+   `notPrintable` (`format_string_struct`).
 
 ## Gaps
 
@@ -89,6 +108,10 @@ The rule that explains every recorded probe:
   model's run as outside the subset (`just_copy_fill`).
 - A repetition or padding of more bytes than the run's fuel left stops
   it with `outOfFuel`, as a list's `resize` does.
+- A struct that `join` or `format` writes, by its writer or as its
+  representation, stops the model's run as outside the subset until the
+  interpreter runs a struct's writer for them
+  (`../string-literals/join_writable_struct`, `format_writable_struct`).
 - Keyword arguments (`count_kw`, `just_kw`, `repeat_kw`, `count_bad_kw`,
   `just_bad_kw`, `repeat_bad_kw`) are a syntax error of the model until
   it reads them (#352).
