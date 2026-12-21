@@ -5,8 +5,9 @@ Loading the operands of an operation when a load may raise. The getter of a
 subscript read late runs once every operand is evaluated. If it raises, the
 operation never takes the values that its other operands have made, so they
 are destroyed before the error goes on (#782). Some are not destroyed yet
-(#1489): what the index of another pending subscript made, what the same
-literal has already loaded, and what a literal outside a call made.
+(#1489): what the same literal has already loaded, and what a literal
+outside a call made. A pending subscript whose getter never ran gives up
+what its index made.
 -/
 
 namespace MojoGrimoire.Interp
@@ -114,12 +115,25 @@ def releasingBacks {α : Type} (destroy : Value → EvalM Unit) (as : List Arg) 
   releasing ((backs.reverse.map (·.1) ++ (backs.flatMap (·.2)).reverse).forM fun t =>
     destroyRef t destroy (ifPresent := true)) x
 
+mutual
 /-- Destroys what the evaluation of the pending argument `p` made, the last
-made first (`searchTemps`). -/
+made first (`searchTemps`), the arguments of a getter not yet run
+included (#1593). -/
 def dropPendingArg (destroy : Value → EvalM Unit) : Pending → EvalM Unit
   | .arg a => dropArg destroy a
-  | .load o | .copy o | .temp o | .literal o _ | .mutLate o _ => (searchTemps o).reverse.forM destroy
+  | .load o | .copy o | .temp o | .literal o _ | .mutLate o _ => dropOperandTemps destroy o
   | .move _ => pure ()
+
+/-- Destroys what the evaluation of the operand `o` made, the last made first. -/
+def dropOperandTemps (destroy : Value → EvalM Unit) : Operand → EvalM Unit
+  | .getter _ args .. => dropPendingArgs destroy args
+  | o => (searchTemps o).reverse.forM destroy
+
+/-- Destroys what the evaluation of the pending arguments `ps` made, the last first. -/
+def dropPendingArgs (destroy : Value → EvalM Unit) : List Pending → EvalM Unit
+  | [] => pure ()
+  | p :: ps => do dropPendingArgs destroy ps; dropPendingArg destroy p
+end
 
 /-- The arguments of a call read from `ps`, by `Pending.rank`, which releases
 what the call has made if a getter raises, the getter of a subscript read

@@ -2,63 +2,52 @@
 
 ```
 @fieldwise_init
-struct C(Movable):
+struct C(ImplicitlyCopyable, Movable):
     var n: Int
 
     def __deinit__(deinit self):
         print("del", self.n)
 
 
-struct E(Movable):
+struct W(Movable):
     var l: List[Int]
 
     def __init__(out self):
         self.l = [1]
 
-    def __getitem__(self, i: Int) raises -> Int:
-        raise Error("e")
+    def __getitem__(self, i: Int) raises -> C:
+        if i == 1:
+            raise Error("e")
+        return C(10 + i)
 
-    def __setitem__(mut self, i: Int, v: Int):
-        self.l[0] = v
-
-
-struct A(Movable):
-    var l: List[Int]
-
-    def __init__(out self):
-        self.l = [1]
-
-    def __getitem__(self, c: C) -> Int:
-        return c.n
-
-    def __setitem__(mut self, c: C, v: Int):
-        self.l[0] = v
+    def __setitem__(mut self, i: Int, v: C):
+        pass
 
 
-def two(a: Int, b: Int):
-    print(a, b)
+def show(l: List[C]):
+    print(len(l))
 
 
 def main():
-    var e = E()
-    var a = A()
+    var w = W()
+    var c = C(1)
     try:
-        two(e[0], a[C(3)])
+        show([c, w[0], w[1]])
     except err:
         print("caught", err)
-    print("after")
+    print("after", c.n)
 ```
 
-The compiler destroys `C(3)`, made in the index of `a`, when the getter
-of `e` raises. It prints `del 3`, then `caught e`, then `after`. The
-specification omits the first line.
+The compiler destroys the copy of `c` and the result of `w[0]`, both
+loaded into the literal, when the getter of `w[1]` raises. It prints
+`del 10`, then `del 1`, then `caught e`, `after 1` and `del 1`. The
+specification omits the first two lines.
 
 When the getter of a subscript read late raises, the specification
 destroys what the operation's other operands made, with these exceptions:
 
-- A value made in the index of another such subscript, as `C(3)` above.
 - What the same literal has loaded before, a copied place or the result of
-  a getter, as in `show([c, w[0], w[1]])`.
+  a getter, as above.
 - What a literal made as an argument of `len` or `extend`, as `C(1)` in
   `len([C(1), w[0]])`.
 

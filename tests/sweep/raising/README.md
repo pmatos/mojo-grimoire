@@ -230,7 +230,8 @@ reads every program under `tests/`, would fail on it. It becomes a
   destroy it. Found in the same review, and fixed there with `i1489`.
 - `try_index_temp_leak`: `two(e[0], a[C(3)])`, where the getter of `e`
   raises. The compiler destroys `C(3)`, made in the index of `a`, before
-  the handler runs; the model never destroys it (Appendix A, #1489).
+  the handler runs. Fixed in step 4: a getter that never ran gives up
+  what its index made.
 - `try_hidden_temp_order` and `raise_var_param_first`: the arguments of
   a call already evaluated when a later one raises die last first, and
   after a `var` parameter's temporary. `raise_var_param_first` is fixed
