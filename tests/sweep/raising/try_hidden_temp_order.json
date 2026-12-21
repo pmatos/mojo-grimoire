@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mk 1",
+    "mk 2",
+    "boom 5",
+    "del 2",
+    "del 1",
+    "caught big",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

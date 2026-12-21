@@ -52,7 +52,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
-        checkErrorCall f es do finishPrint prog es (← printArgs prog es)
+        checkErrorCall f es (operation (printArgs prog es) (finishPrint prog es))
       | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
         checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
       | "range", es, .unknownVariable _ => do
@@ -61,13 +61,16 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | rangeMore, [.place (.var x)], .unknownVariable _
       | rangeNext, [.place (.var x)], .unknownVariable _ =>
         checkCursor prog x (f == rangeNext)
-      | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
-        | .place p => do checkIndices prog p; readPlace prog p
-        | e@(.list t es) =>
-          if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
-          else if t matches .array .. then lenLiteral prog false es
-          else checkExprAs prog false e
-        | e => do checkExprAs prog (← locOf prog e).isSome e)
+      | "len", [e], .unknownVariable _ =>
+        let read : CheckM Ty := match e with
+          | .place p => do checkIndices prog p; readPlace prog p
+          | e@(.list t es) =>
+            if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
+            else if t matches .array .. then lenLiteral prog false es
+            else checkExprAs prog false e
+          | e => do checkExprAs prog (← locOf prog e).isSome e
+        lenCall prog args (typeArgs prog args)
+          (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
       | "$String$write", _ :: ps, _ =>
@@ -106,15 +109,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         (checkExprAs prog · b delayed) (literalArgs prog a) (literalArgs prog b · true)
         (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
-  | .list .unknown (e :: es) => do
-    let lit : CheckM Ty := do
+  | l@(.list .unknown (e :: es)) => do
+    let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
-      let t := Ty.array u (es.length + 1)
-      unless declarableTy prog u do throw (typeError prog t)
-      recheckElements prog e es
-        (checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-          es.length es.length)
-      loadLiteral prog late (e :: es) t
+      checkArrayLiteral prog late e es u fun _ =>
+        checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+          es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
@@ -228,12 +228,9 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
     let u := textual (← lenFirst prog e)
-    let t := Ty.array u (es.length + 1)
-    unless declarableTy prog u do throw (typeError prog t)
-    recheckElements prog e es
-      (checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-        es.length es.length)
-    loadLiteral prog late (e :: es) t
+    checkArrayLiteral prog late e es u fun t =>
+      checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+        es.length es.length
   termination_by es => (sizeOf es, 3)
 
 /-- The type of the first element `e` of a literal passed to `len`
@@ -365,7 +362,8 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .place p, rest => do
     checkIndices prog p
     deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
-  | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) do
+  | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) <|
+    turnLiteral prog callee prm (.list t es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let stands ← literalStands callee load

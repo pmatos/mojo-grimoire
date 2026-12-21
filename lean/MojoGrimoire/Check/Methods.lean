@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.SliceMisfit
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
+import MojoGrimoire.Check.Operation
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
 import MojoGrimoire.Check.GenericIndex
@@ -188,13 +189,6 @@ def lenMisfit : Ty → Option CheckError
   | .list _ | .array .. | .int | .unknown => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
-/-- Rejects with `err`, found from the types of operands, once `typing`
-has typed them in the type phase (`inTypePhase`): an error inside an operand, which the
-compiler finds as it types it, comes first. -/
-def rejectAfter {α : Type} (typing : CheckM Unit) (err : CheckError) : CheckM α := do
-  inTypePhase typing
-  throw err
-
 /-- Runs `check`, and when it fails with an error of the type phase, runs
 `typing` first, in the type phase, so that an error it finds comes first
 (`rejectAfter`). An error of a later phase comes only once the type
@@ -215,29 +209,6 @@ def throughGetter (prog : Program) : Place → CheckM Bool
     if hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__" then pure true
     else throughGetter prog p
 
-/-- Whatever a misfit of a call whose `typing` types its arguments, once
-they are typed: it runs `typing` in the type phase, so that an error it
-finds comes first, and then throws the misfit; no misfit runs nothing. -/
-def rejectMisfit (misfit : Option CheckError) (typing : CheckM Unit) : CheckM Unit :=
-  match misfit with
-  | some err => rejectAfter typing err
-  | none => pure ()
-
-/-- Checks the arguments of a call by `check`, in the compiler's order
-(#89, #96 part 9, #335). A wrong number of arguments, `arity`, comes once
-`typing` has typed their own expressions (`rejectMisfit`). `check` then
-checks each argument in turn, the receiver first, and puts its errors in
-the compiler's order (`deferMatch`): an error inside an argument's own
-expression first, then a misfit of a match, then an implicit copy. Last,
-the locations `locs` that the arguments pass, found before they were
-checked, must not alias a mutable one (`checkExclusive`). -/
-def callOrder {α : Type} (typing : CheckM Unit) (arity : Option CheckError)
-    (locs : List PassedLoc) (check : CheckM α) : CheckM α := do
-  rejectMisfit arity typing
-  let r ← check
-  checkExclusive locs
-  pure r
-
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
 of type `t`, whose indices are checked, with the arguments `args`, which
 `check` checks against `sig`'s parameters as a call of the fit it is
@@ -253,7 +224,9 @@ an operator's operand count and result requirement (`operatorMisfit`,
 #231, #200, #1172). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
 are read. A range initializer needs only the type of a plain receiver.
-The arguments pass the locations of `methodArgLocs`. -/
+The arguments pass the locations of `methodArgLocs`, and an argument
+stored back is checked again once the call is done, as a function's is
+(`recheckIntElemArgs`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
@@ -268,29 +241,30 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if !reads || passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← methodArgLocs prog t m sig.params args)
-  let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
+  callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do
     if reads && consumed.isNone then
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
-    pure (k, ← check fit)
-  if elementMisfit prog t m then throw (.violatedConstraint t m)
-  if isRange then checkRaises (m == "__next__")
-  else if t matches .list _ then checkRaises (listMethodName m == "index")
-  else if let .struct s := t then
-    checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
-  recheckLocs prog (if reads then ([p], k) :: ks else ks)
-  recheckLiterals prog args (ks.map (·.2))
-  if !(t matches .struct _) || isRange then recheckGetterChanges prog args ks
-  if gettersHaveCleanup prog args then
-    checkGetterLoads prog args (.arguments sig.params false)
-    if reads && self.conv != .owned then discard (readPlace prog p)
-  args.forM (checkArgLiteralDrops prog)
-  if let some q := consumed then let _ ← transferPlace prog q
-  if m == "$moveIterator" && (t matches .listIter ..) then markMoved prog p
-  if consumed.isNone then copiedReceiver sig self args
-  for q in takenArgs sig.params args do markMoved prog q
-  for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
-  refResult prog asRef sig args
+    pure (k, ← check fit)) fun (k, ks) => do
+    if elementMisfit prog t m then throw (.violatedConstraint t m)
+    if isRange then checkRaises (m == "__next__")
+    else if t matches .list _ then checkRaises (listMethodName m == "index")
+    else if let .struct s := t then
+      checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
+    recheckLocs prog (if reads then ([p], k) :: ks else ks)
+    recheckLiterals prog args (ks.map (·.2))
+    if gettersHaveCleanup prog args then
+      checkGetterLoads prog args (.arguments sig.params false)
+      if reads && self.conv != .owned then discard (readPlace prog p)
+    args.forM (checkArgLiteralDrops prog)
+    if let some q := consumed then let _ ← transferPlace prog q
+    if m == "$moveIterator" && (t matches .listIter ..) then markMoved prog p
+    if consumed.isNone then copiedReceiver sig self args
+    for q in takenArgs sig.params args do markMoved prog q
+    recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
+      (← changedArgs prog sig.allParams (.place p :: args))
+    recheckIntElemArgs prog sig.params args ks
+    refResult prog asRef sig args
 
 /-- Checks a call of the built-in `len` with the arguments `args`, which
 `typing` types, and gives its `Int`. With one argument, a misfit found from

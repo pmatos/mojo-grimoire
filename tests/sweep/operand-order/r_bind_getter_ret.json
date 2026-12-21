@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "miretget 4",
+    "get 3",
+    "4"
+  ],
+  "class": null,
+  "diagnostic": null
+}

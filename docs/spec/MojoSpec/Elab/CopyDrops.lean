@@ -112,7 +112,17 @@ these earlier releases. Passing releases to a nested getter also
 preserves the exclusion.
 :::
 
+:::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList
+*Definition: what an explicit expression destroys.* The slots that the
+drops of an explicit expression, or list of operands, name, at every
+depth, also inside the argument of $`\mathsf{List}[u](e)`.
+:::
+
 ```pins
+MojoGrimoire.Elab.droppedIn 10146276379004629903
+
+MojoGrimoire.Elab.droppedList 15373149855560703649
+
 MojoGrimoire.Elab.loadsGetter 17298455861958556718
 
 MojoGrimoire.Elab.beforeFirst 10320865365379553799

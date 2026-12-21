@@ -23,6 +23,8 @@ import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
+import MojoSpec.Check.FunValue
+import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
@@ -39,6 +41,8 @@ import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
 import MojoSpec.Check.LoadOrder
 import MojoSpec.Check.ArgLoad
+import MojoSpec.Check.Steps
+import MojoSpec.Check.Operation
 import MojoSpec.Check.Ownership
 import MojoSpec.Check.BoolCompare
 import MojoSpec.Check.Binary
@@ -133,6 +137,10 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
@@ -160,6 +168,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.LoadOrder "The order of operand loads" MojoSpec.Check.LoadOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgLoad "How a call obtains an argument" MojoSpec.Check.ArgLoad (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Steps "References that late getters invalidate" MojoSpec.Check.Steps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Operation "Operations" MojoSpec.Check.Operation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 1)}
 

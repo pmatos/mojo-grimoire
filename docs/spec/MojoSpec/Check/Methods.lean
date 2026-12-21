@@ -154,7 +154,7 @@ When its argument gives a reference into a consumed `var` parameter,
 reading the argument is `uninitializedUse`.
 :::
 
-:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (pin := MojoGrimoire.Check.recheckGetterChanges)
+:::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.recheckIntElemArgs) (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (pin := MojoGrimoire.Check.settleOperands)
 *Rule: a method call.* For `List.index`, argument matching precedes the
 equality requirement, which in turn precedes the raising-context check.
 For a range initializer on a variable or a field of one, the receiver
@@ -184,7 +184,12 @@ call otherwise. Once the arguments match, a list's `count` and
 to `Equatable`. The receiver and the arguments are checked again once all are read, and so
 is what a literal argument reads late (`recheckLiterals`); the drops
 that a literal argument's build makes are checked then, before the
-places the call changes are changed, and the call gives its result.
+places the call changes are changed. A `mut` argument stored back, a
+subscript read late whose setter stores it, is checked again once the
+call is done, as a function's is (`recheckIntElemArgs`): with `w.m(g[d])`,
+where `m` takes its argument `mut` and the setter of `g` takes its index
+`mut`, a `read` `d` is $`\mathsf{immutablePlace}`. Then the call gives
+its result.
 A named range initializer checks for changes by earlier getters just
 as a direct range constructor does. A struct method loads its pending
 arguments in parameter order of priority.
@@ -198,13 +203,6 @@ A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 :::
 
-:::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit
-*Rule: an error found from types.* An error found from the types of
-operands, before they are read, is reported once the operands are typed
-in the type phase (`inTypePhase`): an error inside an operand, which Mojo finds as it types it, comes first, and an error of a later
-phase, such as a read of an uninitialized value, comes after it.
-:::
-
 :::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter
 *Rule: typing first.* When a check fails with an error of the type
 phase, what Mojo types before it is typed first, in the type
@@ -214,21 +212,6 @@ goes through a subscript of a struct that declares `__getitem__` or
 `__setitem__` has no type here, since the model types such a subscript
 only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
-:::
-
-:::readable MojoGrimoire.Check.callOrder (pin := MojoGrimoire.Check.arityMisfit)
-*Rule: the order inside a call.* Mojo reports a call's errors in
-this order: each argument's own expression, in full,
-left to right, the errors of a call nested in it included; the number of
-arguments; each argument's type and mutability, left to right, the
-receiver of a method first; the implicit copies; and the exclusivity of
-the arguments passed by reference, whose locations are found before the
-arguments are checked. Validation checks the arguments in one pass and puts its errors in that
-order where they meet. A wrong number of arguments comes once the
-arguments' own expressions are typed, before any argument is checked
-(`arityMisfit`, `rejectMisfit`). Each argument's own expression is
-checked once, and an error inside it comes at once; a failed match waits
-for what comes after its argument (`deferMatch`).
 :::
 
 :::readable MojoGrimoire.Check.noAttributes MojoGrimoire.Check.rejectNoneCopy
@@ -284,8 +267,6 @@ MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
-
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
 MojoGrimoire.Check.operandTy.rangeElem 92332713337820739
@@ -302,7 +283,7 @@ MojoGrimoire.Check.lacks 14648264172538743248
 
 MojoGrimoire.Check.missingGetter 1308907409206179198
 
-MojoGrimoire.Check.rejectMissingGetter 6615094851704890768
+MojoGrimoire.Check.rejectMissingGetter 1205052998017049754
 
 MojoGrimoire.Check.unaryMisfit 10563125007175787331
 
@@ -320,23 +301,15 @@ MojoGrimoire.Check.lenMisfit 12547697510968782271
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 14056057007440627358
+MojoGrimoire.Check.methodCall 12990984309251915057
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.rejectAfter 10796053347223665177
-
-MojoGrimoire.Check.rejectMisfit 2374949963433748596
-
 MojoGrimoire.Check.typedFirst 12527906039174197249
 
 MojoGrimoire.Check.throughGetter 16777702296084515080
-
-MojoGrimoire.Check.callOrder 9754292265316904619
-
-MojoGrimoire.Check.arityMisfit 10957337802406929653
 
 MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
@@ -347,4 +320,8 @@ MojoGrimoire.Check.requireInPlace 14675013059962902020
 MojoGrimoire.Check.noAttributes 11434473392230766661
 
 MojoGrimoire.Check.operandTy.formTys 7087221529181940626
+
+MojoGrimoire.Check.settleOperands 994267892300395126
+
+MojoGrimoire.Check.recheckIntElemArgs 11438560072832696836
 ```

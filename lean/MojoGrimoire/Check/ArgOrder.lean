@@ -1,5 +1,4 @@
-import MojoGrimoire.Check.Pass
-import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.FunValue
 
 /-!
 The order of the errors among a call's arguments (#89, #96 part 9, #335).
@@ -141,7 +140,8 @@ reference into it must be mutable here, as a place passed `mut` must; that
 of a setter is checked once the whole call matches, when the setter is
 called (`recheckBack`), so a misfit of this argument or a later one comes
 first. Its match waits as `deferMatch?` says, when `rest` checks what comes
-after it, as that of a place passed `mut` does. Any other value gives none. -/
+after it, as that of a place passed `mut` does. Any other value gives
+none. -/
 def lateMutArg (prog : Program) (fit : Fit) (t : Ty) (e : Expr) (check : CheckM Ty)
     (rest : Option (CheckError → CheckM Unit)) : CheckM (Option (List Place × Nat)) := do
   let some (g, q) := (match e with
@@ -265,43 +265,18 @@ def valueArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (e : 
   | none => resultCopyLast e fit t check retry
   | some rest => resultArg prog e fit t check retry rest
 
-/-- The type of the function `f` of the program used as a value
-(`funTy`), which instantiates `f` as a call of it does. -/
-def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
-  let some fd := findFun prog f | throw (.unknownVariable f)
-  instCall prog f
-  pure (funTy fd)
-
-/-- The type of the value `e` where a value of the type `t` is expected,
-given `value`, its check: a function of the program named as a value
-converts to `t` when its type converts to it (`nameConverts`), and any
-other value has the type `value` gives. -/
-def valueAt (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Ty :=
-  match e with
-  | .funRef f => do
-    let u ← funRefTy prog f
-    pure (if nameConverts u t then t else u)
-  | _ => value
-
-/-- The type of the function `f` of the program named as a value, which
-an assignment to the place `target`, when there is one, converts to the
-place's type as `valueAt` says. -/
-def funRefAt (prog : Program) (f : Name) : Option Place → CheckM Ty
-  | some q => do valueAt prog (← placeTy prog q) (.funRef f) (funRefTy prog f)
-  | none => funRefTy prog f
-
-theorem valueAt_of_ne {prog : Program} {t : Ty} {e : Expr} {value : CheckM Ty}
-    (h : ∀ f, e ≠ .funRef f) : valueAt prog t e value = value := by
-  cases e <;> simp_all [valueAt]
-
 /-- Runs `x`, the check of the argument `e` of `callee` for `prm`, as
 `lateCheck` does, taking a list literal's element type (`asElement`) and
 requiring a literal type where the callee takes only one (`staticArg`).
 Without the checks of copies, a misfit of a value with `prm` counts as an
-error of `x`, so that it comes before the copies of a subscript read late. -/
+error of `x`, so that it comes before the copies of a subscript read late.
+An argument passed `ref` as the index of a late getter is evaluated in
+its turn (`withTurn`), so that the changes of its late getters do not
+wait for the call (`slotted`). -/
 def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
     (callee : Name) (e : Expr) (fit : Fit) (prm : Param) (x : CheckM Ty) : CheckM Ty :=
   lateCheck prog rest typing e do
+    let x := withTurn prog callee prm e x
     let t ← staticArg callee prm (← asElement callee e x)
     unless (← get).copyChecks || prm.conv matches .mutable | .ref do expectArg fit prm.ty t
     pure t
@@ -312,7 +287,12 @@ place. Its match waits as `deferMatch?` says, when `rest` checks what comes
 after it: a string literal's misfit and a convention that takes no value
 come before `e` is checked, and wait for `typing`, which types it; so does
 a value passed `mut`. A located value passed `mut` must be mutable before
-its type is matched (#884). -/
+its type is matched (#884), but for a late getter whose setter stores its
+result back (`storedGetter`), not taken in its turn (`argTurn`): when the
+reference it returns may not be changed through, the setter stores it
+back, once the call is done (`recheckBack`). A late getter built in its turn into a value
+of its own (`argTurn`) is a temporary then, no element that its setter
+stores back, and reads no place late. -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) (typing : CheckM Unit := pure ())
     (rest : Option (CheckError → CheckM Unit) := none) : CheckM (List Place × Nat) := do
@@ -322,22 +302,25 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
   let check := fun r => lateArg prog rest typing callee e fit prm (check r)
+  let built := argTurn prog callee (some prm) e == .built
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
-    if prm.conv == .mutable && !mq then
+    if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog callee (some prm) e == .late) then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
     deferMatch? rest (pure ())
       (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
     pure (os, ← mark)
   | none =>
     if prm.conv == .mutable then
-      if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
+      unless built do
+        if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
       mutableTransfer
-      deferMatch? rest typing (throw (notPlaceError prog fit callee e))
+      deferMatch? rest typing (throw (if built then fit.misfit (temporaryPassedMut callee)
+        else notPlaceError prog fit callee e))
     valueArg prog rest e fit prm.ty (fun r => valueAt prog prm.ty e (check r)) (returnsRef prog e)
     let k ← mark
-    pure (← lateLocs prog e, k)
+    pure (← if built then pure [] else lateLocs prog e, k)
 
 /-- Checks the transfer `p^`, an argument passed to the parameter `prm`,
 given `origin` and `indices`, the checks of the own origin of `p` and of

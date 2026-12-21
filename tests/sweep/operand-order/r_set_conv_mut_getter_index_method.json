@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "griget 1",
+    "giget 1",
+    "wbump 2",
+    "griget 1",
+    "giset 101 2",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

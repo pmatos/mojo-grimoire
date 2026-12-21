@@ -1,4 +1,5 @@
-import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.Operation
+import MojoGrimoire.Check.Ownership
 
 /-!
 The elements of two kinds of literal, which the checking of expressions
@@ -21,6 +22,27 @@ def recheckElements (prog : Program) (e : Expr) (es : List Expr)
   let k ← mark
   let first ← lateLocs prog e
   recheckLocs prog (literalElemLocs (e :: es) ((first, k) :: (← rest)))
+
+/-- Checks a literal whose first element `e` has the type `u`: the rest
+`es` by `rest`, given the literal's array type, then its late reads again
+(`recheckElements`), and loads it (`loadLiteral`). A bare literal and the
+literal passed to `len` are checked so. -/
+def checkArrayLiteral (prog : Program) (late : Bool) (e : Expr) (es : List Expr) (u : Ty)
+    (rest : Ty → CheckM (List (List Place × Nat))) : CheckM Ty := do
+  let t := Ty.array u (es.length + 1)
+  unless declarableTy prog u do throw (typeError prog t)
+  recheckElements prog e es (rest t)
+  loadLiteral prog late (e :: es) t
+
+/-- Checks by `x` the literal `lit` with no type expected that is no
+operand: as an operation of its elements, whose late getters wait for it
+(`operation`). Once its elements are checked, it is built from them in
+their order, a late getter called and any other element copied then
+(`settleOperands`). A literal that is an operand is built so by its
+operation. -/
+def bareLiteral {α : Type} (prog : Program) (late : Bool) (lit : Expr) (x : CheckM α) :
+    CheckM α :=
+  if late then x else operation x fun a => do settleOperands prog .getters [lit]; pure a
 
 /-- Checks the elements `es` of a literal with no type expected that is
 the argument of `List[u](…)`, in order, each as passed to a `var`

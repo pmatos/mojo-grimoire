@@ -144,6 +144,48 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   let ls := locSlots ctx.prog ctx.sl ctx.env e
   (if m then ctx.owned.filter (ls.contains ·) else ls, m)
 
+/-- The arguments `args` of the late getter `f` that it reads when it is
+called: all but those that it builds in its turn into a value of its own
+(`ArgTurn.built`), which read their places then. A late getter that it
+calls in its turn and that returns a reference (`ArgTurn.referenced`)
+stays: the getter reads through that reference. -/
+def lateArgs (prog : Program) (f : Name) (args : List Expr) : List Expr :=
+  if !args.any (builtShape prog) then args else
+  let prms := ((findCallee prog f).map (·.params)).getD []
+  args.zipIdx.filterMap fun (a, i) => if builtTurn prog f prms[i]? a then none else some a
+
+/-- `lateArgs` leaves out exactly the arguments built in their turn
+(`argTurns`): it looks up the getter's parameters only when an argument
+has the shape of one (`builtShape`). -/
+theorem lateArgs_eq (prog : Program) (f : Name) (args : List Expr) :
+    lateArgs prog f args =
+      (args.zip (argTurns prog f args)).filterMap fun (a, t) => if t == .built then none else some a := by
+  have h : ∀ (prms : List Param) (n : Nat),
+      (args.zip (args.zipIdx n |>.map fun (a, i) => argTurn prog f prms[i]? a)).filterMap
+          (fun (a, t) => if t == .built then none else some a) =
+        (args.zipIdx n).filterMap fun (a, i) => if builtTurn prog f prms[i]? a then none else some a := by
+    intro prms
+    induction args with
+    | nil => intro n; rfl
+    | cons a as ih => intro n; simp [List.zipIdx_cons, List.filterMap_cons, ih, builtTurn_eq]
+  have hnone : (args.any (builtShape prog)) = false → ∀ (prms : List Param) (n : Nat),
+      (args.zipIdx n).filterMap (fun (a, i) => if builtTurn prog f prms[i]? a then none else some a) = args := by
+    clear h
+    intro hn prms
+    induction args with
+    | nil => intro n; rfl
+    | cons a as ih =>
+      intro n
+      simp only [List.any_cons, Bool.or_eq_false_iff] at hn
+      have hf : builtTurn prog f prms[n]? a = false := by simp [builtTurn, hn.1]
+      simp only [List.zipIdx_cons, List.filterMap_cons, hf, ih hn.2 (n + 1)]
+      rfl
+  unfold lateArgs argTurns
+  rw [h]
+  cases hb : args.any (builtShape prog)
+  · simp [hnone hb]
+  · rfl
+
 /-- The slots that the element `e` of a literal reads once every operand of
 its operation is evaluated (`literalReads`): a place uses its slot, whose
 indices were read when it was evaluated, a call that returns a reference
@@ -155,7 +197,8 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
   | .place p | .transfer p => ctx.sl.of p
   | .call f args | .withDrops (.call f args) _ _ _ =>
-    let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
+    let index := if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env (lateArgs ctx.prog f args)
+      else []
     if lateValue ctx.prog (.call f args) then index
     else union index (locSlots ctx.prog ctx.sl ctx.env (.call f args))
   | .withDrops (.place (.index _ _)) _ _ _ => argSlots ctx.prog ctx.sl ctx.env e
@@ -202,8 +245,9 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   | .list .int [x] => directOf ctx x true
   | e =>
     match e with
-    | .call _ args =>
-      if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl ctx.env args, true) else locOperand ctx e m
+    | .call f args =>
+      if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl ctx.env (lateArgs ctx.prog f args), true)
+      else locOperand ctx e m
     | .withDrops (.place (.index _ _)) _ _ _ => (argSlots ctx.prog ctx.sl ctx.env e, true)
     | e => locOperand ctx e m
 
@@ -234,12 +278,14 @@ def directArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Boo
 
 /-- The slots that the operands `es`, read by reference, use directly; for
 a subscript read late, the places among its getter's arguments, which live
-until its getter is called. -/
+until its getter is called, but those of an argument that it builds in its
+turn into a value of its own (`lateArgs`), which reads them then. -/
 def placeUses (ctx : Ctx) : List Expr → List Place
   | [] => []
   | e :: es =>
     let own := match e with
-      | .call f args => if lateGetter ctx.prog f then placeSlots ctx.prog ctx.sl ctx.env args else []
+      | .call f args => if lateGetter ctx.prog f then
+          placeSlots ctx.prog ctx.sl ctx.env (lateArgs ctx.prog f args) else []
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 

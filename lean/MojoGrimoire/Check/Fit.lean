@@ -310,13 +310,13 @@ the instantiation phase's errors, which the model reports in this order
 (#121, #331, #339):
 `index`, the first constant index out of an array's or an `Int`'s range;
 `literal`, a nested literal of `Int`s of the wrong length, which fails when
-the call is instantiated. `reads` pairs each operand read without an
-error with its late locations and its mark. Literal elements keep their
-own places in that order. -/
+the call is instantiated. `reads` gives the late locations of each operand
+read without an error, with its mark. Literal elements keep their own
+places in that order. -/
 structure RangeArgs where
   literal : Bool := false
   index : Option CheckError := none
-  reads : List (Expr × List Place × Nat) := []
+  reads : List (List Place × Nat) := []
 
 /-- What the arguments `r` and then `s` find. -/
 def RangeArgs.append (r s : RangeArgs) : RangeArgs :=

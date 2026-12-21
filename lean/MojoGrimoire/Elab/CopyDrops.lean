@@ -238,4 +238,22 @@ def elemOut (ctx : Ctx) (q : Place) (i : Expr) (k : ElemPlan) (b : Elaborated Pl
     union (ctx.sl.of (.index q i)) (union b.uses (diff r.uses (tempsIn i))),
     k.pre ++ k.early ++ post ++ (b.dropped ++ r.dropped), union b.transferred r.transferred⟩
 
+mutual
+/-- The slots that the elaborated expression `e` destroys. -/
+def droppedIn : Expr → List Place
+  | .withDrops e pre early post => pre ++ early ++ post ++ droppedIn e
+  | .call _ args | .list _ args | .listInit _ args => droppedList args
+  | .method p _ args => placeDrops p ++ droppedList args
+  | .binary _ a b => droppedIn a ++ droppedIn b
+  | .unary _ a | .temp _ a => droppedIn a
+  | .place p | .transfer p | .copy p => placeDrops p
+  | .callValue _ c args => droppedIn c ++ droppedList args
+  | _ => []
+
+/-- The slots that the elaborated expressions `es` destroy. -/
+def droppedList : List Expr → List Place
+  | [] => []
+  | e :: es => droppedIn e ++ droppedList es
+end
+
 end MojoGrimoire.Elab

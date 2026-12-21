@@ -165,15 +165,16 @@ termination_by structural w
 the subscripts read late before them use. -/
 theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h : SameMembers A A')
     (hh : SameMembers H H') {copies : List (List Place)} {order : OperandOrder}
-    {backs : List (Option (List Place))} {C C' : List Place} (hc : SameMembers C C') :
-    elabOps ctx es A H copies order backs C = elabOps ctx es A' H' copies order backs C' := by
+    {backs : List (Option (List Place))} {C C' : List Place} (hc : SameMembers C C')
+    {turns : List Bool} :
+    elabOps ctx es A H copies order backs C turns = elabOps ctx es A' H' copies order backs C' turns := by
   match es with
   | [] => simp only [elabOps]
   | e :: rest =>
     simp only [elabOps]
     have hu := fun X => SameMembers.union hh (SameMembers.refl X)
     rw [elabExpr_congr (ctx.valueOf e) false e (SameMembers.union h hh)]
-    cases ht : ctx.inTurn e <;> cases hg : isGetter ctx.prog e <;>
+    cases ht : (ctx.inTurn e || turns.headD false) <;> cases hg : isGetter ctx.prog e <;>
       (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       (first | rw [elabOps_congr ctx rest (afterRest_congr order h _) (hu _) hc] | rw [elabOps_congr ctx rest (afterRest_congr order h _) hh hc]) <;>
       cases hl : lateValue ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>

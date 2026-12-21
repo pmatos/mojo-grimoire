@@ -192,7 +192,7 @@ is: `t < u` may give an `Int`.
   with a getter that changes `x` prints the changed `x.n`. A literal
   operand is built among the getters, in operand order (#782), and
   reads its elements in order. But a literal on the left of a comparison
-  is built after the getter on its right. If a getter raises, the values
+  is built after the getter on its right. If a getter or an argument raises, the values
   made for the operation are destroyed first, the last made first (#1489
   lists what is left). `var` arguments and fieldwise struct fields
   (`copiedField`) are copied among the getters too (#1148). A reflected operator, such as

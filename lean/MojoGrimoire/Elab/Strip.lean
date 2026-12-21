@@ -182,8 +182,9 @@ termination_by structural w
 
 /-- Elaborating operands only inserts drops. -/
 theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place} :
-    stripExprs (elabOps ctx es after held copies order backs live).out = stripExprs es := by
+    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place}
+    {turns : List Bool} :
+    stripExprs (elabOps ctx es after held copies order backs live turns).out = stripExprs es := by
   match es with
   | [] => simp [elabOps, stripExprs]
   | e :: rest =>

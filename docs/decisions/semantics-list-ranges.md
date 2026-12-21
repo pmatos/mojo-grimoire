@@ -274,8 +274,11 @@ Two gaps remain in programs with these calls.
   when it instantiates the call.
   Then a use of an uninitialized or invalidated value; the elements of a
   literal are read late, as an operation's operands, so a later argument
-  that changes their list invalidates them. The same check applies to
-  changes made by getters evaluated late (#1463). Then a constant index out of
+  that changes their list invalidates them. A late getter that changes
+  their list invalidates them as in any operation's steps (#1582): such a
+  literal is built as a call of its elements, so `range(1, [xs[0], m[xs]])`
+  is `invalidatedReference`, while `range([xs[0], 1], m[xs])` reads
+  `xs[0]` before the getter runs and is `noMatchingInit`. Then a constant index out of
   an array's or an `Int`'s range, then the literal, `noMatchingInit`
   again, then a negative constant index of a `List`, which fails as a
   call: between the literal and a constant index into an array, the

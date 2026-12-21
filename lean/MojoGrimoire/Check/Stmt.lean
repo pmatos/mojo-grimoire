@@ -256,9 +256,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if e matches .call .. then requireDeinitable prog t "(expression temporary)"
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
-    let ks ← deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
-      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
-    finishPrint prog args ks
+    operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
+      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)) (finishPrint prog args)
     for a in args do
       if a matches .call .. then
         if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)"

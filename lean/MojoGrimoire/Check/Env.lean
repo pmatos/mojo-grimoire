@@ -148,9 +148,10 @@ call of the `__getitem__` of a struct that also declares `__setitem__`,
 whose subscript is a place of its own, read, as a place operand is, once
 every operand of its operation is evaluated, when the getter is called.
 With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191). -/
+in order, as any other call is (#191). A name that does not end in
+`.__getitem__` is told apart without splitting it. -/
 def lateGetter (prog : Program) (f : Name) : Bool :=
-  match calleeMethod f with
+  f.endsWith ".__getitem__" && match calleeMethod f with
   | some (s, "__getitem__", false) =>
     (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
   | _ => false

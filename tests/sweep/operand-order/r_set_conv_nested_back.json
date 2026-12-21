@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "giget 1",
+    "giget 1",
+    "bump 2",
+    "giget 1",
+    "giset 101 2",
+    "giset 101 101",
+    "101 1 1 1 2 7",
+    "1 1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

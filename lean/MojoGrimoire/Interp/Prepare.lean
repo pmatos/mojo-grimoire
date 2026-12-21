@@ -1,5 +1,7 @@
 import MojoGrimoire.Interp.Range
+import MojoGrimoire.Interp.Unwind
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Interp.RefIndices
 
 /-!
 The preparation of a call's arguments, in the order that
@@ -211,8 +213,9 @@ stores back (`Pending.mutLate`, #1582). -/
   | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
-  | c, a => if let (.mutable, some (f, _)) := (c, lateCall prog a) then do
-      pure (.mutLate (← operand a) (lateSetter prog f))
+  | c, a => if let (.mutable, some (f, es, _)) := (c, lateCall prog a) then do
+      let set := lateSetter prog f
+      pure (.mutLate (byRefIndices prog set es (← operand a)) set)
     else if let (.mutable, some (q, i, pre, early, post)) := (c, lateElem prog env a) then do
       pure (.mutLate (.intElem (← elemBase q) (← operand i) pre early post) none)
     else match lateTemp prog env a with
@@ -323,6 +326,32 @@ theorem intElemArg_eq_pure (prog : Program) (env : Env) (prm : Param) (a : Expr)
 theorem intElemArg_var (prog : Program) (env : Env) (prm : Param) (x : Name) (arg : Pending) :
     intElemArg prog env prm (.place (.var x)) arg = pure arg :=
   intElemArg_eq_pure prog env prm _ arg (fun _ h => by cases h; rfl)
+
+/-- The argument `a` of `callee` for `prm`, `rest` after it, prepared
+(`prepareArg`, `intElemArg`) with `eval`, `operand`, `result`,
+`copyResult` and `locate`, where the setter of `s[I] = V` builds the value
+assigned as it evaluates it (`assignedOperand`). A literal or a late
+getter that the callee takes `ref` as an index and calls in its turn
+(`ArgTurn.called`) is read then (`load`), so that its getters run before
+the arguments after it are evaluated; one that returns a reference gives
+that reference. If its preparation raises,
+what the arguments before it made, `made`, the last one first, dies
+(`dropPendingArg`) before the error goes on; with no argument before it,
+nothing needs to die. Only a setter, or an argument passed `ref`, is
+taken in its turn (`takenInTurn`), so no other looks its callee up. -/
+def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
+    (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
+    (result copyResult : Expr → EvalM Result) (load : Pending → EvalM Arg)
+    (made : List Pending) (destroy : Value → EvalM Unit) (prm : Param) (a : Expr) :
+    EvalM Pending :=
+  let setter := setterCallee callee
+  let prepare : EvalM Pending := do
+    let arg ← prepareArg prog env locate (assignedOperand setter rest eval operand)
+      result copyResult prm a >>= intElemArg prog env prm a
+    if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then
+      pure (.arg (← load arg))
+    else pure arg
+  if made.isEmpty then prepare else releasing (made.forM (dropPendingArg destroy)) prepare
 
 /-- Whether a call whose parameters `prms` take the arguments `args` writes
 back: whether an argument that it passes `mut` is a subscript read late

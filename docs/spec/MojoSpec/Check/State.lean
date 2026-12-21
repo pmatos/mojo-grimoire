@@ -131,7 +131,7 @@ history. The changes since a mark are exactly the suffix after that many
 changes in chronological order. There are none since the current mark.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral MojoGrimoire.Check.builtInTurn
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withFlag MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral MojoGrimoire.Check.intSingle? MojoGrimoire.Check.builtInTurn MojoGrimoire.Check.withSlotted
 Reachable paths must meet ownership rules. A literal condition may rule out a path, and a return ends one. Unreachable statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -167,9 +167,15 @@ program that holds a constant test that makes code dead (`folds`).
 Another says whether the literal being checked is a value where it
 stands, so that it builds each literal among its elements in its turn
 (`standing`); a check runs with it set or cleared, and restores it after
-(`withStanding`). A literal stands so when a list or an array type is
-expected of it (`standingLiteral`), and `builtInTurn` says which of its
-elements are such literals. It
+(`withStanding`, as `withFlag` does for any such flag). A literal stands
+so when a list or an array type is expected of it (`standingLiteral`),
+and `builtInTurn` says which of its elements are such literals, a literal
+`[a]` of one $`\mathsf{Int}` being read as `a` is (`intSingle?`).
+Another says whether the operand being checked is one of an operation
+that calls its late getters once all its operands are evaluated
+(`slotted`, `withSlotted`); the changes of such getters wait for their
+operations in the state, innermost last (`deferred`), those of the
+operation being checked from a mark (`slotFrom`). It
 holds, last, the structs that the program's declarations resolve in their
 order (`resolved`, `resolvedInOrder`), the same for every body of the
 program. The flow phase checks a function up to a
@@ -280,7 +286,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 5941986254494070910
+MojoGrimoire.Check.State 856426514836134197
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -296,15 +302,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 16718069966293757237
+MojoGrimoire.Check.restoreKeeping 16548903060045028942
 
-MojoGrimoire.Check.inTypePhase 140637711598385775
+MojoGrimoire.Check.inTypePhase 2455493547113931361
 
 MojoGrimoire.Check.instCheck 14984109936511308217
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 2691765135547012602
+MojoGrimoire.Check.instRecord 13857044798741754733
 
 MojoGrimoire.Check.splitPlace 16600176942776116031
 
@@ -342,9 +348,15 @@ MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 9711192400452154725
 
-MojoGrimoire.Check.withStanding 2673255047832780539
+MojoGrimoire.Check.withStanding 9751724092611765610
 
 MojoGrimoire.Check.standingLiteral 12337656160461970539
 
-MojoGrimoire.Check.builtInTurn 887753491703453170
+MojoGrimoire.Check.builtInTurn 13937217855571957904
+
+MojoGrimoire.Check.withSlotted 3881006124077223882
+
+MojoGrimoire.Check.withFlag 17905623246248246767
+
+MojoGrimoire.Check.intSingle? 1500945101614797911
 ```
