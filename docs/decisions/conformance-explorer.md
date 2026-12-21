@@ -30,11 +30,20 @@ links into the spec at `..`, the site's root, on the same origin; the
 spec's frame stays sandboxed. Nothing on the site runs a program that a
 visitor writes.
 
+The suite's programs are the repository's own, so the export runs the
+model on them directly, with a timeout, and not through the local
+explorer's limits and reaper: starting a process that way costs more than
+the model's run. Its pane is the one `run_on_model` gives, but that the
+program is named `program.mojo` wherever the model prints its path. The
+suite's 17,463 programs, cases files expanded, take about 80 seconds on
+four cores and about 52 MB of files.
+
 `.github/workflows/pages.yml` restores `main`'s last Lean build as
 `ci.yml` does, builds the model with `scripts/build-lean.sh`, renders the
-spec, then writes the explorer to `html-multi/explorer`. The model runs
-in about 13 ms a program, so the suite's 7,010 programs add a few minutes
-at most on the runner's cores.
+spec, then writes the explorer to `html-multi/explorer`. GitHub Pages
+sends `Access-Control-Allow-Origin: *`, so the spec's sandboxed frame can
+still load the spec's own fonts and search data, as the local spec server
+allows it.
 
 Open: the human asked on 2026-12-21 for live runs of a visitor's own
 program, through a sandboxed service, and chose Google Cloud Run's free

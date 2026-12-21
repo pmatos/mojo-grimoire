@@ -237,7 +237,8 @@
     const s = settings();
     return guarded("Building with the compiler and running the model…", async () => {
       const answer = await api("/api/run", { source, level: s.level, fuel: s.fuel });
-      $("compiler-sub").textContent = answer.level === "default" ? "mojo build" : `mojo build ${answer.level}`;
+      $("compiler-sub").textContent = answer.compiler.recorded ? "the suite's record"
+        : answer.level === "default" ? "mojo build" : `mojo build ${answer.level}`;
       markRun(answer, source);
       Render.compiler(answer.compiler, $("compiler-chips"), $("compiler-body"));
       Render.model(answer.model, $("model-chips"), $("model-body"));
@@ -337,7 +338,7 @@
     fromLink(fromHash.code !== null);
     if (STATIC) {
       $("sweep").hidden = true;
-      $("fuel").closest("label").hidden = true;
+      $("fuel").closest("label").style.display = "none";
       $("verdict-detail").textContent = "Pick a suite program under Examples and press Run: the page shows the " +
         "compiler's recorded result beside the model's, as the site was built. " + LOCAL;
     } else if (!TOKEN) banner("This page has no token. Open the URL that scripts/explorer.py printed.");

@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import explorer_run as run
 import explorer_static
 from explorer_suite import Suite
 
@@ -100,6 +101,51 @@ class TheExport(unittest.TestCase):
         unrecorded = self.read("api/run/basics/unrecorded.json")
         self.assertEqual(unrecorded["compiler"]["result"]["outcome"], "error")
         self.assertEqual(unrecorded["verdict"]["state"], "no-verdict")
+
+
+class TheModelRun(unittest.TestCase):
+    """The export's run of the model gives the local explorer's pane."""
+
+    def test_same_pane_as_the_local_explorer(self):
+        bodies = {
+            "finished": "echo one; echo two",
+            "rejected": 'echo "rejected: typeMismatch in S.m" >&2; exit 1',
+            "syntax": 'echo "syntax error: line 3: bad" >&2; exit 1',
+            "failed": 'echo "run-time error: boom" >&2; exit 1',
+        }
+        limits = run.Limits(model=10)
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "x.mojo"
+            program.write_text("def main():\n    pass\n")
+            for name, body in bodies.items():
+                with self.subTest(name=name):
+                    model = executable(Path(tmp) / "m", f"#!/bin/sh\n{body}\n")
+                    mine = explorer_static.run_model(program, model, 10)
+                    theirs = run.run_on_model(program.read_text(), model, None, limits)
+                    self.assertEqual(mine["_result"], theirs["_result"])
+                    self.assertEqual(mine["result"], theirs["result"])
+                    for key in ("position", "decl"):
+                        self.assertEqual(mine.get(key), theirs.get(key))
+                    for key in ("exit", "stdout", "stderr", "timed_out"):
+                        self.assertEqual(mine["step"][key], theirs["step"][key])
+
+    def test_the_program_is_named_as_in_the_local_explorer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "x.mojo"
+            program.write_text("")
+            model = executable(Path(tmp) / "m", '#!/bin/sh\necho "$1" >&2; exit 2\n')
+            report = explorer_static.run_model(program, model, 10)
+            self.assertEqual(report["step"]["stderr"], "program.mojo\n")
+            self.assertEqual(report["result"]["diagnostic"], "program.mojo")
+
+    def test_a_model_that_hangs_times_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "x.mojo"
+            program.write_text("")
+            model = executable(Path(tmp) / "m", "#!/bin/sh\nsleep 30\n")
+            report = explorer_static.run_model(program, model, 0.5)
+            self.assertEqual(report["result"]["outcome"], "error")
+            self.assertTrue(report["step"]["timed_out"])
 
 
 class ThePage(unittest.TestCase):

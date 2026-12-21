@@ -24,14 +24,16 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import explorer_proc
 import explorer_run as run
 import explorer_spec as spec
-from conformance import MODEL, ROOT
+from conformance import MODEL, ROOT, model_result
+from conformance_compiler import Result
 from explorer import SPEC, UI, model_info, stale_model
 from explorer_suite import Example, Suite
 
@@ -75,10 +77,51 @@ def recorded_compiler(example: Example) -> dict:
     }
 
 
-def answer_for(suite: Suite, example: Example, model: Path, limits) -> dict:
+def run_model(program: Path, model: Path, timeout: float) -> dict:
+    """The model's pane for a suite program, as `run_on_model` gives it.
+    The suite's programs are the repository's own, so the model runs
+    directly, without the local explorer's limits and reaper, whose start
+    of a process costs more than the model's run."""
+    start = time.monotonic()
+    report: dict = {"position": None, "decl": None}
+    try:
+        proc = subprocess.run(
+            [str(model), str(program)],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        result = Result("error", (), None, f"timed out: {model} (the model)")
+        proc = None
+    seconds = round(time.monotonic() - start, 3)
+
+    def shown(text: str) -> str:
+        return text.replace(str(program), run.PROGRAM)
+
+    if proc is not None:
+        stdout, stderr = shown(proc.stdout), shown(proc.stderr)
+        result = model_result(proc.returncode, stdout, stderr)
+        report.update(run._model_position(stderr))
+    else:
+        stdout = stderr = ""
+    report["step"] = {
+        "exit": proc.returncode if proc else None,
+        "seconds": seconds,
+        "stdout": stdout,
+        "stderr": stderr,
+        "timed_out": proc is None,
+        "overflowed": False,
+    }
+    report["result"] = run._result_json(result)
+    report["_result"] = result
+    return report
+
+
+def answer_for(suite: Suite, example: Example, model: Path, timeout: float) -> dict:
     """What Run answers for a suite program at the default level."""
-    source = example.path.read_text()
-    modelled = run.run_on_model(source, model, None, limits)
+    modelled = run_model(example.path, model, timeout)
     answer = {
         "level": "default",
         "compiler": recorded_compiler(example),
@@ -135,14 +178,13 @@ def export(
     for entry_id in suite.entries:
         write_json(api / "entry" / f"{entry_id}.json", suite.entry(entry_id))
 
-    limits = run.Limits()
-    explorer_proc.configure(jobs, jobs)
+    timeout = run.Limits().model
     examples = list(suite.examples.values())
 
     def one(example: Example) -> None:
         write_json(
             api / "run" / f"{example.name}.json",
-            answer_for(suite, example, model, limits),
+            answer_for(suite, example, model, timeout),
         )
 
     with ThreadPoolExecutor(jobs) as pool:
