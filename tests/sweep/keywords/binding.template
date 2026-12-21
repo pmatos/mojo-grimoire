@@ -1,0 +1,36 @@
+def p(a: Int, b: Int):
+    print(a, b)
+
+
+def d(a: Int, b: Int = 91, c: Int = 92):
+    print(a, b, c)
+
+
+def k(a: Int, *, b: Int):
+    print(a, b)
+
+
+def kd(a: Int = 90, *, b: Int, c: Int = 92):
+    print(a, b, c)
+
+
+def s(a: Int, /, b: Int):
+    print(a, b)
+
+
+def sd(a: Int = 90, /, b: Int = 91):
+    print(a, b)
+
+
+def m(a: Int, /, b: Int, *, c: Int):
+    print(a, b, c)
+
+
+def ko(*, a: Int, b: Int = 91):
+    print(a, b)
+
+
+def main():
+#each
+    $body
+#end

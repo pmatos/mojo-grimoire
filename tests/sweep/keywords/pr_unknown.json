@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "invalid call to 'print': unexpected keyword argument 'foo'"
+}

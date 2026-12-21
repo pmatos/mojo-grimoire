@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'def f(a: Int, *, b: Int) thin -> None' value to 'def(x: Int, *, c: Int) thin -> None' in 'var' initializer"
+}

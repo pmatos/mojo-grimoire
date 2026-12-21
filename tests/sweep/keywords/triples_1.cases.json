@@ -1,0 +1,17 @@
+{"template": "triples.template", "cases": [
+{"name": "o3_VHE_acb", "statements": ["f_i_i_i(a=v, c=e(3), b=r[e(2)])"], "outcome": "finished", "stdout": ["e 3", "e 2", "get 5 2", "call 1 52 3", "end"]},
+{"name": "o3_XEC_bac", "statements": ["var x1 = T(1)", "var x3 = T(3)", "f_v_i_v(b=e(2), a=x1^, c=x3)", "print(x3.n)"], "outcome": "finished", "stdout": ["new 1", "new 3", "e 2", "copy 3", "call 1 2 30", "del 30", "del 1", "3", "del 3", "end"]},
+{"name": "o3_CMG_bca", "statements": ["var x1 = T(1)", "f_v_i_i(b=ch(v), c=r[3], a=x1)", "print(x1.n)"], "outcome": "finished", "stdout": ["new 1", "ch 2", "copy 1", "get 5 3", "call 10 2 53", "del 10", "1", "del 1", "end"]},
+{"name": "o3_CGH_cab", "statements": ["var x1 = T(1)", "f_v_i_i(c=r[e(3)], a=x1, b=r[2])", "print(x1.n)"], "outcome": "finished", "stdout": ["new 1", "e 3", "copy 1", "get 5 2", "get 5 3", "call 10 52 53", "del 10", "1", "del 1", "end"]},
+{"name": "o3_VHX_cba", "statements": ["var x3 = T(3)", "f_i_i_v(c=x3^, b=r[e(2)], a=v)"], "outcome": "finished", "stdout": ["new 3", "e 2", "get 5 2", "call 1 52 3", "del 3", "end"]},
+{"name": "o3_LNC_acb", "statements": ["var x1 = T(1)", "var x3 = T(3)", "f_t_t_v(a=x1, c=x3, b=T(2))", "print(x3.n)"], "outcome": "finished", "stdout": ["new 1", "new 3", "new 2", "copy 3", "call 1 2 30", "del 30", "del 2", "del 1", "3", "del 3", "end"]},
+{"name": "o3_HVH_bac", "statements": ["f_i_i_i(b=v, a=r[e(1)], c=r[e(3)])"], "outcome": "finished", "stdout": ["e 1", "e 3", "get 5 1", "get 5 3", "call 51 1 53", "end"]},
+{"name": "o3_XCG_bca", "statements": ["var x1 = T(1)", "var x2 = T(2)", "f_v_v_i(b=x2, c=r[3], a=x1^)", "print(x2.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 2", "get 5 3", "call 1 20 53", "del 20", "del 1", "2", "del 2", "end"]},
+{"name": "o3_WCN_cab", "statements": ["var x2 = T(2)", "f_v_v_t(c=T(3), a=T(1), b=x2)", "print(x2.n)"], "outcome": "finished", "stdout": ["new 2", "new 3", "new 1", "copy 2", "call 1 20 3", "del 20", "del 1", "del 3", "2", "del 2", "end"]},
+{"name": "o3_CCE_cba", "statements": ["var x1 = T(1)", "var x2 = T(2)", "f_v_v_i(c=e(3), b=x2, a=x1)", "print(x1.n, x2.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "e 3", "copy 1", "copy 2", "call 10 20 3", "del 20", "del 10", "1 2", "del 2", "del 1", "end"]},
+{"name": "o3_MHX_acb", "statements": ["var x3 = T(3)", "f_i_i_v(a=ch(v), c=x3^, b=r[e(2)])"], "outcome": "finished", "stdout": ["new 3", "ch 2", "e 2", "get 5 2", "call 2 52 3", "del 3", "end"]},
+{"name": "o3_VCW_bac", "statements": ["var x2 = T(2)", "f_i_v_v(b=x2, a=v, c=T(3))", "print(x2.n)"], "outcome": "finished", "stdout": ["new 2", "new 3", "copy 2", "call 1 20 3", "del 3", "del 20", "2", "del 2", "end"]},
+{"name": "o3_MWN_bca", "statements": ["f_i_v_t(b=T(2), c=T(3), a=ch(v))"], "outcome": "finished", "stdout": ["new 2", "new 3", "ch 2", "call 2 2 3", "del 2", "del 3", "end"]},
+{"name": "o3_CCG_cab", "statements": ["var x1 = T(1)", "var x2 = T(2)", "f_v_v_i(c=r[3], a=x1, b=x2)", "print(x1.n, x2.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 1", "copy 2", "get 5 3", "call 10 20 53", "del 20", "del 10", "1 2", "del 2", "del 1", "end"]},
+{"name": "o3_WWL_cba", "statements": ["var x3 = T(3)", "f_v_v_t(c=x3, b=T(2), a=T(1))"], "outcome": "finished", "stdout": ["new 3", "new 2", "new 1", "call 1 2 3", "del 2", "del 1", "del 3", "end"]}
+]}
