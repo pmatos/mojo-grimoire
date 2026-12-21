@@ -17,6 +17,14 @@ text of that value. An append changes the place or the temporary its
 first argument names (`Arg.cell`).
 :::
 
+:::readable MojoGrimoire.Interp.replaceIn MojoGrimoire.Interp.stringReplace
+`replace` replaces each occurrence of its first text with its second,
+from the left, without overlap: `"aaa"` with `aa` replaced by `x` is
+`xa`. The empty text occurs before each character but not after the
+last, so `"ab"` with the empty text replaced by `-` is `-a-b`, and
+empty text stays empty.
+:::
+
 :::readable MojoGrimoire.Interp.countIn MojoGrimoire.Interp.stringCount MojoGrimoire.Interp.stringIsCase MojoGrimoire.Interp.stringRepeat MojoGrimoire.Interp.stringJustify
 `count` counts the non-overlapping occurrences of its text from the
 left, and the empty text once more than the receiver has bytes.
@@ -42,7 +50,7 @@ error.
 
 Addition concatenates the texts in order. An append replaces its
 receiver with the concatenation after both operands have been read.
-Comparisons use lexicographic order. A prefix or suffix test compares
+Comparisons use lexicographic order. `replace` gives a new String. A prefix or suffix test compares
 an affix of the selected byte interval. `count_codepoints` counts scalar
 values, and `is_ascii_digit` holds for nonempty text of ASCII digits.
 :::
@@ -59,7 +67,7 @@ MojoGrimoire.Interp.Arg.read 12995874260835769979
 
 MojoGrimoire.Interp.Arg.text 17651921307481749088
 
-MojoGrimoire.Interp.stringValue 9447155914901792431
+MojoGrimoire.Interp.stringValue 476994123356441373
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
 
@@ -82,4 +90,8 @@ MojoGrimoire.Interp.stringRepeat 15951880454848996648
 MojoGrimoire.Interp.stringJustify 15734127808034556141
 
 MojoGrimoire.Interp.Arg.cell 13860902591516613625
+
+MojoGrimoire.Interp.replaceIn 15548649093917179039
+
+MojoGrimoire.Interp.stringReplace 17729343003785573548
 ```

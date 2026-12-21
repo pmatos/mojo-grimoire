@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'replace': value passed to 'old' cannot be converted from 'IntLiteral[1]' to 'StringSpan[old.origin]', it depends on an unresolved parameter 'origin_of(old.origin)'"
+}

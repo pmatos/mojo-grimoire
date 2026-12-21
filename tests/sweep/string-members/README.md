@@ -9,15 +9,22 @@ The members of a quoted literal are probed in `../string-literals/`.
 The rule that explains every recorded probe:
 
 1. **A String has the members that the pin's standard library
-   declares.** A call of one runs it. A member named without a call is a
-   closure, which gives `unsupportedBoundMethod`, except an overloaded
-   one, which is `ambiguousCall` by the rule of
-   [error-classes](../error-classes/README.md#the-rule) (`eq_bound`). Only a name that
-   String lacks gives `unknownAttribute` (`lacked_member`). A member that
-   the model does not have yet is outside the subset (exit 3), by the
-   human's ruling of 2026-12-17 on #243: `find_call`, `strip_call`,
-   `replace_call`, `join_call` and `find_bound`. So is `format`, whose
-   call may raise: a caller that does not raise gives `raisingCall`
+   declares.** A call of one runs it. A method named without a call is a
+   closure, which gives `unsupportedBoundMethod` (`find_bound`), except
+   an overloaded one, which is `ambiguousCall` by the rule of
+   [error-classes](../error-classes/README.md#the-rule) (`eq_bound`):
+   the `bound*.cases.json` files name each member, and find nine overloaded
+   (`strip`, `lstrip`, `rstrip`, `split`, `resize`, `write`, `__init__`,
+   `__eq__`, `__ne__`). Either leaves the argument pack of `print`
+   unresolved (`print_bound_strip`, `typeMismatch`) and fits no
+   initializer of `String` (`string_bound_join`). A member that is not a
+   method, a constant such as `ASCII_LETTERS` or a private field, gives
+   a value. Only a name that String lacks gives `unknownAttribute`
+   (`lacked_member`). A call of a member whose types the model does not
+   have yet is outside the subset (exit 3), by the human's ruling of
+   2026-12-17 on #243: `find_call`, `strip_call` and `join_call`; so is
+   a member that is not a method. So is `format`, whose call may raise:
+   a caller that does not raise gives `raisingCall`
    (`format_string_nonraising`), and a raising one catches its error
    (`format_string_raises`).
 2. **Counts.** `count(substr)` counts the non-overlapping occurrences
@@ -60,7 +67,17 @@ The rule that explains every recorded probe:
    and so does a fill past ASCII only then (`just_fill_unused`). A fill of
    two bytes pads with the first (`just_multibyte_fill`), though the
    library documents a single byte.
-6. **Arity.** A missing or extra argument gives `arityMismatch`
+6. **Replacement.** `replace(old, new)` replaces each non-overlapping
+   occurrence of `old` from the left (`replace_call`, `replace_overlap`,
+   `replace_unicode`). The empty text occurs before each character and
+   not after the last, and empty text stays empty (`replace_empty_old`,
+   `replace_empty_cases`). Both parameters are `StringSpan`s, which a
+   String or a literal converts to, and `replace` has one candidate, so
+   an `Int` or a `Bool` gives `typeMismatch` (`replace_int`,
+   `replace_bool`) and a third argument `arityMismatch` (`replace_three`,
+   `replace_arity`). The result is a `String` (`replace_type`), and its
+   arguments may be places, the receiver included (`replace_place_args`).
+7. **Arity.** A missing or extra argument gives `arityMismatch`
    (`count_none`, `count_two`, `pred_arg`).
 
 ## Gaps

@@ -76,6 +76,24 @@ def stringJustify (fuel : Nat) (side : JustifySide) (text fill : String) (width 
     | .center => pad / 2
   pure (("".pushn c left ++ text).pushn c (pad - left))
 
+/-- The characters `s` with each non-overlapping occurrence of the
+nonempty `old` replaced by `new`, from the left, given `n` steps, as
+many as `s` has characters. -/
+def replaceIn (old new : List Char) : Nat → List Char → List Char
+  | 0, s => s
+  | _, [] => []
+  | n + 1, s@(c :: rest) =>
+    if old.isPrefixOf s then new ++ replaceIn old new n (s.drop old.length)
+    else c :: replaceIn old new n rest
+
+/-- `text` with each non-overlapping occurrence of `old` replaced by
+`new`, from the left. The empty text occurs before each character, but
+not at the end, so `"ab"` gives `-a-b` for `-`, and empty text stays
+empty (`string-members/replace_*`). -/
+def stringReplace (text old new : String) : String :=
+  if old.isEmpty then String.join (text.toList.map fun c => new.push c)
+  else String.ofList (replaceIn old.toList new.toList text.length text.toList)
+
 /-- Apply the selected operation with the `fuel` left. Return a
 conversion error as data until the call has released the arguments it
 borrowed. -/
@@ -110,6 +128,7 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .repeat, [n] => pure (.ok (.string (← stringRepeat fuel text (← asInt (← n.read)))))
   | .justify side, [width, fill] =>
     pure (.ok (.string (← stringJustify fuel side text (← fill.text) (← asInt (← width.read)))))
+  | .replace, [old, new] => pure (.ok (.string (stringReplace text (← old.text) (← new.text))))
   | _, _ => stuck "unexpected arguments to a String operation"
 
 /-- Evaluate an ordinary argument list, preserving the lifetime of a

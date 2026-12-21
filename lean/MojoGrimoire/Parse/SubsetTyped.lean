@@ -24,8 +24,8 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   struct, or of a value whose type inference does not give, is checked as
   usual;
 - a use of a member of a String that the model has no operation for yet,
-  such as `s.find(t)` or `s * 2`, by the human's ruling of 2026-12-17 on
-  #243 (`MojoGrimoire.Check.unmodelledStringMembers`);
+  such as `s.find(t)`, by the human's ruling of 2026-12-17 on #243
+  (`MojoGrimoire.Check.textMemberOutside`);
 - a slice that the model does not run (#1225): a slice of a list with no
   step, which gives a `Span`; one of any other value that may have it; and a
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
@@ -110,11 +110,9 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | .string =>
-    if MojoGrimoire.Check.unmodelledStringMembers.contains m then some (outsideStringMember m)
-    else none
+    if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
   | .str _ =>
-    if MojoGrimoire.Check.unmodelledLiteralMembers.contains m then some (outsideLiteralMember m)
-    else none
+    if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else none
   | _ => none
