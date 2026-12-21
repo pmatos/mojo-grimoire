@@ -45,10 +45,13 @@ The values that the scopes it leaves own were destroyed before it, where
 the destruction of values puts their ends.
 :::
 
-:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.unwindStep
+:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.unwindStep
 *Leaving a protected scope.* When a return or an error skips the end
-of the block, destroy its remaining owned locals. Preserve the outer
-variables for the next clause.
+of the block, destroy its remaining owned values. Preserve the outer
+variables for the next clause. A mark separates the parameters of a body
+from its locals. The parameters die first, the newest first, and then the
+locals, the newest first by where they are declared, whatever the order in
+which they were given their values.
 :::
 
 :::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
@@ -66,13 +69,17 @@ outside the subset bypasses these clauses.
 :::
 
 ```pins
+MojoGrimoire.Interp.unwindOrder 6301318436395694372
+
+MojoGrimoire.Interp.frameMark 5296716421579806943
+
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
 MojoGrimoire.Interp.readCursor 6375926315479187441
 
 MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
-MojoGrimoire.Interp.unwindStep 17038359003023607173
+MojoGrimoire.Interp.unwindStep 3331406003226689007
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
