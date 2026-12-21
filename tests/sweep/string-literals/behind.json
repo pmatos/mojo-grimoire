@@ -1,0 +1,30 @@
+{
+  "note": "Probes of tests/sweep/string-literals/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "string-literals/binop_field_store": 238,
+    "string-literals/binop_index_store": 238,
+    "string-literals/binop_lit_index": 238,
+    "string-literals/binop_transfer": 238,
+    "string-literals/binop_var_index": 238,
+    "string-literals/bound_l_conversiontopythonerrortype_upper": 238,
+    "string-literals/bound_l_from_upper": 238,
+    "string-literals/bound_l_unsafe_is_trivially_copyable": 238,
+    "string-literals/bound_l_unsafe_is_trivially_deinitable": 238,
+    "string-literals/bound_l_unsafe_is_trivially_movable": 238,
+    "string-literals/bound_l_value": 238,
+    "string-literals/concat_field_store": 238,
+    "string-literals/escape_unknown": 238,
+    "string-literals/for_literals": 238,
+    "string-literals/format_basic": 238,
+    "string-literals/format_index": 238,
+    "string-literals/format_missing": 238,
+    "string-literals/format_noraise": 238,
+    "string-literals/join_empty": 238,
+    "string-literals/join_ints": 238,
+    "string-literals/join_literal_list": 238,
+    "string-literals/join_misfit": 238,
+    "string-literals/join_string_list": 238,
+    "string-literals/lit_find": 238,
+    "string-literals/overload_init": 238
+  }
+}
