@@ -353,7 +353,7 @@
       $("fuel").closest("label").style.display = "none";
       $("verdict-detail").textContent = "Pick a suite program under Examples and press Run: the page shows the " +
         "compiler's recorded result beside the model's, as the site was built. " + LOCAL;
-    } else if (!TOKEN) banner("This page has no token. Open the URL that scripts/explorer.py printed.");
+    } else if (!STATIC && !TOKEN) banner("This page has no token. Open the URL that scripts/explorer.py printed.");
     let info, specPayload;
     try {
       [info, specPayload] = await Promise.all([api("/api/info"), api("/api/spec")]);
