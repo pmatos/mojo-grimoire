@@ -85,9 +85,11 @@ def loop (prog : Program) (c : Expr) (exits : Bool) (body : Replay) : Replay := 
     let s2 := if exits then joinWithEdge e2 e2.continues else e2
     let exit := if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1
     set (if exits then joinWithEdge (joinWithEdge (exit.taking c false) e1.breaks) e2.breaks else exit)
+    modify fun s => { s with tries := joinTries e1.tries e2.tries }
     pure second
   else do
     set (if exits then joinWithEdge (s0.taking c false) e1.breaks else s0)
+    modify fun s => { s with tries := e1.tries }
     pure again
   modify fun s => { (if exits then s else s.taking c false) with events := e1.events }
   pure replay

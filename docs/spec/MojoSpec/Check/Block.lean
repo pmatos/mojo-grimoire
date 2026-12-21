@@ -46,7 +46,8 @@ in a program that holds a constant test that makes code dead
   condition, with $`M`, $`H`, $`T` and $`P` joined with those of the
   second check of the body when it can reach its end. When nothing was
   added, or the first check of the body cannot reach its end, it is the
-  state after the first check of the condition.
+  state after the first check of the condition. The error edges that
+  either check of the body sends to a clause around the loop join.
 * Inside a loop's body, a `break` or a `continue` ends the variables of
   the scopes it leaves (`checkLoopExit`), and the point after it cannot
   be reached. The state at the next test joins, as branches join, the
@@ -86,7 +87,11 @@ declaration's name and which struct types have no fields.
 *Protected suites.* The body of a `try` with a handler can raise.
 An `except` can rethrow to an enclosing handler or a raising caller.
 The normal path passes through any `else`. Cleanup in `finally` runs
-on both normal and abrupt exits.
+on both normal and abrupt exits. A handler starts from what the error
+edges of its body leave, and cannot be reached when none does; an
+`else` and a handler send their own errors to the clause around them.
+A `finally` starts from what the normal end of its body and its error
+edges leave, joined, and after it an error that reached it goes on.
 :::
 
 :::readable MojoGrimoire.Check.prepareRefs
@@ -94,17 +99,18 @@ on both normal and abrupt exits.
 record of changes to its operands. Each call used as a place has the type,
 origins, mutability and temporary storage of its result. These facts
 are available throughout the statement. The call's arguments and their
-effects are checked where the call occurs.
+effects are checked where the call occurs. An error edge still pending
+leaves first.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 18263922991286238686
+MojoGrimoire.Check.checkGuarded 13829463286737018673
 
 MojoGrimoire.Check.guardedHead 15292486185939633997
 
 MojoGrimoire.Check.checkCond 6836905371045433280
 
-MojoGrimoire.Check.checkStmt 74453512866466534
+MojoGrimoire.Check.checkStmt 16265953741142008581
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
@@ -130,5 +136,5 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 14634541829944491578
+MojoGrimoire.Check.prepareRefs 16383685484773377615
 ```

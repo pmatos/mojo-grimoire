@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Pass
-import MojoGrimoire.Check.Exit
+import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.ArgLoad
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Steps
@@ -366,7 +366,8 @@ def backDrops (prog : Program) : List Param → List Expr → CheckM Unit
 /-- Rechecks captured arguments, but one built in its turn
 (`loadedArgs`), whose steps are checked then, then performs any getter cleanups that become due as a
 call loads them, then takes the places that a `var`
-argument transfers (#572), and finally records the places the call
+argument transfers (#572), leaves by its error edge if it can raise
+(`leaveEdge`), and finally records the places the call
 changes, with those of its late getters, once its steps are checked
 (`recordCall`), and gives its result. The action `changed` runs once, after those
 transfers, in the state they leave. -/
@@ -383,6 +384,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
     let _ ← finishGetterLoads prog loaded order .noneType
     pending.forM (checkArgLiteralDrops prog)
   for q in takenArgs sig.params pending do markMoved prog q
+  leaveEdge
   recordCall prog late callee loaded order (← changed)
   recheckIntElemArgs prog sig.params args marks
   backDrops prog sig.params args

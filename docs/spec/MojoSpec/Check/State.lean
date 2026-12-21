@@ -148,7 +148,9 @@ point can be reached; after a `return`, a `break` or a `continue` it
 cannot. Inside a loop's body, it holds how many variables are in scope
 outside the body, and what the body's `break` statements and its
 `continue` statements leave so far, joined (`LoopEdge`), which a state
-restored to an earlier one keeps. It holds the set of
+restored to an earlier one keeps. It holds the same for the error edges
+to the clause of each `try` and `finally` around the point, and marks an
+operation whose error edge has not left yet. It holds the set of
 references bound with `ref` that are invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
 (`Phase`): each phase skips the checks of the others (`flowCheck` and
@@ -256,11 +258,12 @@ error to its caller. A `try` suite with an `except` clause may also
 raise. The permission ends at the end of that suite. A raising call
 elsewhere fails with `raisingCall`, even if this particular call would
 succeed. Check the effect of the selected overload after its arguments
-match and before converting the result.
+match and before converting the result. A call that can raise marks the
+error edge that it leaves by once its moves are done.
 :::
 
 ```pins
-MojoGrimoire.Check.checkRaises 8473163036741614150
+MojoGrimoire.Check.checkRaises 18314332909213406935
 
 MojoGrimoire.Check.Access 8977502636847598518
 
@@ -286,7 +289,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 856426514836134197
+MojoGrimoire.Check.State 18316145516780247614
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -302,15 +305,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 16548903060045028942
+MojoGrimoire.Check.restoreKeeping 12691540449404662485
 
-MojoGrimoire.Check.inTypePhase 2455493547113931361
+MojoGrimoire.Check.inTypePhase 15066922881786349003
 
 MojoGrimoire.Check.instCheck 14984109936511308217
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 13857044798741754733
+MojoGrimoire.Check.instRecord 2042654675149187718
 
 MojoGrimoire.Check.splitPlace 16600176942776116031
 
@@ -348,13 +351,13 @@ MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 9711192400452154725
 
-MojoGrimoire.Check.withStanding 9751724092611765610
+MojoGrimoire.Check.withStanding 9906960704132639855
 
 MojoGrimoire.Check.standingLiteral 12337656160461970539
 
 MojoGrimoire.Check.builtInTurn 13937217855571957904
 
-MojoGrimoire.Check.withSlotted 3881006124077223882
+MojoGrimoire.Check.withSlotted 9736892710527478247
 
 MojoGrimoire.Check.withFlag 17905623246248246767
 

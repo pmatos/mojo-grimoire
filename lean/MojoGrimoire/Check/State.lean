@@ -202,7 +202,9 @@ declarations resolve in their order (`resolved`, `resolvedInOrder`), which
 the body never changes (#880). Inside a loop's body, `loop`
 holds how many variables are in scope outside it, and `breaks` and
 `continues` what its `break` and `continue` statements leave so far,
-joined (#276). After a
+joined (#276). `tries` holds the same for the error edges to the clause
+of each `try` and `finally` around the point, innermost first, and
+`raising` marks an operation whose edge has not left yet (#1593). After a
 `return`, a `break` or a `continue`, the current point cannot be
 reached. -/
 structure State where
@@ -226,6 +228,8 @@ structure State where
   loop : Option Nat := none
   breaks : Option LoopEdge := none
   continues : Option LoopEdge := none
+  tries : List (Nat × Option LoopEdge) := []
+  raising : Bool := false
   deriving BEq
 
 /-- The monad of the checker: it reads and updates the state, and may reject
@@ -236,6 +240,7 @@ abbrev CheckM := StateT State (Except CheckError)
 Check this only after the actual call has resolved (#974). -/
 def checkRaises (raises : Bool) : CheckM Unit := do
   if raises && !(← get).raises then throw .raisingCall
+  if raises then modify ({ · with raising := true })
 
 /-- Whether `e` is a literal of a list or an array, which builds each
 literal among its elements in its turn where it initializes a value
@@ -294,9 +299,11 @@ def flowThrow (err : CheckError) : CheckM Unit := flowThrowAt .uses err
 
 /-- Sets the state `s`, an earlier one, but keeps what the instantiation
 phase has recorded since (`InstEvent`), and what the `break` and
-`continue` statements of the innermost loop's body found since leave. -/
+`continue` statements of the innermost loop's body and the error edges
+found since leave. -/
 def restoreKeeping (s : State) : CheckM Unit :=
-  modify fun cur => { s with events := cur.events, breaks := cur.breaks, continues := cur.continues }
+  modify fun cur => { s with events := cur.events, breaks := cur.breaks, continues := cur.continues,
+                             tries := cur.tries }
 
 /-- Runs `x` in the type phase, as the compiler types what it checks, and
 then goes on in the phase it was in: what only a later phase checks, a use
