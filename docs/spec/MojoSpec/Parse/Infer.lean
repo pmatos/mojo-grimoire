@@ -218,7 +218,7 @@ MojoGrimoire.Parse.inferTarget 14186324085729069611
 
 MojoGrimoire.Parse.inferStmt 14011551156720261602
 
-MojoGrimoire.Parse.inferBlock 5840319207481938195
+MojoGrimoire.Parse.inferBlock 2153210353450952021
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 

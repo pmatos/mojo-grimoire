@@ -72,7 +72,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
+      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
+      | "$String$write", _ :: ps, _ =>
         let construct := f == "String"
         checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
       | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>

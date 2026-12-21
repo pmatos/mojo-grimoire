@@ -232,6 +232,15 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
       (·.origin.isSome)
   | _ => false
 
+/-- Whether a loop with the binding `b` over the iterable `source`, of
+type `t`, is one the model covers (#1594): `for var` and `for ref` over a
+range, `for var` over a list, and `for ref` over a list the loop borrows,
+a place or a reference result. -/
+def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
+    (t : Ty) : Bool :=
+  b == .plain || (rangeType? t).isSome || t matches .list _ &&
+    (b == .var || source matches .place _ || env.refResult prog source)
+
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/

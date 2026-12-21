@@ -25,13 +25,14 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
 a reversal or overloaded type name, a range
 member outside the subset, a `for` over anything other than a range,
-a list or a list iterator, a type argument applied to a struct of the
+a list or a list iterator, a `for var` or `for ref` loop the subset does
+not cover (`outsideBinding`), a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
@@ -55,7 +56,6 @@ MojoGrimoire.Parse.outsideArrayMember 16165854554840627418
 
 MojoGrimoire.Parse.ReadError 14870188863103296761
 
-
 MojoGrimoire.Parse.outsideOutSelf 6757449440262919945
 
 MojoGrimoire.Parse.outsideRange 2935899728583993096
@@ -77,4 +77,6 @@ MojoGrimoire.Parse.outsideFor 17325325092213112968
 MojoGrimoire.Parse.outsideStringMember 9920917354204897769
 
 MojoGrimoire.Parse.outsideLiteralMember 17920949533077242946
+
+MojoGrimoire.Parse.outsideBinding 10287621868363390100
 ```

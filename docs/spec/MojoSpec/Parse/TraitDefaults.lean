@@ -44,7 +44,8 @@ may call them.
 the program has the methods it takes after its own. They are not members
 written in its body: a default is checked once, where its trait stands,
 with the trait as the type of `self`, and runs on every struct that takes
-it. A static default stays static.
+it. A static default stays static. Each struct that declares `Writable`
+then has its writers (`withWriters`).
 :::
 
 ```pins
@@ -66,5 +67,5 @@ MojoGrimoire.Parse.inheritedCopying 15017684713270693338
 
 MojoGrimoire.Parse.StructDecl.withTraitMethods 7900633340565581498
 
-MojoGrimoire.Parse.supplyTraitMethods 13716077901907762831
+MojoGrimoire.Parse.supplyTraitMethods 14249587994535495290
 ```

@@ -239,7 +239,8 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
 `out` parameter `out` is the result, `return e` initializes it with `e`,
 which the model reads as the assignment to it and then a bare `return`; a
 `return` of its bare source name is left for validation to reject,
-even if a declaration in that block shadows it. A `for` snapshots its
+even if a declaration in that block shadows it. A `for`, whichever its
+binding (`LoopBinding`), snapshots its
 bounds in a fresh cursor before the first test. Every iteration advances
 the cursor before the user body, so a `continue` reaches the next value.
 Each cursor increases the number of names in scope, keeping nested and
@@ -247,12 +248,20 @@ successive loops distinct (#1029). -/
 def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     List Stmt → List Stmt
   | [] => []
-  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest =>
-    let (source, t) := inferExpr prog env .unknown source
-    let loop := env.forLoop x source (t.getD .unknown) (env.refResult prog source)
-    loop.setup ++ (.whileLoop loop.more
-      (loop.next :: inferBlock prog result out loop.inner body) ::
-      inferBlock prog result out loop.outer rest)
+  | s@(.whileLoop (.call f [source]) (.decl x _ none :: body)) :: rest =>
+    match loopBinding? f with
+    | some b =>
+      let (source, t) := inferExpr prog env .unknown source
+      let loop := env.forLoop prog x source (t.getD .unknown) (env.refResult prog source) b
+      loop.setup ++ (.whileLoop loop.more
+        (loop.next ++ inferBlock prog result out loop.inner body) ::
+        inferBlock prog result out loop.outer rest)
+    | none =>
+      match bindTargets prog result env s with
+      | some (here, env') => here ++ inferBlock prog result out env' rest
+      | none =>
+        let (s', env') := inferStmt prog result out env s
+        s' :: inferBlock prog result out env' rest
   | .ret (some e) :: rest =>
     match out with
     | some r =>
