@@ -85,30 +85,46 @@ def guardedHead : Expr → Bool
   | _ => false
 
 /-- Only the protected body of a handler gains permission to raise.
-An `else` follows a normal exit and a `finally` sees every exit. -/
+An `else` follows a normal exit and a `finally` sees every exit. A
+handler starts from what the error edges of its body leave, and cannot
+be reached when none does (`onEdge`); an `else` and a handler send their
+own edges to the clause around them. A `finally` starts from what its
+body's normal end and its edges leave, joined, and after it an error that
+reached it goes on (#1593). -/
 def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM Unit := do
   let s0 ← get
+  let fin := c == .call "$finally" []
+  if c == .call "$try" [] || fin then set { s0 with tries := (s0.vars.length, none) :: s0.tries }
   if c == .call "$try" [] then
-    set { s0 with raises := true }
+    modify fun s => { s with raises := true }
     body
     let s1 ← get
-    restoreKeeping { s0 with handling := true }
+    restoreKeeping (onEdge { s0 with handling := true } (s1.tries.head?.bind (·.2)))
+    modify fun s => { s with tries := s.tries.drop 1 }
     clause
     restoreKeeping { joinStates s1 (← get) with raises := s0.raises, handling := s0.handling }
   else
     body
     let s1 ← get
-    if c == .call "$finally" [] then modify fun s => { s with live := s0.live }
+    let edge := if fin then s1.tries.head?.bind (·.2) else none
+    modify fun s => { s with tries := s.tries.drop 1 }
+    if fin then modify fun s => { joinStates s (onEdge s edge) with live := s0.live }
     else modify fun s => { s with raises }
     clause
+    if edge.isSome then
+      modify fun s => { s with raising := true }
+      leaveEdge
+    if !fin then modify fun s => { s with tries := s1.tries.take 1 ++ s.tries }
     modify fun s => { s with live := s.live && s1.live, raises := s0.raises }
 
 /-- Start a new statement with no operand changes; none waits for an
-operation then, as each is made by its operation's last step (`operation`). Give each call-rooted place the same static alias information as a
+operation then, as each is made by its operation's last step (`operation`).
+An error edge still marked leaves first (`leaveEdge`). Give each call-rooted place the same static alias information as a
 reference binding. Probing a result reads no argument and records no
 change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/
 def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
+  leaveEdge
   modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do
     let t := (← operandTy prog e).getD .unknown
@@ -128,7 +144,7 @@ its next test joins those that the end of
 its body and its `continue` statements leave; the state after the loop
 joins the state that its test leaves when it fails, the first time or
 once the body has run, with those that its `break` statements leave
-(#276). A body with no `break` or `continue` of its own
+(#276). The error edges of the body's passes join (`joinTries`). A body with no `break` or `continue` of its own
 (`blockOwnExits`) has nothing to join, and its loop is checked without
 them, as it was before #276: the soundness proofs of the fragments, whose
 bodies have none, follow that rule. -/
@@ -173,7 +189,10 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         let s2 := joinWithEdge e2 e2.continues
         let exit := if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1
         set (joinWithEdge (joinWithEdge (exit.taking c false) e1.breaks) e2.breaks)
-      else set (joinWithEdge (s0.taking c false) e1.breaks)
+        modify fun s => { s with tries := joinTries e1.tries e2.tries }
+      else
+        set (joinWithEdge (s0.taking c false) e1.breaks)
+        modify fun s => { s with tries := e1.tries }
       modify fun s => { s with events := e1.events }
     else do
       let pre ← get
@@ -192,7 +211,10 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         checkScope prog sig body
         let s2 ← get
         set (if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1)
-      else set s0
+        modify fun s => { s with tries := joinTries s1.tries s2.tries }
+      else
+        set s0
+        modify fun s => { s with tries := s1.tries }
       modify fun s => { s.taking c false with events := s1.events }
   | s => checkSimple prog sig s
 

@@ -24,7 +24,7 @@ can then require another visit from the state at its next test.
 The inner body may already have been visited from that very state
 after its condition. Reusing the result leaves the rule for the
 loop unchanged. In particular, both visits contribute their
-reachable `break` exits, and only the first supplies the events of the body.
+reachable `break` exits and their error edges, and only the first supplies the events of the body.
 The body starts on the true edge. Only a possible false edge or a reachable
 `break` lets the loop finish.
 :::
@@ -53,7 +53,7 @@ MojoGrimoire.Check.LoopReplay.save 3272787904642648118
 
 MojoGrimoire.Check.LoopReplay.save_eq 8541017213032962121
 
-MojoGrimoire.Check.LoopReplay.loop 2832751232141152938
+MojoGrimoire.Check.LoopReplay.loop 3845684714091134543
 
 MojoGrimoire.Check.LoopReplay.loop_eq 2137105951906004678
 

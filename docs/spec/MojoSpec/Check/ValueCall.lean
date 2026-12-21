@@ -39,12 +39,13 @@ arguments are typed, the call is `missingMethod`.
 `print` are, so a getter among them can release what it last uses, and
 waits for the call. The operand of `raise`
 can be the error itself or a value that supplies its text. A bare
-`raise` needs a current error and propagates it again. Execution cannot
-reach the next statement through a `raise`.
+`raise` needs a current error and propagates it again. Once its
+message is made, a `raise` leaves by its error edge, and execution cannot
+reach the next statement through it.
 :::
 
 ```pins
-MojoGrimoire.Check.checkErrorCall 9049914715924585079
+MojoGrimoire.Check.checkErrorCall 16361513980433836614
 
 MojoGrimoire.Check.valueCallee 4461224663499496554
 
