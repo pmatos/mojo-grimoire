@@ -59,7 +59,7 @@ destroys what the operation's other operands made, with these exceptions:
 - A value made in the index of another such subscript, as `C(3)` above.
 - What the same literal has loaded before, a copied place or the result of
   a getter, as in `show([c, w[0], w[1]])`.
-- What a literal made that is not an argument of a call, as `C(1)` in
-  `var z: List[C] = [C(1), w[0]]`, or an argument of `len` or `extend`.
+- What a literal made as an argument of `len` or `extend`, as `C(1)` in
+  `len([C(1), w[0]])`.
 
 ([#1489](https://github.com/pmatos/mojo-grimoire/issues/1489)).

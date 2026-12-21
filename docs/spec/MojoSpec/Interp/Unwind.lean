@@ -42,6 +42,15 @@ temporary and the temporaries its index holds die first, and then those
 of the arguments before it that are not yet stored back.
 :::
 
+:::readable MojoGrimoire.Interp.operandsReleasing MojoGrimoire.Interp.operandsReleasing.go
+*Rule: an element that raises.* The elements of a literal, and the
+arguments of a fieldwise construction, are evaluated in order. When one
+raises, the values made for those before it die before the error goes
+on, the last made first, the elements of a literal already built in
+their order. In `[mk(4), mk(5)], [mk(6), mk(3)]` where `mk(3)` raises,
+the value of `mk(6)` dies first, then those of `mk(4)` and `mk(5)`.
+:::
+
 :::readable MojoGrimoire.Interp.fieldwiseValue
 *Fieldwise construction.* Evaluate the arguments in order. Read the
 operands in the order given by `fieldRank`, pairing each with its declared
@@ -53,6 +62,10 @@ call are.
 :::
 
 ```pins
+MojoGrimoire.Interp.operandsReleasing.go 17192403324359710071
+
+MojoGrimoire.Interp.operandsReleasing 7553790238534962598
+
 MojoGrimoire.Interp.searchTemps 6230589073947344521
 
 MojoGrimoire.Interp.loadOrRelease 5846628861739829877
@@ -63,7 +76,7 @@ MojoGrimoire.Interp.dropPendingArg 4073169503805030942
 
 MojoGrimoire.Interp.loadPending 10110759134199211592
 
-MojoGrimoire.Interp.fieldwiseValue 9793190444297962888
+MojoGrimoire.Interp.fieldwiseValue 12639636675123644762
 
 MojoGrimoire.Interp.dropOnRaise 11565306323666702791
 
