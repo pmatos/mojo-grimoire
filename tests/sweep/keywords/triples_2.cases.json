@@ -1,0 +1,17 @@
+{"template": "triples.template", "cases": [
+{"name": "o3_CXG_acb", "statements": ["var x1 = T(1)", "var x2 = T(2)", "f_v_v_i(a=x1, c=r[3], b=x2^)", "print(x1.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 1", "get 5 3", "call 10 2 53", "del 2", "del 10", "1", "del 1", "end"]},
+{"name": "o3_EWN_bac", "statements": ["f_i_v_t(b=T(2), a=e(1), c=T(3))"], "outcome": "finished", "stdout": ["new 2", "e 1", "new 3", "call 1 2 3", "del 2", "del 3", "end"]},
+{"name": "o3_VMX_bca", "statements": ["var x3 = T(3)", "f_i_i_v(b=ch(v), c=x3^, a=v)"], "outcome": "finished", "stdout": ["new 3", "ch 2", "call 2 2 3", "del 3", "end"]},
+{"name": "o3_ENL_cab", "statements": ["var x3 = T(3)", "f_i_t_t(c=x3, a=e(1), b=T(2))"], "outcome": "finished", "stdout": ["new 3", "e 1", "new 2", "call 1 2 3", "del 2", "del 3", "end"]},
+{"name": "o3_NGX_cba", "statements": ["var x3 = T(3)", "f_t_i_v(c=x3^, b=r[2], a=T(1))"], "outcome": "finished", "stdout": ["new 3", "new 1", "get 5 2", "call 1 52 3", "del 3", "del 1", "end"]},
+{"name": "o3_LLX_acb", "statements": ["var x1 = T(1)", "var x2 = T(2)", "var x3 = T(3)", "f_t_t_v(a=x1, c=x3^, b=x2)"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "call 1 2 3", "del 3", "del 2", "del 1", "end"]},
+{"name": "o3_HLG_bac", "statements": ["var x2 = T(2)", "f_i_t_i(b=x2, a=r[e(1)], c=r[3])"], "outcome": "finished", "stdout": ["new 2", "e 1", "get 5 1", "get 5 3", "call 51 2 53", "del 2", "end"]},
+{"name": "o3_VNW_bca", "statements": ["f_i_t_v(b=T(2), c=T(3), a=v)"], "outcome": "finished", "stdout": ["new 2", "new 3", "call 1 2 3", "del 3", "del 2", "end"]},
+{"name": "o3_EWC_cab", "statements": ["var x3 = T(3)", "f_i_v_v(c=x3, a=e(1), b=T(2))", "print(x3.n)"], "outcome": "finished", "stdout": ["new 3", "e 1", "new 2", "copy 3", "call 1 2 30", "del 30", "del 2", "3", "del 3", "end"]},
+{"name": "o3_EMH_cba", "statements": ["f_i_i_i(c=r[e(3)], b=ch(v), a=e(1))"], "outcome": "finished", "stdout": ["e 3", "ch 2", "e 1", "get 5 3", "call 1 2 53", "end"]},
+{"name": "o3_NLL_acb", "statements": ["var x2 = T(2)", "var x3 = T(3)", "f_t_t_t(a=T(1), c=x3, b=x2)"], "outcome": "finished", "stdout": ["new 2", "new 3", "new 1", "call 1 2 3", "del 1", "del 3", "del 2", "end"]},
+{"name": "o3_XHG_bac", "statements": ["var x1 = T(1)", "f_v_i_i(b=r[e(2)], a=x1^, c=r[3])"], "outcome": "finished", "stdout": ["new 1", "e 2", "get 5 2", "get 5 3", "call 1 52 53", "del 1", "end"]},
+{"name": "o3_GMH_bca", "statements": ["f_i_i_i(b=ch(v), c=r[e(3)], a=r[1])"], "outcome": "finished", "stdout": ["ch 2", "e 3", "get 5 1", "get 5 3", "call 51 2 53", "end"]},
+{"name": "o3_MWW_cab", "statements": ["f_i_v_v(c=T(3), a=ch(v), b=T(2))"], "outcome": "finished", "stdout": ["new 3", "ch 2", "new 2", "call 2 2 3", "del 3", "del 2", "end"]},
+{"name": "o3_EVL_cba", "statements": ["var x3 = T(3)", "f_i_i_t(c=x3, b=v, a=e(1))"], "outcome": "finished", "stdout": ["new 3", "e 1", "call 1 1 3", "del 3", "end"]}
+]}

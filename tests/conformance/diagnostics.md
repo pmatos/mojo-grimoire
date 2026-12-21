@@ -42,7 +42,7 @@ pattern matches it. Add an anchored pattern in a PR. The loose `immutablePlace`
 pattern used to match the bare word `immutable` in any name (#351).
 For example, it matched the callee in `invalid call to 'immutable':
 unexpected keyword argument 'uninitialized'`. That message has no class
-while keyword arguments are outside the subset (#352).
+until the model reads keyword arguments and gives it one of its own (#1740).
 
 ## Attributes, methods and operators
 

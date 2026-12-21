@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "2 True True",
+    "y yx xy",
+    "..xyx xyx   xyx ",
+    "xyxc cxyx xyxxyx",
+    "True True True"
+  ],
+  "class": null,
+  "diagnostic": null
+}

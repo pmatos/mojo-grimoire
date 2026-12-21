@@ -92,7 +92,7 @@ def main():
   `xs._storage` or `xs._storage_ptr()`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A keyword argument is a syntax error
-  ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
+  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - The method `byte_length` of a list used without a call, such as
   `var f = xs.byte_length`, which makes a method a value
   ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,

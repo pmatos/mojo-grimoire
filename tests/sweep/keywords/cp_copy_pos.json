@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "noMatchingInit",
+  "diagnostic": "cannot construct 'S' with itself, you can remove the constructor call"
+}

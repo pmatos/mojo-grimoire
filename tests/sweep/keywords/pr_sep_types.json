@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'print': value passed to 'sep' cannot be converted from 'IntLiteral[2]' to 'StringSpan[sep.origin]', it depends on an unresolved parameter 'origin_of(sep.origin)'"
+}

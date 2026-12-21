@@ -1,0 +1,55 @@
+struct N:
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+def bad(n: Int) raises -> Int:
+    return n
+
+
+def ok(n: Int) -> Int:
+    return n
+
+
+def f_ii(a: Int, b: Int):
+    pass
+
+
+def f_im(a: Int, mut b: Int):
+    pass
+
+
+def f_in(a: Int, var b: N):
+    pass
+
+
+def f_mi(mut a: Int, b: Int):
+    pass
+
+
+def f_mm(mut a: Int, mut b: Int):
+    pass
+
+
+def f_mn(mut a: Int, var b: N):
+    pass
+
+
+def f_ni(var a: N, b: Int):
+    pass
+
+
+def f_nm(var a: N, mut b: Int):
+    pass
+
+
+def f_nn(var a: N, var b: N):
+    pass
+
+
+def main():
+#each
+    $body
+#end

@@ -199,8 +199,8 @@ it, and a PR adds an anchored entry for it. The human ruled this on
 That ruling also asked for an anchored entry for "invalid call to
 'immutable': unexpected keyword argument 'uninitialized'". No class of
 the model fits it, since the model does not read keyword arguments, so
-such a program is outside its subset, and #352 leaves the message with no
-class until it does. The loose `immutable` that had classed it
+such a program is outside its subset. The human ruled on 2026-12-21 that
+the message gets a class of its own when it does (#1740). The loose `immutable` that had classed it
 `immutablePlace`, through its callee's name, is gone, so that a name that
 holds the word reaches its own anchored entry, as "use of uninitialized
 value 'it's immutable'" is `uninitializedUse` and the implicit-copy
