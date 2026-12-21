@@ -74,6 +74,10 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 -- Mojo reads as that operand.
 #guard mainBody ["def main():", "    var x = 1", "    var y: Int = [[x]]"] ==
   some [.decl "x" .int (some (.int 1)), .decl "y" .int (some (.place (.var "x")))]
+-- One that holds an element of a list stays, so that it copies the
+-- element when its operation loads its operands (#1582).
+#guard (mainBody ["def main():", "    var xs: List[Int] = [1]", "    var y: Int = [xs[0]]"]).bind
+    (·[1]?) == some (.decl "y" .int (some (.list .int [.place (.index (.var "xs") (.int 0))])))
 
 -- Declared, assigned, returned, nested, and of any `Int` expression.
 #guard prints ["var y: Int = [1]", "print(y)"] ["1"]

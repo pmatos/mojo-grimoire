@@ -46,6 +46,14 @@ must remain valid through the other elements. The literal reads them
 before the getter releases its operands.
 :::
 
+:::readable MojoGrimoire.Check.checkArrayLiteral
+Such a literal of $`n` elements whose first element has the type $`u` has
+the type of an array of $`n` elements of type $`u`, which must be a type
+that can be declared. Its other elements are checked as passed at that
+type, its first element's late reads are checked again, and the literal
+is then loaded.
+:::
+
 :::readable MojoGrimoire.Check.checkIterableElems
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of

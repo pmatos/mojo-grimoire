@@ -211,9 +211,11 @@ or in the step that reads the operands when it is stored back
 when its parameter is an `Int`; the getter in the index of an element of
 an `Int` is called when the element is loaded, and, passed `mut`, called
 again when it is stored back, also where no drops wrap it, which
-`loadsBack` cannot tell from a subscript of a list; any other operand stops
-being in use when it is copied, in the rank of copies, or when it is read
-by value. -/
+`loadsBack` cannot tell from a subscript of a list; a literal of one
+`Int` that is no getter, passed to a call, is built with the call's
+literals, in the rank of copies, so its use ends then (`intSingle?`);
+any other operand stops being in use when it is copied, in the rank of
+copies, or when it is read by value. -/
 def operandEvents (prog : Program) (order : LoadOrder) (pl : SlotPlan) (i : Nat) (e : Expr) :
     CheckM (SlotPlan × Nat × List SlotEvent) := do
   let prm := order.param i
@@ -233,7 +235,8 @@ def operandEvents (prog : Program) (order : LoadOrder) (pl : SlotPlan) (i : Nat)
       pure (pl, order.stepAt i (if stored then 2 else 1), ev)
     else
       let (pl, g) := pl.group (← lateLocs prog a)
-      let r := order.rank prog i e
+      let r := if order matches .arguments .. && (intSingle? e).isSome then 1
+        else order.rank prog i e
       let byValue := prm.any fun p => p.conv == .read && byValueIn prog p.ty
       pure (pl, order.stepAt i r, if r == 1 || byValue then [.ends g] else [])
 

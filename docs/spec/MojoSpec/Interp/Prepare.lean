@@ -66,6 +66,16 @@ that its getter returns, a temporary that holds the value of a literal or
 of a borrowed operand, or the value moved out of a transferred place.
 :::
 
+:::readable MojoGrimoire.Interp.plainIndex MojoGrimoire.Interp.plainIndices MojoGrimoire.Interp.byRef MojoGrimoire.Interp.refIndices MojoGrimoire.Interp.byRefIndices
+*Definition: an index changed through its place.* An index of a late
+getter passed `mut`, which the setter takes `mut`, is passed by
+reference when it is a plain place: a variable, a field of one, an
+element of a list indexed by a literal or a variable, or what a getter
+that returns a reference gives from such places (`plainIndex`). The
+setter then changes that place itself. Any other index is a value built
+for the call, and the setter changes only that copy.
+:::
+
 :::readable MojoGrimoire.Interp.prepareArg
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
@@ -105,7 +115,9 @@ takes in its turn and builds into a value of its own, a literal or a
 subscript read late passed `ref` as an index, is read as soon as it is
 prepared: its getters run then, before the arguments after it are
 evaluated, and the call takes the value it gives, or, from a getter that
-returns a reference, that reference. When the preparation
+returns a reference, that reference. Only a setter, or an argument passed
+`ref`, is taken in its turn, and with no argument before it nothing needs
+to die. When the preparation
 of an argument raises, what the arguments before it made dies, the last
 one first, before the error goes on: in `d3(1, mkd(2), mkint(k * 100))`,
 where `mkint` raises, the value of `mkd(2)` dies first.
@@ -130,7 +142,7 @@ MojoGrimoire.Interp.callParams 5302248982974667824
 
 MojoGrimoire.Interp.inPlace 4724891439204805953
 
-MojoGrimoire.Interp.prepareArg 1052910858429615949
+MojoGrimoire.Interp.prepareArg 3669364575129541082
 
 MojoGrimoire.Interp.intElemAt 4055512142263914522
 
@@ -156,7 +168,7 @@ MojoGrimoire.Interp.Result.read 5244229365969528984
 
 MojoGrimoire.Interp.loadElem 16306994027414688695
 
-MojoGrimoire.Interp.loadArgWith 18321640151127309788
+MojoGrimoire.Interp.loadArgWith 5333523744044915216
 
 MojoGrimoire.Interp.baseResult 11375430904158694889
 
@@ -164,7 +176,7 @@ MojoGrimoire.Interp.intElemBase 3007555701161768866
 
 MojoGrimoire.Interp.storeInto 12785595210009943803
 
-MojoGrimoire.Interp.loadMutLate 13111596827249916355
+MojoGrimoire.Interp.loadMutLate 4527111167115590994
 
 MojoGrimoire.Interp.storeElem 6615844232790906601
 
@@ -172,5 +184,15 @@ MojoGrimoire.Interp.writesBack 10160008477655376700
 
 MojoGrimoire.Interp.backsIn 10653665839766216984
 
-MojoGrimoire.Interp.prepareCallArg 15513633044649163639
+MojoGrimoire.Interp.prepareCallArg 18245501173650188373
+
+MojoGrimoire.Interp.plainIndex 8795471373144129460
+
+MojoGrimoire.Interp.plainIndices 6450169897866841334
+
+MojoGrimoire.Interp.byRef 9445699286068275862
+
+MojoGrimoire.Interp.refIndices 4532349180914789107
+
+MojoGrimoire.Interp.byRefIndices 7474554307578909238
 ```

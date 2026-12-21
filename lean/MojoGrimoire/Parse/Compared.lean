@@ -72,13 +72,31 @@ def foldable : Expr → Bool
   | .list .int [a] => foldable a
   | _ => false
 
+/-- Whether `e` is an element of a list, `p[i]`: a literal `[e]` of type
+`Int` that holds one is kept too. It is a new value, built when its
+operation loads its operands, which copies the element then, as Mojo does
+(#1582): a late getter that changes the list later in the operation does
+not invalidate it. -/
+def listElement : Expr → Bool
+  | .place (.index _ _) => true
+  | _ => false
+
+/-- The index `i` of a place, once inferred. A literal of one `Int` that
+holds an element of a list (`listElement`) becomes that element there, as
+any other singleton does: an index is part of its place, located when the
+place is, so the literal is not built later in the operation. -/
+def placeIndex : Expr → Expr
+  | .list .int [e] => if listElement e then e else .list .int [e]
+  | i => i
+
 /-- Forms a literal of annotation `written`, with type `expected` expected
 of it, and gives its inferred type. `elements` converts its elements in
 order under the supplied element expectation, preserving their count.
 It is called once. Fresh inference and retyping differ only in that
 conversion; the literal's annotation and result type follow the same rules.
 An open singleton expected as `Int` becomes its element when that element
-is an `Int`, unless it is `foldable`. Explicit annotations take precedence. -/
+is an `Int`, unless it is `foldable` or a `listElement`. Explicit
+annotations take precedence. -/
 def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
   let intExpected := written == .unknown && expected == .int
@@ -87,7 +105,7 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
   if intExpected then
     match es with
     | [(e, te)] =>
-      if te == some .int then (if foldable e then .list .int [e] else e, some .int)
+      if te == some .int then (if foldable e || listElement e then .list .int [e] else e, some .int)
       else (.list .unknown [e], te.map (.array · 1))
     | es => (.list .int (es.map (·.1)), some .int)
   else

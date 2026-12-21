@@ -3,7 +3,7 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 587 of the 644 probes. It is behind on 57, which step 4
+The model agrees on 603 of the 660 probes. It is behind on 57, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -25,7 +25,7 @@ of the loop is to model:
   store through a getter whose index is a late getter, are `notAList` in
   the model.
 - `r_two_index_*`: `gv[xs[0], m[xs]]`, a subscript with two indices, is a
-  syntax error in the model (#1386).
+  syntax error in the model (#1386, folded into #1600).
 - `g_i_read_ref_get_st_get` (`notAList`), `g_l_ref_read_glit_opeq`
   (`typeMismatch`): a store or `op=` through a getter whose index is a
   late getter or a literal holding one. `g_i_var_*_opeq`: `op=` through
@@ -37,22 +37,31 @@ of the loop is to model:
   rejects it as `immutablePlace`; the model runs it.
 - `r_lit_untyped_move_then_read`: `var l = [s^, s]`, which the compiler
   runs, is `uninitializedUse` in the model.
-- `r_setter_int_index_back` and `r_set_conv_mut_getter_index_var`:
-  `inca(g[k], 1)`, where the setter of `g` takes `k` `mut` and changes
-  it, and `bump(g[g2[k]])`, whose index is stored back through `g2`.
-  The model does not store the change back into `k`, nor call the
-  setter of `g2`.
+- `r_set_conv_mut_getter_index_var` and `r_set_conv_nested_back`:
+  `bump(g[g2[k]])`, whose index the setter of `g` takes `mut` and which
+  is itself stored back through the setter of `g2`. The model passes the
+  index to the setter of `g` by value and never calls the setter of
+  `g2`.
+- `r_set_conv_lit_var_index`: `bump(g[[vk]])`, a literal of one `Int`
+  that holds a variable, as the index that the setter takes `mut`. The
+  compiler rejects the temporary as `immutablePlace`; inference reads the
+  literal as `vk`, so the model runs it and changes `vk`. The same holds
+  for `r_set_conv_lit_getter_index`, `bump(g[g2[[vk]]])`.
+- `r_set_conv_store_readonly_ref`: `g[rgr[vk]] = 5`, a store whose index
+  is a reference that a getter on a read-only receiver returns into the
+  mutable `vk`. The compiler changes `vk` through it; the model rejects
+  the store as `immutablePlace`.
+- `r_ref_getter_index_origin_mut`: `bump(rgr[vk])`, a getter on a
+  read-only receiver whose reference points into its index. The compiler
+  passes that reference and changes `vk`, with no setter; the model
+  rejects it as `immutablePlace`.
 - `r_getter_by_name_index` (`notAList`), `r_iter_getter_index`
   (`unknownVariable`) and `r_int_index_beside_mut`
   (`incb(ys[0], k[m[ys]])`, `invalidatedReference`): the compiler runs
-  them. In `r_move_beside_getter`, `twod(md[gd[1]], dd^)`, the model
-  destroys the moved `dd` at the end of the function, not in the call.
-- `r_set_conv_read_ref_written`: `ma2.__setitem__([ys[0]], m[ys])`, the
-  setter called by name with a literal it takes `ref`. The compiler
-  builds the literal in its turn and runs it; the model rejects it.
-- `r_field_lit_*`, `r_bind_getter_ret` and `r_list_getter_elem*`: a
-  field of a late getter's result, a `ref` bound to it and an element of
-  a list it returns are `notAList` in the model.
+  them.
+- `r_field_lit_*` and `r_list_getter_elem*`: a field of a late getter's
+  result and an element of a list it returns are `notAList` in the
+  model.
 - `g_i_ref_read_get_opeq`: `mr[[m[ys]]] += ys[0]`, `op=` through a
   late getter with an index taken `ref` that holds a getter. The
   compiler's setter stores it back through the same index, so `m[ys]`
@@ -67,8 +76,6 @@ of the loop is to model:
   `sl` once the getter of `m` has run, before the operation runs; the
   model never stores it back, and rejects the elaboration of the programs
   it accepts, so both wait as held programs (`.mojo.held`).
-- `i1464_1`: the model does not keep a one-element literal apart from
-  the place it reads, and reports `argumentExclusivity`.
 - `i1452`: a literal `[k]` of one `Int` is built in its turn, before a
   later getter changes `k`. The model reads it as it reads `k`, after
   the getters.

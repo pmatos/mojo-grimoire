@@ -130,8 +130,15 @@ order of the steps.
   holding a getter with a late index, `r_setter_int_index_back` a
   setter that changes its `Int` index, and `r_move_beside_getter`,
   `r_int_index_beside_mut`, `r_getter_by_name_index`,
-  `r_iter_getter_index` other operations beside such a getter, and `r_inner_setter*` a getter passed `mut` as the index
-  of another getter.
+  `r_iter_getter_index` other operations beside such a getter, `r_inner_setter*` a getter passed `mut` as the index
+  of another getter, `r_set_conv_mut_index_*` a setter's `mut` index that
+  is a variable, an element or a reference a getter returns,
+  `r_set_conv_lit_var_index` a literal of one `Int` as that index,
+  `r_set_conv_nested_back` a late getter as that index,
+  `r_set_conv_store_readonly_ref` a store through a read-only reference
+  as that index, `r_ref_getter_index_origin_mut` a getter returning a
+  reference passed `mut`, and `r_lit_elem_*` a literal of one element of
+  a list beside a getter that changes the list.
 - `l_CTX_*`: a literal that holds a late getter and a call, or an element
   of a list and a call that appends to it, as an operand (`print`, `call`,
   `op`) or on its own, as the value of a `var` (`var`) or of an assignment

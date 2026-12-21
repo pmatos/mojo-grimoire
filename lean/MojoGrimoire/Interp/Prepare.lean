@@ -166,6 +166,52 @@ def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (
   | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)
     else if passedByValue prog self then .load (.loc r) else .arg (.place r)
 
+mutual
+/-- Whether the index `e` of a getter is a place with no temporary in it, or
+the call of a late getter that returns a reference and takes only such
+indices (`refGetter`): what a setter that takes it `mut` changes there
+changes that place (`byRefIndices`, #1582). -/
+def plainIndex (prog : Program) : Expr → Bool
+  | .place (.var _) | .place (.field (.var _) _) => true
+  | .place (.index (.var _) (.int _)) | .place (.index (.var _) (.place (.var _))) => true
+  | .withDrops e@(.call _ _) _ _ _ => plainIndex prog e
+  | e@(.call _ (r :: args)) => refGetter prog e && plainIndex prog r && plainIndices prog args
+  | _ => false
+
+/-- Whether every index of `es` is a `plainIndex`. -/
+def plainIndices (prog : Program) : List Expr → Bool
+  | [] => true
+  | e :: es => plainIndex prog e && plainIndices prog es
+end
+
+/-- The pending index `a` of a getter, prepared as the getter takes it, as
+a reference: a place, or a reference that a getter returns, read by value
+for the getter. -/
+def byRef : Pending → Pending
+  | .load (.loc r) => .arg (.place r)
+  | .load o@(.getter ..) => .temp o
+  | a => a
+
+/-- The pending indices `as` of a getter, written `es`, each one that the
+setter takes `mut`, for `prms`, and that is a `plainIndex`, passed as a
+reference (`byRef`). -/
+def refIndices (prog : Program) : List Param → List Expr → List Pending → List Pending
+  | p :: ps, e :: es, a :: as =>
+    (if p.conv == .mutable && plainIndex prog e then byRef a else a) :: refIndices prog ps es as
+  | _, _, as => as
+
+/-- The getter `o` of a subscript read late passed `mut`, written with the
+receiver and indices `es`, whose setter `set` stores it back: an index
+that the setter takes `mut` is passed to the getter, and so to the
+setter, as a reference into the place it names, so that what the setter
+changes there changes the place, as Mojo does (#1582). An index that
+makes a temporary is passed by value, and what the setter changes there is
+seen nowhere else. -/
+def byRefIndices (prog : Program) : Option FunDecl → List Expr → Operand → Operand
+  | some set, _ :: es, .getter fd (r :: as) pre early post =>
+    .getter fd (r :: refIndices prog set.params.tail es as) pre early post
+  | _, _, o => o
+
 /-- Prepare one call argument in evaluation order. A `var` argument that is
 a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not
@@ -212,8 +258,9 @@ stores back (`Pending.mutLate`, #1582). -/
   | _, a@(.withDrops (.list _ _) _ _ _) => do
     let o ← operand a
     pure (if passedByValue prog prm then .load o else .temp o)
-  | c, a => if let (.mutable, some (f, _)) := (c, lateCall prog a) then do
-      pure (.mutLate (← operand a) (lateSetter prog f))
+  | c, a => if let (.mutable, some (f, es, _)) := (c, lateCall prog a) then do
+      let set := lateSetter prog f
+      pure (.mutLate (byRefIndices prog set es (← operand a)) set)
     else if let (.mutable, some (q, i, pre, early, post)) := (c, lateElem prog env a) then do
       pure (.mutLate (.intElem (← elemBase q) (← operand i) pre early post) none)
     else match lateTemp prog env a with
@@ -334,15 +381,22 @@ getter that the callee takes `ref` as an index and calls in its turn
 the arguments after it are evaluated; one that returns a reference gives
 that reference. If its preparation raises,
 what the arguments before it made, `made`, the last one first, dies
-(`dropPendingArg`) before the error goes on. -/
+(`dropPendingArg`) before the error goes on; with no argument before it,
+nothing needs to die. Only a setter, or an argument passed `ref`, is
+taken in its turn (`takenInTurn`), so no other looks its callee up. -/
 def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
     (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
     (result copyResult : Expr → EvalM Result) (load : Pending → EvalM Arg)
     (made : List Pending) (destroy : Value → EvalM Unit) (prm : Param) (a : Expr) :
-    EvalM Pending := releasing (made.forM (dropPendingArg destroy)) do
-  let arg ← prepareArg prog env locate (assignedOperand (setterCallee callee) rest eval operand)
-    result copyResult prm a >>= intElemArg prog env prm a
-  if (argTurn prog callee (some prm) a).called then pure (.arg (← load arg)) else pure arg
+    EvalM Pending :=
+  let setter := setterCallee callee
+  let prepare : EvalM Pending := do
+    let arg ← prepareArg prog env locate (assignedOperand setter rest eval operand)
+      result copyResult prm a >>= intElemArg prog env prm a
+    if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then
+      pure (.arg (← load arg))
+    else pure arg
+  if made.isEmpty then prepare else releasing (made.forM (dropPendingArg destroy)) prepare
 
 /-- Whether a call whose parameters `prms` take the arguments `args` writes
 back: whether an argument that it passes `mut` is a subscript read late

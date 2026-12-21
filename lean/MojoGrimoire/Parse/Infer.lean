@@ -167,7 +167,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         | args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
-      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
+      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (inferExpr prog env exp i).1
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt == some .int then keptLiteral e value else value), env)
   | .assign p e =>

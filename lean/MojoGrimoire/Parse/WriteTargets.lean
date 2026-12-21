@@ -165,10 +165,10 @@ def variableIndex : Place → Bool
 
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
 place that the write reads late, that runs no call and whose own indices are
-constants. Of any other late place, what is evaluated before the value is
-saved (`saveLate`). -/
+constants, as an index of a place is read (`placeIndex`). Of any other late
+place, what is evaluated before the value is saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (constInt i).isSome || (lateBase prog env p && match (inferExpr prog env .int i).1 with
+  (constInt i).isSome || (lateBase prog env p && match placeIndex (inferExpr prog env .int i).1 with
     | .place q => !placeRunsCall q && !variableIndex q
     | e => !exprRunsCall e)
 

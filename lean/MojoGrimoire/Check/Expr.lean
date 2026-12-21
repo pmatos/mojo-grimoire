@@ -111,12 +111,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
-      let t := Ty.array u (es.length + 1)
-      unless declarableTy prog u do throw (typeError prog t)
-      recheckElements prog e es
-        (checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-          es.length es.length)
-      loadLiteral prog late (e :: es) t
+      checkArrayLiteral prog late e es u fun _ =>
+        checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+          es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
@@ -230,12 +227,9 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
     let u := textual (← lenFirst prog e)
-    let t := Ty.array u (es.length + 1)
-    unless declarableTy prog u do throw (typeError prog t)
-    recheckElements prog e es
-      (checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
-        es.length es.length)
-    loadLiteral prog late (e :: es) t
+    checkArrayLiteral prog late e es u fun t =>
+      checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+        es.length es.length
   termination_by es => (sizeOf es, 3)
 
 /-- The type of the first element `e` of a literal passed to `len`

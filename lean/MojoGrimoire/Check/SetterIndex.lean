@@ -33,8 +33,10 @@ that may be changed through, into no index saved by value
 (`savedIndex`), and is stored back by its own setter
 otherwise: its receiver
 must be a place that may change, and so must the indices that its own
-setter takes `mut`, at any depth. Any other index must be located
-somewhere that may change (`requireLocatedIndex`). -/
+setter takes `mut`, at any depth. A literal of one `Int` is a value built
+for it, a temporary, even when its element is a place that may change
+(`intSingle?`). Any other index must be located somewhere that may change
+(`requireLocatedIndex`). -/
 def requireMutableIndex (prog : Program) (s : Name) (late : Bool) : Expr → CheckM Unit
   | .withDrops e _ _ _ => requireMutableIndex prog s late e
   | e@(.call g (.place q :: rest)) => do
@@ -46,7 +48,8 @@ def requireMutableIndex (prog : Program) (s : Name) (late : Bool) : Expr → Che
       if let some (s', gps, sps) := setterParams? prog g then
         requireMutableIndices prog g s' gps.tail sps.tail rest
     else requireLocatedIndex prog s e
-  | e => requireLocatedIndex prog s e
+  | e => if (intSingle? e).isSome then throw (temporaryPassedMut s)
+    else requireLocatedIndex prog s e
 
 /-- Rejects an index among `args` of the late getter `g`, for its
 parameters `gps`, that its setter `s` takes `mut`, for `sps`, and may not

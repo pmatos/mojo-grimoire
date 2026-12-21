@@ -115,7 +115,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    env.rangeRead prog p' t fun exp => (inferExpr prog env exp i).1
+    env.rangeRead prog p' t fun exp => placeIndex (inferExpr prog env exp i).1
   | .transferred p =>
     let q := inferPlace prog env p
     if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
@@ -145,7 +145,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
         some fd.result)
     | none =>
-      let a := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
+      let a := env.rangeRead prog q' qt fun exp => placeIndex (inferExpr prog env exp i).1
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f
   | .place p => let q := inferPlace prog env p; (.place q.place, q.ty)

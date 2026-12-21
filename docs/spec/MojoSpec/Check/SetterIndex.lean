@@ -21,7 +21,9 @@ when the Lean changes under it.
 *Rule: an index that a setter changes.* A subscript of a struct that
 declares `__getitem__` and `__setitem__`, stored back by its setter, may
 be changed through each index that the setter takes `mut`. Such an index
-must be one that may change. When the getter takes it by value and it is
+must be one that may change. A literal of one $`\mathsf{Int}` is a value
+built for it, a temporary, so it is rejected even when its element is a
+place that may change: `bump(g[[k]])`. When the getter takes it by value and it is
 itself such a subscript, which gives no reference into its receiver, it
 is stored back in turn by its own setter: its receiver must be a place
 that may change, and so must each index that its own setter takes `mut`,
@@ -43,7 +45,7 @@ and so is a value built for it, a temporary.
 ```pins
 MojoGrimoire.Check.requireLocatedIndex 18230127343027481982
 
-MojoGrimoire.Check.requireMutableIndex 11359627635942156456
+MojoGrimoire.Check.requireMutableIndex 2395326118395532415
 
 MojoGrimoire.Check.requireMutableIndices 14578907257054820558
 

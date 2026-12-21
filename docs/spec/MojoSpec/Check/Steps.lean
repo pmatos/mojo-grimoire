@@ -88,7 +88,10 @@ index reads is in use until then: `[gi[xs[0]], m[xs]]` is rejected,
 where the getter of `gi` returns a reference to its index, while
 `[[gi[xs[0]]], [m[xs]]]` runs. A literal taken
 as an $`\mathsf{Int}`, as by `range`, is built as a call of its elements,
-which calls its getters and then reads them all. Any other operand is in use
+which calls its getters and then reads them all. A literal of one
+$`\mathsf{Int}` that holds no getter, passed to a call, is built with the
+copies, so its use ends then: `inca(m[xs], [xs[0]])` runs, where the
+getter of `m` takes `xs` `mut`. Any other operand is in use
 until it is copied, for a `var` parameter or a field that takes a copy,
 until it is read, for a value passed `read` by value, such as an
 $`\mathsf{Int}` or a register-passable struct, and else until the
@@ -150,7 +153,7 @@ MojoGrimoire.Check.literalEvents 17698406865528779445
 
 MojoGrimoire.Check.elementEvents 14675944070232026362
 
-MojoGrimoire.Check.operandEvents 11032263659854838143
+MojoGrimoire.Check.operandEvents 4944436537478733291
 
 MojoGrimoire.Check.settleSteps 13346716147339874074
 

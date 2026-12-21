@@ -107,7 +107,11 @@ one. A read-only place is `immutablePlace`, and so is a value built in
 its turn (`r_set_conv_ref_mut*`, `r_set_conv_*readonly*`). An index that
 the getter takes by value and that is itself a late subscript is stored
 back through its own setter, so only its receiver must be able to change
-(`r_set_conv_mut_getter_index*`).
+(`r_set_conv_mut_getter_index*`). An index that is a variable, an element
+of a list or what a getter returning a reference gives is changed through
+that place when the setter changes it (`r_set_conv_mut_index_*`), and a
+literal of one `Int` is a value built for the setter, so it is
+`immutablePlace` too (`r_set_conv_lit_var_index`).
 
 An index into an `Int` that is not itself an operand of the operation
 follows the rule of what holds it. In the index of a place it is
@@ -132,7 +136,11 @@ loaded in order, so a late getter invalidates the elements after it
 returns in it is read when the literal is built
 (`r_lit_untyped_ref_getter*`).
 A literal is a new value, not a place: it does not alias the places it
-reads (`i1464_1`), and it cannot be passed `mut` (`i1464_2`).
+reads (`i1464_1`), and it cannot be passed `mut` (`i1464_2`). A literal
+of one `Int` that holds an element of a list, passed to a call, is built
+with the call's other literals, when the call loads its operands: it
+copies the element then, so a late getter that changes the list in a
+later step does not invalidate it (`r_lit_elem_*`).
 
 An assignment takes the value and the indices of its target as its
 operands:
