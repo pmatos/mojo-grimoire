@@ -48,7 +48,18 @@ that has an `else` clause, keeps such a value to the end of the `try`.
 Only which values the handler keeps matters, not their order.
 :::
 
+:::readable MojoGrimoire.Elab.spareFor MojoGrimoire.Elab.spareFor_congr
+*Definition: values a `finally` keeps.* In a `try` inside the protected
+body of a `finally`, the handler does not start by destroying a value
+that the `finally` still uses: that value dies after the `finally` runs.
+Only which values the `finally` uses matters, not their order.
+:::
+
 ```pins
+MojoGrimoire.Elab.spareFor_congr 14313079684200060745
+
+MojoGrimoire.Elab.spareFor 13719762663683486306
+
 MojoGrimoire.Elab.callRaises 2035188997749940512
 
 MojoGrimoire.Elab.methodRaises 2637108068919096678

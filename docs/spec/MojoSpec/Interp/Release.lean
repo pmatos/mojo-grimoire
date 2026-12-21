@@ -45,7 +45,21 @@ that die after it, which a call releases after it returns otherwise
 (`lateDrops`), and writes those temporaries back last.
 :::
 
+:::readable MojoGrimoire.Interp.finishRaised MojoGrimoire.Interp.callEnds
+*Releases when the callee raises.* When the body of the callee raises,
+the call still releases what its normal end would: the places that die
+at it, then its argument temporaries and hidden places in reverse
+creation order, then the places that die after it, and the places that
+die once its result is used. The call is recorded as the one whose
+callee raised, so the statement it tops can release what dies right
+after it (`unwindStep`).
+:::
+
 ```pins
+MojoGrimoire.Interp.callEnds 4729929100639943958
+
+MojoGrimoire.Interp.finishRaised 4736850849008449799
+
 MojoGrimoire.Interp.finishCall 11444922396891739199
 
 MojoGrimoire.Interp.callTemps 9209877874701723643

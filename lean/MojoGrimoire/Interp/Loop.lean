@@ -63,18 +63,46 @@ def unwindOrder (env : Env) : Env :=
   let locals := scope.takeWhile (·.1 != frameMark.1)
   locals.reverse ++ scope.drop (locals.length + 1)
 
+/-- The call at the top of the statement `s`, if one is. -/
+def topCall : Stmt → Option Expr
+  | .expr e | .discard e | .decl _ _ (some e) | .assign _ e => match e with
+    | .withDrops e .. => some e
+    | e => some e
+  | _ => none
+
+/-- The places that the statements at the start of `rest` destroy. -/
+def leadingDrops : List Stmt → List Place
+  | .drop p :: rest => p :: leadingDrops rest
+  | _ => []
+
 /-- An exception skips the remaining statements, including any scheduled
 destruction. A return must leave the outer bindings live until cleanup
 has run. Unwind the bindings through the nearest protected boundary,
-in the order of `unwindOrder`. -/
-def unwindStep (env : Env) (release : Env → EvalM Unit) (step : EvalM Env) : EvalM Env := do
+in the order of `unwindOrder`. When the callee of the call at the top of
+`s` raised, the values that die right after `s`, at the start of `rest`,
+die first, with `drop`, as the call's normal end would destroy them
+(#1593). -/
+def unwindStep (env : Env) (release : Env → EvalM Unit) (drop : List Place → EvalM Unit)
+    (s : Stmt) (rest : List Stmt) (step : EvalM Env) : EvalM Env := do
   let d := (← get).depth
   tryCatch step fun
-    | s@(.raised _) | s@(.returned _) => do
+    | sig@(.raised _) | sig@(.returned _) => do
       modify ({ · with depth := d })
+      let top := (← get).raisedAt
+      modify ({ · with raisedAt := none })
+      if sig matches .raised _ && top.isSome && top == topCall s then drop (leadingDrops rest)
       release (unwindOrder env)
-      throw s
-    | s => throw s
+      throw sig
+    | sig => throw sig
+
+/-- `return value` leaves the body with the reference `ref` names when
+`refs` holds, else with the result `ret` gives, or with none. -/
+def returnStmt (refs : Bool) (ref : Expr → EvalM Ref) (ret : Expr → EvalM Result)
+    (value : Option Expr) : EvalM Env := do
+  let r ← match value with
+    | none => pure (Result.value .none)
+    | some e => if refs then do pure (Result.ref (← ref e)) else ret e
+  throw (.returned r)
 
 /-- Run cleanup once on either normal or abrupt completion. A signal
 from cleanup supersedes the pending one. Machine failures and operations

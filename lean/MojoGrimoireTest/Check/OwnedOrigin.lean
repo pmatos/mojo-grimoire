@@ -48,7 +48,7 @@ private def dead (body : List Stmt) : Bool :=
 -- a distinct, empty location back. A transfer gives back location zero.
 private def afterCall (e : Expr) (transfer : Bool) : Bool :=
   let env : Env := [("x", ⟨⟨0, []⟩, true, items, false⟩)]
-  let start : Machine := ⟨#[.packed [.int 4]], #[], 256, Thunk.mk fun _ => []⟩
+  let start : Machine := ⟨#[.packed [.int 4]], #[], 256, Thunk.mk fun _ => [], none⟩
   match (evalRef (elabProgram (program [])) 256 env e).run start with
   | (.ok r, m) => r.path.isEmpty && (r.loc == 0) == transfer &&
       m.store[r.loc]?.any Value.empty && m.store[0]?.any (fun v => v.empty == transfer)
@@ -69,7 +69,7 @@ private def receiver : StructDecl :=
 
 private def copyReturnsEmpty : Bool :=
   let env : Env := [("x", ⟨⟨0, []⟩, true, .struct "S", false⟩)]
-  let start : Machine := ⟨#[.struct "S" [("n", .int 3)]], #[], 256, Thunk.mk fun _ => []⟩
+  let start : Machine := ⟨#[.struct "S" [("n", .int 3)]], #[], 256, Thunk.mk fun _ => [], none⟩
   let ir := elabProgram { (program []) with structs := [receiver] }
   match (evalRef ir 256 env (.method (.var "x") "m" [])).run start with
   | (.ok r, m) => m.output == #["drop 3"] && r.loc != 0 && r.path.isEmpty &&

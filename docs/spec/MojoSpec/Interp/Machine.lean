@@ -92,7 +92,8 @@ indexed by location, the lines printed so far, and how many more levels
 the function bodies under way may nest. It determines which structs
 need no destruction on first use. Evaluation updates the machine and may
 stop with a signal; the machine is kept when it does, so a failed run
-still shows what it printed.
+still shows what it printed. While an error unwinds, it also records
+the call whose callee raised it.
 :::
 
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef
@@ -245,7 +246,7 @@ MojoGrimoire.Interp.Result.narrow 15232622200111818101
 
 MojoGrimoire.Interp.Signal 6066199510551655387
 
-MojoGrimoire.Interp.Machine 10239272993763274352
+MojoGrimoire.Interp.Machine 17196030199986395051
 
 MojoGrimoire.Interp.EvalM 4061412990204625975
 
@@ -257,9 +258,9 @@ MojoGrimoire.Interp.take 4719004307611133605
 
 MojoGrimoire.Interp.destroyRef 3403145417195275125
 
-MojoGrimoire.Interp.nested 4025998141464220931
+MojoGrimoire.Interp.nested 9384398383162348142
 
-MojoGrimoire.Interp.alloc 9571532527849388225
+MojoGrimoire.Interp.alloc 17421709924447312768
 
 MojoGrimoire.Interp.inspectRef 5625021147320758108
 
@@ -267,9 +268,9 @@ MojoGrimoire.Interp.readValue 17881662484583122482
 
 MojoGrimoire.Interp.readRef 6619592385193934337
 
-MojoGrimoire.Interp.writeRef 11796235141560622804
+MojoGrimoire.Interp.writeRef 8994955192802364895
 
-MojoGrimoire.Interp.emit 17486047340390787736
+MojoGrimoire.Interp.emit 11127965736364008230
 
 MojoGrimoire.Interp.outResult 9426034087132900715
 

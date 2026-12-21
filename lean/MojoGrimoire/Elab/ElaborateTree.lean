@@ -137,7 +137,7 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place)
     · same_members
     · split
       · have hb' := (elabBlockTree_exits ctx a x he (SameMembers.union hn h)).2
-        rw [hb', tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h)]
+        rw [hb', tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
         split <;> congr 1
         all_goals
           first | apply drops_congr | congr 2 <;> apply drops_congr

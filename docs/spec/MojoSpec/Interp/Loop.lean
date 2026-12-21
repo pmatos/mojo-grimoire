@@ -45,13 +45,21 @@ The values that the scopes it leaves own were destroyed before it, where
 the destruction of values puts their ends.
 :::
 
-:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.unwindStep
+:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.unwindStep
 *Leaving a protected scope.* When a return or an error skips the end
 of the block, destroy its remaining owned values. Preserve the outer
 variables for the next clause. A mark separates the parameters of a body
 from its locals. The parameters die first, the newest first, and then the
 locals, the newest first by where they are declared, whatever the order in
-which they were given their values.
+which they were given their values. When the error comes from the callee
+of the call at the top of the statement, the values that die right after
+that statement die first, as the call's normal end would destroy them.
+:::
+
+:::readable MojoGrimoire.Interp.returnStmt
+*Returning.* `return e` leaves the body with the reference that $`e`
+names, in a function that returns a reference, and otherwise with the
+value of $`e`; a bare `return` leaves it with no value.
 :::
 
 :::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
@@ -69,6 +77,12 @@ outside the subset bypasses these clauses.
 :::
 
 ```pins
+MojoGrimoire.Interp.returnStmt 954742498610653723
+
+MojoGrimoire.Interp.leadingDrops 11003293521278677510
+
+MojoGrimoire.Interp.topCall 883970926350995787
+
 MojoGrimoire.Interp.unwindOrder 6301318436395694372
 
 MojoGrimoire.Interp.frameMark 5296716421579806943
@@ -79,17 +93,17 @@ MojoGrimoire.Interp.readCursor 6375926315479187441
 
 MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
-MojoGrimoire.Interp.unwindStep 3331406003226689007
+MojoGrimoire.Interp.unwindStep 6210953376021313319
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
-MojoGrimoire.Interp.runBranches 13719936726594922044
+MojoGrimoire.Interp.runBranches 10785363633615088649
 
-MojoGrimoire.Interp.runHandler 3694463225994503270
+MojoGrimoire.Interp.runHandler 9182840555672128898
 
-MojoGrimoire.Interp.runFinally 1813790174981674075
+MojoGrimoire.Interp.runFinally 16712924803653136449
 
-MojoGrimoire.Interp.iterate 15798433950774846022
+MojoGrimoire.Interp.iterate 14231413366358169383
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 

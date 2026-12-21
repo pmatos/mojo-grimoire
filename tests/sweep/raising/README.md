@@ -168,8 +168,11 @@ When they were recorded, the model agreed with 76 of the 309 new probes
 and with none of the folded ones. In outline, the model:
 
 - destroyed the values on an edge oldest first (fixed in step 4: the
-  parameters, then the locals, each newest first), and leaves out the
-  temporaries of the statement and some of the raising call's own values;
+  parameters, then the locals, each newest first), and left out the
+  raising call's own values: its temporaries, the values that die at it
+  and those that die right after its statement (fixed in step 4); it
+  still leaves out the temporaries of literals and of an initializer
+  call's arguments (`g_literal_*`, `g_ctor_arg_raises`);
 - keeps a value declared before the `try` alive past the handler when
   only the normal path uses it again (`f_except_raise`);
 - destroys what a conditional `raise` leaves behind at the `raise`, not

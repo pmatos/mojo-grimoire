@@ -115,6 +115,22 @@ def tryEarly (prog : Program) (owned keep : List Place) (b : List Stmt) : List S
     owned.filter fun q => keep.contains q && !(stmtsNames rest).contains (rootOf q)
   (b.take j ++ drops owned early (fun _ => true) ++ rest, early)
 
+/-- The statement `s`, where it is a `try`, with the values among `keep`
+spared from the drops that start its handler: a `finally` around it still
+uses them when the handler leaves (#1593). -/
+def spareFor (keep : List Place) : Stmt → Stmt
+  | .ifElse (.call "$try" []) a b =>
+    .ifElse (.call "$try" []) a
+      ((b.takeWhile isDrop).filter (fun | .dropIfPresent p => !keep.contains p | _ => true) ++
+        b.dropWhile isDrop)
+  | s => s
+
+/-- `spareFor` reads only which slots `keep` holds, not their order. -/
+theorem spareFor_congr {K K' : List Place} (h : ∀ d, K.contains d = K'.contains d) :
+    spareFor K = spareFor K' := by
+  funext s
+  simp only [spareFor, h]
+
 /-- `tryEarly` reads only which slots `keep` holds, not their order. -/
 theorem tryEarly_congr (prog : Program) (owned : List Place) {K K' : List Place}
     (h : ∀ d, K.contains d = K'.contains d) (b : List Stmt) :

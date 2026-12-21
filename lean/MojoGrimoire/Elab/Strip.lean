@@ -281,6 +281,47 @@ theorem stripBlock_tryEarly (prog : Program) (owned keep : List Place) (b : List
   simp only [tryEarly, stripBlock_append, stripBlock_drops, List.append_nil]
   rw [← stripBlock_append, List.take_append_drop]
 
+/-- What `takeWhile` keeps satisfies its test. -/
+theorem takeWhile_holds {α : Type} (p : α → Bool) (x : α) : ∀ l : List α, x ∈ l.takeWhile p → p x = true
+  | [], h => by simp at h
+  | y :: ys, h => by
+    simp only [List.takeWhile_cons] at h
+    split at h
+    · rcases List.mem_cons.mp h with rfl | h
+      · assumption
+      · exact takeWhile_holds p x ys h
+    · simp at h
+
+/-- A block of drops erases to nothing. -/
+theorem stripBlock_of_drops : ∀ (l : List Stmt), (∀ s ∈ l, isDrop s = true) → stripBlock l = []
+  | [], _ => rfl
+  | s :: rest, h => by
+    have hs := h s List.mem_cons_self
+    have ih := stripBlock_of_drops rest (fun x hx => h x (List.mem_cons_of_mem _ hx))
+    cases s <;> simp_all [isDrop, stripBlock, stripStmt]
+
+/-- Sparing a `finally`'s values from a handler's drops only removes drops. -/
+theorem stripStmt_spareFor (K : List Place) (s : Stmt) : stripStmt (spareFor K s) = stripStmt s := by
+  unfold spareFor
+  split
+  · rename_i a b
+    have lead : stripBlock (b.takeWhile isDrop) = [] :=
+      stripBlock_of_drops _ (fun _ hx => takeWhile_holds _ _ _ hx)
+    have whole : stripBlock b = stripBlock (b.dropWhile isDrop) :=
+      calc stripBlock b = stripBlock (b.takeWhile isDrop ++ b.dropWhile isDrop) := by
+            rw [List.takeWhile_append_dropWhile]
+        _ = stripBlock (b.dropWhile isDrop) := by rw [stripBlock_append, lead, List.nil_append]
+    simp only [stripStmt, stripBlock_append, whole,
+      stripBlock_of_drops _ (fun _ hx => takeWhile_holds _ _ _ (List.mem_filter.mp hx).1),
+      List.nil_append]
+  · rfl
+
+/-- The same, for each statement of a block. -/
+theorem stripBlock_map_spareFor (K : List Place) : ∀ b : List Stmt,
+    stripBlock (b.map (spareFor K)) = stripBlock b
+  | [] => rfl
+  | s :: rest => by simp [stripBlock, stripStmt_spareFor, stripBlock_map_spareFor K rest]
+
 mutual
 /-- Elaborating a statement only inserts drops. -/
 theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
@@ -290,7 +331,7 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     simp only [elabStmt, elabStmtLive, elabIfWith]
     split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr, apply_ite (fun x : List Stmt × List Place => stripBlock x.1),
-      stripBlock_tryEarly]
+      stripBlock_tryEarly, stripBlock_map_spareFor]
   | .whileLoop c body =>
     simp [elabStmt, elabStmtLive, elabLoopWith, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]
