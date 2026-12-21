@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: Index 2 not in *args"
+}

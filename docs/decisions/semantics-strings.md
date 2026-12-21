@@ -144,6 +144,30 @@ returns `self.v.t`. The model departs (D-0035, #1628) and gives
   empty text stays empty. Both parameters are `StringSpan`s, which a
   String or a literal converts to; anything else is `typeMismatch`,
   since `replace` has one candidate. A literal has no `replace`.
+- `sep.join(xs)` writes the elements of one list or array `xs`, as
+  `print` writes them, with `sep` between them, and gives a String. Its
+  parameter is a `Span` of elements that are `Writable` and `Copyable`:
+  a list or array variable of `Int`, `Bool`, String or lists of them, or
+  a list literal whose elements have one such type. An empty list
+  literal, a mixed one, a list literal of list literals, a `String`, an
+  `Int` and a list of a struct that cannot be written are
+  `typeMismatch`; no argument or two are `arityMismatch`. The receiver
+  is evaluated before the argument.
+- `t.format(a, b, …)` writes its arguments into the template `t`
+  (`MojoGrimoire.Core.formatTemplate`): `{}` takes the next argument,
+  `{n}` the argument at position `n`, read as `Int` reads text, and
+  `!r` writes the representation instead, such as `'it\'s'`, `Int(1)`
+  or `List[SIMD[DType.int, 1]]([Int(1)])`; `{{` and `}}` are braces. An
+  unclosed or stray brace, a missing argument, a name, a conversion
+  other than `s` or `r`, and mixing `{}` with `{n}` are errors, the
+  first from the left. A String's `format` raises the error, so a caller
+  that does not raise gives `raisingCall`. A literal's `format` reports
+  it when its function is instantiated (`violatedConstraint`), so only
+  a function reachable from `main` is rejected. An argument that cannot
+  be written, such as `None`, is `notPrintable`. A struct that writes
+  itself is written by its writer, and its representation lists its
+  fields; both are outside the subset until the interpreter runs a
+  struct's writer here.
 - `count(substr)` counts the non-overlapping occurrences of `substr`
   from the left. The empty text occurs once more than the receiver has
   bytes. `count_codepoints()` counts scalar values.
@@ -217,7 +241,7 @@ one is outside the subset, as for String.
 ## Not yet modelled
 
 The pin's String has many more members, such as `find`, `strip`,
-`join` and `split`. The human ruled on
+`rfind` and `split`. The human ruled on
 2026-12-17 (#243) that a call of one is
 [outside the subset](semantics-subset.md#outside-the-subset) until it is
 modelled, as for a list (#911). Named without a call, a method is

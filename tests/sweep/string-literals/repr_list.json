@@ -1,0 +1,8 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "List[SIMD[DType.int, 1]]([Int(1), Int(2)])|List[String](['x'])|List[List[SIMD[DType.int, 1]]]([List[SIMD[DType.int, 1]]([Int(1)]), List[SIMD[DType.int, 1]]([])])|Array[Bool, 2]([True, False])|List[Bool]([])"
+  ],
+  "class": null,
+  "diagnostic": null
+}

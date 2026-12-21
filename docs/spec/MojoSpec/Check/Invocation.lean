@@ -25,7 +25,12 @@ literal of the joined text, however they nest
 (`StringOp.literalResult`). After matching,
 a mutable argument must be disjoint from all other borrowed places.
 Conversion of a String to `Int` must be allowed to raise, even if its
-argument is known to represent an integer. Finally apply the changes
+argument is known to represent an integer, and so must a String's
+`format`, whose template is known only when it runs. A literal's
+`format` does not raise: its template is checked when its function is
+instantiated, and an error there is `violatedConstraint`. So
+`"{}{}".format(1)` in a function that `main` reaches is rejected, and in
+one that it never calls is not. Finally apply the changes
 to the borrowed places and return the result type. The late getters
 among the arguments wait for the call, which checks its steps
 (`settleSteps`) and then makes their changes before its own.
@@ -54,11 +59,16 @@ An argument that fails to match a getter, such as a Boolean index or a
 strided slice, gives `noMatchingMethod`. An error in the expression for
 the index comes first. The call `s.__len__()` gives
 `ambiguousStringLength`, like `len(s)`. On a quoted literal, a name that
-the literal does not declare is `unknownAttribute`.
+the literal does not declare is `unknownAttribute`. A `join` with no
+argument or more than one is `arityMismatch`, and one whose argument is
+not a list or an array of values that can be written and copied, such
+as a String, an empty list literal or a list literal of list literals,
+is `typeMismatch`. A `format` argument that cannot be written, such as
+`None`, is `notPrintable`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 12176489269403026835
+MojoGrimoire.Check.checkInvocation 16257828949875640210
 
 MojoGrimoire.Check.callOrder 4692337122464703614
 
@@ -76,11 +86,11 @@ MojoGrimoire.Check.sliceMisfit 8863678570235711028
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 11538292435054112161
+MojoGrimoire.Check.rejectStringMethod 6769015431083382917
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.noneValue 2182746160941848280
 
-MojoGrimoire.Check.literalResult 5058626736819927561
+MojoGrimoire.Check.literalResult 10819302521155199780
 ```

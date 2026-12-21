@@ -1,0 +1,17 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "caught Cannot both use manual and automatic indexing",
+    "caught Index 2 not in *args",
+    "caught there is a single curly { left unclosed or unescaped",
+    "caught there is a single curly } left unclosed or unescaped",
+    "caught Index x not in kwargs",
+    "caught Index :5 not in kwargs",
+    "Int(1)",
+    "caught Conversion flag \"q\" not recognized.",
+    "Int(1)",
+    "caught Automatic indexing require more args in *args"
+  ],
+  "class": null,
+  "diagnostic": null
+}

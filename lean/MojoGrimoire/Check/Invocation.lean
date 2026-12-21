@@ -14,7 +14,8 @@ open MojoGrimoire.Core
 
 /-- Argument locations, arity, exclusivity and result in evaluation
 order. The late getters among the arguments wait for the call
-(`slotted`). The String conversion to `Int` may raise, even on a known input.
+(`slotted`). The String conversion to `Int` may raise, even on a known input,
+and so may a String's `format`, though a literal's does not.
 Like any other call, it checks its arguments first. -/
 def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc))
@@ -31,14 +32,20 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
     fun marks => do
       if op matches some .toInt then checkRaises true
+      if op matches some (.format _) then checkRaises !(stringLiteralCall f)
       finish marks
 
 /-- The result of a method of a literal: its copy is a literal of the
-same text, and so is the sum of two literals (#238). -/
+same text, and so is the sum of two literals (#238). The template of a
+literal's `format` is checked when its function is instantiated, against
+the number of arguments (`formatTemplate`). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
   unless stringLiteralCall f do return sig
   let ts ← args.mapM (operandTy prog)
+  if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
+    if (formatTemplate text (args.length - 1)) matches .error _ then
+      instThrow (.violatedConstraint (.str text) "format")
   pure (match (stringOp f).bind (·.literalResult ts) with
     | some t => { sig with result := t }
     | none => sig)
@@ -84,10 +91,26 @@ def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty)
 of the receiver and arguments before deciding which positional access
 was requested. Both reads and writes of contiguous slices require a
 choice of unit. That ambiguity precedes the conversion of a literal
-bound to an optional integer. A strided slice fits no getter. -/
+bound to an optional integer. A strided slice fits no getter. A
+writer of text whose arguments do not fit takes one list or array to
+`join`, or values that can be written to `format`; `None` is a value
+that cannot be written. -/
 def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (err : CheckError) : CheckM Ty := do
   let some m := stringMethod f | throw err
+  if let (some w, _ :: actual) := (textWriterBase m, args) then
+    -- `None`, alone or in a list literal, is a value that cannot be written.
+    let noneIn : Expr → CheckM Bool
+      | .list _ es => es.anyM noneValue
+      | e => noneValue e
+    unless (← actual.anyM noneIn) do inTypePhase typing
+    if w == "join" then
+      if actual.length != 1 then throw (.arityMismatch w 1 actual.length)
+      throw (.typeMismatch .unknown .unknown)
+    for e in actual do
+      if let some t ← operandTy.argumentTy prog e then
+        unless printable prog t do throw (.notPrintable t)
+    throw (.notPrintable .noneType)
   inTypePhase typing
   if stringLiteralCall f && !literalHasMember m then throw (.unknownAttribute "StringLiteral" m)
   let _ :: actual := args | throw err

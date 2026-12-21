@@ -26,7 +26,16 @@ open MojoGrimoireTest.Parse.RangeProgram
   ["xa -a-a-a"]
 #guard rejects ["var s = \"ab\".copy()", "print(s.replace(\"a\", \"c\"))"] "unknownAttribute"
 #guard rejects ["print(String(\"ab\").replace(1, \"c\"))"] "typeMismatch"
-#guard outside ["print(String(12).join([String(1), String(2)]))"] 1
+-- `join` and `format` write their arguments; a literal's template is
+-- checked when its function is instantiated, and a String's raises.
+#guard prints ["var xs = [1, 2]", "print(\",\".join(xs), \"{1}{0!r}\".format(\"a\", 2))"]
+  ["1,2 2'a'"]
+#guard prints ["print(String(12).join([String(1), String(2)]))"] ["1122"]
+#guard rejects ["print(\"{}{}\".format(1))"] "violatedConstraint"
+#guard rejects ["print(String(\"{}\").format(1))"] "raisingCall"
+#guard rejects ["print(\",\".join([[1], [2]]))"] "typeMismatch"
+#guard rejects ["print(\",\".join())"] "arityMismatch"
+#guard rejects ["print(\"{}\".format(None))"] "notPrintable"
 
 -- The counts, the case and digit tests, repetition and padding run
 -- (#238).

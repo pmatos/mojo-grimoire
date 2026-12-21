@@ -54,13 +54,17 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.find(t)`, `s.strip()` or `s.join(xs)`, and a member
+  yet, such as `s.find(t)`, `s.strip()` or `s.split()`, and a member
   that is not a method, such as `s.ASCII_LETTERS`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
   holds for a member of a quoted literal, such as `"ab".find("b")`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
+  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A struct that `join` or `format` writes, by its own writer or, with
+  `{!r}`, as its representation, such as `",".join([P(1)])` for a
+  writable struct `P`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
