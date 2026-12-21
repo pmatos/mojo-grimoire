@@ -284,7 +284,7 @@ struct that conforms to `Writable`:
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong: 29 of the 266 recorded probes, each under the issue that
+gets wrong: 9 of the 266 recorded probes, each under the issue that
 covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
@@ -296,10 +296,12 @@ an instance's body is not checked again. A struct's method may take type
 parameters too, and `K.f(x)` through a trait's name is `unknownAttribute`.
 A struct's or a trait's method may be static, called through the struct
 or a type parameter; a static requirement is met by a static method only.
-Left behind are:
+A `Writer` parameter is a `String` (the subset's only `Writer`), and
+`print` writes a `Writable` struct with its own `write_to` or the
+default (points 2 to 5 of "Printing a struct"). Left behind are:
 
-- `r_writable_struct` and the 22 `w_*` probes (a struct's text, its own
-  `write_to` or the default), under #1333;
+- `w_print_sep` and `w_print_end` (`print`'s `sep` and `end`), under
+  #1600, and `w_call_directly` (a method of a call's value), under #1599;
 - the static method called through a value (`r_static_through_*`),
   under #781;
 - the default values the subset leaves out: a call or a string literal
