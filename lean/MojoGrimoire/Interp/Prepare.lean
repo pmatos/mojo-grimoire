@@ -336,13 +336,13 @@ getter that the callee takes `ref` as an index and calls in its turn
 the arguments after it are evaluated; one that returns a reference gives
 that reference. If its preparation raises,
 what the arguments before it made, `made`, the last one first, dies
-(`dropPendingArg`) before the error goes on; with no argument before it,
+(`dropPendingArg`) once the parameters have died (`defer`); with no argument before it,
 nothing needs to die. Only a setter, or an argument passed `ref`, is
 taken in its turn (`takenInTurn`), so no other looks its callee up. -/
 def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Expr)
     (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (operand : Expr → EvalM Operand)
     (result copyResult : Expr → EvalM Result) (load : Pending → EvalM Arg)
-    (made : List Pending) (destroy : Value → EvalM Unit) (prm : Param) (a : Expr) :
+    (made : List Pending) (prm : Param) (a : Expr) :
     EvalM Pending :=
   let setter := setterCallee callee
   let prepare : EvalM Pending := do
@@ -351,7 +351,7 @@ def prepareCallArg (prog : Program) (env : Env) (callee : Name) (rest : List Exp
     if (setter || prm.conv == .ref) && (argTurn prog callee (some prm) a).called then
       pure (.arg (← load arg))
     else pure arg
-  if made.isEmpty then prepare else releasing (made.forM (dropPendingArg destroy)) prepare
+  if made.isEmpty then prepare else releasing (made.forM (dropPendingArg defer)) prepare
 
 /-- Whether a call whose parameters `prms` take the arguments `args` writes
 back: whether an argument that it passes `mut` is a subscript read late

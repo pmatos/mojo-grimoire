@@ -56,12 +56,12 @@ def frameMark : Name × Binding := ("$frame", ⟨⟨0, []⟩, false, .noneType, 
 
 /-- The bindings of `env` up to the nearest protected boundary, in the
 order in which an error destroys them, for a `release` that goes through
-its list from the end: the parameters, newest first, then the locals,
-newest first by where they are declared (#1593). -/
-def unwindOrder (env : Env) : Env :=
+its list from the end: the locals, newest first by where they are
+declared, and the parameters, newest first, which die first (#1593). -/
+def unwindOrder (env : Env) : Env × Env :=
   let scope := env.takeWhile (·.1 != "$scope")
   let locals := scope.takeWhile (·.1 != frameMark.1)
-  locals.reverse ++ scope.drop (locals.length + 1)
+  (locals.reverse, scope.drop (locals.length + 1))
 
 /-- The call at the top of the statement `s`, if one is. -/
 def topCall : Stmt → Option Expr
@@ -78,11 +78,13 @@ def leadingDrops : List Stmt → List Place
 /-- An exception skips the remaining statements, including any scheduled
 destruction. A return must leave the outer bindings live until cleanup
 has run. Unwind the bindings through the nearest protected boundary,
-in the order of `unwindOrder`. When the callee of the call at the top of
+in the order of `unwindOrder`, the temporaries that the statement left
+(`defer`) right after the parameters. When the callee of the call at the top of
 `s` raised, the values that die right after `s`, at the start of `rest`,
 die first, with `drop`, as the call's normal end would destroy them
 (#1593). -/
-def unwindStep (env : Env) (release : Env → EvalM Unit) (drop : List Place → EvalM Unit)
+def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → EvalM Unit)
+    (drop : List Place → EvalM Unit)
     (s : Stmt) (rest : List Stmt) (step : EvalM Env) : EvalM Env := do
   let d := (← get).depth
   tryCatch step fun
@@ -91,7 +93,12 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (drop : List Place →
       let top := (← get).raisedAt
       modify ({ · with raisedAt := none })
       if sig matches .raised _ && top.isSome && top == topCall s then drop (leadingDrops rest)
-      release (unwindOrder env)
+      let (locals, params) := unwindOrder env
+      release params
+      let later := (← get).deferred
+      modify ({ · with deferred := [] })
+      later.forM destroy
+      release locals
       throw sig
     | sig => throw sig
 

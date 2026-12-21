@@ -103,8 +103,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       binary op x y
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
-      let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..)))
-        (destroy prog n) es
+      let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalValue (loadOperand prog n env) os
     | .listInit _ [a] => listSource n (evalListArg prog n env ·) a
     | .funRef f => pure (.fn f)
@@ -163,11 +162,10 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
         | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .list _ es => do
           standingOperand standing (loadOperand prog n env)
-            (.literal (← operandsReleasing (evalOperand prog n env · standing) (destroy prog n) es) [])
+            (.literal (← operandsReleasing (evalOperand prog n env · standing) es) [])
         | .withDrops (.list _ es) pre early post => do
           standingOperand standing (loadOperand prog n env)
-            (.literal (← operandsReleasing (evalOperand prog n env · standing) (destroy prog n) es)
-              (pre ++ early ++ post))
+            (.literal (← operandsReleasing (evalOperand prog n env · standing) es) (pre ++ early ++ post))
         | e => do pure (.ofResult (← evalResult prog n env e))
 
 /-- The value of operand `o`; a literal is built here, and its element places die here. -/
@@ -237,7 +235,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
         | k + 1 => evalResult prog k env a
       let arg ← nested 1 <| prepareCallArg prog env callee rest (placeRef prog n env)
         (evalExpr prog n env · true) (evalOperand prog n env) (evalResult prog n env ·) copyResult
-        (loadArg prog n env) acc (destroy prog n) prm a
+        (loadArg prog n env) acc prm a
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
@@ -407,7 +405,8 @@ def execBlock (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (b : List 
   | n + 1 => match b with
     | [] => pure env
     | s :: rest => do
-      let more ← unwindStep env (destroyOwned prog n) (dropAll prog n env) s rest (execStmt prog n refs env s)
+      let more ← unwindStep env (destroyOwned prog n) (destroy prog n) (dropAll prog n env) s rest
+        (execStmt prog n refs env s)
       execBlock prog n refs more rest
 end
 

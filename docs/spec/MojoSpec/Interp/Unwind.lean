@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.releasing MojoGrimoire.Interp.loadOrRelease MojoGrimoire.Interp.dropBack MojoGrimoire.Interp.dropArg MojoGrimoire.Interp.releasingBacks MojoGrimoire.Interp.dropPendingArg MojoGrimoire.Interp.loadPending
+:::readable MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.defer MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.releasing MojoGrimoire.Interp.loadOrRelease MojoGrimoire.Interp.dropBack MojoGrimoire.Interp.dropArg MojoGrimoire.Interp.releasingBacks MojoGrimoire.Interp.dropPendingArg MojoGrimoire.Interp.loadPending
 *Rule: a getter that raises.* The getter of a subscript read late runs
 once every operand of its operation is evaluated. When it raises, the
 operation takes none of its operands, so the values made for them are
@@ -45,9 +45,9 @@ of the arguments before it that are not yet stored back.
 :::readable MojoGrimoire.Interp.operandsReleasing MojoGrimoire.Interp.operandsReleasing.go
 *Rule: an element that raises.* The elements of a literal, and the
 arguments of a fieldwise construction, are evaluated in order. When one
-raises, the values made for those before it die before the error goes
-on, the last made first, the elements of a literal already built in
-their order. In `[mk(4), mk(5)], [mk(6), mk(3)]` where `mk(3)` raises,
+raises, the values made for those before it die once the parameters of
+the function have died, the last made first, the elements of a literal
+already built in their order. In `[mk(4), mk(5)], [mk(6), mk(3)]` where `mk(3)` raises,
 the value of `mk(6)` dies first, then those of `mk(4)` and `mk(5)`.
 :::
 
@@ -62,9 +62,11 @@ call are.
 :::
 
 ```pins
-MojoGrimoire.Interp.operandsReleasing.go 17192403324359710071
+MojoGrimoire.Interp.defer 14572187426857578716
 
-MojoGrimoire.Interp.operandsReleasing 7553790238534962598
+MojoGrimoire.Interp.operandsReleasing.go 12317816622010169016
+
+MojoGrimoire.Interp.operandsReleasing 10493189764800180929
 
 MojoGrimoire.Interp.searchTemps 6230589073947344521
 
@@ -76,11 +78,11 @@ MojoGrimoire.Interp.dropPendingArg 4073169503805030942
 
 MojoGrimoire.Interp.loadPending 10110759134199211592
 
-MojoGrimoire.Interp.fieldwiseValue 12639636675123644762
+MojoGrimoire.Interp.fieldwiseValue 16922887114004982972
 
 MojoGrimoire.Interp.dropOnRaise 11565306323666702791
 
-MojoGrimoire.Interp.releasing 15868319068470068290
+MojoGrimoire.Interp.releasing 6252424384953865130
 
 MojoGrimoire.Interp.dropBack 96562147087133741
 
