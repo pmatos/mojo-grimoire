@@ -253,7 +253,9 @@ lives there, and `pages.yml` saves it for `main`.
 Every push to `main` deploys the document to GitHub Pages through
 `.github/workflows/pages.yml`, which also runs by hand. Pull requests never
 deploy. The `build` job, which may only read the repository, runs
-`scripts/build-spec.sh` and uploads `html-multi`; the `deploy` job, the only
+`scripts/build-spec.sh`, writes the explorer into `html-multi/explorer`
+([conformance-explorer.md](conformance-explorer.md#the-published-explorer))
+and uploads `html-multi`; the `deploy` job, the only
 one with `pages: write` and `id-token: write`, runs no code from the
 repository. The deploy tries up to three times, each only if the one before
 failed. It restores the elan installer that `ci.yml` saves, and saves the
