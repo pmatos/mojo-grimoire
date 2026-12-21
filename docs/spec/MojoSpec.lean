@@ -33,6 +33,12 @@ extracted from the open-source Mojo compiler at one version, the reference
 version, nightly 1.4.0.dev2026121305, which served as its oracle: it
 describes Mojo as that compiler implements it.
 
+The [explorer](explorer/) puts a program beside what the reference version
+and this specification each make of it: whether it is valid, which error it
+reports if not, and what it prints. Each word of the program links to the
+section of this specification that defines it. Its examples are the
+programs that this specification is tested against.
+
 The specification is formal. Its definitions are written in Lean 4, and
 each section shows each definition as a readable block: what it says, in
 words and in mathematical notation, in the style of the WebAssembly

@@ -45,21 +45,48 @@
       return given;
     }
   }
-  const TOKEN = token();
+  // The published copy of the page (scripts/explorer_static.py) has no
+  // server: its GET answers are files under api/, and Run answers only for
+  // a suite program, from the answer saved when the site was built.
+  const STATIC = document.querySelector('meta[name="explorer-mode"]')?.content === "static";
+  const TOKEN = STATIC ? null : token();
   if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+  const LOCAL = "Run your own programs with the explorer on your machine: see \"The explorer\" in the repository's README.";
+
+  function staticPath(path) {
+    const url = new URL(path, "http://x");
+    const file = (dir, name) => `api/${dir}/${name.split("/").map(encodeURIComponent).join("/")}.json`;
+    if (url.pathname === "/api/example") return file("example", url.searchParams.get("name") || "");
+    if (url.pathname === "/api/entry") return file("entry", url.searchParams.get("id") || "");
+    return `api/${url.pathname.slice("/api/".length)}.json`;
+  }
+
+  async function staticApi(path, body) {
+    if (body === undefined) return fetchJson(staticPath(path), {});
+    const name = loaded !== null && Editor.value() === loaded ? loadedName : null;
+    if (path !== "/api/run" || !name || body.level !== "default" || body.fuel !== null) {
+      throw new Error(`This copy of the explorer runs only the suite's programs, unedited, at the default level. ${LOCAL}`);
+    }
+    return fetchJson(`api/run/${name.split("/").map(encodeURIComponent).join("/")}.json`, {});
+  }
+
+  async function fetchJson(path, opts) {
+    const res = await fetch(path, opts);
+    const data = await res.json().catch(() => ({ error: res.statusText }));
+    if (res.status === 401) banner("This page has no valid token. Open the URL that scripts/explorer.py printed.");
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return data;
+  }
 
   async function api(path, body) {
+    if (STATIC) return staticApi(path, body);
     const opts = { headers: { "X-Explorer-Token": TOKEN || "" } };
     if (body !== undefined) {
       opts.method = "POST";
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
     }
-    const res = await fetch(path, opts);
-    const data = await res.json().catch(() => ({ error: res.statusText }));
-    if (res.status === 401) banner("This page has no valid token. Open the URL that scripts/explorer.py printed.");
-    if (!res.ok) throw new Error(data.error || res.statusText);
-    return data;
+    return fetchJson(path, opts);
   }
 
   function banner(text) {
@@ -101,7 +128,7 @@
     }
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      if (e.shiftKey) sweep(); else run();
+      if (e.shiftKey && !STATIC) sweep(); else if (!e.shiftKey) run();
     }
   });
 
@@ -122,7 +149,8 @@
     const meta = $("meta");
     meta.replaceChildren(
       Render.chip(`model ${m.commit}${m.dirty ? "-dirty" : ""}`, "meta-chip", "The commit of the checkout that holds the model"),
-      Render.chip(info.compiler.replace(/^Mojo /, "mojo "), "meta-chip", "The compiler's version"),
+      Render.chip(info.compiler.replace(/^Mojo /, "mojo "), "meta-chip",
+        info.static ? "The compiler's version that the suite's records come from" : "The compiler's version"),
       Render.chip(specInfo.available ? `spec ${specInfo.commit || "?"}` : "no spec", "meta-chip", "The commit the rendered spec was built from"));
     const w = info.warnings;
     if (w.length) {
@@ -240,6 +268,7 @@
 
   let examples = [];
   let loaded = null;
+  let loadedName = null;
 
   // The tag of a loaded suite program stays while the text is still its own.
   function matchSuite() {
@@ -272,6 +301,7 @@
       const data = await api(`/api/example?name=${encodeURIComponent(name)}`);
       history.pushState(null, "", location.pathname + location.hash);
       loaded = data.source.replace(/\n$/, "");
+      loadedName = data.name;
       fromLink(false);
       Editor.setValue(loaded);
       persist();
@@ -305,7 +335,12 @@
     Editor.init(persist);
     Editor.setValue(fromHash.code ?? SAMPLE);
     fromLink(fromHash.code !== null);
-    if (!TOKEN) banner("This page has no token. Open the URL that scripts/explorer.py printed.");
+    if (STATIC) {
+      $("sweep").hidden = true;
+      $("fuel").closest("label").hidden = true;
+      $("verdict-detail").textContent = "Pick a suite program under Examples and press Run: the page shows the " +
+        "compiler's recorded result beside the model's, as the site was built. " + LOCAL;
+    } else if (!TOKEN) banner("This page has no token. Open the URL that scripts/explorer.py printed.");
     let info, specPayload;
     try {
       [info, specPayload] = await Promise.all([api("/api/info"), api("/api/spec")]);

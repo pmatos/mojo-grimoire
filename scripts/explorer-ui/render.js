@@ -88,9 +88,14 @@ const Render = (() => {
   function compiler(report, chips, body) {
     const r = report.result;
     const build = report.build || {}, run = report.run;
-    chips.replaceChildren(outcomeChip(r),
-      chip(`build ${build.exit ?? "-"}${run ? ` · run ${run.exit ?? "-"}` : ""}`, "", "exit codes"),
-      chip(`${seconds(build.seconds)}${run ? ` + ${seconds(run.seconds)}` : ""}`, "time", "build + run time"));
+    if (report.recorded) {
+      chips.replaceChildren(outcomeChip(r),
+        chip("recorded", "", "The suite's record of the reference version: this page runs no compiler"));
+    } else {
+      chips.replaceChildren(outcomeChip(r),
+        chip(`build ${build.exit ?? "-"}${run ? ` · run ${run.exit ?? "-"}` : ""}`, "", "exit codes"),
+        chip(`${seconds(build.seconds)}${run ? ` + ${seconds(run.seconds)}` : ""}`, "time", "build + run time"));
+    }
     const parts = [];
     const primary = (report.diagnostics || []).find((d) => d.primary);
     if (r.outcome === "rejected") {
@@ -169,7 +174,8 @@ const Render = (() => {
         rec.class === live.class && JSON.stringify(rec.stdout) === JSON.stringify(live.stdout);
       detail.push(el("p", { class: "suite-line" }, "Suite program ", el("code", {}, s.name),
         rec ? `: recorded ${rec.outcome}${rec.class ? " " + rec.class : ""}` : ": no recorded result",
-        answer.level === "default" && rec ? (same ? ", as the compiler gives now" : ", but the compiler now differs") : "",
+        answer.level === "default" && rec && !answer.compiler.recorded
+          ? (same ? ", as the compiler gives now" : ", but the compiler now differs") : "",
         s.entry ? "; named by " : ".", s.entry ? entryButton(s.entry) : null));
       if (answer.checkVerdict) {
         detail.push(el("p", { class: "suite-line" }, "scripts/conformance.py check: ",

@@ -1,5 +1,5 @@
-# Publishes the rendered Mojo spec to GitHub Pages from every push to main
-# (docs/decisions/spec.md#publishing-the-site). Pull requests never
+# Publishes the rendered Mojo spec, with the explorer at explorer/, to GitHub
+# Pages from every push to main (docs/decisions/spec.md#publishing-the-site). Pull requests never
 # deploy; CI builds the document through the spec pre-commit hook in the
 # merge queue instead (docs/decisions/process-ci.md#pull-requests-and-the-queue).
 name: Pages
@@ -30,7 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Copied from the lean job of ci.yml, all but its save steps. ci.yml
+      # Copied from the lean job of ci.yml, all but its save steps and the
+      # lookup-only of its Lean build's restore. ci.yml
       # saves the elan installer; this job saves the Lean toolchain and
       # Verso's build for main, since CI on main does not render the spec.
       # Change both together. docs/spec/.lake/build is never cached.
@@ -58,8 +59,29 @@ jobs:
           key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
       - name: Install the Lean toolchain
         run: elan toolchain install "$(cat lean/lean-toolchain)"
+      # The explorer's page runs the model on every suite program, so the
+      # job builds it, from main's last Lean build as ci.yml restores it.
+      # Lake rebuilds only what changed since; the spec's build then reuses
+      # it, since docs/spec requires lean/ by path.
+      - name: Restore the Lean build from main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          KEY: lean-build-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake*') }}-
+        with:
+          path: lean/.lake/build
+          key: ${{ env.KEY }}
+          restore-keys: ${{ env.KEY }}
+      - name: Build the model
+        run: scripts/build-lean.sh
       - name: Build and render the spec
         run: scripts/build-spec.sh "$RUNNER_TEMP/spec"
+      # The explorer goes beside the spec, at explorer/
+      # (docs/decisions/conformance-explorer.md#the-published-explorer).
+      - name: Write the explorer's page
+        run: |
+          python3 scripts/explorer_static.py "$RUNNER_TEMP/explorer" \
+            --spec "$RUNNER_TEMP/spec/html-multi" --jobs "$(nproc)"
+          mv "$RUNNER_TEMP/explorer" "$RUNNER_TEMP/spec/html-multi/explorer"
       # Saved once per key, by the first build on main after the key changed.
       - name: Save the Lean toolchain and Verso build
         if: success() && steps.lean-cache.outputs.cache-hit != 'true'

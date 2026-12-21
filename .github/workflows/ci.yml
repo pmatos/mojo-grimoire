@@ -194,7 +194,8 @@ jobs:
       - name: Install the Lean toolchain
         run: elan toolchain install "$(cat lean/lean-toolchain)"
       # A pull request restores lean/ as main built it, and Lake rebuilds
-      # what changed. main builds from scratch and saves.
+      # what changed. main builds from scratch and saves. pages.yml copies
+      # this restore without lookup-only; change both together.
       - name: Restore the Lean build from main
         id: lean-build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
