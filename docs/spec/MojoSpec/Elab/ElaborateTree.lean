@@ -27,9 +27,10 @@ finds, from the end of the block, what it assigns on every path, for any
 summaries and any slots live after it (`mustStep_eq`).
 :::
 
-:::readable MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.yesExits MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr MojoGrimoire.Elab.heldBy_exits MojoGrimoire.Elab.withExits_env
+:::readable MojoGrimoire.Elab.SameMembers.ite MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.raiseDest_same MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.yesExits MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr MojoGrimoire.Elab.heldBy_exits MojoGrimoire.Elab.withExits_env
 *Theorem.* Two sets of destinations agree when they give the
-same members at each exit, and where an error goes. The branches of an
+same members at each exit, and where an error goes, so the slots where
+an error lands agree too. The branches of an
 `if` keep agreeing destinations. Reordering those lists and the slots live
 after a statement preserves the slots live before it. The environment
 and the parts held by dying slots are unchanged. A statement with no
@@ -52,6 +53,10 @@ the body that `elabBlockLive` gives.
 :::
 
 ```pins
+MojoGrimoire.Elab.raiseDest_same 14876986427478795703
+
+MojoGrimoire.Elab.SameMembers.ite 4306677955720688144
+
 MojoGrimoire.Elab.elabBlockLive_yesArm 13963631984989642462
 
 MojoGrimoire.Elab.withExits_yesArm 2535041984788460825

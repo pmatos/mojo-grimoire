@@ -70,7 +70,9 @@ present. An error in either clause propagates outward. Effects before
 the error, including output, remain visible.
 
 A `finally` suite runs once when control leaves, including on a return,
-loop exit or error. If it completes normally, the pending transfer
+loop exit or error. The destructions that start it run only when an
+error reached it: they end the values that the error, going on after
+the suite, no longer needs. If it completes normally, the pending transfer
 resumes. If it transfers control itself, that transfer takes precedence.
 An exhausted evaluation budget, a failed bounds check or a request
 outside the subset bypasses these clauses.
@@ -97,11 +99,11 @@ MojoGrimoire.Interp.unwindStep 6210953376021313319
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
-MojoGrimoire.Interp.runBranches 10785363633615088649
+MojoGrimoire.Interp.runBranches 10971497388979992197
 
 MojoGrimoire.Interp.runHandler 9182840555672128898
 
-MojoGrimoire.Interp.runFinally 16712924803653136449
+MojoGrimoire.Interp.runFinally 2000052278525411706
 
 MojoGrimoire.Interp.iterate 14231413366358169383
 

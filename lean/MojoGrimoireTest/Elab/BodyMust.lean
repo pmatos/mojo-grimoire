@@ -25,26 +25,9 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
   let sl := ctx.sl
   match s with
   | .ifElse c a b =>
-    let no := elabBlockTreeWalk { ctx with sl := sl.noArm c } b t.kids.2 after
-    let yes := elabBlockTreeWalk { ctx with sl := sl.yesArm c (union no.1 after) } a t.kids.1 after
-    let branches := union yes.1 no.1
-    let c' := elabExpr ctx true c branches
-    let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
-    let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
-      (c'.dropped ++ consumedIn ctx c)
-    let live := union (uses sl c) branches
-    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
-      if guardedHead c then
-        let body := elabBlockTreeWalk { ctx with sl := sl.yesArm c (union no.1 after) } a t.kids.1
-          (union no.1 after)
-        let done := if c == .call "$try" [] then diff live after else []
-        let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
-          else (body.2.map (spareFor no.1), [])
-        let onError := drops ctx.owned (diff (if c == .call "$try" [] then live else done) no.1) (fun _ => true)
-        .ifElse c'.out early.1 (onError ++ no.2) :: drops ctx.owned (diff done early.2) (fun _ => true)
-      else [.ifElse c'.out
-      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
+    elabIfWith ctx c after
+      (fun dest cont => elabBlockTreeWalk { ctx with sl := sl.yesArm c dest } a t.kids.1 cont)
+      (fun cont => elabBlockTreeWalk { ctx with sl := sl.noArm c } b t.kids.2 cont)
   | .whileLoop c body =>
     let entry := t.sum.toList after
     let head := diff entry (tempsIn c)
@@ -109,23 +92,29 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
   | .ifElse c a b =>
     simp only [Stmt.anyExit, Bool.or_eq_false_iff] at hs
     obtain ⟨hn, hn2⟩ := elabBlockTreeWalk_live {ctx with sl := ctx.sl.noArm c} b hs.2 h
-    have hd := SameMembers.union hn h
+    have he : SameExits ctx.sl ctx.sl.exits := ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+    obtain ⟨hr, -⟩ := elabBlockTreeWalk_live {ctx with sl := ctx.sl.noArm c} b hs.2 (raiseDest_same he h)
+    have hd := SameMembers.ite (p := (c == .call "$finally" []) = true) hr (SameMembers.union hn h)
     have hY : SameMembers _ _ := fun d => ((elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a
       hs.1 h).1 d).trans ((elabBlockLive_yesArm ctx c a hd (SameMembers.refl A')).1 d)
     have hy2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 h).2.trans
       (elabBlockLive_yesArm ctx c a hd (SameMembers.refl A')).2
-    have hg2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 hd).2.trans
+    have hb' := SameMembers.ite (p := (c == .call "$finally" []) = true) (SameMembers.union hn hd) hd
+    have hg2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 hb').2.trans
       (elabBlockLive_yesArm ctx c a hd (SameMembers.refl _)).2
+    have hk := SameMembers.ite (p := (c == .call "$finally" []) = true) hd hn
     have hb := SameMembers.union hY hn
     simp only [treeBlock_yesArm ctx.prog ctx.sl ctx.env c a _ []] at hY hy2 hg2 hb
     simp only [elabStmtTreeWalk, elabStmtLive, elabIfWith, treeStmt,
-      LiveTree.kids] at hn hn2 hY hy2 hg2 hb ⊢
+      LiveTree.kids] at hn hn2 hr hY hy2 hg2 hb hk ⊢
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members
     · split
-      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
-        split <;> congr 1
+      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hk]
+        by_cases hf : (c == Expr.call "$finally" []) = true <;>
+          simp only [hf, ↓reduceIte, Bool.false_eq_true] at hY hd hb ⊢
+        all_goals split <;> congr 1
         all_goals
           first | apply drops_congr | congr 2 <;> apply drops_congr
           all_goals same_members

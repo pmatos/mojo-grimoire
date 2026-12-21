@@ -64,10 +64,10 @@ loop's head, the least `H` with `H = S ∪ G ∪ (H ∩ K)` where `S` is the
 condition's and those live after the loop, is `S ∪ G`: one pass from `S`
 reaches it. The body itself is made explicit with the head at its end and
 its `continue` statements. A `raise` uses its message and the slots live
-where its error goes (`Slots.raiseDest`): in the protected body of a `try`
-or a `finally`, those that the handler or cleanup uses and those live
-after the statement (`Slots.yesArm`), so the handler's slots are found
-first (#1593). -/
+where its error goes (`Slots.raiseDest`): in the protected body of a `try`,
+those that the handler uses and those live after the statement; in that of
+a `finally`, those that the cleanup uses as the error goes on from it
+(`Slots.yesArm`), so the handler's slots are found first (#1593). -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
@@ -90,7 +90,9 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
   | .print args => withHeld sl (union (usesList sl args) after) after []
   | .ifElse c a b =>
     let no := liveBlock prog (sl.noArm c) env b after
-    let yes := liveBlock prog (sl.yesArm c (union no after)) env a after
+    let dest := if c == .call "$finally" [] then liveBlock prog (sl.noArm c) env b (sl.raiseDest after)
+      else union no after
+    let yes := liveBlock prog (sl.yesArm c dest) env a after
     let live := union (uses sl c) (union yes no)
     union live (heldBy sl (union (diff live yes) (diff live no)) [])
   | .whileLoop c body =>

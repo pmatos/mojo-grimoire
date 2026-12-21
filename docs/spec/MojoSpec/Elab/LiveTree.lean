@@ -29,7 +29,7 @@ concatenations of such lists have the same members, and the parts that
 such lists of dying slots hold are the same.
 :::
 
-:::readable MojoGrimoire.Elab.contains_union_nil MojoGrimoire.Elab.simple_plain MojoGrimoire.Elab.stmtSum MojoGrimoire.Elab.raiseJumps MojoGrimoire.Elab.expr_mem MojoGrimoire.Elab.stmtSum_mem MojoGrimoire.Elab.LiveTree MojoGrimoire.Elab.LiveTree.hasExit MojoGrimoire.Elab.LiveTree.hasRaise MojoGrimoire.Elab.branchSum MojoGrimoire.Elab.LiveTree.apply MojoGrimoire.Elab.blockSum MojoGrimoire.Elab.LiveTree.sum MojoGrimoire.Elab.armInputs MojoGrimoire.Elab.treeStmt MojoGrimoire.Elab.treeBlock
+:::readable MojoGrimoire.Elab.contains_union_nil MojoGrimoire.Elab.simple_plain MojoGrimoire.Elab.stmtSum MojoGrimoire.Elab.raiseJumps MojoGrimoire.Elab.expr_mem MojoGrimoire.Elab.stmtSum_mem MojoGrimoire.Elab.LiveTree MojoGrimoire.Elab.LiveTree.hasExit MojoGrimoire.Elab.LiveTree.hasRaise MojoGrimoire.Elab.branchSum MojoGrimoire.Elab.LiveTree.apply MojoGrimoire.Elab.blockSum MojoGrimoire.Elab.LiveTree.sum MojoGrimoire.Elab.errInputs MojoGrimoire.Elab.destSum MojoGrimoire.Elab.armInputs MojoGrimoire.Elab.treeStmt MojoGrimoire.Elab.treeBlock
 *Definition.* An ordinary statement has a summary of its own. A jump
 selects the destination of `break` or `continue`. An `if` has the trees of
 its branches and records whether either branch can take such an exit.
@@ -39,11 +39,13 @@ combined summary composes once with that of the following block.
 A `raise` whose error goes out of the function has the constant summary of
 the slots it uses and the kept slots. One in the protected body of a `try`
 or a `finally` jumps: its summary reads the slots where its error goes from
-a third destination, which the `if` of the `try` supplies as those live at
-the start of the handler or the cleanup and those live after the
-statement. An `if` records whether its first branch holds such a jump only
-when that branch is no protected body, since the body's jumps end at its
-own `if`.
+a third destination. The `if` of a `try` supplies those live at the start
+of the handler and those live after the statement. The `if` of a `finally`
+supplies those live at the start of the cleanup when the error goes on
+after it: the kept slots, the destination around it, or the slots live
+after the statement. An `if` records whether its first branch holds such
+a jump only when that branch is no protected body, since the body's jumps
+end at its own `if`, or is the body of a `finally` whose error jumps on.
 
 A loop has the tree of its body and a summary with both exit destinations
 bound. Only the slots live after the loop remain to be supplied. A block
@@ -57,7 +59,11 @@ loop.
 :::
 
 ```pins
-MojoGrimoire.Elab.armInputs 8882297442833279876
+MojoGrimoire.Elab.destSum 2801554652468127092
+
+MojoGrimoire.Elab.errInputs 5831153590552660352
+
+MojoGrimoire.Elab.armInputs 3632765584164624157
 
 MojoGrimoire.Elab.LiveTree.hasRaise 15263529321924246064
 
@@ -94,7 +100,7 @@ MojoGrimoire.Elab.LiveTree.sum 8975971554245368186
 
 MojoGrimoire.Elab.blockSum 11954741977170542145
 
-MojoGrimoire.Elab.treeStmt 346700479784793366
+MojoGrimoire.Elab.treeStmt 13321511047062392401
 
 MojoGrimoire.Elab.treeBlock 610661586618543000
 
