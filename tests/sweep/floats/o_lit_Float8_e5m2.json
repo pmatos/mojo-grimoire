@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "57344.0 -57344.0",
+    "57344.0 -57344.0",
+    "inf -inf",
+    "inf -inf",
+    "nan nan",
+    "inf -inf",
+    "inf -inf"
+  ],
+  "class": null,
+  "diagnostic": null
+}

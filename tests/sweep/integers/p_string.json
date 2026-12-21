@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "-5,18446744073709551615",
+    "-5|18446744073709551615",
+    "-1 0"
+  ],
+  "class": null,
+  "diagnostic": null
+}

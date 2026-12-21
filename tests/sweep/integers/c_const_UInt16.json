@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "0 65535 65534",
+    "3 1 21845",
+    "128 0 1",
+    "32768 32767 65535",
+    "True True"
+  ],
+  "class": null,
+  "diagnostic": null
+}

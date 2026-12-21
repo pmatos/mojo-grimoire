@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "8.0",
+    "1.0",
+    "2.25",
+    "-3.375",
+    "1.0",
+    "0.5",
+    "inf",
+    "-0.125"
+  ],
+  "class": null,
+  "diagnostic": null
+}

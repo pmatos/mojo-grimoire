@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "3.4028235e+38 -3.4028235e+38",
+    "inf -inf",
+    "inf -inf",
+    "inf -inf",
+    "inf -inf",
+    "inf -inf",
+    "inf -inf"
+  ],
+  "class": null,
+  "diagnostic": null
+}

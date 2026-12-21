@@ -1,0 +1,8 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "[1, -2, 127] [18446744073709551615]"
+  ],
+  "class": null,
+  "diagnostic": null
+}
