@@ -1,0 +1,135 @@
+# Builds the published explorer's run service, deploy/explorer/, and deploys
+# it to Google Cloud Run (docs/decisions/conformance-explorer.md#the-run-service).
+# Runs on a push to main that changes what the service holds, and by hand.
+# Does nothing until the human has set the project up with
+# deploy/explorer/setup-gcp.sh and added its repository variables.
+#
+# The build job, which may only read the repository, builds the model and
+# the image and uploads the image. The deploy job, the only one that may
+# prove itself to Google, runs no code from the repository: it pushes the
+# image and deploys it.
+name: Explorer service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".dockerignore"
+      - ".github/workflows/explorer-service.yml"
+      - "deploy/explorer/**"
+      - "docs/conformance/**"
+      - "lean/**"
+      - "scripts/conformance*.py"
+      - "scripts/explorer*.py"
+      - "scripts/install-mojo.sh"
+      - "tests/conformance/**"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build the service
+    if: github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    # A newer push cancels a build still running; the deploy is never cut.
+    concurrency:
+      group: explorer-service-build
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Lean steps copy pages.yml's; change them together.
+      - name: Restore the elan installer
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          ELAN_VERSION: v4.2.4
+          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+        with:
+          path: ${{ runner.temp }}/elan.tar.gz
+          key: elan-installer-${{ runner.os }}-${{ env.ELAN_VERSION }}-${{ env.ELAN_SHA256 }}
+      - name: Install elan
+        env:
+          ELAN_VERSION: v4.2.4
+          ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
+        run: scripts/ci-install.sh elan
+      - name: Restore the Lean toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.elan/toolchains
+            docs/spec/.lake/packages
+          key: lean-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'docs/spec/lake-manifest.json') }}
+      - name: Install the Lean toolchain
+        run: elan toolchain install "$(cat lean/lean-toolchain)"
+      - name: Restore the Lean build from main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          KEY: lean-build-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lake*') }}-
+        with:
+          path: lean/.lake/build
+          key: ${{ env.KEY }}
+          restore-keys: ${{ env.KEY }}
+      - name: Build the model
+        run: scripts/build-lean.sh
+      - name: Build the image
+        run: |
+          docker build -f deploy/explorer/Dockerfile -t explorer-service .
+          docker save explorer-service | gzip > "$RUNNER_TEMP/explorer-service.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: explorer-service
+          path: ${{ runner.temp }}/explorer-service.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    concurrency:
+      group: explorer-service-deploy
+      cancel-in-progress: false
+    permissions:
+      id-token: write # prove to Google that this run is the deployer
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+      RUN_SA: ${{ vars.GCP_RUN_SA }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: explorer-service
+          path: ${{ runner.temp }}
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Push the image
+        run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/explorer/service:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker load < "$RUNNER_TEMP/explorer-service.tar.gz"
+          docker tag explorer-service "$image"
+          docker push "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      # gen1 runs the container in gVisor. All its traffic goes to the
+      # default VPC network, which has no route out. One instance at most,
+      # one request at a time, so that a burst of runs queues rather than
+      # spends: the service's own budget keeps it in the free tier.
+      - name: Deploy
+        run: |
+          gcloud run deploy explorer --quiet --region "$REGION" --image "$IMAGE" \
+            --service-account "$RUN_SA" --allow-unauthenticated \
+            --execution-environment gen1 --cpu 1 --memory 2Gi \
+            --concurrency 1 --min-instances 0 --max-instances 1 --timeout 120 \
+            --network default --subnet default --vpc-egress all-traffic \
+            --ingress all --port 8080
+          url=$(gcloud run services describe explorer --region "$REGION" --format 'value(status.url)')
+          echo "The service is at $url; the repository variable EXPLORER_SERVICE_URL should hold it." >> "$GITHUB_STEP_SUMMARY"

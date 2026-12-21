@@ -1,0 +1,7 @@
+# The context of deploy/explorer/Dockerfile: only what the run service needs.
+*
+!scripts/
+!lean/.lake/build/bin/mojo-grimoire
+!tests/conformance/
+!docs/conformance/
+scripts/__pycache__/

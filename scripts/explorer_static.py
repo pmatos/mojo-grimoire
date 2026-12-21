@@ -4,6 +4,7 @@
 
 Usage:
   scripts/explorer_static.py OUT [--model EXE] [--spec DIR] [--jobs N]
+                              [--service URL]
       Writes the explorer's page to OUT, with the answers of its GET API as
       JSON files under OUT/api/, and for each suite program the answer that
       Run gives for it, from its recorded compiler result and a run of the
@@ -12,15 +13,21 @@ Usage:
       in DIR's parent site as DIR/explorer. The model is EXE, by default
       lean/.lake/build/bin/mojo-grimoire; N runs of it at once (4).
 
-Nothing here runs a program that a visitor writes: the page runs only the
-suite's programs, and only as they were when the site was built. A program
-that is not one of them, or a level other than the default, is answered with
-how to start the local explorer, scripts/explorer.py.
+      With --service URL, the page sends Run and Sweep to the run service
+      at URL (scripts/explorer_service.py) for any program, and offers
+      every level and the fuel.
+
+Nothing here runs a program that a visitor writes. Without a service the
+page runs only the suite's programs, and only as they were when the site
+was built. A program that is not one of them, or a level other than the
+default, is answered with how to start the local explorer,
+scripts/explorer.py.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import shutil
@@ -56,12 +63,16 @@ def pinned_compiler(script: Path = INSTALL_MOJO) -> str:
     return m.group(1) if m else "unknown"
 
 
-def static_page(page: str) -> str:
-    """The page, marked as the published copy, which app.js reads."""
+def static_page(page: str, service: str | None = None) -> str:
+    """The page, marked as the published copy, which app.js reads, with
+    the address of the run service when there is one."""
     charset = '<meta charset="utf-8">\n'
     if charset not in page:
         raise ValueError("the explorer's page has no charset line to mark")
-    return page.replace(charset, charset + STATIC_MARK, 1)
+    mark = STATIC_MARK
+    if service:
+        mark += f'<meta name="explorer-service" content="{html.escape(service)}">\n'
+    return page.replace(charset, charset + mark, 1)
 
 
 def recorded_compiler(example: Example) -> dict:
@@ -146,7 +157,12 @@ def write_json(path: Path, data) -> None:
 
 
 def export(
-    out: Path, model: Path, spec_dir: Path, jobs: int, suite: Suite | None = None
+    out: Path,
+    model: Path,
+    spec_dir: Path,
+    jobs: int,
+    suite: Suite | None = None,
+    service: str | None = None,
 ) -> int:
     """Writes the static explorer to `out`; the number of suite programs."""
     suite = suite or Suite()
@@ -157,14 +173,17 @@ def export(
         shutil.rmtree(out)
     shutil.copytree(UI, out / "ui")
     (out / "ui" / "index.html").unlink()
-    (out / "index.html").write_text(static_page((UI / "index.html").read_text()))
+    (out / "index.html").write_text(
+        static_page((UI / "index.html").read_text(), service)
+    )
     api = out / "api"
     info = {
         "static": True,
         "model": model_info(model),
         "compiler": pinned_compiler(),
         "spec": {"available": index.root is not None, "commit": index.commit},
-        "levels": ["default"],
+        "levels": ["default", *run.SWEEP_LEVELS] if service else ["default"],
+        "service": service,
         "warnings": warnings,
     }
     write_json(api / "info.json", info)
@@ -199,11 +218,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", type=Path, default=MODEL)
     parser.add_argument("--spec", type=Path, default=SPEC)
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument(
+        "--service", default=None, help="the run service's https:// address, if any"
+    )
     args = parser.parse_args(argv)
     if not args.model.is_file():
         print(f"no model at {args.model}; run scripts/build-lean.sh", file=sys.stderr)
         return 1
-    count = export(args.out, args.model, args.spec, max(1, args.jobs))
+    service = (args.service or "").rstrip("/") or None
+    if service and not service.startswith("https://"):
+        print("--service must be an https:// address", file=sys.stderr)
+        return 2
+    count = export(args.out, args.model, args.spec, max(1, args.jobs), service=service)
     print(f"wrote the explorer, with {count} suite programs, to {args.out}")
     return 0
 
