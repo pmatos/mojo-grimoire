@@ -35,7 +35,7 @@ def maxDepth : Nat := 2700000
 /-- Runs `main` of an elaborated program with `fuel`, its steps of
 evaluation nested at most `depth` levels deep. -/
 def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
-  let m : Machine := ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs⟩
+  let m : Machine := ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none⟩
   match findFun prog "main" with
   | none => .failed (.stuck "no main") []
   | some fd =>

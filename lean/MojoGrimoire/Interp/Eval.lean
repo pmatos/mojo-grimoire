@@ -249,16 +249,17 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
       (callFun prog n · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
       (evalListArg prog n env ·)⟩
 
-/-- Calls `fd` with `args`, then `fin` on its result and arguments; if it
-raises, the temporaries of subscripts read late passed `mut` die
-(`releasingBacks`). -/
+/-- Calls `fd` with `args`, then `fin` on its result and arguments; if its
+body raises, `raised` on the arguments, then the temporaries of
+subscripts read late passed `mut` die (`releasingBacks`). -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
-    (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ()) : EvalM Result :=
+    (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
+    (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params args
-    let r ← outResult prog fd bound (← runBody prog n fd.origin.isSome bound fd.body)
+    let r ← outResult prog fd bound (← releasing (raised args) (runBody prog n fd.origin.isSome bound fd.body))
     fin r args
     pure r.narrow
 
@@ -270,7 +271,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | n + 1 => nested 1 do
     let hid := callTemps e post
     let (late, due) := lateDrops (writesBack prog env e) (post.filter (!hid.flatten.contains ·))
-    let fin := finishCall (destroy prog n) (dropAll prog n env) early late discard hid
+    let (fin, raised) := callEnds (destroy prog n) (dropAll prog n env) e early late due discard hid
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with
     | .call f args =>
@@ -280,9 +281,9 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         | some fd => do
           let self ← alloc (← emptyStruct prog n sd)
           let ps ← evalArgs prog n env fd.params.tail args
-          let rest ← loadArgs prog n env ps
+          let as := .place self :: (← loadArgs prog n env ps)
           dropAll prog n env pre
-          let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
+          let _ ← callFun prog n (initReturns fd) as (fun _ as => fin 1 ps (take self) as) (raised 1 ps)
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
           let v ← fieldwiseValue prog sd ev ld (destroy prog n) args get
@@ -294,7 +295,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let ps ← evalArgs prog n env (callParams fd args) args [] f
         let as ← loadArgs prog n env ps (reflectedCallee f)
         dropAll prog n env pre
-        callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
+        callFun prog n fd as (fun r as => fin 0 ps (pure r.owned) as) (raised 0 ps)
       | none, none, "print", args | none, none, "String", args | none, none, "$String$write", args =>
         writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>
@@ -366,13 +367,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       -- This statement spent the first iteration's unit of fuel.
       loopTest env (evalExpr prog n env c) (execBlock prog n refs env body)
         (execWhile prog n refs env c body)
-    | .ret value => do
-      let r ← match value with
-        | none => pure (Result.value .none)
-        | some e =>
-          if refs then do pure (Result.ref (← evalRef prog n env e))
-          else evalReturn prog n env e
-      throw (.returned r)
+    | .ret value => returnStmt refs (evalRef prog n env) (evalReturn prog n env) value
     | .loopExit k => throw (.exited k)
     | .dropIfPresent p => do
       destroyRef (← placeRef prog n env p) (destroy prog n) (ifPresent := true)
@@ -410,7 +405,7 @@ def execBlock (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (b : List 
   | n + 1 => match b with
     | [] => pure env
     | s :: rest => do
-      let more ← unwindStep env (destroyOwned prog n) (execStmt prog n refs env s)
+      let more ← unwindStep env (destroyOwned prog n) (dropAll prog n env) s rest (execStmt prog n refs env s)
       execBlock prog n refs more rest
 end
 

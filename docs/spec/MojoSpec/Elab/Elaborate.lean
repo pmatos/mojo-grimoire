@@ -118,8 +118,9 @@ values its handler or cleanup can read. On the path that completes a
 protected body, a value needed only by its handler dies right after the
 body's last statement that may raise (`tryEarly`), or else when the body
 completes. On a raise, any value
-that remains in a slot needed only by the protected body dies before
-the handler begins. Both releases skip slots that are already empty.
+that remains in a slot that the handler does not need dies before
+the handler begins, except one that a `finally` around it still uses
+(`spareFor`). Both releases skip slots that are already empty.
 
 A loop excludes temporaries of its test from the next iteration's live
 slots. Its body uses its own destinations for `break` and `continue`.
@@ -262,7 +263,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabIfWith 11184834522725651112
+MojoGrimoire.Elab.elabIfWith 3106909128129106107
 
 MojoGrimoire.Elab.elabLoopWith 2163108210661390566
 

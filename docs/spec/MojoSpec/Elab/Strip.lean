@@ -85,6 +85,12 @@ operation to the store only removes drops, so erasing the drops of an explicit a
 assignment, with its drops erased.
 :::
 
+:::readable MojoGrimoire.Elab.takeWhile_holds MojoGrimoire.Elab.stripBlock_of_drops MojoGrimoire.Elab.stripStmt_spareFor MojoGrimoire.Elab.stripBlock_map_spareFor
+*Lemma: sparing a `finally`'s values.* A block of drops erases to
+nothing, so taking some drops off the start of a handler erases to the
+same statements.
+:::
+
 :::readable MojoGrimoire.Elab.stripBlock_tryEarly MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
 explicit value of a `return` gives the value, destroying a handler's
@@ -99,6 +105,14 @@ using the lemmas on expressions.
 :::
 
 ```pins
+MojoGrimoire.Elab.stripBlock_map_spareFor 14590863163629503455
+
+MojoGrimoire.Elab.stripStmt_spareFor 14458963171425555162
+
+MojoGrimoire.Elab.stripBlock_of_drops 3320362373919505892
+
+MojoGrimoire.Elab.takeWhile_holds 3548177285871272350
+
 MojoGrimoire.Elab.stripPlace 4326087745263758902
 
 MojoGrimoire.Elab.stripExpr 17931177140014173245
