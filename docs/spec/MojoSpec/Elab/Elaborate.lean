@@ -115,14 +115,17 @@ explicit statements, blocks and bodies.
 of its two arms, makes the condition's destruction explicit, and releases
 values on each edge in ownership order. A protected body also keeps the
 values its handler or cleanup can read, and its `raise` statements go to
-the slots live where the handler or the cleanup starts and after the
-statement, so the values that neither reads die before the error leaves. On the path that completes a
+the slots live where the handler starts and after the statement, or to
+those live where the cleanup starts when the error goes on after it, so
+the values that neither reads die before the error leaves. A cleanup
+starts with the drops of the values that an error going on no longer
+needs; they run only when an error reached it. On the path that completes a
 protected body, a value needed only by its handler dies right after the
 body's last statement that may raise (`tryEarly`), or else when the body
 completes. On a raise, any value
 that remains in a slot that the handler does not need dies before
 the handler begins, except one that a `finally` around it still uses
-(`spareFor`). Both releases skip slots that are already empty.
+when the error goes on (`spareFor`). Both releases skip slots that are already empty.
 
 A loop excludes temporaries of its test from the next iteration's live
 slots. Its body uses its own destinations for `break` and `continue`, and a
@@ -266,7 +269,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabIfWith 7973329725294853095
+MojoGrimoire.Elab.elabIfWith 18417941796872347285
 
 MojoGrimoire.Elab.elabLoopWith 3027153297208341099
 

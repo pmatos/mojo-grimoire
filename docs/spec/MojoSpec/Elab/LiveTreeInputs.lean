@@ -27,9 +27,10 @@ become known. In a loop's body, an error never jumps.
 *Theorem.* Substituting summaries for the destinations gives the slots
 live before the statement or block whenever each destination it uses
 has the right live slots. In particular, both passes through a loop body
-may share the same tree. In the protected body of a `try` or a `finally`,
-the destination of an error is the summary of the handler or the cleanup
-together with what follows the statement. For a statement considered on
+may share the same tree. In the protected body of a `try`, the
+destination of an error is the summary of the handler together with what
+follows the statement; in that of a `finally`, it is the summary of the
+cleanup applied where the error goes on after it. For a statement considered on
 its own, the surrounding scope supplies the three destinations.
 :::
 
@@ -60,7 +61,7 @@ MojoGrimoire.Elab.treeBlock_inputs 341103177818868931
 
 MojoGrimoire.Elab.treeStmt_inputs 7479562831715126258
 
-MojoGrimoire.Elab.ExitInputs.yesArm 7504788258903468710
+MojoGrimoire.Elab.ExitInputs.yesArm 4954524213522301529
 
 MojoGrimoire.Elab.ExitInputs.noArm 955788017543866177
 

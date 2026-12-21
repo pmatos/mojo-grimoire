@@ -91,7 +91,9 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
   | .ret value => heldFrom sl (retUses sl value) (sl.atReturn value) (sl.atReturn value) []
   | .ifElse c a b =>
     let no := blockHeld prog (sl.noArm c) env b after
-    let yes := blockHeld prog (sl.yesArm c (union no after)) env a after
+    let dest := if c == .call "$finally" [] then blockHeld prog (sl.noArm c) env b (sl.raiseDest after)
+      else union no after
+    let yes := blockHeld prog (sl.yesArm c dest) env a after
     let live := union (uses sl c) (union yes no)
     union live (heldBy sl (union (diff live yes) (diff live no)) [])
   | .whileLoop c body =>

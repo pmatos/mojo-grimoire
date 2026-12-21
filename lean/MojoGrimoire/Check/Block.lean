@@ -90,8 +90,12 @@ handler starts from what the error edges of its body leave, and cannot
 be reached when none does (`onEdge`); an `else` and a handler send their
 own edges to the clause around them. A `finally` starts from what its
 body's normal end and its edges leave, joined, and after it an error that
-reached it goes on (#1593). -/
-def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM Unit := do
+reached it goes on (#1593). The drops that start its cleanup run only
+when an error reached it, and they leave the cleanup's other statements
+alone, so after the cleanup a normal end finds the variables they name,
+`lead`, as its body left them. -/
+def checkGuarded (c : Expr) (raises : Bool) (lead : List Name) (body clause : CheckM Unit) :
+    CheckM Unit := do
   let s0 ← get
   let fin := c == .call "$finally" []
   if c == .call "$try" [] || fin then set { s0 with tries := (s0.vars.length, none) :: s0.tries }
@@ -114,6 +118,8 @@ def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM
     if edge.isSome then
       modify fun s => { s with raising := true }
       leaveEdge
+    if fin then modify fun s => { s with
+      vars := List.zipWith (fun v w => if lead.contains v.name then w else v) s.vars s1.vars }
     if !fin then modify fun s => { s with tries := s1.tries.take 1 ++ s.tries }
     modify fun s => { s with live := s.live && s1.live, raises := s0.raises }
 
@@ -156,7 +162,12 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
       -- permission, which may come from an outer handler.
       let allowed := (← get).raises
       let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
-      checkGuarded c sig.raises (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
+      let lead := if c == .call "$finally" [] then
+        (elseBlock.takeWhile (· matches .drop _ | .dropIfPresent _)).filterMap fun
+          | .drop p | .dropIfPresent p => some (splitPlace p).1
+          | _ => none
+        else []
+      checkGuarded c sig.raises lead (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
     else do
       checkCond prog c
       let s0 ← get

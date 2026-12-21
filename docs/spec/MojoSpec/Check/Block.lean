@@ -92,6 +92,9 @@ edges of its body leave, and cannot be reached when none does; an
 `else` and a handler send their own errors to the clause around them.
 A `finally` starts from what the normal end of its body and its error
 edges leave, joined, and after it an error that reached it goes on.
+The destructions that start its cleanup run only when an error reached
+it, so after the cleanup a normal end finds the variables they name as
+its body left them.
 :::
 
 :::readable MojoGrimoire.Check.prepareRefs
@@ -104,13 +107,13 @@ leaves first.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 13829463286737018673
+MojoGrimoire.Check.checkGuarded 16072902678207143546
 
 MojoGrimoire.Check.guardedHead 15292486185939633997
 
 MojoGrimoire.Check.checkCond 6836905371045433280
 
-MojoGrimoire.Check.checkStmt 16265953741142008581
+MojoGrimoire.Check.checkStmt 18225570724243897036
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 

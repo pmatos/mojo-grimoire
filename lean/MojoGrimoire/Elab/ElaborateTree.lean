@@ -22,6 +22,11 @@ theorem loop_out_congr {c : Expr} {D D' E E' : List Place} {Y : List Stmt} (o : 
     Stmt.whileLoop c (drops o D f ++ Y) :: drops o E g = Stmt.whileLoop c (drops o D' f ++ Y) :: drops o E' g := by
   rw [drops_congr o h1, drops_congr o h2]
 
+/-- Lists chosen alike from lists with the same members have the same members. -/
+theorem SameMembers.ite {p : Prop} [Decidable p] {a a' b b' : List Place} (ha : SameMembers a a')
+    (hb : SameMembers b b') : SameMembers (if p then a else b) (if p then a' else b') := by
+  split <;> assumption
+
 /-- Closes a goal that two lists built alike from lists with the same members have the same
 members. -/
 macro "same_members" : tactic => `(tactic| repeat (with_reducible first
@@ -31,7 +36,8 @@ macro "same_members" : tactic => `(tactic| repeat (with_reducible first
   | apply SameMembers.diff
   | apply SameMembers.append
   | apply SameMembers.heldBy
-  | apply SameMembers.filter))
+  | apply SameMembers.filter
+  | apply SameMembers.ite))
 
 /-- *Theorem: a block finds what it assigns in one pass.* What `elabBlockTree` gives, when
 asked, as what its block assigns on every path is `mustWriteBlock` (`mustStep_eq`). -/
@@ -143,6 +149,15 @@ theorem heldBy_exits (sl : Slots) (x : Exits) (d D : List Place) :
 theorem withExits_env (ctx : Ctx) (x : Exits) :
     (ctx.withExits x).env = ctx.env := rfl
 
+/-- Where an error goes keeps the same members for agreeing destinations. -/
+theorem raiseDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) {A A' : List Place}
+    (h : SameMembers A A') : SameMembers (sl.raiseDest A) (({sl with exits := x} : Slots).raiseDest A') := by
+  unfold Slots.raiseDest
+  split
+  · next hr => simp only [hr]; exact SameMembers.refl _
+  · next hr => simp only [hr]; exact he.2.2
+  · next hr => simp only [hr]; exact h
+
 mutual
 /-- Elaboration agrees for any ordering of the live slots at the exits
 and after the statement. -/
@@ -154,21 +169,27 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : Exits) (he : SameExits ct
   match s with
   | .ifElse c a b =>
     obtain ⟨hn, hn2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.noArm c} b x (he.noArm c) h
-    rw [withExits_noArm] at hn hn2
-    have hd := SameMembers.union hn h
+    obtain ⟨hr, -⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.noArm c} b x (he.noArm c)
+      (raiseDest_same he h)
+    rw [withExits_noArm] at hn hn2 hr
+    have hd := SameMembers.ite (p := (c == .call "$finally" []) = true) hr (SameMembers.union hn h)
     obtain ⟨hy, hy2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd) h
-    obtain ⟨-, hg2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd) hd
+    obtain ⟨-, hg2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd)
+      (SameMembers.ite (p := (c == .call "$finally" []) = true) (SameMembers.union hn hd) hd)
+    have hk := SameMembers.ite (p := (c == .call "$finally" []) = true) hd hn
     rw [withExits_yesArm] at hy hy2 hg2
     simp only [treeBlock_yesArm ctx.prog ctx.sl ctx.env c a _ []] at hy hy2 hg2
     have hb := SameMembers.union hy hn
     simp only [elabStmtTree, elabStmtLive, elabIfWith, treeStmt, LiveTree.kids, elabExpr_exits,
-      consumedIn_exits, withExits_sl, uses_exits, moves_exits, heldBy_exits] at hn hn2 hy hy2 hg2 hb ⊢
+      consumedIn_exits, withExits_sl, uses_exits, moves_exits, heldBy_exits] at hn hn2 hr hy hy2 hg2 hb hk ⊢
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members
     · split
-      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
-        split <;> congr 1
+      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hk]
+        by_cases hf : (c == Expr.call "$finally" []) = true <;>
+          simp only [hf, ↓reduceIte, Bool.false_eq_true] at hy hd hb ⊢
+        all_goals split <;> congr 1
         all_goals
           first | apply drops_congr | congr 2 <;> apply drops_congr
           all_goals same_members
