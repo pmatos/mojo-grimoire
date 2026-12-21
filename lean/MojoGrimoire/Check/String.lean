@@ -41,6 +41,7 @@ inductive StringOp where
   | isAsciiDigit
   | repeat
   | justify (side : JustifySide)
+  | replace
 
 /-- A String operation by its method name. -/
 def StringOp.ofMethod : Name → Option StringOp
@@ -63,6 +64,7 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_rjust" => some (.justify .right)
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
+  | "replace" => some .replace
   | m => (BinOp.ofMethod m).map .compare
 
 /-- The members of the prelude String, each probed on the pin, that
@@ -91,7 +93,7 @@ def unmodelledStringMembers : List Name :=
    "OCT_DIGITS", "printable", "PRINTABLE", "_ptr_or_data", "punctuation",
    "PUNCTUATION", "__radd__", "_realloc_mutable", "_refcount",
    "_ref_count_size", "REF_COUNT_SIZE", "removeprefix", "removesuffix",
-   "replace", "reserve_bytes", "resize", "__reversed__", "rfind",
+   "reserve_bytes", "resize", "__reversed__", "rfind",
    "rstrip", "_set_byte_length", "_set_nul_terminated",
    "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
    "strip", "to_python_object", "_unsafe_append_byte",
@@ -102,6 +104,28 @@ def unmodelledStringMembers : List Name :=
 not. -/
 def stringHasMember (m : Name) : Bool :=
   (StringOp.ofMethod m).isSome || m == "write" || unmodelledStringMembers.contains m
+
+/-- The members of the prelude String that are not methods: constants,
+private fields and a type, each probed on the pin, which give a value or
+a type when named without a call (`string-members/bound*.cases.json`).
+Their types are ones the model lacks, so they stay outside the subset. -/
+def stringValueMembers : List Name :=
+  ["ascii_letters", "ASCII_LETTERS", "ascii_lowercase", "ASCII_LOWERCASE",
+   "ascii_uppercase", "ASCII_UPPERCASE", "_capacity_or_data",
+   "ConversionToPythonErrorType", "digits", "DIGITS",
+   "_flag_has_nul_terminator", "FLAG_HAS_NUL_TERMINATOR", "_flag_is_inline",
+   "FLAG_IS_INLINE", "_flag_is_ref_counted", "FLAG_IS_REF_COUNTED",
+   "hex_digits", "HEX_DIGITS", "_inline_capacity", "INLINE_CAPACITY",
+   "_inline_length_mask", "INLINE_LENGTH_MASK", "_inline_length_start",
+   "INLINE_LENGTH_START", "_InteriorOrigin", "_len_or_data", "_niche_flags",
+   "oct_digits", "OCT_DIGITS", "printable", "PRINTABLE", "_ptr_or_data",
+   "punctuation", "PUNCTUATION", "_ref_count_size", "REF_COUNT_SIZE"]
+
+/-- The methods of the prelude String that it overloads, each probed on
+the pin: one named without a call is a reference to an overloaded
+declaration (`ambiguousCall`, rule 2 of #1596). -/
+def overloadedStringMembers : List Name :=
+  ["__eq__", "__ne__", "__init__", "lstrip", "rstrip", "strip", "split", "resize", "write"]
 
 /-- A private callee cannot be shadowed by a local or a declaration.
 Keep its name distinct from the dotted name of a user method. -/
@@ -144,10 +168,10 @@ def inPlaceCall (f : Name) : Bool :=
   inPlaceCallee f || f == stringInPlace || f == stringWrite || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
-but the in-place append, which a literal lacks. -/
+but the in-place append and `replace`, which a literal lacks. -/
 def literalModelled (m : Name) : Bool :=
   match StringOp.ofMethod m with
-  | none | some .append => false
+  | none | some .append | some .replace => false
   | some _ => true
 
 /-- The members of a literal, each probed on the pin, that the model
@@ -167,6 +191,38 @@ def unmodelledLiteralMembers : List Name :=
 /-- Whether a literal declares the member `m`, modelled or not. -/
 def literalHasMember (m : Name) : Bool :=
   literalModelled m || unmodelledLiteralMembers.contains m
+
+/-- The members of a literal that are not methods, each probed on the
+pin: a type, a value, and the compile-time flags. -/
+def literalValueMembers : List Name :=
+  ["_From", "ConversionToPythonErrorType", "value",
+   "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_movable",
+   "__unsafe_is_trivially_deinitable"]
+
+/-- The methods of a literal that it overloads, each probed on the pin. -/
+def overloadedLiteralMembers : List Name := ["__init__", "split"]
+
+/-- The error of the method `m` of a String, or of a literal when
+`literal`, named without a call, whether the model has an operation for
+it or not: a reference to an overloaded declaration is `ambiguousCall`,
+and to any other method a closure, `unsupportedBoundMethod`
+(`bound*.cases.json` in both string folders). A member that is not a method, or
+that the type lacks, has none. -/
+def boundTextMember (literal : Bool) (m : Name) : Option CheckError :=
+  let (has, values, overloaded) := if literal
+    then (literalHasMember m, literalValueMembers, overloadedLiteralMembers)
+    else (stringHasMember m, stringValueMembers, overloadedStringMembers)
+  if !has || values.contains m then none
+  else if overloaded.contains m then some (.ambiguousCall m)
+  else some (.unsupportedBoundMethod m)
+
+/-- Whether a use of the member `m` of a String, or of a literal when
+`literal`, is outside the subset: a member that the model has no
+operation for yet, called when `call`, or one named without a call that
+is not a method (`boundTextMember`). -/
+def textMemberOutside (literal call : Bool) (m : Name) : Bool :=
+  (if literal then unmodelledLiteralMembers else unmodelledStringMembers).contains m &&
+    (call || (boundTextMember literal m).isNone)
 
 /-- The method of a receiver-first call on a String or a literal,
 including one whose arguments or name will be rejected. -/
@@ -226,6 +282,7 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .isUpper | .isLower | .isAsciiDigit => sig [read] .bool
   | .repeat => sig [read, ⟨.read, "n", .int⟩] .string
   | .justify _ => sig [read, ⟨.read, "width", .int⟩, ⟨.read, "fillchar", .string⟩] .string
+  | .replace => sig [read, ⟨.read, "old", .string⟩, ⟨.read, "new", .string⟩] .string
 
 /-- Whether the operation `op` takes only a value of a literal type for
 its parameter `x`: the fill of a padding method is a `StaticString`,

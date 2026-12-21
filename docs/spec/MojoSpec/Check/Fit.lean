@@ -319,8 +319,6 @@ MojoGrimoire.Check.expectBound 17254844543397314727
 
 MojoGrimoire.Check.lateFnConversion 14240115337639807620
 
-
-
 MojoGrimoire.Check.checkConstantIndex 14322305353298654788
 
 MojoGrimoire.Check.fixedLength 8075184518158005818
@@ -333,7 +331,6 @@ MojoGrimoire.Check.requireMutable 3665794792439843375
 
 MojoGrimoire.Check.requireMutableArg 7730122465879352033
 
-
 MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 
 MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
@@ -344,5 +341,5 @@ MojoGrimoire.Check.typeName 6643147020984015051
 
 MojoGrimoire.Check.staticArg 14270253069285111869
 
-MojoGrimoire.Check.literalOnly 8214868154182443556
+MojoGrimoire.Check.literalOnly 14701477656159666154
 ```

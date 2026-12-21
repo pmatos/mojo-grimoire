@@ -53,9 +53,10 @@ def main():
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
-- A member of `String` that the specification does not define yet, such
-  as `s.find(t)`, `s.strip()`, `s.replace(a, b)` or `s.join(xs)`,
-  called or named without a call. A name that
+- A call of a member of `String` that the specification does not define
+  yet, such as `s.find(t)`, `s.strip()` or `s.join(xs)`, and a member
+  that is not a method, such as `s.ASCII_LETTERS`. A method named
+  without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
   holds for a member of a quoted literal, such as `"ab".find("b")`; a name

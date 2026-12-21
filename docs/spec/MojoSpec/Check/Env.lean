@@ -336,5 +336,5 @@ MojoGrimoire.Check.memberCallError 5741964707538953742
 
 MojoGrimoire.Check.validParams 13586021599146582437
 
-MojoGrimoire.Check.StringOp.signature 8023364004662457841
+MojoGrimoire.Check.StringOp.signature 5252504775443737315
 ```

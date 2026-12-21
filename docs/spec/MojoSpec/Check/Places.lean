@@ -47,9 +47,10 @@ have element places. A range subscript gives an element by value.
 A String, and a variable of a literal type, has no element place at an
 unspecified unit. An integer
 subscript gives `ambiguousStringIndex`, even for an assignment.
-A String method named without a call, such as `s.upper`, gives
-`unsupportedBoundMethod`, and `s.__len__` gives `ambiguousStringLength`.
-So does a method of a quoted literal that the specification defines.
+A method of a String or of a quoted literal named without a call, such
+as `s.upper`, gives `unsupportedBoundMethod`, or `ambiguousCall` when
+the type overloads it, as a String does `strip` (`boundTextMember`), and
+`s.__len__` gives `ambiguousStringLength`.
 The transfer $`p\,\hat{}` has the type of $`p`. An index
 may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
 element, at index 0, is the $`\mathsf{Int}` itself. An array of
@@ -181,7 +182,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.memberTy 15791892483814379675
+MojoGrimoire.Check.memberTy 15167950569389316600
 
 MojoGrimoire.Check.rejectLackedMember 18317324354543260983
 

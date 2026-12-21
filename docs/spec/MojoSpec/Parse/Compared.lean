@@ -150,7 +150,7 @@ including at nested levels. In `print([List[Int](), []])`, both elements
 are empty lists of integers. In `print([1, []])`, the second element
 must initialize an `Int`. An argument that cannot take the required type
 leaves the argument pack unresolved. So does a bound method such
-as `xs.index`, `s.upper` or `"ab".upper`. An error in the receiver comes first.
+as `xs.index`, `s.upper`, `s.strip` or `"ab".find`. An error in the receiver comes first.
 :::
 
 :::readable MojoGrimoire.Parse.lenConverted
@@ -201,7 +201,7 @@ MojoGrimoire.Parse.rangeElement 12518270872790108246
 
 MojoGrimoire.Parse.TyEnv.indexCall 3026552791427619092
 
-MojoGrimoire.Parse.TyEnv.printArg 4527139605175591383
+MojoGrimoire.Parse.TyEnv.printArg 11838996847053195154
 
 MojoGrimoire.Parse.openLiteralTy 15274303102779886432
 

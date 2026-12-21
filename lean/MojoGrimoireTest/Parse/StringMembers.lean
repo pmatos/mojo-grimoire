@@ -12,7 +12,20 @@ open MojoGrimoireTest.Parse.RangeProgram
 
 #guard outside ["var s = String(12)", "print(s.find(String(2)))"] 2
 #guard outside ["var s = String(12)", "print(s.strip())"] 2
-#guard outside ["var s = String(12)", "var f = s.find"] 2
+-- A method named without a call is rejected whether or not the model
+-- runs it: a closure, or a reference to an overloaded declaration.
+#guard rejects ["var s = String(12)", "var f = s.find"] "unsupportedBoundMethod"
+#guard rejects ["var s = String(12)", "var f = s.strip"] "ambiguousCall"
+#guard rejects ["var s = String(12)", "_ = s.__eq__"] "ambiguousCall"
+#guard rejects ["var f = \"ab\".strip"] "unsupportedBoundMethod"
+#guard rejects ["var f = \"ab\".split"] "ambiguousCall"
+#guard rejects ["var s = String(12)", "print(s.find)"] "typeMismatch"
+#guard outside ["var s = String(12)", "var f = s.digits"] 2
+-- `replace` runs on a String; a literal lacks it.
+#guard prints ["var s = String(\"aaa\")", "print(s.replace(\"aa\", \"x\"), s.replace(\"\", \"-\"))"]
+  ["xa -a-a-a"]
+#guard rejects ["var s = \"ab\".copy()", "print(s.replace(\"a\", \"c\"))"] "unknownAttribute"
+#guard rejects ["print(String(\"ab\").replace(1, \"c\"))"] "typeMismatch"
 #guard outside ["print(String(12).join([String(1), String(2)]))"] 1
 
 -- The counts, the case and digit tests, repetition and padding run
