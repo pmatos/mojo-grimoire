@@ -31,7 +31,8 @@ returns, for every value it still owns. `p^.m(…)` with `var self` takes
 the value out of `p`. Destroying a struct
 runs its `__deinit__`, whose elaborated body destroys its fields, or else
 destroys its fields in order, and a list its elements. A value that holds
-nothing, a blank included, is skipped by conditional cleanup; a struct partly built is never
+nothing, a blank included, is skipped by conditional cleanup, which destroys only
+the fields of a struct partly built (`dropPresent`); else such a struct is never
 destroyed, since the checker rejects a program that would (R, D-0003). A
 value taken out of a place leaves its blank there, and a variable declared
 without a value starts as the blank of its type. A String has no

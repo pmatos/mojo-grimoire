@@ -253,7 +253,7 @@ uses the same loading order and fills its hidden slot then. A literal
   initializer, `return e` destroys the value in `self` if it still holds
   one, evaluates `e`, and stores it in `self` (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
-  `dropIfPresent p` inspects $`p` first and skips an empty place.
+  `dropIfPresent p` is `dropPresent`: it skips an empty $`p`.
 A transfer to a `var` parameter named by the result origin, including
 a `var self` receiver, uses the existing location. The callee owns
 and releases its contents there, so a returned reference can name
@@ -307,7 +307,7 @@ MojoGrimoire.Interp.evalListArg 721504338194819631
 
 MojoGrimoire.Interp.evalRef 3085405710417500688
 
-MojoGrimoire.Interp.execStmt 10373391391259890251
+MojoGrimoire.Interp.execStmt 12550547609597927394
 
 MojoGrimoire.Interp.evalReturn 7882120150457419697
 

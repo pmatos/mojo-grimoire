@@ -123,7 +123,7 @@ variables `env`. -/
 def markBlock (prog : Program) (env : TyEnv) : List Stmt → List Stmt
   | [] => []
   | s :: rest =>
-    markStmt prog env s :: markBlock prog (scopeAfter prog ⟨[], [], [], [], [], [], ([], []), [], false⟩ env s).2 rest
+    markStmt prog env s :: markBlock prog (scopeAfter prog ⟨[], [], [], [], [], [], {}, [], false, .out⟩ env s).2 rest
 end
 
 end MojoGrimoire.Elab

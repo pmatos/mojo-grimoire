@@ -12,7 +12,7 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-variable (sl : Slots) (x : List Place × List Place)
+variable (sl : Slots) (x : Exits)
 
 mutual
 theorem indexMoves_exits (p : Place) (b : Bool) :
@@ -90,7 +90,7 @@ theorem transferredArgs_exits (b : Bool) (ps : List Param) (es : List Expr) :
   | cons p ps ih => cases es <;> simp only [transferredArgs, ih] <;> rfl
 
 /-- Change just the slots live at the two exits. -/
-def Ctx.withExits (ctx : Ctx) (targets : List Place × List Place) : Ctx :=
+def Ctx.withExits (ctx : Ctx) (targets : Exits) : Ctx :=
   {ctx with sl := {ctx.sl with exits := targets}}
 
 variable (ctx : Ctx)

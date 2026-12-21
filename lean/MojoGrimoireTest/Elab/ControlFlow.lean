@@ -91,12 +91,12 @@ private def take : FunDecl :=
 
 -- Callbacks supply only traversal; completion owns edge policy.
 #guard elabIfWith ctx (.bool true) []
-    (fun _ => ([x], [.pass])) (fun _ => ([y], [.pass])) ==
+    (fun _ _ => ([x], [.pass])) (fun _ => ([y], [.pass])) ==
   ([x, y], [.ifElse (.bool true) [.dropIfPresent y, .pass] [.dropIfPresent x, .pass]])
 
 private def guarded (name : Name) : Bool :=
   elabIfWith ctx (.call name []) [z]
-      (fun after => (union [x] after, [.print (after.map .place)]))
+      (fun _ after => (union [x] after, [.print (after.map .place)]))
       (fun after => (union [y] after, [.print (after.map .place)])) ==
     ([x, z, y], [.ifElse (.call name []) [.print [.place y, .place z]]
       ((if name == "$try" then [.dropIfPresent x] else []) ++ [.print [.place z]])] ++
@@ -108,10 +108,10 @@ private def guarded (name : Name) : Bool :=
 
 -- The loop supplies its own exit destinations and continuation to the
 -- traversal, rather than inheriting the surrounding loop's destinations.
-#guard elabLoopWith { ctx with sl := { sl with exits := ([z], [z]) } }
+#guard elabLoopWith { ctx with sl := { sl with exits := { brk := [z], cont := [z] } } }
     (.bool true) [.loopExit .continueLoop] [x, y] [y]
     (fun loopCtx head => (head,
-      [.print (loopCtx.sl.exits.1.map .place), .print (loopCtx.sl.exits.2.map .place)])) ==
+      [.print (loopCtx.sl.exits.brk.map .place), .print (loopCtx.sl.exits.cont.map .place)])) ==
   ([x, y], [.whileLoop (.bool true) [.print [.place y], .print [.place x, .place y]],
     .dropIfPresent x])
 

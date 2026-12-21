@@ -21,9 +21,11 @@ says, of the slots live after a statement, whether some fact holds, so that
 the slots live before it can be read off once those after it are known.
 
 :::readable MojoGrimoire.Elab.LiveAtom.Target
-*Definition.* Three destinations supply sets of live slots. An ordinary
+*Definition.* Four destinations supply sets of live slots. An ordinary
 step continues with the next statement. A `break` continues after the
-innermost loop, and a `continue` at its next test. Each of these atoms
+innermost loop, and a `continue` at its next test. The error of a `raise`
+in a protected body goes to the slots live where its handler starts and
+after the statement. Each of these atoms
 denotes a whole set, including slots the statement never mentions.
 :::
 
@@ -116,5 +118,5 @@ MojoGrimoire.Elab.LiveFm.eval_disj 9605649267778068610
 
 MojoGrimoire.Elab.LiveFm.eval_any 8709409156369606939
 
-MojoGrimoire.Elab.LiveAtom.Target 357403064624399484
+MojoGrimoire.Elab.LiveAtom.Target 12386256200241363809
 ```

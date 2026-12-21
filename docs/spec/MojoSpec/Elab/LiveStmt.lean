@@ -1,0 +1,93 @@
+import VersoManual
+import MojoGrimoire.Elab.LiveStmt
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Elab.LiveStmt`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "The live slots of a statement: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.atLoop_quiet MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.raiseCall MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
+*Definition: liveness.* A slot is live at a point when a path from there
+uses it before defining it again. Liveness runs backwards:
+
+- a declaration, with or without an initial value, or an assignment to a
+  whole slot, defines the slot and the assigned parts below it, so they
+  are live before only if the value uses them; an assignment to an
+  assigned part uses its variable and the assigned parts above it;
+- an assignment to another part of a slot uses the slot;
+- an expression uses what it uses, but one on a line of its own that is a
+  place uses only what locating it reads (`locatedUses`); a discard
+  $`\_ = e` or a `print` uses what its expressions use;
+- a `ref` binding uses what its expression evaluates, but not a bare or
+  field place it only locates, so a place whose last use came earlier dies
+  there even when an unused reference is bound to it; a place reached
+  through an element of a list or an array is read by the subscript that
+  locates it, and a place reached through `p^.f` reads `p`;
+- before an `if`, the slots its test uses and those live at the start of
+  either branch are live;
+- before a `while`, the slots its test uses, those live after it, and those
+  live at the start of its body when those two are live at its end;
+- before a `return`, the slots its value uses (`retUses`) and the kept
+  slots, but those its value replaces (`Slots.atReturn`);
+- before a `break`, the slots live after the innermost loop, and before a
+  `continue`, those live at the end of its body;
+- before a `raise`, the slots its value uses and those live where its
+  error goes (`Slots.raiseDest`): out of the function, the kept slots but
+  the value an initializer would have returned; in the protected body of
+  a `try` or a `finally`, those live at the start of the handler or the
+  cleanup and those live after the statement; inside a loop within such a
+  body, or in an `else` clause, those live after the `raise`, as for an
+  ordinary statement.
+
+A slot destroys the assigned parts it still holds when it dies. So where a
+slot dies, at a simple statement, at a `return`, at the start of a branch
+or of a loop's body, or after a loop, each assigned part below it that the
+statement does not define is live before (`heldBy`, `withHeld`): a path
+that leaves a part's old value in its variable until the variable dies
+keeps that value until then, and it dies with the variable. An
+assignment to a slot whose value reads the slot's old value destroys that
+value at the store, so the parts below the slot are live before it too.
+To find these parts at a simple statement, first take the slots it uses,
+including uses through references, and the slots it carries through from
+those live after it. Of these, only the slots it uses can die there.
+
+For the loop, one pass through the body gives the liveness of whole
+slots: the body's liveness keeps each slot live after it, or removes it,
+or adds it, whatever else is live. The parts that a slot dying at the loop
+holds are then added to what is live after the body, and a second pass
+carries them through it.
+A `break` goes on with the slots live after the innermost loop, and a
+`continue` with those live at the end of its body, in each pass, which a
+body records only when it holds a `break` or a `continue` of its own: the
+slots the test uses and those live after the loop, and in the second pass
+the held parts too. That gives the same head as the loop's own, since the
+body adds the same slots whatever is live at its end and at its
+`continue` statements.
+:::
+
+```pins
+MojoGrimoire.Elab.liveBlock 7887461284912270342
+
+MojoGrimoire.Elab.liveStmt 8025293323587535007
+
+MojoGrimoire.Elab.raiseCall 8326840110222300695
+
+MojoGrimoire.Elab.withHeld 14343751628532633891
+
+MojoGrimoire.Elab.heldBy 394740406129415764
+
+MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
+
+MojoGrimoire.Elab.Slots.atLoop 1918526781031686420
+
+```

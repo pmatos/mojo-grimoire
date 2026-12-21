@@ -1,5 +1,5 @@
 import MojoGrimoire.Elab.Assign
-import MojoGrimoire.Elab.LiveTree
+import MojoGrimoire.Elab.LiveTreeInputs
 
 /-!
 Elaboration depends only on which slots are live after an expression or a

@@ -25,8 +25,8 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
   let sl := ctx.sl
   match s with
   | .ifElse c a b =>
-    let yes := elabBlockTreeWalk ctx a t.kids.1 after
-    let no := elabBlockTreeWalk ctx b t.kids.2 after
+    let no := elabBlockTreeWalk { ctx with sl := sl.noArm c } b t.kids.2 after
+    let yes := elabBlockTreeWalk { ctx with sl := sl.yesArm c (union no.1 after) } a t.kids.1 after
     let branches := union yes.1 no.1
     let c' := elabExpr ctx true c branches
     let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
@@ -35,7 +35,8 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
     let live := union (uses sl c) branches
     (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
       if guardedHead c then
-        let body := elabBlockTreeWalk ctx a t.kids.1 (union no.1 after)
+        let body := elabBlockTreeWalk { ctx with sl := sl.yesArm c (union no.1 after) } a t.kids.1
+          (union no.1 after)
         let done := if c == .call "$try" [] then diff live after else []
         let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
           else (body.2.map (spareFor no.1), [])
@@ -47,7 +48,7 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
   | .whileLoop c body =>
     let entry := t.sum.toList after
     let head := diff entry (tempsIn c)
-    let loop := elabBlockTreeWalk ctx body t.kids.1 head
+    let loop := elabBlockTreeWalk { ctx with sl := sl.inLoop } body t.kids.1 head
     -- Read a returned Boolean reference before either loop edge releases its origins.
     let origins := locSlots ctx.prog sl ctx.env c
     let c' := elabExpr ctx false c (union origins (union loop.1 after))
@@ -107,16 +108,23 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
   match s with
   | .ifElse c a b =>
     simp only [Stmt.anyExit, Bool.or_eq_false_iff] at hs
-    obtain ⟨hy, hy2⟩ := elabBlockTreeWalk_live ctx a hs.1 h
-    obtain ⟨hn, hn2⟩ := elabBlockTreeWalk_live ctx b hs.2 h
-    have hb := SameMembers.union hy hn
-    simp only [elabStmtTreeWalk, elabStmtLive, elabIfWith, treeStmt, LiveTree.kids]
+    obtain ⟨hn, hn2⟩ := elabBlockTreeWalk_live {ctx with sl := ctx.sl.noArm c} b hs.2 h
+    have hd := SameMembers.union hn h
+    have hY : SameMembers _ _ := fun d => ((elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a
+      hs.1 h).1 d).trans ((elabBlockLive_yesArm ctx c a hd (SameMembers.refl A')).1 d)
+    have hy2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 h).2.trans
+      (elabBlockLive_yesArm ctx c a hd (SameMembers.refl A')).2
+    have hg2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 hd).2.trans
+      (elabBlockLive_yesArm ctx c a hd (SameMembers.refl _)).2
+    have hb := SameMembers.union hY hn
+    simp only [treeBlock_yesArm ctx.prog ctx.sl ctx.env c a _ []] at hY hy2 hg2 hb
+    simp only [elabStmtTreeWalk, elabStmtLive, elabIfWith, treeStmt,
+      LiveTree.kids] at hn hn2 hY hy2 hg2 hb ⊢
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members
     · split
-      · have hb' := (elabBlockTreeWalk_live ctx a hs.1 (SameMembers.union hn h)).2
-        rw [hb', tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
+      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
         split <;> congr 1
         all_goals
           first | apply drops_congr | congr 2 <;> apply drops_congr
@@ -128,7 +136,8 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
         (liveStmt ctx.prog ctx.sl ctx.env (.whileLoop c body) A') := fun d => by
       rw [LiveSum.contains_toList, ← treeLoop_mem _ _ _ _ _]; exact liveStmt_congr _ _ _ _ h d
     simp only [Stmt.anyExit] at hs
-    obtain ⟨hl, hl2⟩ := elabBlockTreeWalk_live ctx body hs (SameMembers.diff he (SameMembers.refl (tempsIn c)))
+    obtain ⟨hl, hl2⟩ := elabBlockTreeWalk_live {ctx with sl := ctx.sl.inLoop} body hs
+      (SameMembers.diff he (SameMembers.refl (tempsIn c)))
     simp only [treeStmt, LiveTree.sum, Thunk.get] at he hl hl2
     simp only [elabStmtTreeWalk, elabStmtLive, elabLoopWith, treeStmt, LiveTree.sum, Thunk.get, LiveTree.kids,
       Slots.atLoop_quiet _ (blockOwnExits_of_anyExit body hs)]

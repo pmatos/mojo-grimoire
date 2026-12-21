@@ -55,7 +55,16 @@ callee raised, so the statement it tops can release what dies right
 after it (`unwindStep`).
 :::
 
+:::readable MojoGrimoire.Interp.dropPresent
+*Conditional cleanup.* Cleanup that runs only when a value is there skips
+a value that holds nothing. A struct that an error out of its initializer
+leaves partly built destroys only the fields it holds, in the order of the
+fields.
+:::
+
 ```pins
+MojoGrimoire.Interp.dropPresent 15912699457672772671
+
 MojoGrimoire.Interp.callEnds 4729929100639943958
 
 MojoGrimoire.Interp.finishRaised 4736850849008449799

@@ -393,7 +393,7 @@ theorem orSum_mem (S G : LiveSum) (A : List Place) (q : Place) :
     cases S.keep <;> cases G.keep <;> simp
   · simp only [↓reduceIte, LiveFm.eval_disj, mem]
 
-/-- An open summary takes one summary for each destination. All three
+/-- An open summary takes one summary for each destination. All of them
 describe slots in terms of the same list, so an ordinary composition,
 a branch and its held parts can use their usual formulas unchanged. -/
 abbrev Inputs := LiveAtom.Target → LiveSum
@@ -403,13 +403,21 @@ abbrev Inputs := LiveAtom.Target → LiveSum
 targets, independently of any surrounding loop. -/
 def atLoop (head : LiveSum) : Inputs
   | .next | .exit .continueLoop => head
-  | .exit .breakLoop => id
+  | .exit .breakLoop | .raised => id
 
 /-- A statement followed by a block continues with the block's summary
 on fallthrough only. -/
 def before (tail : LiveSum) (i : Inputs) : Inputs
   | .next => tail
   | .exit k => i (.exit k)
+  | .raised => i .raised
+
+/-- In the protected body of a `try` or a `finally`, the error of a
+`raise` goes where `dest` says; every other destination is that of the
+statement. -/
+def guarding (dest : LiveSum) (i : Inputs) : Inputs
+  | .raised => dest
+  | t => i t
 
 end LiveSum
 

@@ -11,7 +11,7 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-variable (x : List Place × List Place)
+variable (x : Exits)
 
 theorem opAt_exits (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated.opAt (ctx.withExits x) top src e u pre post inner moved =
