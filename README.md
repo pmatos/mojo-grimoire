@@ -92,6 +92,11 @@ and the suite's programs are under Examples.
 [conformance.md](docs/decisions/conformance.md#the-explorer) says what it
 compares.
 
+The spec's site has a copy of it, at
+[p.ocmatos.com/mojo-grimoire/explorer](https://p.ocmatos.com/mojo-grimoire/explorer/),
+that shows the suite's programs with the compiler's recorded results and
+the model's, and runs nothing else.
+
 ## Licence
 
 MIT; see [LICENSE](LICENSE).

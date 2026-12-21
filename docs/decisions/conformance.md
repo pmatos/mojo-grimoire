@@ -341,3 +341,6 @@ from a link carries a warning until it is run or edited.
 
 Its tests, `scripts/test_explorer*.py`, run as the `explorer-test` hook
 and in CI. The human approved the hook on 2026-11-27 (#371).
+
+The spec's site publishes a copy with no server, at `explorer/`
+([conformance-explorer.md](conformance-explorer.md#the-published-explorer)).
