@@ -286,7 +286,7 @@ MojoGrimoire.Check.asCallee 5897520497693377725
 
 MojoGrimoire.Check.findCallee 3746906990843329930
 
-MojoGrimoire.Check.lateGetter 42637902341149441
+MojoGrimoire.Check.lateGetter 15992948972525267864
 
 MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
 
