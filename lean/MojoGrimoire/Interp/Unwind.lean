@@ -21,6 +21,11 @@ def searchTemps : Operand → List Value
   | .literal os _ => os.flatMap searchTemps
   | _ => []
 
+/-- Leaves `v` to die once the parameters of the function where the error
+stands have died, or at once if no parameter is to die (`unwindStep`). -/
+def defer (v : Value) : EvalM Unit :=
+  modify fun m => { m with deferred := m.deferred ++ [v] }
+
 /-- Runs `x`. If it raises, runs `release` before the error goes on, with
 the stack budget that `x` had. -/
 def releasing {α : Type} (release : EvalM Unit) (x : EvalM α) : EvalM α := do
@@ -132,17 +137,16 @@ def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
   else loadFirst Pending.rank load ps reflected stage
 
 /-- Evaluates `es` in order with `operand`. If one raises, what those
-before it made dies first, the last operand first, the elements of a
-literal in their order (`searchTemps`), before the error goes on (#1593). -/
-def operandsReleasing (operand : Expr → EvalM Operand) (destroy : Value → EvalM Unit)
-    (es : List Expr) : EvalM (List Operand) :=
+before it made dies, the last operand first, the elements of a literal in
+their order (`searchTemps`), after the parameters (`defer`, #1593). -/
+def operandsReleasing (operand : Expr → EvalM Operand) (es : List Expr) : EvalM (List Operand) :=
   go es []
 where
   /-- The operands of `es`, after those made so far, `made`, the last first. -/
   go : List Expr → List Operand → EvalM (List Operand)
     | [], made => pure made.reverse
     | e :: rest, made => do
-      let o ← releasing (made.forM fun o => (searchTemps o).forM destroy) (operand e)
+      let o ← releasing (made.forM fun o => (searchTemps o).forM defer) (operand e)
       go rest (o :: made)
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
@@ -151,7 +155,7 @@ whose field takes no copy is called with `call`, as a call's is. -/
 def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
     (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
     (call : GetterCall) : EvalM Value := do
-  let os ← operandsReleasing operand destroy args
+  let os ← operandsReleasing operand args
   let trivial := (← get).trivial
   let ranked := os.zipWith (fun o (_, t) =>
     (o, fieldRank prog trivial o t, Check.copiedField prog trivial t)) sd.fields

@@ -194,7 +194,7 @@ private def echoAt (i : Int) : Outcome :=
 `none` when it finishes. -/
 private def destroyStop (w : Value) : Option RunError :=
   let prog : Program := { structs := [resDecl, pairDecl none], funs := [] }
-  match ((destroy prog 100 w).run ⟨#[], #[], 100, Thunk.mk fun _ => [], none⟩).1 with
+  match ((destroy prog 100 w).run ⟨#[], #[], 100, Thunk.mk fun _ => [], none, []⟩).1 with
   | .error (.error e) => some e
   | _ => none
 

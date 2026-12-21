@@ -233,5 +233,8 @@ reads every program under `tests/`, would fail on it. It becomes a
   the handler runs; the model never destroys it (Appendix A, #1489).
 - `try_hidden_temp_order` and `raise_var_param_first`: the arguments of
   a call already evaluated when a later one raises die last first, and
-  after a `var` parameter's temporary. The model destroys them in another
-  order.
+  after a `var` parameter's temporary. `raise_var_param_first` is fixed
+  in step 4 (the parameters die before the statement's temporaries); the
+  model still destroys a hidden temporary declared for the statement
+  with the locals, after the arguments made before it
+  (`try_hidden_temp_order`).

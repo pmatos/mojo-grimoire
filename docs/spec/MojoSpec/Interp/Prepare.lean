@@ -109,8 +109,9 @@ returns a reference, that reference. Only a setter, or an argument passed
 `ref`, is taken in its turn, and with no argument before it nothing needs
 to die. When the preparation
 of an argument raises, what the arguments before it made dies, the last
-one first, before the error goes on: in `d3(1, mkd(2), mkint(k * 100))`,
-where `mkint` raises, the value of `mkd(2)` dies first.
+one first, once the parameters of the function have died and before its
+locals: in `d3(1, mkd(2), mkint(k * 100))`, where `mkint` raises, the
+value of `mkd(2)` dies before the locals.
 :::
 
 :::readable MojoGrimoire.Interp.seqMethodCall MojoGrimoire.Interp.readMethodArg MojoGrimoire.Interp.seqMethodValue
@@ -174,6 +175,6 @@ MojoGrimoire.Interp.writesBack 10160008477655376700
 
 MojoGrimoire.Interp.backsIn 10653665839766216984
 
-MojoGrimoire.Interp.prepareCallArg 18245501173650188373
+MojoGrimoire.Interp.prepareCallArg 13873173957108522787
 
 ```

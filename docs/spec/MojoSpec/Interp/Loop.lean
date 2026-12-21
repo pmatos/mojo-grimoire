@@ -49,7 +49,8 @@ the destruction of values puts their ends.
 *Leaving a protected scope.* When a return or an error skips the end
 of the block, destroy its remaining owned values. Preserve the outer
 variables for the next clause. A mark separates the parameters of a body
-from its locals. The parameters die first, the newest first, and then the
+from its locals. The parameters die first, the newest first, then what
+the statement made for an operation that never ran, and then the
 locals, the newest first by where they are declared, whatever the order in
 which they were given their values. When the error comes from the callee
 of the call at the top of the statement, the values that die right after
@@ -85,7 +86,7 @@ MojoGrimoire.Interp.leadingDrops 11003293521278677510
 
 MojoGrimoire.Interp.topCall 883970926350995787
 
-MojoGrimoire.Interp.unwindOrder 6301318436395694372
+MojoGrimoire.Interp.unwindOrder 169842659895593131
 
 MojoGrimoire.Interp.frameMark 5296716421579806943
 
@@ -95,17 +96,17 @@ MojoGrimoire.Interp.readCursor 6375926315479187441
 
 MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
-MojoGrimoire.Interp.unwindStep 6210953376021313319
+MojoGrimoire.Interp.unwindStep 16005867474848299273
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
 MojoGrimoire.Interp.runBranches 10971497388979992197
 
-MojoGrimoire.Interp.runHandler 9182840555672128898
+MojoGrimoire.Interp.runHandler 340762239806645397
 
-MojoGrimoire.Interp.runFinally 2000052278525411706
+MojoGrimoire.Interp.runFinally 13052923349155671325
 
-MojoGrimoire.Interp.iterate 14231413366358169383
+MojoGrimoire.Interp.iterate 13729767280888000017
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
