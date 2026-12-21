@@ -38,8 +38,8 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
         let body := elabBlockTreeWalk ctx a t.kids.1 (union no.1 after)
         let done := if c == .call "$try" [] then diff live after else []
         let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
-          else (body.2, [])
-        let onError := drops ctx.owned (diff done no.1) (fun _ => true)
+          else (body.2.map (spareFor no.1), [])
+        let onError := drops ctx.owned (diff (if c == .call "$try" [] then live else done) no.1) (fun _ => true)
         .ifElse c'.out early.1 (onError ++ no.2) :: drops ctx.owned (diff done early.2) (fun _ => true)
       else [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
@@ -116,7 +116,7 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
     · same_members
     · split
       · have hb' := (elabBlockTreeWalk_live ctx a hs.1 (SameMembers.union hn h)).2
-        rw [hb', tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h)]
+        rw [hb', tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
         split <;> congr 1
         all_goals
           first | apply drops_congr | congr 2 <;> apply drops_congr

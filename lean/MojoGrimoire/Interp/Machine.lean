@@ -108,6 +108,8 @@ structure Machine where
   depth : Nat
   /-- Structs whose live values may be discarded by raw storage operations. -/
   trivial : Thunk (List Name)
+  /-- The call whose callee raised the error being unwound, if one did (#1593). -/
+  raisedAt : Option Expr
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/

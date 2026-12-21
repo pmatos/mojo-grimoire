@@ -48,9 +48,10 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Completes an `if` from its two block traversals. A protected body
-keeps its handler's live slots; under `$try` a body-only value dies before
-the handler, a handler-only one after the last raising statement
-(`tryEarly`). -/
+keeps its handler's live slots; under `$try` a value that the handler does
+not use dies before it, a handler-only one after the last raising
+statement (`tryEarly`). A `finally` keeps what it uses alive past the
+handlers inside it (`spareFor`). -/
 def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
     (yesBlock noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
@@ -67,8 +68,8 @@ def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
       let body := yesBlock (union no.1 after)
       let done := if c == .call "$try" [] then diff live after else []
       let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
-        else (body.2, [])
-      let onError := drops ctx.owned (diff done no.1) (fun _ => true)
+        else (body.2.map (spareFor no.1), [])
+      let onError := drops ctx.owned (diff (if c == .call "$try" [] then live else done) no.1) (fun _ => true)
       .ifElse c'.out early.1 (onError ++ no.2) :: drops ctx.owned (diff done early.2) (fun _ => true)
     else [.ifElse c'.out
     (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
