@@ -182,6 +182,10 @@
       "class": "violatedConstraint"
     },
     {
+      "pattern": "^function instantiation failed: constraint failed: (the SIMD type must be floating point|must be an integral type|must be an integral or bool type|the type must be numeric|the SIMD type must be numeric or boolean|unsupported type combination|a float literal exponent requires a floating point SIMD type|an integer cannot be raised to a floating point power; use a floating point base, e\\.g\\. 'Float64\\(x\\) \\*\\* n'|a floating-point range requires an explicit step; use range\\(start, end, step\\))$",
+      "class": "violatedConstraint"
+    },
+    {
       "pattern": "^function instantiation failed: constraint failed: List iteration requires the element to be `Copyable`\\.$",
       "class": "violatedConstraint"
     },

@@ -1,0 +1,4 @@
+def main():
+    var a = SIMD[DType.int8, 1](100)
+    var b = Int8(100)
+    print(a + b)

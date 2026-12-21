@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "ambiguous merge: left value has type 'FloatLiteral[1.5]' and right value has type 'IntLiteral[2]', and both convert to each other"
+}

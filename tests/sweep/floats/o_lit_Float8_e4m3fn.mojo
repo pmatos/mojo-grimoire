@@ -1,0 +1,9 @@
+def main():
+    print(Float8_e4m3fn(448.0), Float8_e4m3fn(-448.0))
+    print(Float8_e4m3fn(463.0), Float8_e4m3fn(-463.0))
+    print(Float8_e4m3fn(464.0), Float8_e4m3fn(-464.0))
+    print(Float8_e4m3fn(480.0), Float8_e4m3fn(-480.0))
+    print(Float8_e4m3fn(500.0), Float8_e4m3fn(-500.0))
+    print(Float8_e4m3fn(511.0), Float8_e4m3fn(-511.0))
+    print(Float8_e4m3fn(512.0), Float8_e4m3fn(-512.0))
+    print(Float8_e4m3fn(1000.0), Float8_e4m3fn(-1000.0))

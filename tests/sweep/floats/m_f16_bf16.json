@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__mul__': value passed to 'rhs' cannot be converted from 'BFloat16' to 'Float16'"
+}

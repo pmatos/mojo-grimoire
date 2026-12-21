@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "conversion from 'f4e2m1fn' to 'f32' is not implemented"
+}

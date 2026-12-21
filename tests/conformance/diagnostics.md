@@ -209,6 +209,18 @@ Two other errors concern how much of a value has been initialized.
   type must be numeric” at `-O0`. Either exact note on a failed function
   instantiation gives `violatedConstraint` (#1029, #239). The two notes
   differ, so this program is tested directly and stays unrecorded.
+- The numeric types' own constraints on a failed function instantiation
+  give `violatedConstraint`, each exact note as a whole: “the SIMD type
+  must be floating point” (a float literal given an integer type, as in
+  `Int8(3) + 0.5`), “must be an integral type” and “must be an integral
+  or bool type” (a shift, `&`, `|`, `^` or `~` of a float), “the type
+  must be numeric” and “the SIMD type must be numeric or boolean” (the
+  two special float formats), “unsupported type combination”, “a float
+  literal exponent requires a floating point SIMD type”, “an integer
+  cannot be raised to a floating point power; …” and “a floating-point
+  range requires an explicit step; …”. The human ruled them on
+  2026-12-16 (#1028, #1331); their probes are in `tests/sweep/floats/`
+  and `tests/sweep/integers/`.
 - A `TrivialRegisterPassable` struct with a field that is not
   register-passable gives `all members of 'TrivialRegisterPassable'
   struct must themselves be 'TrivialRegisterPassable'`. A destructor
