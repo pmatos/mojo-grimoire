@@ -58,6 +58,7 @@ import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
+import MojoSpec.Check.ErrorEdge
 import MojoSpec.Check.Target
 import MojoSpec.Check.LocationProbe
 import MojoSpec.Check.CallPlan
@@ -201,6 +202,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Reach "Literal conditions and reachable paths" MojoSpec.Check.Reach (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ErrorEdge "Error edges" MojoSpec.Check.ErrorEdge (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 

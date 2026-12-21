@@ -261,6 +261,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if m == "$moveIterator" && (t matches .listIter ..) then markMoved prog p
     if consumed.isNone then copiedReceiver sig self args
     for q in takenArgs sig.params args do markMoved prog q
+    leaveEdge
     recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
       (← changedArgs prog sig.allParams (.place p :: args))
     recheckIntElemArgs prog sig.params args ks
