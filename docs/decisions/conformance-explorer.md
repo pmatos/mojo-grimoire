@@ -60,7 +60,8 @@ one of their own servers. Compiler Explorer has Mojo, but only releases
 and a moving nightly, not the pin, and it cannot run the model.
 
 `scripts/explorer_service.py` serves `POST /api/run` and `POST /api/sweep`
-with the local explorer's own code, and `GET /healthz`. It answers only
+with the local explorer's own code, and `GET /health` (not `/healthz`:
+Cloud Run keeps every path that ends in z for itself). It answers only
 the page's origin, `https://p.ocmatos.com` (`Origin`, with CORS for it
 alone), and refuses a body over 32 KB or a program over 16 KB. Each run
 has the local explorer's guards and reaper, with tighter limits: 60 s to
