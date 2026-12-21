@@ -56,8 +56,9 @@ protected body keeps its handler's live slots; under `$try` a value that
 the handler does not use dies before it, a handler-only one after the last
 raising statement (`tryEarly`). On the error edge into a cleanup, a value
 that the cleanup does not use as the error goes on dies before it, and the
-handlers inside the protected body spare what it uses (`spareFor`). -/
-def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
+handlers inside the protected body spare what it uses (`spareFor`). A
+branch that cannot run, `run`, keeps nothing alive (`runArms`). -/
+def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (after : List Place)
     (yesBlock : List Place → List Place → List Place × List Stmt)
     (noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
@@ -66,15 +67,16 @@ def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
   let dest := if fin then (noBlock (sl.raiseDest after)).1 else union no.1 after
   let keep := if fin then dest else no.1
   let yes := yesBlock dest after
-  let branches := union yes.1 no.1
+  let arms := runArms run yes.1 no.1
+  let branches := union arms.1 arms.2
   let c' := elabExpr ctx true c branches
-  let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
+  let held := heldBy sl (union (diff branches arms.1) (diff branches arms.2)) []
   let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
     (c'.dropped ++ consumedIn ctx c)
   let live := union (uses sl c) branches
-  (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
+  (union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) []),
     if guardedHead c then
-      let body := yesBlock dest (if fin then union no.1 dest else dest)
+      let body := yesBlock dest (if fin then union no.1 dest else if run.2 then dest else after)
       let done := if c == .call "$try" [] then diff live after else []
       let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
         else (body.2.map (spareFor keep), [])
@@ -121,7 +123,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c after (fun dest cont => elabBlockLive { ctx with sl := sl.yesArm c dest } a cont)
+    elabIfWith ctx c (armsRun ctx.prog c a) after (fun dest cont => elabBlockLive { ctx with sl := sl.yesArm c dest } a cont)
       (fun cont => elabBlockLive { ctx with sl := sl.noArm c } b cont)
   | .whileLoop c body =>
     elabLoopWith ctx c body (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) after
@@ -177,7 +179,7 @@ elaborated by `elabStmtLive`. -/
 def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : List Place × List Stmt :=
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c after
+    elabIfWith ctx c (armsRun ctx.prog c a) after
       (fun dest cont =>
         let r := elabBlockTree { ctx with sl := ctx.sl.yesArm c dest } a t.kids.1 cont; (r.1, r.2.1))
       (fun cont => let r := elabBlockTree { ctx with sl := ctx.sl.noArm c } b t.kids.2 cont; (r.1, r.2.1))

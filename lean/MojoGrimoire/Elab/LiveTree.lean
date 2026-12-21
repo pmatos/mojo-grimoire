@@ -236,8 +236,9 @@ def treeStmt (prog : Program) (sl : Slots) (env : TyEnv) : Stmt → LiveTree
     let has := ta.any LiveTree.hasExit || tb.any LiveTree.hasExit
     let hasR := ((!guardsBody c || (c == .call "$finally" [] && sl.raising == .jump)) &&
       ta.any LiveTree.hasRaise) || tb.any LiveTree.hasRaise
-    .branch has hasR (branchSum (has || hasR) fun i => ifSum sl (uses sl c)
-      (blockSum ta (armInputs sl c tb i)) (blockSum tb i)) ta tb
+    .branch has hasR (branchSum (has || hasR) fun i =>
+      let arms := runArms (armsRun prog c a) (blockSum ta (armInputs sl c tb i)) (blockSum tb i)
+      ifSum sl (uses sl c) arms.1 arms.2) ta tb
   | .whileLoop c body =>
     let tb := treeBlock prog sl.inLoop env body
     .loop ⟨fun _ => loopSum sl (uses sl c) (blockSum tb)⟩ tb

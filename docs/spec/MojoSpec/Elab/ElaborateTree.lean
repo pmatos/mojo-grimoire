@@ -27,7 +27,7 @@ finds, from the end of the block, what it assigns on every path, for any
 summaries and any slots live after it (`mustStep_eq`).
 :::
 
-:::readable MojoGrimoire.Elab.SameMembers.ite MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.raiseDest_same MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.yesExits MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr MojoGrimoire.Elab.heldBy_exits MojoGrimoire.Elab.withExits_env
+:::readable MojoGrimoire.Elab.SameMembers.ite MojoGrimoire.Elab.SameMembers.runArms_fst MojoGrimoire.Elab.SameMembers.runArms_snd MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.raiseDest_same MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.yesExits MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr MojoGrimoire.Elab.heldBy_exits MojoGrimoire.Elab.withExits_env
 *Theorem.* Two sets of destinations agree when they give the
 same members at each exit, and where an error goes, so the slots where
 an error lands agree too. The branches of an
@@ -53,6 +53,10 @@ the body that `elabBlockLive` gives.
 :::
 
 ```pins
+MojoGrimoire.Elab.SameMembers.runArms_snd 16030957161515088236
+
+MojoGrimoire.Elab.SameMembers.runArms_fst 11412291411234665791
+
 MojoGrimoire.Elab.raiseDest_same 14876986427478795703
 
 MojoGrimoire.Elab.SameMembers.ite 4306677955720688144

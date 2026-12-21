@@ -19,6 +19,8 @@ private def ctx : Ctx :=
   { prog := { structs := [], funs := [] }, sl, owned := [y, x, z],
     env := [("x", .struct "R"), ("y", .struct "R"), ("z", .struct "R")], params := [] }
 
+-- A test that is no literal, so both branches can run.
+private def cond : Expr := .call "cond" []
 private def showX : List Stmt := [.print [.place x]]
 private def showY : List Stmt := [.print [.place y]]
 
@@ -29,18 +31,19 @@ private def both (s : Stmt) (after live : List Place) (out : List Stmt)
   elabStmtLive context s after == expected &&
     elabStmtTree context s (treeStmt context.prog context.sl context.env s) after == expected
 
-#guard both (.ifElse (.bool true) showX showY) [] [x, y]
-  [.ifElse (.bool true) [.dropIfPresent y, .print [.place x], .drop x]
+#guard both (.ifElse cond showX showY) [] [x, y]
+  [.ifElse cond [.dropIfPresent y, .print [.place x], .drop x]
     [.dropIfPresent x, .print [.place y], .drop y]]
 
-#guard both (.ifElse (.bool true) showX []) [z] [x, z]
-  [.ifElse (.bool true) [.print [.place x], .drop x] [.dropIfPresent x]]
+#guard both (.ifElse cond showX []) [z] [x, z]
+  [.ifElse cond [.print [.place x], .drop x] [.dropIfPresent x]]
 
 -- A protected body keeps the handler's values while it may raise. On
 -- failure it releases a remaining body-only value before the handler
 -- starts. On success the handler-only value is released after the body's
--- last statement that may raise: here none may, so at its start (#1592).
-#guard both (.ifElse (.call "$try" []) showX showY) [] [x, y]
+-- last statement that may raise: here none may, so at its start (#1592),
+-- and the handler, which no error reaches, keeps nothing alive (#1593).
+#guard both (.ifElse (.call "$try" []) showX showY) [] [x]
   [.ifElse (.call "$try" []) [.dropIfPresent y, .print [.place x], .drop x]
     [.dropIfPresent x, .print [.place y], .drop y], .dropIfPresent x]
 
@@ -61,8 +64,8 @@ private def both (s : Stmt) (after live : List Place) (out : List Stmt)
 private def xp : Place := .field x "p"
 private def partCtx : Ctx := { ctx with sl := { sl with parts := [xp] }, owned := [x, xp] }
 
-#guard both (.ifElse (.bool true) [.assign xp (.int 1)] []) [] [x, xp]
-  [.ifElse (.bool true) [.dropIfPresent xp, .assign xp (.int 1), .drop x]
+#guard both (.ifElse cond [.assign xp (.int 1)] []) [] [x, xp]
+  [.ifElse cond [.dropIfPresent xp, .assign xp (.int 1), .drop x]
     [.dropIfPresent x]] partCtx
 
 private def t0 : Place := .var (tempName 0)
@@ -90,12 +93,12 @@ private def take : FunDecl :=
 
 
 -- Callbacks supply only traversal; completion owns edge policy.
-#guard elabIfWith ctx (.bool true) []
+#guard elabIfWith ctx (.bool true) (true, true) []
     (fun _ _ => ([x], [.pass])) (fun _ => ([y], [.pass])) ==
   ([x, y], [.ifElse (.bool true) [.dropIfPresent y, .pass] [.dropIfPresent x, .pass]])
 
 private def guarded (name : Name) : Bool :=
-  elabIfWith ctx (.call name []) [z]
+  elabIfWith ctx (.call name []) (true, true) [z]
       (fun _ after => (union [x] after, [.print (after.map .place)]))
       (fun after => (union [y] after, [.print (after.map .place)])) ==
     ([x, z, y], [.ifElse (.call name []) [.print [.place y, .place z]]
