@@ -115,17 +115,15 @@ theorem ExitInputs.noArm {sl : Slots} {a r : Bool} {i : Inputs} {A : List Place}
   · exact h
 
 /-- The first block of an `if`: in a protected body, the error of a `raise`
-goes where the handler starts, `no`, or past the statement, `X`. -/
-theorem ExitInputs.yesArm {sl : Slots} {c : Expr} {a r : Bool} {i : Inputs} {A X no : List Place} {Sn : LiveSum}
-    (h : ExitInputs sl a (!guardsBody c && r) i A) (hx : ∀ d, X.contains d = (i .next).mem A d)
-    (hn : ∀ d, no.contains d = Sn.mem A d) :
-    ExitInputs (sl.yesArm c (union no X)) a r (armInputs c Sn i) A := by
-  unfold Slots.yesArm armInputs
+goes to the slots `D`, which the summary `Sd` gives. -/
+theorem ExitInputs.yesArm {sl : Slots} {c : Expr} {a r : Bool} {i : Inputs} {A D : List Place}
+    {Sd : LiveSum} (h : ExitInputs sl a (!guardsBody c && r) i A)
+    (hd : guardsBody c = true → r = true → ∀ d, D.contains d = Sd.mem A d) :
+    ExitInputs (sl.yesArm c D) a r (if guardsBody c then guarding Sd i else i) A := by
+  unfold Slots.yesArm
   split
   · next hg =>
-    refine ⟨fun ha => ?_, fun _ _ d => ?_⟩
-    · exact h.1 ha
-    · simp only [guarding, orSum_mem, contains_union, hn, hx]
+    exact ⟨fun ha => h.1 ha, fun hr _ d => hd hg hr d⟩
   · next hg =>
     simp only [Bool.not_eq_true] at hg
     exact ⟨h.1, fun hr => h.2 (by simp [hg, hr])⟩
@@ -146,21 +144,39 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
         (he : ExitInputs sl (Stmt.ownExits (.ifElse c a b)) (treeStmt prog sl env (.ifElse c a b)).hasRaise i A),
         (liveStmt prog sl env (.ifElse c a b) X).contains q =
           (ifSum sl (uses sl c) (blockSum (treeBlock prog (sl.yesArm c []) env a)
-            (armInputs c (blockSum (treeBlock prog (sl.noArm c) env b) i) i))
+            (armInputs sl c (treeBlock prog (sl.noArm c) env b) i))
             (blockSum (treeBlock prog (sl.noArm c) env b) i)).mem A q := by
       intro i A hx he
       simp only [treeStmt, LiveTree.hasRaise] at he
-      have hb := treeBlock_inputs prog (sl.noArm c) env b A X i hx
-        ((he.weaken (fun hb => by simp [Stmt.ownExits, hb]) (fun hr => by simp [hr])).noArm c)
+      have hbE : ExitInputs (sl.noArm c) (blockOwnExits b)
+          ((treeBlock prog (sl.noArm c) env b).any LiveTree.hasRaise) i A :=
+        (he.weaken (fun hb => by simp [Stmt.ownExits, hb]) (fun hr => by simp [hr])).noArm c
+      have hb := treeBlock_inputs prog (sl.noArm c) env b A X i hx hbE
       simp only [liveStmt]
-      rw [← treeBlock_yesArm prog sl env c a (union (liveBlock prog (sl.noArm c) env b X) X) []]
-      exact ifSum_mem sl _ _ _ (treeBlock_inputs prog _ env a A X _ (by
-          intro d; unfold armInputs; split <;> exact hx d)
+      rw [← treeBlock_yesArm prog sl env c a (if c == .call "$finally" [] then
+        liveBlock prog (sl.noArm c) env b (sl.raiseDest X) else union (liveBlock prog (sl.noArm c) env b X) X) []]
+      refine ifSum_mem sl _ _ _ (treeBlock_inputs prog _ env a A X _ (by
+          intro d; split <;> exact hx d)
         (ExitInputs.yesArm (he.weaken (fun ha => by simp [Stmt.ownExits, ha])
           (fun hr => by
             simp only [Bool.and_eq_true] at hr
             rw [treeBlock_yesArm prog sl env c a _ []] at hr
-            simp [hr])) hx hb)) hb q
+            simp [hr])) ?_)) hb q
+      intro _ hr d
+      rw [treeBlock_yesArm prog sl env c a _ []] at hr
+      unfold destSum
+      split
+      · next hf =>
+        refine treeBlock_inputs prog (sl.noArm c) env b A _ _ (fun d => ?_) ?_ d
+        · rcases hj : sl.raising with _ | _ | _
+          · simp [Slots.raiseDest, errInputs, hj, ofPlaces_mem]
+          · simp only [Slots.raiseDest, errInputs, hj]
+            exact he.2 (by simp [hf, hj, hr]) hj d
+          · simp only [Slots.raiseDest, errInputs, hj]
+            exact hx d
+        · exact ⟨fun ha => hbE.1 ha, fun hr' hj d => hbE.2 hr' hj d⟩
+      · next hf =>
+        simp only [contains_union, orSum_mem, hb, hx]
     simp only [treeStmt, LiveTree.apply, branchSum]
     split
     · exact arms i A hx he

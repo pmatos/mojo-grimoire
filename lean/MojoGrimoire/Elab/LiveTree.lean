@@ -205,12 +205,27 @@ def LiveTree.sum (t : LiveTree) : LiveSum :=
   | .leaf s | .loop s _ => s.get
   | .jump _ | .raise _ | .branch .. => t.apply (fun _ => LiveSum.id)
 
-/-- The inputs of the first block of an `if` headed by `c`, given the
-summary `no` of its second block and the inputs `i` of the statement: in
-the protected body of a `try` or a `finally`, the error of a `raise` goes
-where the handler or the cleanup starts, or past the statement. -/
-def armInputs (c : Expr) (no : LiveSum) (i : Inputs) : Inputs :=
-  if guardsBody c then guarding (orSum no (i .next)) i else i
+/-- The inputs of the cleanup of a `finally` as an error goes on from it:
+the next statement is where the error goes (`Slots.raiseDest`). -/
+def errInputs (sl : Slots) (i : Inputs) : Inputs
+  | .next => match sl.raising with
+    | .out => ofPlaces sl.keptOut false
+    | .jump => i .raised
+    | .through => i .next
+  | t => i t
+
+/-- Where the error of a `raise` in the protected body of an `if` headed by
+`c` goes, given the trees `tb` of its second block and the inputs `i` of
+the statement: under `$finally`, where its cleanup starts as the error goes
+on from it; under `$try`, where its handler starts or past the statement. -/
+def destSum (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : LiveSum :=
+  if c == .call "$finally" [] then blockSum tb (errInputs sl i) else orSum (blockSum tb i) (i .next)
+
+/-- The inputs of the first block of an `if` headed by `c`: in the
+protected body of a `try` or a `finally`, the error of a `raise` goes to
+`destSum`. -/
+def armInputs (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : Inputs :=
+  if guardsBody c then guarding (destSum sl c tb i) i else i
 
 mutual
 /-- The summaries of a statement, built once, bottom up. -/
@@ -219,9 +234,10 @@ def treeStmt (prog : Program) (sl : Slots) (env : TyEnv) : Stmt → LiveTree
     let ta := treeBlock prog (sl.yesArm c []) env a
     let tb := treeBlock prog (sl.noArm c) env b
     let has := ta.any LiveTree.hasExit || tb.any LiveTree.hasExit
-    let hasR := (!guardsBody c && ta.any LiveTree.hasRaise) || tb.any LiveTree.hasRaise
+    let hasR := ((!guardsBody c || (c == .call "$finally" [] && sl.raising == .jump)) &&
+      ta.any LiveTree.hasRaise) || tb.any LiveTree.hasRaise
     .branch has hasR (branchSum (has || hasR) fun i => ifSum sl (uses sl c)
-      (blockSum ta (armInputs c (blockSum tb i) i)) (blockSum tb i)) ta tb
+      (blockSum ta (armInputs sl c tb i)) (blockSum tb i)) ta tb
   | .whileLoop c body =>
     let tb := treeBlock prog sl.inLoop env body
     .loop ⟨fun _ => loopSum sl (uses sl c) (blockSum tb)⟩ tb

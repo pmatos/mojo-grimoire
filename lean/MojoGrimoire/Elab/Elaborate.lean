@@ -48,18 +48,24 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Completes an `if` from its two block traversals, the second first: the
-first takes where the error of a `raise` in a protected body goes, the
-slots that the handler or cleanup uses and those live after the statement
-(`Slots.yesArm`). A protected body keeps its handler's live slots; under `$try` a value that the handler does
-not use dies before it, a handler-only one after the last raising
-statement (`tryEarly`). A `finally` keeps what it uses alive past the
-handlers inside it (`spareFor`). -/
+first takes where the error of a `raise` in a protected body goes
+(`Slots.yesArm`): under `$try`, the slots that the handler uses and those
+live after the statement; under `$finally`, those that the cleanup uses
+when the error goes on from it, to where `Slots.raiseDest` says. A
+protected body keeps its handler's live slots; under `$try` a value that
+the handler does not use dies before it, a handler-only one after the last
+raising statement (`tryEarly`). On the error edge into a cleanup, a value
+that the cleanup does not use as the error goes on dies before it, and the
+handlers inside the protected body spare what it uses (`spareFor`). -/
 def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
     (yesBlock : List Place → List Place → List Place × List Stmt)
     (noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
   let no := noBlock after
-  let yes := yesBlock (union no.1 after) after
+  let fin := c == .call "$finally" []
+  let dest := if fin then (noBlock (sl.raiseDest after)).1 else union no.1 after
+  let keep := if fin then dest else no.1
+  let yes := yesBlock dest after
   let branches := union yes.1 no.1
   let c' := elabExpr ctx true c branches
   let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
@@ -68,11 +74,12 @@ def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
   let live := union (uses sl c) branches
   (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
     if guardedHead c then
-      let body := yesBlock (union no.1 after) (union no.1 after)
+      let body := yesBlock dest (if fin then union no.1 dest else dest)
       let done := if c == .call "$try" [] then diff live after else []
       let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
-        else (body.2.map (spareFor no.1), [])
-      let onError := drops ctx.owned (diff (if c == .call "$try" [] then live else done) no.1) (fun _ => true)
+        else (body.2.map (spareFor keep), [])
+      let onError := drops ctx.owned (diff (if c == .call "$success" [] then [] else live) keep)
+        (fun _ => true)
       .ifElse c'.out early.1 (onError ++ no.2) :: drops ctx.owned (diff done early.2) (fun _ => true)
     else [.ifElse c'.out
     (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)

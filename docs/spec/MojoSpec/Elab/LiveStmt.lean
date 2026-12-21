@@ -44,8 +44,9 @@ uses it before defining it again. Liveness runs backwards:
 - before a `raise`, the slots its value uses and those live where its
   error goes (`Slots.raiseDest`): out of the function, the kept slots but
   the value an initializer would have returned; in the protected body of
-  a `try` or a `finally`, those live at the start of the handler or the
-  cleanup and those live after the statement; inside a loop within such a
+  a `try`, those live at the start of the handler and those live after the
+  statement; in that of a `finally`, those live at the start of the
+  cleanup when the error goes on after it; inside a loop within such a
   body, or in an `else` clause, those live after the `raise`, as for an
   ordinary statement.
 
@@ -78,7 +79,7 @@ body adds the same slots whatever is live at its end and at its
 ```pins
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
-MojoGrimoire.Elab.liveStmt 8025293323587535007
+MojoGrimoire.Elab.liveStmt 1446747714512710722
 
 MojoGrimoire.Elab.raiseCall 8326840110222300695
 

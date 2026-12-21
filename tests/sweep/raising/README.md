@@ -179,8 +179,8 @@ and with none of the folded ones. In outline, the model:
   in step 4: a `raise` goes where its error goes, out of the function or
   to the handler, so what neither path reads dies where the paths split);
   with a `finally`, a value that neither the handler nor the cleanup
-  reads still lives until the cleanup ends (`f_both_*`, `f_finally_*`,
-  `f_nested_finally`, `f_only_fall`);
+  reads lived until the cleanup ended (fixed in step 4: when the error
+  goes on after the cleanup, it dies before the cleanup starts);
 - did not carry the flow checks along the edge: it accepted a handler or
   a `finally` that reads a value moved before the raise, and then got
   stuck when it ran, and it did not reject a `mut` parameter left moved

@@ -99,7 +99,8 @@ private def guarded (name : Name) : Bool :=
       (fun _ after => (union [x] after, [.print (after.map .place)]))
       (fun after => (union [y] after, [.print (after.map .place)])) ==
     ([x, z, y], [.ifElse (.call name []) [.print [.place y, .place z]]
-      ((if name == "$try" then [.dropIfPresent x] else []) ++ [.print [.place z]])] ++
+      ((if name == "$success" then [] else [.dropIfPresent x]) ++
+        (if name == "$finally" then [.dropIfPresent z] else []) ++ [.print [.place z]])] ++
       if name == "$try" then [.dropIfPresent y, .dropIfPresent x] else [])
 
 #guard guarded "$try"

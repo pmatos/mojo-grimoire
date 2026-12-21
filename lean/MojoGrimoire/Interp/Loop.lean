@@ -104,14 +104,17 @@ def returnStmt (refs : Bool) (ref : Expr → EvalM Ref) (ret : Expr → EvalM Re
     | some e => if refs then do pure (Result.ref (← ref e)) else ret e
   throw (.returned r)
 
-/-- Run cleanup once on either normal or abrupt completion. A signal
-from cleanup supersedes the pending one. Machine failures and operations
-outside the subset end execution without entering cleanup. -/
-def runFinally (body cleanup : EvalM Env) : EvalM Unit := do
+/-- Run cleanup once on either normal or abrupt completion. The drops
+that start it, `lead`, run only when an error reached it: they destroy
+what the error, going on after the cleanup, no longer needs (#1593). A
+signal from cleanup supersedes the pending one. Machine failures and
+operations outside the subset end execution without entering cleanup. -/
+def runFinally (body lead cleanup : EvalM Env) : EvalM Unit := do
   let d := (← get).depth
   let pending ← tryCatch (do discard body; pure none) fun
     | s@(.error _) | s@(.outside _) => throw s
     | s => do modify ({ · with depth := d }); pure (some s)
+  if pending matches some (Signal.raised _) then discard lead
   discard cleanup
   if let some s := pending then throw s
 
@@ -135,7 +138,9 @@ The private head identifies how control passes between them. -/
 def runBranches (env : Env) (test : Expr → EvalM Value)
     (run : Env → List Stmt → EvalM Env) (c : Expr) (a b : List Stmt) : EvalM Env := do
   match c with
-  | .call "$finally" [] => runFinally (run (protectedEnv env) a) (run env b)
+  | .call "$finally" [] =>
+    let lead := b.takeWhile fun | .drop _ | .dropIfPresent _ => true | _ => false
+    runFinally (run (protectedEnv env) a) (run env lead) (run env (b.drop lead.length))
   | .call "$try" [] =>
     let (body, success) := match a with
       | [.ifElse (.call "$success" []) body success] => (body, success)
