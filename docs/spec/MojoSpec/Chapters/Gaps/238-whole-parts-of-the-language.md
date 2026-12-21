@@ -34,6 +34,6 @@ be unrecognized.
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Keyword arguments and default values of parameters
-  ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)), and
+  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - Modules and packages: `import` and `from … import`.

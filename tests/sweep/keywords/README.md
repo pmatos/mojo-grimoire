@@ -1,0 +1,252 @@
+# Feature: keyword arguments
+
+A feature of the rule loop (#1740)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): a
+call that names the parameter an argument is for, as in `f(b=1, a=2)`. It
+combines with the order of an operation's operands
+([operand-order](../operand-order/README.md), #1582), with when a value is
+destroyed ([destruction](../destruction/README.md), #1592) and with raising
+([raising](../raising/README.md), #1593).
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder. The
+first hypothesis was that a call first binds its arguments to parameters and
+is then the positional call. The probes kept it, with one exception, the
+order of rule 3: the arguments are evaluated as they are written, and every
+later step takes them in the order of the parameters.
+
+1. **Binding.** A parameter is *positional-only* before a `/`,
+   *keyword-only* after a `*` or after `*xs`, and *regular* otherwise.
+   - The positional arguments fill the positional-only and regular
+     parameters from the left. `*xs` takes the rest, if there is one.
+   - Each keyword fills the parameter of its name, which must not be
+     positional-only, `*xs` itself, or filled already.
+   - A parameter left over takes its default, wherever it stands
+     (`df_skip`, `df_mid`, `mk_star_after_default`).
+
+   A binding that fails gives one error, the first of these that applies
+   (`bd_*`, `bn_*`, `er_*`, `mk_*`, `vr_*`):
+   1. a parameter without a default is not filled, the first in the order of
+      the declaration: "missing required argument", `arityMismatch`. So a
+      misspelled name of a required parameter is reported as the missing
+      parameter (`bd_unknown_missing`), and so is a positional-only
+      parameter given by its name (`mk_slash_named`);
+   2. a positional argument has no parameter: "unexpected argument";
+   3. a keyword filled nothing, the first in the text: "unexpected keyword
+      argument". A name that nothing declares, a parameter filled twice
+      (`bd_twice_full`), the `self` of a method called on a value
+      (`er_method_self`) and an `out` result (`ex_out_named`) all give it.
+
+   `self` is a parameter like any other when a method is called on its
+   struct: `S.m(b=1, a=2, self=s)` (`rc_method`, `rc_self_named`).
+
+2. **The order of the errors.** One call reports the first of (`ph_*`,
+   `er_*`):
+   1. an error inside an argument, such as an unknown name, a nested call
+      that does not fit or a raising call with no handler, in the order of
+      the text;
+   2. the binding error of rule 1;
+   3. an argument that does not fit its parameter, by its type or because a
+      `mut` parameter needs a place that can change, in the order of the
+      parameters (`er_two_types_text`, `er_immut_text`);
+   4. an implicit copy of a value that has none, in the order of the
+      parameters (`er_notcopyable*`).
+
+   The checks of the whole body, argument exclusivity and the use of an
+   uninitialized value, also go by the parameters (`er_alias_text`,
+   `er_uninit_text`, `mv_alias_*`): `f(b=x^, a=x)` is
+   `argumentExclusivity`, as `f(x, x^)` is (`mv_then_read`).
+
+3. **Evaluation.** The five steps of the operand-order rule hold. Step 1,
+   which runs the nested calls and makes the temporaries, goes in the order
+   of the text (`ev_calls`, `ev_tmps`, `rc_self_named`). Steps 2 to 4 go in
+   the order of the parameters: implicit conversions, copies for `var`
+   parameters and late getters (`cv_*`, `ev_copies`, `ev_late_call`), then
+   the reads (`ev_read_after_mut`), then the transfers
+   (`mv_copy_text_first`). So `f(c=r[3], a=e(1), b=r[e(2)])` runs `e(1)`,
+   `e(2)`, then the getters of `b` and of `c`. A receiver is evaluated
+   before every argument (`rc_receiver_order`), and a late getter passed
+   `mut` is read, and stored back, in its parameter's place
+   (`rc_late_mut*`).
+
+4. **Destruction.** Nothing is added to the rule of destruction: the
+   callee's `var` parameters die newest first by the declaration, then in
+   the caller the temporaries, newest first by when they were made, so by
+   the text for those of step 1, then the locals whose last use the call was
+   (`ev_tmps`, `ev_del_mixed`). On an error edge the same holds: an
+   argument written before the raising one has been made, one written after
+   it has not, whatever the parameters' order (`rs_*`).
+
+5. **Defaults.** A default is evaluated when the program is compiled, so
+   its `print` never runs, and it fills its parameter in step 2, in the
+   parameters' order: it is newer than every temporary of step 1 and dies
+   before them (`df_materialize*`, `df_order*`). It dies on the error edge
+   too (`df_raise`).
+
+6. **Which names a call uses.** The names come from the declaration that
+   the call sees:
+   - of an overloaded function, a candidate that does not bind is dropped,
+     and the rest are ranked as for a positional call (`ov_by_name`,
+     `ov_swapped`, `ov_conv_rank`, `ov_ambig`). When none is left the error
+     is the callee's "no matching" one, `noMatchingInit` or
+     `noMatchingMethod`, whatever the reason (`ov_no_fit_name`,
+     `ov_init_nofit`, `ov_method_nofit`). Every struct has more than one
+     `__init__`, so a wrong keyword in a construction always gives
+     `noMatchingInit` (`er_init_*`, `er_fieldwise_*`).
+   - two overloads that differ only in the names of regular or
+     positional-only parameters are one signature, `duplicate`
+     (`ov_only_names`, `ov_slash_dup`); the names of keyword-only parameters
+     and the `*` count (`ov_only_names_star`, `ov_star_vs_pos`), and so
+     does their order, though a call then finds both (`ov_star_diff_order`);
+   - a function value keeps its function's names, defaults and markers
+     (`fv_swap`, `fv_star`, `fv_default`). With a written function type the
+     names are the type's, and a type without names takes no keywords
+     (`er_fnparam_*`, `fv_typed_positional`), nor any default
+     (`fv_type_default`);
+   - a call through a trait uses the names of the trait's method, and the
+     arguments go to the struct's method by position (`tr_names_*`);
+   - a function converts to a function type, and a method implements a
+     trait's, whatever the names of the parameters, but a parameter that is
+     keyword-only on either side needs the same name on the other
+     (`tr_star_*`, `tr_trait_star*`, `fv_star_*`, `fv_type_param_star`).
+     `/` does not matter (`tr_slash`, `tr_struct_slash`, `fv_slash`).
+
+7. **Initializers.** A fieldwise initializer's parameters have the names of
+   the fields (`ct_fieldwise`, `ex_fieldwise_order`). `S(copy=s)` copies
+   and `S(move=s^)` moves, by the written initializer or the one that the
+   traits give; `S(s)` does neither (`cp_*`).
+
+8. **Generic functions.** Type parameters are inferred from the arguments
+   in the order of the parameters: `f(b=1, a=2.5)` is `f(2.5, 1)`
+   (`gi_same_T*`, `gn_*`).
+
+9. **Operators and subscripts.** An operator passes its operand by
+   position, so `s + 3` with `def __add__(self, *, rhs: Int)` lacks `rhs`
+   (`rc_op_star`), and a named call takes the keyword (`rc_op_named`).
+   `s[j=1, i=2]` binds to `__getitem__` as a call does
+   (`rc_get_*`). `s[i=2] = v` binds the index in the same way to
+   `__setitem__`, and `v` to its last parameter, keyword-only or not
+   (`rc_set_*`): an index that names that parameter is an error with a
+   message of its own (`rc_set_kwonly_index2`, `br_set_value_plus`). `op=`
+   evaluates the index once, in the order of the text, and binds it to the
+   getter first, then to the setter (`rc_set_kw_order`, `br_aug_*`).
+
+10. **Brackets.** Compile-time parameters take keywords by rule 1, in a
+    call `f[m=1, n=2](…)` and in a struct's type (`br_param_*`,
+    `gi_struct_param`, `gi_explicit`), but an unexpected one is reported
+    before a missing one, which may still be inferred (`br_param_all_wrong`,
+    `br_param_unknown`; `gn_param_missing`). Between brackets, a subscript
+    included, a positional argument may follow a keyword: `s[j=2, 3]` is
+    `s[3, 2]` (`br_posafter_ok`, `br_order`). An error of the arguments in
+    parentheses comes before one of the parameters (`br_f_param_*`).
+
+## Names of the library
+
+The compiler names the missing parameter of a call that gives none, and
+each name below was then passed by keyword. A name in that message may
+still be positional-only. `lb_*` and `pr_*` hold the calls.
+
+| Callee | Parameters |
+|---|---|
+| `print` | `*values`, then `sep`, `end`, `flush`; `sep` and `end` take a String or a literal and are arguments like any other (`pr_order`, `lb_print_*`) |
+| `len`, `abs`, `reversed`, `Int`, `Bool`, `Error` | `value` |
+| `range` | `end`; `start, end`; `start, end, step` |
+| `divmod` | `numerator, denominator` |
+| `List[T]` | `capacity`; `*, length, fill`; `*, copy`; `*, move` |
+| `Array[T, n]` | `fill`; `*, copy`; `*, move` |
+| `String` | `*values, sep, end`, with no `value` (`lb_string_value`) |
+| list `count`, `index`, `try_index` | `value` |
+| list `pop`; `extend`; `reserve`; `shrink` | `i`; `other`, `elements` or `value`; `capacity`; `new_length` |
+| list `resize` | `length, fill`; `unsafe_uninit_length` |
+| list and array `__getitem__`, `unsafe_get` | `idx` |
+| array `__contains__`; `__eq__` | `value`; `other` |
+| string `count`, `find`, `rfind`, `__contains__` | `substr`, then `start` for the finds |
+| string `startswith`; `endswith` | `prefix, start`; `suffix` |
+| string `replace`; `join`; `split` | `old, new`; `elems`; `sep, maxsplit` |
+| string `strip`, `lstrip`, `rstrip` | `chars` |
+| string `ascii_rjust`, `ascii_ljust`, `ascii_center` | `width, fillchar` |
+| string `resize` | `length`; `unsafe_uninit_length` |
+| string `__add__`, `__iadd__`, `__radd__`; `__mul__` | `other`; `n` |
+| string `__eq__`; `__ne__`; `__lt__` | `rhs` for a String, `other` for a literal; `other`; `rhs` |
+| operators of `Int` and `Bool` | `rhs`; `value` for the reflected ones; `exp` for `__pow__`, `base` for `__rpow__` |
+
+These take no keyword, though the message names their parameters
+(`lb_only_*`, `lb_min_named`, `lb_list_append_bad`): a list's `append`,
+`insert`, `__contains__`, `__eq__`, `__ne__` and `__iadd__`, a String's
+`removeprefix` and `removesuffix`, and `min` and `max`.
+
+## Syntax errors
+
+These come from the text alone, before any argument of the call is checked,
+and after the errors of earlier statements. The model has no class for a
+syntax error, so they are listed here and not recorded; the parser's tests
+take them in step 4.
+
+| Program | The compiler's error |
+|---|---|
+| `f(a=1, 2)` | positional argument must not follow a keyword argument |
+| `f(a=1, a=2)`, also with an unknown `f` or an unknown name in an argument | keyword argument 'a' was already used, at the second |
+| `s[i=2, i=3]`, `f[T=Int, T=Int](1)` | keyword parameter 'i' was already used |
+| `f((a)=1)`, `f(p.x=1)`, `f(1=1)`, `f(True=1)` | expected ')' in call argument list |
+| `f(if=1)`, `f(var=1)`, `f(ref=1)`, `f(a=)`, `f(*, a=1)` | unexpected token in expression |
+| `def f(a: Int, *)` | '*' marker is not allowed at end of argument list |
+| `def f(/, a: Int)` | '/' marker cannot be used at the start of the argument list |
+| `def f(a: Int, *, b: Int, /)` | cannot specify '/' marker after '*' marker |
+| two `*`, a `*xs` and a `*`, or two `/` | cannot have two '*' (or '/') markers |
+| `def f(a: Int = 1, b: Int)` | required positional argument follows optional positional argument |
+
+The name before `=` is an identifier, `mut` or one in backticks included
+(`nm_*`). Newlines may stand on either side of the `=` (`ex_newlines`), and
+`f(a == 1)` is a comparison (`nm_shorthand`, `ex_cmp`).
+
+## Classes
+
+"Unexpected keyword argument", "unexpected keyword parameter" and the
+message of rule 9 on the new value fit no class of the model: #352 kept
+`arityMismatch` for a wrong number of arguments. The human ruled on
+2026-12-21 that they get a new class, which step 4 adds with its patterns.
+Until then these rejections are recorded with no class, and any rejection
+of the model agrees with them.
+
+## The model
+
+The model reads neither a keyword in a call nor a `*` or `/` among the
+parameters, so it agrees with 6 of the 558 probes: those that hold no
+keyword (`cp_copy_pos`, `er_toomany_type`, `ev_del_mixed_pos`,
+`ev_tmps_pos`, `lb_list_init_pos` and `nm_shorthand`). This folder's own
+`behind.json` lists the other 552 under #1740, and
+`../string-members/behind.json` six more (`*_kw`).
+
+## Left out
+
+- `**kw`, which gathers the unknown keywords in a dictionary: the model has
+  no dictionary. On the compiler it takes every keyword that rule 1 leaves
+  over, a second value for a filled parameter included.
+- `print(…, flush=True)` prints what it prints without it (`pr_flush`).
+
+## Probes
+
+- `bn_SIG_N` (`binding.cases.json`): generated calls of eight signatures.
+- `o2_XY` (`pairs_*.cases.json`): `f(b=Y, a=X)`, and `o3_XYZ_PERM`
+  (`triples_*.cases.json`): three operands written in the order `PERM`. The
+  kinds: `E` a call, `G` a late getter, `H` one with a call in its index,
+  `V` a variable that `M`, a call, changes, `N` a temporary borrowed, `L` a
+  local borrowed for the last time, `W` a temporary, `C` a copy and `X` a
+  transfer into a `var` parameter.
+- `ph_XY` (`phases.cases.json`): `f(b=Y, a=X)` with an error in each: `U`
+  an unknown name, `K` a raising call, `Q` a nested call that does not fit,
+  `B` a wrong type, `M` a literal passed `mut`, `D` a copy that is not
+  allowed, `G` no error.
+- By family: `bd_` binding, `mk_` markers, `df_` defaults, `vr_` `*xs`,
+  `er_` errors, `ev_`, `mv_`, `cv_` and `bo_` evaluation, `mu_` exclusivity,
+  `rs_` raising, `ov_` overloads, `fv_` function values, `tr_` traits, `gi_`
+  and `gn_` generic functions, `ct_` and `cp_` initializers, `rc_`
+  receivers, operators and subscripts, `br_` brackets, `lb_` and `pr_` the
+  library, `nm_` names and `ex_` other constructs.
+
+The rule was also checked, without recording, on 6,600 generated calls of
+random signatures (rules 1 and 2), 900 orders of three operands (rules 3
+and 4) and 150 calls of three arguments with an error in each (rule 2) and none
+disagreed. The programs that predict and compare are in the project files
+under `keywords/`.

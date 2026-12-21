@@ -114,4 +114,4 @@ The rule that explains every recorded probe:
   (`../string-literals/join_writable_struct`, `format_writable_struct`).
 - Keyword arguments (`count_kw`, `just_kw`, `repeat_kw`, `count_bad_kw`,
   `just_bad_kw`, `repeat_bad_kw`) are a syntax error of the model until
-  it reads them (#352).
+  it reads them (#1740).
