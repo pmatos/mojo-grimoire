@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.Origins
+import MojoGrimoire.Elab.Reached
 
 /-!
 The slots live before a statement, given those live after it (#304): a
@@ -67,7 +68,8 @@ its `continue` statements. A `raise` uses its message and the slots live
 where its error goes (`Slots.raiseDest`): in the protected body of a `try`,
 those that the handler uses and those live after the statement; in that of
 a `finally`, those that the cleanup uses as the error goes on from it
-(`Slots.yesArm`), so the handler's slots are found first (#1593). -/
+(`Slots.yesArm`), so the handler's slots are found first (#1593). An `if`
+reads, for a branch that cannot run, the slots of the other (`runArms`). -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
@@ -93,8 +95,9 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     let dest := if c == .call "$finally" [] then liveBlock prog (sl.noArm c) env b (sl.raiseDest after)
       else union no after
     let yes := liveBlock prog (sl.yesArm c dest) env a after
-    let live := union (uses sl c) (union yes no)
-    union live (heldBy sl (union (diff live yes) (diff live no)) [])
+    let arms := runArms (armsRun prog c a) yes no
+    let live := union (uses sl c) (union arms.1 arms.2)
+    union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
     let first := liveBlock prog (sl.inLoop.atLoop body after start) env body start

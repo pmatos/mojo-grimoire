@@ -143,9 +143,10 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     have arms : ∀ (i : Inputs) (A : List Place) (hx : ∀ d, X.contains d = (i .next).mem A d)
         (he : ExitInputs sl (Stmt.ownExits (.ifElse c a b)) (treeStmt prog sl env (.ifElse c a b)).hasRaise i A),
         (liveStmt prog sl env (.ifElse c a b) X).contains q =
-          (ifSum sl (uses sl c) (blockSum (treeBlock prog (sl.yesArm c []) env a)
+          (let arms := runArms (armsRun prog c a) (blockSum (treeBlock prog (sl.yesArm c []) env a)
             (armInputs sl c (treeBlock prog (sl.noArm c) env b) i))
-            (blockSum (treeBlock prog (sl.noArm c) env b) i)).mem A q := by
+            (blockSum (treeBlock prog (sl.noArm c) env b) i)
+          ifSum sl (uses sl c) arms.1 arms.2).mem A q := by
       intro i A hx he
       simp only [treeStmt, LiveTree.hasRaise] at he
       have hbE : ExitInputs (sl.noArm c) (blockOwnExits b)
@@ -155,13 +156,17 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
       simp only [liveStmt]
       rw [← treeBlock_yesArm prog sl env c a (if c == .call "$finally" [] then
         liveBlock prog (sl.noArm c) env b (sl.raiseDest X) else union (liveBlock prog (sl.noArm c) env b X) X) []]
-      refine ifSum_mem sl _ _ _ (treeBlock_inputs prog _ env a A X _ (by
-          intro d; split <;> exact hx d)
+      refine (fun hy => ?_) (treeBlock_inputs prog (sl.yesArm c (if c == .call "$finally" [] then
+        liveBlock prog (sl.noArm c) env b (sl.raiseDest X) else union (liveBlock prog (sl.noArm c) env b X) X))
+        env a A X (armInputs sl c (treeBlock prog (sl.noArm c) env b) i) (by
+          intro d; unfold armInputs; split <;> exact hx d)
         (ExitInputs.yesArm (he.weaken (fun ha => by simp [Stmt.ownExits, ha])
           (fun hr => by
             simp only [Bool.and_eq_true] at hr
             rw [treeBlock_yesArm prog sl env c a _ []] at hr
-            simp [hr])) ?_)) hb q
+            simp [hr])) ?_))
+      · refine ifSum_mem sl _ _ _ (fun d => ?_) (fun d => ?_) q <;> simp only [runArms] <;> split <;>
+          first | exact hy d | exact hb d
       intro _ hr d
       rw [treeBlock_yesArm prog sl env c a _ []] at hr
       unfold destSum

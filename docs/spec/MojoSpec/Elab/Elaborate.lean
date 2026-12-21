@@ -122,7 +122,10 @@ starts with the drops of the values that an error going on no longer
 needs; they run only when an error reached it. On the path that completes a
 protected body, a value needed only by its handler dies right after the
 body's last statement that may raise (`tryEarly`), or else when the body
-completes. On a raise, any value
+completes; when no error of the body reaches the handler, the handler
+keeps nothing alive and the body goes on with the slots live after the
+statement. A branch that a literal condition rules out keeps nothing
+alive either (`runArms`). On a raise, any value
 that remains in a slot that the handler does not need dies before
 the handler begins, except one that a `finally` around it still uses
 when the error goes on (`spareFor`). Both releases skip slots that are already empty.
@@ -269,7 +272,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabIfWith 18417941796872347285
+MojoGrimoire.Elab.elabIfWith 6762344984637322321
 
 MojoGrimoire.Elab.elabLoopWith 3027153297208341099
 
@@ -303,11 +306,11 @@ MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
 MojoGrimoire.Elab.elabFun 12643315638159672557
 
-MojoGrimoire.Elab.elabStmtLive 2367692860782268151
+MojoGrimoire.Elab.elabStmtLive 10475515059448310382
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 6059907512496099004
+MojoGrimoire.Elab.elabStmtTree 18066610875174189105
 
 MojoGrimoire.Elab.elabBlockTree 11186238093063254420
 ```

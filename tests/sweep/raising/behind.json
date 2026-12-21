@@ -3,8 +3,6 @@
   "behind": {
     "raising/c_conv_self_var": 1593,
     "raising/c_temp_param": 1593,
-    "raising/e_caught_L": 1593,
-    "raising/e_false_L": 1593,
     "raising/g_ctor_arg_raises": 1593,
     "raising/g_literal_arg_2": 1593,
     "raising/g_literal_arg_3": 1593,
@@ -13,7 +11,6 @@
     "raising/g_literal_var_3": 1593,
     "raising/g_temp_receiver": 1593,
     "raising/i1542": 1593,
-    "raising/i1570_2": 1593,
     "raising/raise_var_param_first": 1593,
     "raising/try_hidden_temp_order": 1593,
     "raising/try_index_temp_leak": 1593

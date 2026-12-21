@@ -34,7 +34,8 @@ such lists of dying slots hold are the same.
 selects the destination of `break` or `continue`. An `if` has the trees of
 its branches and records whether either branch can take such an exit.
 When neither can, the two branches share a single continuation. Their
-combined summary composes once with that of the following block.
+combined summary, in which a branch that cannot run reads as the other
+(`runArms`), composes once with that of the following block.
 
 A `raise` whose error goes out of the function has the constant summary of
 the slots it uses and the kept slots. One in the protected body of a `try`
@@ -100,7 +101,7 @@ MojoGrimoire.Elab.LiveTree.sum 8975971554245368186
 
 MojoGrimoire.Elab.blockSum 11954741977170542145
 
-MojoGrimoire.Elab.treeStmt 13321511047062392401
+MojoGrimoire.Elab.treeStmt 7215218826624264723
 
 MojoGrimoire.Elab.treeBlock 610661586618543000
 

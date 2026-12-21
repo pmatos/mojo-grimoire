@@ -25,7 +25,7 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
   let sl := ctx.sl
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c after
+    elabIfWith ctx c (armsRun ctx.prog c a) after
       (fun dest cont => elabBlockTreeWalk { ctx with sl := sl.yesArm c dest } a t.kids.1 cont)
       (fun cont => elabBlockTreeWalk { ctx with sl := sl.noArm c } b t.kids.2 cont)
   | .whileLoop c body =>
@@ -99,11 +99,13 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
       hs.1 h).1 d).trans ((elabBlockLive_yesArm ctx c a hd (SameMembers.refl A')).1 d)
     have hy2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 h).2.trans
       (elabBlockLive_yesArm ctx c a hd (SameMembers.refl A')).2
-    have hb' := SameMembers.ite (p := (c == .call "$finally" []) = true) (SameMembers.union hn hd) hd
+    have hb' := SameMembers.ite (p := (c == .call "$finally" []) = true) (SameMembers.union hn hd)
+      (SameMembers.ite (p := (armsRun ctx.prog c a).2 = true) hd h)
     have hg2 := (elabBlockTreeWalk_live {ctx with sl := ctx.sl.yesArm c _} a hs.1 hb').2.trans
       (elabBlockLive_yesArm ctx c a hd (SameMembers.refl _)).2
     have hk := SameMembers.ite (p := (c == .call "$finally" []) = true) hd hn
-    have hb := SameMembers.union hY hn
+    have hb := SameMembers.union (SameMembers.runArms_fst (armsRun ctx.prog c a) hY hn)
+      (SameMembers.runArms_snd (armsRun ctx.prog c a) hY hn)
     simp only [treeBlock_yesArm ctx.prog ctx.sl ctx.env c a _ []] at hY hy2 hg2 hb
     simp only [elabStmtTreeWalk, elabStmtLive, elabIfWith, treeStmt,
       LiveTree.kids] at hn hn2 hr hY hy2 hg2 hb hk ⊢
