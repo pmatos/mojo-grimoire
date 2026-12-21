@@ -44,7 +44,7 @@ defines from those it carries through. When an assignment reads the old
 value of the slot it replaces, the parts that old value holds are live
 before the assignment, even where the new value is live after it.
 A return takes the slots the caller keeps as its live slots after the
-statement. At a branch or a loop the separate continuations determine
+statement, and a `raise` those where its error goes. At a branch or a loop the separate continuations determine
 which slots die on each path.
 :::
 
@@ -65,7 +65,7 @@ MojoGrimoire.Elab.heldFrom_eq 12131898734103128371
 
 MojoGrimoire.Elab.union_group_places 1261173079470099709
 
-MojoGrimoire.Elab.liveHeld 3061544480287110933
+MojoGrimoire.Elab.liveHeld 12977051141559784402
 
 MojoGrimoire.Elab.blockHeld 12674144521249113923
 

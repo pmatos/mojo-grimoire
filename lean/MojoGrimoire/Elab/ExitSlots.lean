@@ -10,7 +10,7 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-variable (sl : Slots) (x : List Place × List Place)
+variable (sl : Slots) (x : Exits)
 
 mutual
 theorem indexUses_exits (p : Place) : indexUses {sl with exits := x} p = indexUses sl p := by
@@ -68,6 +68,10 @@ theorem scopeAfter_exits (prog : Program) (env : TyEnv) (s : Stmt) :
 
 theorem scopeAfter_keeps_exits (prog : Program) (env : TyEnv) (s : Stmt) :
     (scopeAfter prog sl env s).1.exits = sl.exits := by
+  cases s <;> rfl
+
+theorem scopeAfter_keeps_raising (prog : Program) (env : TyEnv) (s : Stmt) :
+    (scopeAfter prog sl env s).1.raising = sl.raising := by
   cases s <;> rfl
 
 end MojoGrimoire.Elab

@@ -86,15 +86,41 @@ def stmtSum (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : LiveSum :=
         (if (uses sl e).contains p then heldBy sl [p] [] else [])
     else simple sl (union (uses sl e) (union (sl.of p) (indexUses sl p))) [] [] []
   | .expr (.place p) => simple sl (locatedUses sl p) [] [] []
-  | .expr e | .discard e => simple sl (uses sl e) [] [] []
+  | .expr e =>
+    if raiseCall e && sl.raising == .out then
+      ofPlaces (withHeld sl (union (uses sl e) sl.keptOut) sl.keptOut []) false
+    else simple sl (uses sl e) [] [] []
+  | .discard e => simple sl (uses sl e) [] [] []
   | .print args => simple sl (usesList sl args) [] [] []
   | .ret v => ofPlaces (liveStmt prog sl env (.ret v) []) false
   | .loopExit _ | .ifElse .. | .whileLoop .. => LiveSum.id
 
+/-- Whether `s` is a `raise` whose error jumps to a handler (`Raising`). -/
+def raiseJumps (sl : Slots) : Stmt → Bool
+  | .expr e => raiseCall e && sl.raising == .jump
+  | _ => false
+
+/-- An expression statement that is no `raise` jumping to a handler. -/
+theorem expr_mem (sl : Slots) (e : Expr) (A : List Place) (q : Place)
+    (hr : (raiseCall e && sl.raising == .jump) = false) :
+    (if raiseCall e = true then withHeld sl (union (uses sl e) (sl.raiseDest A)) (sl.raiseDest A) []
+      else withHeld sl (union (uses sl e) A) A []).contains q =
+    (if (raiseCall e && sl.raising == .out) = true then
+      ofPlaces (withHeld sl (union (uses sl e) sl.keptOut) sl.keptOut []) false
+      else simple sl (uses sl e) [] [] []).mem A q := by
+  cases hc : raiseCall e
+  · simp only [Bool.false_eq_true, ↓reduceIte, Bool.false_and]
+    exact simple_plain ..
+  · cases hm : sl.raising
+    · simp [Slots.raiseDest, hm, ofPlaces_mem]
+    · simp [hc, hm] at hr
+    · simp only [↓reduceIte, Slots.raiseDest, hm, Bool.true_and, beq_iff_eq, reduceCtorEq]
+      exact simple_plain ..
+
 /-- The ordinary statements, which do not choose a destination. -/
 theorem stmtSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     (h : match s with | .ifElse .. | .whileLoop .. | .loopExit _ => False | _ => True)
-    (A : List Place) (q : Place) :
+    (hr : raiseJumps sl s = false) (A : List Place) (q : Place) :
     (liveStmt prog sl env s A).contains q = (stmtSum prog sl env s).mem A q := by
   match s with
   | .pass | .drop _ | .dropIfPresent _ =>
@@ -116,7 +142,9 @@ theorem stmtSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
           simp only [contains_union, List.contains_nil, Bool.not_false, Bool.and_true, Bool.or_assoc]) q
       rwa [contains_union_nil] at h
   | .expr e =>
-    cases e <;> simp only [liveStmt, stmtSum] <;> exact simple_plain ..
+    cases e <;> simp only [liveStmt, stmtSum]
+    case place => exact simple_plain ..
+    all_goals exact expr_mem sl _ A q hr
   | .discard e => simp only [liveStmt, stmtSum]; exact simple_plain ..
   | .print args => simp only [liveStmt, stmtSum]; exact simple_plain ..
   | .ret v =>
@@ -130,15 +158,23 @@ selects its destination, and a branch passes the destinations to both arms. -/
 inductive LiveTree where
   | leaf (sum : Thunk LiveSum)
   | jump (k : LoopExit)
-  | branch (hasExit : Bool) (sum : Inputs → LiveSum) (yes no : List LiveTree)
+  | raise (sum : Thunk LiveSum)
+  | branch (hasExit hasRaise : Bool) (sum : Inputs → LiveSum) (yes no : List LiveTree)
   | loop (sum : Thunk LiveSum) (body : List LiveTree)
 
 /-- Whether this statement needs a destination supplied by the
 surrounding loop. A nested loop binds its own destinations. -/
 def LiveTree.hasExit : LiveTree → Bool
-  | .branch has _ _ _ => has
+  | .branch has _ _ _ _ => has
   | .jump _ => true
-  | .leaf _ | .loop .. => false
+  | .leaf _ | .raise _ | .loop .. => false
+
+/-- Whether this statement holds a `raise` whose error goes to the handler
+of a `try` around the statement. A `try` binds those of its own body. -/
+def LiveTree.hasRaise : LiveTree → Bool
+  | .branch _ has _ _ _ => has
+  | .raise _ => true
+  | .leaf _ | .jump _ | .loop .. => false
 
 /-- An `if` without an exit to the enclosing loop needs just fallthrough.
 Close it once, before composing with the following block, so a long tail
@@ -154,7 +190,8 @@ def LiveTree.apply (t : LiveTree) (i : Inputs) : LiveSum :=
   match t with
   | .leaf s | .loop s _ => s.get.comp (i .next)
   | .jump k => i (.exit k)
-  | .branch _ f _ _ => f i
+  | .raise s => s.get.comp (i .raised)
+  | .branch _ _ f _ _ => f i
 
 /-- The summary of a block. Only fallthrough continues with the tail. -/
 def blockSum : List LiveTree → Inputs → LiveSum
@@ -166,20 +203,32 @@ read this directly, and their summary is already closed. -/
 def LiveTree.sum (t : LiveTree) : LiveSum :=
   match t with
   | .leaf s | .loop s _ => s.get
-  | .jump _ | .branch .. => t.apply (fun _ => LiveSum.id)
+  | .jump _ | .raise _ | .branch .. => t.apply (fun _ => LiveSum.id)
+
+/-- The inputs of the first block of an `if` headed by `c`, given the
+summary `no` of its second block and the inputs `i` of the statement: in
+the protected body of a `try` or a `finally`, the error of a `raise` goes
+where the handler or the cleanup starts, or past the statement. -/
+def armInputs (c : Expr) (no : LiveSum) (i : Inputs) : Inputs :=
+  if guardsBody c then guarding (orSum no (i .next)) i else i
 
 mutual
 /-- The summaries of a statement, built once, bottom up. -/
 def treeStmt (prog : Program) (sl : Slots) (env : TyEnv) : Stmt → LiveTree
   | .ifElse c a b =>
-    let ta := treeBlock prog sl env a
-    let tb := treeBlock prog sl env b
+    let ta := treeBlock prog (sl.yesArm c []) env a
+    let tb := treeBlock prog (sl.noArm c) env b
     let has := ta.any LiveTree.hasExit || tb.any LiveTree.hasExit
-    .branch has (branchSum has fun i => ifSum sl (uses sl c) (blockSum ta i) (blockSum tb i)) ta tb
+    let hasR := (!guardsBody c && ta.any LiveTree.hasRaise) || tb.any LiveTree.hasRaise
+    .branch has hasR (branchSum (has || hasR) fun i => ifSum sl (uses sl c)
+      (blockSum ta (armInputs c (blockSum tb i) i)) (blockSum tb i)) ta tb
   | .whileLoop c body =>
-    let tb := treeBlock prog sl env body
+    let tb := treeBlock prog sl.inLoop env body
     .loop ⟨fun _ => loopSum sl (uses sl c) (blockSum tb)⟩ tb
   | .loopExit k => .jump k
+  | .expr e =>
+    if raiseCall e && sl.raising == .jump then .raise ⟨fun _ => simple sl (uses sl e) [] [] []⟩
+    else .leaf ⟨fun _ => stmtSum prog sl env (.expr e)⟩
   | s => .leaf ⟨fun _ => stmtSum prog sl env s⟩
 
 /-- The summaries of the statements of a block, each in the slots in scope before it. -/
@@ -195,6 +244,9 @@ mutual
 theorem treeStmt_hasExit (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) :
     (treeStmt prog sl env s).hasExit = Stmt.ownExits s := by
   cases s <;> simp only [treeStmt, LiveTree.hasExit, Stmt.ownExits, treeBlock_hasExit]
+  case expr e =>
+    by_cases h : (raiseCall e && sl.raising == Raising.jump) = true <;>
+      simp only [h, ↓reduceIte, Bool.false_eq_true] <;> rfl
 termination_by structural s
 
 theorem treeBlock_hasExit (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) :
@@ -202,162 +254,5 @@ theorem treeBlock_hasExit (prog : Program) (sl : Slots) (env : TyEnv) (b : List 
   cases b <;> simp only [treeBlock, List.any_nil, List.any_cons, treeStmt_hasExit, treeBlock_hasExit, blockOwnExits]
 termination_by structural b
 end
-
-theorem stmtSum_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (x : List Place × List Place) :
-    stmtSum prog {sl with exits := x} env s = stmtSum prog sl env s := by
-  cases s <;> simp only [stmtSum, uses_exits, usesList_exits, indexUses_exits] <;> try rfl
-  case decl _ _ init => cases init <;> simp only [usesOpt, uses_exits] <;> rfl
-  case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits] <;> rfl
-  case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
-  case ret v => cases v <;> simp only [liveStmt, retUses, usesOpt, uses_exits] <;> rfl
-
-mutual
-/-- The tree leaves the destinations of exits open. -/
-theorem treeStmt_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (x : List Place × List Place) :
-    treeStmt prog {sl with exits := x} env s = treeStmt prog sl env s := by
-  cases s <;> simp only [treeStmt, stmtSum_exits, uses_exits, treeBlock_exits] <;> rfl
-termination_by structural s
-
-theorem treeBlock_exits (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt)
-    (x : List Place × List Place) :
-    treeBlock prog {sl with exits := x} env b = treeBlock prog sl env b := by
-  cases b <;> simp only [treeBlock, scopeAfter_exits, treeStmt_exits, treeBlock_exits]
-termination_by structural b
-end
-
-theorem treeBlock_atLoop (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (A X : List Place) :
-    treeBlock prog (sl.atLoop b A X) env b = treeBlock prog sl env b := by
-  unfold Slots.atLoop
-  split
-  · exact treeBlock_exits ..
-  · rfl
-
-/-- The slots before a loop, with both exits bound on each iteration. -/
-theorem loop_live (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) (body : List Stmt) (A : List Place) :
-    liveStmt prog sl env (.whileLoop c body) A =
-      (let step := fun X => liveBlock prog (sl.atLoop body A X) env body X
-       let start := union (uses sl c) A
-       let held := heldBy sl (union (diff (union start (step start)) (step start))
-         (diff (union start (step start)) A)) []
-       union (union start held) (step (union start held))) := by
-  simp only [liveStmt]
-  split
-  · next h => rw [h]; simp [union]
-  · rfl
-
-/-- The two exit atoms agree with the slots in scope wherever an exit
-of the surrounding loop occurs. -/
-def ExitInputs (sl : Slots) (has : Bool) (i : Inputs) (A : List Place) : Prop :=
-  has = true → (∀ d, sl.exits.1.contains d = (i (.exit .breakLoop)).mem A d) ∧
-    (∀ d, sl.exits.2.contains d = (i (.exit .continueLoop)).mem A d)
-
-theorem ExitInputs.weaken {sl : Slots} {a b : Bool} {i : Inputs} {A : List Place}
-    (h : ExitInputs sl a i A) (f : b = true → a = true) : ExitInputs sl b i A := fun hb => h (f hb)
-
-mutual
-/-- A statement's summary with all three inputs substituted. -/
-theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
-    (A X : List Place) (i : Inputs) (hx : ∀ d, X.contains d = (i .next).mem A d)
-    (he : ExitInputs sl (Stmt.ownExits s) i A) (q : Place) :
-    (liveStmt prog sl env s X).contains q = ((treeStmt prog sl env s).apply i).mem A q := by
-  match s with
-  | .loopExit k =>
-    cases k
-    · exact (he rfl).1 q
-    · exact (he rfl).2 q
-  | .ifElse c a b =>
-    simp only [liveStmt, treeStmt, LiveTree.apply, branchSum, treeBlock_hasExit]
-    split
-    · exact ifSum_mem sl _ _ _ (treeBlock_inputs prog sl env a A X i hx
-        (he.weaken fun ha => by simp [Stmt.ownExits, ha])) (treeBlock_inputs prog sl env b A X i hx
-        (he.weaken fun hb => by simp [Stmt.ownExits, hb])) q
-    · next no =>
-      have free := Bool.or_eq_false_iff.mp (Bool.eq_false_iff.mpr no)
-      have hd : ∀ d, X.contains d = LiveSum.id.mem X d := fun d => (id_mem X d).symm
-      simp only [Thunk.get, comp_mem]
-      refine Eq.trans (ifSum_mem sl _ _ _ (treeBlock_inputs prog sl env a X X (fun _ => LiveSum.id) hd
-        (fun ha => by simp [free.1] at ha)) (treeBlock_inputs prog sl env b X X (fun _ => LiveSum.id) hd
-        (fun hb => by simp [free.2] at hb)) q) ?_
-      exact mem_congr _ (fun d => by rw [hx, contains_toList]) q
-  | .whileLoop c body =>
-    rw [loop_live]
-    simp only [treeStmt, LiveTree.apply, Thunk.get, comp_mem]
-    refine Eq.trans (loopSum_mem sl _ (blockSum (treeBlock prog sl env body))
-      (fun Y => liveBlock prog (sl.atLoop body X Y) env body Y) X ?_ q) ?_
-    · intro Y S hY d
-      rw [← treeBlock_atLoop prog sl env body X Y]
-      apply treeBlock_inputs prog _ env body X Y (atLoop S) hY
-      intro h
-      simp only [Slots.atLoop, h, ↓reduceIte, atLoop, id_mem]
-      exact ⟨fun _ => trivial, hY⟩
-    · exact mem_congr _ (fun d => by rw [hx, contains_toList]) q
-  | .ret _ | .pass | .drop _ | .dropIfPresent _ | .decl .. | .refDecl .. | .assign ..
-  | .expr _ | .discard _ | .print _ =>
-    rw [stmtSum_mem _ _ _ _ (by trivial)]
-    simp only [treeStmt, LiveTree.apply, Thunk.get, comp_mem]
-    exact mem_congr _ (fun d => by rw [hx, contains_toList]) q
-termination_by structural s
-
-/-- The slots live before a block after substituting its three inputs. -/
-theorem treeBlock_inputs (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt)
-    (A X : List Place) (i : Inputs) (hx : ∀ d, X.contains d = (i .next).mem A d)
-    (he : ExitInputs sl (blockOwnExits b) i A) (q : Place) :
-    (liveBlock prog sl env b X).contains q = (blockSum (treeBlock prog sl env b) i).mem A q := by
-  match b with
-  | [] => exact hx q
-  | s :: rest =>
-    simp only [liveBlock, treeBlock, blockSum]
-    apply treeStmt_inputs
-    · intro d
-      apply treeBlock_inputs _ _ _ rest A X i hx
-      unfold ExitInputs
-      rw [scopeAfter_keeps_exits]
-      exact he.weaken fun hr => by simp [blockOwnExits, hr]
-    · exact fun hs => he (by simp [blockOwnExits, hs])
-termination_by structural b
-end
-
-/-- Bind a statement's exits to the actual live slots in scope. -/
-def exitSummaries (sl : Slots) : Inputs
-  | .next => LiveSum.id
-  | .exit .breakLoop => ofPlaces sl.exits.1 false
-  | .exit .continueLoop => ofPlaces sl.exits.2 false
-
-theorem exitSummaries_ok (sl : Slots) (a : Bool) (A : List Place) :
-    ExitInputs sl a (exitSummaries sl) A := by
-  intro _
-  simp [exitSummaries, ofPlaces_mem]
-
-/-- Every statement's summary finds precisely its live slots. -/
-theorem treeStmt_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (A : List Place) (q : Place) :
-    (liveStmt prog sl env s A).contains q =
-      ((treeStmt prog sl env s).apply (exitSummaries sl)).mem A q :=
-  treeStmt_inputs prog sl env s A A (exitSummaries sl) (fun d => (id_mem A d).symm) (exitSummaries_ok sl _ A) q
-
-/-- Every block's summary finds precisely its live slots. -/
-theorem treeBlock_mem (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (A : List Place) (q : Place) :
-    (liveBlock prog sl env b A).contains q =
-      (blockSum (treeBlock prog sl env b) (exitSummaries sl)).mem A q :=
-  treeBlock_inputs prog sl env b A A (exitSummaries sl) (fun d => (id_mem A d).symm) (exitSummaries_ok sl _ A) q
-
-theorem treeLoop_mem (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) (b : List Stmt)
-    (A : List Place) (q : Place) :
-    (liveStmt prog sl env (.whileLoop c b) A).contains q =
-      (treeStmt prog sl env (.whileLoop c b)).sum.mem A q := by
-  rw [treeStmt_mem]
-  simp only [treeStmt, LiveTree.apply, LiveTree.sum, comp_mem, exitSummaries]
-  exact mem_congr _ (fun d => by rw [contains_toList, id_mem]) q
-
-/-- The summaries of the blocks of an `if` or a loop at the root. -/
-def LiveTree.kids : LiveTree → List LiveTree × List LiveTree
-  | .branch _ _ a b => (a, b)
-  | .loop _ b => (b, [])
-  | .leaf _ | .jump _ => ([], [])
-
-/-- Liveness depends only on the membership of the slots live after the statement. -/
-theorem liveStmt_congr (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
-    {A A' : List Place} (h : SameMembers A A') :
-    SameMembers (liveStmt prog sl env s A) (liveStmt prog sl env s A') := fun d => by
-  rw [treeStmt_mem, treeStmt_mem]; exact mem_congr _ h d
 
 end MojoGrimoire.Elab

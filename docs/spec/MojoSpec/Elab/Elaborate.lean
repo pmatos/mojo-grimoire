@@ -114,7 +114,9 @@ explicit statements, blocks and bodies.
 *Definition: branch and loop completion.* A branch combines the live slots
 of its two arms, makes the condition's destruction explicit, and releases
 values on each edge in ownership order. A protected body also keeps the
-values its handler or cleanup can read. On the path that completes a
+values its handler or cleanup can read, and its `raise` statements go to
+the slots live where the handler or the cleanup starts and after the
+statement, so the values that neither reads die before the error leaves. On the path that completes a
 protected body, a value needed only by its handler dies right after the
 body's last statement that may raise (`tryEarly`), or else when the body
 completes. On a raise, any value
@@ -123,7 +125,8 @@ the handler begins, except one that a `finally` around it still uses
 (`spareFor`). Both releases skip slots that are already empty.
 
 A loop excludes temporaries of its test from the next iteration's live
-slots. Its body uses its own destinations for `break` and `continue`.
+slots. Its body uses its own destinations for `break` and `continue`, and a
+`raise` in it goes through (`Slots.inLoop`).
 A Boolean reference returned by the test keeps its origins until the
 Boolean is read; the outgoing edges then release origins whose last use
 was that test. Values already consumed, destroyed or moved by the test
@@ -263,9 +266,9 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabIfWith 3106909128129106107
+MojoGrimoire.Elab.elabIfWith 7973329725294853095
 
-MojoGrimoire.Elab.elabLoopWith 2163108210661390566
+MojoGrimoire.Elab.elabLoopWith 3027153297208341099
 
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
@@ -295,13 +298,13 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 7664049720541965734
+MojoGrimoire.Elab.elabFun 12643315638159672557
 
-MojoGrimoire.Elab.elabStmtLive 14837565259269057359
+MojoGrimoire.Elab.elabStmtLive 2367692860782268151
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 941713745481952565
+MojoGrimoire.Elab.elabStmtTree 6059907512496099004
 
 MojoGrimoire.Elab.elabBlockTree 11186238093063254420
 ```

@@ -10,7 +10,8 @@ locates its source, its indices and the calls that return a reference to it
 included, then runs the first group before it reads that source, and the
 other two after;
 every other expression reads itself first and then runs all three, which is
-why the releases are separate from `MojoGrimoire.Interp.Eval`.
+why the releases are separate from `MojoGrimoire.Interp.Eval`. Conditional
+cleanup is here too (`dropPresent`).
 -/
 
 namespace MojoGrimoire.Interp
@@ -82,5 +83,16 @@ raises (`finishRaised`), where the places `due` die after `late`. -/
 def callEnds (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit) (e : Expr)
     (early late due : List Place) (discard : Bool) (hid : List (List Place)) :=
   (finishCall destroy drop early late discard hid, finishRaised destroy drop e early (late ++ due) hid)
+
+/-- Conditional cleanup of the value at `r`: nothing when it holds nothing,
+and the fields it holds, in order, when it is a struct partly built, as an
+error out of its initializer leaves it (#1593). -/
+def dropPresent (r : Ref) (destroy : Value → EvalM Unit) : EvalM Unit := do
+  match ← inspectRef r with
+  | v@(.struct _ fs) =>
+    if v.empty || v.initialized then destroyRef r destroy true else
+      writeRef r v.blank
+      fs.forM fun (_, w) => unless w.empty do destroy w
+  | _ => destroyRef r destroy true
 
 end MojoGrimoire.Interp

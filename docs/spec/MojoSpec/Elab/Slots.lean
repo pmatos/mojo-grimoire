@@ -61,6 +61,19 @@ assignment replaces does. In a function that returns a reference,
 `return x` only locates the variable $`x`.
 :::
 
+:::readable MojoGrimoire.Elab.Exits MojoGrimoire.Elab.Raising MojoGrimoire.Elab.Slots.keptOut MojoGrimoire.Elab.Slots.raiseDest MojoGrimoire.Elab.guardsBody MojoGrimoire.Elab.Slots.yesArm MojoGrimoire.Elab.Slots.noArm MojoGrimoire.Elab.Slots.inLoop
+*Definition: where an error goes.* The error of a `raise` leaves the
+function, jumps to the handler of the `try` around it, or goes through,
+as an ordinary statement does. When it leaves the function, the slots live
+there are the kept ones but the value that an initializer would have
+returned, which dies first, with the fields it holds. In the protected
+body of a `try` or of a `finally`, the error jumps to the slots that the
+handler or the cleanup uses and those live after the statement. In the
+`else` clause of a `try`, whose handler lies behind it, and in the body
+of a loop inside a protected body, it goes through, since a loop's
+liveness is found once for all that follows it.
+:::
+
 :::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.Origin
 *Definition: origins.* An origin of a reference has a place that the
 reference points to, or to something inside, and the steps that the program
@@ -85,7 +98,23 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 7437949778558002241
+MojoGrimoire.Elab.Slots.inLoop 13383131374822382577
+
+MojoGrimoire.Elab.Slots.noArm 3130012792841989245
+
+MojoGrimoire.Elab.Slots.yesArm 1715330710940840935
+
+MojoGrimoire.Elab.guardsBody 4422783345063625993
+
+MojoGrimoire.Elab.Slots.raiseDest 8787838002020898258
+
+MojoGrimoire.Elab.Slots.keptOut 4098732461914000784
+
+MojoGrimoire.Elab.Raising 2394944232087128838
+
+MojoGrimoire.Elab.Exits 10757073516931945341
+
+MojoGrimoire.Elab.Slots 13791315903342630944
 
 MojoGrimoire.Elab.Slots.within 8407302318093249380
 

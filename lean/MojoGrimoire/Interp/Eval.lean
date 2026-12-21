@@ -370,7 +370,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .ret value => returnStmt refs (evalRef prog n env) (evalReturn prog n env) value
     | .loopExit k => throw (.exited k)
     | .dropIfPresent p => do
-      destroyRef (← placeRef prog n env p) (destroy prog n) (ifPresent := true)
+      dropPresent (← placeRef prog n env p) (destroy prog n)
       pure env
     | .drop p => do
       dropAll prog n env [p]

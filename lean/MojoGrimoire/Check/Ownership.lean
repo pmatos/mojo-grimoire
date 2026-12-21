@@ -53,7 +53,9 @@ theorem checkReplaced_steps (prog : Program) (p : Place) (v : VarState) (path : 
 
 /-- Checks an explicit destruction. A strict drop needs an initialized
 slot, including a struct whose fields were all initialized separately.
-Either drop may only end a part that is legal to destroy. An assignment
+Either drop may only end a part that is legal to destroy, but the
+conditional cleanup of a value being built, which an error leaves partly
+built, destroys only the fields it holds. An assignment
 through a bound reference destroys its old target in place and retains
 the reference for the store. The old value of an element that an operation
 builds in place replaces, `target`, is destroyed there too (#309): it must
@@ -71,7 +73,7 @@ def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option P
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
   unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
-  checkPartEnd prog v path
+  unless ifPresent && v.access == .constructing do checkPartEnd prog v path
   markMoved prog p
 
 /-- The steps of `checkDrop`: a proof reaches them through this lemma rather
@@ -92,7 +94,7 @@ theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target 
       if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
       unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
       unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
-      checkPartEnd prog v path
+      unless ifPresent && v.access == .constructing do checkPartEnd prog v path
       markMoved prog p) := by
   dsimp only [checkDrop]
 

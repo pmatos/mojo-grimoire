@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Origins
+import MojoGrimoire.Elab.LiveStmt
 import MojoGrimoire.Check.Env
 
 /-!

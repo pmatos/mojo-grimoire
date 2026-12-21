@@ -83,25 +83,28 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
       let live := heldFrom sl (union used (sl.above p)) (diff after defined) after defined
       if used.contains p then addParts live (heldBy sl [p] []) else live
     else heldFrom sl (union used (union (sl.of p) (indexUses sl p))) after after []
-  | .refDecl .. | .expr .. | .discard .. | .print .. =>
+  | .expr e =>
+    if raiseCall e then heldFrom sl (usesStmt sl s) (sl.raiseDest after) (sl.raiseDest after) []
+    else heldFrom sl (usesStmt sl s) after after []
+  | .refDecl .. | .discard .. | .print .. =>
     heldFrom sl (usesStmt sl s) after after []
   | .ret value => heldFrom sl (retUses sl value) (sl.atReturn value) (sl.atReturn value) []
   | .ifElse c a b =>
-    let yes := blockHeld prog sl env a after
-    let no := blockHeld prog sl env b after
+    let no := blockHeld prog (sl.noArm c) env b after
+    let yes := blockHeld prog (sl.yesArm c (union no after)) env a after
     let live := union (uses sl c) (union yes no)
     union live (heldBy sl (union (diff live yes) (diff live no)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
-    let first := blockHeld prog (sl.atLoop body after start) env body start
+    let first := blockHeld prog (sl.inLoop.atLoop body after start) env body start
     let head := union start first
     match heldBy sl (union (diff head first) (diff head after)) [] with
     | [] => head
     | held =>
       let start := union start held
-      union start (blockHeld prog (sl.atLoop body after start) env body start)
-  | .loopExit .breakLoop => sl.exits.1
-  | .loopExit .continueLoop => sl.exits.2
+      union start (blockHeld prog (sl.inLoop.atLoop body after start) env body start)
+  | .loopExit .breakLoop => sl.exits.brk
+  | .loopExit .continueLoop => sl.exits.cont
   | .pass | .drop _ | .dropIfPresent _ => after
 
 /-- Apply the smaller search at every statement of a block, including
@@ -132,12 +135,13 @@ theorem liveHeld_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     · rw [heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
       simp only [union_group_places]
   | expr e =>
-    cases e <;> simp only [liveHeld, liveStmt, usesStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
+    cases e <;> simp only [liveHeld, liveStmt, usesStmt, raiseCall, Bool.false_eq_true, ↓reduceIte,
+      heldFrom_eq _ _ _ _ _ (List.Subset.refl _)] <;> rfl
   | refDecl | print | discard =>
     simp only [liveHeld, liveStmt, usesStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
   | ret => simp only [liveHeld, liveStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _), withHeld]
-  | ifElse _ a b =>
-    simp only [liveHeld, liveStmt, blockHeld_eq prog sl env a, blockHeld_eq prog sl env b]
+  | ifElse c a b =>
+    simp only [liveHeld, liveStmt, blockHeld_eq prog _ env a, blockHeld_eq prog _ env b]
   | whileLoop _ body =>
     simp only [liveHeld, liveStmt, blockHeld_eq prog _ env body]
     generalize heldBy sl _ _ = parts

@@ -38,45 +38,45 @@ order.
 :::
 
 ```pins
-MojoGrimoire.Elab.opAt_exits 16690975047154360736
+MojoGrimoire.Elab.opAt_exits 1118314624147292686
 
-MojoGrimoire.Elab.indexExpr_exits 10761582590065912523
+MojoGrimoire.Elab.indexExpr_exits 8789650324786277359
 
-MojoGrimoire.Elab.elementDrops_exits 16991900363120980854
+MojoGrimoire.Elab.elementDrops_exits 2225039469674343014
 
-MojoGrimoire.Elab.elabExpr_exits 95585607008571276
+MojoGrimoire.Elab.elabExpr_exits 12669088173335250259
 
-MojoGrimoire.Elab.elabOps_exits 4067037478336521722
+MojoGrimoire.Elab.elabOps_exits 5062219686205911745
 
-MojoGrimoire.Elab.elabLate_exits 6558146415656614995
+MojoGrimoire.Elab.elabLate_exits 11142230064078397405
 
-MojoGrimoire.Elab.elabPlaceSum_exits 15581932238913637208
+MojoGrimoire.Elab.elabPlaceSum_exits 11697657602173879105
 
-MojoGrimoire.Elab.elabPlace_exits 17086522323656256670
+MojoGrimoire.Elab.elabPlace_exits 14001677539352764553
 
-MojoGrimoire.Elab.borrowOf_exits 13755766600963783308
+MojoGrimoire.Elab.borrowOf_exits 2848147449319097443
 
-MojoGrimoire.Elab.borrowArgs_exits 5345811060708595929
+MojoGrimoire.Elab.borrowArgs_exits 623815989599181525
 
-MojoGrimoire.Elab.buildInPlace_exits 6519185703613364771
+MojoGrimoire.Elab.buildInPlace_exits 2160543478541358468
 
-MojoGrimoire.Elab.keptSlots_exits 11083341346335861044
+MojoGrimoire.Elab.keptSlots_exits 5661049497405741796
 
-MojoGrimoire.Elab.storeSplit_exits 4489504864630884787
+MojoGrimoire.Elab.storeSplit_exits 2823038805663323935
 
-MojoGrimoire.Elab.elabAssign_exits 2541687432027255003
+MojoGrimoire.Elab.elabAssign_exits 10812590868979425840
 
-MojoGrimoire.Elab.elabPrintOps_exits 9346251955584117697
+MojoGrimoire.Elab.elabPrintOps_exits 8441872616626150891
 
-MojoGrimoire.Elab.elabPrintArgs_exits 8308633826008475265
+MojoGrimoire.Elab.elabPrintArgs_exits 105661866155763438
 
-MojoGrimoire.Elab.elabReturn_exits 221774249693431938
+MojoGrimoire.Elab.elabReturn_exits 11435059387059337768
 
-MojoGrimoire.Elab.lateIndexSlots_exits 11076575576532154745
+MojoGrimoire.Elab.lateIndexSlots_exits 8472533649852674897
 
-MojoGrimoire.Elab.storedSlots_exits 15389493952740313568
+MojoGrimoire.Elab.storedSlots_exits 9258584077149176462
 
-MojoGrimoire.Elab.elabWrapped_exits 15702145448723841416
+MojoGrimoire.Elab.elabWrapped_exits 4527612621123748749
 
-MojoGrimoire.Elab.buildPlaces_exits 8751127461046237711
+MojoGrimoire.Elab.buildPlaces_exits 17856030160108559244
 ```
