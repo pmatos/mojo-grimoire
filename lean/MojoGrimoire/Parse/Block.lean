@@ -126,7 +126,8 @@ def lineEnd : P Bool := do
     pure false
 
 mutual
-/-- Reads a simple statement, one that holds no block. -/
+/-- Reads a simple statement, one that holds no block. A call written to,
+`f(x) = e` or `f(x) += e`, names the location that it returns (#1010). -/
 def simpleStmt (fuel : Nat) : P Stmt :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
@@ -170,6 +171,13 @@ def simpleStmt (fuel : Nat) : P Stmt :=
             if (← acceptSym "=") || (← acceptOp augOps).isSome then
               let _ ← expr n
               return .expr store
+          -- A call that returns a reference is a place to write (#1010).
+          if (e matches .call .. | .method ..) && (← atSym "=") then
+            expectSym "="
+            return .assign (← callPlace e) (← expr n)
+          if e matches .call .. | .method .. then
+            if let some op ← acceptOp augOps then
+              return .expr (.call (augCallee op) [.place (← callPlace e), ← expr n])
           pure (exprStmt (← exprTail n e))
         | .place lhs => do
           if lhs == .var "_" && (← atSym ":") then

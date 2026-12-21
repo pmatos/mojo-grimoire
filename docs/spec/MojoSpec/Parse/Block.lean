@@ -84,7 +84,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{raise}~e^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block} \\
- & \mid & \mathsf{for}~x~\mathsf{in}~e~\mathit{block} \\
+ & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~x~\mathsf{in}~e~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
@@ -92,7 +92,9 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
 statement of a block on its own lines, $`\mathit{stmt}`, is an
-`if`, `while`, `for` or $`\mathit{line}`. A block follows
+`if`, `while`, `for` or $`\mathit{line}`. The place $`p` written may be
+a call, `f(x) = e` or `s.m() += e`, which writes through the reference
+the call returns. A block follows
 a `:`: a line of simple statements, on the same line, or an indented
 sequence of statements. In a line, `;` separates simple statements and
 may end it; a `;` where a statement starts, so also `;;`, is a syntax
@@ -167,11 +169,11 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.simpleStmt 5478383906895964075
+MojoGrimoire.Parse.simpleStmt 6305964439451778427
 
-MojoGrimoire.Parse.exprTail 16012444538632422634
+MojoGrimoire.Parse.exprTail 10645535813425673964
 
-MojoGrimoire.Parse.simpleStmts 3021741017107576708
+MojoGrimoire.Parse.simpleStmts 10500482789451482589
 
 MojoGrimoire.Parse.stmt 14256989506224728174
 
