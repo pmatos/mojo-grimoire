@@ -136,9 +136,7 @@ arguments and gives a stored String. A conversion of that value by
 A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list, array or range, or $`\mathsf{Int}` for the element of
-an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. An index of a place
-that is a literal of one element of a list is that element (`placeIndex`).
-A literal has its own type, and
+an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
 `p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
 binary operator the type given in *Choosing a binary operation*.
 Inversion `~x` of an

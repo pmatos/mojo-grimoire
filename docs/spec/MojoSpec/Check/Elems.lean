@@ -100,4 +100,6 @@ MojoGrimoire.Check.bareLiteral 6698082140392327489
 MojoGrimoire.Check.operation 17604708920792989661
 
 MojoGrimoire.Check.settleOperands 994267892300395126
+
+MojoGrimoire.Check.checkArrayLiteral 17145971015504894260
 ```
