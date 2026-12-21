@@ -194,22 +194,23 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,205 of the 1,231 recorded probes here. The other
-26 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,214 of the 1,231 recorded probes here. The other
+17 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
 the second, a `ref` binding to a subscript whose getter returns a
 reference since the third, `^` on a struct's subscript since the
 fourth, a type's own copy and move initializers (keyword-only
-`copy` and `move` parameters) since the fifth, and `for var` and
-`for ref` since the sixth. The rest, by cause:
+`copy` and `move` parameters) since the fifth, `for var` and
+`for ref` since the sixth, and an assignment through a call that returns
+a reference since the seventh. The rest, by cause:
 
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
-- Syntax the model does not read yet: an assignment to a call (`rr_*`,
-  #1010), a method or a field of a call's result (`dn_*_mk`, `rv_qcopy`,
-  `rv_xfield`), the keyword `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
+- Syntax the model does not read yet: a method or a field of a call's
+  result (`dn_*_mk`, `rv_qcopy`, `rv_xfield`), the keyword `T(copy=x)`
+  (`rp_rb_copykw`, `rv_ccopyT`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
 - The folded issues' probes still listed before this family: i1187,
