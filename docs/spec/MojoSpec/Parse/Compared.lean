@@ -48,6 +48,21 @@ $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
 no index is computed from it, as Mojo computes none.
 :::
 
+:::readable MojoGrimoire.Parse.listElement
+*Definition: an element that a literal copies.* A literal $`[e]` of type
+$`\mathsf{Int}` whose element is an element of a list, $`p[i]`, stays a
+literal too. It is a new value, built when its operation loads its
+operands, which copies the element then: a late getter that changes the
+list later in the operation does not invalidate it.
+:::
+
+:::readable MojoGrimoire.Parse.placeIndex
+*Definition: the index of a place.* In the index of a place, such a
+literal becomes its element, as any other singleton does: an index is
+part of its place, located when the place is, so in
+`k[[xs[i]]][inc(i)] += 1` the element is read before `inc` changes `i`.
+:::
+
 :::readable MojoGrimoire.Parse.literalResult
 *Rule: literal formation.* An explicit literal annotation takes precedence
 over its expected type. An open literal expected to have a list or array
@@ -59,7 +74,8 @@ first element's type the result has no inferred type.
 
 An open literal expected to have type $`\mathsf{Int}` expects an
 $`\mathsf{Int}` of every element. A singleton whose element has that type
-becomes the element itself, except that a `foldable` element stays inside
+becomes the element itself, except that a `foldable` element or a
+`listElement` stays inside
 an $`\mathsf{Int}` literal, and so does any element on the left of an
 operator (`TyEnv.binary`). A singleton whose element has another type
 stays open and has the inferred array type of that element, if known.
@@ -147,13 +163,16 @@ type, as an empty literal, the literal stays open and nothing is
 expected of the others.
 :::
 
-:::readable MojoGrimoire.Parse.literalArg
+:::readable MojoGrimoire.Parse.literalArg MojoGrimoire.Parse.indexArg
 *Definition: a literal argument.* Given the form that inference gave a
 literal passed to a parameter, with the parameter's type expected, the
 argument is that form; when the parameter is `mut` or `ref` and the
 literal became an $`\mathsf{Int}`, it is put back in a literal, so that
 it stays a temporary. It infers nothing itself, and its callers pass it
-only the form of a literal.
+only the form of a literal. The index of a struct's subscript is such an
+argument of its getter (`indexArg`): `mi[[ys[0]]]`, whose getter takes
+its $`\mathsf{Int}` `ref`, passes a temporary, not `ys[0]`, and so does
+`mi[[ys[0]]] = v` to the setter, whatever the setter takes.
 :::
 
 :::readable MojoGrimoire.Parse.literalsInTurn
@@ -180,7 +199,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.rangeElement 12518270872790108246
 
-MojoGrimoire.Parse.TyEnv.indexCall 13378708238595758649
+MojoGrimoire.Parse.TyEnv.indexCall 3026552791427619092
 
 MojoGrimoire.Parse.TyEnv.printArg 4527139605175591383
 
@@ -190,13 +209,13 @@ MojoGrimoire.Parse.elemExpected 9424719100606871846
 
 MojoGrimoire.Parse.foldable 501472529206500568
 
-MojoGrimoire.Parse.literalResult 8948036178913767253
+MojoGrimoire.Parse.literalResult 6301658394793836328
 
 MojoGrimoire.Parse.TyEnv.leafTy 14027522888276545896
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
-MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
+MojoGrimoire.Parse.TyEnv.heldCopy 6206094298005572252
 
 MojoGrimoire.Parse.converts 522835092726115506
 
@@ -208,7 +227,13 @@ MojoGrimoire.Parse.TyEnv.compared 5862981747343959662
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 14587142475168977513
+MojoGrimoire.Parse.literalArg 8248155383828911727
 
-MojoGrimoire.Parse.literalsInTurn 16956104155589197899
+MojoGrimoire.Parse.literalsInTurn 9382306805565511430
+
+MojoGrimoire.Parse.indexArg 12163595726727691488
+
+MojoGrimoire.Parse.listElement 13574729554292367473
+
+MojoGrimoire.Parse.placeIndex 13242997111948223474
 ```

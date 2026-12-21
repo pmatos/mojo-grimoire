@@ -37,11 +37,12 @@ directly gives `uninitializedUse`.
 *Rule: the end of a `print`.* Once its arguments are evaluated, the places
 among them are read. Then its literals are built and the getters of the
 subscripts read late are called, in argument order. The places that die
-with a literal are destroyed once it is built.
+with a literal are destroyed once it is built. The references that
+those getters invalidate are checked in these steps (`settleSteps`).
 :::
 
 ```pins
-MojoGrimoire.Check.finishPrint 16252076961625599815
+MojoGrimoire.Check.finishPrint 6341958214304622851
 
 MojoGrimoire.Check.printGroups 14981144717304240708
 

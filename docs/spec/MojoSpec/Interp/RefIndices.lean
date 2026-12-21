@@ -1,0 +1,40 @@
+import VersoManual
+import MojoGrimoire.Interp.RefIndices
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable block of the section that renders
+`MojoGrimoire.Interp.RefIndices` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Indices changed through their places: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Interp.plainIndex MojoGrimoire.Interp.plainIndices MojoGrimoire.Interp.byRef MojoGrimoire.Interp.refIndices MojoGrimoire.Interp.byRefIndices
+*Definition: an index changed through its place.* An index of a late
+getter passed `mut`, which the setter takes `mut`, is passed by
+reference when it is a plain place: a variable, a field of one, an
+element of a list indexed by a literal or a variable, or what a getter
+that returns a reference gives from such places (`plainIndex`). The
+setter then changes that place itself. Any other index is a value built
+for the call, and the setter changes only that copy.
+:::
+
+```pins
+MojoGrimoire.Interp.plainIndex 8795471373144129460
+
+MojoGrimoire.Interp.plainIndices 6450169897866841334
+
+MojoGrimoire.Interp.byRef 9445699286068275862
+
+MojoGrimoire.Interp.refIndices 4532349180914789107
+
+MojoGrimoire.Interp.byRefIndices 12379082716027982831
+```

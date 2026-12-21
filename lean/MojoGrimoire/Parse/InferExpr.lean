@@ -115,7 +115,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    env.rangeRead prog p' t fun exp => (inferExpr prog env exp i).1
+    env.rangeRead prog p' t fun exp => placeIndex (inferExpr prog env exp i).1
   | .transferred p =>
     let q := inferPlace prog env p
     if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
@@ -142,9 +142,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     match declaredMethod prog qt "__getitem__" with
     | some (s, fd) =>
       let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
-      (.call (methodCallee s "__getitem__") [.place q', i'], some fd.result)
+      (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
+        some fd.result)
     | none =>
-      let a := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
+      let a := env.rangeRead prog q' qt fun exp => placeIndex (inferExpr prog env exp i).1
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f
   | .place p => let q := inferPlace prog env p; (.place q.place, q.ty)
@@ -204,8 +205,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         match declaredMethod prog qt "__getitem__" with
         | some (s0, fd) => (elementMethod prog fd m).map fun s =>
           have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
-          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q',
-            (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1]) typed
+          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q', indexArg
+            (otherParam fd) i (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1])
+            typed
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
         | none => none
       | _ => none
@@ -327,9 +329,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
     else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
-  | a =>
-    let a' := (inferExpr prog env prm.ty a).1
-    if a matches .list .. then literalArg prm a' else a'
+  | a => indexArg (some prm) a (inferExpr prog env prm.ty a).1
   termination_by a => (sizeOf a, 1)
 
 /-- Infers inside the arguments `args` of the built-in `len`: one literal

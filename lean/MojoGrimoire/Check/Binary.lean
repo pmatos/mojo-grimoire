@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.BoolCompare
 import MojoGrimoire.Check.Logic
 import MojoGrimoire.Check.Ownership
+import MojoGrimoire.Check.Operation
 
 /-!
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -119,13 +120,18 @@ def checkLogicTemps (prog : Program) (op : BinOp) (lhs rhs : Expr) (pre post : L
   pure t
 
 /-- Supplies the right-operand lifetime check of an annotated logical
-operation. An ordinary annotated operation releases its cells on
-completion. The source form has no cells to release. -/
+operation. An ordinary operation checks the steps of the late getters
+among its operands (`settleOperands`), and an annotated one releases its
+cells on completion. The source form has no cells to release. -/
 def checkBinaryTemps (prog : Program) (original : Expr)
     (check : Bool → (CheckM Ty → CheckM Ty) → CheckM Ty) : CheckM Ty := do
   let operands (op : BinOp) (a b : Expr) (pre post : List Place) := do
     if op == .and || op == .or then check false (checkLogicTemps prog op a b pre post)
-    else endDrops prog (pre ++ post) (← finishGetterLoads prog [a, b] (binaryLoadOrder prog a b) (← check true id))
+    else
+      let order := binaryLoadOrder prog a b
+      operation (check true id) fun t => do
+        settleOperands prog order [a, b]
+        endDrops prog (pre ++ post) (← finishGetterLoads prog [a, b] order t)
   match original with
   | .withDrops (.binary op a b) pre early post => operands op a b pre (early ++ post)
   | .binary op a b => operands op a b [] []

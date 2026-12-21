@@ -161,13 +161,13 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .assign (.index q i) e =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
-    | some _, some (s, fd) =>
+    | some (_, gd), some (s, fd) =>
       let args := match inferArgs prog env fd.params.tail [i, e] with
-        | [i', e'] => [i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
-      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
+      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (inferExpr prog env exp i).1
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt == some .int then keptLiteral e value else value), env)
   | .assign p e =>

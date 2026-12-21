@@ -1,0 +1,10 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "D 2",
+    "mxrget 5",
+    "del 2"
+  ],
+  "class": null,
+  "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"
+}

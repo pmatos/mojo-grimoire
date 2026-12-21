@@ -104,9 +104,10 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
 termination_by structural e
 
 theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place} :
-    elabOps { c with mustWrite := w } es after held copies order backs live =
-      elabOps c es after held copies order backs live := by
+    {order : OperandOrder} {backs : List (Option (List Place))} {live : List Place}
+    {turns : List Bool} :
+    elabOps { c with mustWrite := w } es after held copies order backs live turns =
+      elabOps c es after held copies order backs live turns := by
   cases es <;> simp only [elabOps, expr c, ops c, places c w, argLoads, load c w,
     laterUses c w, keeps c w, inTurn w c, plain w c, expr c.plain,
     late c.plain, valueOf w c, expr (c.valueOf _)] <;> rfl

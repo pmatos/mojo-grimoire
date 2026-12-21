@@ -52,9 +52,10 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
 termination_by structural e
 
 theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place) {order : OperandOrder}
-    (copies : List (List Place)) {backs : List (Option (List Place))} {live : List Place} :
-    elabOps (ctx.withExits x) es after held copies order backs live =
-      elabOps ctx es after held copies order backs live := by
+    (copies : List (List Place)) {backs : List (Option (List Place))} {live : List Place}
+    {turns : List Bool} :
+    elabOps (ctx.withExits x) es after held copies order backs live turns =
+      elabOps ctx es after held copies order backs live turns := by
   cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
     loadUses_exits, placeUses_exits, literalReads_exits, lateUses_exits, getterKeeps_exits, inTurn_exits,
     valueOf_exits, plain_exits] <;> rfl

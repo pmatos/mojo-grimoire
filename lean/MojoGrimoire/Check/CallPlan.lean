@@ -47,21 +47,24 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
     let check := fun r => lateArg prog rest typing f e fit prm (check r)
+    let built := argTurn prog f (some prm) e == .built
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true
-      if prm.conv == .mutable && !mq then
+      if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog f (some prm) e == .late) then
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
       deferMatch? rest (pure ())
         (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
       pure (os, ← mark)
     | none =>
       if prm.conv == .mutable then
-        if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
-        deferMatch? rest typing (throw (notPlaceError prog fit f e))
+        unless built do
+          if let some m ← lateMutArg prog fit prm.ty e (check true) rest then return m
+        deferMatch? rest typing (throw (if built then fit.misfit (temporaryPassedMut f)
+          else notPlaceError prog fit f e))
       valueArg prog rest e fit prm.ty check (returnsRef prog e)
       let k ← mark
-      pure (← lateLocs prog e, k)
+      pure (← if built then pure [] else lateLocs prog e, k)
   | _ => checkArg prog fit f prm load (argChecked load e) rest
 
 theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : ArgLoad)

@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "gretget 3",
+    "gretget 3",
+    "grdget 3",
+    "grdget 3",
+    "del 3",
+    "3 3",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

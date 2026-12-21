@@ -23,12 +23,35 @@ but 1 where an `Int` is expected. Each check is given the
 checks of the expressions and places inside the literal (`Below`), so that
 it stands apart from the mutual definition of the checks of expressions.
 
+:::readable MojoGrimoire.Check.bareLiteral (pin := MojoGrimoire.Check.operation) (pin := MojoGrimoire.Check.settleOperands)
+*Rule: a literal that is no operand.* A literal with no type expected
+that initializes a value is built from its elements once they are all
+evaluated, in their order: a late getter among them is called then, and
+any other element copied then. So a getter's change invalidates a
+reference into a list among the elements after it, but not one before
+it: `var l = [xs[0], m[xs]]`, where the getter of `m` takes `xs` `mut`,
+copies `xs[0]` before the getter appends to `xs`, while `var l = [m[xs],
+xs[0]]` is rejected as $`\mathsf{invalidatedReference}`. A getter that
+returns a reference is called in its turn, but the reference is read
+only once its literal is built, so `var l = [gi[xs[0]], m[xs]]`, where
+the getter of `gi` returns a reference to its index, is rejected too.
+A literal that is an operand is built so by its operation.
+:::
+
 :::readable MojoGrimoire.Check.recheckElements (pin := MojoGrimoire.Check.lateLocs)
 A bare literal or a literal passed to `len` takes its element type from
 its first element. The places that element reads late, including the
 origins of a returned reference and the operands of a deferred getter,
 must remain valid through the other elements. The literal reads them
 before the getter releases its operands.
+:::
+
+:::readable MojoGrimoire.Check.checkArrayLiteral
+Such a literal of $`n` elements whose first element has the type $`u` has
+the type of an array of $`n` elements of type $`u`, which must be a type
+that can be declared. Its other elements are checked as passed at that
+type, its first element's late reads are checked again, and the literal
+is then loaded.
 :::
 
 :::readable MojoGrimoire.Check.checkIterableElems
@@ -62,7 +85,7 @@ In the type phase, which skips the failure of SIMD's constraint,
 ```pins
 MojoGrimoire.Check.recheckElements 1428140791131989837
 
-MojoGrimoire.Check.lateLocs 9331940492255701319
+MojoGrimoire.Check.lateLocs 136783117388844023
 
 MojoGrimoire.Check.checkIterableElems 4822199429082023193
 
@@ -71,4 +94,12 @@ MojoGrimoire.Check.intMisfit 9686120131700119641
 MojoGrimoire.Check.readIntElems 367761059966193335
 
 MojoGrimoire.Check.rejectIntElems 11781721782051501088
+
+MojoGrimoire.Check.bareLiteral 6698082140392327489
+
+MojoGrimoire.Check.operation 17604708920792989661
+
+MojoGrimoire.Check.settleOperands 994267892300395126
+
+MojoGrimoire.Check.checkArrayLiteral 17145971015504894260
 ```

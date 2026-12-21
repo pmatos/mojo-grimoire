@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "D 2",
+    "mxrget 5",
+    "del 2",
+    "caught big",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

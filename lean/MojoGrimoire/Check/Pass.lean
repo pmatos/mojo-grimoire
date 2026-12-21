@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Fit
+import MojoGrimoire.Check.SetterIndex
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
 import MojoGrimoire.Check.LoadOrder
@@ -204,13 +204,17 @@ def storedBack (prog : Program) : Expr → CheckM Bool
 
 /-- The step of `recheckIntElemArgs` for a `mut` argument `a` stored back,
 read from `locs` once `k` changes were recorded. A subscript read late
-whose receiver `q` is immutable is rejected only now, when its setter is
-called, once the whole call matched (#1582). Then each place it reads
-again must still be readable, neither moved by the call nor invalidated by
-a change of its own arguments. -/
+whose receiver `q` is immutable, or an index that its setter takes `mut`
+and may not change (`requireMutableIndices`), is rejected only
+now, when its setter is called, once the whole call matched (#1582). Then
+each place it reads again must still be readable, neither moved by the
+call nor invalidated by a change of its own arguments. -/
 def recheckBack (prog : Program) (a : Expr) (locs : List Place) (k : Nat) : CheckM Unit := do
   match a with
-  | .call _ (.place q :: _) | .withDrops (.call _ (.place q :: _)) .. => requireMutableArg prog q .call
+  | .call g as@(.place q :: _) | .withDrops (.call g as@(.place q :: _)) .. =>
+    requireMutableArg prog q .call
+    if let some (s, gps, sps) := setterParams? prog g then
+      requireMutableIndices prog g s gps.tail sps.tail as.tail
   | _ => pure ()
   locs.forM fun p => do
     requireReadable prog p

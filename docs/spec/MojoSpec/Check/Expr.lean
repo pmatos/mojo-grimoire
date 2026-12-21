@@ -118,7 +118,9 @@ type:
   $`?`, no type is expected, and the literal is an array of the type of
   its first element. The rest must have that type. Once every element
   is evaluated, the first element's place, returned reference origins
-  or late getter arguments must still be valid (`lateLocs`). A retained
+  or late getter arguments must still be valid (`lateLocs`). One that is
+  no operand is then built from its elements in their order
+  (`bareLiteral`). A retained
   literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
@@ -171,6 +173,9 @@ type:
   operand, is borrowed for reading. A $`\mathsf{Bool}`, `None`, a user-defined
   struct or another number of arguments fits no overload of `len`.
   This gives `noMatchingInit` at `lenCall` before any argument is read.
+  The late getters in its argument wait for it, as in a call
+  (`settleSteps`): `len([m[xs], xs[0]])` is rejected when the getter of
+  `m` takes `xs` `mut`.
   A length request on a String gives `ambiguousStringLength`.
   A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
@@ -292,7 +297,7 @@ MojoGrimoire.Check.printArg 12373966877653756199
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 6466959441189112495
+MojoGrimoire.Check.checkExprAs 4940460174548512724
 
 MojoGrimoire.Check.typeArg 2434045392179703711
 
@@ -302,13 +307,13 @@ MojoGrimoire.Check.ownArgs 10916291352525104419
 
 MojoGrimoire.Check.literalElems 3168655289468457819
 
-MojoGrimoire.Check.lenLiteral 11935051265139356995
+MojoGrimoire.Check.lenLiteral 9344605944212560060
 
 MojoGrimoire.Check.lenFirst 6064061134969096888
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 17608279158160492944
+MojoGrimoire.Check.checkArg 3654749899859626305
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
@@ -330,5 +335,5 @@ MojoGrimoire.Check.listIndexOrder 4775320369201484133
 
 MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
 
-MojoGrimoire.Check.checkDeref 2842794598078486924
+MojoGrimoire.Check.checkDeref 13458469306448759783
 ```

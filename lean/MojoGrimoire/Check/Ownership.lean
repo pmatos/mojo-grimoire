@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Pass
 import MojoGrimoire.Check.Exit
 import MojoGrimoire.Check.ArgLoad
 import MojoGrimoire.Check.LoadOrder
+import MojoGrimoire.Check.Steps
 
 /-!
 The explicit ownership operations of elaborated programs. A destruction
@@ -238,16 +239,6 @@ def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Plac
   checkPreCall prog e pre target
   endDrops prog post t
 
-/-- Whether the operand `e`, passed to `prm`, is stored back once its call
-is done (#1582): a subscript read late passed `mut` whose setter stores it,
-or an element of an `Int`, wrapped with its drops or not. Its getters read
-their operands and destroy what they last use only then (`backDrops`). -/
-def loadsBack (prog : Program) (prm : Option Param) (e : Expr) : Bool :=
-  prm.any (·.conv == .mutable) && match e with
-    | .call f _ | .withDrops (.call f _) .. => lateGetter prog f && !refElement prog f
-    | .withDrops (.place (.index ..)) .. => true
-    | _ => false
-
 mutual
 /-- Reads the operands of a getter at its load and consumes its own
 cleanup, and that of its literal arguments (#783), before the following
@@ -257,7 +248,7 @@ def checkGetterLoad (prog : Program) (prm : Option Param) (moves : List Place) :
   | .withDrops (.call f args) pre early post => do
     if lateGetter prog f then
       let sig ← lift (callSig prog f)
-      checkGetterLoads prog args (callLoadOrder prog f sig.params)
+      checkGetterLoads prog args (callLoadOrder prog f sig.params) (some f)
       args.forM (checkArgLiteralDrops prog)
       checkPreCall prog (.call f args) pre
       let _ ← endDrops prog (early ++ post) .noneType
@@ -265,7 +256,7 @@ def checkGetterLoad (prog : Program) (prm : Option Param) (moves : List Place) :
   | .call f args => do
     if lateGetter prog f then
       let sig ← lift (callSig prog f)
-      checkGetterLoads prog args (callLoadOrder prog f sig.params)
+      checkGetterLoads prog args (callLoadOrder prog f sig.params) (some f)
       args.forM (checkArgLiteralDrops prog)
     else readCaptured prog (.call f args)
   | .withDrops (.place (.index q i)) pre early post => do
@@ -286,8 +277,12 @@ termination_by e => (sizeOf e, 0)
 A binary operand or a literal element with a deferred getter releases
 the wrapper here too, after the getter. A literal reads places that
 direct transfers move before those moves. `recheckLiterals` has already
-validated such places against the changes made while evaluating operands. -/
-def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : CheckM Unit := do
+validated such places against the changes made while evaluating operands.
+An argument of `callee` built in its turn is not loaded again
+(`argInTurn`), but a scalar literal in its named cell, which its turn
+leaves to the load. -/
+def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder)
+    (callee : Option Name := none) : CheckM Unit := do
   let moves := literalTransfers es ++ (match order with | .source ps => ps | _ => [])
   for step in order.steps do
     let mut i := 0
@@ -296,7 +291,9 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : Che
         let moved := (order matches .source _) && (match e with
           | .place p => moves.any (overlaps · p)
           | _ => false)
-        unless moved || loadsBack prog (order.param i) e do checkGetterLoad prog (order.param i) moves e
+        unless moved || loadsBack prog (order.param i) e do
+          unless (← argInTurn prog callee (order.param i) e) && !(e matches .temp _ (.list .int [_])) do
+            checkGetterLoad prog (order.param i) moves e
         if order matches .source _ | .binary _ then checkArgLiteralDrops prog e
       i := i + 1
   if let .arguments params false _ := order then readBorrowingArgs prog params es []
@@ -366,10 +363,12 @@ def backDrops (prog : Program) : List Param → List Expr → CheckM Unit
       checkGetterLoad prog none [] a
   | _, _ => pure ()
 
-/-- Rechecks captured arguments, then performs any getter cleanups that
-become due as a call loads them, then takes the places that a `var`
+/-- Rechecks captured arguments, but one built in its turn
+(`loadedArgs`), whose steps are checked then, then performs any getter cleanups that become due as a
+call loads them, then takes the places that a `var`
 argument transfers (#572), and finally records the places the call
-changes and gives its result. The action `changed` runs once, after those
+changes, with those of its late getters, once its steps are checked
+(`recordCall`), and gives its result. The action `changed` runs once, after those
 transfers, in the state they leave. -/
 def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) (changed : CheckM (List Place)) : CheckM Ty := do
@@ -377,12 +376,14 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
     | some sd => sd.init.any (·.raises)
     | none => (findCallee prog callee).any (·.raises))
   let pending := pendingArgs callee args
-  recheckArgs prog pending marks
+  let loaded ← loadedArgs prog callee sig.params pending
+  let order := callLoadOrder prog callee sig.params
+  recheckArgs prog loaded marks
   unless late && lateGetter prog callee do
-    let _ ← finishGetterLoads prog pending (callLoadOrder prog callee sig.params) .noneType
+    let _ ← finishGetterLoads prog loaded order .noneType
     pending.forM (checkArgLiteralDrops prog)
   for q in takenArgs sig.params pending do markMoved prog q
-  for q in ← changed do changePlace prog q
+  recordCall prog late callee loaded order (← changed)
   recheckIntElemArgs prog sig.params args marks
   backDrops prog sig.params args
   instCall prog callee

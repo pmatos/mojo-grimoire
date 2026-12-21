@@ -1,0 +1,42 @@
+import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.FnTypes
+
+/-!
+A function of the program named as a value: its type, and the type it
+converts to where a value of a function type is expected.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The type of the function `f` of the program used as a value
+(`funTy`), which instantiates `f` as a call of it does. -/
+def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
+  let some fd := findFun prog f | throw (.unknownVariable f)
+  instCall prog f
+  pure (funTy fd)
+
+/-- The type of the value `e` where a value of the type `t` is expected,
+given `value`, its check: a function of the program named as a value
+converts to `t` when its type converts to it (`nameConverts`), and any
+other value has the type `value` gives. -/
+def valueAt (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Ty :=
+  match e with
+  | .funRef f => do
+    let u ← funRefTy prog f
+    pure (if nameConverts u t then t else u)
+  | _ => value
+
+/-- The type of the function `f` of the program named as a value, which
+an assignment to the place `target`, when there is one, converts to the
+place's type as `valueAt` says. -/
+def funRefAt (prog : Program) (f : Name) : Option Place → CheckM Ty
+  | some q => do valueAt prog (← placeTy prog q) (.funRef f) (funRefTy prog f)
+  | none => funRefTy prog f
+
+theorem valueAt_of_ne {prog : Program} {t : Ty} {e : Expr} {value : CheckM Ty}
+    (h : ∀ f, e ≠ .funRef f) : valueAt prog t e value = value := by
+  cases e <;> simp_all [valueAt]
+
+end MojoGrimoire.Check

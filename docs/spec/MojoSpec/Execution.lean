@@ -11,6 +11,7 @@ import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.Slices
+import MojoSpec.Interp.RefIndices
 import MojoSpec.Interp.Prepare
 import MojoSpec.Interp.Assign
 import MojoSpec.Interp.Release
@@ -56,6 +57,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.ListMethods "The methods of a list" MojoSpec.Interp.ListMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Slices "Strided slices of a list" MojoSpec.Interp.Slices (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.RefIndices "Indices changed through their places" MojoSpec.Interp.RefIndices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.Assign "Assignment targets" MojoSpec.Interp.Assign (level := 1)}

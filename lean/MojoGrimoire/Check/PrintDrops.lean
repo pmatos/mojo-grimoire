@@ -55,11 +55,12 @@ def checkPrintMoves (prog : Program) (args : List Expr) : CheckM Unit := do
 
 /-- Checks what `print` does once its arguments `args` are evaluated, given
 the changes `ks` recorded when each was: the places among them are read,
-its literals are built, the getters it reads late are called, and what
-dies there is destroyed. -/
+its literals are built, the getters it reads late are called, with the
+changes they make (`settleOperands`), and what dies there is destroyed. -/
 def finishPrint (prog : Program) (args : List Expr) (ks : List Nat) : CheckM Unit := do
   recheckPlaces prog args ks
   recheckLiterals prog args ks
+  settleOperands prog .getters args
   checkPrintMoves prog args
   let _ ← finishGetterLoads prog args .getters .noneType
   args.forM (checkPrintLiteralDrops prog)

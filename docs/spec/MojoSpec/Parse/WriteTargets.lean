@@ -90,7 +90,8 @@ it after the value. A place there, such as `i` in
 (`lateSave`): a call, once, before the value, by reference when it returns
 one, and the indices of a place in it. A key of such a struct is saved with
 its own type, whatever it is: in `s[name()] += 1`, `name` runs once. In `k[xs[i]][f()] += 1`, `xs[i]` is
-read after the value, but with the old $`i`, and in `k[ys[g()]] += f()`, `g`
+read after the value, but with the old $`i`, as in `k[[xs[i]]][f()] += 1`,
+whose literal is that element (`placeIndex`), and in `k[ys[g()]] += f()`, `g`
 runs once, before `f`, and the element of `ys` is read after `f`. A
 subscript read late in it stays too, with what runs a call in its own index
 saved: in `k[z[g()]] += f()`, `g` runs once, and the getter of `z` twice,
@@ -172,7 +173,7 @@ MojoGrimoire.Parse.anyRunsCall 13367656444485889751
 
 MojoGrimoire.Parse.inElement 9587871648524030941
 
-MojoGrimoire.Parse.indexStays 1213436614377587197
+MojoGrimoire.Parse.indexStays 6718455909552790587
 
 MojoGrimoire.Parse.getsReference 13622856785225628886
 

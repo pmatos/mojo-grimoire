@@ -63,7 +63,7 @@ MojoGrimoire.Check.testedSame 7750292160799278099
 
 MojoGrimoire.Parse.stringCall 14546585952556259118
 
-MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
+MojoGrimoire.Parse.TyEnv.heldCopy 6206094298005572252
 
 MojoGrimoire.Parse.converts 522835092726115506
 
