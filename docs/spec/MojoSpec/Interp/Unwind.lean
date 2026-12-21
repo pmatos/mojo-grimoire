@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.defer MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.releasing MojoGrimoire.Interp.loadOrRelease MojoGrimoire.Interp.dropBack MojoGrimoire.Interp.dropArg MojoGrimoire.Interp.releasingBacks MojoGrimoire.Interp.dropPendingArg MojoGrimoire.Interp.loadPending
+:::readable MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.defer MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.releasing MojoGrimoire.Interp.loadOrRelease MojoGrimoire.Interp.dropBack MojoGrimoire.Interp.dropArg MojoGrimoire.Interp.releasingBacks MojoGrimoire.Interp.dropPendingArg MojoGrimoire.Interp.dropOperandTemps MojoGrimoire.Interp.dropPendingArgs MojoGrimoire.Interp.loadPending
 *Rule: a getter that raises.* The getter of a subscript read late runs
 once every operand of its operation is evaluated. When it raises, the
 operation takes none of its operands, so the values made for them are
@@ -21,7 +21,10 @@ die in their order. Then the values die that the evaluation of the other
 operands made, again the last made first. Appendix A lists the values that
 are not destroyed yet. A value that an earlier getter returned and the
 operation has not read yet dies with these. A variable that was still to be
-moved keeps its value and dies at the end of its own scope. In
+moved keeps its value and dies at the end of its own scope. A getter that
+never ran gives up what its index made: in `f(g[0], h[C(3)])`, where
+the getter of `g` raises first, `C(3)` dies too, the last made first
+(`dropOperandTemps`, `dropPendingArgs`). In
 `f([C(1)], e[0])`, where the getter of `e` raises, the list that holds
 `C(1)` is already built, and `C(1)` is destroyed before a handler runs. A subscript read late passed
 `mut` is read so too, its getter raising or not. When the call it is
@@ -62,6 +65,10 @@ call are.
 :::
 
 ```pins
+MojoGrimoire.Interp.dropPendingArgs 2304377969925773380
+
+MojoGrimoire.Interp.dropOperandTemps 6981572103337038761
+
 MojoGrimoire.Interp.defer 14572187426857578716
 
 MojoGrimoire.Interp.operandsReleasing.go 12317816622010169016
@@ -74,7 +81,7 @@ MojoGrimoire.Interp.loadOrRelease 5846628861739829877
 
 MojoGrimoire.Interp.dropArg 15667559116607433989
 
-MojoGrimoire.Interp.dropPendingArg 4073169503805030942
+MojoGrimoire.Interp.dropPendingArg 3584547828391310215
 
 MojoGrimoire.Interp.loadPending 10110759134199211592
 
