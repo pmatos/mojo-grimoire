@@ -198,6 +198,10 @@ and with none of the folded ones. In outline, the model:
 - cannot read a method of a call's result (`g_temp_receiver`,
   `c_conv_self_var`).
 
+After step 4 the model agrees with every probe here but three:
+`g_temp_receiver` and `c_conv_self_var`, which need the method of a
+call's result, and `try_hidden_temp_order` (see below).
+
 ## Folded issues
 
 - #1462, Track moved values and mutable parameters across raises and handlers: `i1462`
