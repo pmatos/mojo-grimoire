@@ -27,6 +27,16 @@ theorem SameMembers.ite {p : Prop} [Decidable p] {a a' b b' : List Place} (ha : 
     (hb : SameMembers b b') : SameMembers (if p then a else b) (if p then a' else b') := by
   split <;> assumption
 
+/-- The arms that an `if` reads from arms with the same members have the same members. -/
+theorem SameMembers.runArms_fst (r : Bool × Bool) {y y' n n' : List Place} (hy : SameMembers y y')
+    (hn : SameMembers n n') : SameMembers (runArms r y n).1 (runArms r y' n').1 := by
+  simp only [runArms]; split <;> assumption
+
+/-- The arms that an `if` reads from arms with the same members have the same members. -/
+theorem SameMembers.runArms_snd (r : Bool × Bool) {y y' n n' : List Place} (hy : SameMembers y y')
+    (hn : SameMembers n n') : SameMembers (runArms r y n).2 (runArms r y' n').2 := by
+  simp only [runArms]; split <;> assumption
+
 /-- Closes a goal that two lists built alike from lists with the same members have the same
 members. -/
 macro "same_members" : tactic => `(tactic| repeat (with_reducible first
@@ -37,7 +47,9 @@ macro "same_members" : tactic => `(tactic| repeat (with_reducible first
   | apply SameMembers.append
   | apply SameMembers.heldBy
   | apply SameMembers.filter
-  | apply SameMembers.ite))
+  | apply SameMembers.ite
+  | apply SameMembers.runArms_fst
+  | apply SameMembers.runArms_snd))
 
 /-- *Theorem: a block finds what it assigns in one pass.* What `elabBlockTree` gives, when
 asked, as what its block assigns on every path is `mustWriteBlock` (`mustStep_eq`). -/
@@ -175,13 +187,16 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : Exits) (he : SameExits ct
     have hd := SameMembers.ite (p := (c == .call "$finally" []) = true) hr (SameMembers.union hn h)
     obtain ⟨hy, hy2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd) h
     obtain ⟨-, hg2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd)
-      (SameMembers.ite (p := (c == .call "$finally" []) = true) (SameMembers.union hn hd) hd)
+      (SameMembers.ite (p := (c == .call "$finally" []) = true) (SameMembers.union hn hd)
+        (SameMembers.ite (p := (armsRun ctx.prog c a).2 = true) hd h))
     have hk := SameMembers.ite (p := (c == .call "$finally" []) = true) hd hn
     rw [withExits_yesArm] at hy hy2 hg2
     simp only [treeBlock_yesArm ctx.prog ctx.sl ctx.env c a _ []] at hy hy2 hg2
-    have hb := SameMembers.union hy hn
+    have hb := SameMembers.union (SameMembers.runArms_fst (armsRun ctx.prog c a) hy hn)
+      (SameMembers.runArms_snd (armsRun ctx.prog c a) hy hn)
     simp only [elabStmtTree, elabStmtLive, elabIfWith, treeStmt, LiveTree.kids, elabExpr_exits,
-      consumedIn_exits, withExits_sl, uses_exits, moves_exits, heldBy_exits] at hn hn2 hr hy hy2 hg2 hb hk ⊢
+      consumedIn_exits, withExits_sl, withExits_prog, uses_exits, moves_exits, heldBy_exits]
+      at hn hn2 hr hy hy2 hg2 hb hk ⊢
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members

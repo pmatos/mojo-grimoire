@@ -185,8 +185,10 @@ and with none of the folded ones. In outline, the model:
   a `finally` that reads a value moved before the raise, and then got
   stuck when it ran, and it did not reject a `mut` parameter left moved
   out by an error (fixed in step 4);
-- checked a handler that no edge reaches (fixed in step 4), and keeps
-  the values that only such a handler uses alive through the body;
+- checked a handler that no edge reaches, and kept the values that only
+  such a handler uses alive through the body (both fixed in step 4: a
+  handler that no error reaches, and a branch that a literal condition
+  rules out, keep nothing alive);
 - did not destroy the fields of a `self` whose `__init__` raised (fixed
   in step 4: they die in the order of the fields before the error
   leaves);

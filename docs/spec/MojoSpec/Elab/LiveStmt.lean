@@ -34,7 +34,9 @@ uses it before defining it again. Liveness runs backwards:
   through an element of a list or an array is read by the subscript that
   locates it, and a place reached through `p^.f` reads `p`;
 - before an `if`, the slots its test uses and those live at the start of
-  either branch are live;
+  either branch that can run (`armsRun`) are live: a literal condition
+  rules one branch out, and a handler that no error of its body reaches
+  never runs;
 - before a `while`, the slots its test uses, those live after it, and those
   live at the start of its body when those two are live at its end;
 - before a `return`, the slots its value uses (`retUses`) and the kept
@@ -79,7 +81,7 @@ body adds the same slots whatever is live at its end and at its
 ```pins
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
-MojoGrimoire.Elab.liveStmt 1446747714512710722
+MojoGrimoire.Elab.liveStmt 11557245381421115886
 
 MojoGrimoire.Elab.raiseCall 8326840110222300695
 
