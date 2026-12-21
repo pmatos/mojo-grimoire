@@ -49,7 +49,7 @@ from conformance import (
     run_model,
 )
 from conformance_compiler import Result
-from conformance_lists import load_sweep_behind
+from conformance_lists import Excuses, load_sweep_behind
 
 KINDS = ("agree", "fixed", "disagree", "class changed", "regressed")
 LISTED = ("fixed", "class changed", "regressed")
@@ -122,35 +122,10 @@ def parse_args(args: list[str]) -> tuple[Path, Path, int, list[Path]]:
     return models["--base"], models["--head"], jobs, chosen
 
 
-def load_behind() -> dict[str, int]:
-    return load_sweep_behind(SWEEP.parent.parent)
-
-
-def list_problems(behind: dict[str, int], names: set[str]) -> list[str]:
-    """Problems with the list itself: an entry that names no program, or that
-    gives no issue."""
-    problems = []
-    for name, issue in sorted(behind.items()):
-        if name not in names:
-            problems.append(f"behind.json lists {name}, which is not a program")
-        if type(issue) is not int or issue < 1:
-            problems.append(f"behind.json gives {issue!r} for {name}, not an issue")
-    return problems
-
-
-def verdict(name: str, agreed: bool, behind: dict[str, int]) -> str | None:
-    """What fails the guard about one recorded program, if anything."""
-    if agreed and name in behind:
-        return f"{name}: agrees, but behind.json lists it under #{behind[name]}; take it off"
-    if not agreed and name not in behind:
-        return f"{name}: disagrees, and behind.json does not list it"
-    return None
-
-
 def check(args: list[str]) -> int:
     try:
         jobs, chosen = jobs_and_programs([a for a in args if a != "--no-build"], 8)
-        behind = load_behind()
+        excuses = Excuses(load_sweep_behind())
     except ValueError as e:
         print(f"{e}\n{__doc__}", file=sys.stderr)
         return 2
@@ -161,25 +136,25 @@ def check(args: list[str]) -> int:
         return status
     targets = programs(SWEEP)
     names = {name_of(p, SWEEP) for p in targets}
-    problems = list_problems(behind, names)
+    problems = excuses.problems(names)
     found = [(p, e) for p in targets if (e := recorded(p)) is not None]
 
-    def one(item: tuple[Path, Result]) -> tuple[str, bool, str]:
+    def one(item: tuple[Path, Result]) -> tuple[str, list[str]]:
         program, expected = item
         actual = run(program, MODEL)
         name = name_of(program, SWEEP)
-        line = f"compiler {describe(expected)}, model {describe(actual)}"
-        return name, agrees(expected, actual), line
+        if agrees(expected, actual):
+            return name, []
+        results = f"compiler {describe(expected)}, model {describe(actual)}"
+        return name, [f"disagrees, and behind.json does not list it: {results}"]
 
     counts = {"agree": 0, "behind": 0, "disagree": 0}
     with ThreadPoolExecutor(jobs) as pool:
-        for name, agreed, line in pool.map(one, found):
-            problem = verdict(name, agreed, behind)
-            if problem:
-                counts["disagree"] += 1
-                problems.append(problem if agreed else f"{problem}: {line}")
-            else:
-                counts["behind" if name in behind else "agree"] += 1
+        for name, differences in pool.map(one, found):
+            judged = excuses.judge(name, differences)
+            counts[judged.state] += 1
+            if judged.state == "disagree":
+                problems.extend(f"{name}: {line}" for line in judged.lines)
     unrecorded = len(targets) - len(found)
     summary = ", ".join(f"{v} {k}" for k, v in counts.items())
     print(f"{len(found)} recorded probes: {summary}; {unrecorded} not recorded yet")
