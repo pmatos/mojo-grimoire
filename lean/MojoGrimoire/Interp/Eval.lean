@@ -46,7 +46,7 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
   | n + 1 => do
     let d := (← get).depth
     tryCatch (nested 1 do
-      let env' ← execBlock prog n refs env body
+      let env' ← execBlock prog n refs (frameMark :: env) body
       destroyOwned prog n env'
       pure (.value .none)) fun
       | .returned r => do modify ({ · with depth := d }); pure r

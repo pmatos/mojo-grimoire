@@ -167,7 +167,8 @@ gets wrong.
 When they were recorded, the model agreed with 76 of the 309 new probes
 and with none of the folded ones. In outline, the model:
 
-- destroys the values on an edge oldest first, and leaves out the
+- destroyed the values on an edge oldest first (fixed in step 4: the
+  parameters, then the locals, each newest first), and leaves out the
   temporaries of the statement and some of the raising call's own values;
 - keeps a value declared before the `try` alive past the handler when
   only the normal path uses it again (`f_except_raise`);
