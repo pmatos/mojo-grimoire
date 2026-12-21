@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: an integer cannot be raised to a floating point power; use a floating point base, e.g. 'Float64(x) ** n'"
+}

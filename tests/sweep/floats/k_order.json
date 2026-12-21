@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "v 1.5",
+    "v 2.0",
+    "v 0.5",
+    "2.5",
+    "v 1.0",
+    "v 0.0",
+    "v -1.0",
+    "inf 1.0"
+  ],
+  "class": null,
+  "diagnostic": null
+}

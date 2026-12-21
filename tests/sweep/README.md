@@ -124,8 +124,16 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   on which the model is behind.
 - `names/`: the feature of #1597, with the examples of the single-program
   issues closed into it on 2026-12-17.
-- `literal-types/`: the feature of #1598, with the examples of the single-program
-  issues closed into it on 2026-12-17.
+- `literal-types/`: the feature of #1598, the type a literal takes, with
+  the examples of the single-program issues closed into it on 2026-12-17.
+  Its README states the rule that explains them, and its own `behind.json`
+  lists the probes on which the model is behind.
+- `integers/`: the probes of #1331, the fixed-width integers and their
+  scalar SIMD spellings. Its README states the rule that explains them, and
+  its own `behind.json` lists the probes on which the model is behind.
+- `floats/`: the probes of #1028, float literals and the floating-point
+  types. Its README states the rule that explains them, and its own
+  `behind.json` lists the probes on which the model is behind.
 - `members-places/`: the feature of #1599, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `syntax/`: the feature of #1600, with the examples of the single-program

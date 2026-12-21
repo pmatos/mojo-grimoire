@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "v 100",
+    "v 100",
+    "v 2",
+    "44",
+    "v 1",
+    "v 7",
+    "v -128",
+    "v -1",
+    "-128 -128"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -1,0 +1,9 @@
+def main():
+    print(Float16(65504.0), Float16(-65504.0))
+    print(Float16(65519.0), Float16(-65519.0))
+    print(Float16(65520.0), Float16(-65520.0))
+    print(Float16(70000.0), Float16(-70000.0))
+    print(Float16(98304.0), Float16(-98304.0))
+    print(Float16(131071.0), Float16(-131071.0))
+    print(Float16(131072.0), Float16(-131072.0))
+    print(Float16(1e6), Float16(-1e6))

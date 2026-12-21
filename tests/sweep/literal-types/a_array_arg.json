@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'f': value passed to 'xs' cannot be converted from 'Array[Int, Int(2)]' to 'List[Int]'"
+}
