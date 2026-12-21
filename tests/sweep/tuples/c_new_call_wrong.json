@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "cannot declare 'a' without a contextual type from its initializer"
+}

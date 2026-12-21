@@ -65,6 +65,16 @@ getter's result. A *transfer* is a place followed by `^`.
    `ic_va_x`, `ret_ic_loc` and `cv_va_x` (its own move initializer only)
    copy. The source of a copy dies right after the copy when that was its
    last use.
+   A copy that only fills a whole variable is not made when nothing uses
+   what the variable then holds, on any path, before it is assigned again
+   or ends (`cu_var`, `cu_set`, `cu_reassigned`, `cu_loop_unread`,
+   `cu_field`, `cu_refcall`). Reading it, changing it or a part of it,
+   `_ = y` and copying it on are uses (`cu_store_part`, `cu_method`,
+   `cu_discard`, `cu_chain`), and one on a single path is enough
+   (`cu_branch`); a `ref` to it that is not read is not (`cu_ref`). The
+   type must be copyable all the same (`cu_not_copyable`). `x.copy()`, a
+   `var` parameter, and a field or an element that is assigned get their
+   copy, read or not (`cu_copy_call`, `cu_var_arg`, `cu_store_field`).
 4. A transfer `p^` given to an owning destination takes the value out of
    `p` with no copy, and leaves `p` uninitialized: reading it later is
    `uninitializedUse` (`ic_va_xT_u`) until it is assigned again
@@ -192,10 +202,14 @@ read again; every value's destructor prints `del N`. A copy is a second
   (`kcopy`, `scopy`, `lcopy`, `ccopy`, `qcopy`, `ccopyT`, `tmut`,
   `xfield`) and a generic function's result (`gint`, `gT`, `gC`).
 
+- `cu_*`: a copy into a variable that nothing uses, with a `T` whose copy
+  initializer prints. Found while probing [tuples](../tuples/README.md)
+  (#1332).
+
 ## Disagreements with the model
 
-The model agrees with 1,214 of the 1,231 recorded probes here. The other
-17 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,223 of the 1,254 recorded probes here. The other
+31 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
@@ -206,6 +220,8 @@ fourth, a type's own copy and move initializers (keyword-only
 `for ref` since the sixth, and an assignment through a call that returns
 a reference since the seventh. The rest, by cause:
 
+- A copy that nothing uses, which the model makes and the compiler does
+  not (rule 3, 14 of the `cu_*` probes).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
 - Syntax the model does not read yet: a method or a field of a call's

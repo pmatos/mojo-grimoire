@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__getitem_param__': '__getitem_param__' parameter 'idx' has 'Int' type, but value has type 'StringLiteral[\"a\"]'"
+}

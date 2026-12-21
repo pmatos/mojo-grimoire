@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "valueAsType",
+  "diagnostic": "expected a type, found a tuple value; use 'Tuple[...]' to write a tuple type"
+}
