@@ -49,6 +49,9 @@
   // server: its GET answers are files under api/, and Run answers only for
   // a suite program, from the answer saved when the site was built.
   const STATIC = document.querySelector('meta[name="explorer-mode"]')?.content === "static";
+  // With a run service (scripts/explorer_service.py), Run and Sweep go
+  // there for any program.
+  const SERVICE = STATIC ? document.querySelector('meta[name="explorer-service"]')?.content || null : null;
   const TOKEN = STATIC ? null : token();
   if (location.search) history.replaceState(null, "", location.pathname + location.hash);
   const LOCAL = "Run your own programs with the explorer on your machine: see \"The explorer\" in the repository's README.";
@@ -63,6 +66,15 @@
 
   async function staticApi(path, body) {
     if (body === undefined) return fetchJson(staticPath(path), {});
+    if (SERVICE) {
+      return fetchJson(SERVICE + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+    }
     const name = loaded !== null && Editor.value() === loaded ? loadedName : null;
     if (path !== "/api/run" || !name || body.level !== "default" || body.fuel !== null) {
       throw new Error(`This copy of the explorer runs only the suite's programs, unedited, at the default level. ${LOCAL}`);
@@ -128,7 +140,7 @@
     }
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
-      if (e.shiftKey && !STATIC) sweep(); else if (!e.shiftKey) run();
+      if (e.shiftKey && (!STATIC || SERVICE)) sweep(); else if (!e.shiftKey) run();
     }
   });
 
@@ -336,7 +348,7 @@
     Editor.init(persist);
     Editor.setValue(fromHash.code ?? SAMPLE);
     fromLink(fromHash.code !== null);
-    if (STATIC) {
+    if (STATIC && !SERVICE) {
       $("sweep").hidden = true;
       $("fuel").closest("label").style.display = "none";
       $("verdict-detail").textContent = "Pick a suite program under Examples and press Run: the page shows the " +

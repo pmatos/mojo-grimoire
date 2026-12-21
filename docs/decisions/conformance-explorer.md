@@ -45,10 +45,63 @@ sends `Access-Control-Allow-Origin: *`, so the spec's sandboxed frame can
 still load the spec's own fonts and search data, as the local spec server
 allows it.
 
-Open: the human asked on 2026-12-21 for live runs of a visitor's own
-program, through a sandboxed service, and chose Google Cloud Run's free
-tier over one of their own servers. When that service exists, the page
-sends Run there and keeps these files for the examples.
+With a run service, `--service URL` adds
+`<meta name="explorer-service" content="URL">` to the page and offers every
+level. The page then sends Run and Sweep there for any program, with no
+credentials, and still reads its examples from the files. `pages.yml`
+passes the repository variable `EXPLORER_SERVICE_URL`; without it the page
+is as above.
+
+## The run service
+
+The human asked on 2026-12-21 for live runs of a visitor's own program
+through a sandboxed service, and chose Google Cloud Run's free tier over
+one of their own servers. Compiler Explorer has Mojo, but only releases
+and a moving nightly, not the pin, and it cannot run the model.
+
+`scripts/explorer_service.py` serves `POST /api/run` and `POST /api/sweep`
+with the local explorer's own code, and `GET /healthz`. It answers only
+the page's origin, `https://p.ocmatos.com` (`Origin`, with CORS for it
+alone), and refuses a body over 32 KB or a program over 16 KB. Each run
+has the local explorer's guards and reaper, with tighter limits: 60 s to
+build, 10 s to run, 10 s for the model, 64 KB of output, 4 GiB of address
+space (the model's runtime reserves more than 2 GiB and cannot start
+under that), 64 MB files and 256 more tasks. A budget refuses a client,
+by the address Cloud Run's front end adds last to `X-Forwarded-For`, more
+than 20 runs in 10 minutes, and everyone more than 1,000 a day; a sweep
+costs five. One build takes about 3.5 s and 300 MB, so 1,000 runs a day
+at 1 vCPU and 2 GiB stays within the free tier's 180,000 vCPU-seconds and
+360,000 GiB-seconds a month. The budget is per instance and starts afresh
+when an instance does, so it bounds use only roughly; a budget alert of 1
+in the billing currency tells the human when it does not.
+
+`deploy/explorer/Dockerfile` builds the image: Ubuntu 24.04 by digest,
+gcc for the compiler's link step, the pinned Mojo installed by
+`scripts/install-mojo.sh`, the model that the workflow built, and the
+scripts and suite. It runs as `nobody`, with `HOME=/tmp`.
+
+`.github/workflows/explorer-service.yml` builds it on a push to `main` that
+changes what it holds, and by hand, once the project exists. Its build
+job may only read the repository; its deploy job, the only one with
+`id-token: write`, runs no code from the repository. It deploys the
+service `explorer` with Cloud Run's first generation, which runs the
+container in gVisor, as the service account `explorer-run`, which has no
+roles. All of its traffic goes to the project's default VPC network, which
+has no route out, so a program cannot reach the internet. One instance at
+most, one request at a time, 1 vCPU, 2 GiB, 120 s a request.
+
+The human runs `deploy/explorer/setup-gcp.sh` once, in Cloud Shell. It
+makes the project and links billing, the image repository, the two
+service accounts, workload identity federation that lets only a workflow
+of this repository on `main` deploy, with no key, and the budget alert. It
+prints the repository variables `GCP_PROJECT`, `GCP_REGION`,
+`GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA` and `GCP_RUN_SA`; after the first deploy
+the human adds `EXPLORER_SERVICE_URL`.
+
+Rejected: a server of the human's own (they chose Cloud Run); Compiler
+Explorer, for the reasons above; running the model in the visitor's
+browser through WebAssembly, which still leaves the compiler without a
+place to run.
 
 Rejected: serving the published page from the local explorer's server. It
 runs arbitrary code, listens on 127.0.0.1 only and needs a session's

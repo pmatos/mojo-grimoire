@@ -153,6 +153,15 @@ class ThePage(unittest.TestCase):
         with self.assertRaises(ValueError):
             explorer_static.static_page("<html></html>")
 
+    def test_the_run_service_is_named_in_the_page(self):
+        page = explorer_static.static_page(
+            '<meta charset="utf-8">\n', 'https://x.run.app/"><script>'
+        )
+        self.assertIn('content="https://x.run.app/&quot;&gt;&lt;script&gt;"', page)
+        self.assertNotIn(
+            "explorer-service", explorer_static.static_page('<meta charset="utf-8">\n')
+        )
+
     def test_the_pinned_compiler(self):
         self.assertRegex(explorer_static.pinned_compiler(), r"^Mojo \d")
 
