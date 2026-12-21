@@ -1,0 +1,18 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mk 2",
+    "del C 1",
+    "mk 4",
+    "del C 3",
+    "del C 2",
+    "mkok 7",
+    "mk 9",
+    "caught bad",
+    "after 1 7 4",
+    "del C 4",
+    "del C 7"
+  ],
+  "class": null,
+  "diagnostic": null
+}
