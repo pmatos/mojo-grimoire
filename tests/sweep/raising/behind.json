@@ -2,10 +2,8 @@
   "note": "Probes of tests/sweep/raising/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "raising/c_conv_self_var": 1593,
-    "raising/c_temp_param": 1593,
     "raising/g_temp_receiver": 1593,
     "raising/i1542": 1593,
-    "raising/raise_var_param_first": 1593,
     "raising/try_hidden_temp_order": 1593,
     "raising/try_index_temp_leak": 1593
   }

@@ -268,7 +268,7 @@ private def retainedCells (body : List String) : Option Nat := do
   let source ← (parseSubset (program ("var r = range(3)" :: body))).toOption
   let ir ← (checkedElaboration source).toOption
   let main ← findFun ir "main"
-  let m : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none⟩
+  let m : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, []⟩
   let (.ok _, after) := (callFun ir 10000 main []).run m | none
   return after.store.size
 

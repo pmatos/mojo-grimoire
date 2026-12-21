@@ -67,7 +67,7 @@ MojoGrimoire.Interp.dropPresent 15912699457672772671
 
 MojoGrimoire.Interp.callEnds 4729929100639943958
 
-MojoGrimoire.Interp.finishRaised 4736850849008449799
+MojoGrimoire.Interp.finishRaised 18005972938807899647
 
 MojoGrimoire.Interp.finishCall 11444922396891739199
 

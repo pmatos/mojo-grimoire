@@ -111,6 +111,8 @@ structure Machine where
   trivial : Thunk (List Name)
   /-- The call whose callee raised the error being unwound, if one did (#1593). -/
   raisedAt : Option Expr
+  /-- What an error left to die after the parameters, in order (#1593). -/
+  deferred : List Value
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/
