@@ -173,33 +173,39 @@ and with none of the folded ones. In outline, the model:
   and those that die right after its statement (fixed in step 4); it
   still leaves out the temporaries of literals and of an initializer
   call's arguments (`g_literal_*`, `g_ctor_arg_raises`);
-- keeps a value declared before the `try` alive past the handler when
-  only the normal path uses it again (`f_except_raise`);
-- destroys what a conditional `raise` leaves behind at the `raise`, not
-  where the paths split;
+- kept a value declared before the `try` alive past the handler when
+  only the normal path uses it again, and destroyed what a conditional
+  `raise` leaves behind at the `raise`, not where the paths split (fixed
+  in step 4: a `raise` goes where its error goes, out of the function or
+  to the handler, so what neither path reads dies where the paths split);
+  with a `finally`, a value that neither the handler nor the cleanup
+  reads still lives until the cleanup ends (`f_both_*`, `f_finally_*`,
+  `f_nested_finally`, `f_only_fall`);
 - did not carry the flow checks along the edge: it accepted a handler or
   a `finally` that reads a value moved before the raise, and then got
   stuck when it ran, and it did not reject a `mut` parameter left moved
   out by an error (fixed in step 4);
 - checked a handler that no edge reaches (fixed in step 4), and keeps
   the values that only such a handler uses alive through the body;
-- does not destroy the fields of a `self` whose `__init__` raised;
+- did not destroy the fields of a `self` whose `__init__` raised (fixed
+  in step 4: they die in the order of the fields before the error
+  leaves);
 - cannot read a method of a call's result (`g_temp_receiver`,
   `c_conv_self_var`).
 
 ## Folded issues
 
 - #1462, Track moved values and mutable parameters across raises and handlers: `i1462`
-- #1477, Retain a struct for the next iteration after a caught exception: `i1477.mojo.held`
+- #1477, Retain a struct for the next iteration after a caught exception: `i1477`
 - #1489, Destroy an earlier argument temporary when a later argument raises: `i1489`
 - #1542, Keep a struct whole when the value assigned to one of its elements raises: `i1542`
 - #1570, Ignore a handler whose try body cannot raise: `i1570_1`, `i1570_2`
 - #1571, Destroy locals in reverse order when a call's error leaves the function: `i1571`
 - #1575, Destroy a value where the paths of a try body to its handler part: `i1575.mojo.held`
 
-`i1477` was held when the flow checks began to follow the error edge:
-the body's elaboration destroys `t` on the path to the `raise`, which the
-handler's path still needs.
+`i1477` was held while the flow checks followed the error edge and the
+liveness did not: the body's elaboration destroyed `t` on the path to the
+`raise`, which the handler's path still needs.
 
 A `.mojo.held` program is one that the model accepts but whose
 elaboration it then rejects, so the suite's elaboration recheck, which

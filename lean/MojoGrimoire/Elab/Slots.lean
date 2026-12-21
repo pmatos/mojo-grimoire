@@ -43,6 +43,27 @@ structure Origin where
   whole : Bool := false
   deriving BEq
 
+/-- Where the jumps out of a statement go, as the slots live there. Inside
+the body of a loop with a `break` or a `continue` of its own
+(`Slots.atLoop`), `brk` holds the slots live after the loop, where a
+`break` goes, and `cont` those at its next test, where a `continue` goes
+(#276). Inside the protected body of a `try` or a `finally`, `raised` holds
+the slots live where the error of a `raise` goes: those its handler or
+cleanup uses and those live after the statement (#1593). -/
+structure Exits where
+  brk : List Place := []
+  cont : List Place := []
+  raised : List Place := []
+
+/-- Where the error of a `raise` goes: `out` of the function, where the
+caller reads only the slots it keeps (`Slots.kept`); a `jump` to the
+handler of the `try` around it (`Exits.raised`); or `through`, inside a
+loop within a `try` or in the `else` clause of one, where the `raise` is
+taken as an ordinary statement that the next one follows (#1593). -/
+inductive Raising where
+  | out | jump | through
+  deriving DecidableEq
+
 /-- The slots of a function: `fieldwise` maps each parameter that dies in
 it, `self` in a `__deinit__` or a `deinit` parameter of a method, to its
 fields, which are slots of their own (#842). `parts` are the proper parts
@@ -62,9 +83,8 @@ caller reads them once the function returns, so they are live at every exit
 its last use, as for an assignment (`Slots.atReturn`, #673).
 `refResult` holds in a function that returns a reference: its `return x`
 only locates `x`, which it does not use (`retUses`, #1186).
-`exits` holds, inside the body of a loop with a `break` or a `continue`
-of its own (`Slots.atLoop`), the slots live after the loop, where a
-`break` goes, and at its next test, where a `continue` goes (#276). -/
+`exits` holds where the jumps of the body go (`Exits`). `raising` says
+where the error of a `raise` goes (`Raising`). -/
 structure Slots where
   fieldwise : List (Name × List Name)
   parts : List Place
@@ -72,14 +92,52 @@ structure Slots where
   binds : List (Name × List Origin)
   targets : List (Name × Place)
   kept : List Place
-  exits : List Place × List Place := ([], [])
+  exits : Exits := {}
   returned : List Place := []
   refResult : Bool := false
+  raising : Raising := .out
 
 /-- The slots live at `return`, with or without a value: those the caller
 reads (`kept`), but those that the value replaces (`returned`). -/
 def Slots.atReturn (sl : Slots) (value : Option Expr) : List Place :=
   if value.isSome then sl.kept.filter (!sl.returned.contains ·) else sl.kept
+
+/-- The slots that the caller reads when an error leaves the function: those
+it keeps (`kept`), but the value that an initializer would have returned,
+which dies before the error leaves, with the fields it holds. -/
+def Slots.keptOut (sl : Slots) : List Place := sl.kept.filter (!sl.returned.contains ·)
+
+/-- The slots live where the error of a `raise` goes, given those live
+after it (`Raising`): out of the function, those the caller reads, but
+the value that an initializer would have returned; to a handler,
+`Exits.raised`; and through, those after it. -/
+def Slots.raiseDest (sl : Slots) (after : List Place) : List Place :=
+  match sl.raising with
+  | .out => sl.keptOut
+  | .jump => sl.exits.raised
+  | .through => after
+
+/-- Whether `c` heads the protected body of a `try` or of a `finally`. -/
+def guardsBody (c : Expr) : Bool :=
+  c == .call "$try" [] || c == .call "$finally" []
+
+/-- The slots in the first block of an `if` headed by `c`: in the
+protected body of a `try` or a `finally`, the error of a `raise` goes to
+the slots `dest`, those that the handler or the cleanup uses and those
+live after the statement. -/
+def Slots.yesArm (sl : Slots) (c : Expr) (dest : List Place) : Slots :=
+  if guardsBody c then { sl with raising := .jump, exits := { sl.exits with raised := dest } }
+  else sl
+
+/-- The slots in the second block of an `if` headed by `c`: in the `else`
+clause of a `try`, whose handler lies behind it, a `raise` goes through. -/
+def Slots.noArm (sl : Slots) (c : Expr) : Slots :=
+  if c == .call "$success" [] then { sl with raising := .through } else sl
+
+/-- The slots in the body of a loop: a `raise` inside a `try` goes
+through, since the loop's liveness is found once for all that follows it. -/
+def Slots.inLoop (sl : Slots) : Slots :=
+  if sl.raising == .jump then { sl with raising := .through } else sl
 
 /-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
 of it, or `p` is a part of `q`. -/

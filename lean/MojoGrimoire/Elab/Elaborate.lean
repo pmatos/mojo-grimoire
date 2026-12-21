@@ -3,7 +3,7 @@ import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.ReadOrder
 import MojoGrimoire.Elab.Flat
 import MojoGrimoire.Elab.MustCtx
-import MojoGrimoire.Elab.LiveTree
+import MojoGrimoire.Elab.LiveTreeInputs
 import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
@@ -47,16 +47,19 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Completes an `if` from its two block traversals. A protected body
-keeps its handler's live slots; under `$try` a value that the handler does
+/-- Completes an `if` from its two block traversals, the second first: the
+first takes where the error of a `raise` in a protected body goes, the
+slots that the handler or cleanup uses and those live after the statement
+(`Slots.yesArm`). A protected body keeps its handler's live slots; under `$try` a value that the handler does
 not use dies before it, a handler-only one after the last raising
 statement (`tryEarly`). A `finally` keeps what it uses alive past the
 handlers inside it (`spareFor`). -/
 def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
-    (yesBlock noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
+    (yesBlock : List Place → List Place → List Place × List Stmt)
+    (noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
-  let yes := yesBlock after
   let no := noBlock after
+  let yes := yesBlock (union no.1 after) after
   let branches := union yes.1 no.1
   let c' := elabExpr ctx true c branches
   let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
@@ -65,7 +68,7 @@ def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
   let live := union (uses sl c) branches
   (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
     if guardedHead c then
-      let body := yesBlock (union no.1 after)
+      let body := yesBlock (union no.1 after) (union no.1 after)
       let done := if c == .call "$try" [] then diff live after else []
       let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
         else (body.2.map (spareFor no.1), [])
@@ -84,7 +87,7 @@ def elabLoopWith (ctx : Ctx) (c : Expr) (body : List Stmt) (entry after : List P
     (runBody : Ctx → List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
   let head := diff entry (tempsIn c)
-  let loop := runBody { ctx with sl := sl.atLoop body after head } head
+  let loop := runBody { ctx with sl := sl.inLoop.atLoop body after head } head
   -- Read a returned Boolean reference before either loop edge releases its origins.
   let origins := locSlots ctx.prog sl ctx.env c
   let c' := elabExpr ctx false c (union origins (union loop.1 after))
@@ -111,7 +114,8 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c after (fun cont => elabBlockLive ctx a cont) (fun cont => elabBlockLive ctx b cont)
+    elabIfWith ctx c after (fun dest cont => elabBlockLive { ctx with sl := sl.yesArm c dest } a cont)
+      (fun cont => elabBlockLive { ctx with sl := sl.noArm c } b cont)
   | .whileLoop c body =>
     elabLoopWith ctx c body (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) after
       (fun loopCtx head => elabBlockLive loopCtx body head)
@@ -167,8 +171,9 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
   match s with
   | .ifElse c a b =>
     elabIfWith ctx c after
-      (fun cont => let r := elabBlockTree ctx a t.kids.1 cont; (r.1, r.2.1))
-      (fun cont => let r := elabBlockTree ctx b t.kids.2 cont; (r.1, r.2.1))
+      (fun dest cont =>
+        let r := elabBlockTree { ctx with sl := ctx.sl.yesArm c dest } a t.kids.1 cont; (r.1, r.2.1))
+      (fun cont => let r := elabBlockTree { ctx with sl := ctx.sl.noArm c } b t.kids.2 cont; (r.1, r.2.1))
   | .whileLoop c body =>
     elabLoopWith ctx c body (t.sum.toList after) after
       (fun loopCtx head => let r := elabBlockTree loopCtx body t.kids.1 head; (r.1, r.2.1))

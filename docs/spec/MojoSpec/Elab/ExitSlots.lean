@@ -23,34 +23,36 @@ for indices and argument lists as well. A place or a reference result
 still points into the same slots.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace_exits MojoGrimoire.Elab.refPlaces_exits MojoGrimoire.Elab.originPlaces_exits MojoGrimoire.Elab.refSlots_exits MojoGrimoire.Elab.scopeAfter_exits MojoGrimoire.Elab.scopeAfter_keeps_exits
+:::readable MojoGrimoire.Elab.expandPlace_exits MojoGrimoire.Elab.refPlaces_exits MojoGrimoire.Elab.originPlaces_exits MojoGrimoire.Elab.refSlots_exits MojoGrimoire.Elab.scopeAfter_exits MojoGrimoire.Elab.scopeAfter_keeps_exits MojoGrimoire.Elab.scopeAfter_keeps_raising
 *Theorem.* The origins of a reference and the places it may name
 are independent of where the surrounding loop exits. A declaration can
 therefore extend the scope with the same bindings before the live slots
-at either destination are known. It passes both destinations unchanged
-to the rest of the block.
+at either destination are known. It passes the destinations, and where
+an error goes, unchanged to the rest of the block.
 :::
 
 ```pins
-MojoGrimoire.Elab.indexUses_exits 14003953017047942583
+MojoGrimoire.Elab.scopeAfter_keeps_raising 17734268362844363435
 
-MojoGrimoire.Elab.uses_exits 10175977013567913618
+MojoGrimoire.Elab.indexUses_exits 17914392728930070734
 
-MojoGrimoire.Elab.usesList_exits 9896984594946947163
+MojoGrimoire.Elab.uses_exits 6265254232387295960
 
-MojoGrimoire.Elab.locSlots_exits 6821862624725789197
+MojoGrimoire.Elab.usesList_exits 11842655777561833875
 
-MojoGrimoire.Elab.originArgs_exits 2493746234409300206
+MojoGrimoire.Elab.locSlots_exits 13646339175295592746
 
-MojoGrimoire.Elab.expandPlace_exits 11215063161252401002
+MojoGrimoire.Elab.originArgs_exits 16495398548835146033
 
-MojoGrimoire.Elab.refPlaces_exits 8985893734983439055
+MojoGrimoire.Elab.expandPlace_exits 10980877313422276775
 
-MojoGrimoire.Elab.originPlaces_exits 5323842895959419675
+MojoGrimoire.Elab.refPlaces_exits 8152322984371809996
 
-MojoGrimoire.Elab.refSlots_exits 5652964059070732106
+MojoGrimoire.Elab.originPlaces_exits 15290987202680568582
 
-MojoGrimoire.Elab.scopeAfter_exits 14613912922498362640
+MojoGrimoire.Elab.refSlots_exits 4851533244592096687
 
-MojoGrimoire.Elab.scopeAfter_keeps_exits 14258321560314800270
+MojoGrimoire.Elab.scopeAfter_exits 18358811894129157404
+
+MojoGrimoire.Elab.scopeAfter_keeps_exits 2803247940083462848
 ```

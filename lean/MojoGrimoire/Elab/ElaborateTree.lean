@@ -51,34 +51,60 @@ theorem elabBlockTree_must (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (aft
     exact step
 termination_by structural b
 
-/-- The two pairs of destinations have the same slots at each exit. -/
-def SameExits (sl : Slots) (x : List Place × List Place) : Prop :=
-  SameMembers sl.exits.1 x.1 ∧ SameMembers sl.exits.2 x.2
+/-- The two sets of destinations have the same slots at each exit. -/
+def SameExits (sl : Slots) (x : Exits) : Prop :=
+  SameMembers sl.exits.brk x.brk ∧ SameMembers sl.exits.cont x.cont ∧
+    SameMembers sl.exits.raised x.raised
 
-theorem SameExits.atLoop {sl : Slots} {x : List Place × List Place} (h : SameExits sl x)
+theorem SameExits.atLoop {sl : Slots} {x : Exits} (h : SameExits sl x)
     (b : List Stmt) {a a' c c' : List Place} (ha : SameMembers a a') (hc : SameMembers c c') :
-    SameExits (sl.atLoop b a c) (({sl with exits := x} : Slots).atLoop b a' c').exits := by
-  unfold Slots.atLoop
-  split
-  · exact ⟨ha, hc⟩
+    SameExits (sl.inLoop.atLoop b a c) (({sl with exits := x} : Slots).inLoop.atLoop b a' c').exits := by
+  rw [inLoop_exits]
+  unfold Slots.atLoop Slots.inLoop
+  split <;> split <;> first | exact ⟨ha, hc, h.2.2⟩ | exact h
+
+theorem withExits_atLoop (ctx : Ctx) (x : Exits) (b : List Stmt)
+    (a a' c c' : List Place) :
+    Ctx.withExits {ctx with sl := ctx.sl.inLoop.atLoop b a c}
+      ((ctx.withExits x).sl.inLoop.atLoop b a' c').exits =
+    {ctx.withExits x with sl := (ctx.withExits x).sl.inLoop.atLoop b a' c'} := by
+  unfold Slots.atLoop Slots.inLoop Ctx.withExits
+  split <;> split <;> rfl
+
+theorem SameExits.noArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr) :
+    SameExits (sl.noArm c) x := by
+  unfold Slots.noArm; split <;> exact h
+
+/-- The destinations in the first block of an `if` headed by `c`. -/
+def yesExits (c : Expr) (x : Exits) (D : List Place) : Exits :=
+  if guardsBody c then {x with raised := D} else x
+
+theorem SameExits.yesArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr)
+    {D D' : List Place} (hd : SameMembers D D') : SameExits (sl.yesArm c D) (yesExits c x D') := by
+  unfold Slots.yesArm yesExits; split
+  · exact ⟨h.1, h.2.1, hd⟩
   · exact h
 
-theorem withExits_atLoop (ctx : Ctx) (x : List Place × List Place) (b : List Stmt)
-    (a a' c c' : List Place) :
-    Ctx.withExits {ctx with sl := ctx.sl.atLoop b a c}
-      ((ctx.withExits x).sl.atLoop b a' c').exits =
-    {ctx.withExits x with sl := (ctx.withExits x).sl.atLoop b a' c'} := by
-  unfold Slots.atLoop
-  split <;> rfl
+theorem withExits_noArm (ctx : Ctx) (x : Exits) (c : Expr) :
+    Ctx.withExits {ctx with sl := ctx.sl.noArm c} x = {ctx.withExits x with sl := (ctx.withExits x).sl.noArm c} := by
+  unfold Slots.noArm Ctx.withExits; split <;> rfl
+
+theorem withExits_yesArm (ctx : Ctx) (x : Exits) (c : Expr) (D D' : List Place) :
+    Ctx.withExits {ctx with sl := ctx.sl.yesArm c D} (yesExits c x D') =
+      {ctx.withExits x with sl := (ctx.withExits x).sl.yesArm c D'} := by
+  unfold Slots.yesArm yesExits Ctx.withExits; split <;> rfl
 
 /-- All three destinations may list their live slots in another order. -/
 theorem liveStmt_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
-    {x : List Place × List Place} (he : SameExits sl x) {A A' : List Place} (h : SameMembers A A') :
+    {x : Exits} (he : SameExits sl x) {A A' : List Place} (h : SameMembers A A') :
     SameMembers (liveStmt prog sl env s A) (liveStmt prog {sl with exits := x} env s A') := by
-  have hex : ExitInputs {sl with exits := x} (Stmt.ownExits s) (exitSummaries sl) A' := by
-    intro _
-    simp only [exitSummaries, LiveSum.ofPlaces_mem, Bool.false_and, Bool.or_false]
-    exact ⟨fun d => (he.1 d).symm, fun d => (he.2 d).symm⟩
+  have hex : ExitInputs {sl with exits := x} (Stmt.ownExits s)
+      (treeStmt prog {sl with exits := x} env s).hasRaise (exitSummaries sl) A' := by
+    refine ⟨fun _ => ?_, fun _ _ d => ?_⟩
+    · simp only [exitSummaries, LiveSum.ofPlaces_mem, Bool.false_and, Bool.or_false]
+      exact ⟨fun d => (he.1 d).symm, fun d => (he.2.1 d).symm⟩
+    · simp only [exitSummaries, LiveSum.ofPlaces_mem, Bool.false_and, Bool.or_false]
+      exact (he.2.2 d).symm
   intro d
   rw [treeStmt_mem, treeStmt_inputs prog _ env s A' A' _ (fun d => (LiveSum.id_mem A' d).symm) hex,
     treeStmt_exits prog sl env s x]
@@ -86,7 +112,7 @@ theorem liveStmt_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
 
 /-- A statement with no nested block emits the same statements regardless
 of the destinations. Only its live slots can depend on them. -/
-theorem simple_out_exits (ctx : Ctx) (x : List Place × List Place) (s : Stmt)
+theorem simple_out_exits (ctx : Ctx) (x : Exits) (s : Stmt)
     (hs : match s with | .ifElse .. | .whileLoop .. => False | _ => True) (A : List Place) :
     (elabStmtLive (ctx.withExits x) s A).2 = (elabStmtLive ctx s A).2 := by
   cases s <;> try exact hs.elim
@@ -111,33 +137,37 @@ theorem simple_out_congr (ctx : Ctx) (s : Stmt)
   case discard e => rw [elabExpr_congr ctx false e h, dying_congr _ _ _ h, retained_congr _ _ h]
   case print args => rw [elabPrintArgs_congr ctx args h, dying_congr _ _ _ h, retained_congr _ _ h]
 
-theorem heldBy_exits (sl : Slots) (x : List Place × List Place) (d D : List Place) :
+theorem heldBy_exits (sl : Slots) (x : Exits) (d D : List Place) :
     heldBy {sl with exits := x} d D = heldBy sl d D := rfl
 
-theorem withExits_env (ctx : Ctx) (x : List Place × List Place) :
+theorem withExits_env (ctx : Ctx) (x : Exits) :
     (ctx.withExits x).env = ctx.env := rfl
 
 mutual
 /-- Elaboration agrees for any ordering of the live slots at the exits
 and after the statement. -/
-theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place) (he : SameExits ctx.sl x)
+theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : Exits) (he : SameExits ctx.sl x)
     {A A' : List Place} (h : SameMembers A A') :
     SameMembers (elabStmtTree ctx s (treeStmt ctx.prog ctx.sl ctx.env s) A).1
       (elabStmtLive (ctx.withExits x) s A').1 ∧
     (elabStmtTree ctx s (treeStmt ctx.prog ctx.sl ctx.env s) A).2 = (elabStmtLive (ctx.withExits x) s A').2 := by
   match s with
   | .ifElse c a b =>
-    obtain ⟨hy, hy2⟩ := elabBlockTree_exits ctx a x he h
-    obtain ⟨hn, hn2⟩ := elabBlockTree_exits ctx b x he h
+    obtain ⟨hn, hn2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.noArm c} b x (he.noArm c) h
+    rw [withExits_noArm] at hn hn2
+    have hd := SameMembers.union hn h
+    obtain ⟨hy, hy2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd) h
+    obtain ⟨-, hg2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c _} a _ (he.yesArm c hd) hd
+    rw [withExits_yesArm] at hy hy2 hg2
+    simp only [treeBlock_yesArm ctx.prog ctx.sl ctx.env c a _ []] at hy hy2 hg2
     have hb := SameMembers.union hy hn
     simp only [elabStmtTree, elabStmtLive, elabIfWith, treeStmt, LiveTree.kids, elabExpr_exits,
-      consumedIn_exits, withExits_sl, uses_exits, moves_exits, heldBy_exits]
+      consumedIn_exits, withExits_sl, uses_exits, moves_exits, heldBy_exits] at hn hn2 hy hy2 hg2 hb ⊢
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members
     · split
-      · have hb' := (elabBlockTree_exits ctx a x he (SameMembers.union hn h)).2
-        rw [hb', tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
+      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn h), spareFor_congr hn]
         split <;> congr 1
         all_goals
           first | apply drops_congr | congr 2 <;> apply drops_congr
@@ -154,8 +184,8 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place)
     let head := diff entry (tempsIn c)
     let prev := diff old (tempsIn c)
     have hh := SameMembers.diff hentry (SameMembers.refl (tempsIn c))
-    obtain ⟨hl, hl2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.atLoop body A head}
-      body ((ctx.withExits x).sl.atLoop body A' prev).exits (he.atLoop body h hh) hh
+    obtain ⟨hl, hl2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.inLoop.atLoop body A head}
+      body ((ctx.withExits x).sl.inLoop.atLoop body A' prev).exits (he.atLoop body h hh) hh
     rw [withExits_atLoop, treeBlock_atLoop] at hl hl2
     have expr := elabExpr_congr ctx false c
       (SameMembers.union (SameMembers.refl (locSlots ctx.prog ctx.sl ctx.env c)) (SameMembers.union hl h))
@@ -175,7 +205,7 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place)
 termination_by structural s
 
 /-- A block also preserves the two destination sets across declarations. -/
-theorem elabBlockTree_exits (ctx : Ctx) (b : List Stmt) (x : List Place × List Place) (he : SameExits ctx.sl x)
+theorem elabBlockTree_exits (ctx : Ctx) (b : List Stmt) (x : Exits) (he : SameExits ctx.sl x)
     {A A' : List Place} (h : SameMembers A A') :
     SameMembers (elabBlockTree ctx b (treeBlock ctx.prog ctx.sl ctx.env b) A).1
       (elabBlockLive (ctx.withExits x) b A').1 ∧
@@ -202,13 +232,27 @@ end
 theorem elabStmtTree_live (ctx : Ctx) (s : Stmt) {A A' : List Place} (h : SameMembers A A') :
     SameMembers (elabStmtTree ctx s (treeStmt ctx.prog ctx.sl ctx.env s) A).1 (elabStmtLive ctx s A').1 ∧
       (elabStmtTree ctx s (treeStmt ctx.prog ctx.sl ctx.env s) A).2 = (elabStmtLive ctx s A').2 :=
-  elabStmtTree_exits ctx s ctx.sl.exits ⟨SameMembers.refl _, SameMembers.refl _⟩ h
+  elabStmtTree_exits ctx s ctx.sl.exits ⟨SameMembers.refl _, SameMembers.refl _, SameMembers.refl _⟩ h
 
 /-- The explicit block and the live slots agree for every block. -/
 theorem elabBlockTree_live (ctx : Ctx) (b : List Stmt) {A A' : List Place} (h : SameMembers A A') :
     SameMembers (elabBlockTree ctx b (treeBlock ctx.prog ctx.sl ctx.env b) A).1 (elabBlockLive ctx b A').1 ∧
       (elabBlockTree ctx b (treeBlock ctx.prog ctx.sl ctx.env b) A).2.1 = (elabBlockLive ctx b A').2 :=
-  elabBlockTree_exits ctx b ctx.sl.exits ⟨SameMembers.refl _, SameMembers.refl _⟩ h
+  elabBlockTree_exits ctx b ctx.sl.exits ⟨SameMembers.refl _, SameMembers.refl _, SameMembers.refl _⟩ h
+
+/-- The first block of a `try` elaborates alike for two orders of the slots
+where its errors go. -/
+theorem elabBlockLive_yesArm (ctx : Ctx) (c : Expr) (b : List Stmt) {D D' A A' : List Place}
+    (hd : SameMembers D D') (h : SameMembers A A') :
+    SameMembers (elabBlockLive {ctx with sl := ctx.sl.yesArm c D} b A).1
+      (elabBlockLive {ctx with sl := ctx.sl.yesArm c D'} b A').1 ∧
+    (elabBlockLive {ctx with sl := ctx.sl.yesArm c D} b A).2 =
+      (elabBlockLive {ctx with sl := ctx.sl.yesArm c D'} b A').2 := by
+  have he : SameExits ctx.sl ctx.sl.exits := ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+  obtain ⟨h1, h2⟩ := elabBlockTree_live {ctx with sl := ctx.sl.yesArm c D} b (SameMembers.refl A)
+  obtain ⟨k1, k2⟩ := elabBlockTree_exits {ctx with sl := ctx.sl.yesArm c D} b _ (he.yesArm c hd) h
+  rw [withExits_yesArm] at k1 k2
+  exact ⟨fun d => (h1 d).symm.trans (k1 d), h2.symm.trans k2⟩
 
 /-- A body elaborated from its summaries is the body that `elabBlockLive` elaborates, the
 elaboration that walks each loop's body to find the slots live before it. -/
