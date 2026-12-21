@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "Automatic indexing require more args in *args",
+    "12"
+  ],
+  "class": null,
+  "diagnostic": null
+}

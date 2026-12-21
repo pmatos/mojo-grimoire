@@ -101,8 +101,9 @@ names. Match the fixed examples and unit choices in each message.
   for a failed constraint on the callee's type parameters. For example,
   comparing two arrays requires an `Equatable` element type for equality
   or a `Comparable` one for ordering (#166).
-- `does not conform to trait 'Writable'` in a call to `print` gives
-  `notPrintable` when `print` cannot write the value.
+- `does not conform to trait 'Writable'` in a call to `print`, a
+  String's `write` or `format` gives `notPrintable` when the call cannot
+  write the value.
 
 ## Mutation, moves and references
 
@@ -221,6 +222,10 @@ Two other errors concern how much of a value has been initialized.
   range requires an explicit step; …”. The human ruled them on
   2026-12-16 (#1028, #1331); their probes are in `tests/sweep/floats/`
   and `tests/sweep/integers/`.
+- The errors of the template of a literal's `format`, each a note on a
+  failed function instantiation (“constraint failed: Index 2 not in
+  \*args”, a single curly brace left unclosed, mixed indexing, a missing
+  argument or a bad conversion flag), give `violatedConstraint` (#238).
 - A `TrivialRegisterPassable` struct with a field that is not
   register-passable gives `all members of 'TrivialRegisterPassable'
   struct must themselves be 'TrivialRegisterPassable'`. A destructor

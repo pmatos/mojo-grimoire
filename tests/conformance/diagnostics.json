@@ -190,6 +190,10 @@
       "class": "violatedConstraint"
     },
     {
+      "pattern": "^function instantiation failed: constraint failed: (Automatic indexing require more args in \\*args|Index .* not in (\\*args|kwargs)|Cannot both use manual and automatic indexing|there is a single curly [{}] left unclosed or unescaped|Empty conversion flag\\.|Conversion flag \".*\" not recognized\\.)$",
+      "class": "violatedConstraint"
+    },
+    {
       "pattern": "^'.*' does not implement all requirements for '.*'$",
       "class": "traitConformance"
     },
@@ -378,7 +382,7 @@
       "class": "ambiguousStringSlice"
     },
     {
-      "pattern": "^invalid call to '(print|write)': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$",
+      "pattern": "^invalid call to '(print|write|format)': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$",
       "class": "notPrintable"
     },
     {

@@ -1,0 +1,11 @@
+def run(t: String) raises:
+    print(t.format(1, "b"))
+
+
+def main():
+#each
+    try:
+        $body
+    except e:
+        print("caught", e)
+#end

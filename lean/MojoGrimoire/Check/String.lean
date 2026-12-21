@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Core.StringFormat
 
 /-!
 Signatures for stored String values (#238). A String method can take a
@@ -42,6 +43,73 @@ inductive StringOp where
   | repeat
   | justify (side : JustifySide)
   | replace
+  /-- `join` of the elements of a list or an array of type `t`. -/
+  | join (t : Ty)
+  /-- `format` of arguments of the types `ts`. -/
+  | format (ts : List Ty)
+
+/-- The code of a type `t` that a writer of text takes (`join`,
+`format`): an `Int`, a `Bool`, text, a struct of the program, and a
+list or an array of one of these. A literal type is written as a
+String. The code names the type in the callee, as `byte_length$N` names
+a stride, so that every pass reads the same signature. -/
+def textArgCode : Ty → Option String
+  | .int => some "i"
+  | .bool => some "b"
+  | .string | .str _ => some "s"
+  | .struct s => some ("S" ++ s ++ ";")
+  | .list u => (textArgCode u).map ("L" ++ ·)
+  | .array u n => (textArgCode u).map (s!"A{n}," ++ ·)
+  | _ => none
+
+/-- The type whose code starts the characters `cs`, and the characters
+after it, given `fuel` steps, as many as `cs` has characters. -/
+def decodeTextArg : Nat → List Char → Option (Ty × List Char)
+  | 0, _ => none
+  | _ + 1, 'i' :: r => some (.int, r)
+  | _ + 1, 'b' :: r => some (.bool, r)
+  | _ + 1, 's' :: r => some (.string, r)
+  | _ + 1, 'S' :: r => match r.dropWhile (· != ';') with
+    | ';' :: rest => some (.struct (String.ofList (r.takeWhile (· != ';'))), rest)
+    | _ => none
+  | n + 1, 'L' :: r => (decodeTextArg n r).map fun (u, rest) => (.list u, rest)
+  | n + 1, 'A' :: r => match r.dropWhile Char.isDigit with
+    | ',' :: rest => do
+      let k ← (String.ofList (r.takeWhile Char.isDigit)).toNat?
+      let (u, rest) ← decodeTextArg n rest
+      pure (.array u k, rest)
+    | _ => none
+  | _, _ => none
+
+/-- The type of the code `code`, when it is one (`textArgCode`). -/
+def textArgOfCode (code : String) : Option Ty := do
+  let (t, []) ← decodeTextArg code.length code.toList | none
+  pure t
+
+/-- The callee's method name of a writer of text `m`, `join` or
+`format`, called with arguments of the types `ts`: `m` and `$`, then the
+code of each type ended by `|`, as `format$i|s|`. -/
+def textWriterMethod (m : Name) (ts : List Ty) : Option Name := do
+  let codes ← ts.mapM textArgCode
+  pure (m ++ "$" ++ String.join (codes.map (· ++ "|")))
+
+/-- The operation of the method name `m` of a writer of text, with the
+codes of its arguments (`textWriterMethod`): `join` of one list or array,
+and `format` of any number of arguments. -/
+def textWriterOp (m : Name) : Option StringOp := do
+  let base :: rest := m.splitOn "$" | none
+  let [codes] := rest | none
+  let ts ← ((codes.splitOn "|").dropLast).mapM textArgOfCode
+  match base, ts with
+  | "join", [t@(.list _)] | "join", [t@(.array ..)] => pure (.join t)
+  | "format", ts => pure (.format ts)
+  | _, _ => none
+
+/-- The writer of text, `join` or `format`, that the method name `m`
+names, with or without the codes of its arguments. -/
+def textWriterBase (m : Name) : Option Name :=
+  let base := (m.splitOn "$").headD m
+  if base == "join" || base == "format" then some base else none
 
 /-- A String operation by its method name. -/
 def StringOp.ofMethod : Name → Option StringOp
@@ -65,7 +133,7 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
   | "replace" => some .replace
-  | m => (BinOp.ofMethod m).map .compare
+  | m => textWriterOp m <|> (BinOp.ofMethod m).map .compare
 
 /-- The members of the prelude String, each probed on the pin, that
 the model has no operation for yet. A use of one is outside the subset
@@ -81,14 +149,14 @@ def unmodelledStringMembers : List Name :=
    "ConversionToPythonErrorType", "count_graphemes", "__deinit__",
    "digits", "DIGITS", "_drop_ref", "find", "_flag_has_nul_terminator",
    "FLAG_HAS_NUL_TERMINATOR", "_flag_is_inline", "FLAG_IS_INLINE",
-   "_flag_is_ref_counted", "FLAG_IS_REF_COUNTED", "__float__", "format",
+   "_flag_is_ref_counted", "FLAG_IS_REF_COUNTED", "__float__",
    "__fspath__", "grapheme_indices", "graphemes", "graphemes_reversed",
    "__hash__", "_has_nul_terminator", "hex_digits", "HEX_DIGITS", "_iadd",
    "__init__", "_inline_capacity", "INLINE_CAPACITY",
    "_inline_length_mask", "INLINE_LENGTH_MASK", "_inline_length_start",
    "INLINE_LENGTH_START", "_inline_string", "_InteriorOrigin",
    "_interior_slice", "is_ascii_printable", "is_ascii_whitespace",
-   "_is_inline", "_is_ref_counted", "_is_unique", "__iter__", "join",
+   "_is_inline", "_is_ref_counted", "_is_unique", "__iter__",
    "_len_or_data", "lstrip", "niche_count", "_niche_flags", "oct_digits",
    "OCT_DIGITS", "printable", "PRINTABLE", "_ptr_or_data", "punctuation",
    "PUNCTUATION", "__radd__", "_realloc_mutable", "_refcount",
@@ -103,7 +171,8 @@ def unmodelledStringMembers : List Name :=
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
 def stringHasMember (m : Name) : Bool :=
-  (StringOp.ofMethod m).isSome || m == "write" || unmodelledStringMembers.contains m
+  (StringOp.ofMethod m).isSome || m == "write" || (textWriterBase m).isSome ||
+    unmodelledStringMembers.contains m
 
 /-- The members of the prelude String that are not methods: constants,
 private fields and a type, each probed on the pin, which give a value or
@@ -186,11 +255,11 @@ def unmodelledLiteralMembers : List Name :=
    "as_string_slice", "as_bytes", "write_to", "write_repr_to", "find",
    "rfind", "strip", "rstrip", "lstrip", "codepoint_slices",
    "codepoint_slices_reversed", "codepoints", "graphemes",
-   "graphemes_reversed", "format", "join", "split"]
+   "graphemes_reversed", "split"]
 
 /-- Whether a literal declares the member `m`, modelled or not. -/
 def literalHasMember (m : Name) : Bool :=
-  literalModelled m || unmodelledLiteralMembers.contains m
+  literalModelled m || (textWriterBase m).isSome || unmodelledLiteralMembers.contains m
 
 /-- The members of a literal that are not methods, each probed on the
 pin: a type, a value, and the compile-time flags. -/
@@ -283,6 +352,8 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .repeat => sig [read, ⟨.read, "n", .int⟩] .string
   | .justify _ => sig [read, ⟨.read, "width", .int⟩, ⟨.read, "fillchar", .string⟩] .string
   | .replace => sig [read, ⟨.read, "old", .string⟩, ⟨.read, "new", .string⟩] .string
+  | .join t => sig [read, ⟨.read, "elems", t⟩] .string
+  | .format ts => sig (read :: ts.mapIdx fun i t => ⟨.read, s!"args{i}", t⟩) .string
 
 /-- Whether the operation `op` takes only a value of a literal type for
 its parameter `x`: the fill of a padding method is a `StaticString`,

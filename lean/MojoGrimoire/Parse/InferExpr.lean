@@ -218,6 +218,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
     if textTy pt || getter.isSome then
+      let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)
     else

@@ -244,7 +244,7 @@ MojoGrimoire.Parse.bindTargets 18240479074410525454
 
 MojoGrimoire.Parse.inferSimpleStmt 16672760856702178596
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 17153634188292603766
+MojoGrimoire.Parse.TyEnv.stringTemporary 1014404190685217491
 
 MojoGrimoire.Parse.writtenSetter 15290280587809290716
 ```
