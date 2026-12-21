@@ -1,4 +1,5 @@
 import MojoGrimoire.Elab.LoadUses
+import MojoGrimoire.Elab.TryEarly
 
 /-!
 Building a value in place in an element or through a reference.
@@ -10,7 +11,8 @@ there. For an element of a list or an array, that is the old element; for
 `r = e` through a reference bound with `ref`, the value `r` points to. That
 is so unless the operation reads by reference a place that overlaps the old
 value, or a place that holds it, which keeps it alive to the store; then
-the old value dies when the new one is stored.
+the old value dies when the new one is stored. So it does when the
+operation is declared `raises`: if it raises, the old value stays.
 `MojoGrimoire.Elab.Elaborate` adds the drop to the assignment's value.
 -/
 
@@ -67,6 +69,16 @@ def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
       if sig.origin.isNone && needsDrop sig.result then some (byRefPlaces ctx sig args) else none
     | none => none
 
+/-- Whether the operation `e`, a call, a method or an initializer, is
+declared `raises`, a callee the program does not declare among them. -/
+def opRaises (prog : Program) (env : TyEnv) : Expr → Bool
+  | .call f _ => (findCallee prog f).elim (callRaises prog f) (·.raises)
+  | .method p m _ => match placeTyOf prog env p with
+    | some (.struct s) => (findCallee prog (methodCallee s m)).any (·.raises)
+    | _ => methodRaises prog m
+  | .withDrops e .. => opRaises prog env e
+  | _ => false
+
 /-- The places that an assignment to `p` replaces the value of: those a
 reference bound with `ref` may point into, or the places an element names,
 each reference among them replaced by the places it may point into. Any
@@ -84,13 +96,16 @@ that `p` replaces: the old value there dies once the operands that `e`
 reads are read, before it runs, the last of what dies then (#251, #444,
 #309). That is so unless `e` reads by reference a place that `p` may
 overlap, or one that holds it: then the old value dies when the new value
-is stored, as it does when `e` builds nothing in place (`apartPlaces`). -/
+is stored, as it does when `e` builds nothing in place (`apartPlaces`), and
+when the operation may raise (`opRaises`): the old value then outlives it,
+and stays when it raises. -/
 def buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
   match buildPlaces ctx e with
   | some qs =>
     match replacePlaces ctx p with
     | some bs =>
-      if qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q) then addPre e' p else e'
+      if !opRaises ctx.prog ctx.env e && qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q)
+      then addPre e' p else e'
     | none => e'
   | none => e'
 

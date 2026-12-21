@@ -19,9 +19,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment of an element, $`l[i] = e`, or through a reference bound with
 `ref`, $`r = e`, builds the new value in the place it names unless the
 operation that reads it also reads a place that overlaps that place, or one
-that holds it.
+that holds it, or the operation may raise.
 
-:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.buildInPlace
+:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.opRaises MojoGrimoire.Elab.buildInPlace
 *Definition: values built in place.* Mojo builds the value of a call or
 of a copy in the place it is assigned to. For an element, $`l[i] = e`, and
 through a reference bound with `ref`, $`r = e`, when $`e` builds a dropped
@@ -40,10 +40,13 @@ them apart at the same depth; elements are compared by their place, not
 their index, since two indices may agree at run time (`apartPlaces`). So
 $`r = p.a` followed by $`f(p.b)`, and $`l[0] = f(m[0])`, build in place,
 while $`f(p.a)`, $`f(p)` and $`l[0]` followed by $`f(l[1])` end the old
-value when the new one is stored.
+value when the new one is stored. So does an operation declared `raises`
+(`opRaises`): the old value outlives it, and stays when it raises.
 :::
 
 ```pins
+MojoGrimoire.Elab.opRaises 4983270428641273549
+
 MojoGrimoire.Elab.borrowOf 5499776141464102015
 
 MojoGrimoire.Elab.borrowArgs 6615433132682074995
@@ -56,5 +59,5 @@ MojoGrimoire.Elab.addPre 6709453450990329479
 
 MojoGrimoire.Elab.replacePlaces 17963138828468187185
 
-MojoGrimoire.Elab.buildInPlace 7887719869392839007
+MojoGrimoire.Elab.buildInPlace 1085372775658962454
 ```

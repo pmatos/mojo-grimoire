@@ -3,7 +3,6 @@
   "behind": {
     "raising/c_conv_self_var": 1593,
     "raising/g_temp_receiver": 1593,
-    "raising/i1542": 1593,
     "raising/try_hidden_temp_order": 1593
   }
 }

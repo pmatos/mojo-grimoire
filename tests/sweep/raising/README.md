@@ -54,7 +54,10 @@ function, method, operator, getter, setter or `__init__` declared
    nested call raised in step 1 (`d_move_arg_then_raise`,
    `d_raise_then_move_arg`, `g_get_after_move`), and the target of an
    assignment whose value raised keeps its old value
-   (`g_assign_target_kept`, `i1542`).
+   (`g_assign_target_kept`, `i1542`). A call declared `raises` does not
+   build the assigned value in place: the old value dies when the new one
+   is stored, after the call, as when the call raises it stays
+   (`g_assign_raising_kept`).
 
 4. **The flow checks follow the edge.** The edge carries the state of
    every variable at the step where it leaves. A variable assigned before
@@ -195,6 +198,10 @@ and with none of the folded ones. In outline, the model:
 - cannot read a method of a call's result (`g_temp_receiver`,
   `c_conv_self_var`).
 
+After step 4 the model agrees with every probe here but three:
+`g_temp_receiver` and `c_conv_self_var`, which need the method of a
+call's result, and `try_hidden_temp_order` (see below).
+
 ## Folded issues
 
 - #1462, Track moved values and mutable parameters across raises and handlers: `i1462`
@@ -232,6 +239,10 @@ reads every program under `tests/`, would fail on it. It becomes a
   raises. The compiler destroys `C(3)`, made in the index of `a`, before
   the handler runs. Fixed in step 4: a getter that never ran gives up
   what its index made.
+- `g_assign_raising_kept`: an element assigned the result of a call
+  declared `raises`, which returns or raises. Its old value dies after
+  the call, where a call that cannot raise builds its result in place and
+  destroys the old value first. Found in step 4 with `i1542`, fixed there.
 - `try_hidden_temp_order` and `raise_var_param_first`: the arguments of
   a call already evaluated when a later one raises die last first, and
   after a `var` parameter's temporary. `raise_var_param_first` is fixed
