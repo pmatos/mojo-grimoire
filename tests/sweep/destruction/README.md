@@ -75,7 +75,8 @@ and added the order of several deaths at one point and the assignments.
      a constructor or the copy of a place, is written in place by that
      call, so the old element dies before that call starts, after the
      calls nested in its operands and in the index (`d_elem_mk_n`,
-     `d_elem_idxcall`, `d_elem_ctorread`, `d_elem_idt_n`). When the
+     `d_elem_idxcall`, `d_elem_ctorread`, `d_elem_idt_n`), and before the
+     copy initializer of a copied place (`d_elem_copyinit`). When the
      call's operands read the same list, the call writes its result
      elsewhere, and the old element dies once the call is done
      (`d_elem_self_n`, `d_elem_other`).
@@ -195,7 +196,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 391 of the 407 probes. Step 4 of the loop models the rule
+model agrees on 391 of the 408 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -206,8 +207,11 @@ list element destroy the parameters it borrowed at the store, not when
 it returns (rule 3), and a value that only a handler uses die right after
 the last statement of the `try` body that may raise (rule 2), and it rejects
 a part that dies on its own on one path while another path assigns whole
-the field that holds it (rule 5). It is behind on 16:
+the field that holds it (rule 5). It is behind on 17:
 
+- The copy initializer of a place stored into an element, which the model
+  runs before the old element dies (rule 4, `d_elem_copyinit`). Found
+  while probing tuples (#1332).
 - Parts in a `deinit self`: `i1002`, where a field that is a struct dies
   whole after its last use. And `i1141_1`, a store into a value moved
   whole, which the model accepts and the compiler rejects as

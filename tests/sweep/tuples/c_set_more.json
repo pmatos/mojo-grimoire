@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Tuple[Int, Int, Int]' value to 'Tuple[Int, Int]'"
+}

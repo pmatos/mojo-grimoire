@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'append': value passed to 'value' cannot be converted from 'Tuple[Float64, None]' to 'Tuple[Float64, Optional[Int]]'"
+}

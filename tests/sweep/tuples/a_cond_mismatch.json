@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "value of type 'Tuple[Int, Int]' is not compatible with value of type 'Tuple[Int, Bool]'"
+}

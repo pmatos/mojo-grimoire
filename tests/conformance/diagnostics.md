@@ -321,3 +321,9 @@ Two other errors concern how much of a value has been initialized.
   `valueAsType`, like the other dynamic values in a type (#1553).
   `unnamed argument must be positional-only` gives `invalidType`, like
   `unnamed argument cannot follow named argument` (#1436).
+- Tuples and `Optional` (#1332): a dynamic value in an index of a tuple
+  gives `valueAsType` and `cannot declare 'a' without a contextual type
+  from its initializer` `invalidType` (ruled 2026-12-16). By the rule of
+  #1596, `(A, B)` as a type gives `valueAsType`, `cannot unpack value of
+  type 'T' into N values` `typeMismatch`, and an unexpected or missing
+  parameter of a type `arityMismatch`.

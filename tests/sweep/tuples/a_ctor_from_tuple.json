@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "noMatchingInit",
+  "diagnostic": "cannot construct 'Tuple[Int, Bool]' with itself, you can remove the constructor call"
+}

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot unpack value of type '_ArrayIter[Int, Int(2), origin_of(xs)].Element' into 2 values"
+}

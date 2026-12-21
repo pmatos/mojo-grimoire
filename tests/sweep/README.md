@@ -134,6 +134,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `floats/`: the probes of #1028, float literals and the floating-point
   types. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.
+- `tuples/` and `optional/`: the probes of #1332, tuples and `Optional`
+  values. Each README states the rule that explains them, and each
+  `behind.json` lists the probes on which the model is behind.
 - `members-places/`: the feature of #1599, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `syntax/`: the feature of #1600, with the examples of the single-program
