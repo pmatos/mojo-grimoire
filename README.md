@@ -95,7 +95,9 @@ compares.
 The spec's site has a copy of it, at
 [p.ocmatos.com/mojo-grimoire/explorer](https://p.ocmatos.com/mojo-grimoire/explorer/),
 that shows the suite's programs with the compiler's recorded results and
-the model's, and runs nothing else.
+the model's, and runs any program on both through a sandboxed service once
+[that service](docs/decisions/conformance-explorer.md#the-run-service) is
+set up.
 
 ## Licence
 
