@@ -170,9 +170,9 @@ and with none of the folded ones. In outline, the model:
 - destroyed the values on an edge oldest first (fixed in step 4: the
   parameters, then the locals, each newest first), and left out the
   raising call's own values: its temporaries, the values that die at it
-  and those that die right after its statement (fixed in step 4); it
-  still leaves out the temporaries of literals and of an initializer
-  call's arguments (`g_literal_*`, `g_ctor_arg_raises`);
+  and those that die right after its statement, and the elements of a
+  literal or the arguments of a fieldwise construction built before one
+  that raises (all fixed in step 4);
 - kept a value declared before the `try` alive past the handler when
   only the normal path uses it again, and destroyed what a conditional
   `raise` leaves behind at the `raise`, not where the paths split (fixed

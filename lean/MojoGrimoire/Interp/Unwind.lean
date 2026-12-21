@@ -131,13 +131,27 @@ def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
       reflected stage
   else loadFirst Pending.rank load ps reflected stage
 
+/-- Evaluates `es` in order with `operand`. If one raises, what those
+before it made dies first, the last operand first, the elements of a
+literal in their order (`searchTemps`), before the error goes on (#1593). -/
+def operandsReleasing (operand : Expr → EvalM Operand) (destroy : Value → EvalM Unit)
+    (es : List Expr) : EvalM (List Operand) :=
+  go es []
+where
+  /-- The operands of `es`, after those made so far, `made`, the last first. -/
+  go : List Expr → List Operand → EvalM (List Operand)
+    | [], made => pure made.reverse
+    | e :: rest, made => do
+      let o ← releasing (made.forM fun o => (searchTemps o).forM destroy) (operand e)
+      go rest (o :: made)
+
 /-- Evaluate the operands of a fieldwise initializer in order and load
 them by field rank. Narrow the values as they enter the struct. A getter
 whose field takes no copy is called with `call`, as a call's is. -/
 def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
     (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
     (call : GetterCall) : EvalM Value := do
-  let os ← args.mapM operand
+  let os ← operandsReleasing operand destroy args
   let trivial := (← get).trivial
   let ranked := os.zipWith (fun o (_, t) =>
     (o, fieldRank prog trivial o t, Check.copiedField prog trivial t)) sd.fields

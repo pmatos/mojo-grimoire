@@ -103,7 +103,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       binary op x y
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
-      let os ← es.mapM (evalOperand prog n env · (standing && (t matches .list _ | .array ..)))
+      let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..)))
+        (destroy prog n) es
       literalValue (loadOperand prog n env) os
     | .listInit _ [a] => listSource n (evalListArg prog n env ·) a
     | .funRef f => pure (.fn f)
@@ -162,10 +163,11 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
         | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .list _ es => do
           standingOperand standing (loadOperand prog n env)
-            (.literal (← es.mapM (evalOperand prog n env · standing)) [])
+            (.literal (← operandsReleasing (evalOperand prog n env · standing) (destroy prog n) es) [])
         | .withDrops (.list _ es) pre early post => do
           standingOperand standing (loadOperand prog n env)
-            (.literal (← es.mapM (evalOperand prog n env · standing)) (pre ++ early ++ post))
+            (.literal (← operandsReleasing (evalOperand prog n env · standing) (destroy prog n) es)
+              (pre ++ early ++ post))
         | e => do pure (.ofResult (← evalResult prog n env e))
 
 /-- The value of operand `o`; a literal is built here, and its element places die here. -/
