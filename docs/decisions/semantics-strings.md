@@ -123,11 +123,27 @@ returns `self.v.t`. The model departs (D-0035, #1628) and gives
   `noMatchingMethod`. Each ordering has a single candidate, so the
   same operand gives `typeMismatch`, as in `s < 1`
   ([classes](conformance-classes.md)).
-- A String method named without a call gives `unsupportedBoundMethod`,
-  as in `var f = s.upper`, and `s.__len__` gives
-  `ambiguousStringLength`. As an argument of `print` it leaves the pack
-  unresolved (`typeMismatch`), and in `String(...)` it gives
-  `noMatchingInit`.
+- A method of a String or a literal named without a call gives
+  `unsupportedBoundMethod`, as in `var f = s.upper`, whether or not the
+  model runs the method, so `var f = s.find` gives it too. A method that
+  the type overloads gives `ambiguousCall`, a reference to an overloaded
+  declaration (rule 2 of #1596): `strip`, `lstrip`, `rstrip`, `split`,
+  `resize`, `write`, `__init__`, `__eq__` and `__ne__` of a String, and
+  `split` and `__init__` of a literal, which declares `strip` and
+  `__eq__` once. Each member was probed on the pin
+  (`bound*.cases.json` in both string folders).
+  `s.__len__` gives `ambiguousStringLength`. As an argument of `print` a
+  method named without a call leaves the pack unresolved
+  (`typeMismatch`), and in `String(...)` it gives `noMatchingInit`. The
+  members that are not methods, such as `ASCII_LETTERS`, `digits` or
+  `_len_or_data`, give values or types the model lacks, and stay outside
+  the subset.
+- `replace(old, new)` replaces each non-overlapping occurrence of `old`,
+  from the left. The empty text occurs before each character and not
+  after the last, so `String("ab").replace("", "-")` gives `-a-b`, and
+  empty text stays empty. Both parameters are `StringSpan`s, which a
+  String or a literal converts to; anything else is `typeMismatch`,
+  since `replace` has one candidate. A literal has no `replace`.
 - `count(substr)` counts the non-overlapping occurrences of `substr`
   from the left. The empty text occurs once more than the receiver has
   bytes. `count_codepoints()` counts scalar values.
@@ -201,10 +217,11 @@ one is outside the subset, as for String.
 ## Not yet modelled
 
 The pin's String has many more members, such as `find`, `strip`,
-`replace`, `join` and `split`. The human ruled on
-2026-12-17 (#243) that a use of one, called or named without a call, is
+`join` and `split`. The human ruled on
+2026-12-17 (#243) that a call of one is
 [outside the subset](semantics-subset.md#outside-the-subset) until it is
-modelled, as for a list (#911). The members, each probed on the pin, are
+modelled, as for a list (#911). Named without a call, a method is
+rejected as above, since that needs no type the model lacks. The members, each probed on the pin, are
 `MojoGrimoire.Check.unmodelledStringMembers`. The docs list most of
 them. The private members and constants that the docs leave out, such
 as `_add`, `ASCII_LETTERS` and `niche_count`, came from the standard

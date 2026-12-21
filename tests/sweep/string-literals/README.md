@@ -62,7 +62,10 @@ The rule that explains every recorded probe:
    methods. A name that the literal type lacks gives `unknownAttribute`,
    even when `String` has it, such as `replace` or `__iadd__`
    (`concat_replace`). A method named without a call gives
-   `unsupportedBoundMethod`. A subscript, a slice or `len` gives the
+   `unsupportedBoundMethod`, modelled or not, or `ambiguousCall` when
+   the literal overloads it, as it does `split` and `__init__`
+   (`bound.cases.json`); a literal declares `strip` and `__eq__` once.
+   `"ab".copy().replace(…)` lacks the attribute too (`replace_lit_var`). A subscript, a slice or `len` gives the
    `String` diagnostic, also on a variable of a literal type
    (`copy_index_store`, `print_bound_copy`); `print` of a method named
    without a call is a `typeMismatch` (`print_bound_lit`). A

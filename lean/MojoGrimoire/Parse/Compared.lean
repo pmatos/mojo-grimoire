@@ -252,8 +252,8 @@ def TyEnv.printArg (prog : Program) (env : TyEnv) : Expr × Option Ty → Expr
   | (e@(.place (.field p m)), _) =>
     let t : Option Ty := if let .deref _ (.str s) := p then some (.str s) else env.placeTy prog p
     if boundListMethod m && (t matches some (.list _)) ||
-        (StringOp.ofMethod m).isSome && t == some .string ||
-        literalModelled m && (t matches some (.str _)) then
+        (boundTextMember false m).isSome && t == some .string ||
+        (boundTextMember true m).isSome && (t matches some (.str _)) then
       -- The argument pack is unresolved. Keep its receiver as the
       -- sole operand for own-expression errors, including subscripts.
       .list (.struct "$unresolvedMethod") [.place p]

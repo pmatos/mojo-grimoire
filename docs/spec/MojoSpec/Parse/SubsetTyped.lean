@@ -56,8 +56,9 @@ matches a compile-time member.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-or of a quoted literal that are not specified yet, such as `find`,
-`strip` or `__mul__`. A bare `__init__` or `__deinit__` on a list
+or of a quoted literal that are not specified yet, such as `find` or
+`strip`, when called, or when they are not methods, such as
+`ASCII_LETTERS`. Such a method named without a call is rejected. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -198,7 +199,7 @@ MojoGrimoire.Parse.Expr.typedOutside 2583195418783260713
 
 MojoGrimoire.Parse.Place.typedOutside 13148278245158873581
 
-MojoGrimoire.Parse.TypedScope.memberOutside 9376296333023145908
+MojoGrimoire.Parse.TypedScope.memberOutside 17548755267714013698
 
 MojoGrimoire.Parse.TypedScope 9703588380887879933
 
