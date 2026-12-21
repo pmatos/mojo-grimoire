@@ -8,8 +8,10 @@ import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
 import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
+import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.Range
 import MojoSpec.Parse.String
+import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
@@ -50,6 +52,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Numbers "The types of integer literals" MojoSpec.Parse.Numbers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Range "Inference of range values" MojoSpec.Parse.Range (level := 1)}
@@ -57,6 +61,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Binary "Choosing a binary operation" MojoSpec.Parse.Binary (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 

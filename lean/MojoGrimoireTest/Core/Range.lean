@@ -98,7 +98,7 @@ private def repeats (k : IntKind) (start stop : Int) (expected : Bool) : Bool :=
   repeats k 1 5 (!k.signed) && repeats k 5 1 k.signed && repeats k 5 5 false
 
 -- The exact distance can exceed the element type even when the count
--- fits Int. Inspect individual positions without allocating the range.
+-- fits Int, as it does up to 64 bits. Inspect individual positions without allocating the range.
 #guard IntKind.all.all fun k =>
   let hi := highest k
   let lo := lowest k
@@ -106,7 +106,8 @@ private def repeats (k : IntKind) (start stop : Int) (expected : Bool) : Bool :=
   let r := IntRange.unit k lo hi
   let byThree := IntRange.mk lo hi 3
   r.length == span && r.get? (span - 1) == some (hi - 1) &&
-  byThree.length == (span + 2) / 3 && IntKind.int.bounds.fits byThree.length &&
+  byThree.length == (span + 2) / 3 &&
+  IntKind.int.bounds.fits byThree.length == (k.width <= 64) &&
   (!k.signed || (IntRange.mk hi lo (-3)).length == byThree.length)
 
 end MojoGrimoireTest.Core.Range

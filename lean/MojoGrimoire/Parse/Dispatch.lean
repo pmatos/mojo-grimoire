@@ -30,15 +30,15 @@ operator. `!=` never falls back to `__eq__`, nor `>` to `__lt__` of the
 left operand. The methods that comparison traits supply are present
 before lookup (`supplyComparisons`, #194).
 
-`-a` calls `__neg__`, and `not a` negates what `__bool__` gives, or
+`-a` calls `__neg__`, `+a` `__pos__`, and `not a` negates what `__bool__` gives, or
 calls the `__invert__` of its result, whose type it gives (`invertTy`,
 #420). `a and b`
 and `a or b` convert each struct operand with `__bool__`, and each `Int`,
 String or list operand with `truth` (#187). With two operands of the same
 tested type, the operator instead gives the operand that decides.
-`p += e`, `p -= e` and
-`p *= e` call `__iadd__`, `__isub__` and `__imul__` of `p`'s struct,
-with no fallback to `__add__`. A subscript `p[i]` read as a value calls
+`p += e` and the other
+in-place operators call `__iadd__` and its like (`inPlaceMethod`) of `p`'s
+struct, with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
 calls that method. The variable hides a function or struct of the
@@ -54,6 +54,14 @@ parameter stays a transfer, which moves the value. Built-in `String`, `print`
 and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
 the left even for a `var` or `deinit self`, which takes a copy. On the
 right and under `not`, the call follows the convention of `self`.
+
+Inference also gives `p^` its meaning when `p` is used by value
+(`byValueIn`): a number, a `Bool`, `None` (#131) or a
+`TrivialRegisterPassable` struct (#217). Mojo does not move such a value:
+it uses the place `p`, which inference puts in its stead wherever `p` is, also an
+element of a list or an array, or a field of one, which keeps its value,
+and before a field or a method, which then take `p` itself: a `var self`
+method copies it, and a `mut self` one changes it.
 -/
 
 namespace MojoGrimoire.Parse
@@ -121,10 +129,10 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
     return (← (methodSig prog t m args.length).toOption).result
   | .deref .. => none
 
-/-- Whether the place is the element of an `Int`, `k[i]`: its base is an
-`Int`, so it is a temporary the compiler passes, not a location (#222). -/
+/-- Whether the place is the element of a number, `k[i]`: its base is an
+`Int` or another number, so it is a temporary the compiler passes, not a location (#222). -/
 def TyEnv.intElemPlace (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q _ => env.placeTy prog q == some .int
+  | .index q _ => (env.placeTy prog q).any (·.isNum)
   | _ => false
 
 mutual
@@ -183,12 +191,6 @@ def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name ×
 `q`, with the other arguments `args`, and the method's result. -/
 def callOfCallable (s : Name) (fd : FunDecl) (q : Place) (args : List Expr) : Expr × Option Ty :=
   (.call (methodCallee s "__call__") (.place q :: args), some fd.result)
-
-/-- The in-place method that `p op= e` calls. -/
-def inPlaceMethod : BinOp → Name
-  | .sub => "__isub__"
-  | .mul => "__imul__"
-  | _ => "__iadd__"
 
 /-- The parameter of the method `fd` that takes the other operand of a
 binary operator, when `fd` takes exactly one after `self`. An operator's

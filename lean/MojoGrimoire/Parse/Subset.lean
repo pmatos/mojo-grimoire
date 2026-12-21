@@ -133,7 +133,7 @@ def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option Str
 order of its text, where the names `vs` are in scope. A quoted literal
 is in the subset (#238). -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
-  | .int _ | .bool _ | .str _ => none
+  | .int _ | .num _ | .bool _ | .str _ => none
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p

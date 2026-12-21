@@ -150,7 +150,7 @@ MojoGrimoire.Elab.opPlaces 15792581707881666654
 
 MojoGrimoire.Elab.stmtOps 12593462450092151292
 
-MojoGrimoire.Elab.assignOps 2467246592576313798
+MojoGrimoire.Elab.assignOps 9420417782907367067
 
 MojoGrimoire.Elab.readRank 3817662166371591492
 
@@ -164,7 +164,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 17744649449498687838
 
-MojoGrimoire.Elab.readExpr 1659835976840730919
+MojoGrimoire.Elab.readExpr 16853557696271116733
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -180,7 +180,7 @@ MojoGrimoire.Elab.readBlock_drops 12385181695099701070
 
 MojoGrimoire.Elab.readBlock_drops_passes 9607608096600275818
 
-MojoGrimoire.Elab.operandReads 308348697615800693
+MojoGrimoire.Elab.operandReads 13344626533606603610
 
 MojoGrimoire.Elab.operandsReads 15015938402266796280
 
@@ -192,29 +192,29 @@ MojoGrimoire.Elab.compareOrigins 10605118461944660042
 
 MojoGrimoire.Elab.indexReads 1620728514520206091
 
-MojoGrimoire.Elab.valueIndexReads 3039720406608061168
+MojoGrimoire.Elab.valueIndexReads 9751842838859978173
 
-MojoGrimoire.Elab.operandsOf 2495971989943252768
+MojoGrimoire.Elab.operandsOf 3460684359779686601
 
-MojoGrimoire.Elab.opTurns 8274290754963329743
+MojoGrimoire.Elab.opTurns 9127681286313003661
 
-MojoGrimoire.Elab.targetIndexReads 14834903108476923244
+MojoGrimoire.Elab.targetIndexReads 1338243532251715909
 
 MojoGrimoire.Elab.argIndexReads 15140583744154343154
 
-MojoGrimoire.Elab.shortCircuits 3718395286589517752
+MojoGrimoire.Elab.shortCircuits 12058230641407427953
 
 MojoGrimoire.Elab.lastRead 7670641419483827663
 
-MojoGrimoire.Elab.bareIndex 3826557529106153799
+MojoGrimoire.Elab.bareIndex 11187060779448442496
 
 MojoGrimoire.Elab.lateTurns 12697806126013883138
 
-MojoGrimoire.Elab.loadTurns 1312341004511797058
+MojoGrimoire.Elab.loadTurns 12286421048331789759
 
-MojoGrimoire.Elab.bindTurns 4433360768263437393
+MojoGrimoire.Elab.bindTurns 1692552317951251823
 
-MojoGrimoire.Elab.Reads.within 11206918086317938203
+MojoGrimoire.Elab.Reads.within 3441390963696616893
 
-MojoGrimoire.Elab.loadOrder 8278706564579152303
+MojoGrimoire.Elab.loadOrder 7236895571067805268
 ```

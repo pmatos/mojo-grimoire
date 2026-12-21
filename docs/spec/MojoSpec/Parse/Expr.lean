@@ -17,7 +17,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The syntax of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`,
+`and`, `not`, comparisons, `|`, `^`, `&`, the shifts, `+` and `-`, `*`, `/`,
+`//` and `%`, unary `-`, `+` and `~`, `**`,
 and then the postfix forms of a primary expression.
 
 A postfix chain starts from a primary expression. From a name, it stays a
@@ -38,7 +39,7 @@ lacks `a`, and when `a` is a member of `List` that is assigned to. The other
 uses of the prelude type without `[…]` are syntax errors. A local variable
 named `List` follows the ordinary rules for variables.
 
-`^` is also binary XOR, which is outside the subset. `^` after a term is XOR when the next token of the logical line can start
+`^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
 :::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr
@@ -53,13 +54,6 @@ transfer reads from a place. After a call or a quoted literal, it reads
 from the location that the value names, and so does a field or a method
 after an operator expression in parentheses. Any other value has none,
 and the program is outside the subset.
-:::
-
-:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.acceptOp
-*Definition: operators.* The binary operators fall in three levels:
-comparisons `<`, `<=`, `>`, `>=`, `==`, `!=`; additive `+`, `-`; and
-multiplicative `*`, `//`, `%`. An operator of a level is read when it
-is next.
 :::
 
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
@@ -78,7 +72,7 @@ on its own, the end of a logical line, a change of indentation and a
 :::readable MojoGrimoire.Parse.atListField
 *Definition: a field of `List`.* After the prelude name `List`, a field is next when
 `.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=`, `+=`, `-=` or `*=` follows.
+is a member of `List` that `=` or an augmented assignment follows.
 :::
 
 :::readable MojoGrimoire.Parse.stringRest
@@ -116,13 +110,15 @@ A type as an index, the pair in `Array[T, n]`, and the callee in
 still applies to the result of that subscript.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
- & \mid & e \mathbin{\mathit{cmp}} e \mid e + e \mid e - e \\
- & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \mid \sim e \\
+ & \mid & e \mathbin{\mathit{cmp}} e \\
+ & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
+ & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
+ & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
  & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
@@ -130,10 +126,12 @@ e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 \end{array}`
 
-The rows run from the loosest operators to the tightest. `or`, `and`, the
-additive and the multiplicative operators associate to the left; a
+The rows run from the loosest operators to the tightest, and the operators of
+`binaryLevels` within them from the loosest level. `or`, `and` and the
+operators of those levels associate to the left; a
 comparison is not chained, and `not` takes a comparison or another `not`.
-Unary `-` and `~` associate to the right, so `~-x` inverts `-x`.
+Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
+takes a postfix chain on its left and a unary expression on its right.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
@@ -146,12 +144,12 @@ value until the generic functions are known (`explicitCall`). A field, an index 
 call or a method call reads the location that the call names
 (`Term.asPlace`), and so does a field or a method after an operator
 expression in parentheses. `^` is a transfer only when the token after
-it does not start an operand; otherwise it is binary XOR, which is
-outside the subset. So $`p\,\hat{}`
+it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). A
+`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
+(`simdArguments`). A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
 which is no longer part of Mojo, cannot start a primary expression
@@ -173,14 +171,6 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 1602069643214963306
 
-MojoGrimoire.Parse.compOps 1546868115845841154
-
-MojoGrimoire.Parse.addOps 2473460508631056529
-
-MojoGrimoire.Parse.mulOps 3133180319673337101
-
-MojoGrimoire.Parse.acceptOp 11543880485101959789
-
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
 MojoGrimoire.Parse.startsOperand 17465104334408965562
@@ -195,37 +185,29 @@ MojoGrimoire.Parse.andExpr 2884178182915123230
 
 MojoGrimoire.Parse.andRest 16288159519792880672
 
-MojoGrimoire.Parse.notExpr 15146072573408287353
+MojoGrimoire.Parse.notExpr 8235617558920435340
 
-MojoGrimoire.Parse.sum 17725945531551469906
-
-MojoGrimoire.Parse.sumRest 3216044968907013111
-
-MojoGrimoire.Parse.product 9883403118929123193
-
-MojoGrimoire.Parse.productRest 5655494640696246282
-
-MojoGrimoire.Parse.unaryExpr 12617846030281506473
+MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 3047766628859447819
+MojoGrimoire.Parse.trailers 721826756435348199
 
-MojoGrimoire.Parse.primary 15766881363091155278
+MojoGrimoire.Parse.primary 16272614342138375585
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 2710762110542700896
 
-MojoGrimoire.Parse.Term.asPlace 1079129712474204753
+MojoGrimoire.Parse.Term.asPlace 18039537431953373862
 
-MojoGrimoire.Parse.annotation 18355931077935998248
+MojoGrimoire.Parse.annotation 8346892147807966860
 
-MojoGrimoire.Parse.ty 15018152820993353172
+MojoGrimoire.Parse.ty 7140495524331430309
 
-MojoGrimoire.Parse.collectionApplication 9032840124276450570
+MojoGrimoire.Parse.collectionApplication 16761888080032021029
 
-MojoGrimoire.Parse.atListField 194946800711876591
+MojoGrimoire.Parse.atListField 13439353697800607229
 
 MojoGrimoire.Parse.indexWord 1698400206860834274
 
@@ -233,11 +215,19 @@ MojoGrimoire.Parse.indexPrefix 17518326589711628852
 
 MojoGrimoire.Parse.indexSpelling 8265396238364557984
 
-MojoGrimoire.Parse.scalarIndex 5987974562004671994
+MojoGrimoire.Parse.scalarIndex 11567165398637759224
 
 MojoGrimoire.Parse.collectionArgument 16974513138485382576
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 2089956964590019090
+MojoGrimoire.Parse.writtenIndex 7165745662148084418
+
+MojoGrimoire.Parse.arith 6809656276786568183
+
+MojoGrimoire.Parse.arithRest 12598633898049143815
+
+MojoGrimoire.Parse.powRest 16024551625575913438
+
+MojoGrimoire.Parse.binaryLevels 5740250444058543272
 ```

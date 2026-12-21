@@ -67,7 +67,7 @@ def valueRoots : Expr → List Name
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => valueRoots a
   | .binary _ a b => valueRoots a ++ valueRoots b
   | .place p | .transfer p | .copy p => placeRoots p
-  | .int _ | .bool _ | .str _ => []
+  | .int _ | .num _ | .bool _ | .str _ => []
 
 /-- The names that the expressions `es` read as variables (`valueRoots`). -/
 def valuesRoots : List Expr → List Name

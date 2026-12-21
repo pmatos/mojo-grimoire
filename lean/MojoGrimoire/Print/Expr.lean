@@ -31,7 +31,7 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with `raises` when it may raise. An integer literal
 read as a type (`literalTy`) is the literal. -/
 def tyText : Ty → String
-  | .int => "Int"
+  | .num t => t.name
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
@@ -69,6 +69,13 @@ def binOpText : BinOp → String
   | .mul => "*"
   | .floorDiv => "//"
   | .mod => "%"
+  | .div => "/"
+  | .pow => "**"
+  | .bitAnd => "&"
+  | .bitOr => "|"
+  | .bitXor => "^"
+  | .shiftLeft => "<<"
+  | .shiftRight => ">>"
   | .lt => "<"
   | .le => "<="
   | .gt => ">"
@@ -78,22 +85,28 @@ def binOpText : BinOp → String
   | .and => "and"
   | .or => "or"
 
-/-- The precedence of a binary operator, from 1 for `or`, the loosest, to 6
-for `*`, `//` and `%`. `not` is 3, unary `-` and `~` are 7, and the postfix forms
-are 8. -/
+/-- The precedence of a binary operator, from 1 for `or`, the loosest, to 12
+for `**`. `not` is 3, unary `-`, `+` and `~` are 11, and the postfix forms
+are 13. -/
 def binOpPrec : BinOp → Nat
   | .or => 1
   | .and => 2
   | .lt | .le | .gt | .ge | .eq | .ne => 4
-  | .add | .sub => 5
-  | .mul | .floorDiv | .mod => 6
+  | .bitOr => 5
+  | .bitXor => 6
+  | .bitAnd => 7
+  | .shiftLeft | .shiftRight => 8
+  | .add | .sub => 9
+  | .mul | .floorDiv | .mod | .div => 10
+  | .pow => 12
 
 /-- The precedences at which the left and the right operands of a binary
 operator are read. Arithmetic, `and` and `or` associate to the left, so
 their right operand binds tighter; a comparison does not chain, so both of
-its operands are sums. -/
+its operands bind tighter; `**` takes a postfix form and a unary operand. -/
 def operandPrecs (op : BinOp) : Nat × Nat :=
-  if binOpPrec op == 4 then (5, 5) else (binOpPrec op, binOpPrec op + 1)
+  if op == .pow then (13, 11)
+  else if binOpPrec op == 4 then (5, 5) else (binOpPrec op, binOpPrec op + 1)
 
 /-- `s` in parentheses when `cond` holds. -/
 def parenIf (cond : Bool) (s : String) : String :=
@@ -150,14 +163,15 @@ def placeText : Place → String
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
   | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
-  | .deref _ e => exprText 8 e
+  | .deref _ e => exprText 13 e
 
 /-- The text of an expression that stands where the grammar reads an
 expression of precedence `ctx` or tighter: in parentheses when it binds
 looser. `ctx` 0 is a position that any expression may fill, such as an
 argument or an index. -/
 def exprText (ctx : Nat) : Expr → String
-  | .int k => parenIf (k < 0 && ctx > 7) (intText k)
+  | .int k => parenIf (k < 0 && ctx > 11) (intText k)
+  | .num x => x.ty.name ++ "(" ++ intText x.toInt ++ ")"
   | .bool b => if b then "True" else "False"
   | .str s => stringText s
   | .place p => placeText p
@@ -165,10 +179,12 @@ def exprText (ctx : Nat) : Expr → String
   | .copy p => placeText p ++ ".copy()"
   | .call f args => f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
-  | .unary .neg a => parenIf (ctx > 7) ("-" ++ exprText 7 a)
+  | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
+  | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)
   | .unary .not a => parenIf (ctx > 3) ("not " ++ exprText 3 a)
   | .unary .truth a => exprText ctx a
-  | .unary .invert a => parenIf (ctx > 7) ("~" ++ exprText 7 a)
+  | .unary .invert a => parenIf (ctx > 11) ("~" ++ exprText 11 a)
+  | .unary (.cast t) a => t.name ++ "(" ++ exprText 0 a ++ ")"
   | .binary op a b =>
     let (l, r) := operandPrecs op
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
@@ -179,7 +195,7 @@ def exprText (ctx : Nat) : Expr → String
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
-  | .callValue _ c args => exprText 10 c ++ "(" ++ argsText args ++ ")"
+  | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
 
 /-- The texts of expressions separated by commas, each at any precedence. -/
 def argsText : List Expr → String

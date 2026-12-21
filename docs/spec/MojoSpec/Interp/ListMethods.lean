@@ -161,13 +161,13 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listSource 15139238250207602993
+MojoGrimoire.Interp.listSource 5674638242688947503
 
-MojoGrimoire.Interp.listCall 6429996812002277403
+MojoGrimoire.Interp.listCall 18138884382762087985
 
-MojoGrimoire.Interp.elementsEqual 5809318965136770631
+MojoGrimoire.Interp.elementsEqual 15799245292007793105
 
-MojoGrimoire.Interp.listMethodRun 3608057337848222133
+MojoGrimoire.Interp.listMethodRun 3412367004058783034
 
 MojoGrimoire.Interp.listArgs 17111831035070185338
 
@@ -175,25 +175,25 @@ MojoGrimoire.Interp.newLength 12163749355279052150
 
 MojoGrimoire.Interp.readsInPlace 11421068798535458854
 
-MojoGrimoire.Interp.listOperand 12501787111824405488
+MojoGrimoire.Interp.listOperand 897120824597936152
 
-MojoGrimoire.Interp.sideOfResult 17598956643704822197
+MojoGrimoire.Interp.sideOfResult 17535532512616529216
 
 MojoGrimoire.Interp.loadResult 3212973903983154541
 
-MojoGrimoire.Interp.listArgRank 4929553718715458300
+MojoGrimoire.Interp.listArgRank 16632573851515975786
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 
-MojoGrimoire.Interp.compareFields 13529898717498851290
+MojoGrimoire.Interp.compareFields 4658893535667066176
 
 MojoGrimoire.Interp.Side 3677809626924116692
 
 MojoGrimoire.Interp.below 872641678235261379
 
-MojoGrimoire.Interp.sideOf 623568082681348569
+MojoGrimoire.Interp.sideOf 1996644635685127514
 
-MojoGrimoire.Interp.seqElem 6731374794315681909
+MojoGrimoire.Interp.seqElem 10635218571167708213
 
 MojoGrimoire.Interp.builtinMethod 4145427526151286263
 ```

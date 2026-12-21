@@ -82,7 +82,7 @@ MojoGrimoire.Check.Probe.memo_loc 7669018083790451254
 
 MojoGrimoire.Check.Probe.passedMutable_stable 6722734714185896804
 
-MojoGrimoire.Check.computedElement 17940241038920006570
+MojoGrimoire.Check.computedElement 13083401612233211861
 
-MojoGrimoire.Check.intElem 8638880467822744957
+MojoGrimoire.Check.intElem 10813621777029073626
 ```

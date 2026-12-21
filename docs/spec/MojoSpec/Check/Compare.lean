@@ -76,9 +76,9 @@ converted only when the comparison of $`t` also conforms: beside an
 array of lists ordered, it keeps its own type. The literal fits $`t`
 element by element, as a call converts its argument: an array of $`n`
 elements of $`u` takes $`n` elements that each fit $`u`; a list of $`u`
-any number of them; and $`\mathsf{Int}`, whose initializer from a literal
-takes $`\mathsf{Int}`s, any number of elements that fit
-$`\mathsf{Int}`, their count checked later. A function element
+any number of them; and a number type, whose initializer from a literal
+takes numbers of it, any number of elements that fit
+the type, their count checked later. An integer literal fits every number type. A function element
 fits a type to which its name could convert, and a quoted literal a
 `String`. Any other element fits
 only its own type, as the operand's form gives it, and so does a literal
@@ -209,49 +209,49 @@ method, on the place $`p.m`.
 ```pins
 MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
-MojoGrimoire.Check.convertsTo 18027102462181251413
+MojoGrimoire.Check.convertsTo 7698839241499995936
 
-MojoGrimoire.Check.literalFits 2570831319049615537
+MojoGrimoire.Check.literalFits 4200090757004095702
 
 MojoGrimoire.Check.elemsFit 3247666015039114751
 
-MojoGrimoire.Check.nestedTest 13682244840082558694
+MojoGrimoire.Check.nestedTest 9330009612700664873
 
 MojoGrimoire.Check.lackingTy 7031919762825704802
 
-MojoGrimoire.Check.literalTy 6315552424633894107
+MojoGrimoire.Check.literalTy 13355875252606435368
 
-MojoGrimoire.Check.holdsLiteral 15944530604799070123
+MojoGrimoire.Check.holdsLiteral 8365593006121526562
 
-MojoGrimoire.Check.operandFit 10358241085922294244
+MojoGrimoire.Check.operandFit 16598407430600936213
 
 MojoGrimoire.Check.fitTy 10411612434990089336
 
-MojoGrimoire.Check.operandMisfit 11910348548311735112
+MojoGrimoire.Check.operandMisfit 16762543596214998898
 
-MojoGrimoire.Check.byRef 3426856689532851778
+MojoGrimoire.Check.byRef 16182507952385304251
 
-MojoGrimoire.Check.literalPlaces 698387390222132577
+MojoGrimoire.Check.literalPlaces 1769792469380243856
 
 MojoGrimoire.Check.placesOf 9578347882953329643
 
-MojoGrimoire.Check.heldCopy 13593589774262645560
+MojoGrimoire.Check.heldCopy 824540636756119397
 
-MojoGrimoire.Check.emptyList 12031702309553040873
+MojoGrimoire.Check.emptyList 16836185474439324966
 
-MojoGrimoire.Check.keepsBefore 13764784426919855300
+MojoGrimoire.Check.keepsBefore 1502814500722008764
 
-MojoGrimoire.Check.Before.holdsLiteral 4005316607324943791
+MojoGrimoire.Check.Before.holdsLiteral 18059259958717026018
 
-MojoGrimoire.Check.Before.convertsLiteral 3465404309073577475
+MojoGrimoire.Check.Before.convertsLiteral 16546942135790701583
 
-MojoGrimoire.Check.Before.operandMisfit 5112335200379864473
+MojoGrimoire.Check.Before.operandMisfit 10065310194229597068
 
 MojoGrimoire.Check.Before.byRef 4261525148402296500
 
-MojoGrimoire.Check.Before.rightParam 628596600772630180
+MojoGrimoire.Check.Before.rightParam 12253989289065265103
 
-MojoGrimoire.Check.rightParam 4835505971228234285
+MojoGrimoire.Check.rightParam 14733281914060707668
 
 MojoGrimoire.Check.rightParamOf 7886158151512438097
 
@@ -259,5 +259,5 @@ MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
 MojoGrimoire.Check.calledMethodSig 16154046402252087218
 
-MojoGrimoire.Check.rejectSliceReceiver 2878507604634029940
+MojoGrimoire.Check.rejectSliceReceiver 18326045206458079509
 ```

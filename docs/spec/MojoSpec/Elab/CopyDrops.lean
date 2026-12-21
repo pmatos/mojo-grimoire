@@ -119,15 +119,15 @@ depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 10146276379004629903
+MojoGrimoire.Elab.droppedIn 17101384995485426974
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.loadsGetter 17298455861958556718
+MojoGrimoire.Elab.loadsGetter 14433803365107511249
 
 MojoGrimoire.Elab.beforeFirst 10320865365379553799
 
-MojoGrimoire.Elab.copyInputs 4290246554661063605
+MojoGrimoire.Elab.copyInputs 7961399315337001998
 
 MojoGrimoire.Elab.copyGroups 8085397639872713568
 
@@ -139,11 +139,11 @@ MojoGrimoire.Elab.beforeFirst_excludes 10890311514765748371
 
 MojoGrimoire.Elab.copyDrops_excludes 4494808213209662577
 
-MojoGrimoire.Elab.pendingLoads 7118619482912864204
+MojoGrimoire.Elab.pendingLoads 13749648567866045362
 
 MojoGrimoire.Elab.copiesFirst 18388228776897432818
 
-MojoGrimoire.Elab.releasesCopies 240640341541422329
+MojoGrimoire.Elab.releasesCopies 11245960952312394267
 
 MojoGrimoire.Elab.operandLoads 2534054070401517657
 

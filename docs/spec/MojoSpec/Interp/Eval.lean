@@ -261,17 +261,17 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
-MojoGrimoire.Interp.lenOf 8174873477249386517
+MojoGrimoire.Interp.lenOf 11038914366313407296
 
 MojoGrimoire.Interp.rangeLength 1222275615731334814
 
 MojoGrimoire.Interp.advanceRange 7705946447595254629
 
-MojoGrimoire.Interp.rangeCall 4902755472712098734
+MojoGrimoire.Interp.rangeCall 704532188847856122
 
-MojoGrimoire.Interp.builtinResult 1628482497129939576
+MojoGrimoire.Interp.builtinResult 14463696579818571623
 
-MojoGrimoire.Interp.destroy 9791684265657896471
+MojoGrimoire.Interp.destroy 1733498151755193586
 
 MojoGrimoire.Interp.runBody 18341437650491860049
 
@@ -279,13 +279,13 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 3377182263714363876
+MojoGrimoire.Interp.evalExpr 2935279540085569592
 
-MojoGrimoire.Interp.evalResult 716612956622025102
+MojoGrimoire.Interp.evalResult 6766298523986222384
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 12549281665892471352
+MojoGrimoire.Interp.evalOperand 2162339580593650384
 
 MojoGrimoire.Interp.loadOperand 656566132912853640
 
@@ -301,21 +301,21 @@ MojoGrimoire.Interp.evalArgs 17982720647138847531
 
 MojoGrimoire.Interp.callFun 3517678620110813627
 
-MojoGrimoire.Interp.evalCall 11401846775420899246
+MojoGrimoire.Interp.evalCall 12249912884460943458
 
-MojoGrimoire.Interp.evalListArg 721504338194819631
+MojoGrimoire.Interp.evalListArg 17453919976538913537
 
-MojoGrimoire.Interp.evalRef 3085405710417500688
+MojoGrimoire.Interp.evalRef 14094966801435392324
 
-MojoGrimoire.Interp.execStmt 12550547609597927394
+MojoGrimoire.Interp.execStmt 3035992355826761829
 
-MojoGrimoire.Interp.evalReturn 7882120150457419697
+MojoGrimoire.Interp.evalReturn 13754401406419248940
 
 MojoGrimoire.Interp.execWhile 1588876001168448887
 
 MojoGrimoire.Interp.execBlock 14385955130631604102
 
-MojoGrimoire.Interp.indexedRef 10610137245394960339
+MojoGrimoire.Interp.indexedRef 6276700019461027258
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
@@ -323,15 +323,15 @@ MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.Result.location 10963503869726161875
 
-MojoGrimoire.Interp.discardWith 4365430262028165106
+MojoGrimoire.Interp.discardWith 7055220406651027652
 
 MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.writingResult 6769232063689151941
+MojoGrimoire.Interp.writingResult 11033326270588268481
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 
-MojoGrimoire.Interp.assignTo 12840591723169766894
+MojoGrimoire.Interp.assignTo 15033872946187231314
 ```

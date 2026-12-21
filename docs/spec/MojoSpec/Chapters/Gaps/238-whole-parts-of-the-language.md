@@ -4,13 +4,10 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- Numeric types other than `Int` and `Bool`: `Float64` and the other
-  floating-point types, `UInt` and the sized integers, and `SIMD` vectors.
-  For instance, `Int8(-128)` gives `unknownVariable` even as a range
-  bound ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
-  This also affects `len(range(Int8(-128), Int8(127), 1))`, whose
-  remaining count is 255.
-- The operators `/`, `**`, `&`, `|`, `^`, `<<`, `>>`, `is` and `in`.
+- Floating-point types and literals, such as `Float64` and `2.5`
+  ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)), `SIMD`
+  vectors of more than one lane, and `DType` as a value.
+- The operators `is` and `in`.
 - Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
   standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the

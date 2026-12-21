@@ -47,7 +47,7 @@ operand is no constant test, the right operand is dead code.
 
 :::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds
 *Definition: code made dead.* One walk of an expression folds it: a
-$`\mathsf{Bool}` literal, an integer literal expression, and
+$`\mathsf{Bool}` literal, an integer literal expression, with a sign or not, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`
 and comparisons of constant tests are constant tests, and dead code in
 any operand, argument, element or index is dead code in the expression.
@@ -76,11 +76,11 @@ MojoGrimoire.Check.Folding 12072951242217116299
 
 MojoGrimoire.Check.Folding.used 15146303562198102739
 
-MojoGrimoire.Check.comparison 2038475999043577893
+MojoGrimoire.Check.comparison 1966344543139572895
 
 MojoGrimoire.Check.Folding.binary 9203931234427908895
 
-MojoGrimoire.Check.Expr.folding 14362432073393045262
+MojoGrimoire.Check.Expr.folding 12005557075743274650
 
 MojoGrimoire.Check.Expr.listFolds 9198554740982584950
 

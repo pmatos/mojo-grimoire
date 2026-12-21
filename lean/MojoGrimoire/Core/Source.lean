@@ -18,7 +18,7 @@ def Ty.sourceNames : Ty → Bool
   | .struct n => !isTempName n
   | .list t | .listIter t _ | .array t _ => t.sourceNames
   | .fn ps r _ => ps.sourceNames && r.sourceNames
-  | .int | .bool | .str _ | .string | .noneType | .unknown => true
+  | .num _ | .bool | .str _ | .string | .noneType | .unknown => true
 
 /-- The types of a function type's parameters cannot name an elaboration
 temporary either. -/
@@ -39,7 +39,7 @@ def Place.sourceSyntax : Place → Bool
 /-- Source expressions can use every ordinary operand. They cannot fill a
 temporary cell or perform the explicit destructions of an elaboration. -/
 def Expr.sourceSyntax : Expr → Bool
-  | .int _ | .bool _ | .str _ => true
+  | .int _ | .num _ | .bool _ | .str _ => true
   | .place p | .transfer p | .copy p => p.sourceSyntax
   | .call f args => !isTempName f && sourceOperands args
   | .method p m args => p.sourceSyntax && !isTempName m && sourceOperands args

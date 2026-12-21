@@ -100,13 +100,13 @@ their current values in the direction of traversal.
 ```pins
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 6375926315479187441
+MojoGrimoire.Interp.readCursor 426095161095804256
 
 MojoGrimoire.Interp.advanceRange 7705946447595254629
 
 MojoGrimoire.Interp.rangeList 1198824301903802754
 
-MojoGrimoire.Interp.Value.fromIterable 14058194490248659001
+MojoGrimoire.Interp.Value.fromIterable 2975901259462712022
 
 MojoGrimoire.Interp.rangeInt 6644778676226450927
 
@@ -116,7 +116,7 @@ MojoGrimoire.Interp.rangeValue 3459769997387821243
 
 MojoGrimoire.Interp.rangeIndex 14762616361542515595
 
-MojoGrimoire.Interp.rangeCall 4902755472712098734
+MojoGrimoire.Interp.rangeCall 704532188847856122
 
 MojoGrimoire.Interp.rangeLength 1222275615731334814
 
@@ -124,7 +124,7 @@ MojoGrimoire.Core.IntRange.length 674827993674443275
 
 MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
-MojoGrimoire.Interp.listSource 15139238250207602993
+MojoGrimoire.Interp.listSource 5674638242688947503
 
 MojoGrimoire.Core.IntKind.rangeIndex 14060903424140411381
 

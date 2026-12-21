@@ -37,7 +37,7 @@ read of `_` after either is `unknownVariable`. `ref _ = e` is the same
 statement. The typed discard `_: T = e`, also written `var _: T = e`, and
 `_: T` and `var _: T` are declarations named `_`, which declare nothing
 either. A bare `var _` is a read of `_`. A free function, a struct or a
-field cannot be named `_`. An expression beginning with unary `-`, `~` or
+field cannot be named `_`. An expression beginning with unary `-`, `+`, `~` or
 `not` is also an expression statement. `break` and `continue` are the
 statements $`\mathsf{break}` and $`\mathsf{continue}`. A string literal alone on a
 line is skipped. When it starts a function's body it is the function's
@@ -46,12 +46,8 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.docstringOnly
-*Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
-the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
-program is: inference replaces each with a call of the in-place method of
-$`p`'s struct, or with `p = p + e`, `p = p - e` or `p = p * e`. A
-call of `print` on a line of its own is the $`\mathsf{print}` statement;
+:::readable MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.docstringOnly
+*Definition: simple and compound statements.* A call of `print` on a line of its own is the $`\mathsf{print}` statement;
 any other expression there is evaluated and its value discarded.
 A compound
 statement, one that starts with a keyword of `compoundKeywords`, must
@@ -118,7 +114,7 @@ that holds only the docstring, where it is no syntax error
 (`docstringOnly`), is read as $`\mathsf{pass}`. A
 In the body of a trait's method, the statement `...` is read as
 $`\mathsf{pass}` and marks the method as a requirement. A
-statement that starts with unary `-`, `~` or `not` is an expression statement
+statement that starts with unary `-`, `+`, `~` or `not` is an expression statement
 read by the full expression grammar. Otherwise, a statement that starts
 with a postfix chain is an assignment when the chain is a place followed
 by `=`, but the discard statement $`\_ = e` when the place is the name
@@ -151,11 +147,7 @@ the error before the colon. Only that block sees the binding. An
 :::
 
 ```pins
-MojoGrimoire.Parse.augOps 6447526159147855332
-
-MojoGrimoire.Parse.augCallee 12094097229775910933
-
-MojoGrimoire.Parse.exprStmt 10127944322866660936
+MojoGrimoire.Parse.exprStmt 10520813088441761447
 
 MojoGrimoire.Parse.compoundKeywords 8921904498852462353
 
@@ -169,9 +161,9 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.simpleStmt 6305964439451778427
+MojoGrimoire.Parse.simpleStmt 1446964816598310462
 
-MojoGrimoire.Parse.exprTail 10645535813425673964
+MojoGrimoire.Parse.exprTail 7987385081949639766
 
 MojoGrimoire.Parse.simpleStmts 10500482789451482589
 

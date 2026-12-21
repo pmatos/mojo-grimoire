@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.String
 
@@ -66,7 +67,7 @@ that holds one is kept, so that the checker does not compute an index
 from it, as Mojo does not; any other is replaced by `e`, except on the
 left of an operator (`TyEnv.binary`). -/
 def foldable : Expr → Bool
-  | .int _ | .bool _ => true
+  | .int _ | .num _ | .bool _ => true
   | .unary _ a => foldable a
   | .binary _ a b => foldable a && foldable b
   | .list .int [a] => foldable a
@@ -96,19 +97,26 @@ It is called once. Fresh inference and retyping differ only in that
 conversion; the literal's annotation and result type follow the same rules.
 An open singleton expected as `Int` becomes its element when that element
 is an `Int`, unless it is `foldable` or a `listElement`. Explicit
-annotations take precedence. -/
+annotations take precedence. A singleton expected as another number type
+is its element when that is a constant; any other keeps the type, for the
+walk of the subset to find (#1331). With nothing expected, the elements
+merge to one type (`mergedElems`). -/
 def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
   let intExpected := written == .unknown && expected == .int
+  let numExpected := written == .unknown && expected.isNum
   let t := if written == .unknown then openLiteralTy expected else written
-  let es := elements (if intExpected then .int else elemExpected t)
+  let es := elements (if numExpected then expected else elemExpected t)
   if intExpected then
     match es with
     | [(e, te)] =>
       if te == some .int then (if foldable e || listElement e then .list .int [e] else e, some .int)
       else (.list .unknown [e], te.map (.array · 1))
     | es => (.list .int (es.map (·.1)), some .int)
+  else if let (true, [(e, te)]) := (numExpected && es.head?.any (·.2 == some expected), es) then
+    (if e matches .num _ then e else .list expected [e], te)
   else
+    let es := if t == .unknown then mergedElems es else es
     let t' := match t, es.head?.bind (·.2) with
       | .unknown, some u => .array (textual u) es.length
       | t, _ => t
@@ -150,6 +158,7 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .funRef f => (findFun prog f).map funTy
   | .callValue (.fn _ r _) _ _ => some r
   | .int _ => some .int
+  | .num x => some (.num x.ty)
   | .bool _ => some .bool
   | .str s => some (.str s)
   | .place p | .copy p | .transfer p => env.placeTy prog p
@@ -165,11 +174,11 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
       (methodSig prog t (sizedMethodName prog receiver m) args.length).toOption
     env.methodResult receiver sig args.length
   | .unary .invert a => (env.leafTy prog a).bind fun t => (invertTy prog t).toOption
-  | .unary op _ => some (if op == .neg then .int else .bool)
+  | .unary op a => (foldUnary op a (env.leafTy prog a)).2
   | .binary op a b =>
     if op == .and || op == .or then
       decidingTy (env.leafTy prog a) (env.leafTy prog b) <|> some .bool
-    else some (binaryResult op)
+    else some (binaryResult op (env.leafTy prog a))
   | .listInit u _ => some (.list u)
   | .withDrops e _ _ _ => env.leafTy prog e
   | _ => none
@@ -231,7 +240,7 @@ with the type its form gives (`TyEnv.leafTy`). -/
 def TyEnv.retype (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
   | .list .unknown es =>
     literalResult .unknown exp (fun u => env.retypeList prog u es)
-  | e => (e, env.leafTy prog e)
+  | e => given exp (e, env.leafTy prog e)
 
 /-- Each of the expressions `es`, inferred with no type expected, once it
 is expected to have the type `u` (`TyEnv.retype`). -/

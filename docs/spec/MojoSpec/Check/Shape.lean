@@ -79,7 +79,7 @@ result). A struct declares one destructor: a second declaration is
 ```pins
 MojoGrimoire.Check.checkFunctionName 6478413678005060552
 
-MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
+MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
 MojoGrimoire.Check.checkConventions 744751437337314303
 

@@ -39,7 +39,7 @@ written is `notPrintable`.
 *Writers of text.* `join` and `format` take arguments of any type that
 can be written, so their operation depends on the types of the
 arguments of each call. Their types are named in the callee, as
-`format$i|s|` for `format(1, "b")`, so that every step reads the same
+`format$NInt;|s|` for `format(1, "b")`, so that every step reads the same
 operation from the name. A literal argument is
 written as a String. `join` takes exactly one list or array. A call
 whose arguments do not fit keeps the bare name, and is rejected
@@ -149,7 +149,7 @@ MojoGrimoire.Check.stringLiteralCallee 13466633754096337528
 
 MojoGrimoire.Check.stringLiteralCall 15439426604519245215
 
-MojoGrimoire.Check.StringOp.literalResult 5591382643597344063
+MojoGrimoire.Check.StringOp.literalResult 1259923855119395353
 
 MojoGrimoire.Check.JustifySide 403555315471680637
 
@@ -177,15 +177,15 @@ MojoGrimoire.Check.boundTextMember 4692820830512825702
 
 MojoGrimoire.Check.textMemberOutside 7176814606848128757
 
-MojoGrimoire.Check.textArgCode 5553872841262313434
+MojoGrimoire.Check.textArgCode 4398207722061024433
 
-MojoGrimoire.Check.decodeTextArg 8827373752401928312
+MojoGrimoire.Check.decodeTextArg 4192103413329167090
 
 MojoGrimoire.Check.textArgOfCode 9102909727374743694
 
 MojoGrimoire.Check.textWriterMethod 1066413194894463357
 
-MojoGrimoire.Check.textWriterOp 15069552607428537162
+MojoGrimoire.Check.textWriterOp 5184917038826424925
 
 MojoGrimoire.Check.textWriterBase 18220711983734814300
 ```

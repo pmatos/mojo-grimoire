@@ -5,6 +5,7 @@ import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
 import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
+import MojoSpec.Core.Number
 import MojoSpec.Core.Float
 import MojoSpec.Core.FloatRound
 import MojoSpec.Core.FloatNumeric
@@ -28,6 +29,7 @@ import MojoSpec.Core.Layout
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Parse.Parser
+import MojoSpec.Parse.Operators
 import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
@@ -39,6 +41,7 @@ import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
+import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.Overloads
 import MojoSpec.Parse.SequenceCalls
@@ -74,6 +77,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.IntegerOps "Scalar integer operations" MojoSpec.Core.IntegerOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Number "Number types" MojoSpec.Core.Number (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Float "Floating-point values" MojoSpec.Core.Float (level := 1)}
 
@@ -121,6 +126,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Operators "Operators and scalar types" MojoSpec.Parse.Operators (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
@@ -142,6 +149,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Declaration "Declarations: signatures and validity" MojoSpec.Parse.Declaration (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Members and calls that the types find" MojoSpec.Parse.SubsetTyped (level := 1)}
 

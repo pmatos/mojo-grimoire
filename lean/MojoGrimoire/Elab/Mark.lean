@@ -56,7 +56,7 @@ assignment assigns. -/
 def markExpr (prog : Program) (env : TyEnv) (late standing : Bool) : Expr → Expr
   | .place (.index q i) =>
     let q' := markPlace prog env q
-    let elem := late && placeTyOf prog env q == some .int
+    let elem := late && (placeTyOf prog env q).any (·.isNum)
     let i' := markExpr prog env elem false i
     if elem then markLate q' i' else .place (.index q' i')
   | .place p => .place (markPlace prog env p)
@@ -77,11 +77,11 @@ def markExpr (prog : Program) (env : TyEnv) (late standing : Bool) : Expr → Ex
   | .unary op a => .unary op (markExpr prog env false false a)
   | .list t es =>
     if standing then .list t (markArgs prog env [] (es.map (· matches .list ..)) es)
-    else .list t (markArgs prog env (es.map fun _ => t != .int || late) [] es)
+    else .list t (markArgs prog env (es.map fun _ => !t.isNum || late) [] es)
   | .listInit u es => .listInit u (markArgs prog env [] [] es)
   | .withDrops e pre early post => .withDrops (markExpr prog env late standing e) pre early post
   | .temp x e => .temp x (markExpr prog env late standing e)
-  | e@(.int _) | e@(.bool _) | e@(.str _) | e@(.funRef _) => e
+  | e@(.int _) | e@(.num _) | e@(.bool _) | e@(.str _) | e@(.funRef _) => e
 
 /-- Marks the elements of an `Int` read late in the indices of `p`. -/
 def markPlace (prog : Program) (env : TyEnv) : Place → Place

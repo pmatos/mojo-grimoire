@@ -48,5 +48,5 @@ MojoGrimoire.Check.checkSimple_expr_place 16217199582616372225
 
 MojoGrimoire.Check.checkSimple_expr_transfer 1357806951873319328
 
-MojoGrimoire.Check.checkSimple_plainExpr 4867627145177656150
+MojoGrimoire.Check.checkSimple_plainExpr 2876314405549109247
 ```

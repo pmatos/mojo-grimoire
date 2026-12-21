@@ -84,6 +84,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
     | .int k => pure (.intLit k)
+    | .num x => pure (.ofNumber x)
     | .bool b => pure (.bool b)
     | .str t => pure (.string t)
     | .place p | .copy p => do copied prog n (evaluators prog n env) (← (← placeResult prog n env p).read)
@@ -91,7 +92,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .unary .invert a => do
       invertedResult prog (callFun prog n · ·) (destroy prog n) (← evalResult prog n env a)
     | .unary op a =>
-      if op == .neg || a matches .place _ then do unary op (← evalExpr prog n env a)
+      if op.isArithmetic || a matches .place _ then do unary op (← evalExpr prog n env a)
       else do testedResult op (← evalResult prog n env a) fun v => destroy prog n v
     | .binary .and a b => evalLogic prog n env false a b [] []
     | .binary .or a b => evalLogic prog n env true a b [] []
@@ -100,7 +101,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let y ← evalOperand prog n env b
       let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env)
         (a matches .list .. | .withDrops (.list ..) ..) x y
-      binary op x y
+      binary op x y fun _ => constantExpr e
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es

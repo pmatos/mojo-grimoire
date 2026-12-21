@@ -89,6 +89,7 @@ def CheckError.className : CheckError → String
 def RunError.name : RunError → String
   | .outOfFuel => "outOfFuel"
   | .indexOutOfBounds => "indexOutOfBounds"
+  | .negativePower => "negativePower"
   | .raised msg => s!"raised ({msg})"
   | .stuck what => s!"stuck ({what})"
 

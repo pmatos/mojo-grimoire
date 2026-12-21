@@ -137,7 +137,7 @@ instead, so `xs.insert(h[m[ys]], ys[0])` is accepted when the getter of
 ```pins
 MojoGrimoire.Check.placeDrops 224160571696255515
 
-MojoGrimoire.Check.exprDrops 4348940481421368933
+MojoGrimoire.Check.exprDrops 14828377132007556635
 
 MojoGrimoire.Check.exprsDrops 7326167548376719139
 
@@ -147,15 +147,15 @@ MojoGrimoire.Check.invalidatedBy 7997196923572926748
 
 MojoGrimoire.Check.changePlace 5634346914785525545
 
-MojoGrimoire.Check.consumedArgs 9417830777206749430
+MojoGrimoire.Check.consumedArgs 447157709809090722
 
-MojoGrimoire.Check.builtMoves 11104783576686615548
+MojoGrimoire.Check.builtMoves 3154299721259047391
 
 MojoGrimoire.Check.builtMovesList 16193645068885311019
 
 MojoGrimoire.Check.takenArgs 17442597326778752226
 
-MojoGrimoire.Check.changedArgs 11474144562223063670
+MojoGrimoire.Check.changedArgs 14603505992550601073
 
 MojoGrimoire.Check.changedArgs_cons_mutable_place 11302250883741987930
 
@@ -167,13 +167,13 @@ MojoGrimoire.Check.requireUnchanged 1562394613840839006
 
 MojoGrimoire.Check.recheckLocs 15281639144094612129
 
-MojoGrimoire.Check.lateLocs 136783117388844023
+MojoGrimoire.Check.lateLocs 7453557427882051724
 
 MojoGrimoire.Check.locsOf 11630131341737458085
 
-MojoGrimoire.Check.nestedLocs 4695911387380785155
+MojoGrimoire.Check.nestedLocs 16369382419415200070
 
-MojoGrimoire.Check.literalLocs 14805039541469553334
+MojoGrimoire.Check.literalLocs 853252648758569167
 
 MojoGrimoire.Check.recheckPlaces 4165201836783349210
 
@@ -181,19 +181,19 @@ MojoGrimoire.Check.recheckLiterals 7424859207447924189
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
 
-MojoGrimoire.Check.elemLocs 12409954965740835385
+MojoGrimoire.Check.elemLocs 11397043975133188963
 
 MojoGrimoire.Check.elemLocsList 4878353539500206686
 
-MojoGrimoire.Check.literalElemLocs 2836557827546876877
+MojoGrimoire.Check.literalElemLocs 7018547044905135934
 
-MojoGrimoire.Check.literalPlaceLocs 14641296175153354530
+MojoGrimoire.Check.literalPlaceLocs 17612371707959102324
 
-MojoGrimoire.Check.literalTransfers 11779664030072060543
+MojoGrimoire.Check.literalTransfers 273941735405359596
 
-MojoGrimoire.Check.operandTransfers 13058764011315003746
+MojoGrimoire.Check.operandTransfers 15730957200860286960
 
-MojoGrimoire.Check.transfersIn 11347457208104973246
+MojoGrimoire.Check.transfersIn 8650542589639233196
 
 MojoGrimoire.Check.transfersInList 17459148743682329730
 
@@ -201,7 +201,7 @@ MojoGrimoire.Check.placeTransfers 2568370141829851043
 
 MojoGrimoire.Check.recheckBuilt 11077333259088123322
 
-MojoGrimoire.Check.standingLocs 2498635537591116527
+MojoGrimoire.Check.standingLocs 11856229568741726127
 
 MojoGrimoire.Check.dropCovered 5428835580678828783
 
@@ -209,5 +209,5 @@ MojoGrimoire.Check.shapesInvalidated 7233359400263717590
 
 MojoGrimoire.Check.calleeParams 9391998406395818964
 
-MojoGrimoire.Check.getterArgLocs 14301287597582419541
+MojoGrimoire.Check.getterArgLocs 6016671148134188752
 ```

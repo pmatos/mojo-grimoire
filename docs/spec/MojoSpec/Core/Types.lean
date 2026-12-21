@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The names, types, argument conventions and operators of the core calculus,
 the abstract syntax of the subset of Mojo that this specification covers:
 structs and their methods, the argument conventions, moves and copies,
-control flow, `Int`, `Bool`, `String`, lists, arrays and ranges. They are the leaves of the
+control flow, the number types, `Bool`, `String`, lists, arrays and ranges. They are the leaves of the
 abstract syntax, which the next sections build from them.
 
 The core calculus has its own names for its constructs; Mojo's own
@@ -45,7 +45,8 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 
 ```grammar MojoGrimoire.Core.Ty
 t
-int        \mathsf{Int}
+num        \mathit{num}
+
 bool       \mathsf{Bool}
 str        \mathsf{StringLiteral}[s]
 string     \mathsf{String}
@@ -58,7 +59,12 @@ unknown    \mathord{?}
 fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t
 ```
 
-Here $`S` is the name of a struct, $`\mathsf{List}[t]` is a list of
+Here $`\mathit{num}` is a number type: $`\mathsf{Int}`, an integer type of
+another width such as $`\mathsf{Int8}`, or the boolean scalar. A rule stated
+for an $`\mathsf{Int}` as a value of one lane holds for every number type:
+their values are copied, passed, indexed and written in the same way.
+
+$`S` is the name of a struct, $`\mathsf{List}[t]` is a list of
 values of type $`t`, whose length may change. A list iterator
 $`\mathsf{ListIter}[t, k]` yields elements of that type. Its kind
 $`k` selects a forward or backward borrow or a consuming traversal.
@@ -77,6 +83,11 @@ each with an optional name, a convention and a type, its result $`t`, and
 whether it may raise. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
 and a parameter's name may be left out. A function type with no `thin`
 is not a type of the subset.
+:::
+
+:::readable MojoGrimoire.Core.Ty.int MojoGrimoire.Core.Ty.isNum
+$`\mathsf{Int}` is the number type of the integer kind $`\mathsf{Int}`.
+A type is a number type when it is any $`\mathit{num}`.
 :::
 
 :::readable MojoGrimoire.Core.hiddenTy MojoGrimoire.Core.Ty.hidden MojoGrimoire.Core.FnParams.hidden MojoGrimoire.Core.FnParams.hidden_eq_none_iff
@@ -108,7 +119,7 @@ also of the parameters and the result of a function type.
 :::
 
 :::readable MojoGrimoire.Core.Ty.byValue
-*Definition: values used by value.* Mojo copies an $`\mathsf{Int}`, a
+*Definition: values used by value.* Mojo copies a number, a
 $`\mathsf{Bool}`, a $`\mathsf{None}` or a function value where it would otherwise use its location: when it is
 passed to a `read` parameter, and when it is transferred with `^`, which
 does not move it.
@@ -149,15 +160,25 @@ neg  -
 not  \mathsf{not}
 truth  \mathsf{truth}
 invert  \sim
+pos  +
+cast  \mathit{num}
 ```
 
-$`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
-an $`\mathsf{Int}`, a $`\mathsf{String}` or a list. $`\sim` inverts its operand. For a struct, `not` also
+$`-` negates a number, $`+` gives it unchanged, and $`\mathsf{not}` negates
+the truth of a $`\mathsf{Bool}`, a number, a $`\mathsf{String}` or a list. $`\sim` inverts its operand. For a struct, `not` also
 uses inversion on the result of a test whose $`\mathtt{\_\_bool\_\_}` does not give a
 $`\mathsf{Bool}`. $`\mathsf{truth}\ e` is no Mojo syntax: it
-is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}`, a $`\mathsf{String}` or a list,
+is the test $`e\texttt{.\_\_bool\_\_()}` of a number, a $`\mathsf{String}` or a list,
 which a program leaves implicit for an operand of $`\mathsf{and}` or
-$`\mathsf{or}` beside one of another type, and for a condition.
+$`\mathsf{or}` beside one of another type, for a condition, and for the conversion
+$`\mathsf{Bool}(e)`. The operator that is a
+number type converts a number or a $`\mathsf{Bool}` to it, as
+$`\mathsf{Int8}(e)` does.
+:::
+
+:::readable MojoGrimoire.Core.UnOp.isArithmetic
+The signs and the conversions take their operand by value. The other unary
+operators take a place where it is, without a copy.
 :::
 
 :::readable MojoGrimoire.Core.BinOp
@@ -166,13 +187,18 @@ $`\mathsf{or}` beside one of another type, and for a condition.
 ```grammar MojoGrimoire.Core.BinOp
 \mathit{binop}
 add,sub,mul,floorDiv,mod  + \mid - \mid * \mid /\!/ \mid \%
+div,pow                   / \mid {*}{*}
+bitAnd,bitOr,bitXor       \& \mid {|} \mid \hat{}
+shiftLeft,shiftRight      {<}{<} \mid {>}{>}
+
 lt,le,gt,ge,eq,ne         < \mid {\le} \mid > \mid {\ge} \mid {=}{=} \mid {!}{=}
 and,or                    \mathsf{and} \mid \mathsf{or}
 ```
 
-The first row is integer arithmetic, where $`/\!/` is division rounded
+The first row is arithmetic, where $`/\!/` is division rounded
 towards negative infinity, the Lean's `floorDiv`, and $`\%` its remainder.
-The second row compares integers. $`\mathsf{and}` and $`\mathsf{or}`
+The second row holds true division and the power, the third the bitwise
+operators and the fourth the shifts. The row after them compares two values. $`\mathsf{and}` and $`\mathsf{or}`
 short-circuit, as in Mojo: the right operand is evaluated only when the left
 one does not decide the result.
 :::
@@ -183,10 +209,16 @@ name stands for: `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
 `__ne__`.
 
 *Definition: integer arithmetic.* Each operator of the first row is a
-function on the integers, before any wrapping to 64 bits: $`/\!/` rounds
+function on the integers, before any wrapping to the width of a type: $`/\!/` rounds
 toward negative infinity and $`\%` takes the sign of the divisor, and both
 give $`0` for a zero divisor, as Mojo defines them. Constant indices and
 execution use the same functions.
+:::
+
+:::readable MojoGrimoire.Core.BinOp.isBitwise MojoGrimoire.Core.BinOp.intOp?
+*Definition: operators of integers.* The bitwise operators are `&`, `|` and
+`^`. Every operator that computes but `/` is one of the operations of
+integers (`MojoGrimoire.Core.IntOp`).
 :::
 
 :::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName
@@ -225,23 +257,23 @@ MojoGrimoire.Core.Name.keywords 5512139460937007926
 
 MojoGrimoire.Core.Name.isStructName 13535782712176349965
 
-MojoGrimoire.Core.Ty 13260845930285362495
+MojoGrimoire.Core.Ty 7738483193480295133
 
 MojoGrimoire.Core.hiddenTy 9601357363893196970
 
-MojoGrimoire.Core.Ty.hidden 17458360899474728068
+MojoGrimoire.Core.Ty.hidden 17270164343786974835
 
-MojoGrimoire.Core.Ty.byValue 9123656130022472001
+MojoGrimoire.Core.Ty.byValue 15296751620447012470
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
-MojoGrimoire.Core.UnOp 13695061852062855962
+MojoGrimoire.Core.UnOp 16792506552826566453
 
-MojoGrimoire.Core.BinOp 3044402931478875106
+MojoGrimoire.Core.BinOp 16759173266480774122
 
 MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
 
-MojoGrimoire.Core.BinOp.arith 5793001935166250634
+MojoGrimoire.Core.BinOp.arith 11672204340546479857
 
 MojoGrimoire.Core.wrap 5192640480932598721
 
@@ -265,7 +297,7 @@ MojoGrimoire.Core.FnParams.hidden 4229773870785304809
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 7234399451947594723
+MojoGrimoire.Core.Ty.reprTerm 3611907685011499624
 
 MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
 
@@ -279,9 +311,19 @@ MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
 MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 
-MojoGrimoire.Core.Ty.ind 15334510768739923515
+MojoGrimoire.Core.Ty.ind 9624575082441912359
 
-MojoGrimoire.Core.FnParams.ind 2126763899622676734
+MojoGrimoire.Core.FnParams.ind 6400761189152211569
 
 MojoGrimoire.Core.literalTy 7013453085665354427
+
+MojoGrimoire.Core.Ty.int 2671250945892828103
+
+MojoGrimoire.Core.Ty.isNum 16995023433009710418
+
+MojoGrimoire.Core.UnOp.isArithmetic 15142464663989865945
+
+MojoGrimoire.Core.BinOp.isBitwise 16074498993666203113
+
+MojoGrimoire.Core.BinOp.intOp? 10575123921828548143
 ```

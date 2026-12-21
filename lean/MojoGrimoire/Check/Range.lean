@@ -151,7 +151,7 @@ def resolveMethodArgs (prog : Program) (t : Ty) (m : Name) (args : List Expr)
     (typing : CheckM Unit) : CheckM Signature := do
   if (rangeType? t).isSome && (sliced m).isSome then
     rejectAfter typing (.typeMismatch .int .unknown)
-  if m == "__init__" && (t matches .int | .bool) then
+  if m == "__init__" && (t matches .num _ | .bool) then
     if ← args.anyM containsRange then
       rejectAfter typing (.noMatchingMethod m)
   calledMethodSig prog t m args.length typing

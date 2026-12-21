@@ -436,21 +436,26 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_lists
     import test_conformance_nightly
     import test_conformance_patterns
+    import test_conformance_power
     import test_conformance_rejections
     import test_conformance_statements
     import test_sweep
 
-    tests.addTests(loader.loadTestsFromModule(test_conformance_appendix))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_cases))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_claims))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_nightly))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_gm))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_lists))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_patterns))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_rejections))
-    tests.addTests(loader.loadTestsFromModule(test_conformance_statements))
-    tests.addTests(loader.loadTestsFromModule(test_sweep))
+    for module in (
+        test_conformance_appendix,
+        test_conformance_cases,
+        test_conformance_claims,
+        test_conformance_differ,
+        test_conformance_gm,
+        test_conformance_lists,
+        test_conformance_nightly,
+        test_conformance_patterns,
+        test_conformance_power,
+        test_conformance_rejections,
+        test_conformance_statements,
+        test_sweep,
+    ):
+        tests.addTests(loader.loadTestsFromModule(module))
     return tests
 
 

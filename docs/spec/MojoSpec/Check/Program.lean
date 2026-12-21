@@ -181,9 +181,9 @@ MojoGrimoire.Check.checkMethod 142606523727686283
 
 MojoGrimoire.Check.checkInit 17152198626268460987
 
-MojoGrimoire.Check.operatorArity 11012524014875023961
+MojoGrimoire.Check.operatorArity 10672225867324391013
 
-MojoGrimoire.Check.operatorMisfit 4719928097737715246
+MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
 MojoGrimoire.Check.memberCheck 1992614517977393412
 

@@ -210,13 +210,22 @@ def subscriptCallee (f : Name) : Bool :=
   | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
   | none => false
 
+/-- The operator methods that a call by name looks up before it types the
+arguments, as it does any other method (`resolvedEarly`). -/
+def namedLookupOperators : List Name :=
+  ["__truediv__", "__rtruediv__", "__and__", "__rand__", "__or__", "__ror__", "__xor__",
+   "__rxor__", "__lshift__", "__rlshift__", "__rshift__", "__rrshift__", "__rpow__"]
+
 /-- A named call resolves before its arguments, except for `__call__`
 and operators that inference calls. Their operands come first, even
 for `S.__add__(s, zz)` where the call loses its spelling (#859).
-Other operators, such as `__truediv__`, keep named lookup (#215). -/
+Other operators, such as `__truediv__`, keep named lookup (#215):
+inference keeps `zz` alone of `s / zz` when the method's resolution fails
+(`MojoGrimoire.Parse.TyEnv.binary`), so that `zz` is still found first. -/
 def resolvedEarly (f : Name) : Bool :=
   match calleeMethod f with
-  | some (_, m, _) => (inferredOperatorArity m).isNone && m != "__call__"
+  | some (_, m, _) => (inferredOperatorArity m).isNone && m != "__call__" ||
+    namedLookupOperators.contains m
   | none => true
 
 /-- Rejects a call of `f` whose callee is resolved before its arguments

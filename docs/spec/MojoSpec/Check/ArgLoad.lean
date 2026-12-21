@@ -28,7 +28,7 @@ the argument larger, so the check of an argument ends.
 :::
 
 ```pins
-MojoGrimoire.Check.literalArg 13054826759898262254
+MojoGrimoire.Check.literalArg 738875224666807188
 
 MojoGrimoire.Check.literalArg_other 4139703810824957820
 
@@ -46,7 +46,7 @@ MojoGrimoire.Check.argLoadOf 6129919774934818117
 
 MojoGrimoire.Check.literalStands 13867636975201896988
 
-MojoGrimoire.Check.elemArg 7775177526489432519
+MojoGrimoire.Check.elemArg 15802542192733144147
 
 MojoGrimoire.Check.sizeOf_elemArg_le 6928046913348047869
 

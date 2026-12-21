@@ -154,7 +154,7 @@ def exprDrops : Expr → List Place
   | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
   | .temp _ e => exprDrops e
   | .callValue _ c args => exprDrops c ++ exprsDrops args
-  | .int _ | .bool _ | .str _ | .funRef _ => []
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
 
 /-- The places that the `withDrops` in the expressions `es` destroy. -/
 def exprsDrops : List Expr → List Place
@@ -286,7 +286,7 @@ def transfersIn : Expr → List Place
   | .binary _ a b => transfersIn a ++ transfersIn b
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => transfersIn a
   | .callValue _ c args => transfersIn c ++ transfersInList args
-  | .int _ | .bool _ | .str _ | .funRef _ => []
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
 
 /-- The places that the transfers in `es` move (`transfersIn`). -/
 def transfersInList : List Expr → List Place

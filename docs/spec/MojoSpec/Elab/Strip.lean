@@ -115,7 +115,7 @@ MojoGrimoire.Elab.takeWhile_holds 3548177285871272350
 
 MojoGrimoire.Elab.stripPlace 4326087745263758902
 
-MojoGrimoire.Elab.stripExpr 17931177140014173245
+MojoGrimoire.Elab.stripExpr 7260168864519526470
 
 MojoGrimoire.Elab.stripExprs 2697620207272560440
 

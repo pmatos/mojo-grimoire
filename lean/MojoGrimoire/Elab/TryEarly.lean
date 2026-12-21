@@ -55,7 +55,7 @@ def exprRaises (prog : Program) : Expr → Bool
   | .binary _ a b => dunderRaises prog || exprRaises prog a || exprRaises prog b
   | .list _ es | .listInit _ es => exprsRaise prog es
   | .place p | .transfer p | .copy p => placeRaises prog p
-  | .funRef _ | .int _ | .bool _ | .str _ => false
+  | .funRef _ | .int _ | .num _ | .bool _ | .str _ => false
 
 /-- Whether evaluating one of `es` may raise. -/
 def exprsRaise (prog : Program) : List Expr → Bool

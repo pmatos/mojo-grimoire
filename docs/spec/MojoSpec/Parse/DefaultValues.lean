@@ -24,7 +24,8 @@ values, from the first that has one.
 *Rule: a call that leaves arguments out.* A call of a function, of a
 method, through a value or through its struct, or of a struct's
 initializer, that gives its first inputs and leaves out the others takes
-the default value of each one left out, when each of them has one. The
+the default value of each one left out, converted to the type of its
+parameter, when each of them has one. The
 receiver of a method is its first input. When one of them has none, the
 call's arity is as written, and too few arguments are `arityMismatch`. A
 call through a type parameter takes only what the bounds declare, and a
@@ -34,7 +35,7 @@ out no argument.
 
 :::readable MojoGrimoire.Parse.keptDefault MojoGrimoire.Parse.defaultOutside
 *Rule: the default values the subset keeps.* A default value is an
-integer literal, maybe negated, of an `Int` parameter, or `True` or
+integer literal, maybe negated, of a parameter of a number type, or `True` or
 `False` of a `Bool` one. Any other, such as a call, which Mojo evaluates
 once when it compiles the program, or a string literal, is outside the
 subset, as is a default value in a trait's method, whose value a call
@@ -45,9 +46,9 @@ a function or method that another declaration of its name overloads.
 ```pins
 MojoGrimoire.Parse.defaultDecl 8572148649268062524
 
-MojoGrimoire.Parse.defaultArgs 11452410619605782390
+MojoGrimoire.Parse.defaultArgs 874590268639018554
 
-MojoGrimoire.Parse.keptDefault 7460661804545255338
+MojoGrimoire.Parse.keptDefault 6570240815190110713
 
-MojoGrimoire.Parse.defaultOutside 12695719976743573335
+MojoGrimoire.Parse.defaultOutside 17725477012146483006
 ```

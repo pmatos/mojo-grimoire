@@ -163,7 +163,7 @@ the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
 :::
 ```pins
-MojoGrimoire.Check.checkIteration 12619857558429514774
+MojoGrimoire.Check.checkIteration 16697312391473424349
 
 MojoGrimoire.Check.checkRefCall 6378790719656851073
 
@@ -171,7 +171,7 @@ MojoGrimoire.Check.checkRefCall_id 8752956984408183067
 
 MojoGrimoire.Check.locateResult 4226718317025954438
 
-MojoGrimoire.Check.valueReturn 5806545280938355999
+MojoGrimoire.Check.valueReturn 6169480109894707607
 
 MojoGrimoire.Check.locatePlace 4817931817081091556
 
@@ -181,37 +181,37 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 5041093603881991253
+MojoGrimoire.Check.refTarget 3464864656491243136
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refReturn 12333517112430342791
+MojoGrimoire.Check.refReturn 1558727333828601738
 
-MojoGrimoire.Check.structMisfit 4241350108818488828
+MojoGrimoire.Check.structMisfit 3050517955502977220
 
 MojoGrimoire.Check.withinOrigin 5872792438211046464
 
 MojoGrimoire.Check.refAccess 12460272001177069596
 
-MojoGrimoire.Check.rangeResult 15365145947573504385
+MojoGrimoire.Check.rangeResult 154244130102688115
 
 MojoGrimoire.Check.rangeResult.isRange 2943213659104202950
 
-MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
+MojoGrimoire.Check.rejectHiddenIndex 11366079808930132937
 
-MojoGrimoire.Check.checkValueCall 4377255271229140580
+MojoGrimoire.Check.checkValueCall 1039789219306383691
 
 MojoGrimoire.Core.calleeMethod 9592899382467372921
 
 MojoGrimoire.Check.bindReference 11298721458578339835
 
-MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
+MojoGrimoire.Check.rejectHiddenBase 14910366610952585953
 
-MojoGrimoire.Check.stringNoOrigin 11023098585089253186
+MojoGrimoire.Check.stringNoOrigin 3301454016886877054
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
-MojoGrimoire.Check.returnsPart 12493794828308566011
+MojoGrimoire.Check.returnsPart 6091963898795123950
 
-MojoGrimoire.Check.registerValue 4502748627915829801
+MojoGrimoire.Check.registerValue 4012319475958349559
 ```

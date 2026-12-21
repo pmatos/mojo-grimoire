@@ -28,7 +28,7 @@ for the call, and the setter changes only that copy.
 :::
 
 ```pins
-MojoGrimoire.Interp.plainIndex 8795471373144129460
+MojoGrimoire.Interp.plainIndex 10261807584501299919
 
 MojoGrimoire.Interp.plainIndices 6450169897866841334
 

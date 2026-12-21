@@ -44,9 +44,9 @@ those getters invalidate are checked in these steps (`settleSteps`).
 ```pins
 MojoGrimoire.Check.finishPrint 6341958214304622851
 
-MojoGrimoire.Check.printGroups 14981144717304240708
+MojoGrimoire.Check.printGroups 7079073545587430975
 
 MojoGrimoire.Check.checkPrintMoves 18078154445759179720
 
-MojoGrimoire.Check.checkPrintLiteralDrops 7812661739098525560
+MojoGrimoire.Check.checkPrintLiteralDrops 9123583483275156711
 ```

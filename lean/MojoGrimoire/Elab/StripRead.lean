@@ -41,7 +41,7 @@ termination_by structural p
 /-- Reordering the drops of an expression erases to the expression. -/
 theorem stripExpr_readExpr (xs : Reads) (e : Expr) : stripExpr (readExpr xs e) = stripExpr e := by
   match e with
-  | .int _ | .bool _ | .str _ => rfl
+  | .int _ | .num _ | .bool _ | .str _ => rfl
   | .place p | .transfer p | .copy p => simp [readExpr, stripExpr, stripPlace_readPlace xs p]
   | .call _ es | .list _ es | .listInit _ es => simp [readExpr, stripExpr, stripExprs_readExprs _ es]
   | .funRef _ => rfl
@@ -155,7 +155,7 @@ theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Exp
       stripPlace_tempPlace]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
-  | .int _ | .bool _ | .str _ | .funRef _ => simp [tempExpr]
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => simp [tempExpr]
   | .place p | .transfer p | .copy p => simp [tempExpr, stripExpr, stripPlace_tempPlace]
   | .callValue t c args =>
     simp [tempExpr, stripExpr, stripExpr_tempExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters,
@@ -231,7 +231,7 @@ theorem stripExpr_markExpr (prog : Program) (env : TyEnv) (late standing : Bool)
   | .callValue .. => simp [markExpr, stripExpr, stripExpr_markExpr, stripExprs_markArgs]
   | .binary .. | .unary .. | .withDrops .. | .temp .. => simp [markExpr, stripExpr, stripExpr_markExpr]
   | .list .. => simp only [markExpr]; split <;> simp [stripExpr, stripExprs_markArgs]
-  | .int _ | .bool _ | .str _ | .funRef _ => simp [markExpr]
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => simp [markExpr]
 termination_by structural e
 
 /-- The same for the indices of a place. -/

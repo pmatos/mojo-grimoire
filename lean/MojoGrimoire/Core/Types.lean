@@ -1,7 +1,9 @@
+import MojoGrimoire.Core.Number
+
 /-!
 The names, types, argument conventions and operators of the core calculus,
 the subset of Mojo that Phase 1 models: structs and their methods, the
-argument conventions, moves and copies, control flow, `Int`, `Bool`,
+argument conventions, moves and copies, control flow, numbers, `Bool`,
 `String`, lists, arrays and ranges (`docs/decisions/process.md`). They are the leaves of the abstract syntax,
 which the next sections build from them.
 
@@ -105,7 +107,8 @@ inductive ListTraversal where
   deriving DecidableEq, Repr
 
 mutual
-/-- The types of the core calculus. `str text` is the type of a quoted
+/-- The types of the core calculus. `num t` is a number type (`NumTy`),
+Mojo's `Int` among them (`Ty.int`). `str text` is the type of a quoted
 literal, Mojo's `StringLiteral["text"]`, which holds its text, and
 `string` a stored `String` (#238). `noneType` is the type of a call that returns
 nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
@@ -118,7 +121,7 @@ leaves for inference, and stays where inference finds none (#131).
 function pointer, which captures nothing and which Mojo copies as it
 copies an `Int`. -/
 inductive Ty where
-  | int
+  | num (type : NumTy)
   | bool
   | str (text : String)
   | string
@@ -141,11 +144,15 @@ inductive FnParams where
   deriving DecidableEq
 end
 
+/-- Mojo's `Int`, the number type of the machine's signed word. -/
+@[match_pattern] abbrev Ty.int : Ty := .num (.int .int)
+
 mutual
 /-- The type `t` as the Lean term that builds it, by structural recursion,
 which a derived `Repr` of the two mutual types does not use. -/
 def Ty.reprTerm : Ty → Std.Format
   | .int => "Ty.int"
+  | .num t => "Ty.num (" ++ repr t ++ ")"
   | .bool => "Ty.bool"
   | .str text => "Ty.str " ++ repr text
   | .string => "Ty.string"
@@ -185,7 +192,7 @@ def Ty.hidden : Ty → Option Name
   | .struct s => if s.startsWith "$" then some (s.drop 1).toString else none
   | .list t | .listIter t _ | .array t _ => t.hidden
   | .fn ps r _ => ps.hidden <|> r.hidden
-  | .int | .bool | .str _ | .string | .noneType | .unknown => none
+  | .num _ | .bool | .str _ | .string | .noneType | .unknown => none
 
 /-- The first name that a variable hides in the types of the parameters
 `ps`. -/
@@ -195,11 +202,11 @@ def FnParams.hidden : FnParams → Option Name
 end
 
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
-use its location: an `Int`, a `Bool`, `None` or a function, which Mojo
+use its location: a number, a `Bool`, `None` or a function, which Mojo
 copies when it is passed to a `read` parameter, and does not move with `^`
 (#131, #418). -/
 def Ty.byValue : Ty → Bool
-  | .int | .bool | .noneType | .fn .. => true
+  | .num _ | .bool | .noneType | .fn .. => true
   | _ => false
 
 /-- The parameters `ps` as a list of their names, conventions and types. -/
@@ -231,7 +238,7 @@ mutual
 /-- Induction on types, through the types of a function type's parameters
 too: Lean's `induction` tactic takes no mutual type, and `induction t using
 Ty.ind` takes this one. -/
-theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
+theorem Ty.ind {motive : Ty → Prop} (num : ∀ t, motive (.num t)) (bool : motive .bool)
     (str : ∀ text, motive (.str text)) (string : motive .string)
     (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
     (list : ∀ t, motive t → motive (.list t))
@@ -239,22 +246,22 @@ theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
     (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
     (fn : ∀ ps r raises, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r raises)) :
     ∀ t, motive t
-  | .int => int
+  | .num t => num t
   | .bool => bool
   | .str text => str text
   | .string => string
   | .noneType => noneType
   | .struct s => struct s
-  | .list t => list t (Ty.ind int bool str string noneType struct list listIter array unknown fn t)
-  | .listIter t traversal => listIter t traversal (Ty.ind int bool str string noneType struct list listIter array unknown fn t)
-  | .array t n => array t n (Ty.ind int bool str string noneType struct list listIter array unknown fn t)
+  | .list t => list t (Ty.ind num bool str string noneType struct list listIter array unknown fn t)
+  | .listIter t traversal => listIter t traversal (Ty.ind num bool str string noneType struct list listIter array unknown fn t)
+  | .array t n => array t n (Ty.ind num bool str string noneType struct list listIter array unknown fn t)
   | .unknown => unknown
-  | .fn ps r raises => fn ps r raises (FnParams.ind int bool str string noneType struct list listIter array unknown fn ps)
-      (Ty.ind int bool str string noneType struct list listIter array unknown fn r)
+  | .fn ps r raises => fn ps r raises (FnParams.ind num bool str string noneType struct list listIter array unknown fn ps)
+      (Ty.ind num bool str string noneType struct list listIter array unknown fn r)
 termination_by structural t => t
 
 /-- The motive of `Ty.ind` holds for the type of every parameter of `ps`. -/
-theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
+theorem FnParams.ind {motive : Ty → Prop} (num : ∀ t, motive (.num t)) (bool : motive .bool)
     (str : ∀ text, motive (.str text)) (string : motive .string)
     (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
     (list : ∀ t, motive t → motive (.list t))
@@ -264,8 +271,8 @@ theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .
     ∀ ps : FnParams, ∀ t ∈ ps.types, motive t
   | .nil => fun _ h => by simp at h
   | .cons _ _ u ps =>
-    have hu := Ty.ind int bool str string noneType struct list listIter array unknown fn u
-    have hps := FnParams.ind int bool str string noneType struct list listIter array unknown fn ps
+    have hu := Ty.ind num bool str string noneType struct list listIter array unknown fn u
+    have hps := FnParams.ind num bool str string noneType struct list listIter array unknown fn ps
     fun t h => by
       simp only [FnParams.types_cons, List.mem_cons] at h
       rcases h with rfl | h
@@ -274,11 +281,16 @@ theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .
 termination_by structural ps => ps
 end
 
-/-- The unary operators: `-e` on `Int`, and `not e` on a `Bool`, an `Int`
-a `String` or a list. `truth e` is the test of an `Int`, a `String` or a list by its
-`__bool__`, Mojo's `e.__bool__()`, which only inference inserts, for an
-operand of `and` or `or` beside one of another type and for the
-condition of an `if` or a loop (#187). -/
+/-- Whether `t` is a number type, whose values have one lane, `x[0]`. -/
+def Ty.isNum (t : Ty) : Bool := t matches .num _
+
+/-- The unary operators: `-e` and `+e` on a number, and `not e` on a
+`Bool`, a number, a `String` or a list. `truth e` is the test of a number,
+a `String` or a list by its `__bool__`, Mojo's `e.__bool__()`, which only
+inference inserts, for an operand of `and` or `or` beside one of another
+type, for the condition of an `if` or a loop (#187), and for `Bool(e)`.
+`cast t e` is the explicit conversion `T(e)` to the number type `t`
+(#1331), which inference makes of the call. -/
 inductive UnOp where
   | neg
   | not
@@ -286,9 +298,18 @@ inductive UnOp where
   /-- Unary `~` (#978). Inference also inserts it for `not` on a
   struct whose `__bool__` gives no `Bool` (#420). -/
   | invert
+  | pos
+  | cast (type : NumTy)
   deriving DecidableEq, Repr
 
-/-- The binary operators. `floorDiv` is Mojo's `//`. `and` and `or`
+/-- Whether the operator computes a new number from its operand's value,
+and so gives an array literal operand a type and no place: `-a`, `+a` and a
+conversion `T(a)`. `not` and `~` take the operand as their method does. -/
+def UnOp.isArithmetic : UnOp → Bool
+  | .neg | .pos | .cast _ => true
+  | .not | .truth | .invert => false
+
+/-- The binary operators. `floorDiv` is Mojo's `//` and `div` its `/`. `and` and `or`
 short-circuit, as in Mojo: the right operand is evaluated only when the left
 one does not decide the result. -/
 inductive BinOp where
@@ -297,6 +318,13 @@ inductive BinOp where
   | mul
   | floorDiv
   | mod
+  | div
+  | pow
+  | bitAnd
+  | bitOr
+  | bitXor
+  | shiftLeft
+  | shiftRight
   | lt
   | le
   | gt
@@ -330,6 +358,26 @@ def BinOp.arith : BinOp → Option (Int → Int → Int)
   | .mul => some (· * ·)
   | .floorDiv => some fun x y => if y == 0 then 0 else x.fdiv y
   | .mod => some fun x y => if y == 0 then 0 else x.fmod y
+  | _ => none
+
+/-- Whether the operator is one of `&`, `|` and `^`, which `Bool` and the
+boolean scalar have too. -/
+def BinOp.isBitwise (op : BinOp) : Bool := op matches .bitAnd | .bitOr | .bitXor
+
+/-- The operation on integers of an arithmetic or bitwise operator, but
+for `/`, whose result on two integer literals is no integer. -/
+def BinOp.intOp? : BinOp → Option IntOp
+  | .add => some .add
+  | .sub => some .sub
+  | .mul => some .mul
+  | .floorDiv => some .floorDiv
+  | .mod => some .mod
+  | .pow => some .pow
+  | .bitAnd => some .bitAnd
+  | .bitOr => some .bitOr
+  | .bitXor => some .bitXor
+  | .shiftLeft => some .shiftLeft
+  | .shiftRight => some .shiftRight
   | _ => none
 
 /-- An integer wrapped to 64-bit two's complement. -/

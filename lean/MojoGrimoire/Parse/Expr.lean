@@ -1,11 +1,13 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`, and
+`and`, `not`, comparisons, `|`, `^`, `&`, shifts, `+` and `-`, `*`, `/`, `//`
+and `%`, unary `-`, `+` and `~`, `**` (`MojoGrimoire.Parse.binaryLevels`), and
 then the postfix forms of a primary expression.
 
 A field, an index or a transfer after a call reads the location that the
@@ -34,8 +36,7 @@ gives the compiler's error for it (`atListField`, #1039): for a name `a` that
 of the prelude type without `[…]` is a syntax error. A local variable named
 `List` follows the ordinary rules for variables (#232).
 
-`^` is also binary XOR, which is outside the subset. As in the compiler,
-`^` after a term is XOR when the next token of the logical line can start
+`^` is also binary XOR. As in the compiler, `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 -/
 
@@ -63,24 +64,6 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
-/-- The comparison operators. -/
-def compOps : List (String × BinOp) :=
-  [("<", .lt), ("<=", .le), (">", .gt), (">=", .ge), ("==", .eq), ("!=", .ne)]
-
-/-- The additive operators. -/
-def addOps : List (String × BinOp) := [("+", .add), ("-", .sub)]
-
-/-- The multiplicative operators. -/
-def mulOps : List (String × BinOp) := [("*", .mul), ("//", .floorDiv), ("%", .mod)]
-
-/-- The operator among `ops` that the next token is, read if it is there. -/
-def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
-  match ← peek with
-  | some (.sym s) => match ops.lookup s with
-    | some op => let _ ← next; pure (some op)
-    | none => pure none
-  | _ => pure none
-
 /-- The compiler's keywords that cannot start an expression: those of
 `TokenKinds.def` that `isPrimaryExprStart` (`ParserExprs.cpp`) leaves out.
 Every other name can. -/
@@ -107,7 +90,7 @@ def atListField : P Bool := do
     if !Check.listAttributes.contains a then pure true
     else
       let assigned := match ← peek3 with
-        | some (.sym s) => ["=", "+=", "-=", "*="].contains s
+        | some (.sym s) => s == "=" || (augOps.lookup s).isSome
         | _ => false
       pure (Check.listImmutableMembers.contains a && assigned)
   | _, _ => pure false
@@ -143,7 +126,7 @@ def indexPrefix (rev : List Token) (text : String) : List Token → List Token �
 /-- Scalar arithmetic only. A call such as `f(1)` can also be written
 with these tokens but has a different form. -/
 def scalarIndex : Expr → Bool
-  | .int _ | .bool _ | .place (.var _) => true
+  | .int _ | .num _ | .bool _ | .place (.var _) => true
   | .unary .neg a => scalarIndex a
   | .binary op a b => op.arith.isSome && scalarIndex a && scalarIndex b
   | _ => false
@@ -237,49 +220,34 @@ def notExpr (fuel : Nat) : P Expr :=
       let a ← notExpr n
       pure (.unary .not a)
     else
-      let a ← sum n
+      let a ← arith n binaryLevels
       match ← acceptOp compOps with
       | some op =>
-        let b ← sum n
+        let b ← arith n binaryLevels
         pure (.binary op a b)
       | none => pure a
 
-/-- Reads a sum. -/
-def sum (fuel : Nat) : P Expr :=
+/-- Reads an expression of the operators of `levels`, loosest first, or
+that bind tighter. -/
+def arith (fuel : Nat) (levels : List OpLevel) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
-  | n + 1 => do sumRest n (← product n)
+  | n + 1 => match levels with
+    | [] => unaryExpr n
+    | ops :: tighter => do arithRest n ops tighter (← arith n tighter)
 
-/-- Reads the rest of a sum. -/
-def sumRest (fuel : Nat) (a : Expr) : P Expr :=
+/-- Reads the rest of a chain of the operators `ops`, whose operands are of
+the levels `tighter`. -/
+def arithRest (fuel : Nat) (ops : OpLevel) (tighter : List OpLevel) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    match ← acceptOp addOps with
-    | some op =>
-      let b ← product n
-      sumRest n (.binary op a b)
+    match ← acceptOp ops with
+    | some op => arithRest n ops tighter (.binary op a (← arith n tighter))
     | none => pure a
 
-/-- Reads a product. -/
-def product (fuel : Nat) : P Expr :=
-  match fuel with
-  | 0 => fail "an expression too deeply nested"
-  | n + 1 => do productRest n (← unaryExpr n)
-
-/-- Reads the rest of a product. -/
-def productRest (fuel : Nat) (a : Expr) : P Expr :=
-  match fuel with
-  | 0 => fail "an expression too long"
-  | n + 1 => do
-    match ← acceptOp mulOps with
-    | some op =>
-      let b ← unaryExpr n
-      productRest n (.binary op a b)
-    | none => pure a
-
-/-- Reads `-e`, `~e` or a postfix chain. A negated integer literal is a negative
-literal. -/
+/-- Reads `-e`, `+e`, `~e`, or a postfix chain and its power. A negated
+integer literal is a negative literal. -/
 def unaryExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -287,12 +255,17 @@ def unaryExpr (fuel : Nat) : P Expr :=
     if ← acceptSym "-" then
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
-      | e =>
-        pure (.unary .neg e)
-    else if ← acceptSym "~" then
-      let e ← unaryExpr n
-      pure (.unary .invert e)
-    else pure (← chain n).toExpr
+      | e => pure (.unary .neg e)
+    else if ← acceptSym "~" then .unary .invert <$> unaryExpr n
+    else if ← acceptSym "+" then .unary .pos <$> unaryExpr n
+    else powRest n (← chain n).toExpr
+
+/-- Reads the exponent of the postfix chain `a`, if `**` is next. -/
+def powRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    if (← acceptOp powOps).isSome then .binary .pow a <$> unaryExpr n else pure a
 
 /-- Reads a primary expression and its postfix forms. -/
 def chain (fuel : Nat) : P Term :=
@@ -340,8 +313,10 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
             return ← trailers n (.expr (.call (instanceName g ((i :: rest).map typeArgText)) args))
         expectSym "]"
         trailers n (.place (.index p i))
-    else if ← acceptSym "^" then
-      if (← peek).any startsOperand then fail "a binary `^` (XOR), which is outside the subset"
+    else if ← atSym "^" then
+      -- A binary XOR, whose level reads it.
+      if (← peek2).any startsOperand then return t
+      let _ ← next
       let p ← t.asPlace "a transfer of a value that is not a place"
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
       else pure (.expr (.transfer p))
@@ -394,6 +369,9 @@ def primary (fuel : Nat) : P Term :=
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
+      if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+        let _ ← next
+        return .place (.var (← simdArguments x).simdName)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
@@ -423,7 +401,7 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (collectionArgument (sum n)) (n + 1)
+  | n + 1 => ty (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the
@@ -449,7 +427,7 @@ def writtenIndex : Ty → Option (Expr × Option Name)
       else some (s, none)
     guard (indexSpelling s)
     let toks ← (lex s).toOption
-    let (e, rest) ← ((sum (10 * toks.length + 100)).run
+    let (e, rest) ← ((arith (10 * toks.length + 100) [addOps, mulOps]).run
       { toks, lines := [], bodies := [], locals := ["List", "Array"] }).toOption
     guard (rest.toks.all (·.tok == .newline) && scalarIndex e)
     pure (e, owner)

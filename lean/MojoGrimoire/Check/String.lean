@@ -49,12 +49,12 @@ inductive StringOp where
   | format (ts : List Ty)
 
 /-- The code of a type `t` that a writer of text takes (`join`,
-`format`): an `Int`, a `Bool`, text, a struct of the program, and a
+`format`): a number, a `Bool`, text, a struct of the program, and a
 list or an array of one of these. A literal type is written as a
 String. The code names the type in the callee, as `byte_length$N` names
 a stride, so that every pass reads the same signature. -/
 def textArgCode : Ty → Option String
-  | .int => some "i"
+  | .num t => some ("N" ++ t.key ++ ";")
   | .bool => some "b"
   | .string | .str _ => some "s"
   | .struct s => some ("S" ++ s ++ ";")
@@ -66,7 +66,9 @@ def textArgCode : Ty → Option String
 after it, given `fuel` steps, as many as `cs` has characters. -/
 def decodeTextArg : Nat → List Char → Option (Ty × List Char)
   | 0, _ => none
-  | _ + 1, 'i' :: r => some (.int, r)
+  | _ + 1, 'N' :: r => match r.dropWhile (· != ';') with
+    | ';' :: rest => (NumTy.ofKey? (String.ofList (r.takeWhile (· != ';')))).map (.num ·, rest)
+    | _ => none
   | _ + 1, 'b' :: r => some (.bool, r)
   | _ + 1, 's' :: r => some (.string, r)
   | _ + 1, 'S' :: r => match r.dropWhile (· != ';') with

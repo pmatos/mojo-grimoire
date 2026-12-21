@@ -93,7 +93,7 @@ MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 8462479442727134124
+MojoGrimoire.Parse.funDecl 8146167763216842038
 
 MojoGrimoire.Parse.staticDecorator 2358548296609347510
 

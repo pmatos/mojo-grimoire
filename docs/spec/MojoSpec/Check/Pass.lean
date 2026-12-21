@@ -178,7 +178,7 @@ An ordinary call borrows an argument passed to a parameter that is neither `var`
 :::
 
 ```pins
-MojoGrimoire.Check.Below 15938141998926415017
+MojoGrimoire.Check.Below 14027149548942981005
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -196,21 +196,21 @@ MojoGrimoire.Check.calleeBody 2328447951143615790
 
 MojoGrimoire.Check.instCall 16735523814207871652
 
-MojoGrimoire.Check.destructorOf 10398839178326147125
+MojoGrimoire.Check.destructorOf 8488360397970831831
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 7549955816621669587
+MojoGrimoire.Check.resultCopyLast 10134954512257018695
 
-MojoGrimoire.Check.returnsRef 13123651325726545039
+MojoGrimoire.Check.returnsRef 15931539928674094241
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
-MojoGrimoire.Check.passPlaceArg 12946925125646198582
+MojoGrimoire.Check.passPlaceArg 4213982946252116362
 
 MojoGrimoire.Check.recheckIntElemArgs 11438560072832696836
 
@@ -226,25 +226,25 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 10710725025330973808
 
-MojoGrimoire.Check.typeFirst 14472692294107356941
+MojoGrimoire.Check.typeFirst 7110748231983852789
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 1196771146880211812
 
-MojoGrimoire.Check.requireMutableArg 7730122465879352033
+MojoGrimoire.Check.requireMutableArg 2657344518700875863
 
-MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 
-MojoGrimoire.Check.intElem 8638880467822744957
+MojoGrimoire.Check.intElem 10813621777029073626
 
-MojoGrimoire.Check.computedElement 17940241038920006570
+MojoGrimoire.Check.computedElement 13083401612233211861
 
-MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
 
-MojoGrimoire.Check.storedBack 9400004124843749918
+MojoGrimoire.Check.storedBack 11414149265093893214
 
-MojoGrimoire.Check.recheckBack 14089770624230090245
+MojoGrimoire.Check.recheckBack 8902973067337520831
 
 MojoGrimoire.Check.requireMutableIndices 14578907257054820558
 ```

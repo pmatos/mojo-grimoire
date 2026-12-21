@@ -195,7 +195,7 @@ def targetIndexReads (xs : Reads) : Place → List (List Place) × List (List (L
   | .field p _ | .transferred p => targetIndexReads xs p
   | .index p i =>
     let (early, late) := targetIndexReads xs p
-    if placeTyOf xs.prog xs.env p == some .int then (early ++ valueIndexReads xs i, lateTurns xs i :: late)
+    if (placeTyOf xs.prog xs.env p).any (·.isNum) then (early ++ valueIndexReads xs i, lateTurns xs i :: late)
     else (early ++ valueIndexReads xs i ++ [operandReads xs (bareIndex i)], late)
 
 /-- The places that the assignment `p = e` reads, in turns:
@@ -320,6 +320,7 @@ def readExpr (xs : Reads) : Expr → Expr
       (readOrder xs.dying ops post)
   | .temp x v => .temp x (readExpr xs v)
   | .int k => .int k
+  | .num x => .num x
   | .bool b => .bool b
   | .str t => .str t
 

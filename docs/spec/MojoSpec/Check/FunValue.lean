@@ -31,7 +31,7 @@ value has its own type.
 ```pins
 MojoGrimoire.Check.funRefTy 11352129966097231926
 
-MojoGrimoire.Check.valueAt 16246897245702525817
+MojoGrimoire.Check.valueAt 3447478899472054823
 
 MojoGrimoire.Check.funRefAt 8200602720108332535
 

@@ -44,12 +44,12 @@ Validation reports any missing method or ill-typed operand. `!=` never falls bac
 left operand. Comparison traits supply methods before lookup.
 
 `-a` calls `__neg__`, and `not a` negates what `__bool__` gives. `a and b`
-and `a or b` convert each struct operand with `__bool__`, and each `Int`,
+and `a or b` convert each struct operand with `__bool__`, and each number,
 String or list operand with `truth`. With two operands of the same
 tested type, the operator instead gives the operand that decides.
-`p += e`, `p -= e` and
-`p *= e` call `__iadd__`, `__isub__` and `__imul__` of `p`'s struct,
-with no fallback to `__add__`. A subscript `p[i]` read as a value calls
+`p += e` calls `__iadd__` of `p`'s struct,
+with no fallback to `__add__`, and every other in-place operator calls the
+method of its own name (`MojoGrimoire.Check.inPlaceMethod`). A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
 calls that method. The variable hides a function or struct of the
@@ -63,12 +63,10 @@ called on a place: the method's call with the place first, as `self`,
 then the other arguments, and the method's result as its type.
 :::
 
-:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.inPlaceMethod MojoGrimoire.Parse.otherParam
+:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.otherParam
 *Definition: the methods an operator may call.* A struct type declares a
 method by its name. The reflected method of a binary operator, called on
-its right operand, is `MojoGrimoire.Check.reflectedMethod`. The in-place
-method of $`p \mathrel{\mathit{op}{=}} e` is `__iadd__`, `__isub__` or
-`__imul__`. The parameter that takes a binary operator's other operand is
+its right operand, is `MojoGrimoire.Check.reflectedMethod`. The parameter that takes a binary operator's other operand is
 the single operand after `self`. The `out` result does not count
 when choosing between a forward and a reflected operator, including
 an overload that competes with a comparison default. A getter's
@@ -91,7 +89,7 @@ This fact follows its uses, including subscripts, when identifying
 excluded constructs. A call of the prelude `String` gives a String
 regardless of its argument count.
 An operator's result has its `binaryResult`. A place
-is the element of an `Int` when its outermost index is into one, which a
+is the element of a number when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
 program's declarations resolve in their order (`resolvedInOrder`).
 :::
@@ -206,23 +204,21 @@ which may change where the list may, or a range's value as a variable.
 :::
 
 ```pins
-MojoGrimoire.Parse.borrowedIterator 17604741691737566946
+MojoGrimoire.Parse.borrowedIterator 408600903845263679
 
-MojoGrimoire.Parse.TyEnv.forLoop 17009289194437741144
+MojoGrimoire.Parse.TyEnv.forLoop 14161145756681998615
 
-MojoGrimoire.Parse.TyEnv.listLoop 13175619678353372836
+MojoGrimoire.Parse.TyEnv.listLoop 17304058420487809257
 
 MojoGrimoire.Parse.ForLoop 4846245756239085431
 
-MojoGrimoire.Parse.iteratorOrigin 7897910002342180097
+MojoGrimoire.Parse.iteratorOrigin 9412359349327057841
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
-MojoGrimoire.Parse.declaredMethod 17857859736496484983
-
-MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
+MojoGrimoire.Parse.declaredMethod 16462348029933545871
 
 MojoGrimoire.Parse.otherParam 18242401186287125925
 
@@ -234,29 +230,29 @@ MojoGrimoire.Parse.TyEnv.push 12408593705291347068
 
 MojoGrimoire.Parse.TyEnv.freePlace 4999974923280166166
 
-MojoGrimoire.Parse.TyEnv.placeTy 291641973154535562
+MojoGrimoire.Parse.TyEnv.placeTy 13647985377221764268
 
-MojoGrimoire.Parse.TyEnv.intElemPlace 7827798371898882473
+MojoGrimoire.Parse.TyEnv.intElemPlace 17748636128175298671
 
-MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
+MojoGrimoire.Parse.TyEnv.mutableAt 3134225698128580495
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
-MojoGrimoire.Parse.TyEnv.canPass 13317343803704573756
+MojoGrimoire.Parse.TyEnv.canPass 1343145914710584574
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
-MojoGrimoire.Check.operatorArity 11012524014875023961
+MojoGrimoire.Check.operatorArity 10672225867324391013
 
-MojoGrimoire.Check.operatorMisfit 4719928097737715246
+MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
-MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
+MojoGrimoire.Parse.borrowedTransfer 1544456710207671378
 
-MojoGrimoire.Parse.toBool 1280537551317931538
+MojoGrimoire.Parse.toBool 903867921260344284
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
-MojoGrimoire.Parse.seqTy 6622428236513104942
+MojoGrimoire.Parse.seqTy 15428422105485981685
 
 MojoGrimoire.Parse.unsignedResult 12045875649350821552
 
@@ -266,7 +262,7 @@ MojoGrimoire.Parse.TyEnv.counter 14453369594498289799
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Check.subscriptType 1505037312739417016
+MojoGrimoire.Check.subscriptType 11575161715870603419
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 

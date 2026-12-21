@@ -23,7 +23,7 @@ def indexedRef (base : Result) (k : Int) : EvalM Result := do
     let .ref r := base | stuck "expected a sequence location"
     let j ← position es.length k
     pure (.ref { r with path := r.path ++ [.elem j] })
-  | .int _ => do let _ ← position 1 k; pure base
+  | .int _ | .num _ => do let _ ← position 1 k; pure base
   | .struct s fs =>
     let some t := rangeType? (.struct s) | stuck "expected a range"
     pure (.value (← rangeIndex t fs k))
@@ -43,7 +43,7 @@ it, as the index of a subscript read late is (#1582). -/
 def intElemBase (prog : Program) (env : Env) (locate : Place → EvalM Result)
     (operand : Expr → EvalM Operand) : Place → EvalM Operand
   | p@(.index q j) =>
-    if placeTy prog env q == some .int then do
+    if (placeTy prog env q).any (·.isNum) then do
       pure (.intElem (← intElemBase prog env locate operand q) (← operand j) [] [] [])
     else do pure (.ofResult (← locate p))
   | p => do pure (.ofResult (← locate p))
@@ -286,7 +286,7 @@ read late passed `mut` is read as `loadMutLate` says. -/
 /-- Whether the place is the element of an `Int`, `k[i]`, from the types of
 the variables `env`: its base is an `Int`. -/
 def intElemAt (prog : Program) (env : Env) : Place → Bool
-  | .index q _ => placeTy prog env q == some .int
+  | .index q _ => (placeTy prog env q).any (·.isNum)
   | _ => false
 
 /-- The temporary that the element of an `Int` passed `ref` is passed as
@@ -316,7 +316,7 @@ theorem intElemArg_eq_pure (prog : Program) (env : Env) (prm : Param) (a : Expr)
       | place r => simp only [intElemArg]; rw [noIndex q rfl]; simp
       | value v | temp r | tempWith r b m => rfl
     | load o | copy o | temp o | literal o n | move p | mutLate o s => rfl
-  | int _ | bool _ | str _ | transfer _ | copy _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _
+  | int _ | num _ | bool _ | str _ | transfer _ | copy _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _
   | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ | funRef _ | callValue _ _ _ =>
     cases arg with
     | arg a => cases a <;> rfl

@@ -49,23 +49,23 @@ MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
+MojoGrimoire.Parse.TyEnv.rangeRead 7915240016382010405
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 16119884548179087900
 
-MojoGrimoire.Parse.TyEnv.rangeCallOutside 4102004123434244882
+MojoGrimoire.Parse.TyEnv.rangeCallOutside 9573558332390005461
 
 MojoGrimoire.Parse.rangeMemberOutside 11866424189011891957
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 
-MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
+MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
 
 MojoGrimoire.Parse.TyEnv.indexInfo 16357417819368912908
 
-MojoGrimoire.Check.subscriptType 1505037312739417016
+MojoGrimoire.Check.subscriptType 11575161715870603419
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 

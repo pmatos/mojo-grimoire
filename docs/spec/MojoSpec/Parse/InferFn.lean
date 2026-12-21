@@ -30,9 +30,9 @@ the value has a function type or declares `__call__`.
 :::
 
 ```pins
-MojoGrimoire.Parse.valueCall 6454734320910808141
+MojoGrimoire.Parse.valueCall 17085738848314709334
 
 MojoGrimoire.Parse.nameValue 17700075903900455614
 
-MojoGrimoire.Parse.callableCall? 10973072605966648492
+MojoGrimoire.Parse.callableCall? 17163645790741056708
 ```

@@ -90,7 +90,7 @@ and a call of any other undeclared name is
 `len`, `range`, `iter`, `next`, `String` and `print` have their own rules,
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
-$`\mathsf{Int}` the signature that `intInPlaceSig` gives.
+a number the signature that `numInPlaceSig` gives.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -110,7 +110,7 @@ is rejected. When a list's
 elements cannot be copied, `resize` with a fill value and `extend`
 with an array have no matching method. Neither does a strided slice, read or assigned. The method
 `copy` takes `self` `read` and nothing else. Lists and arrays have it
-whatever their element type, as do $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`
+whatever their element type, as do numbers, $`\mathsf{Bool}`, `String`
 and a copyable struct that declares no member of that name.
 $`p.\mathtt{copy}()` reads as a copy, so a call of the method has
 arguments, which validation reports as `arityMismatch` once it has typed
@@ -182,7 +182,7 @@ prelude `String` constructor gives a String.
 :::
 
 :::readable MojoGrimoire.Check.copyingOf
-*Definition: how a type is copied.* $`\mathsf{Int}`,
+*Definition: how a type is copied.* Numbers,
 $`\mathsf{Bool}`, `String`, string literals, $`\mathsf{None}`, the built-in `Error`, range types and
 function types and borrowed list iterators are implicitly
 copyable. A consuming iterator cannot be copied. Otherwise, a struct is copied as it declares; a list or an array is copied only
@@ -192,7 +192,7 @@ $`?` is never copied.
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
+type of a number, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
 trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
@@ -260,7 +260,7 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.iterationMisfit 12904154991161356543
+MojoGrimoire.Check.iterationMisfit 5385020133636520054
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
@@ -276,11 +276,11 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 18412984913372423265
+MojoGrimoire.Check.fieldOf 12577596657454465679
 
-MojoGrimoire.Check.fieldNames 6517064084554558420
+MojoGrimoire.Check.fieldNames 7433143891777129188
 
-MojoGrimoire.Check.typeName 6643147020984015051
+MojoGrimoire.Check.typeName 9353255088449738543
 
 MojoGrimoire.Check.asCallee 5897520497693377725
 
@@ -288,13 +288,13 @@ MojoGrimoire.Check.findCallee 3746906990843329930
 
 MojoGrimoire.Check.lateGetter 15992948972525267864
 
-MojoGrimoire.Check.repeatsFieldwise 7712342705215027492
+MojoGrimoire.Check.repeatsFieldwise 6407085408315789624
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 16138175970803805932
+MojoGrimoire.Check.callSig 7249482849464408523
 
-MojoGrimoire.Check.methodSig 811313271238555794
+MojoGrimoire.Check.methodSig 2435839708968663261
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -304,21 +304,21 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 4491991722204643641
+MojoGrimoire.Check.copyingOf 13772169931583622724
 
-MojoGrimoire.Check.validTy 759416627359068961
+MojoGrimoire.Check.validTy 7145012009333508102
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.elemBase 4041904509994623543
+MojoGrimoire.Check.elemBase 9024847962565783334
 
-MojoGrimoire.Check.byValueIn 2264567612624601118
+MojoGrimoire.Check.byValueIn 1035613878357424913
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
-MojoGrimoire.Check.consumedReceiver 17144924994766742651
+MojoGrimoire.Check.consumedReceiver 4844834985538197399
 
-MojoGrimoire.Check.equatable 4554920275060174624
+MojoGrimoire.Check.equatable 13701542724540715214
 
 MojoGrimoire.Check.fieldEquality 6402555823403147589
 

@@ -47,7 +47,7 @@ def elemOf : Ty → Except CheckError Ty
 is the `Int` (#127). A String or literal index needs an explicit unit
 (#238). Of the remaining receivers only a range has no setter. -/
 def subscriptType : Ty → Except CheckError (Ty × Bool)
-  | .int => pure (.int, false)
+  | .num t => pure (.num t, false)
   | .string | .str _ => throw .ambiguousStringIndex
   | t => match rangeType? t with
     | some r => pure (r.elem, true)
@@ -61,7 +61,7 @@ def indexedOf (t : Ty) : Except CheckError Ty :=
 fixes it: `n` for an array, and 1 for an `Int`. -/
 def fixedLength : Ty → Option Nat
   | .array _ n => some n
-  | .int => some 1
+  | .num _ => some 1
   | _ => none
 
 /-- The type of the field `f` of a value of type `t`. A list has the field
@@ -218,7 +218,7 @@ def shapeOf (prog : Program) : Place → CheckM Shape
     let step ← tryCatch (do
       pure (match ← placeTy prog p with
         | .list _ => ShapeStep.listElem
-        | .int => .intElem
+        | .num _ => .intElem
         | _ => .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])
   | .transferred p => shapeOf prog p
