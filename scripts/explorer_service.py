@@ -6,7 +6,7 @@ Usage:
   scripts/explorer_service.py [--mojo WRAPPER] [--model EXE] [--port N]
                               [--origin ORIGIN]...
       Serves POST /api/run and POST /api/sweep, as the local explorer does,
-      and GET /healthz, on 0.0.0.0:N ($PORT, else 8080). The compiler is
+      and GET /health, on 0.0.0.0:N ($PORT, else 8080). The compiler is
       the wrapper from --mojo or $MOJO, and the model --model, by default
       lean/.lake/build/bin/mojo-grimoire.
 
@@ -154,7 +154,7 @@ def handler_for(service: Service, budget: Budget, origins=ORIGINS):
             self.end_headers()
 
         def do_GET(self):
-            if self.path == "/healthz":
+            if self.path == "/health":
                 return self.send_json(200, {"compiler": service.version})
             self.send_json(404, {"error": "not found"})
 
