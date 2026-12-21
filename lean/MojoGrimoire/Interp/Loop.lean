@@ -50,15 +50,29 @@ Its reference is never read. -/
 def protectedEnv (env : Env) : Env :=
   ("$scope", ⟨⟨0, []⟩, false, .noneType, false⟩) :: env
 
+/-- The mark between a body's parameters and its locals. Its reference is
+never read. -/
+def frameMark : Name × Binding := ("$frame", ⟨⟨0, []⟩, false, .noneType, false⟩)
+
+/-- The bindings of `env` up to the nearest protected boundary, in the
+order in which an error destroys them, for a `release` that goes through
+its list from the end: the parameters, newest first, then the locals,
+newest first by where they are declared (#1593). -/
+def unwindOrder (env : Env) : Env :=
+  let scope := env.takeWhile (·.1 != "$scope")
+  let locals := scope.takeWhile (·.1 != frameMark.1)
+  locals.reverse ++ scope.drop (locals.length + 1)
+
 /-- An exception skips the remaining statements, including any scheduled
 destruction. A return must leave the outer bindings live until cleanup
-has run. Unwind the bindings through the nearest protected boundary. -/
+has run. Unwind the bindings through the nearest protected boundary,
+in the order of `unwindOrder`. -/
 def unwindStep (env : Env) (release : Env → EvalM Unit) (step : EvalM Env) : EvalM Env := do
   let d := (← get).depth
   tryCatch step fun
     | s@(.raised _) | s@(.returned _) => do
       modify ({ · with depth := d })
-      release (env.takeWhile (·.1 != "$scope"))
+      release (unwindOrder env)
       throw s
     | s => throw s
 
