@@ -243,6 +243,9 @@
   }
   $("source").addEventListener("input", () => fromLink(false));
 
+  // The command of explorer_run.run_on_compiler, as the page shows it.
+  const COMMAND = "mojo build --fp-mode contract=off";
+
   function run() {
     fromLink(false);
     const source = Editor.value();
@@ -250,7 +253,7 @@
     return guarded("Building with the compiler and running the model…", async () => {
       const answer = await api("/api/run", { source, level: s.level, fuel: s.fuel });
       $("compiler-sub").textContent = answer.compiler.recorded ? "the suite's record"
-        : answer.level === "default" ? "mojo build" : `mojo build ${answer.level}`;
+        : answer.level === "default" ? COMMAND : `${COMMAND} ${answer.level}`;
       markRun(answer, source);
       Render.compiler(answer.compiler, $("compiler-chips"), $("compiler-body"));
       Render.model(answer.model, $("model-chips"), $("model-body"));
