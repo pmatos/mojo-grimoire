@@ -69,13 +69,16 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError
+:::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
 arguments. Each function type introduces its own
 parameter names. Resolve each parameter's type before checking its name
 for repetition, then resolve the result. An earlier unknown type or
 duplicate takes precedence over a later use of a value as a type.
+An argument of `Tuple` that is `None`, a literal or a trait is
+`typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
+type is expected, and `noMatchingInit` as a type argument.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
@@ -165,5 +168,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15764309048563472297
 
 MojoGrimoire.Check.nameError 6492162706011450068
 
-MojoGrimoire.Check.annotationErrorIn 8322030150301286298
+MojoGrimoire.Check.annotationErrorIn 6387213794365323702
+
+MojoGrimoire.Check.argumentError 10242085538546162031
 ```

@@ -22,7 +22,7 @@ An expression can release places at several points during its evaluation.
 *Definition: releases around an operation.* An expression that is no call
 or method call may hold places that die once its operands are read, before
 it runs, places that die once it is done, and places that die after the
-temporaries it borrows end. A copy first locates its source, which evaluates
+temporaries it borrows end. A copy of a place, with or without `.copy()`, first locates its source, which evaluates
 the indices in it and runs any call that returns a reference to it, then runs
 the first group, reads the source, and runs the second and third groups. If
 locating the source raises, the first group does not run. Every other
@@ -73,7 +73,7 @@ MojoGrimoire.Interp.finishCall 11444922396891739199
 
 MojoGrimoire.Interp.callTemps 3429821691429669195
 
-MojoGrimoire.Interp.evalReleased 4655038625279562398
+MojoGrimoire.Interp.evalReleased 12263186081368094205
 
 MojoGrimoire.Interp.lateDrops 1810666862093070403
 ```

@@ -90,13 +90,13 @@ of operands read by reference uses directly are the union of theirs.
 the call only when the call evaluates it (`receiverEvaluated`).
 :::
 
-:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved
+:::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.literalMoved MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved
 *Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self` or `deinit self`,
 consumes $`q`: it moves the value away, and a `var self` method destroys
 it. A call whose `var` or `deinit` argument is $`q\,\hat{}` consumes $`q`
 once its arguments have been read
-(`transferredArgs`). An expression consumes the slots that the method calls in it consume, at any depth, also inside
+(`transferredArgs`), and so does a literal the transfers among its elements (`literalMoved`). An expression consumes the slots that the method calls in it consume, at any depth, also inside
 an index expression, the argument of $`\mathsf{List}[u](e)`, or the value
 of a temporary. With `partsOnly` set, the walk collects the owners of
 receivers consumed through a proper part. The transfer set includes
@@ -202,4 +202,6 @@ MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
 MojoGrimoire.Elab.lateArgs 1580366358557503766
 
 MojoGrimoire.Elab.lateArgs_eq 14811178706238861071
+
+MojoGrimoire.Elab.literalMoved 7770090293104613908
 ```

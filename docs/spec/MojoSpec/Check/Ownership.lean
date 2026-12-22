@@ -54,7 +54,7 @@ Every annotated destruction checks the slot it names. The destructions around an
 :::
 
 :::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup
-A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter or literal, or a marked element of an `Int`, carries its entire sequence to its load. An inner literal of one that stands is not deferred: it makes its own drops once it is built.
+A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A copy of a place, with or without `.copy()`, borrows its source in the same way. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter or literal, or a marked element of an `Int`, carries its entire sequence to its load. An inner literal of one that stands is not deferred: it makes its own drops once it is built.
 :::
 
 ```pins
@@ -110,7 +110,7 @@ MojoGrimoire.Check.readCaptured 17047328109427235802
 
 MojoGrimoire.Check.readBorrowingArgs 17994483608074293056
 
-MojoGrimoire.Check.checkPreCall 10875348952546412708
+MojoGrimoire.Check.checkPreCall 17835627798606845536
 
 MojoGrimoire.Check.checkCleanup 17991319455107880863
 

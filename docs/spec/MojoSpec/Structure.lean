@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
+import MojoSpec.Core.Tuple
 import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Number
@@ -74,6 +75,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Decimal "Decimal floating-point literals" MojoSpec.Parse.Decimal (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
 

@@ -58,7 +58,7 @@ def indexEarlyOf (ctx : Ctx) (bare : Bool) (i : Elaborated Expr) (keep : List Pl
 with `due` in a second, outer wrapper unless the setter loads it late
 (`defer`). -/
 def indexWrap (early : List Place) (i : Expr) (due : List Place) (defer : Bool) : Expr :=
-  let out := withDropsOf i early [] []
+  let out := withDropsOf i [] early []
   if defer then out
   else if early.isEmpty && !due.isEmpty then .withDrops (.withDrops out [] [] []) [] [] due else out
 
@@ -70,7 +70,7 @@ wraps the index in a second, outer wrapper. -/
 def indexExpr (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr) (due : List Place)
     (defer : Bool) : Expr :=
   let early := indexEarly ctx e i keep b
-  let out := withDropsOf i early [] []
+  let out := withDropsOf i [] early []
   if defer then out
   else if early.isEmpty && !due.isEmpty then .withDrops (.withDrops out [] [] []) [] [] due else out
 
@@ -157,9 +157,10 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
     let d := opDrops ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (es.map fun _ => true)) after
-    let elems := elementDrops ctx es d.1
+    let pre := diff d.1 (literalMoved ctx t es)
+    let elems := elementDrops ctx es pre
     let r := elabOps ctx es d.2.2 [] elems
-    .opAt ctx top e (.list t r.out) r.uses (diff d.1 elems.flatten) d.2.1 r.dropped r.transferred
+    .opAt ctx top e (.list t r.out) r.uses (diff pre elems.flatten) d.2.1 r.dropped r.transferred
   | .listInit u es =>
     let d := opDrops ctx.owned (directArgs ctx es []) after
     let r := elabOps ctx es d.2.2 []
@@ -266,9 +267,10 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
     let live := diff after (due.filter reads.contains)
     let d := opDrops ctx.owned direct live
     let inner := beforeFirst ctx.prog es early
-    let elems := elementDrops ctx es d.1
+    let kept := diff d.1 (literalMoved ctx t es)
+    let elems := elementDrops ctx es kept
     let r := elabOps ctx es d.2.2 held (mergeDrops inner elems)
-    let own := diff d.1 elems.flatten
+    let own := diff kept elems.flatten
     let pre := if inner.isEmpty then early ++ own else own
     .opAt ctx false e (.list t r.out) r.uses pre d.2.1 r.dropped r.transferred
   | .withDrops w pre early post => elabWrapped ctx w pre early post after held due

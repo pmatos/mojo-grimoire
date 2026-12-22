@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.SelfType
 import MojoSpec.Parse.Dispatch
 import MojoSpec.Parse.BuiltinNames
+import MojoSpec.Parse.TupleTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
@@ -10,6 +11,7 @@ import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.Range
+import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.String
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Binary
@@ -44,6 +46,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.BuiltinNames "Builtin names that a struct takes" MojoSpec.Parse.BuiltinNames (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TupleTypes "Declarations of tuple types" MojoSpec.Parse.TupleTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
@@ -57,6 +61,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Range "Inference of range values" MojoSpec.Parse.Range (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TupleValues "Tuple values" MojoSpec.Parse.TupleValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 

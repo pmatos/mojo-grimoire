@@ -47,7 +47,7 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
     elabWrapped_exits,
     directArgs_exits, mutHeld_exits, backReads_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
-    transferredArgs_exits, refSlots_exits, copies, first, inTurn_exits, firstLoadUses, secondLoadUses, laterLoadUses,
+    transferredArgs_exits, literalMoved_exits, refSlots_exits, copies, first, inTurn_exits, firstLoadUses, secondLoadUses, laterLoadUses,
     getterFirst, loadUses_exits, lateUses_exits] <;> rfl
 termination_by structural e
 
@@ -63,7 +63,7 @@ termination_by structural es
 
 theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
     elabLate (ctx.withExits x) e after held due = elabLate ctx e after held due := by
-  cases e <;> simp only [elabLate, getterPlan, elementDrops_exits, elabOps_exits, elabLate_exits, placeUses_exits, literalReads_exits, directArgs_exits, opAt_exits, transferredIn_exits,
+  cases e <;> simp only [elabLate, getterPlan, elementDrops_exits, literalMoved_exits, elabOps_exits, elabLate_exits, placeUses_exits, literalReads_exits, directArgs_exits, opAt_exits, transferredIn_exits,
     withExits_sl, uses_exits, elabWrapped_exits] <;> rfl
 termination_by structural e
 

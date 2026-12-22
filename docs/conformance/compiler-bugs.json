@@ -267,13 +267,6 @@
       "entry": "compiler-bugs/d0024.json"
     },
     {
-      "decision_log": "D-0026",
-      "issue": 1028,
-      "title": "the last bits of a fractional Float64 power change with optimization",
-      "suite_programs": [],
-      "entry": "compiler-bugs/d0026.json"
-    },
-    {
       "decision_log": "D-0027",
       "issue": 1028,
       "title": "local powers in four Float8 formats saturate only at -O0",
@@ -302,18 +295,18 @@
       "entry": "compiler-bugs/d0030.json"
     },
     {
-      "decision_log": "D-0031",
-      "issue": 1028,
-      "title": "Float32 and Float64 remainder can change with optimization and other printed values",
-      "suite_programs": [],
-      "entry": "compiler-bugs/d0031.json"
-    },
-    {
       "decision_log": "D-0032",
       "issue": 239,
       "title": "An optimized loop can skip a unit-step range that crosses the signed limit",
       "suite_programs": [],
       "entry": "compiler-bugs/d0032.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1225,
+      "title": "Span.swap_elements is declared raises but writes out of bounds instead of raising",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1225.json"
     },
     {
       "decision_log": null,
@@ -386,10 +379,10 @@
     },
     {
       "decision_log": null,
-      "issue": 1225,
-      "title": "Span.swap_elements is declared raises but writes out of bounds instead of raising",
+      "issue": 1740,
+      "title": "a keyword argument that names an already filled parameter goes into **kwargs with no error",
       "suite_programs": [],
-      "entry": "compiler-bugs/issue-1225.json"
+      "entry": "compiler-bugs/issue-1740.json"
     }
   ]
 }

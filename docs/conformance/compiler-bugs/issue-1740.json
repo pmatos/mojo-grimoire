@@ -1,0 +1,39 @@
+{
+  "issue": 1740,
+  "title": "a keyword argument that names an already filled parameter goes into **kwargs with no error",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f(a: Int, var **kw: Int) raises:\n    print(a, len(kw))\n    for e in kw.items():\n        print(e.key, e.value)\n\n\ndef main() raises:\n    f(1, a=4)\n",
+  "compiler": "accepts the program with -O0 and -O3 and prints `1 1`, then `a 4`: the positional 1 fills `a` and the keyword's 4 goes into `kw` under the name \"a\". Without `**kw` it rejects the same call: \"unexpected keyword argument 'a'\"",
+  "fixed": "proposed, not ruled: rejects the call, as it does when the function has no `**kw`, and as Python does (\"got multiple values for argument 'a'\")",
+  "model": "has no `**kw`, so no program of the suite or the probes shows the bug; tests/sweep/keywords/README.md lists `**kw` under \"Left out\"",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A keyword argument that names an already filled parameter goes into `**kwargs` with no error\n\n### Bug description\n\nWhen a function declares `**kwargs`, a call can give the same parameter a value twice, once by position and once by name. The compiler reports nothing: the positional value fills the parameter, and the keyword value goes into the `**kwargs` dictionary under the parameter's own name.\n\nWithout `**kwargs` the compiler rejects the same call, and Python rejects it in both cases. The likely harm is a caller who writes `f(1, a=4)` by mistake and gets `a == 1`, with the `4` dropped into a dictionary that the function reads for other names.\n\n### Steps to reproduce\n\n```mojo\ndef f(a: Int, var **kw: Int) raises:\n    print(a, len(kw))\n    for e in kw.items():\n        print(e.key, e.value)\n\n\ndef main() raises:\n    f(1, a=4)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nAn error at `a=4`, as in Python (`TypeError: f() got multiple values for argument 'a'`), or as the compiler already gives when `f` has no `**kw`: `invalid call to 'f': unexpected keyword argument 'a'`.\n\nIf this is intended, the documentation of `**kwargs` could say that it also collects a second value for a parameter that is already filled.\n\n### Actual behavior\n\nThe program builds with no error and prints:\n\n```\n1 1\na 4\n```\n\nThe output is the same with `-O0` and `-O3`. What I observed with other calls:\n\n| Declaration | Call | Result |\n|---|---|---|\n| `def f(a: Int, var **kw: Int)` | `f(a=4)` | `a` is 4 and `kw` is empty, as expected |\n| `def f(a: Int = 0, var **kw: Int)` | `f(1, a=4)` | accepted, `kw[\"a\"]` is 4 |\n| `def f(a: Int, b: Int, var **kw: Int)` | `f(1, 2, b=3)` | accepted, `kw[\"b\"]` is 3 |\n| `def f(a: String, var **kw: Int)` | `f(\"x\", a=4)` | accepted, `kw[\"a\"]` is 4 |\n| a method `def f(self, a: Int, var **kw: Int)` | `s.f(1, a=4)` | accepted, `kw[\"a\"]` is 4 |\n| a method `def f(self, var **kw: Int)` | `s.f(self=4)` | accepted, `kw[\"self\"]` is 4 |\n| `def f(a: Int, /, var **kw: Int)` | `f(1, a=4)` | accepted; Python accepts this one too, since `a` is positional-only |\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. modular/modular's issues could not be searched from the cloud; one web search for the behaviour found no report of it."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the keyword-argument probes of #1740.",
+    "2026-12-22: it may be intended. The compiler's rule is consistent: `**kw` takes every keyword that fills no parameter. The evidence for a bug is that Python rejects the call and that this compiler rejects it without `**kw`. Mojo's documentation of `**kwargs` could not be opened from the cloud, so check there whether it states the rule before filing.",
+    "2026-12-22: variants run on the pin with -O0 and -O3, all accepted: a defaulted parameter, the second of two parameters, a parameter of another type than the dictionary's values, a method's parameter and `self`. With a positional-only parameter (`a: Int, /`) the call is accepted too, and Python accepts that one."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "Modular may say that `**kwargs` is meant to take the second value; then this is not a bug, and a model of `**kw` follows the compiler"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "accepted, with the same output with -O0 and -O3; no newer nightly was run"
+  }
+}

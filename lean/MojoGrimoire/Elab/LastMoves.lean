@@ -17,7 +17,9 @@ declaration or assignment that does. This pass, run once a body is
 elaborated, turns each such copy into a move, `movedOf x`: the value of
 `x`, with `x` dying as it is read, which the interpreter reads as taking
 the value out of `x`. Only a variable itself moves, never a field, an
-element or a reference, and only a variable named once in its operation.
+element or a reference. Copied more than once by one operation, `f(x, x)`,
+it moves into the last destination, unless another operand reads it once
+the operands are evaluated (`copiedOnly`).
 The pass changes nothing that erasing the drops leaves
 (`MojoGrimoire.Elab.stripBlock_moveBlock`).
 -/
@@ -58,38 +60,59 @@ def movable (prog : Program) (env : TyEnv) (x : Name) : Bool :=
   !isTempName x && (env.lookup x).any fun t =>
     !bitCopied prog t && !trivialType (trivialStructs prog.structs) t
 
-/-- Whether the variable `x`, the argument of an operation `op` that
-destroys `pre` once its operands are read, given to the parameter `prm`,
-moves: `prm` owns it, it dies then, it is named once in `op`, and it is
-`movable`. -/
-def movesTo (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place) (prm : Param)
-    (x : Name) : Bool :=
-  (prm.conv == .owned || prm.conv == .deinit) && pre.contains (.var x) &&
-    exprMentions x op == 1 && movable prog env x
+/-- Whether the parameter `prm` owns what it is given. -/
+def owns (prm : Param) : Bool := prm.conv == .owned || prm.conv == .deinit
+
+/-- Whether the operand `e` is a value made before the operation reads the
+places among its operands: a literal, an operator's result, or a call that
+returns no reference and is no subscript read late. -/
+def madeBefore (prog : Program) : Expr → Bool
+  | .withDrops e .. => madeBefore prog e
+  | .call f _ => !lateGetter prog f && (callSig prog f).toOption.any (·.origin.isNone)
+  | .list .. | .binary .. | .unary .. => true
+  | _ => false
+
+/-- Whether an operation with the parameters `prms` reads the variable `x`,
+once its operands `args` are evaluated, only to copy it into parameters that
+own it: no other operand is or refers to a part of `x`. -/
+def copiedOnly (prog : Program) (prms : List Param) (args : List Expr) (x : Name) : Bool :=
+  (prms.zip args).all fun (prm, a) => match a with
+    | .place (.var y) => y != x || owns prm
+    | a => exprMentions x a == 0 || madeBefore prog a
+
+/-- Whether the variable `x`, an argument of an operation that destroys
+`pre` once its operands are read, given to the parameter `prm`, moves:
+`prm` owns it, it dies then, the operation only copies it, as `only` says
+(`copiedOnly`), and copies it into none of the later arguments `rest`, and
+it is `movable`. -/
+def movesTo (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) (prm : Param)
+    (rest : List Expr) (x : Name) : Bool :=
+  owns prm && pre.contains (.var x) && only x &&
+    !rest.any (fun a => match a with | .place (.var y) => y == x | _ => false) && movable prog env x
 
 /-- The argument `a` given to `prm`, a move when it moves there (`movesTo`). -/
-def moveArg (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place) (prm : Param) :
-    Expr → Expr
-  | .place (.var x) => if movesTo prog env op pre prm x then movedOf x else .place (.var x)
+def moveArg (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) (prm : Param)
+    (rest : List Expr) : Expr → Expr
+  | .place (.var x) => if movesTo prog env only pre prm rest x then movedOf x else .place (.var x)
   | a => a
 
 /-- The variable that the argument `a` given to `prm` moves (`movesTo`). -/
-def movedArg (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place) (prm : Param) :
-    Expr → List Place
-  | .place (.var x) => if movesTo prog env op pre prm x then [.var x] else []
+def movedArg (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) (prm : Param)
+    (rest : List Expr) : Expr → List Place
+  | .place (.var x) => if movesTo prog env only pre prm rest x then [.var x] else []
   | _ => []
 
-/-- The arguments `args` of the operation `op` passed to `params`, each
+/-- The arguments `args` of an operation passed to `params`, each
 variable that moves there turned into a move (`moveArg`). -/
-def moveArgs (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place) :
+def moveArgs (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) :
     List Param → List Expr → List Expr
-  | prm :: prms, a :: args => moveArg prog env op pre prm a :: moveArgs prog env op pre prms args
+  | prm :: prms, a :: args => moveArg prog env only pre prm args a :: moveArgs prog env only pre prms args
   | _, args => args
 
 /-- The variables that move among the arguments `args` (`movedArg`). -/
-def movedArgs (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place) :
+def movedArgs (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) :
     List Param → List Expr → List Place
-  | prm :: prms, a :: args => movedArg prog env op pre prm a ++ movedArgs prog env op pre prms args
+  | prm :: prms, a :: args => movedArg prog env only pre prm args a ++ movedArgs prog env only pre prms args
   | _, _ => []
 
 /-- The operation `op`, which destroys `pre` once its operands are read and
@@ -100,19 +123,24 @@ def moveOp (prog : Program) (env : TyEnv) (op : Expr) (pre early post : List Pla
   let rebuild (out : Expr) (moved : List Place) :=
     if moved.isEmpty then Expr.withDrops op pre early post
     else withDropsOf out (pre.filter (!moved.contains ·)) early post
+  let only := copiedOnly prog
   match op with
   | .call f args =>
-    rebuild (.call f (moveArgs prog env op pre (callParams prog f) args))
-      (movedArgs prog env op pre (callParams prog f) args)
+    let prms := callParams prog f
+    rebuild (.call f (moveArgs prog env (only prms args) pre prms args))
+      (movedArgs prog env (only prms args) pre prms args)
   | .method p m args =>
     let prms := ((methodSigOn prog env p m args.length).map (·.params)).getD []
-    rebuild (.method p m (moveArgs prog env op pre prms args)) (movedArgs prog env op pre prms args)
+    let only := fun x => placeMentions x p == 0 && only prms args x
+    rebuild (.method p m (moveArgs prog env only pre prms args)) (movedArgs prog env only pre prms args)
   | .callValue t c args =>
-    rebuild (.callValue t c (moveArgs prog env op pre (valueParams t) args))
-      (movedArgs prog env op pre (valueParams t) args)
+    let prms := valueParams t
+    let only := fun x => exprMentions x c == 0 && only prms args x
+    rebuild (.callValue t c (moveArgs prog env only pre prms args)) (movedArgs prog env only pre prms args)
   | .list t es =>
     let prms := es.map fun _ => (⟨.owned, "", t⟩ : Param)
-    rebuild (.list t (moveArgs prog env op pre prms es)) (movedArgs prog env op pre prms es)
+    rebuild (.list t (moveArgs prog env (only prms es) pre prms es))
+      (movedArgs prog env (only prms es) pre prms es)
   | _ => .withDrops op pre early post
 
 mutual
@@ -146,12 +174,16 @@ def bindsAfter (env : TyEnv) : Stmt → TyEnv
 /-- The statement `s`, moved by `moveStmt`, before the rest of its block,
 `rest`: a declaration or an assignment of a variable that the next
 statement destroys moves the variable instead, as the operations of
-`moveOp` do. -/
+`moveOp` do, and the store destroys the value it replaces, which a copy
+built in its place would (`buildInPlace`). -/
 def fuseMove (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : List Stmt :=
   match s, rest with
   | .decl y t (some (.place (.var x))), .drop (.var z) :: after =>
     if x == z && movable prog env x then .decl y t (some (movedOf x)) :: after else s :: rest
   | .assign p (.place (.var x)), .drop (.var z) :: after =>
+    if x == z && movable prog env x && placeMentions x p == 0 then .assign p (movedOf x) :: after
+    else s :: rest
+  | .assign p (.withDrops (.place (.var x)) [_] [] []), .drop (.var z) :: after =>
     if x == z && movable prog env x && placeMentions x p == 0 then .assign p (movedOf x) :: after
     else s :: rest
   | s, rest => s :: rest
@@ -179,21 +211,22 @@ end
 
 /-- Turning a copy into a move leaves the argument that erasing the drops
 leaves. -/
-theorem stripExpr_moveArg (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place)
-    (prm : Param) (a : Expr) : stripExpr (moveArg prog env op pre prm a) = stripExpr a := by
+theorem stripExpr_moveArg (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place)
+    (prm : Param) (rest : List Expr) (a : Expr) :
+    stripExpr (moveArg prog env only pre prm rest a) = stripExpr a := by
   unfold moveArg
   split
   · split <;> simp [movedOf, stripExpr]
   · rfl
 
 /-- So do the arguments of an operation (`moveArgs`). -/
-theorem stripExprs_moveArgs (prog : Program) (env : TyEnv) (op : Expr) (pre : List Place) :
+theorem stripExprs_moveArgs (prog : Program) (env : TyEnv) (only : Name → Bool) (pre : List Place) :
     ∀ (prms : List Param) (args : List Expr),
-      stripExprs (moveArgs prog env op pre prms args) = stripExprs args
+      stripExprs (moveArgs prog env only pre prms args) = stripExprs args
   | _ :: _, [] => rfl
   | [], _ => rfl
   | prm :: prms, a :: args => by
-    simp [moveArgs, stripExprs, stripExpr_moveArg, stripExprs_moveArgs prog env op pre prms args]
+    simp [moveArgs, stripExprs, stripExpr_moveArg, stripExprs_moveArgs prog env only pre prms args]
 
 /-- So does each operation (`moveOp`). -/
 theorem stripExpr_moveOp (prog : Program) (env : TyEnv) (op : Expr) (pre early post : List Place) :
@@ -237,6 +270,7 @@ theorem stripBlock_fuseMove (prog : Program) (env : TyEnv) (s : Stmt) (rest : Li
     stripBlock (fuseMove prog env s rest) = stripStmt s ++ stripBlock rest := by
   unfold fuseMove
   split
+  · split <;> simp [stripBlock, stripStmt, movedOf, stripExpr, stripPlace]
   · split <;> simp [stripBlock, stripStmt, movedOf, stripExpr, stripPlace]
   · split <;> simp [stripBlock, stripStmt, movedOf, stripExpr, stripPlace]
   · simp [stripBlock]

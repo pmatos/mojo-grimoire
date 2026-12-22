@@ -30,7 +30,8 @@ Any other value has no conversion, and the program is rejected.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.conversion (pin := MojoGrimoire.Parse.numberCallee?)
-*Definition: calls that convert.* With no argument, a number type gives
+*Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
+own rule (`tupleConversion`). With no argument, a number type gives
 zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings.
@@ -49,7 +50,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 3890701871086120715
 
 MojoGrimoire.Core.Number.ofInt 864531371149240249
 
-MojoGrimoire.Parse.TyEnv.conversion 6127709414484005655
+MojoGrimoire.Parse.TyEnv.conversion 13927664001969545135
 
 MojoGrimoire.Parse.numberCallee? 17556078145968708453
 

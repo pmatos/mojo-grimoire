@@ -187,6 +187,8 @@ nor moved.
 - `g_*`: operations and functions; `h_*`: two arguments, references.
 - `u_*`: unpacking values with owners; `v_*`: what is never read;
   `w_*`: literals of places; `r_mix_*`: random programs.
+- `x_*`: small programs that mix the rules without unpacking, written with
+  the first change to the model.
 
 Not recorded, since the message has no class by design: an assignment to
 a name never declared, `a, b = (1, 2)`
@@ -194,5 +196,20 @@ a name never declared, `a, b = (1, 2)`
 
 ## Status
 
-The model has no tuples yet: `behind.json` lists every probe here on which
-it is behind. Next is step 4, the model.
+The model has tuple types, literals, elements, comparisons and printing.
+It agrees on 294 of the 522 probes, all but the ones that `behind.json`
+lists. The rest, by cause:
+
+- Unpacking, rule 6: most of `c_*`, `u_*`, `v_*` and `w_*`, `f_unpack_*`,
+  and the programs of `r_mix_*`, which all unpack.
+- `Optional` as an element or in a program of tuples (`a_typed_optional*`,
+  `b_store_optional`).
+- The operations `in`, `is`, `.reverse()` and `.concat(u)` (`g_in*`,
+  `g_hash_is`, `g_reverse`, `g_concat`), an index that calls a function
+  while the program is compiled (`b_call`), and `t[]` and `t[0, 1]`
+  (`b_none_index`, `b_two`).
+- Conditional expressions (`a_cond*`, `b_cond_index`) and elements of a
+  call's result (#1599: `b_call_result`, `b_lit`, `e_print_lit`,
+  `f_print_index_calls`).
+
+Next: unpacking.

@@ -30,7 +30,8 @@ type and expression its body holds, inner ones first.
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`. A type's name in a call, a construction, a type
-argument of an instance or the type of a static call `T.m(…)`, is
+argument of an instance, the type of an element of a tuple or the type of
+a static call `T.m(…)`, is
 renamed with the type.
 :::
 
@@ -57,7 +58,7 @@ arguments that meet its bounds is the function with each archetype
 replaced by its type argument, in its types and in the calls it holds.
 :::
 
-:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
+:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
 *Rule: the instances a program has.* A program has each instance that one
 of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
@@ -84,7 +85,7 @@ MojoGrimoire.Parse.mapFuns 3342661846807933757
 
 MojoGrimoire.Parse.explicitCall 5665177731589489722
 
-MojoGrimoire.Parse.renameCall 214411804390361777
+MojoGrimoire.Parse.renameCall 1202771124076482581
 
 MojoGrimoire.Parse.boundMethods 5778757139230194976
 
@@ -96,11 +97,11 @@ MojoGrimoire.Parse.withArchetypes 5752448352754833453
 
 MojoGrimoire.Parse.Place.callNames 16024509301732454107
 
-MojoGrimoire.Parse.Expr.callNames 11482969557774933999
+MojoGrimoire.Parse.Expr.callNames 1377247026674712256
 
 MojoGrimoire.Parse.Expr.listCallNames 16478603380546500631
 
-MojoGrimoire.Parse.Stmt.callNames 3604169857526661782
+MojoGrimoire.Parse.Stmt.callNames 12367802163332785639
 
 MojoGrimoire.Parse.Stmt.blockCallNames 14419460946523893743
 
@@ -111,4 +112,8 @@ MojoGrimoire.Parse.withInstances 15854572907585579359
 MojoGrimoire.Parse.inferInstances 777682345237567959
 
 MojoGrimoire.Parse.instanceRounds 13018609152452998201
+
+MojoGrimoire.Parse.Ty.structNames 12510233686119910091
+
+MojoGrimoire.Parse.FnParams.structNames 13919014169902147488
 ```

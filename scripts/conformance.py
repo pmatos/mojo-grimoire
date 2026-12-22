@@ -84,8 +84,7 @@ from conformance_lists import (
     DECISION_LOG,
     ROOT,
     SUITE,
-    check_behind,
-    check_known,
+    Excuses,
     load_behind,
     load_known,
     ruled_bugs,
@@ -115,7 +114,7 @@ def name_of(program: Path, root: Path = SUITE) -> str:
 
 # --- the model ------------------------------------------------------------
 
-MODEL_REJECTED = re.compile(r"^rejected: (\w+) in (\S*)$", re.MULTILINE)
+MODEL_REJECTED = re.compile(r"^rejected: (\w+) in (.*)$", re.MULTILINE)
 MODEL_FAILED = re.compile(r"^run-time error: (.+)$", re.MULTILINE)
 
 
@@ -390,11 +389,9 @@ def check(args: list[str]) -> int:
     if status := build_model(args):
         return status
     progs = programs()
-    known = load_known()
+    excuses = Excuses(load_behind(), load_known())
     names = {name_of(p) for p in progs}
-    behind = load_behind()
-    problems = check_known(known, names, DECISION_LOG.read_text())
-    problems += check_behind(behind, known, names)
+    problems = excuses.problems(names, DECISION_LOG.read_text())
     counts = {"agree": 0, "known": 0, "behind": 0, "unrecorded": 0, "disagree": 0}
     report = Report("conformance")
     for program in progs:
@@ -408,21 +405,15 @@ def check(args: list[str]) -> int:
             if not allow_unrecorded:
                 found = ["no expected result is recorded", *found]
         else:
-            found = compare(expected, actual)
-            if found and name in known:
-                counts["known"] += 1
+            judged = excuses.judge(
+                name, compare(expected, actual), comparable(expected, actual)
+            )
+            if judged.excused:
+                counts[judged.state] += 1
                 report.add("conformance", name, start, "skipped")
-                print(f"{name}: known disagreement, {known[name]}")
+                print(f"{name}: {judged.lines[0]}")
                 continue
-            if found and name in behind and comparable(expected, actual):
-                counts["behind"] += 1
-                report.add("conformance", name, start, "skipped")
-                print(f"{name}: behind, #{behind[name]}: {'; '.join(found)}")
-                continue
-            if not found and name in known:
-                found = [f"agrees, but known.json lists it under {known[name]}"]
-            if not found and name in behind:
-                found = [f"agrees, but behind.json lists it under #{behind[name]}"]
+            found = judged.lines
             if not found:
                 counts["agree"] += 1
         report.add("conformance", name, start, "failure" if found else "")

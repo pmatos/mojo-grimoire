@@ -5,8 +5,8 @@ Releases around expressions, including a call’s argument temporaries.
 
 An expression that is no call or method call may hold a group of places that
 die once its operands are read, before it runs, a second that dies once it
-is done, and a third that dies after the temporaries it borrows end. A copy
-locates its source, its indices and the calls that return a reference to it
+is done, and a third that dies after the temporaries it borrows end. A copy,
+with or without `.copy()`, locates its source, its indices and the calls that return a reference to it
 included, then runs the first group before it reads that source, and the
 other two after;
 every other expression reads itself first and then runs all three, which is
@@ -19,12 +19,12 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core
 
 /-- The expression `e` with the releases `pre`, `early` and `post` around it,
-evaluated by `eval`, whose places `drop` destroys. A copy of `p` is located by
+evaluated by `eval`, whose places `drop` destroys. A copied place `p` is located by
 `locate p`, which gives what reads it, and runs `pre` in between. -/
 def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM Value))
     (drop : List Place → EvalM Unit) (e : Expr) (pre early post : List Place) : EvalM Result := do
   match e with
-  | .copy p =>
+  | .copy p | .place p =>
     let read ← locate p
     drop pre
     let v ← read

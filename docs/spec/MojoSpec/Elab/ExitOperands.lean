@@ -23,7 +23,7 @@ slots die there. The slots a statement or block assigns on every path
 are independent of the destinations as well.
 :::
 
-:::readable MojoGrimoire.Elab.Ctx.withExits MojoGrimoire.Elab.withExits_sl MojoGrimoire.Elab.withExits_prog MojoGrimoire.Elab.inTurn_exits MojoGrimoire.Elab.valueOf_exits MojoGrimoire.Elab.plain_exits MojoGrimoire.Elab.slots_exits MojoGrimoire.Elab.placeSlots_exits MojoGrimoire.Elab.argSlots_exits MojoGrimoire.Elab.transferredArgs_exits MojoGrimoire.Elab.consumedIn_exits MojoGrimoire.Elab.consumedList_exits MojoGrimoire.Elab.consumedIndex_exits MojoGrimoire.Elab.transferredIn_exits MojoGrimoire.Elab.partlyMoved_exits
+:::readable MojoGrimoire.Elab.Ctx.withExits MojoGrimoire.Elab.withExits_sl MojoGrimoire.Elab.withExits_prog MojoGrimoire.Elab.inTurn_exits MojoGrimoire.Elab.valueOf_exits MojoGrimoire.Elab.plain_exits MojoGrimoire.Elab.slots_exits MojoGrimoire.Elab.placeSlots_exits MojoGrimoire.Elab.argSlots_exits MojoGrimoire.Elab.transferredArgs_exits MojoGrimoire.Elab.literalMoved_exits MojoGrimoire.Elab.consumedIn_exits MojoGrimoire.Elab.consumedList_exits MojoGrimoire.Elab.consumedIndex_exits MojoGrimoire.Elab.transferredIn_exits MojoGrimoire.Elab.partlyMoved_exits
 *Definition.* Changing the destinations of `break` and `continue`
 keeps the same program and changes only the two lists of live slots in
 scope, so the same literals are built in their turn. A receiver or argument passed by transfer consumes the same slots.
@@ -111,4 +111,6 @@ MojoGrimoire.Elab.rereadIndices_exits 10063544590481152776
 MojoGrimoire.Elab.rereadsList_exits 12537494257942239353
 
 MojoGrimoire.Elab.backReads_exits 17899474761267594423
+
+MojoGrimoire.Elab.literalMoved_exits 17276611785593678324
 ```
