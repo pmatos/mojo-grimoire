@@ -1,0 +1,39 @@
+{
+  "issue": 1028,
+  "title": "a for loop over a float range with more elements than Int can count ends the program with no error",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    for x in range(0.0, 1e19, 1.0):\n        print(\"in the loop\", x)\n        break\n    print(\"after the loop\")\n",
+  "compiler": "prints nothing and exits with status 0, at the default level, at -O1 and -O2, with -D ASSERT=all and in `mojo run`. With -O0 it prints both lines, but the element can be another number on each run, such as 3.281844254e-315",
+  "fixed": "prints `in the loop 0.0` and `after the loop`, or stops with an error that says that the range is too long",
+  "model": "stops outside the subset (exit 3) when an element is asked for, \"a range of floating-point numbers whose length no Int holds\", since the builds have no common result",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `for` loop over a float range with more elements than `Int` can count ends the program with no error\n\nAssisted-by: AI\n\n### Bug description\n\nWhen a `Float64` or `Float32` range has more elements than `Int.MAX`, an optimized build ends the program at the `for` loop, with exit status 0. Nothing after the loop runs, and there is no error message. The loop below leaves after its first element, so it does not depend on ever reaching the end of the range.\n\nWith `-O0` the program goes on, but the loop can start from a value that is not in the range, and it changes from run to run.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    for x in range(0.0, 1e19, 1.0):\n        print(\"in the loop\", x)\n        break\n    print(\"after the loop\")\n```\n\n```console\n$ mojo build repro.mojo -o repro && ./repro; echo \"exit $?\"\nexit 0\n$ mojo run repro.mojo; echo \"exit $?\"\nexit 0\n```\n\n### Expected behavior\n\n`in the loop 0.0`, then `after the loop`. If a range of this length is not supported, an error that says so.\n\n### Actual behavior\n\n- The default build, `-O1`, `-O2` and `-D ASSERT=all` print nothing and exit with status 0. With a `print` before the loop, that line is printed and nothing else is.\n- With `-O0`, a program with the same loop and `print(x)` as its body printed `3.281844254e-315`, `7.695081683e-315` and `9.66096675e-316` in three runs, then the line after the loop.\n- `range(0.0, 9223372036854775808.0, 1.0)`, with 2^63 elements, and the `Float32` range with the bounds above behave like the program above. `range(0.0, 9e18, 1.0)`, whose length fits in `Int`, is right in every build.\n- With the bounds read from a `List[Float64]`, the optimized builds are right and `-O0` skips the loop.\n\nThe length of the same range is not reliable either:\n\n```mojo\ndef main():\n    var r = range(0.0, 1e19, 1.0)\n    print(len(r))\n```\n\nThe default build printed `140044641974216`, `140231777032136` and `140582725093320` in three runs. With `-O0` it prints `0`.\n\n`next(r)` on this range raises in the optimized builds, and gives `0.0` with `-O0`.\n\n### Possible cause\n\nI have not confirmed it, but the length may come from converting a `Float64` that no `Int` holds. `print(Int(Float64(1e19)))` also prints a different number on each run.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- Linux x86-64\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. No search of modular/modular for a duplicate was made from the cloud."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177. This one gets an upstream draft only, with no decision-log entry: the model does not follow either result. Found while modelling ranges of floats (#1028, #1750).",
+    "2026-12-22: a direct conversion such as Int(Float64(1e19)) is outside the subset by the ruling of 2026-12-16 (#1028) and is not reported as a bug of its own; the draft names it only as a possible cause.",
+    "2026-12-22: built without --fp-mode contract=off, since the draft uses the default build. The flag changes nothing here."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: either the loop runs, or an error says why not"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "ends at the loop with exit status 0 at the default level, -O1, -O2 and with -D ASSERT=all; no newer nightly was run"
+  }
+}
