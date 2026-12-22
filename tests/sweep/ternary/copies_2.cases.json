@@ -1,0 +1,11 @@
+{"template": "copies.template", "cases": [
+{"name": "iv_ref_method2", "statements": ["var l: List[Int] = [1]\nvar k: List[Int] = [2]\n(l if c else k).extend(k.copy())\nprint(l, k)"], "outcome": "finished", "stdout": ["[1, 2] [2]", "--", "[1] [2, 2]"]},
+{"name": "op_eq", "statements": ["var l: List[Int] = [1]\nvar k: List[Int] = [2]\nprint((l if c else k) == [1], l == (l if c else k))"], "outcome": "finished", "stdout": ["True True", "--", "False False"]},
+{"name": "op_add", "statements": ["var l: List[Int] = [1]\nvar k: List[Int] = [2]\nprint((l if c else k) + [1])"], "outcome": "finished", "stdout": ["[1, 1]", "--", "[2, 1]"]},
+{"name": "op_iadd", "statements": ["var l: List[Int] = [1]\nvar k: List[Int] = [2]\nl += [5] if c else [6]\nprint(l)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__iadd__': value passed to 'other' cannot be converted from 'Array[Int, Int(1)]' to 'List[Int]'"},
+{"name": "op_iadd2", "statements": ["var l: List[Int] = [1]\nvar k: List[Int] = [2]\nl += k if c else [6]\nprint(l)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "op_eqlit", "statements": ["var l: List[Int] = [1]\nprint(l == ([1] if c else [2]))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'other' cannot be converted from 'Array[Int, Int(1)]' to 'List[Int]'"},
+{"name": "op_strcmp", "statements": ["var s = String(\"abc\")\nprint(s == (\"abc\" if c else \"z\"))"], "outcome": "finished", "stdout": ["True", "--", "False"]},
+{"name": "op_float", "statements": ["var f = 1.5\nvar h = 2.5\nprint((f if c else h) * 2, 2 * (f if c else h), (f if c else 1) / 2, -(f if c else h))"], "outcome": "finished", "stdout": ["3.0 3.0 0.75 -1.5", "--", "5.0 5.0 0.5 -2.5"]},
+{"name": "op_int", "statements": ["var n = 7\nprint((n if c else 2) // 2, 2 ** (n if c else 2), (n if c else 2)[0])"], "outcome": "finished", "stdout": ["3 128 7", "--", "1 4 2"]}
+]}

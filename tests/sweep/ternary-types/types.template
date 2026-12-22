@@ -1,0 +1,25 @@
+struct W:
+    pass
+
+
+@fieldwise_init
+struct D(ImplicitlyCopyable):
+    var n: Int
+
+
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        self.n = n
+
+    @implicit
+    def __init__(out self, d: D):
+        self.n = d.n
+
+
+def main():
+#each
+    $body
+#end
