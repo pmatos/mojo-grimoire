@@ -146,5 +146,5 @@ MojoGrimoire.Check.bindTypes 15601227961512142288
 
 MojoGrimoire.Check.tupleTypes? 11738870378591472631
 
-MojoGrimoire.Check.heldTy? 16639715576662675721
+MojoGrimoire.Check.heldTy? 6042379766054808507
 ```

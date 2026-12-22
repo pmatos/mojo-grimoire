@@ -1,0 +1,7 @@
+struct W:
+    pass
+
+
+#each
+$body
+#end

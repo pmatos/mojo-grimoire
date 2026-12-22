@@ -1,0 +1,7 @@
+{"template": "set5.template", "cases": [
+{"name": "ty_temp", "statements": ["var p = Pointer(to=T(1))\nvar q: Int = p"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[T, origin_of(__call_result_tmp__)]' value to 'Int'"},
+{"name": "si_origin_of_undef", "statements": ["var p: Pointer[T, origin_of(zz)]"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "un_mut_asread_loc2", "statements": ["var t = T(2)\nvar u = T(2)\nvar p: Pointer[mut=False, T, origin_of(t, u)] = Pointer(to=t).as_imm()\nprint(p[].n)"], "outcome": "finished", "stdout": ["new 2", "new 2", "2", "del 2", "del 2"]},
+{"name": "un_mut_asread_loc3", "statements": ["var t = T(2)\nvar u = T(2)\nvar p: Pointer[mut=False, T, origin_of(t)] = Pointer(to=t)\nvar q: Pointer[mut=False, T, origin_of(t, u)] = p\nprint(q[].n)"], "outcome": "finished", "stdout": ["new 2", "new 2", "2", "del 2", "del 2"]},
+{"name": "un_any_life", "statements": ["var b = T(1)\nvar c = T(2)\nvar p: Pointer[T, MutUnsafeAnyOrigin] = Pointer(to=b)\nprint(\"a\")\nprint(p[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "a", "1", "del 2", "del 1", "end"]}
+]}

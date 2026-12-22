@@ -192,7 +192,7 @@ MojoGrimoire.Check.Phase.rank 9661724467150907106
 
 MojoGrimoire.Check.CheckError.phase 8620811435740399406
 
-MojoGrimoire.Check.calleeBody 2328447951143615790
+MojoGrimoire.Check.calleeBody 11630011920240175175
 
 MojoGrimoire.Check.instCall 16735523814207871652
 

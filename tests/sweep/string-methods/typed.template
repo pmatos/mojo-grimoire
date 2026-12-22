@@ -1,0 +1,8 @@
+struct W:
+    pass
+
+
+def main():
+#each
+    $body
+#end

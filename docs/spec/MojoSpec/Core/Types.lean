@@ -227,7 +227,7 @@ the six comparisons its comparisons. A power has rules of its own.
 integers (`MojoGrimoire.Core.IntOp`).
 :::
 
-:::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName
+:::readable MojoGrimoire.Core.overloadName MojoGrimoire.Core.baseName MojoGrimoire.Core.overloadIndex MojoGrimoire.Core.noMatchName MojoGrimoire.Core.ambiguousName MojoGrimoire.Core.isNoMatchName MojoGrimoire.Core.isAmbiguousName MojoGrimoire.Core.markedBaseName
 *Definition: the names of overloads.* The declarations of an overloaded
 name `f` stand under names of their own, in the order of the file: the
 first under `f`, and the $`i`-th after it under `f$i`. The name a
@@ -336,4 +336,6 @@ MojoGrimoire.Core.BinOp.intOp? 10575123921828548143
 MojoGrimoire.Core.BinOp.floatOp? 3094251701226419904
 
 MojoGrimoire.Core.BinOp.floatCmp? 9413500850461204401
+
+MojoGrimoire.Core.overloadIndex 4638691180238061919
 ```

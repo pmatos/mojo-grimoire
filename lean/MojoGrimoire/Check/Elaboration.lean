@@ -31,17 +31,48 @@ theorem checkSource_eq (p : SourceProgram) :
 
 namespace DeclPreservation
 
+/-- An overloaded initializer of an elaborated struct is the elaboration of
+the one that the source has. -/
+theorem variant_eq (p : Program) (sd : StructDecl) (k : Nat) :
+    (elabStruct p sd).variant k = (sd.variant k).map (elabStruct p) := by
+  have earlier : (elabStruct p sd).earlierInits = sd.earlierInits := rfl
+  let named (fd : FunDecl) := initName fd.name && fd.name == overloadName "__init__" k
+  have found : (elabStruct p sd).methods.find? named =
+      (sd.methods.find? named).map fun fd => elabMoved p fd (init := initName fd.name) := by
+    simp only [elabStruct, List.find?_map]
+    rfl
+  have deinit (init : Option FunDecl) :
+      elabDeinit p { sd with init } = elabDeinit p sd := rfl
+  simp only [StructDecl.variant, earlier]
+  change (match (elabStruct p sd).methods.find? named with | some fd => _ | none => _) =
+    (match sd.methods.find? named with | some fd => _ | none => _ : Option StructDecl).map _
+  rw [found]
+  cases h : sd.methods.find? named with
+  | none =>
+    cases hi : sd.init <;> simp only [Option.map, elabStruct, hi, Option.isSome] <;> split <;>
+      simp_all
+  | some fd =>
+    have both : named fd = true := List.find?_some h
+    have name : initName fd.name = true := (Bool.and_eq_true _ _ |>.mp both).1
+    simp [elabStruct, name, deinit]
+
 /-- The selected struct is the elaboration of the exact source declaration. -/
 theorem findStruct_eq (p : Program) (s : Name) :
     findStruct (elabProgram p) s = (findStruct p s).map (elabStruct p) := by
-  simp [findStruct, elabProgram, Function.comp_def, elabStruct]
-  split
-  · cases p.structs.find? (fun sd => sd.name == baseName s) with
+  have found (n : Name) : (elabProgram p).structs.find? (·.name == n) =
+      (p.structs.find? (·.name == n)).map (elabStruct p) := by
+    simp only [elabProgram, List.find?_map]
+    rfl
+  simp only [findStruct, found]
+  cases p.structs.find? (·.name == s) with
+  | some sd => rfl
+  | none =>
+    cases overloadIndex s with
     | none => rfl
-    | some sd =>
-      cases hf : sd.fieldwiseInit <;> cases hi : sd.init <;>
-        simp [elabStruct, hf, hi, guard] <;> rfl
-  · rfl
+    | some k =>
+      cases p.structs.find? (·.name == baseName s) with
+      | none => rfl
+      | some sd => exact variant_eq p sd k
 
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
   induction t using Ty.ind with

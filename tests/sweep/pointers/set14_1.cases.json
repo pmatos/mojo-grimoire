@@ -1,0 +1,5 @@
+{"template": "set14.template", "cases": [
+{"name": "lt_8", "statements": ["var a = T(1)\nvar b = T(2)\nvar p = Pointer(to=a) if num(1) == 1 else Pointer(to=b)\nva(b^)\nprint(\"x\")\nprint(p[].n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'b'"},
+{"name": "mv_branch", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nif num(1) == 1:\n    va(a^)\nprint(p == p)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"},
+{"name": "mv_branch_deref", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nif num(1) == 1:\n    va(a^)\nprint(p[].n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"}
+]}

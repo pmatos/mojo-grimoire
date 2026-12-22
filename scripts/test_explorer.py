@@ -279,18 +279,11 @@ class TheSuite(unittest.TestCase):
     def test_a_bug_with_no_model_change_has_no_entry(self):
         self.assertNotIn(None, self.suite.bugs)
         with tempfile.TemporaryDirectory() as tmp:
-            index = Path(tmp) / "bugs.json"
-            index.write_text(
-                json.dumps(
-                    {
-                        "bugs": [
-                            {"decision_log": None, "issue": 846, "entry": "x.json"},
-                            {"decision_log": "D-0002", "issue": 57, "entry": "y.json"},
-                        ]
-                    }
-                )
-            )
-            self.assertEqual(list(compiler_bugs(index)), ["D-0002"])
+            folder = Path(tmp)
+            for name, entry in (("x", None), ("y", "D-0002")):
+                record = json.dumps({"decision_log": entry, "issue": 57})
+                (folder / f"{name}.json").write_text(record)
+            self.assertEqual(list(compiler_bugs(folder)), ["D-0002"])
 
 
 if __name__ == "__main__":

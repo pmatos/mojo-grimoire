@@ -101,7 +101,8 @@ the text of what has joined, and a struct also when one of its fields'
 names does. For a method, the earlier members are already in the set,
 so a struct contributes no further method bodies. Every operator method
 joins, and `f` itself never does. Its signature resolves the types it
-reaches separately, and its body comes after its origin (#225). -/
+reaches separately, and its body comes after its origin (#225). An
+initializer before the last one of its struct joins neither. -/
 def resolvedBefore (prog : Program) (f : Option Name × Name) :
     List FunDecl × List StructDecl × List (Name × FunDecl) := Id.run do
   let order := typeOrder prog
@@ -132,13 +133,14 @@ def resolvedBefore (prog : Program) (f : Option Name × Name) :
         | .init => bodies := bodies ++ (sd.init.map (·.body)).toList
         | .deinit => bodies := bodies ++ sd.deinit.toList
         | .method j =>
-          if let some fd := sd.methods[j]? then methods := methods ++ [(sd.name, fd)]
+          if let some fd := sd.methods[j]? then
+            if !replacedInitName fd.name then methods := methods ++ [(sd.name, fd)]
         | .field _ => pure ()
       if mine then break
   let structText (sd : StructDecl) : List Name :=
     sd.fields.flatMap (fun (x, t) => x :: tyStructs t) ++ (sd.init.map funText).getD [] ++
       (sd.deinit.map stmtsNames).getD [] ++
-      (if f.1.isSome then [] else sd.methods.flatMap fun m => m.name :: funText m)
+      (if f.1.isSome then [] else (sd.methods.filter (!replacedInitName ·.name)).flatMap fun m => m.name :: funText m)
   let bound := prog.structs.foldl (fun n sd => n + 1 + sd.methods.length) prog.funs.length
   for _ in [0:bound] do
     let names := bodies.flatMap stmtsNames ++ funs.flatMap funText ++
@@ -149,7 +151,7 @@ def resolvedBefore (prog : Program) (f : Option Name × Name) :
     let moreStructs := (prog.structs.filter fun sd => !structs.contains sd.name &&
       (names.contains sd.name || sd.fields.any (names.contains ·.1))).map (·.name)
     let moreMethods := prog.structs.flatMap fun sd => (sd.methods.filter fun m =>
-      (names.contains m.name || m.name.startsWith "__") &&
+      (names.contains m.name || m.name.startsWith "__") && !replacedInitName m.name &&
         f != (some sd.name, m.name) && !methods.contains (sd.name, m)).map (sd.name, ·)
     if moreFuns.isEmpty && moreStructs.isEmpty && moreMethods.isEmpty then break
     funs := funs ++ moreFuns

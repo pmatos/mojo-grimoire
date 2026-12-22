@@ -112,6 +112,17 @@ def setterLiteral (prog : Program) (q : Place) (t : Ty) (params : List Param) (e
           throw (CheckError.immutablePlace q)
         throw err
 
+/-- What the setter's argument `v` converts, when `v` is the conversion of the
+value of `q[i] = v`, which a hidden variable holds: only a conversion takes
+its value, as inference makes a written construction before (#1753). -/
+def storedValue : Expr → Expr
+  | v@(.call _ (a :: _)) =>
+    match a with
+    | .place p => if isCondValue p then a else v
+    | .transfer p => if isCondValue (.transferred p) then a else v
+    | _ => v
+  | v => v
+
 /-- Checks what the compiler checks of `q[i] = v` before it calls the
 setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
 of it (#191): the resolution of the getter, then of the setter, once `q`
@@ -122,7 +133,8 @@ call reports later) unless an index's own expression has it (`ownArgs`),
 nor a rejected cycle that copying its arguments or result finds, nor a later pass's errors count, though a
 cycle inside the receiver or an index does: each is checked again by
 reference, the elements of a literal index one by one, then
-the type of `v` against what the getter gives (`typeArg`), a literal as
+the type of `v` against what the getter gives (`typeArg`), before the setter
+converts it (`storedValue`), a literal as
 `setterLiteral` says. The state is left as it was. -/
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
@@ -146,7 +158,9 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
     if let (.ok get, .ok set) := (callSig prog g, callSig prog f) then
       match v with
       | .list _ es | .withDrops (.list _ es) .. => setterLiteral prog q get.result set.params es
-      | v => expect get.result (← typeArg prog v)
+      | v =>
+        let v := if set.params.getLast?.any (·.ty == get.result) then v else storedValue v
+        expect get.result (← typeArg prog v)
   set s0
 
 /-- The indices of `p`, an element of an `Int`, and of each element of an

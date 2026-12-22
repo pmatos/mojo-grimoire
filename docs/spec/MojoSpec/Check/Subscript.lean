@@ -85,7 +85,7 @@ otherwise. A literal of $`\mathsf{Int}`s of the wrong
 length is left to the setter call, after its receiver.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter MojoGrimoire.Check.recheckByRef
+:::readable MojoGrimoire.Check.checkSetter MojoGrimoire.Check.storedValue MojoGrimoire.Check.recheckByRef
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
 signature and then the setter's, either error coming first, then checks
@@ -94,7 +94,7 @@ the getter call `q[i]`, which is never made, so its implicit copies, the
 rejected cycles that copying its arguments or result finds and the errors
 of a later pass do not count, though a cycle inside the receiver or an
 index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
-result. A function index requiring a conversion available only to
+result, before an implicit conversion to what the setter takes. A function index requiring a conversion available only to
 a name is not reported here either: the
 setter call reports it, after the errors of `v`. So `q[h] = nope` and
 `q[[h]] = nope` report the unknown name, with such an `h`. The index's own
@@ -112,7 +112,7 @@ MojoGrimoire.Check.rejectSetterOnly 4033949157877148924
 
 MojoGrimoire.Check.assignGetter 3877941361168462791
 
-MojoGrimoire.Check.checkSetter 6057393134079262281
+MojoGrimoire.Check.checkSetter 4427622826779091636
 
 MojoGrimoire.Check.setterLiteral 9584666965536516886
 
@@ -120,5 +120,7 @@ MojoGrimoire.Check.recheckByRef 5745029491338672669
 
 MojoGrimoire.Check.intElemIndices 15925354259887598596
 
-MojoGrimoire.Check.bareIntElemIndices 11682734710131695142
+MojoGrimoire.Check.bareIntElemIndices 10096709933610554884
+
+MojoGrimoire.Check.storedValue 14032135031245253319
 ```

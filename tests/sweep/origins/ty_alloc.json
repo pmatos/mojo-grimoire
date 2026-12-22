@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Pointer[Int, origin_of(a[\"element\"])]' value to 'Int'"
+}

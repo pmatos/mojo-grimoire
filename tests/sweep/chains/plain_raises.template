@@ -1,0 +1,11 @@
+def er(n: Int) raises -> Int:
+    print("er", n)
+    if n < 0:
+        raise Error("neg")
+    return n
+
+
+def main() raises:
+#each
+    $body
+#end

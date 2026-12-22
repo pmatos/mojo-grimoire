@@ -49,7 +49,8 @@ is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
 it is an integer literal, whose type is `Int` unless it converts, and which
-types of optional values it becomes one of. -/
+types of optional values it becomes one of, and which types have an
+`@implicit` initializer that takes it. -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -57,6 +58,7 @@ structure ResArg where
   constant : Bool := false
   integer : Bool := false
   wraps : Ty → Bool := fun _ => false
+  initializes : Ty → Bool := fun _ => false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`). -/
@@ -96,7 +98,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     if t == p.ty then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
-    else if a.wraps p.ty then if p.conv matches .mutable | .out then none else some 1
+    else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 1
     else if converts t p.ty || a.integer && p.ty.isNum || t == .bool && p.ty == .num .bool then some 1
     else none
   | none, none => if p.ty == .unknown then none else some 0
@@ -123,15 +125,17 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   | .out => none
 
 /-- Whether the argument `a` fits the parameter `p` only as a literal
-converted to a `String`, a temporary of its own (#238). -/
-def ResArg.literalConverted (a : ResArg) (p : Param) : Bool :=
-  a.litFit.isNone && (a.ty matches some (.str _)) && p.ty == .string
+converted to a `String` (#238), or by an `@implicit` initializer (#1753): a
+temporary of its own. -/
+def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
+  a.litFit.isNone && ((a.ty matches some (.str _)) && p.ty == .string ||
+    a.ty != some p.ty && !(a.ty matches some (.str _)) && a.initializes p.ty)
 
 /-- The convention mismatches of the argument `a` passed to the parameter
-`p` (`argMismatches`). A converted literal costs none, whatever the
-convention, but binds no `mut` parameter. -/
+`p` (`argMismatches`). A temporary that a conversion makes costs none,
+whatever the convention, but binds no `mut` parameter. -/
 def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
-  if a.literalConverted p then
+  if a.madeTemporary p then
     if p.conv matches .mutable | .out then none else some 0
   else argMismatches prog a p
 

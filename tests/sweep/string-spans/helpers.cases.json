@@ -1,0 +1,3 @@
+{"template": "helpers.template", "cases": [
+{"name": "span_ops", "statements": ["var s: String = \"hello\"\nvar t = s[byte=1:3]\nprint(t + \"x\", t + t, t + s, s + t, \"x\" + t, t * 3)\nprint(t == \"el\", t == s, s == t, t != \"el\", \"el\" == t, t < \"f\", \"f\" > t, t <= t, t >= s, s < t, t == t)\nprint(Bool(t), not t, t.byte_length(), t.upper(), t.lower(), t.replace(\"e\", \"q\"), t.count(\"l\"), t.startswith(\"e\"), \"l\" in t)"], "outcome": "finished", "stdout": ["elx elel elhello helloel xel elelel", "True False False False True True True True False False True", "True False 2 EL el ql 1 True True"]}
+]}

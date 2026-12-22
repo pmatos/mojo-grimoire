@@ -1,0 +1,7 @@
+from std.memory import Allocation, alloc, dealloc
+
+
+def main():
+#each
+    $body
+#end

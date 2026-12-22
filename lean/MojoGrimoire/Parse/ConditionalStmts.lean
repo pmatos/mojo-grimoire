@@ -42,6 +42,13 @@ def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
   | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
   | _ => false
 
+/-- The parts of the place `p = q[i]`, when `p = e` calls a setter whose
+arguments are converted after `e` has the type given (`TyEnv.storedAs`). -/
+def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Place × Expr × Ty) :=
+  match p with
+  | .index q i => (env.storedAs prog q i e).map fun t => (q, i, t)
+  | _ => none
+
 /-- The simple statement `s` once the values of the conditionals in it are
 made, if any is left to do. -/
 def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
@@ -71,6 +78,12 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       pure []
     | none => pure [.refDecl x (← sc.lower .unknown e)]
   | .assign p e =>
+    if let some (q, i, t) := storedAs? prog env p e then
+      let q ← sc.hoistPlace (← sc.lowerPlace q)
+      let i ← sc.hoist (← sc.lower .unknown i)
+      let h ← hiddenName
+      sc.emit (.decl h t (some (← sc.lower t e)))
+      return [.assign (.index q i) (← sc.heldValue h)]
     let exp := ((inferPlace prog env p).ty).getD .unknown
     match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
     | some (u, c, a, b) =>
@@ -109,12 +122,13 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     | none => pure [.ret (some (← sc.lower sc.result e))]
   | s => pure [s]
 
-/-- Whether the simple statement `s` makes the value of a conditional, or
-assigns from or to one, which has an order of its own. -/
+/-- Whether the simple statement `s` makes the value of a conditional,
+assigns from or to one, which has an order of its own, or stores a value
+before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => Expr.splits prog env e
   | .assign p e => Place.splits prog env p || Expr.splits prog env e || Place.names condCall p ||
-      Expr.names condCall e
+      Expr.names condCall e || (storedAs? prog env p e).isSome
   | .print es => Expr.listSplits prog env es
   | _ => false
 

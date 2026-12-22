@@ -1,0 +1,5 @@
+{"template": "calls_main.template", "cases": [
+{"name": "wb_getter_T", "statements": ["var g = G(0)\nprint((g[e(1)] := e(4)) + g[2])"], "outcome": "finished", "stdout": ["e 1", "e 4", "set 1 4", "get 2", "10"]},
+{"name": "wa_getter", "statements": ["var g = G(0)\nprint((g[1] := 4))"], "outcome": "finished", "stdout": ["set 1 4", "4"]},
+{"name": "v_t_getters", "statements": ["var g = G(0)\nvar n = 1\nvar xs: List = [n, g[1], g[2]]\nprint(len(xs))"], "outcome": "finished", "stdout": ["get 1", "get 2", "3"]}
+]}

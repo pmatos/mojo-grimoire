@@ -1,0 +1,6 @@
+from std.memory import Layout, alloc
+
+
+#each
+$body
+#end

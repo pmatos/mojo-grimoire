@@ -91,6 +91,19 @@ def getterOf (env : Env) (t : Ty) : GC (Option Expr) := do
   markBusy v.name
   pure (some (.method p g []))
 
+/-- A value of the type parameter `t`: one moved out of a variable, or
+copied, since a body can make no other. -/
+def archetypeOf (env : Env) (t : Ty) : GC (Option Expr) := do
+  let gs := [implicitOf env t, copyOf env t]
+  if !(match t with | .struct s => (env.struct? s).any (·.owned) | _ => false) then return none
+  match ← attempt (transferOf env t) with
+  | some e => pure (some e)
+  | none => match gs[← lift (below 2)]? with
+    | some g => match ← attempt g with
+      | some e => pure (some e)
+      | none => copyOf env t
+    | none => pure none
+
 /-- The first of `gs` that gives something, tried in a random order. -/
 def firstOf {α : Type} (gs : List (GC (Option α))) : GC (Option α) := do
   let rec go : Nat → List (GC (Option α)) → GC (Option α)

@@ -1,0 +1,13 @@
+{"template": "set7.template", "cases": [
+{"name": "va_un_tern", "statements": ["var a = T(1)\nvar b = T(2)\nvar p = Pointer(to=a) if num(1) == 1 else Pointer(to=b)\nprint(\"made\")\np[].n = 5\nprint(p[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "num 1", "made", "5", "del 2", "del 5", "end"]},
+{"name": "lt_7", "statements": ["var a = T(1)\nvar b = T(2)\nvar p = Pointer(to=a) if num(1) == 1 else Pointer(to=b)\nb = T(4)\nprint(\"x\")\nprint(p[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "num 1", "del 2", "new 4", "x", "1", "del 4", "del 1"]},
+{"name": "lt_27", "statements": ["var a = T(1)\nvar o: Optional[Pointer[T, origin_of(a)]] = None\nif num(1) == 1:\n    o = Pointer(to=a)\nif o:\n    print(o.value()[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "num 1", "1", "del 1", "end"]},
+{"name": "pl_branch", "statements": ["var a = T(1)\nvar c = num(1) == 1\nvar r = Pointer(to=a)\nif c:\n    var b = a^\n    print(\"moved\", b.n)\nelse:\n    print(r[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "num 1", "moved 1", "del 1", "end"]},
+{"name": "pl_nested_scope", "statements": ["var t = T(1)\nif num(1) == 1:\n    var r = Pointer(to=t)\n    print(r[].n)\n    print(\"in\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "num 1", "1", "del 1", "in", "end"]},
+{"name": "pl_tern_place", "statements": ["var a = T(1)\nvar b = T(2)\nvar r = Pointer(to=a if num(1) == 1 else b)\nr[].n = 7\nprint(a.n, b.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "num 1", "7 2", "del 2", "del 7"]},
+{"name": "ex_ord_idx", "statements": ["var a: List[Int] = [1, 2, 3]\nvar p = a.unsafe_ptr()\np[unsafe_offset=num(1)] = num(5)\np[unsafe_offset=num(1)] += num(7)\np.unsafe_offset(num(2))[] = p[unsafe_offset=num(0)]\nprint(a)"], "outcome": "finished", "stdout": ["num 1", "num 5", "num 1", "num 7", "num 2", "num 0", "[1, 12, 1]"]},
+{"name": "pl_branch_inval", "statements": ["var xs: List[Int] = [1, 2]\nvar r = Pointer(to=xs[0])\nif num(1) == 1:\n    xs.append(3)\nprint(r[])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "pl_order", "statements": ["var xs: List[Int] = [1, 2]\nvar r = Pointer(to=xs[0])\nr[] = num(xs[0]) + num(5)\nprint(xs)"], "outcome": "finished", "stdout": ["num 1", "num 5", "[6, 2]"]},
+{"name": "pl_aug_order", "statements": ["var xs: List[Int] = [1, 2]\nvar r = Pointer(to=xs[0])\nr[] += num(4)\nprint(xs)"], "outcome": "finished", "stdout": ["num 4", "[5, 2]"]},
+{"name": "pl_call_ret_val", "statements": ["var r = Pointer(to=num(3))\nprint(r[])"], "outcome": "finished", "stdout": ["num 3", "3"]}
+]}

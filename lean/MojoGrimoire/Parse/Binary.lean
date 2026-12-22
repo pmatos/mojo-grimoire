@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
-import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Parse.Implicit
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -34,7 +34,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   -- type before the elements matter. Retype them only after selection.
   let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
     (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
-      (typed p.ty).2.any (implicitlyFits · p.ty)
+      (typed p.ty).2.any (fitsParam prog · p)
   match chooseBinary prog env.resolved op ta₀ tb₀
     (fits a₀ atA) (fits b₀ atB)
     (env.canPass prog a₀) (env.canPass prog b₀)
@@ -48,8 +48,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       if ta.isNone then left else right else
     let other := otherParam fd
     let prm := other.getD ⟨.read, "", .unknown⟩
-    let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
-    let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
+    let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else ((converted? prog prm.ty left).getD left).1
+    let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else ((converted? prog prm.ty right).getD right).1
     let m := fd.name
     let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
     let sig := funSig fd true
