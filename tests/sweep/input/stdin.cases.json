@@ -1,0 +1,5 @@
+{"template": "programs.template", "cases": [
+{"name": "in_noraise", "statements": ["def main():\n    print(input())"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "in_prompt_int", "statements": ["def main() raises:\n    print(repr(input(5)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'input': value passed to 'prompt' cannot be converted from 'IntLiteral[5]' to 'String'"},
+{"name": "in_type", "statements": ["def main() raises:\n    var x: Int = input()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'Int'"}
+]}

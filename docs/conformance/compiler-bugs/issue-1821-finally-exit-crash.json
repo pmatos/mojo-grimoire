@@ -1,0 +1,38 @@
+{
+  "issue": 1821,
+  "title": "break, continue or return out of a try whose finally can raise segfaults the compiler inside an outer try",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def x() raises:\n    pass\n\n\ndef main():\n    try:\n        while True:\n            try:\n                break\n            finally:\n                x()\n    except:\n        pass\n",
+  "compiler": "segfaults (exit status 139) with a stack dump at the default level; at -O0 it builds, and the program does nothing, as it should",
+  "fixed": "builds the program at every level, and it finishes with no output",
+  "model": "models `try` and `finally` (#1593) and has no `with` yet; the probes leave the case out (tests/sweep/with/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults on `break`, `continue` or `return` out of a `try` whose `finally` can raise, inside an outer `try`\n\n### Bug description\n\nA `break` leaves an inner `try` whose `finally` block calls a function that can raise, and an outer `try` would catch that error. `mojo build` crashes with a segmentation fault. With `-O0` it builds and the program is right.\n\n### Steps to reproduce\n\n```mojo\ndef x() raises:\n    pass\n\n\ndef main():\n    try:\n        while True:\n            try:\n                break\n            finally:\n                x()\n    except:\n        pass\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints nothing, as with `-O0`.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139.\n\n- `continue` and `return` in place of `break` crash too, and so does a `with` block inside the outer `try` whose `__exit__` is declared `raises`.\n- With a second call `x()` after the loop, inside the outer `try`, the compiler reports an internal error instead: `'lit.try.raise' op does not reference an enclosing try`.\n- With a call `x()` before the loop, inside the outer `try`, the program builds and runs.\n- With `break` under a condition it builds and runs.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular that a search for the crash, for `finally` and for `lit.try.raise` finds reports this. issue-1593-nested-finally.json has another crash around `finally`, so the human may want to file the two together."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the `with` and input probes of #1821.",
+    "2026-12-22: the variants in the draft were run on the pin. The crashing ones were also built at -O0, where they build and give the right results. The crash of issue-1593-nested-finally.json is another one: it is in a different pass, and at -O0 too, though both are about leaving a `finally` with an error."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "none needed for the semantics"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "as in `compiler`; no newer nightly was run"
+  }
+}

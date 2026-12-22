@@ -1,0 +1,5 @@
+{"template": "matrix_dT.template", "cases": [
+{"name": "dT_no_named", "statements": ["with X_dT_no(1) as x:\n    print(\"body\", x.n)\n    print(\"still\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "make 10", "body 10", "still", "del 10", "after"]},
+{"name": "dT_no_anon", "statements": ["with X_dT_no(1):\n    print(\"body\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "make 10", "body", "del 10", "after"]},
+{"name": "dT_no_bad", "statements": ["with X_dT_no(1) as x:\n    bad()\nprint(\"after\")"], "outcome": "failed", "stdout": ["make 1", "enter 1", "make 10", "raise", "del 10"], "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"}
+]}

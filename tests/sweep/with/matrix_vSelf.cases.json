@@ -1,0 +1,6 @@
+{"template": "matrix_vSelf.template", "cases": [
+{"name": "vSelf_no_named", "statements": ["with X_vSelf_no(1) as x:\n    print(\"body\", x.n)\n    print(\"still\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "body 1", "still", "del 1", "after"]},
+{"name": "vSelf_no_anon", "statements": ["with X_vSelf_no(1):\n    print(\"body\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "body", "del 1", "after"]},
+{"name": "vSelf_no_place", "statements": ["var c = X_vSelf_no(1)\nwith c as x:\n    print(\"body\", x.n)\nprint(\"after\")"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'X_vSelf_no' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "vSelf_no_bad", "statements": ["with X_vSelf_no(1) as x:\n    bad()\nprint(\"after\")"], "outcome": "failed", "stdout": ["make 1", "enter 1", "raise", "del 1"], "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"}
+]}

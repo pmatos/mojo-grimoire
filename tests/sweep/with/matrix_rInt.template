@@ -1,0 +1,143 @@
+def bad() raises:
+    print("raise")
+    raise Error("oops")
+
+
+def bad(n: Int) raises -> Int:
+    print("raise", n)
+    raise Error("oops")
+
+
+struct X_rInt_no(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_rInt_r(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_rInt_m(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __exit__(mut self):
+        self.n += 1
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_rInt_v(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __exit__(var self):
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_rInt_d(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __exit__(deinit self):
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_rInt_E(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __exit__(self, e: Error) -> Bool:
+        print("exit", self.n, "error", e)
+        return False
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_rInt_rE(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n * 10
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __exit__(self, e: Error) -> Bool:
+        print("exit", self.n, "error", e)
+        return False
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def main() raises:
+#each
+    $body
+#end
