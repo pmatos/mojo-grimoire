@@ -1,0 +1,4 @@
+{"template": "values_top.template", "cases": [
+{"name": "b_field_loop_later", "statements": ["@fieldwise_init\nstruct P1:\n    var a: T\ndef main():\n    var ys: List[T] = [T(1), T(2)]\n    var p = P1(T(9))\n    for p.a in ys:\n        print(\"b\", p.a.n)\n    print(\"end\", p.a.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 9", "del 9", "copy 1", "b 101", "del 101", "copy 2", "b 102", "del 1", "del 2", "end 102", "del 102"]},
+{"name": "x_iter_call", "statements": ["def ys() -> List[T]:\n    return [T(1), T(2)]\ndef main():\n    for x in ys():\n        print(x.n)\n    else:\n        print(\"e\")\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "1", "del 1", "2", "del 2", "e", "end"]}
+]}

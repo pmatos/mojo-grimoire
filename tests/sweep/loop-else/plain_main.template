@@ -1,0 +1,18 @@
+@fieldwise_init
+struct R(ImplicitlyCopyable, Writable):
+    var n: Int
+
+    def __bool__(self) -> Bool:
+        print("bool", self.n)
+        return self.n > 0
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def main():
+#each
+    $body
+#end

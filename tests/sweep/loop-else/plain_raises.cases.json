@@ -1,0 +1,6 @@
+{"template": "plain_raises.template", "cases": [
+{"name": "f_else_try", "statements": ["for i in range(3):\n    try:\n        if er(1 - i) == 0:\n            break\n    except x:\n        print(\"x\", x)\nelse:\n    print(\"e\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["er 1", "er 0", "end"]},
+{"name": "f_else_try2", "statements": ["for i in range(3):\n    try:\n        print(er(0 - i))\n    except x:\n        print(\"x\", x)\n        break\nelse:\n    print(\"e\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["er 0", "0", "er -1", "x neg", "end"]},
+{"name": "f_else_try3", "statements": ["for i in range(2):\n    try:\n        print(er(0 - i))\n    except x:\n        print(\"x\", x)\nelse:\n    print(\"e\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["er 0", "0", "er -1", "x neg", "e", "end"]},
+{"name": "x_else_dict", "statements": ["var d: Dict[Int, Int] = {1: 2, 3: 4}\nfor k in d:\n    print(k)\nelse:\n    print(\"e\", len(d))"], "outcome": "finished", "stdout": ["1", "3", "e 2"]}
+]}
