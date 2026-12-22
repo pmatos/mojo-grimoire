@@ -78,19 +78,22 @@ def locating (sig : Signature) : Signature := { sig with origin := none }
 location. A failure to resolve the receiver or arguments comes from
 the call itself, just as at a binding. The result is fresh even if
 an earlier operand or loop iteration changed a list it points into.
-Other references to that list stay invalid. A literal or an operator's
-result is a value whose members are named like a place's (#238). -/
+Other references to that list stay invalid. A literal, an operator's
+result or any other call that returns a value is held in a temporary,
+whose members are named like a place's (#238, #1599). -/
 def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
-  if (e matches .str _ | .binary ..) || (← searchReceiver prog e) then
+  if (e matches .str _ | .binary ..) || (← searchReceiver prog e) || !(← refCall prog e) then
     discard check
     return
-  unless ← refCall prog e do
-    -- The operand's own errors come before the operation's verdict on
-    -- it: check the whole call, then reject it as no reference.
-    discard check
-    throw CheckError.notAReference
   let _ ← check
   unless (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
   modify fun s => { s with stale := s.stale.erase key }
+
+/-- Whether the place `p` is a part of a value that a call returns, held
+in a temporary: its root is a call that returns no reference. -/
+def valueRooted (prog : Program) : Place → CheckM Bool
+  | .deref _ e => do pure !(← refCall prog e)
+  | .field p _ | .index p _ | .transferred p => valueRooted prog p
+  | .var _ => pure false
 
 end MojoGrimoire.Check

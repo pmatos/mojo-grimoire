@@ -168,7 +168,9 @@ $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
 `var self`, or to a `read self` when it is used by value (`byValueIn`),
 or, when $`p` is $`q\hat{}` and `self` is `var`, $`q` is consumed once
-the arguments are read. A `var` argument that is a transfer is consumed
+the arguments are read. A $`p` that is the whole value a call returns,
+held in a temporary, is taken by a `var` or `deinit` `self` with no copy,
+so a value that cannot be copied may be. A `var` argument that is a transfer is consumed
 the same way. The arguments' own expressions come before any misfit, the
 receiver is passed before the arguments are matched, a misfit of the
 receiver waits for the arguments' own expressions and its implicit copy
@@ -314,7 +316,7 @@ MojoGrimoire.Check.lenMisfit 9635601119644291279
 
 MojoGrimoire.Check.lenCall 11642759631787255279
 
-MojoGrimoire.Check.methodCall 8236224849645812561
+MojoGrimoire.Check.methodCall 1998504422825007568
 
 MojoGrimoire.Check.operatorArity 10672225867324391013
 

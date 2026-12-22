@@ -126,13 +126,15 @@ def checkGuarded (c : Expr) (raises : Bool) (lead : List Name) (body clause : Ch
 /-- Start a new statement with no operand changes; none waits for an
 operation then, as each is made by its operation's last step (`operation`).
 An error edge still marked leaves first (`leaveEdge`). Give each call-rooted place the same static alias information as a
-reference binding. Probing a result reads no argument and records no
+reference binding; the value of a call that a hidden variable holds is
+typed as the call. Probing a result reads no argument and records no
 change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/
 def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
   leaveEdge
   modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do
+    let e := if let .temp _ v := e then v else e
     let t := (← operandTy prog e).getD .unknown
     let (origins, m) ← match ← locOf prog e with
       | some loc => pure loc

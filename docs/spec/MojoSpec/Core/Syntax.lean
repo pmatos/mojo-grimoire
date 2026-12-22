@@ -185,7 +185,7 @@ that the destruction of values names gets the hidden variable $`\%k`
 a variable of the program, and a name that starts with `%` is one.
 :::
 
-:::readable MojoGrimoire.Core.movedOf MojoGrimoire.Core.Expr.movedVar? MojoGrimoire.Core.movedVar?_movedOf MojoGrimoire.Core.takenReceiver MojoGrimoire.Core.Expr.takenReceiver? MojoGrimoire.Core.Expr.asTransfer
+:::readable MojoGrimoire.Core.movedOf MojoGrimoire.Core.Expr.movedVar? MojoGrimoire.Core.movedVar?_movedOf MojoGrimoire.Core.takenReceiver MojoGrimoire.Core.Place.heldIn MojoGrimoire.Core.Expr.takenReceiver? MojoGrimoire.Core.Expr.asTransfer
 *Definition: a move at a last use.* The value of a variable $`x` that
 dies as it is read, `movedOf x`, is $`x` moved out: the destination takes
 the value of $`x`, as it takes that of the transfer `x^`, and no copy is
@@ -193,6 +193,8 @@ made. Only the destruction of values writes it, where a copy into a
 destination that owns it would be the last use of $`x`. A call $`x.m(\ldots)`
 whose `self` is a `var` parameter takes the value of $`x` in the same way,
 written `x^` at the head of the places that die once its operands are read.
+So does a call on the whole value of another call, held in the temporary
+$`x` (`Place.heldIn`).
 :::
 
 :::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
@@ -265,6 +267,8 @@ have their own lists. Listing a call does not evaluate it.
 :::
 
 ```pins
+MojoGrimoire.Core.Place.heldIn 7490597245364922669
+
 MojoGrimoire.Core.Place 3049627717320149117
 
 MojoGrimoire.Core.Expr 16997033209503428269
@@ -343,5 +347,5 @@ MojoGrimoire.Core.Expr.dyingAfter? 12114723334419258906
 
 MojoGrimoire.Core.takenReceiver 16416675919327801821
 
-MojoGrimoire.Core.Expr.takenReceiver? 17764729427439737208
+MojoGrimoire.Core.Expr.takenReceiver? 2371428892621251381
 ```

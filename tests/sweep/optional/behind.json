@@ -13,10 +13,6 @@
     "optional/c_iter_T": 1332,
     "optional/c_iter_empty": 1332,
     "optional/c_map": 1332,
-    "optional/c_orelse_eval_T": 1332,
-    "optional/c_take_result": 1332,
-    "optional/c_value_result": 1332,
-    "optional/c_value_result_struct": 1332,
     "optional/c_value_temp": 1332,
     "optional/i_try_index": 1332
   }

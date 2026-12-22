@@ -67,7 +67,7 @@ If a returned reference points to it, Mojo keeps the temporary alive
 until the last use of the reference.
 :::
 
-:::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs MojoGrimoire.Elab.wrapLateGetters MojoGrimoire.Elab.wrapLateGetters_nil
+:::readable MojoGrimoire.Elab.valueRootTy MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs MojoGrimoire.Elab.wrapLateGetters MojoGrimoire.Elab.wrapLateGetters_nil
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
 argument before the argument itself; a call of a value names those of its
@@ -78,7 +78,11 @@ that Mojo reads late is named after the arguments after it, since its
 getter is called once they are evaluated (`wrapLateGetters`); a call
 whose signature has no origin names none (`wrapLateGetters_nil`). Inside a
 place, the walk visits the call supplying the location, if any, then
-the indices in evaluation order. When operations
+the indices in evaluation order. A call at the root of a place that
+returns a value, or a copy there, is held in a temporary of its own,
+made when the call runs, of the type `valueRootTy` gives: `mk(1).n` is
+the field `n` of that temporary. A search of a list is no such call, since
+its result is fresh storage of its own. When operations
 are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
 declared in the order they are made.
@@ -96,6 +100,8 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
+MojoGrimoire.Elab.valueRootTy 2930172898759490066
+
 MojoGrimoire.Elab.isTempArg 15868142850322606190
 
 MojoGrimoire.Elab.tempParams 8376190202528406239
@@ -106,7 +112,7 @@ MojoGrimoire.Elab.wrapTemp 4745317682101242969
 
 MojoGrimoire.Elab.intElemPlace 15996537637075427294
 
-MojoGrimoire.Elab.tempPlace 9300539120942443244
+MojoGrimoire.Elab.tempPlace 11662103846508014157
 
 MojoGrimoire.Elab.tempExpr 10460850937282133825
 

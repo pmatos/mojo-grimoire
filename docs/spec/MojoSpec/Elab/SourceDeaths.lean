@@ -15,7 +15,8 @@ In `f(a[0], b[0])`, with `var` parameters and with no later use of `a` and
 
 :::readable MojoGrimoire.Elab.placeMentions MojoGrimoire.Elab.exprMentions MojoGrimoire.Elab.exprsMentions
 *Definition: mentions.* A variable is mentioned in an operation once for each
-place of the operation that starts from it.
+place of the operation that starts from it, a temporary that holds a call's
+value once where it is filled too.
 :::
 
 :::readable MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.clearOf MojoGrimoire.Elab.allClearOf MojoGrimoire.Elab.copiesPart
@@ -52,7 +53,7 @@ operands are the ones that were written.
 ```pins
 MojoGrimoire.Elab.placeMentions 10482955410398719997
 
-MojoGrimoire.Elab.exprMentions 1619849465221954898
+MojoGrimoire.Elab.exprMentions 15388114422888299148
 
 MojoGrimoire.Elab.exprsMentions 3677222927882340915
 

@@ -21,9 +21,11 @@ A write finds its destination before it evaluates the value. An augmented
 assignment reads and writes the same destination, and finds it once.
 
 :::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.refSubscript MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
-*Rule: the destination of a write.* If a call supplies the base of a
-destination, save the returned location once before the write, in the
-same block. Thus `f(p).a += g()` runs `f` just once, even though the
+*Rule: the destination of a write.* If a call that returns a reference
+supplies the base of a destination, save the returned location once
+before the write, in the same block. A call that returns a value gives a
+temporary that cannot be changed, and is left in the destination, which
+the write then rejects: `mk(1).n = 5` is `immutablePlace`. Thus `f(p).a += g()` runs `f` just once, even though the
 operation both reads and writes the field. In `xs[f()] += g()`, `f` runs
 once, before `g`, and the read and the write use the same index. So `f`
 may change what it reads: with `c = range(2)`, `xs[next(c)] += 1` takes one
@@ -148,7 +150,7 @@ what $`e` reads before the setter reads the index.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 15491714384946437467
+MojoGrimoire.Parse.bindTarget 16372073131968564165
 
 MojoGrimoire.Parse.saveDestination 10851487444123663211
 

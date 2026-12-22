@@ -100,7 +100,8 @@ its body left them.
 :::readable MojoGrimoire.Check.prepareRefs
 *Rule: origins of a receiver.* Each statement starts with an empty
 record of changes to its operands. Each call used as a place has the type,
-origins, mutability and temporary storage of its result. These facts
+origins, mutability and temporary storage of its result; a value that
+a temporary holds has no origin and may not be changed. These facts
 are available throughout the statement. The call's arguments and their
 effects are checked where the call occurs. An error edge still pending
 leaves first.
@@ -139,5 +140,5 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 16383685484773377615
+MojoGrimoire.Check.prepareRefs 206711269650044792
 ```

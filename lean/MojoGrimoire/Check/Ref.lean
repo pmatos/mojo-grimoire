@@ -182,7 +182,9 @@ its type is compared with `expected` (#418). A new range, its indexed
 element and its length behave the same way once the arguments are typed (#239).
 A temporary origin argument is left out of the origins (#80). A value
 that inference leaves bound by `ref` is `escapingReference` when it is
-register-passable (`registerValue`, #1594). -/
+register-passable (`registerValue`, #1594). A binding to a part of a value
+that a call returns may change it, though the value itself may not be
+changed where it is made (`valueRooted`, #1599). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
   match e with
@@ -194,7 +196,8 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     checkIndices prog p
     let _ ← readOuterIndexBase prog p
     let t ← locatePlace prog p
-    refOfPlace prog fn p t expected
+    let (t, origins, m) ← refOfPlace prog fn p t expected
+    pure (t, origins, m || (← valueRooted prog p))
   | .funRef f => do
     let t ← funRefTy prog f
     if let some r := expected then expect r t

@@ -28,13 +28,15 @@ def placeMentions (x : Name) : Place → Nat
   | .index p i => placeMentions x p + exprMentions x i
   | .deref _ e => exprMentions x e
 
-/-- How many times the variable `x` is the root of a place in `e`. -/
+/-- How many times the variable `x` is the root of a place in `e`, the
+hidden variable that holds a call's value too. -/
 def exprMentions (x : Name) : Expr → Nat
   | .place p | .transfer p | .copy p => placeMentions x p
   | .call _ es | .list _ es | .listInit _ es => exprsMentions x es
   | .method p _ es => placeMentions x p + exprsMentions x es
   | .callValue _ c es => exprMentions x c + exprsMentions x es
-  | .unary _ a | .temp _ a | .withDrops a _ _ _ => exprMentions x a
+  | .temp y a => (if x == y then 1 else 0) + exprMentions x a
+  | .unary _ a | .withDrops a _ _ _ => exprMentions x a
   | .binary _ a b => exprMentions x a + exprMentions x b
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => 0
 
