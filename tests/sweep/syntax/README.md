@@ -265,8 +265,8 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 851 probes here and 426 in
-`tests/parse/`, all recorded. The model disagrees with 571 of the first,
+Steps 1 to 3 of the loop are done: 849 probes here and 426 in
+`tests/parse/`, all recorded. The model disagrees with 558 of the first,
 listed in this folder's `behind.json` and, two of them, in the shared one,
 and reports another line for 108 of the second. Many of those that disagree
 need features that are being modelled elsewhere: conditional expressions
