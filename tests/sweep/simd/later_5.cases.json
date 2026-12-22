@@ -1,0 +1,8 @@
+{"template": "main.template", "cases": [
+{"name": "cv_bool_Float64", "statements": ["var v = SIMD[DType.bool, 2](fill=True)\nprint(Float64(v))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: constructing from an `Intable` value requires an integral dtype"},
+{"name": "cv_bool_Scalarb", "statements": ["var v = SIMD[DType.bool, 2](fill=True)\nprint(Scalar[DType.bool](v))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: constructing from an `Intable` value requires an integral dtype"},
+{"name": "cv_bool_SIMD4", "statements": ["var v = SIMD[DType.bool, 2](fill=True)\nprint(SIMD[DType.int32, 4](v))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "cv_bool_String", "statements": ["var v = SIMD[DType.bool, 2](fill=True)\nprint(String(v))"], "outcome": "finished", "stdout": ["[True, True]"]},
+{"name": "cv_bool_Bool", "statements": ["var v = SIMD[DType.bool, 2](fill=True)\nprint(Bool(v))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "cv1_f", "statements": ["var v = SIMD[DType.float32, 1](2.5)\nprint(Int(v), Int8(v), Float64(v), SIMD[DType.int32, 4](v))"], "outcome": "finished", "stdout": ["2 2 2.5 [2, 2, 2, 2]"]}
+]}
