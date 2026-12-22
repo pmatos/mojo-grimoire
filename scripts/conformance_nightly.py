@@ -49,7 +49,7 @@ from conformance_compiler import (
     same_first_error,
     wrapper_problem,
 )
-from conformance_lists import COMPILER_BUGS, ruled_bugs
+from conformance_lists import bug_records, ruled_bugs
 from conformance_nightly_report import options
 from conformance_nightly_report import report as report_files
 
@@ -166,15 +166,11 @@ def label(program: Path) -> str:
 def bug_entries() -> list[tuple[str, str]]:
     """Each compiler bug's decision-log entry, or its record's name, and its
     reproducer."""
-    found = []
-    index = json.loads(COMPILER_BUGS.read_text())
-    for bug in index.get("bugs", []):
-        record = json.loads((COMPILER_BUGS.parent / bug["entry"]).read_text())
-        if isinstance(record.get("reproducer"), str):
-            found.append(
-                (bug.get("decision_log") or bug["entry"], record["reproducer"])
-            )
-    return found
+    return [
+        (bug.get("decision_log") or f"compiler-bugs/{name}", bug["reproducer"])
+        for name, bug in bug_records().items()
+        if isinstance(bug.get("reproducer"), str)
+    ]
 
 
 def same_run(old: Result, new: Result) -> bool:

@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SUITE = ROOT / "tests" / "conformance"
 DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
-COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
+COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs"
 BEHIND = "tests/conformance/behind.json"
 SWEEP_BEHIND = "tests/sweep/behind.json"
 SWEEP_LIST = re.compile(r"^tests/sweep/(?:[^/]+/)?behind\.json$")
@@ -152,22 +152,28 @@ class Excuses:
         return Judgement("disagree" if found else "agree", found)
 
 
+def bug_records(folder: Path = COMPILER_BUGS) -> dict[str, dict]:
+    """The records of the compiler bugs, by file name: the folder is the
+    list, so that a new bug is a new file and changes no other."""
+    return {p.name: json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))}
+
+
 def ruled_bugs(
     known: Path = SUITE / "known.json",
     bugs: Path = COMPILER_BUGS,
     log: Path = DECISION_LOG,
 ) -> dict[str, str]:
     """The programs that a ruled compiler bug names, with its entry: those
-    that known.json lists, or that a bug of compiler-bugs.json lists in
+    that known.json lists, or that a record of compiler-bugs/ lists in
     its suite_programs, under an entry of the decision log. A bug that
-    shows only below -O3 names its programs in compiler-bugs.json alone,
+    shows only below -O3 names its programs in its record alone,
     since the model agrees with their recorded result. A bug ruled a draft
     only has no entry (`decision_log` null), so it excuses none. Nor does
     behind.json, whose programs are no compiler bug."""
     text = log.read_text()
     named = list(load_known(known).items()) + [
         (name, bug.get("decision_log") or "")
-        for bug in json.loads(bugs.read_text())["bugs"]
+        for bug in bug_records(bugs).values()
         for name in bug.get("suite_programs", [])
     ]
     return {name: entry for name, entry in named if is_entry(entry, text)}
