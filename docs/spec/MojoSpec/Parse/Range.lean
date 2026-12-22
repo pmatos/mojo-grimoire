@@ -19,7 +19,9 @@ arguments. A local declaration of the same name takes precedence.
 `r.__getitem__(i)`, even where a reference is expected. The type
 of the receiver determines this choice. An integer result alone
 could also be a list element or an integer lane. The range index
-is inferred without an expected type. So is an index into a String.
+is inferred without an expected type. So is an index into a String or a
+tuple. An index into a tuple that is known before the program runs names a
+field (`tupleElement`).
 In particular, `s[[0]]` fails to match the positional getter even in
 an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
@@ -49,11 +51,11 @@ MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Parse.TyEnv.rangeRead 7915240016382010405
+MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 16119884548179087900
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 17753911304516521385
 
 MojoGrimoire.Parse.TyEnv.rangeCallOutside 9573558332390005461
 

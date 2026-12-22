@@ -33,6 +33,7 @@ def checkPrintArg (prog : Program) : Expr → CheckM Unit
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
     unless printable prog t do throw (CheckError.notPrintable t)
+    checkWriters prog t
 
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as

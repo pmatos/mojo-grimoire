@@ -41,7 +41,7 @@ each struct's conformances, a name that names no
 type and a parameter name that repeats an earlier one of its function
 type are rejected in the order they are written, each parameter's type
 before its name (`checkTyNames`), a name by the error of its kind and
-place (`nameError`). A trait is no field's type: Mojo reports "struct
+place (`nameError`). An element of a tuple may have the type of `None`. A trait is no field's type: Mojo reports "struct
 fields do not support trait types", `invalidType`. A subscript in the field's type
 can require a method. If an unnamed parameter follows a named one
 in that method's signature, the lookup gives `invalidType` for the
@@ -131,7 +131,7 @@ MojoGrimoire.Check.resolveRoot 1518442268437831661
 
 MojoGrimoire.Check.waitingStruct 9746108384427962622
 
-MojoGrimoire.Check.checkFieldTypes 13541589911544361680
+MojoGrimoire.Check.checkFieldTypes 10288085196458865597
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 

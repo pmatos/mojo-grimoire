@@ -3,7 +3,6 @@
   "behind": {
     "destruction/d_elem_cond_n": 1592,
     "destruction/d_elem_cond_u": 1592,
-    "destruction/d_elem_copyinit": 1592,
     "destruction/d_field_cond_n": 1592,
     "destruction/d_field_cond_u": 1592,
     "destruction/d_var_cond_n": 1592,
@@ -104,7 +103,6 @@
     "p96/c6": 1595,
     "syntax/in_list_literal": 1600,
     "syntax/ternary_getter": 1600,
-    "transfers/cf_elem_replaced": 1594,
     "transfers/cf_field_last": 1594,
     "transfers/cf_field_last_n": 1594,
     "transfers/cf_field_last_own": 1594,

@@ -182,14 +182,6 @@ $`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type, or two $
 that decides, of that type: each place operand was copied, implicitly.
 :::
 
-:::readable MojoGrimoire.Check.rejectSliceReceiver
-*Rule: a slice of a value that takes none.* A value whose type has no
-getter for a slice is rejected once the parts of the slice are typed. An
-array has other getters, so the error is `noMatchingMethod` of
-`__getitem__`; any other value takes no slice, and the error is
-`notAList`.
-:::
-
 :::readable MojoGrimoire.Check.calledMethodSig
 *Rule: a called field.* A method call $`p.m(e^*)` has the signature of
 the method $`m` of its receiver's type (`methodSig`). When the type has
@@ -259,5 +251,4 @@ MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
 MojoGrimoire.Check.calledMethodSig 16154046402252087218
 
-MojoGrimoire.Check.rejectSliceReceiver 18326045206458079509
 ```

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Outside
+import MojoGrimoire.Parse.TupleValues
 
 /-!
 The subscript of a range, and the remaining uses of
@@ -30,11 +31,13 @@ structure InferredPlace where
 the generic index parameter. A String also keeps the index's own
 type, so `[0]` cannot become an integer index in an assignment.
 During the subset walk a type-shaped index already known to be
-invalid (#232) yields no integer to exclude a later loop. -/
+invalid (#232) yields no integer to exclude a later loop. An element of
+a tuple is a field (`tupleElement`). -/
 def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     (infer : Ty → Expr) : InferredPlace :=
+  if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
   let (result, computed) := env.indexInfo t
-  let i := infer (if computed || t == some .string then .unknown else .int)
+  let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)
   let result := match p, i with
     | .var x, .list u [] =>
       if computed && env.invalidRange.isSome && bindsSourceName (typeName u) x &&

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.TypeNames
+import MojoGrimoire.Print.Type
 
 /-!
 Generic functions and their instances (#1333).
@@ -37,12 +38,24 @@ fill: all of a function's, and a method's after its receiver. -/
 def genericParams (g : Name) (fd : FunDecl) : List Param :=
   if g.contains '.' then fd.params.drop 1 else fd.params
 
+/-- The pieces of `cs` between the commas outside any brackets, each
+without the space after the comma; `depth` counts the brackets open, and
+`piece` holds the piece being read, reversed. -/
+def splitTypeArgs (depth : Nat) (piece : List Char) : List Char → List String
+  | [] => [String.ofList piece.reverse]
+  | c :: cs =>
+    if c == ',' && depth == 0 then String.ofList piece.reverse :: splitTypeArgs 0 [] cs
+    else if c == ' ' && piece.isEmpty then splitTypeArgs depth [] cs
+    else
+      let depth := if c == '[' || c == '(' then depth + 1 else if c == ']' || c == ')' then depth - 1 else depth
+      splitTypeArgs depth (c :: piece) cs
+
 /-- The generic function and the type arguments that the name of an
 instance (`instanceName`) holds; none for any other name. -/
 def decodeInstance (f : Name) : Option (Name × List String) :=
   match f.splitOn "[" with
-  | [g, rest] =>
-    if rest.endsWith "]" then some (g, (String.ofList rest.toList.dropLast).splitOn ", ")
+  | g :: rest@(_ :: _) =>
+    if f.endsWith "]" then some (g, splitTypeArgs 0 [] ("[".intercalate rest).toList.dropLast)
     else none
   | _ => none
 
@@ -150,10 +163,23 @@ def instanceError (prog : Program) (f : Name) : Option CheckError := do
 def isInstance (prog : Program) (f : Name) : Bool :=
   (decodeInstance f).any fun (g, _) => (prog.generics.lookup g).isSome
 
+/-- The text `cs` of a type with each name that `σ` replaces, `word` holding
+the name being read, reversed. -/
+def renameTypes (σ : List (Name × String)) (word : List Char) : List Char → String
+  | [] => let w := String.ofList word.reverse; (σ.lookup w).getD w
+  | c :: cs =>
+    if c.isAlphanum || c == '_' then renameTypes σ (c :: word) cs
+    else
+      let w := String.ofList word.reverse
+      (σ.lookup w).getD w ++ c.toString ++ renameTypes σ [] cs
+
 mutual
-/-- The type `t` with each struct that `σ` names replaced by its type. -/
+/-- The type `t` with each struct that `σ` names replaced by its type, also
+in the name of a type of tuples (`tupleName`), which holds the names of its
+elements' types. -/
 def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
-  | .struct s => (σ.lookup s).getD (.struct s)
+  | .struct s => (σ.lookup s).getD (.struct (if isTupleName s
+      then renameTypes (σ.map fun (a, t) => (a, Print.tyText t)) [] s.toList else s))
   | .list t => .list (Ty.substStructs σ t)
   | .listIter t k => .listIter (Ty.substStructs σ t) k
   | .array t n => .array (Ty.substStructs σ t) n
@@ -178,11 +204,35 @@ def genericMethod (prog : Program) (t : Option Ty) (m : Name) : Option Name :=
   | some (.struct s) => if (prog.generics.lookup (s ++ "." ++ m)).isSome then some (s ++ "." ++ m) else none
   | _ => none
 
+/-- The types of the elements of the tuples of type `t`, if `t` is a type
+of tuples that the program declares. -/
+def tupleTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
+  match t with
+  | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (·.2)) else none
+  | _ => none
+
+/-- The type parameters `arch`, bound as `binds`, with those that the
+parameter type `p` holds and `binds` lacks bound as the type `u` of an
+argument has them: `p` is one itself, or a type of tuples as `u` is, of
+which each element binds, `fuel` levels deep. -/
+def bindTypes (prog : Program) (arch : List Name) :
+    Nat → List (Name × Ty) → Ty → Ty → List (Name × Ty)
+  | 0, binds, _, _ => binds
+  | fuel + 1, binds, p, u =>
+    match p, tupleTypes? prog p, tupleTypes? prog u with
+    | .struct a, none, _ =>
+      if arch.contains a && (binds.lookup a).isNone then binds ++ [(a, u)] else binds
+    | _, some ps, some us =>
+      if ps.length != us.length then binds
+      else (ps.zip us).foldl (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds
+    | _, _, _ => binds
+
 /-- The instance that a call of the generic function `g` runs, from the
 types `ts` of its arguments, with its parameters (a method's after its
 receiver, `genericParams`) and its result: each type
 parameter takes the type of the first argument whose parameter has its
-type, an integer literal's as an `Int`. When the arguments are as many as
+type, or holds it as an element of a tuple (`bindTypes`), an integer
+literal's as an `Int`. When the arguments are as many as
 the parameters and each type parameter is bound to a type that meets its
 bounds, the instance is that of those types; when one is left unbound, it
 is `g[?]`, which the program never declares (`instanceError`). Otherwise
@@ -197,10 +247,8 @@ def genericCall (prog : Program) (g : Name) (ts : List (Option Ty)) :
   let arch := archetypesOf prog g
   guard (ps.length == ts.length)
   guard ((ps.zip ts).all fun (p, t) => t.isSome || !arch.any (Ty.struct · == p.ty))
-  let binds := (ps.zip ts).foldl (fun (acc : List (Name × Ty)) (p, t) =>
-    match p.ty, t with
-    | .struct a, some u => if arch.contains a && (acc.lookup a).isNone then acc ++ [(a, u)] else acc
-    | _, _ => acc) []
+  let binds := (ps.zip ts).foldl (fun acc (p, t) =>
+    t.elim acc (bindTypes prog arch (prog.structs.length + 1) acc p.ty)) []
   match arch.mapM (fun a => binds.lookup a) with
   | none => pure (instanceName g ["?"], ps, fd.result)
   | some us =>

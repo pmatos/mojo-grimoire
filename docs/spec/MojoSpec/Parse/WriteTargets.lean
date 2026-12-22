@@ -125,13 +125,6 @@ has a subscript of a struct read late, so the reference is bound to the
 element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
-:::readable MojoGrimoire.Parse.eagerValue
-*Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
-read as it is evaluated, before the getters of the subscripts read late
-in $`i`, as Mojo does: a subscript read late there is a call of
-its getter as a method.
-:::
-
 :::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
 *Rule: a literal that stands.* Where a literal initializes a list, an
 array or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
@@ -204,8 +197,6 @@ MojoGrimoire.Parse.inPlaceStruct 6468006907568755542
 MojoGrimoire.Parse.inPlaceThrough 6488411995629529832
 
 MojoGrimoire.Parse.refSubscript 8951471228460035224
-
-MojoGrimoire.Parse.eagerValue 16193793295050926078
 
 MojoGrimoire.Parse.keptLiteral 13577774676998704956
 

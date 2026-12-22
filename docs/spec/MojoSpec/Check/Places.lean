@@ -147,6 +147,14 @@ types $`p`, then the field.
 The rule of a member that a struct's name lacks fails only for a name that no variable in scope has, of a struct that lacks the member, and changes nothing.
 :::
 
+:::readable MojoGrimoire.Check.checkTupleIndex
+*Rule: the range of an index into a tuple.* An index past the last element
+is `constantIndexOutOfBounds` and one below zero is `negativeIndex`: there
+is no counting from the end. Both are errors of instantiation, so they come
+after every error of types, and only in a function that the program can
+call.
+:::
+
 ```pins
 MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
@@ -231,4 +239,6 @@ MojoGrimoire.Check.intIndexed 15155628736128652149
 MojoGrimoire.Check.wholeOrigin 18101323711107388607
 
 MojoGrimoire.Check.wholeOrigin.go 7352033134882306320
+
+MojoGrimoire.Check.checkTupleIndex 573838123583428395
 ```

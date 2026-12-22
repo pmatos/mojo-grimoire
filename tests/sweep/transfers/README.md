@@ -64,7 +64,10 @@ getter's result. A *transfer* is a place followed by `^`.
    `ret_rp_loc` and `cc_va_x` (its own copy initializer) move, while
    `ic_va_x`, `ret_ic_loc` and `cv_va_x` (its own move initializer only)
    copy. The source of a copy dies right after the copy when that was its
-   last use.
+   last use. When one operation takes the variable several times and that
+   is its last use, only the last destination gets the value itself, and
+   the others get copies: `f(x, x)` copies `x` once (`mt_fn2`, `mt_fn3`,
+   `mt_ctor`, `mt_list`), while a field is copied each time (`mt_field`).
    A field of a variable that the program assigns before it reads it again
    counts as a variable of its own here: its last use before `h.t = …`
    moves (`fr_take`, `fr_take_mid`, `fr_var`, `fr_self`, `cf_field_last*`),
@@ -215,6 +218,7 @@ read again; every value's destructor prints `del N`. A copy is a second
   (`kcopy`, `scopy`, `lcopy`, `ccopy`, `qcopy`, `ccopyT`, `tmut`,
   `xfield`) and a generic function's result (`gint`, `gT`, `gC`).
 
+- `mt_*`: a variable given to several owning destinations of one operation.
 - `fr_*`: the last use of a field that the program assigns, or does not,
   before it reads it again, with a `V` whose copy and move initializers
   print. Found while probing [conditional expressions](../ternary/README.md)
@@ -228,8 +232,8 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,233 of the 1,279 recorded probes here. The other
-46 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,234 of the 1,279 recorded probes here. The other
+45 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
@@ -243,9 +247,8 @@ a reference since the seventh. The rest, by cause:
 - A copy that nothing uses, which the model makes and the compiler does
   not (rule 3, 14 of the `cu_*` probes).
 - A field or element that is replaced later, which the model copies as if
-  its old value were still needed (rule 3, 9 of the `cf_*` and 5 of the
-  `fr_*` probes). The old value of a replaced element dies before the copy
-  (`cf_elem_replaced`).
+  its old value were still needed (rule 3, 10 of the `cf_*` and 5 of the
+  `fr_*` probes).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
 - Syntax the model does not read yet: a method or a field of a call's

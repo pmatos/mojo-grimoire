@@ -7,7 +7,10 @@ be unrecognized.
 - `SIMD` vectors of more than one lane, `DType` as a value, and the
   functions on numbers, such as `min`, `abs` and `divmod`.
 - The operators `is` and `in`.
-- Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
+- Unpacking a tuple, as in `var a, b = t`, `a, b = t` and
+  `for a, b in xs`, and the methods `reverse` and `concat` of a tuple
+  ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
+- `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
   standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the

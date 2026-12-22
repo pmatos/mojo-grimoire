@@ -36,7 +36,7 @@ among the arguments wait for the call, which checks its steps
 (`settleSteps`) and then makes their changes before its own.
 :::
 
-:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
+:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
 `String` and `print` both take a sequence of writable values. Each
 argument is evaluated before the borrowed places are read together.
 The late getters among them wait for the operation, which checks its
@@ -44,6 +44,10 @@ steps (`settleSteps`).
 A value lacking the writing operation gives `notPrintable` in `print`
 and `noMatchingInit` in `String`. The latter also has no initializer
 for `None`. A variable named `None` is an ordinary argument instead. `String` gives a stored string and `print` gives `None`.
+Writing a value instantiates its writer (`checkWriters`), so an error in
+the instantiation of a struct's `write_to` rejects a program that prints
+the struct, and a list whose elements cannot be copied is
+`violatedConstraint`.
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -67,12 +71,20 @@ is `typeMismatch`. A `format` argument that cannot be written, such as
 `None`, is `notPrintable`.
 :::
 
+:::readable MojoGrimoire.Check.tupleIndexError
+*Rule: an index into a tuple.* The index of a tuple is an `Int` whose value
+is known before the program runs. A floating-point index is
+`violatedConstraint`, and one of any other type is `typeMismatch`. An `Int` that is not known, since it reads a variable, a
+parameter, a field or an element, is `valueAsType`, whether the element is
+read or assigned.
+:::
+
 ```pins
 MojoGrimoire.Check.checkInvocation 4370317364102285264
 
 MojoGrimoire.Check.callOrder 4692337122464703614
 
-MojoGrimoire.Check.writableArg 5530356322954203488
+MojoGrimoire.Check.writableArg 1434994593095433792
 
 MojoGrimoire.Check.checkWriting 5288776525427225696
 
@@ -80,17 +92,21 @@ MojoGrimoire.Check.printable 394578785866903474
 
 MojoGrimoire.Check.finishPrint 6341958214304622851
 
-MojoGrimoire.Check.checkSubscriptType 8510968848550091553
+MojoGrimoire.Check.checkSubscriptType 8115491487557981731
 
 MojoGrimoire.Check.sliceMisfit 12968181433114937604
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 9889850152749476082
+MojoGrimoire.Check.rejectStringMethod 2208163973729744717
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.noneValue 1460458294044633188
 
 MojoGrimoire.Check.literalResult 9785807011537525851
+
+MojoGrimoire.Check.checkWriters 277892264906505188
+
+MojoGrimoire.Check.tupleIndexError 945308178929409517
 ```

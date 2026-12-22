@@ -20,7 +20,6 @@
     "literal-types/m_set_mixed": 1598,
     "literal-types/m_ternary_str": 1598,
     "literal-types/m_ternary_typed": 1598,
-    "literal-types/m_tuple_parts": 1598,
     "literal-types/o_compare_chain": 1598,
     "literal-types/o_compare_lit": 1598,
     "literal-types/w_lit_none": 1598,
@@ -29,7 +28,6 @@
     "literal-types/w_lit_ternary_lit_float_var": 1598,
     "literal-types/w_lit_ternary_mixed": 1598,
     "literal-types/w_lit_ternary_var_lit": 1598,
-    "literal-types/w_lit_tuple": 1598,
     "literal-types/w_var_dict": 1598,
     "literal-types/w_var_none": 1598,
     "literal-types/w_var_set": 1598,
@@ -37,7 +35,6 @@
     "literal-types/w_var_ternary_lit": 1598,
     "literal-types/w_var_ternary_lit_float_var": 1598,
     "literal-types/w_var_ternary_mixed": 1598,
-    "literal-types/w_var_ternary_var_lit": 1598,
-    "literal-types/w_var_tuple": 1598
+    "literal-types/w_var_ternary_var_lit": 1598
   }
 }

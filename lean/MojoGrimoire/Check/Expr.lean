@@ -257,7 +257,9 @@ indexable type. A transfer requires a whole transferable base. -/
 def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
-  | .field p _ => indicesOf prog typed p
+  | .field p f => do
+    indicesOf prog typed p
+    if isElementField f then checkTupleIndex prog p f (← placeTy prog p)
   | .index p i => do
     indicesOf prog typed p
     (if typed then do

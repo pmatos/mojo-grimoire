@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Core.Tuple
 
 /-!
 The names, keywords and types of the concrete syntax.
@@ -125,6 +126,10 @@ def fnEffects : P Bool := do
   unless thin do fail "a function type that is not `thin`"
   pure raises
 
+/-- The generic types that the parser reads applied to type arguments
+(`appliedTy`), beside `List` and `Array`. -/
+def appliedGenerics : List Name := ["Tuple"]
+
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
 def namedType : Name → Ty
@@ -138,7 +143,8 @@ mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
 `def(…) thin -> T` (#418). An integer literal there is a value where a
-type is expected, which the checker rejects (`literalTy`, #1596). The argument reader
+type is expected, which the checker rejects (`literalTy`, #1596), and so
+is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). The argument reader
 distinguishes a subscript on a local name from a type application. -/
 def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
@@ -155,6 +161,7 @@ def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
+    if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs argument fuel ")")
     match ← name with
     | "List" => do
       expectSym "["
@@ -169,8 +176,22 @@ def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
       expectSym "]"
       pure (.array (typeArgument t) n)
     | s =>
+      if appliedGenerics.contains s then
+        if ← acceptSym "[" then return appliedTy s (← typeArgs argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
       pure (namedType s)
+
+/-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
+up to its `]`, or the types of a tuple, up to its `)`, the symbol `close`:
+types separated by commas. -/
+def typeArgs (argument : Name → P Ty → P Ty) : Nat → String → P (List Ty)
+  | 0, _ => fail "a type too deeply nested"
+  | fuel + 1, close => do
+    if ← acceptSym close then return []
+    let t := typeArgument (← ty argument fuel)
+    if ← acceptSym "," then return t :: (← typeArgs argument fuel close)
+    expectSym close
+    return [t]
 
 /-- Reads the parameters of a function type, after its `(` and up to its
 `)`: each a type, optionally preceded by `:` or `x:`, after any convention. -/
