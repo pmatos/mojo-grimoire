@@ -1,0 +1,23 @@
+{"template": "ints.template", "cases": [
+{"name": "el_temp_mut", "statements": ["var xs: List[Int] = [1, 2, 3]\ninc(xs[1:][0])\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 12, 3]"]},
+{"name": "el_var_mut", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar a = xs[1:]\ninc(a[0])\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 12, 3]"]},
+{"name": "hu_cond_move", "statements": ["var xs = ml(1)\nvar a = xs[0:]\nif len(a) == 9:\n    var ys = xs^\n    print(ys)\nelse:\n    print(a)"], "outcome": "finished", "stdout": ["ml 1", "[1, 2, 3]"]},
+{"name": "iv_elem_mut", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar a = xs[1:]\ninc(xs[1])\nprint(a)"], "outcome": "finished", "stdout": ["[12, 3]"]},
+{"name": "mx_arr_temp_store", "statements": ["ma(1)[1:][0] = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "mx_copy_recv", "statements": ["var xs = ml(1)\nvar a = xs.copy()[1:]\nxs.append(5)\nprint(a)"], "outcome": "finished", "stdout": ["ml 1", "[2, 3]"]},
+{"name": "mx_fill_temp", "statements": ["ml(1)[0:].fill(3)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'fill': violated constraint"},
+{"name": "mx_for_ref_temp", "statements": ["for ref x in ml(1)[0:]:\n    x = 4\n    print(x)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "mx_inc_temp", "statements": ["inc(ml(1)[0:][0])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'inc': value passed to mutable argument 'n' must be mutable"},
+{"name": "mx_ref_elem_temp", "statements": ["ref r = ml(1)[1:][0]\nprint(\"mid\")\nr = 4"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "or_aug", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs[num(1):num(3)][num(0)] += num(9)\nprint(xs)"], "outcome": "finished", "stdout": ["num 1", "num 3", "num 0", "num 9", "[1, 11, 3]"]},
+{"name": "or_oob_when", "statements": ["var xs: List[Int] = [1, 2, 3]\nprint(num(7), len(xs[2:9]), num(8))"], "outcome": "failed", "stdout": ["num 7"], "diagnostic": "slice end index 9 is out of bounds, valid range is 0 to 3"},
+{"name": "or_parts", "statements": ["print(ml(1)[num(0):num(2)])"], "outcome": "finished", "stdout": ["ml 1", "num 0", "num 2", "[1, 2]"]},
+{"name": "or_place_change", "statements": ["var xs: List[Int] = [1, 2, 3]\nprint(xs[num(1):num(3)][num(1)])"], "outcome": "finished", "stdout": ["num 1", "num 3", "num 1", "3"]},
+{"name": "or_store_idx_oob", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs[num(1):num(3)][num(5)] = num(9)\nprint(xs)"], "outcome": "failed", "stdout": ["num 1", "num 3", "num 5"], "diagnostic": "index 5 is out of bounds, valid range is 0 to 1"},
+{"name": "or_store_oob", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs[num(1):num(5)][num(0)] = num(9)\nprint(xs)"], "outcome": "failed", "stdout": ["num 1", "num 5"], "diagnostic": "slice end index 5 is out of bounds, valid range is 0 to 3"},
+{"name": "or_store_value_order", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs[num(1):num(3)][num(0)] = num(9)\nprint(xs)"], "outcome": "finished", "stdout": ["num 1", "num 3", "num 0", "num 9", "[1, 9, 3]"]},
+{"name": "or_store_var", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar a = xs[1:]\na[num(0)] = num(9)\nprint(xs)"], "outcome": "finished", "stdout": ["num 0", "num 9", "[1, 9, 3]"]},
+{"name": "or_two_args", "statements": ["var xs: List[Int] = [1, 2, 3]\nprint(len(xs[num(0):num(1)]), len(xs[num(1):num(2)]))"], "outcome": "finished", "stdout": ["num 0", "num 1", "num 1", "num 2", "1 1"]},
+{"name": "temp_print", "statements": ["print(ml(1)[1:])"], "outcome": "finished", "stdout": ["ml 1", "[2, 3]"]},
+{"name": "ty_temp", "statements": ["var a: Bool = ml(1)[0:1]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Span[Int, origin_of(__call_result_tmp__[\"element\"])]' value to 'Bool'"}
+]}

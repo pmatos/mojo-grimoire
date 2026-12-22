@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'swap_elements': value passed to 'self' cannot be converted from 'Span[Int, origin_of(xs[\"element\"])]' to 'MutSpan[Int, self.origin]'"
+}

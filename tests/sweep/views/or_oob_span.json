@@ -1,0 +1,8 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "num 1"
+  ],
+  "class": null,
+  "diagnostic": "slice end index 9 is out of bounds, valid range is 0 to 3"
+}

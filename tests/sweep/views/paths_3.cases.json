@@ -1,0 +1,14 @@
+{"template": "paths.template", "cases": [
+{"name": "vm_sv_lset", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.l[0] = 1\nprint(v)"], "outcome": "finished", "stdout": ["[5, 6]"]},
+{"name": "vm_sv_mpush", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.m.append(1)\nprint(v)"], "outcome": "finished", "stdout": ["[5, 6]"]},
+{"name": "vm_sv_mu", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nmu(h)\nprint(v)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'h.s[\"element\"]'"},
+{"name": "vm_sv_mul", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nmu2(h.l)\nprint(v)"], "outcome": "finished", "stdout": ["[5, 6]"]},
+{"name": "vm_sv_n", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.n = 1\nprint(v)"], "outcome": "finished", "stdout": ["[5, 6]"]},
+{"name": "vm_sv_rdh", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nrd(h)\nprint(v)"], "outcome": "finished", "stdout": ["0", "[5, 6]"]},
+{"name": "vm_sv_s00", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.s[0][0] = 1\nprint(v)"], "outcome": "finished", "stdout": ["[1, 6]"]},
+{"name": "vm_sv_s0app", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.s[0].append(1)\nprint(v)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'h.s[\"element\"][\"element\"]'"},
+{"name": "vm_sv_s0as", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.s[0] = [1]\nprint(v)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'h.s[\"element\"][\"element\"]'"},
+{"name": "vm_sv_s1app", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.s[1].append(1)\nprint(v)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'h.s[\"element\"][\"element\"]'"},
+{"name": "vm_sv_sapp", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.s.append([1])\nprint(v)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'h.s[\"element\"]'"},
+{"name": "vm_sv_vapp", "statements": ["var h = H()\nvar v = h.s[0:][0][0:]\nh.s[0:][1].append(1)\nprint(v)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'h.s[\"element\"][\"element\"]'"}
+]}

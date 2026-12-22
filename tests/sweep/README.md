@@ -160,6 +160,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   model is behind.
 - `struct-subscripts/`: the probes of the same feature about a struct with
   `__getitem__` and `__setitem__`, with a `behind.json` of their own.
+- `views/` and `view-types/`: the probes of #1225, slices that give a view,
+  a `Span`, the second holding those on conversions, members and slices of
+  other values. The README of `views/` states the rule that explains them,
+  and each `behind.json` lists the probes on which the model is behind.
 - `syntax/`: the feature of #1600, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `string-members/`: the members of a stored String, opened by the review
