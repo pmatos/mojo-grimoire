@@ -267,10 +267,7 @@ probes alone.
 ## The model
 
 The model follows this rule. Of the 705 probes here and in
-`ternary-types/`, the two folders' `behind.json` list 259 under #1753, and
-234 of these wait only for the decorator `@implicit`, which marks an
-initializer as a conversion ([implicit](../implicit/README.md)). The other 25
-differ for these reasons:
+`ternary-types/`, it misses 25, which `behind.json` lists under #1753:
 
 - A field or an element assigned again later is copied at its last use
   before that instead of moved, and `append` moves no element with a move

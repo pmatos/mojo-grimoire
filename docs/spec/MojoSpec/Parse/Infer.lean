@@ -86,8 +86,8 @@ every declaration
 declared after the others (`inferInstances`) and each type of tuples that
 the program uses declared after those (`inferWithTuples`), and each transfer that a
 call borrows written as a borrowed place (`borrowProgram`).
-The initializers a struct declares before its last (`replacedInits`) are
-left as written: nothing runs them. The constructs outside the subset
+Each initializer that a struct declares before its last gets a name of its
+own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
 
@@ -102,7 +102,7 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 16142598456862640047
+MojoGrimoire.Parse.inferStruct 15780164676899213905
 
 MojoGrimoire.Parse.inferProgram 8097177025292747373
 
@@ -110,7 +110,7 @@ MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
-MojoGrimoire.Parse.inferDeclared 8440095016835423188
+MojoGrimoire.Parse.inferDeclared 11839649379911008376
 
 MojoGrimoire.Parse.inferWithTuples 13872079326384704620
 

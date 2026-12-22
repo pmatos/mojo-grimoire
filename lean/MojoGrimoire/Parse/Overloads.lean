@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
+import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Operators
@@ -27,13 +28,12 @@ covers its declarations: each is one that the compiler accepts alone
 `main`, no struct's, no destructor's, no field's of the method's struct,
 which no struct of the program declares twice, and no repeat of a
 `@fieldwise_init` initializer. The model resolves the calls of a free
-function written by its name, and of a method written `p.m(…)` or
-`S.m(…)` (`resolvedName`). The other overload sets stay outside the
+function written by its name, of a method written `p.m(…)` or `S.m(…)`,
+and of an initializer written `S(…)` (`resolvedName`). The other overload sets stay outside the
 subset (#417): those of `print`, `len` and `range`; those of a method
 that the language calls by an operator, a subscript, a test, a call of a
-value, a construction or a copy, whose name is a special name `__m__` or
-`copy`, including multiple written initializers. A call that fits two declarations equally
-well names `ambiguousName f`, which validation rejects as
+value or a copy, whose name is a special name `__m__` or `copy`. A call that
+fits two declarations equally well names `ambiguousName f`, which validation rejects as
 `ambiguousCall`, as the compiler does (#761). -/
 
 namespace MojoGrimoire.Parse
@@ -115,7 +115,7 @@ construction or a copy, whose name is a special name `__m__` or `copy`. -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
   | none => !["print", "len", "range"].contains f
-  | some _ => f != "copy" && !(f.startsWith "__" && f.endsWith "__")
+  | some _ => f == "__init__" || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and
@@ -176,24 +176,15 @@ def renameOverloads (prog : Program) : Program :=
     structs := prog.structs.map fun sd =>
       { sd with methods := renameDecls groups (some sd.name) sd.methods } }
 
-/-- A construction with one explicit initializer and one synthesized by
-`@fieldwise_init` chooses between them like a free call (#1405). Both
-give the struct. Rank fields passed by value as `imm`, the rest as `var`.
-The explicit initializer keeps the bare name, the synthesized one takes
-the next overload name. A failed choice names the initializer. -/
+/-- The declarations that a call of `f` chooses among, with the name that a
+failed choice gives: those of a free function, or the initializers of a
+struct. -/
 def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   match findStruct prog f with
   | none => (f, funCandidates prog f)
-  | some sd => match sd.init with
-    | some fd =>
-      if !sd.earlierInits.isEmpty || !synthesizesFieldwise sd then (f, []) else
-        let ps := sd.fields.map fun (x, t) =>
-          Param.mk (if byValueIn prog t then .read else .owned) x t
-        let name := overloadName f 1
-        (methodCallee f "__init__",
-          [⟨f, { fd with params := fd.params.tail, result := .struct f }⟩,
-           ⟨name, ⟨name, ps, .struct f, [], none, false⟩⟩])
-    | none => (f, [])
+  | some sd =>
+    let cands := initCandidates prog sd
+    if cands.length < 2 then (f, []) else (methodCallee f "__init__", cands)
 
 /-- The elements of the argument `e` when it is a list literal with no type
 of its own. -/
@@ -272,7 +263,8 @@ stores back being a place, which may change when its receiver may
 (`TyEnv.setterSubscript`); when it is a list literal with
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); whether it is a constant (`constantArg`); and
-the types of optional values that hold it (#1332). -/
+the types that it converts to, those of optional values that hold it (#1332)
+and those with an initializer that takes it (#1753). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
@@ -284,7 +276,8 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
   let wraps := fun u => (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
-  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps⟩
+  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome
+  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps, initializes⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
@@ -306,7 +299,8 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
     | _, _ =>
       let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
-      some ((held.getD (given prm.ty (e, t))).1))) args typed
+      let r := held <|> converted? prog prm.ty (e, t)
+      some ((r.getD (given prm.ty (e, t))).1))) args typed
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of

@@ -81,17 +81,17 @@ MojoGrimoire.Parse.Stmt.blockMapIn 9773010686317685097
 
 MojoGrimoire.Parse.FunDecl.mapIn 10489750288332999797
 
-MojoGrimoire.Parse.mapFuns 3342661846807933757
+MojoGrimoire.Parse.mapFuns 18110297705996066029
 
 MojoGrimoire.Parse.explicitCall 5665177731589489722
 
 MojoGrimoire.Parse.renameCall 1202771124076482581
 
-MojoGrimoire.Parse.boundMethods 5778757139230194976
+MojoGrimoire.Parse.boundMethods 7228173014138586784
 
-MojoGrimoire.Parse.archetype 15308699083800186553
+MojoGrimoire.Parse.archetype 10521302252016978631
 
-MojoGrimoire.Parse.withArchetypesOf 2321192900549783769
+MojoGrimoire.Parse.withArchetypesOf 14060399379135259129
 
 MojoGrimoire.Parse.withArchetypes 5752448352754833453
 
@@ -107,7 +107,7 @@ MojoGrimoire.Parse.Stmt.blockCallNames 14419460946523893743
 
 MojoGrimoire.Parse.programCallNames 14429593478534902816
 
-MojoGrimoire.Parse.withInstances 15854572907585579359
+MojoGrimoire.Parse.withInstances 5741804764235773544
 
 MojoGrimoire.Parse.inferInstances 777682345237567959
 

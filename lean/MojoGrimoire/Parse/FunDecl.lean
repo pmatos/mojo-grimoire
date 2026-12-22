@@ -177,16 +177,38 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     modify fun s => { s with defaults := s.defaults ++ [(owner.elim f (· ++ "." ++ f), ds)] }
   pure fd
 
-/-- Reads the decorator of a struct's or a trait's method, `@staticmethod`
-on a line of its own before the method's `def`, and says whether it was
-there. Any other decorator there is a syntax error. -/
-def staticDecorator : P Bool := do
-  unless ← acceptSym "@" do return false
+/-- The decorators of a method: `@staticmethod`, whose method takes no
+receiver, and `@implicit`, which makes an initializer a conversion
+(`MojoGrimoire.Parse.implicitInit?`). -/
+inductive MethodDecorator where
+  | static
+  | implicit
+  deriving BEq
+
+/-- Reads the decorator of a struct's or a trait's method, on a line of its
+own before the method's `def`, if there is one. Any other decorator there is
+a syntax error. -/
+def methodDecorator : P (Option MethodDecorator) := do
+  unless ← acceptSym "@" do return none
   let d ← name
-  unless d == "staticmethod" do fail s!"unknown decorator @{d}"
+  let decorator ← match d with
+    | "staticmethod" => pure MethodDecorator.static
+    | "implicit" => pure MethodDecorator.implicit
+    | _ => fail s!"unknown decorator @{d}"
   expectNewline
   if ← atKw "fn" then fnRemoved
-  unless ← atKw "def" do fail "expected a method after @staticmethod"
-  pure true
+  unless ← atKw "def" do fail s!"expected a method after @{d}"
+  pure (some decorator)
+
+/-- Rejects the decorator `d` of the method `fd`, which was just read, where
+it is `@implicit` and the method is no `__init__` that one positional
+argument can call. -/
+def checkImplicit (d : Option MethodDecorator) (fd : FunDecl) : P Unit := do
+  unless d == some .implicit do return
+  unless fd.name == "__init__" do fail "'@implicit' may only be applied to '__init__' methods"
+  let defaults := (← get).paramDefaults
+  let required := fd.params.tail.filter fun p => p.conv != .out && !defaults.any (·.1 == p.name)
+  unless fd.params.length ≥ 2 && required.length ≤ 1 do
+    fail "'@implicit' initializers must accept a single positional argument value"
 
 end MojoGrimoire.Parse

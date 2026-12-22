@@ -1,0 +1,6 @@
+{"template": "plain_raises.template", "cases": [
+{"name": "c_raises", "statements": ["try:\n    print(er(1) < er(-1) < er(3))\nexcept x:\n    print(\"caught\", x)"], "outcome": "finished", "stdout": ["er 1", "er -1", "caught neg"]},
+{"name": "c_raises_last", "statements": ["try:\n    print(er(1) < er(2) < er(-3))\nexcept x:\n    print(\"caught\", x)"], "outcome": "finished", "stdout": ["er 1", "er 2", "er -3", "caught neg"]},
+{"name": "c_raises_skip", "statements": ["try:\n    print(er(3) < er(2) < er(-3))\nexcept x:\n    print(\"caught\", x)"], "outcome": "finished", "stdout": ["er 3", "er 2", "False"]},
+{"name": "f_dictget", "statements": ["var d: Dict[Int, Int] = {1: 5}\nprint(0 < d[1] < 9)"], "outcome": "finished", "stdout": ["True"]}
+]}

@@ -1,0 +1,5 @@
+{"template": "calls_main.template", "cases": [
+{"name": "t_getter", "statements": ["var g = G(0)\nfor g[1] in range(2):\n    print(\"b\", g.n)\nprint(g.n)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "t_getter_idx", "statements": ["var g = G(0)\nfor g[e(1)] in range(2):\n    print(\"b\", g.n)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in 'for' iterator expression"},
+{"name": "t_call_ref", "statements": ["var n = 5\nfor idi(n) in range(2):\n    print(\"b\")\nprint(n)"], "outcome": "finished", "stdout": ["idi 5", "b", "idi 0", "b", "idi 1", "1"]}
+]}

@@ -135,7 +135,11 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    batch's checks and squash-merges it. Its update is a commit on the branch, so fetch before
    pushing to a queued PR. A ready PR re-enters the queue after every push,
    so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
-   work that still needs review. A PR from Dependabot, a fork or anyone else
+   work that still needs review. Mark it ready once its checks pass, not
+   right after a push: of five PRs marked ready up to six seconds before their
+   push's CI run began, Mergify kept seeing four as drafts, and queued none of
+   the four by itself (2026-12-20 to 2026-12-22). Turning such a PR into a
+   draft and back frees it. A PR from Dependabot, a fork or anyone else
    is queued by hand after review: check that its head commit
    (`gh pr view <N> --json headRefOid`) is the one reviewed, run
    `mergify queue add <N>`, then check the head again. A push takes such a

@@ -1,0 +1,3 @@
+{"template": "plain_top.template", "cases": [
+{"name": "or_2", "statements": ["def ss(s: String) -> String:\n    print(\"ss\", s)\n    return s\n\n\ndef main():\n    print(ss(\"x\") in ss(\"xyz\"))\n    print(ss(\"x\") + ss(\"y\") == ss(\"xy\"))"], "outcome": "finished", "stdout": ["ss x", "ss xyz", "True", "ss x", "ss y", "ss xy", "True"]}
+]}

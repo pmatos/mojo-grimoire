@@ -55,6 +55,11 @@ def baseName (n : Name) : Name :=
   | '$' :: rest => if rest.isEmpty then n else String.ofList rest.reverse
   | _ => n
 
+/-- The index in the internal name `n` of an overloaded declaration
+(`overloadName`), if it has one. -/
+def overloadIndex (n : Name) : Option Nat :=
+  (n.drop ((baseName n).length + 1)).toString.toNat?
+
 /-- The name of a call of the name `base` that fits no overload. -/
 def noMatchName (base : Name) : Name := base ++ "$?"
 

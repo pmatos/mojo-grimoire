@@ -128,7 +128,7 @@ with generic functions has the instances its calls name declared too
 (`inferInstances`, #1333). The transfers that a call borrows become
 borrowed places (`borrowProgram`, #1594). -/
 def inferDeclared (prog : Program) : Program :=
-  let renamed := supplyComparisons (supplyTraitMethods (renameOverloads prog))
+  let renamed := supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))
   let infer := fun (p : Program) =>
     let resolved := resolvedInOrder p
     borrowProgram
