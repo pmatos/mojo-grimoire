@@ -1,0 +1,102 @@
+# Name resolution: when a declaration is checked
+
+The second part of the feature of [names](../names/README.md) (#1597). A
+program with several errors shows the first that the compiler meets, so
+these probes hold two or more errors, or one that only some use brings to
+light. Where they can, the errors differ in class, so that the class tells
+which came first: `var q: Bool = 3` is `typeMismatch`, and an unknown name
+`unknownVariable`.
+
+## Rule
+
+This rule explains the recorded result of every probe in the folder.
+**A declaration is checked when something first needs it, and otherwise at
+its own turn.** What is needed is only a part of it, and an error is
+reported where the declaration stands, before the rest of the code that
+needed it.
+
+1. **What a use needs.**
+   - *A function*, called, passed or named in any way: the signatures of
+     **all** its overloads, with parameter types, defaults and result type,
+     and their repeats. Never its body (`fn_*`).
+   - *A constant*: its type and its value (`ct_*`).
+   - *A trait*: its parents where it is named, and one member at a time
+     where a member is used (`tr_*`).
+   - *A struct*, in three levels (`st_*`):
+     - (a) naming it as a type needs the traits after its name, and their
+       parents (`st_ann_*`, `st_param_*`);
+     - (b) needing what it holds adds its fields and their types, names
+       used twice, and the signatures of its initializers and destructor.
+       Making a value, copying or moving one, using a member and
+       converting to it do that (`st_ctor_*`, `st_copy_*`,
+       `st_badattr_*`), and so does a field of a `@fieldwise_init` struct
+       (`st_fwfield_*`);
+     - (c) using a member adds that member alone, a method with all its
+       overloads (`st_method_*`, `st_static_*`, `st_comptime_*`).
+
+     A body is never needed.
+   - *A generic type of a struct*, such as `List[S]`, needs level (b) of `S`
+     when whether it can be copied or moved depends on `S`, which holds for
+     `List`, `Array`, `Optional`, `Dict`, `Span`, tuples and a program's own
+     types that say so. It does in a read or `var` parameter, a result, a
+     field and inside another such type; it does not in a `mut` or `ref`
+     parameter or in `var s: List[S]`, nor for a pointer or a function type
+     (`su_*`, `ge_*`, `gt_*`).
+2. **The turns.** What no use brings forward is checked in rounds, each in
+   the order of the text.
+   - *Round 0*: names used twice at the top level, unless both are
+     functions, and unknown modules (`p0_*`, `order_dup_*`).
+   - *Round 1*: each name of the file, at its first declaration. A function
+     has its signature and then its body checked, one overload after the
+     other; a struct has levels (a) and (b); a trait its parents; a constant
+     its value; a `from` import the names that its module lacks (`order_*`,
+     `p1_*`).
+   - *Round 2*, the same order again: a function's `comptime` constants
+     that nothing uses, and the members of each struct and trait, each name
+     at its first declaration with all its overloads. After a struct's own
+     members come those that its traits give it, and then the check that it
+     has all that they require (`p2_*`, `fl_*`, `cf_*`,
+     `order_overloads_method*`).
+   - *Round 3*: the unused `comptime` constants of methods
+     (`lc_struct_method`).
+   - *Last*: the errors that need the paths of a body, a missing return and
+     a variable without a value (`order_flow*`, `p3_*`, `fl_flow`).
+3. **Inside a function** the text decides, from left to right. A type
+   written after a name comes before the value, and the value before a
+   repeated name (`order_annot_value`, `order_dup_local*`,
+   `lz_var_ann_order`). A local `comptime` is checked where it is first
+   used (`lc_used_then`, `lc_chain`), or in round 2 when it is not used.
+4. **A cycle** is reported at the declaration that is entered twice, so
+   where it is depends on which one the rounds reach first (`cyc_*`).
+
+`random_*` are ninety programs from a generator of declarations with one to four
+errors, each about a name of its own. The predictor of these points gives
+the name that the compiler reports in each, and gave it for 400 more,
+written after its last change, that are not recorded.
+
+## Folded issues
+
+- #790: a struct is checked where an earlier body first refers to it, to
+  the level that the use needs (`g790_*`).
+- #839: an overloaded method's body is checked with the first declaration of
+  its name (`order_overloads_method*`), in round 2. Overloaded functions
+  are not: each has its own turn (`order_overloads_fn*`).
+- #873: naming a struct in a field checks its traits there (`g873_*`). The
+  clash of a field named `copy` is reported after the fields' types, with no
+  line.
+- #951: a body that uses a method checks the traits of the types in that
+  method's signature (`g951_*`), as any type named in a signature that is
+  needed.
+
+## Errors with no class yet
+
+An unknown trait after a trait's or struct's name is "module 'p' has no
+declaration 'Nope'", with the program's own name for `p` (`tp1`, `tr_*`).
+It reads as an unknown name, `unknownVariable`. The others are in
+[names](../names/README.md#errors-with-no-class-yet).
+
+## Status
+
+Of the 731 probes here the model agrees with 316. The others are in this
+folder's `behind.json`. It reads 92 of them and reports another error
+first.

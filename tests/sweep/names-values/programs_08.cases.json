@@ -1,0 +1,16 @@
+{"template": "whole.template", "cases": [
+{"name": "mod_elemT", "statements": ["import std.math as mm\ndef f() raises:\n    var v: List[Int] = [mm]\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'mm' value to 'Int'"},
+{"name": "mod_attr", "statements": ["import std.math as mm\ndef f() raises:\n    print(mm.q)\ndef main():\n    pass"], "outcome": "rejected", "diagnostic": "package 'math' has no declaration 'q'"},
+{"name": "mod_call0", "statements": ["import std.math as mm\ndef f() raises:\n    print(mm.q())\ndef main():\n    pass"], "outcome": "rejected", "diagnostic": "package 'math' has no declaration 'q'"},
+{"name": "mod_sub", "statements": ["import std.math as mm\ndef f() raises:\n    print(mm[0])\ndef main():\n    pass"], "outcome": "rejected", "class": "notAList", "diagnostic": "'mm' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"},
+{"name": "mod_call", "statements": ["import std.math as mm\ndef f() raises:\n    _ = mm(1)\ndef main():\n    pass"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'mm' does not implement the '__call__' method"},
+{"name": "mod_neg", "statements": ["import std.math as mm\ndef f() raises:\n    print(-mm)\ndef main():\n    pass"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'mm' does not implement the '__neg__' method"},
+{"name": "mod_ref", "statements": ["import std.math as mm\ndef f() raises:\n    ref v = mm\ndef main():\n    pass"], "outcome": "rejected", "class": "escapingReference", "diagnostic": "value of type 'mm' doesn't have a memory origin in 'ref' binding"},
+{"name": "mod_xfer", "statements": ["import std.math as mm\ndef f() raises:\n    var v = mm^\ndef main():\n    pass"], "outcome": "rejected", "diagnostic": "cannot transfer from a parameter expression; did you want to introduce a local 'var'?"},
+{"name": "mod_for", "statements": ["import std.math as mm\ndef f() raises:\n    for v in mm:\n        pass\ndef main():\n    pass"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'mm' does not implement the '__iter__' method"},
+{"name": "mod_raise", "statements": ["import std.math as mm\ndef f() raises:\n    raise mm\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'mm' value to 'Error'"},
+{"name": "mod_asgto", "statements": ["import std.math as mm\ndef f() raises:\n    mm = 1\ndef main():\n    pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "mod_augto", "statements": ["import std.math as mm\ndef f() raises:\n    mm += 1\ndef main():\n    pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "mod_subto", "statements": ["import std.math as mm\ndef f() raises:\n    mm[0] = 1\ndef main():\n    pass"], "outcome": "rejected", "class": "notAList", "diagnostic": "'mm' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"},
+{"name": "mod_attrto", "statements": ["import std.math as mm\ndef f() raises:\n    mm.q = 1\ndef main():\n    pass"], "outcome": "rejected", "diagnostic": "package 'math' has no declaration 'q'"}
+]}
