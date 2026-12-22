@@ -65,6 +65,11 @@ getter's result. A *transfer* is a place followed by `^`.
    `ic_va_x`, `ret_ic_loc` and `cv_va_x` (its own move initializer only)
    copy. The source of a copy dies right after the copy when that was its
    last use.
+   A field that the program assigns before it reads it again counts as a
+   variable of its own here: its last use before that assignment moves
+   (`fr_take`, `fr_take_mid`, `fr_var`, `fr_self`, `fr_branch`). It does not
+   when the whole value is assigned, or nothing is (`fr_whole`,
+   `fr_take_noassign`).
    A copy that only fills a whole variable is not made when nothing uses
    what the variable then holds, on any path, before it is assigned again
    or ends (`cu_var`, `cu_set`, `cu_reassigned`, `cu_loop_unread`,
@@ -202,14 +207,18 @@ read again; every value's destructor prints `del N`. A copy is a second
   (`kcopy`, `scopy`, `lcopy`, `ccopy`, `qcopy`, `ccopyT`, `tmut`,
   `xfield`) and a generic function's result (`gint`, `gT`, `gC`).
 
+- `fr_*`: the last use of a field that the program assigns, or does not,
+  before it reads it again, with a `V` whose copy and move initializers
+  print. Found while probing [conditional expressions](../ternary/README.md)
+  (#1753).
 - `cu_*`: a copy into a variable that nothing uses, with a `T` whose copy
   initializer prints. Found while probing [tuples](../tuples/README.md)
   (#1332).
 
 ## Disagreements with the model
 
-The model agrees with 1,223 of the 1,254 recorded probes here. The other
-31 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,226 of the 1,261 recorded probes here. The other
+35 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
@@ -222,6 +231,8 @@ a reference since the seventh. The rest, by cause:
 
 - A copy that nothing uses, which the model makes and the compiler does
   not (rule 3, 14 of the `cu_*` probes).
+- A field that the program assigns before it reads it again, which the model
+  copies at its last use (rule 3, 5 of the `fr_*` probes).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
 - Syntax the model does not read yet: a method or a field of a call's

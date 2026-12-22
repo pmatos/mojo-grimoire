@@ -275,6 +275,10 @@ class Record(unittest.TestCase):
         self.assertIn("output: ['a'] at -O3, ['a', 'garbage'] at -O0", out)
         self.assertFalse(program.with_suffix(".json").exists())
 
+    def test_every_build_keeps_products_and_sums_apart(self):
+        data = self.recorded("fused", "# LEVEL contract=off apart\n")
+        self.assertEqual(data["stdout"], ["apart"])
+
     def test_a_ruled_compiler_bug_is_recorded_at_O3(self):
         name = (self.tmp / "unstable").as_posix()
         text = "# PRINT a\n# LEVEL -O0 garbage\n"

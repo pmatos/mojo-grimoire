@@ -104,14 +104,13 @@ private def tenths (n : Int) : FloatNumber := .finite ((n : Rat) / 10)
 #guard (floats .float16 (tenths 0) (tenths 9999) (tenths 5)).element 2049 ==
   (floats .float16 (tenths 0) (tenths 9999) (tenths 5)).element 2048
 
--- A subscript whose two roundings differ has no single result, but in a
--- type of 16 bits it has.
-#guard ((floats .float64 (tenths 1) (tenths 10) (tenths 3)).index? 3).isNone
-#guard ((floats .float64 (tenths 0) (tenths 10) (tenths 5)).index? 3).isSome
-#guard (List.range 50).all fun i => ((floats .float16 (tenths 1) (tenths 10) (tenths 3)).index? i).isSome
+-- A subscript rounds the product before the sum, and an element of a loop
+-- does not (`tests/sweep/floats/r_float_index`).
+#guard prints ["var r = range(0.1, 90.0, 0.1)", "print(r[5])"] ["0.6"]
+#guard prints ["for x in range(0.1, 0.65, 0.1):", "    if x > 0.55:", "        print(x)"]
+  ["0.6000000000000001"]
 
 #guard prints ["var r = range(0.1, 1.0, 0.3)", "print(r[0], r[1])"] ["0.1 0.4"]
-#guard stops ["var r = range(0.1, 1.0, 0.3)", "print(r[3])"]
 #guard stops ["for x in range(0.0, 1e300, 1.0):", "    print(x)", "    break"]
 #guard prints ["for x in range(0.0, 1e18, 1.0):", "    print(x)", "    break"] ["0.0"]
 #guard violates ["var r = range(1.0)", "print(len(r))"]

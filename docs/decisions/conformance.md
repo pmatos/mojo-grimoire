@@ -223,7 +223,8 @@ has no class.
 
 ### Optimization levels
 
-A recorded result comes from the default build, at `-O3`, but the optimizer
+A recorded result comes from the default build, at `-O3` and with
+[`contract=off`](semantics-numbers.md#one-rounding-or-two), but the optimizer
 can change a program's result (#235). `record` also builds each program at
 `-O0` and does not record it when the outcome, the lines printed or a
 rejection's first error differ from the default build's. The exception is a

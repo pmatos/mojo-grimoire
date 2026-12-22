@@ -143,6 +143,12 @@ def classify(message: str, patterns: list[tuple[str, str]]) -> str | None:
     return None
 
 
+# Every build that is compared keeps the optimizer from merging a product
+# and a sum, which changes the last digit where there is no bug
+# (docs/decisions/semantics-numbers.md#one-rounding-or-two).
+FP_MODE = ("--fp-mode", "contract=off")
+
+
 def run_compiler(
     program: Path,
     mojo: str,
@@ -150,13 +156,13 @@ def run_compiler(
     flags: tuple[str, ...] = (),
 ) -> Result:
     """The compiler's result for a program, built with the default -O3, or
-    with `flags`, such as another optimization level. A build that fails
-    with no error from the compiler, such as a crash or a wrapper that
-    cannot run, is an "error", never a rejection."""
+    with `flags`, such as another optimization level, and always with
+    FP_MODE. A build that fails with no error from the compiler, such as a
+    crash or a wrapper that cannot run, is an "error", never a rejection."""
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / "program"
         build = subprocess.run(
-            [mojo, "build", *flags, str(program), "-o", str(binary)],
+            [mojo, "build", *FP_MODE, *flags, str(program), "-o", str(binary)],
             capture_output=True,
             text=True,
             timeout=TIMEOUT * 5,

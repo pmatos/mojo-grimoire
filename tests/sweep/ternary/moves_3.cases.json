@@ -1,0 +1,4 @@
+{"template": "moves.template", "cases": [
+{"name": "so_param_field", "statements": ["var p = P(V(1))\nvar x = V(5)\nprint(\"s\")\n(p.a if c else x) = mk(7)\nprint(\"e\", p.a.n, x.n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "new 5", "s", "del 11", "new 7", "e 7 5", "del 5", "del 7", "--", "new 1", "move 1", "new 5", "s", "del 5", "new 7", "e 11 7", "del 7", "del 11"]},
+{"name": "so_const_place_live", "statements": ["var x = V(1)\nvar y = V(2)\nprint(\"s\")\nuse(x if True else y)\nprint(\"e\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "s", "use 1", "del 2", "del 1", "e", "--", "new 1", "new 2", "s", "use 1", "del 2", "del 1", "e"]}
+]}
