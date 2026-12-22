@@ -140,8 +140,14 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.
-- `members-places/`: the feature of #1599, with the examples of the single-program
-  issues closed into it on 2026-12-17.
+- `members-places/`: the probes of the feature of #1599, members of values
+  that are not places, parts of a struct's subscript, members named on the
+  struct and `out` parameters, with the examples of the single-program
+  issues closed into it on 2026-12-17. Its README states the rule that
+  explains them, and its own `behind.json` lists the probes on which the
+  model is behind.
+- `struct-subscripts/`: the probes of the same feature about a struct with
+  `__getitem__` and `__setitem__`, with a `behind.json` of their own.
 - `syntax/`: the feature of #1600, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `string-members/`: the members of a stored String, opened by the review

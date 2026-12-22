@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mr 5",
+    "go",
+    "num 3",
+    "getitem 2",
+    "new 7",
+    "getitem 1",
+    "new 6",
+    "rdel 5",
+    "del 7",
+    "f 7 6 3",
+    "del 6",
+    "after"
+  ],
+  "class": null,
+  "diagnostic": null
+}
