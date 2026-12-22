@@ -23,10 +23,9 @@ own; only their words are reserved here.
    comments and backticks. A tab is one column. A line whose leading
    whitespace neither starts with that of the line before, nor starts it,
    mixes tabs and spaces, an error also inside brackets (`in_mix_same`,
-   `in_tab_paren`). A `\` at the
-   end of a line, spaces after it allowed, joins the next line whatever its
-   column; before anything else, a comment included, it is an error
-   (`li_bs_stmt_left`, `li_bs_comment`).
+   `in_tab_paren`). A `\` at the end of a line, spaces after it allowed,
+   joins the next line whatever its column; before anything else, a comment
+   included, it is an error (`li_bs_stmt_left`, `li_bs_comment`).
 
 2. **Where a statement goes on.** There is no rule that brackets join
    lines. What counts is what the parser still needs:
@@ -49,7 +48,7 @@ own; only their words are reserved here.
      `nl_brace_el`). The parentheses of a group or tuple, a list display,
      `type_of(…)` and `comptime(…)` keep the rule of the statement around
      them: in `(1` and then `+ 2)` at the statement's column, the `+` is an
-     error (`ex_paren_nl_op`, `ma_comptime_paren_stmt`), and so is an
+     error (`ex_paren_nl`, `ma_comptime_paren_stmt`), and so is an
      element after a `,` there (`nl_list_el`, `nl_paren_el`). Inside a call,
      the same text is fine (`ma_list_in_call`).
    - A comma at the end of a line ends a tuple without parentheses unless
