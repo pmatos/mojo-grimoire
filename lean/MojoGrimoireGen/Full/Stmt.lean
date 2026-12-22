@@ -124,8 +124,8 @@ def crashes (p : Place) (t : Ty) : Bool := match p with
 
 /-- `p.f = e`, `p.f.g = e` or `xs[k] = e` for a place whose root may
 change, locked first. No part of a `kept` variable that has parts itself is
-replaced, no part on which the compiler may crash, and none is given the value of a call that may raise, as for
-`readResult`. -/
+replaced, no part on which the compiler may crash, and none is given the
+value of a call that may raise, as for `readResult`. -/
 def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let fields := c.vars.flatMap fun v =>
@@ -164,7 +164,7 @@ def setterStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   if !env.features.methods then return none
   let c ← get
   let options := env.structs.flatMap fun si =>
-    (si.setters ++ if c.raiseDepth.isSome then si.puts else []).flatMap fun (m, _, t) =>
+    (si.setters ++ if c.raises then si.puts else []).flatMap fun (m, _, t) =>
     (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m, t)
   let some (p, v, m, t) ← choose? options | pure none
   markLocked v.name
@@ -174,7 +174,7 @@ def setterStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
 somewhere to go. -/
 def raisingStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
-  if c.raiseDepth.isNone then return none
+  if !c.raises then return none
   let puts := env.structs.flatMap fun si => si.puts.flatMap fun (m, _, t) =>
     (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m, some t)
   let checks := env.structs.flatMap fun si => si.checks.flatMap fun (m, _, _) =>
@@ -244,7 +244,7 @@ def traitStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let some e ← traitCallOf env (← lift (pick (.int :: env.scalars) .int)) sh.exprDepth | return none
     return some [.discard e]
   let options := env.structs.flatMap fun si =>
-    (si.methods.filter fun m => m.receiver == .mutable && (!m.raises || c.raiseDepth.isSome)).flatMap fun m =>
+    (si.methods.filter fun m => m.receiver == .mutable && (!m.raises || c.raises)).flatMap fun m =>
       (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m)
   let some (p, v, m) ← choose? options | pure none
   markPassed v
@@ -348,7 +348,7 @@ def printStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let written := (env.structs.filter (·.writable)).map (.struct ·.name)
   let args ← (List.range n).mapM fun _ => do
     let t ← lift (pick (.int :: env.scalars ++ env.tuples.filter printable ++ written) .int)
-    let placed := env.isArchetype t || (← get).raiseDepth.isSome
+    let placed := env.isArchetype t || (← get).raises
     if written.contains t && (placed || (← lift (chance 1 2))) then
       if let some p ← readPlace env t then return .place p
     genE env (if written.contains t && placed then .int else t) sh.exprDepth

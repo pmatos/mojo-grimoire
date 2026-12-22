@@ -49,7 +49,7 @@ def intOperation (env : Env) : GC (Option Expr) := do
 /-- The functions that the statement may call: one that is declared
 `raises` only where an error may leave. -/
 def callable (env : Env) (c : Ctx) : List FInfo :=
-  (env.funs.filter fun fi => !fi.raises || c.raiseDepth.isSome).flatMap env.instances
+  (env.funs.filter fun fi => !fi.raises || c.raises).flatMap env.instances
 
 /-- A call of the function or instance `fi`, whose type argument is
 sometimes written when there is one, `f[S](…)`. -/
@@ -202,7 +202,7 @@ has from a trait and that gives a `t`. -/
 def traitCallOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   let c ← get
   let options := env.structs.flatMap fun si =>
-    (si.methods.filter fun m => m.result == t && (!m.raises || c.raiseDepth.isSome)).flatMap fun m =>
+    (si.methods.filter fun m => m.result == t && (!m.raises || c.raises)).flatMap fun m =>
       match m.receiver with
       | .read => (readablePlaces env c (.struct si.name)).map fun (p, v) => (p, some v, m)
       | .static => [(.var si.name, none, m)]

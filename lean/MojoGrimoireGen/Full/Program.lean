@@ -152,8 +152,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
     | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter hasParts) .noneType
   let raises ← if env.features.raising then chance 1 2 else pure false
   let ctx : Ctx := { vars := own.reverse.map fun p => { paramVar p with
-      kept := env.isArchetype p.ty || raises && p.conv == .mutable && hasParts p.ty },
-                      raiseDepth := if raises then some 0 else none }
+      kept := env.isArchetype p.ty || raises && p.conv == .mutable && hasParts p.ty }, raises }
   let name := s!"f{i}"
   let body : GC (List Stmt × Ty) := do
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
@@ -204,7 +203,7 @@ def genProgram (sh : Shape := {}) : G Program := do
     let body ← genBlock env sh sh.nesting
     pure (accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
   let raises ← if features.raising then chance 1 4 else pure false
-  let (body, _) ← main.run { raiseDepth := if raises then some 0 else none }
+  let (body, _) ← main.run { raises }
   let generics := (env.funs.filter (!·.bounds.isEmpty)).map fun fi =>
     (fi.name, fi.bounds.map fun (x, b) => (x, b.names))
   let prog : Program := { structs, generics, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
