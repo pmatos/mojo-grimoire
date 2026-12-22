@@ -52,7 +52,7 @@ The types of optional values are declared with them, in the same rounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 17687857375809240856
+MojoGrimoire.Parse.tupleDecl 8293327668936888969
 
 MojoGrimoire.Parse.ordered 16435418126249678299
 
@@ -70,13 +70,13 @@ MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
 
 MojoGrimoire.Parse.FunDecl.withTuples 11801892300891834010
 
-MojoGrimoire.Parse.namesTuples 1317214513197846227
+MojoGrimoire.Parse.namesTuples 17581781202553281354
 
 MojoGrimoire.Parse.appliedArguments 13413898722397975651
 
 MojoGrimoire.Parse.programTuples 3260158167624253786
 
-MojoGrimoire.Parse.declareTuple 400001836171023774
+MojoGrimoire.Parse.declareTuple 4495754668391364058
 
 MojoGrimoire.Parse.writtenTuples 11715758475339219366
 

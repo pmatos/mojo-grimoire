@@ -20,6 +20,8 @@ import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.String
 import MojoSpec.Parse.Conversion
+import MojoSpec.Parse.Initializers
+import MojoSpec.Parse.Implicit
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
 import MojoSpec.Parse.InferExpr
@@ -30,6 +32,7 @@ import MojoSpec.Parse.Loops
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.InferLine
+import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
@@ -95,6 +98,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Binary "Choosing a binary operation" MojoSpec.Parse.Binary (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.ConditionalTypes "The type of a conditional expression" MojoSpec.Parse.ConditionalTypes (level := 1)}
 
@@ -113,6 +120,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ConversionOrder "When arguments are converted" MojoSpec.Parse.ConversionOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 

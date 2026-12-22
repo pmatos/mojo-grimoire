@@ -122,7 +122,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
-    | some fd => pure ⟨none, fd.params.tail, .struct f, none, false⟩
+    | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
     | none =>
       if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
