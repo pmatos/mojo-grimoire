@@ -110,7 +110,12 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     let some b := loopBinding? f | do
       let (k', env') ← Stmt.typedOutside sc env k st
       Stmt.blockTypedOutside sc env' k' rest
-    let (source, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env source)
+    let source := bindExpr sc.prog env source
+    if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
+      let k' ← Stmt.blockTypedOutside sc loop.inner (k + 2) body
+      Stmt.blockTypedOutside sc env k' rest
+    else
+    let (source, t) := inferExpr sc.prog env .unknown source
     let storage := t.getD .unknown
     unless storage == invalidRangeResult || env.walkable sc.prog source storage do throw (k, .loopHeader)
     unless env.bindable sc.prog b source storage do throw (k, .expression outsideBinding)

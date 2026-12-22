@@ -39,7 +39,8 @@ of names in scope, which increases with each new cursor, so that the
 loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
-a transfer. Iteration over a place or a reversed view borrows it. The
+a transfer. Iteration over a place or a reversed view borrows it. A loop over
+a dictionary is the one of `dictLoop?`. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it.
 A block is inferred in order, each statement seeing the variables declared before it;
@@ -96,7 +97,7 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 5969161929027884670
 
-MojoGrimoire.Parse.inferBlock 2773036657449335476
+MojoGrimoire.Parse.inferBlock 9767502651950430291
 
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651

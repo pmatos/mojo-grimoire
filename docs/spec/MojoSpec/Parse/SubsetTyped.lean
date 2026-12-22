@@ -82,7 +82,7 @@ MojoGrimoire.Parse.foundTyped 9995989003573775852
 
 MojoGrimoire.Parse.Stmt.typedOutside 17560111153684950018
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 8562605740888251934
+MojoGrimoire.Parse.Stmt.blockTypedOutside 8201552565417609122
 
 MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
