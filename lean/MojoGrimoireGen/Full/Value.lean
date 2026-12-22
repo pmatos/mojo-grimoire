@@ -46,6 +46,11 @@ def intOperation (env : Env) : GC (Option Expr) := do
     let (op, e) ← lift (guardedOp .int true)
     pure (some (.binary op (.place p) e))
 
+/-- The functions that the statement may call: one that is declared
+`raises` only where an error may leave. -/
+def callable (env : Env) (c : Ctx) : List FInfo :=
+  env.funs.filter fun fi => !fi.raises || c.raiseDepth.isSome
+
 mutual
 /-- An expression of the type `t`, at most `d` levels deep. -/
 def genE (env : Env) (t : Ty) : Nat → GC Expr
@@ -121,9 +126,15 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (.binary op a b))),
         (2, do
           let op ← lift (pick [.and, .or] .and)
+          -- A left operand that reads no variable may decide the value alone,
+          -- and then the compiler takes the right one for dead code
+          -- (`tests/sweep/destruction/u_const_and_or`): it goes right.
+          let reads (c : Ctx) := c.busy.length + c.locked.length
+          let before := reads (← get)
           let a ← genE env .bool d
+          let fixed := reads (← get) == before
           let b ← genE env .bool d
-          pure (some (.binary op a b))),
+          pure (some (if fixed then .binary op b a else .binary op a b))),
         (1, do pure (some (.unary .not (← genE env .bool d)))),
         (calls, callOf env .bool d),
         (1, getterOf env .bool)]
@@ -166,7 +177,8 @@ termination_by (d, 1)
 argument for each parameter, or `none` when no such function can be
 called here. -/
 def callOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
-  let some fi ← choose? (env.funs.filter (·.result == t)) | pure none
+  let c ← get
+  let some fi ← choose? ((callable env c).filter (·.result == t)) | pure none
   let args ← fi.params.mapM fun p => genArg env p d
   pure ((args.mapM id).map (.call fi.name ·))
 termination_by (d, 2)

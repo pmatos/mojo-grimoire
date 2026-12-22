@@ -1,0 +1,38 @@
+{
+  "issue": 1593,
+  "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def bad() raises:\n    raise Error(\"bad\")\n\n\ndef main() raises:\n    try:\n        print(1)\n        bad()\n    finally:\n        try:\n            bad()\n        finally:\n            print(2)\n",
+  "compiler": "dies with a segmentation fault (exit status 139) at -O0 and at the default level when the outer body and the inner body may both raise; an `except` on either `try` changes nothing",
+  "fixed": "builds the program, which prints 1 and 2 and ends with the unhandled error `bad`",
+  "model": "prints 1 and 2 and ends with the error `bad`; the probe is not recorded, since the compiler gives no result, and no generated program has a `finally` inside a `finally`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] The compiler segfaults on a `try` with a `finally` inside a `finally`, when both bodies may raise\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when the `finally` block of a `try` whose body may raise holds another `try` with a `finally`, whose body may raise too.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef bad() raises:\n    raise Error(\"bad\")\n\n\ndef main() raises:\n    try:\n        print(1)\n        bad()\n    finally:\n        try:\n            bad()\n        finally:\n            print(2)\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O0` as at the default level. The top frame is `mlir::Value::getDefiningOp() const`, called from a pass.\n\n### Further observations\n\n- Either `try` may have an `except` too: the crash is the same.\n- Each of these changes makes the program build and run as expected: removing the inner `finally` for an `except`; an inner body that cannot raise, such as `print(0)`; an outer body that cannot raise.\n- The same inner `try` in the body or in the `except` block of the outer one builds.\n\n### Expected behavior\n\nThe program builds, prints `1` and `2`, and ends with the unhandled error `bad`.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+  },
+  "notes": [
+    "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",
+    "2026-12-22: found by a program that the widened generator made (#1793)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, at -O0 and the default level; no newer nightly was run"
+  }
+}
