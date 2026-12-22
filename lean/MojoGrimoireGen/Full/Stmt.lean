@@ -32,10 +32,12 @@ structure Shape where
   deriving Repr
 
 /-- The types a variable may have: `Int`, `Bool`, and, as the features
-allow, the structs and `List[Int]`. -/
+allow, the program's other number types, the structs, `List[Int]` and a
+list of another scalar. -/
 def varTypes (env : Env) : List Ty :=
-  [.int, .int, .bool] ++ (if env.features.structs then env.structs.map (.struct ·.name) else []) ++
-    (if env.features.lists then [.list .int] else [])
+  let numbers := env.features.numbers.map .num
+  [.int, .int, .bool] ++ numbers ++ (if env.features.structs then env.structs.map (.struct ·.name) else []) ++
+    (if env.features.lists then [.list .int] ++ (numbers.take 1).map .list else [])
 
 /-- Declares a fresh variable of type `t`, which holds a value or not, in
 the innermost loop. -/
@@ -52,7 +54,7 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   | .list u => do
     if ← lift (chance 2 3) then
       let n ← lift (below 4)
-      let es ← (List.range n).mapM fun _ => genE env .int sh.exprDepth
+      let es ← (List.range n).mapM fun _ => genE env u sh.exprDepth
       let x ← declareFresh "xs" t true n
       pure [.decl x t (some (.list .unknown es))]
     else
@@ -60,6 +62,11 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
       let x ← declareFresh "xs" t true
       pure [.decl x (.list u) (some e)]
   | _ => do
+    -- The type of a number is written where a bare literal takes it.
+    if let .num n := t then
+      if t != .int && (← lift (chance 1 4)) then
+        let e ← lift (numberLit n)
+        return [.decl (← declareFresh "v" t true) t (some e)]
     let e ← genE env t sh.exprDepth
     let annot ← if ← lift (chance 2 3) then pure t else pure .unknown
     let x ← declareFresh "v" t true
@@ -71,7 +78,7 @@ def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let targets := c.vars.filter fun v => v.mutable && !v.pinned && !v.frozen && !v.counter &&
     lockable c v &&
-    (v.ty != .list .int || v.depth == c.depth)
+    (!isList v.ty || v.depth == c.depth)
   let some v ← choose? targets | pure none
   markLocked v.name
   let e ← genE env v.ty sh.exprDepth
@@ -86,23 +93,26 @@ def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     if v.mutable && !v.counter && !v.frozen && readable c v && lockable c v then
       ((paths env v).drop 1).map fun (p, t) => (p, t, v)
     else []
-  let elements := (c.vars.filter fun v => v.ty == .list .int && v.mutable && !v.frozen &&
-      readable c v &&
-      lockable c v && v.minLen > 0).map fun v => (Place.index (.var v.name) (.int 0), Ty.int, v)
+  let elements := c.vars.filterMap fun v => match v.ty with
+    | .list u => if v.mutable && !v.frozen && readable c v && lockable c v && v.minLen > 0 then
+        some (Place.index (.var v.name) (.int 0), u, v) else none
+    | _ => none
   let some (p, t, v) ← choose? (fields ++ elements) | pure none
   let p ← match p with
     | .index b _ => do pure (Place.index b (.int (← lift (below v.minLen))))
     | p => pure p
   markLocked v.name
+  if !isList v.ty then modifyVar v.name fun w => { w with stored := true }
   pure (some [.assign p (← genE env t sh.exprDepth)])
 
 /-- `xs.append(e)`, after which `xs` has one more element. -/
 def appendStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
-  let some v ← choose? (c.vars.filter fun v => v.ty == .list .int && v.mutable && !v.frozen &&
+  let some v ← choose? (c.vars.filter fun v => isList v.ty && v.mutable && !v.frozen &&
     readable c v && lockable c v) | pure none
+  let .list u := v.ty | pure none
   markLocked v.name
-  let e ← genE env .int sh.exprDepth
+  let e ← genE env u sh.exprDepth
   modifyVar v.name fun w => { w with minLen := w.minLen + 1 }
   pure (some [.expr (.method (.var v.name) "append" [e])])
 
@@ -111,11 +121,11 @@ statement. -/
 def setterStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   if !env.features.methods then return none
   let c ← get
-  let options := env.structs.flatMap fun si => si.setters.flatMap fun (m, _) =>
-    (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m)
-  let some (p, v, m) ← choose? options | pure none
+  let options := env.structs.flatMap fun si => si.setters.flatMap fun (m, _, t) =>
+    (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m, t)
+  let some (p, v, m, t) ← choose? options | pure none
   markLocked v.name
-  pure (some [.expr (.method p m [← genE env .int sh.exprDepth])])
+  pure (some [.expr (.method p m [← genE env t sh.exprDepth])])
 
 /-- A call as a statement: of a function that returns nothing, or `_ =` of
 one that returns a value. -/
@@ -142,7 +152,8 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let c' ← get
     let mutable := roots.all fun x => (c'.var? x).any (·.mutable)
     let r ← lift (fresh "r")
-    declare { name := r, ty := fi.result, mutable, pinned := true, depth := c.depth }
+    let roots := roots.flatMap fun x => x :: ((c'.var? x).map (·.roots)).getD []
+    declare { name := r, ty := fi.result, mutable, pinned := true, depth := c.depth, roots }
     pure (some [.refDecl r (.call fi.name args)])
   else
     let options := c.vars.flatMap fun v =>
@@ -154,24 +165,25 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let some (p, t, v) ← choose? options | pure none
     modifyVar v.name fun w => { w with pinned := true, frozen := true }
     let r ← lift (fresh "r")
-    declare { name := r, ty := t, mutable := v.mutable, pinned := true, depth := c.depth }
+    declare { name := r, ty := t, mutable := v.mutable, pinned := true, depth := c.depth,
+              roots := v.name :: v.roots }
     pure (some [.refDecl r (.place p)])
 
-/-- Folds an `Int` or `Bool` place that the statement may read into the
+/-- Folds a number or a `Bool` in a place that the statement may read into the
 checksum (`MojoGrimoireGen.Checksum`). -/
 def foldStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
-  let places := (readablePlaces env c .int).map (fun (p, v) => (p, v, Ty.int)) ++
-    (readablePlaces env c .bool).map fun (p, v) => (p, v, Ty.bool)
+  let places := env.scalars.flatMap fun t =>
+    (readablePlaces env c t).map fun (p, v) => (p, v, t)
   let some (p, v, t) ← choose? places | pure none
   markBusy v.name
   pure (some (fold sh.verbose (.place p) t))
 
-/-- `print(…)` of one to three expressions of `Int` or `Bool`. -/
+/-- `print(…)` of one to three numbers or `Bool`s. -/
 def printStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let n ← lift (between 1 3)
   let args ← (List.range n).mapM fun _ => do
-    genE env (← lift (pick [.int, .int, .bool] .int)) sh.exprDepth
+    genE env (← lift (pick (.int :: env.scalars) .int)) sh.exprDepth
   pure [.print args]
 
 /-- A statement that holds no block, and the statements it is: one drawn

@@ -19,7 +19,8 @@ fits. Every class of the file is reached:
   end of `main`;
 - `arityMismatch`, `immutablePlace` and `argumentExclusivity` by a call of
   one of the program's functions, with an argument left out, a literal
-  passed for its `mut h`, or `h` passed for its `ref` parameter too, and
+  passed for its `mut h`, or `h` passed for its `ref` parameter of type
+  `Int` too, and
   `ambiguousCall` by two functions of their own, one of a `List[Int]` and
   one of an `Array[Int, 2]`, called with `[1, 2]`, which fits both;
 - `missingReturn`, `escapingReference` and `transferFromBorrowed` by a
@@ -53,6 +54,7 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
   | 0 => .int 0
   | fuel + 1 => match t with
     | .int => .int 0
+    | .num n => .call n.name [.int 0]
     | .bool => .bool false
     | .list u => .list (.list u) []
     | .struct s => match prog.structs.find? (·.name == s) with
@@ -163,7 +165,7 @@ def calls : List (String × (Program → Program)) := [
   ("immutablePlace", fun p => match funsOf p with
     | fd :: _ => atEnd p (callOf p fd fun args => args.dropLast ++ [.int 0])
     | [] => addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.assign (.var "a") (.int 1)], none, false⟩),
-  ("argumentExclusivity", fun p => match (funsOf p).find? (·.origin.isSome) with
+  ("argumentExclusivity", fun p => match (funsOf p).find? fun fd => fd.origin.isSome && fd.result == .int with
     | some fd => atEnd p (callOf p fd fun args => .place acc :: args.drop 1)
     | none =>
       atEnd (addFun p ⟨"mf", [⟨.mutable, "a", .int⟩, ⟨.mutable, "b", .int⟩], .noneType, [.pass], none, false⟩)
@@ -200,7 +202,8 @@ def bodies : List (String × (Program → Program)) := [
   ("escapingReference", fun p => match (funsOf p).find? (·.origin.isSome) with
     | some fd => changeFun p fd.name fun fd =>
       { dropReturn fd with
-        body := (dropReturn fd).body ++ [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))] }
+        body := (dropReturn fd).body ++
+          [.decl "m0" fd.result (some (value p fd.result)), .ret (some (.place (.var "m0")))] }
     | none => addFun p ⟨"mf", [⟨.ref, "a", .int⟩], .int,
       [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))], some ["a"], false⟩),
   ("transferFromBorrowed", fun p =>

@@ -5,7 +5,9 @@ The checksum of a generated program (#502), as Csmith prints one: an `Int`
 accumulator `h` that `main` declares first and every generated function
 takes as `mut h: Int`, into which a program folds the values it computes,
 `h = h * 31 + x`, wrapping as `Int` does. A `Bool` folds in as `1` or `0`,
-by an `if`. The checksum is printed at checkpoints, before each generated
+by an `if`, and an integer of another type as the `Int` it converts to,
+which wraps. A floating-point number is printed instead: no conversion to
+an `Int` holds all of its value. The checksum is printed at checkpoints, before each generated
 function returns and at the end of `main`, each with the name of its
 function, so that the first line that differs between two runs locates
 the difference.
@@ -40,13 +42,16 @@ def accParam : Param := ⟨.mutable, accName, .int⟩
 def foldWith (e : Expr) : Stmt :=
   .assign acc (.binary .add (.binary .mul (.place acc) (.int 31)) e)
 
-/-- The statements that fold the value `e` of the type `t`, an `Int` or a
-`Bool`, into the accumulator, printed first in the verbose mode. -/
+/-- The statements that fold the value `e` of the type `t`, a number or a
+`Bool`, into the accumulator, printed first in the verbose mode. A
+floating-point number is only printed. -/
 def fold (verbose : Bool) (e : Expr) (t : Ty) : List Stmt :=
   let shown := if verbose then [Stmt.print [e]] else []
-  shown ++ match t with
-    | .bool => [.ifElse e [foldWith (.int 1)] [foldWith (.int 0)]]
-    | _ => [foldWith e]
+  match t with
+  | .bool => shown ++ [.ifElse e [foldWith (.int 1)] [foldWith (.int 0)]]
+  | .int => shown ++ [foldWith e]
+  | .num (.int _) => shown ++ [foldWith (.call "Int" [e])]
+  | _ => [.print [e]]
 
 /-- The checkpoint of the function `f`: `print("f", h)`. -/
 def checkpoint (f : Name) : Stmt := .print [.str f, .place acc]

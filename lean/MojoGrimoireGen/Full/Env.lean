@@ -19,8 +19,11 @@ terms a generator needs to pick only valid productions:
 - `depth`: the number of loops around its declaration: only a variable
   declared in the innermost loop may be moved there, or a later iteration
   would read it after the move;
-- `minLen`: for a `List[Int]`, a length it has at least on every path, so
-  that a constant index below it is in bounds.
+- `minLen`: for a list, a length it has at least on every path, so
+  that a constant index below it is in bounds;
+- `stored`: the innermost loop so far stores into a part of it;
+- `roots`: for a reference, the variables that it refers into, so that
+  no call takes the one `mut` and the other by reference.
 
 Within one statement, `busy` holds the variables it has read so far and
 `locked` those it has passed `mut`, transferred, or is assigning: a later
@@ -44,12 +47,15 @@ structure Features where
   refs : Bool := true
   transfers : Bool := true
   loops : Bool := true
+  /-- The number types that the program uses besides `Int`. -/
+  numbers : List NumTy := []
   deriving Repr
 
 /-- A struct the program declares: its fields, how it is copied, whether it
 is `@fieldwise_init` (otherwise it declares `__init__`), whether it has a
 `__deinit__`, its getters `g(self) -> T`, and its setters
-`s(mut self, d: Int)`, each with the `Int` field it adds `d` to. -/
+`s(mut self, d: T)`, each with the field of the number type `T` that it
+adds `d` to. -/
 structure SInfo where
   name : Name
   fields : List (Name × Ty)
@@ -57,7 +63,7 @@ structure SInfo where
   fieldwise : Bool
   deinit : Bool
   getters : List (Name × Name × Ty) := []
-  setters : List (Name × Name) := []
+  setters : List (Name × Name × Ty) := []
 
 /-- A function the program declares: its name, parameters, result and
 origin. -/
@@ -77,10 +83,22 @@ structure Env where
 /-- The struct of the name `s`. -/
 def Env.struct? (env : Env) (s : Name) : Option SInfo := env.structs.find? (·.name == s)
 
-/-- How a value of the type `t` is copied: `Int` and `Bool` implicitly, a
+/-- The types whose values are folded into the checksum and printed: `Int`,
+`Bool`, and the other number types that the program uses. -/
+def Env.scalars (env : Env) : List Ty := [.int, .bool] ++ env.features.numbers.map .num
+
+/-- Whether `t` is a number type or `Bool`. -/
+def isScalar (t : Ty) : Bool := t.isNum || t == .bool
+
+/-- Whether `t` is a list type. -/
+def isList : Ty → Bool
+  | .list _ => true
+  | _ => false
+
+/-- How a value of the type `t` is copied: a number and a `Bool` implicitly, a
 list explicitly, a struct as it declares. -/
 def Env.copying (env : Env) : Ty → Copying
-  | .int | .bool => .implicit
+  | .num _ | .bool => .implicit
   | .list _ => .explicit
   | .struct s => ((env.struct? s).map (·.copying)).getD .none
   | _ => .none
@@ -96,6 +114,8 @@ structure Var where
   counter : Bool := false
   depth : Nat := 0
   minLen : Nat := 0
+  stored : Bool := false
+  roots : List Name := []
   deriving Repr
 
 /-- The context of a statement: the variables in scope, the latest first,
@@ -131,11 +151,21 @@ def readable (c : Ctx) (v : Var) : Bool := v.init && !c.locked.contains v.name
 nor locked. -/
 def lockable (c : Ctx) (v : Var) : Bool := !c.busy.contains v.name && !c.locked.contains v.name
 
+/-- Whether a call may take the variable `v` by reference: neither it nor
+what it refers into is busy or locked. -/
+def passable (c : Ctx) (v : Var) : Bool :=
+  (v.name :: v.roots).all fun x => !c.busy.contains x && !c.locked.contains x
+
 /-- Records that the statement reads `x`. -/
 def markBusy (x : Name) : GC Unit := modify fun c => { c with busy := x :: c.busy }
 
 /-- Records that the statement locks `x`. -/
 def markLocked (x : Name) : GC Unit := modify fun c => { c with locked := x :: c.locked }
+
+/-- Records that a call takes the variable `v` by reference: locks it, and
+what it refers into. -/
+def markPassed (v : Var) : GC Unit :=
+  modify fun c => { c with locked := v.name :: v.roots ++ c.locked }
 
 /-- Starts a new statement: nothing read or locked yet. -/
 def newStatement : GC Unit := modify fun c => { c with busy := [], locked := [] }
@@ -182,7 +212,8 @@ def restrict (outer inner : List Var) : List Var :=
     | some w =>
       let pinned := v.pinned || w.pinned
       let frozen := v.frozen || w.frozen
-      { v with init := w.init, minLen := w.minLen, pinned, frozen }
+      let stored := v.stored || w.stored
+      { v with init := w.init, minLen := w.minLen, pinned, frozen, stored }
     | none => v
 
 /-- The variables of `outer` after an `if` whose blocks end as `yes` and
@@ -191,6 +222,8 @@ shorter of the two lengths. -/
 def join (outer yes no : List Var) : List Var :=
   let y := restrict outer yes
   let n := restrict outer no
-  (y.zip n).map fun (a, b) => { a with init := a.init && b.init, minLen := min a.minLen b.minLen }
+  (y.zip n).map fun (a, b) =>
+    let (init, stored) := (a.init && b.init, a.stored || b.stored)
+    { a with init, stored, minLen := min a.minLen b.minLen }
 
 end MojoGrimoireGen.Full

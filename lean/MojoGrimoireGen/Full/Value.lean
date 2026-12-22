@@ -26,12 +26,33 @@ def orLeaf (env : Env) (t : Ty) (gs : List (Nat × GC (Option Expr))) : GC Expr 
   | some e => pure e
   | none => leaf env t (env.structs.length + 1)
 
+/-- A place of an integer type that the program uses, or a floating-point
+one when `floats` holds. -/
+def numberPlace (env : Env) (floats : Bool) : GC (Option Place) := do
+  let types := env.features.numbers.filter fun n => floats || n.isInt
+  let some n ← choose? types | pure none
+  readPlace env (.num n)
+
+/-- An operation on a place of type `Int` that the program has only when it
+draws number types: a bitwise one, or one whose right operand is guarded
+(`guardedOp`). Its left operand is never a literal, which would make it an
+operation on exact numbers. -/
+def intOperation (env : Env) : GC (Option Expr) := do
+  let some p ← readPlace env .int | pure none
+  if ← lift (chance 1 3) then
+    let some q ← readPlace env .int | pure none
+    pure (some (.binary (← lift (pick [.bitAnd, .bitOr, .bitXor] .bitAnd)) (.place p) (.place q)))
+  else
+    let (op, e) ← lift (guardedOp .int true)
+    pure (some (.binary op (.place p) e))
+
 mutual
 /-- An expression of the type `t`, at most `d` levels deep. -/
 def genE (env : Env) (t : Ty) : Nat → GC Expr
   | 0 => leaf env t (env.structs.length + 1)
   | d + 1 =>
     let calls := if env.features.calls then 2 else 0
+    let numbers := if env.features.numbers.isEmpty then 0 else 1
     match t with
     | .int => orLeaf env t [
         (3, pure none),
@@ -45,10 +66,44 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let a ← genE env .int d
           pure (some (Scalar.arith op a (.int (← lift Scalar.divisor))))),
         (1, do pure (some (Scalar.neg (← genE env .int d)))),
+        (numbers, do
+          let some p ← numberPlace env false | pure none
+          pure (some (convert (.int .int) (.place p)))),
+        (numbers, intOperation env),
         (calls, callOf env .int d),
         (1, getterOf env .int)]
+    | .num n => orLeaf env t [
+        (3, pure none),
+        (5, do
+          let op ← lift (pick (closedOps n) .add)
+          let a ← genE env t d
+          let (a, b) ← operands env n a d
+          pure (some (.binary op a b))),
+        (2, do
+          let .int k := n | pure none
+          let a ← genE env t d
+          let (op, b) ← lift (guardedOp k (a matches .place _))
+          pure (some (.binary op a b))),
+        (1, do
+          let op ← lift (pick (unaryOps n) .neg)
+          pure (some (.unary op (← genE env t d)))),
+        (2, do
+          -- A conversion of a value of another type: a `Bool` converts to
+          -- integers alone, and a floating-point number to no integer.
+          if n.isInt && (← lift (chance 1 6)) then return some (convert n (← genE env .bool d))
+          if ← lift (chance 1 3) then return some (convert n (← genE env .int d))
+          let some p ← numberPlace env n.isFloat | pure none
+          pure (some (convert n (.place p)))),
+        (calls, callOf env t d),
+        (1, getterOf env t)]
     | .bool => orLeaf env t [
         (2, pure none),
+        (2 * numbers, do
+          let some n ← choose? env.features.numbers | pure none
+          let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .lt)
+          let a ← genE env (.num n) d
+          let (a, b) ← operands env n a d
+          pure (some (.binary op a b))),
         (4, do
           let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .lt)
           let a ← genE env .int d
@@ -82,6 +137,14 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
     | _ => leaf env t (env.structs.length + 1)
 termination_by d => (d, 0)
 
+/-- The operands of an operator on the number type `n`, one of which is
+`a`: the other has the type too, or is a bare literal, which takes it, on
+either side. -/
+def operands (env : Env) (n : NumTy) (a : Expr) (d : Nat) : GC (Expr × Expr) := do
+  let b ← if ← lift (chance 1 3) then lift (numberLit n) else genE env (.num n) d
+  if ← lift (chance 1 3) then pure (b, a) else pure (a, b)
+termination_by (d, 1)
+
 /-- A call of a function declared so far whose result is `t`, with an
 argument for each parameter, or `none` when no such function can be
 called here. -/
@@ -102,19 +165,20 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
     markLocked accName
     return some (.place acc)
   match p.conv, p.ty with
-  | .read, .int | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
+  | .read, .num _ | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
   | .read, t => do
     if ← lift (chance 2 3) then
       if let some q ← readPlace env t then return some (.place q)
     pure (some (← genE env t d))
   | .ref, t => do
     let c ← get
-    let some (q, v) ← choose? ((readablePlaces env c t).filter fun (_, v) => lockable c v) | pure none
-    markLocked v.name
+    let some (q, v) ← choose? ((readablePlaces env c t).filter fun (_, v) => passable c v) | pure none
+    markPassed v
     pure (some (.place q))
   | .mutable, t => do
-    let some (q, v) ← choose? (mutablePlaces env (← get) t) | pure none
-    markLocked v.name
+    let c ← get
+    let some (q, v) ← choose? ((mutablePlaces env c t).filter fun (_, v) => passable c v) | pure none
+    markPassed v
     pure (some (.place q))
   | _, _ => pure none
 termination_by (d, 1)
