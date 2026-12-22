@@ -297,6 +297,20 @@
     },
     {
       "decision_log": null,
+      "issue": 1822,
+      "title": "a reference to the value of an ArcPointer stays valid after the ArcPointer is assigned or passed mut, and reads freed memory",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1822-arc-reference.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1822,
+      "title": "a loop whose only use of a pointer is to give it a new value destroys the pointer's target at the end of every iteration",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1822-pointer-loop.json"
+    },
+    {
+      "decision_log": null,
       "issue": 846,
       "title": "mojo build hangs on a struct field assigned in a loop with a conditional return and again after the loop",
       "suite_programs": [],
@@ -471,17 +485,10 @@
     },
     {
       "decision_log": null,
-      "issue": 1822,
-      "title": "a reference to the value of an ArcPointer stays valid after the ArcPointer is assigned or passed mut, and reads freed memory",
+      "issue": 1593,
+      "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
-      "entry": "compiler-bugs/issue-1822-arc-reference.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 1822,
-      "title": "a loop whose only use of a pointer is to give it a new value destroys the pointer's target at the end of every iteration",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-1822-pointer-loop.json"
+      "entry": "compiler-bugs/issue-1593-nested-finally.json"
     }
   ]
 }
