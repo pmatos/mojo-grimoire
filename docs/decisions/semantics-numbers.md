@@ -82,12 +82,32 @@ counts its elements in `idx`. Lengths are exact, by
 [D-0008](../conformance/decision-log.md#d-0008-a-range-whose-start-and-end-lie-263-apart-aborts-provisional),
 whatever the width.
 
-Two results over floats are `outside`. A range whose number of elements no
-`Int` holds has no result that every build gives. A subscript
-`r[i]` rounds the product with the step and then the sum. In `Float64` and
-`Float32` the default build rounds only once when the bounds are known only
-at run time, and `-O0` still rounds twice. The interpreter gives the result
-only when the two agree (`FloatRange.index?`).
+A range over floats whose number of elements no `Int` holds is `outside`,
+since it has no result that every build gives. An element that a loop visits
+rounds once (`FloatRange.element`), as in every build, and a subscript
+`r[i]` rounds its product and then its sum (`FloatRange.index`).
+
+## One rounding or two
+
+`a * b + c` over `Float64` or `Float32` rounds the product and then the sum,
+as written. The compiler's default, `--fp-mode contract=fast`, lets the
+optimizer merge the two into one operation that rounds once, across
+statements too. It does so in some places only, so
+`5.0 * 0.1 + 0.1` is `0.6` between constants and can be
+`0.6000000000000001` between values known only at run time. Some sums are
+merged at `-O0` too.
+
+The human ruled on 2026-12-22 that the model rounds twice. No rule of the
+language says which sums are merged, so the model cannot follow the
+optimizer. Rejected: stopping `outside` wherever the two results differ,
+which would refuse ordinary sums of products, and would have to track which
+values came from a product.
+
+So every build that the scripts compare passes `--fp-mode contract=off`
+(`FP_MODE` in `scripts/conformance_compiler.py`), at every optimization
+level, and the results must be equal to the last digit. A difference that
+the flag removes is contraction and no bug. A tolerance would hide small
+bugs, and a changed last digit can also turn a comparison round.
 
 ## Names
 

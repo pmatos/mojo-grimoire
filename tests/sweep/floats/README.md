@@ -63,7 +63,10 @@ past a format's largest value becomes.
 4. **Arithmetic.** On values, `+`, `-`, `*` and `/` round the exact result
    to the operands' format, as IEEE 754 does: a zero divisor gives a signed
    infinity or NaN (`a_add_T`, `p_special_T`, `c_const_T`, `k_aug`,
-   `k_loop`). `a // b` is the floor of the rounded quotient, and `a % b`
+   `k_loop`). A product that is then added rounds first
+   (`o_sum_of_product`), in builds with `--fp-mode contract=off`
+   ([why](../../../docs/decisions/semantics-numbers.md#one-rounding-or-two)).
+   `a // b` is the floor of the rounded quotient, and `a % b`
    is `a - b * (a // b)` with the product rounded before the subtraction,
    as D-0031 rules: `0.0 // -3.0` is `-0.0`, `1.0 // 0.0` is `inf` and
    `1.0 % 0.0` is NaN (`a_div_T`). `a ** n` with an `Int` exponent
@@ -100,9 +103,7 @@ past a format's largest value becomes.
    element is `start + i * step`, rounded once (`r_fused`). The bounds have
    one type, as for integers (`r_step_int_first`, `r_two_types`). `next`
    leaves `start` alone and counts in `idx`, and `len` is 0 (`r_live`). A
-   subscript rounds the product and then the sum. For `Float64` and
-   `Float32` bounds known only at run time the default build rounds once
-   and `-O0` twice, so a result that this changes is outside the subset.
+   subscript rounds the product and then the sum (`r_float_index`).
    An FP8 range, and a `List` from a float range, are
    `violatedConstraint` (`r_fp8`, `r_list`).
 
@@ -120,8 +121,10 @@ past a format's largest value becomes.
 
 8. **The special formats.** `Float8_e8m0fnu` holds powers of two; from a
    `Float32` it rounds up and prints as `2**k` (`s_e8m0_via_f32`,
-   `n_use_Float8_e8m0fnu`). `Float4_e2m1fn` converts to and from
-   `Float32` and compares (`s_f4_roundtrip`). Neither adds, nor takes `//`
+   `n_use_Float8_e8m0fnu`). A decimal literal for one is read as another
+   number from one build to the next (D-0029), so no probe has it.
+   `Float4_e2m1fn` converts to and from `Float32` and compares
+   (`s_f4_roundtrip`). Neither adds, nor takes `//`
    or `min`: `violatedConstraint` (`s_e8m0_add`, `s_f4_add`,
    `s_f4_floordiv`, `s_f4_min`). Printing a `Float4_e2m1fn` is "conversion
    from 'f4e2m1fn' to 'f32' is not implemented" (`s_f4_print`,
@@ -140,8 +143,8 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 165 of the 176 probes. This folder's own
-`behind.json` lists the other 11 under #1028, which wait on:
+The model agrees with 168 of the 178 probes. This folder's own
+`behind.json` lists the other 10 under #1028, which wait on:
 
 - `min` of the four-bit format (`s_f4_min`), which it lacks;
 - conditional expressions (`k_ternary`, `k_ternary_var`);
@@ -150,9 +153,7 @@ The model agrees with 165 of the 176 probes. This folder's own
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and
   rounding through a wider type differ, which the model leaves outside the
   subset when the running program computes them (D-0027);
-- `n_use_Float8_e8m0fnu`, whose decimal literal the compiler reads as
-  another number from one run to the next (D-0029), and
-  `n_use_Float4_e2m1fn`, a conversion that its backend lacks.
+- `n_use_Float4_e2m1fn`, a conversion that the compiler's backend lacks.
 
 ## The programs left out
 
