@@ -49,7 +49,16 @@ def intOperation (env : Env) : GC (Option Expr) := do
 /-- The functions that the statement may call: one that is declared
 `raises` only where an error may leave. -/
 def callable (env : Env) (c : Ctx) : List FInfo :=
-  env.funs.filter fun fi => !fi.raises || c.raiseDepth.isSome
+  (env.funs.filter fun fi => !fi.raises || c.raiseDepth.isSome).flatMap env.instances
+
+/-- A call of the function or instance `fi`, whose type argument is
+sometimes written when there is one, `f[S](…)`. -/
+def callExpr (fi : FInfo) (args : List Expr) : GC Expr := do
+  match fi.typeArgs with
+  | [s] => if ← lift (chance 1 3) then
+      return .callValue .unknown (.place (.index (.var fi.name) (.place (.var s)))) args
+  | _ => pure ()
+  pure (.call fi.name args)
 
 mutual
 /-- An expression of the type `t`, at most `d` levels deep. -/
@@ -58,6 +67,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
   | d + 1 =>
     let calls := if env.features.calls then 2 else 0
     let numbers := if env.features.numbers.isEmpty then 0 else 1
+    let traits := if env.traits.isEmpty then 0 else 2
     match t with
     | .int => orLeaf env t [
         (3, pure none),
@@ -76,6 +86,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (convert (.int .int) (.place p)))),
         (numbers, intOperation env),
         (calls, callOf env .int d),
+        (traits, traitCallOf env .int d),
         (1, getterOf env .int)]
     | .num n => orLeaf env t [
         (3, pure none),
@@ -100,6 +111,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let some p ← numberPlace env n.isFloat | pure none
           pure (some (convert n (.place p)))),
         (calls, callOf env t d),
+        (traits, traitCallOf env t d),
         (1, getterOf env t)]
     | .bool => orLeaf env t [
         (2, pure none),
@@ -137,6 +149,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (if fixed then .binary op b a else .binary op a b))),
         (1, do pure (some (.unary .not (← genE env .bool d)))),
         (calls, callOf env .bool d),
+        (traits, traitCallOf env .bool d),
         (1, getterOf env .bool)]
     | .struct s => orLeaf env t [
         (2, pure none),
@@ -180,7 +193,23 @@ def callOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   let c ← get
   let some fi ← choose? ((callable env c).filter (·.result == t)) | pure none
   let args ← fi.params.mapM fun p => genArg env p d
-  pure ((args.mapM id).map (.call fi.name ·))
+  let some args := args.mapM id | pure none
+  pure (some (← callExpr fi args))
+termination_by (d, 2)
+
+/-- A call `p.m(e)` or `S.m(e)` of a method that a struct or type parameter
+has from a trait and that gives a `t`. -/
+def traitCallOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
+  let c ← get
+  let options := env.structs.flatMap fun si =>
+    (si.methods.filter fun m => m.result == t && (!m.raises || c.raiseDepth.isSome)).flatMap fun m =>
+      match m.receiver with
+      | .read => (readablePlaces env c (.struct si.name)).map fun (p, v) => (p, some v, m)
+      | .static => [(.var si.name, none, m)]
+      | .mutable => []
+  let some (p, v?, m) ← choose? options | pure none
+  if let some v := v? then for x in v.name :: v.roots do markBusy x
+  pure (some (.method p m.name [← genE env m.arg d]))
 termination_by (d, 2)
 
 /-- An argument for the parameter `p`, or `none` when no place fits a
@@ -193,6 +222,9 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
     if c.busy.contains accName || c.locked.contains accName then return none
     markLocked accName
     return some (.place acc)
+  if env.isArchetype p.ty && (p.conv == .read || p.conv == .owned) then
+    if p.conv == .owned then return ← archetypeOf env p.ty
+    return (← readPlace env p.ty).map .place
   match p.conv, p.ty with
   | .read, .num _ | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
   | .read, t => do

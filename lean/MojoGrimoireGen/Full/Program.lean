@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Full.Block
+import MojoGrimoireGen.Full.Traits
 
 /-!
 The declarations of the generator over the whole subset (#501): structs,
@@ -37,7 +38,7 @@ def genFeatures : G Features := do
          lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
          transfers := ← chance 3 4, loops := ← chance 3 4,
          numbers := ← if ← chance 1 2 then genNumbers else pure [],
-         tuples := ← chance 1 2, raising := ← chance 1 2 }
+         tuples := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -99,7 +100,9 @@ def SInfo.decl (si : SInfo) : StructDecl :=
     FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", t⟩] .noneType
       [.assign (.field (.var "self") f) (.place (.var "d")), raiseIf f t] none true
   { name := si.name, fields := si.fields, copying := si.copying, fieldwiseInit := si.fieldwise,
-    init, deinit, methods := getters ++ setters ++ checks ++ puts, conformances := copyingTraits si.copying }
+    init, deinit, methods := getters ++ setters ++ checks ++ puts ++ si.impls,
+    conformances := copyingTraits si.copying ++ si.conformances,
+    statics := (si.methods.filter fun m => m.receiver == .static).map (·.name) }
 
 /-- A parameter of a function, named `p{j}`. `ref` and `mut` take a struct,
 a tuple or a list, whose place the caller passes; `read` and `var` any type. -/
@@ -138,27 +141,37 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let n ← below 4
   let others ← (List.range n).mapM fun j => genParam env (j + if returnsRef then 1 else 0)
   let refTy ← pick (.int :: env.scalars) .int
-  let own := if returnsRef then ⟨.ref, "p0", refTy⟩ :: others else others
+  let bounds ← if returnsRef then pure [] else genBounds env
+  let generic ← (bounds.zip (List.range bounds.length)).mapM fun ((x, b), j) => genericParam x b (n + j)
+  let env := { env with structs := env.structs ++ bounds.map fun (x, b) => b.archetype env x }
+  let own := if returnsRef then ⟨.ref, "p0", refTy⟩ :: others else others ++ generic
   let params := own ++ [accParam]
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
     | some _ => pure refTy
     | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter hasParts) .noneType
   let raises ← if env.features.raising then chance 1 2 else pure false
-  let ctx : Ctx := { vars := own.reverse.map paramVar, raiseDepth := if raises then some 0 else none }
+  let ctx : Ctx := { vars := own.reverse.map fun p => { paramVar p with
+      kept := env.isArchetype p.ty || raises && p.conv == .mutable && hasParts p.ty },
+                      raiseDepth := if raises then some 0 else none }
   let name := s!"f{i}"
-  let body : GC (List Stmt) := do
+  let body : GC (List Stmt × Ty) := do
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
     let folds ← foldAll env sh
     newStatement
-    let ret ← match refResult with
-      | some a => pure [Stmt.ret (some (.place (.var a)))]
-      | none => if result == .noneType then pure [] else do
-        pure [Stmt.ret (some (← genE env result sh.exprDepth))]
-    pure (ss ++ folds ++ [checkpoint name] ++ ret)
-  let (stmts, _) ← body.run ctx
+    -- A generic function gives a value of its type parameter when it can.
+    let given ← match bounds with
+      | (x, _) :: _ => if ← lift (chance 1 2) then attempt (archetypeOf env (.struct x)) else pure none
+      | [] => pure none
+    let (ret, result) ← match refResult, given, bounds with
+      | some a, _, _ => pure ([Stmt.ret (some (.place (.var a)))], result)
+      | none, some e, (x, _) :: _ => pure ([Stmt.ret (some e)], .struct x)
+      | none, _, _ => if result == .noneType then pure ([], result) else do
+        pure ([Stmt.ret (some (← genE env result sh.exprDepth))], result)
+    pure (ss ++ folds ++ [checkpoint name] ++ ret, result)
+  let ((stmts, result), _) ← body.run ctx
   let origin := refResult.map fun a => [a]
-  pure (⟨name, params, result, stmts, origin, raises⟩, { name, params, result, origin, raises })
+  pure (⟨name, params, result, stmts, origin, raises⟩, { name, params, result, origin, raises, bounds })
 
 /-- A program over the whole subset, of the shape `sh`. -/
 def genProgram (sh : Shape := {}) : G Program := do
@@ -166,14 +179,20 @@ def genProgram (sh : Shape := {}) : G Program := do
   let mut env : Env := { features }
   if features.tuples then env := { env with tuples := [← genTupleTy env.scalars] }
   let mut structs : List StructDecl := []
+  if features.structs && features.traits then
+    for i in List.range (← between 1 2) do
+      let (sd, t) ← genTrait env sh i
+      env := { env with traits := env.traits ++ [t] }
+      structs := structs ++ [sd]
   let ns ← if features.structs then between 1 3 else pure 0
   for i in List.range ns do
-    let si ← genStruct env i
+    let si ← conform env sh (← genStruct env i)
     env := { env with structs := env.structs ++ [si] }
     structs := structs ++ [si.decl]
   -- The second tuple type may hold structs, so no struct holds it.
   if features.tuples && (← chance 1 2) then
-    let t ← genTupleTy (env.scalars ++ structs.map (.struct ·.name) ++ structs.map (.struct ·.name))
+    let owned := env.structs.map (.struct ·.name)
+    let t ← genTupleTy (env.scalars ++ owned ++ owned)
     env := { env with tuples := (env.tuples ++ [t]).eraseDups }
   let nf ← if features.calls then between 1 4 else pure 0
   let mut funs : List FunDecl := []
@@ -186,7 +205,9 @@ def genProgram (sh : Shape := {}) : G Program := do
     pure (accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
   let raises ← if features.raising then chance 1 4 else pure false
   let (body, _) ← main.run { raiseDepth := if raises then some 0 else none }
-  let prog : Program := { structs, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
+  let generics := (env.funs.filter (!·.bounds.isEmpty)).map fun fi =>
+    (fi.name, fi.bounds.map fun (x, b) => (x, b.names))
+  let prog : Program := { structs, generics, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
   pure { prog with order := prog.declOrder }
 
 end MojoGrimoireGen.Full
