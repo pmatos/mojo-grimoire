@@ -369,6 +369,13 @@
       "title": "the compiler segfaults when a struct's field has the name of a method its trait requires",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1333.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1740,
+      "title": "a keyword argument that names an already filled parameter goes into **kwargs with no error",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1740.json"
     }
   ]
 }
