@@ -1,0 +1,43 @@
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("conv", n)
+        self.n = n
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+
+struct S(ImplicitlyCopyable):
+    var s: String
+
+    @implicit
+    def __init__(out self, s: String):
+        print("conv", s)
+        self.s = s
+
+
+def ff(x: Float64):
+    print(x)
+
+
+def rf(c: Bool) -> Float64:
+    return 1 if c else 2
+
+
+def oi(x: Optional[Int]):
+    print(x.value())
+
+
+def f(c: Bool):
+#each
+    $body
+#end
+
+
+def main():
+    f(True)
+    f(False)
