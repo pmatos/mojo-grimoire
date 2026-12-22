@@ -1,0 +1,3 @@
+{"template": "set3.template", "cases": [
+{"name": "trace_match_M_tmp", "statements": ["match mm(1):\n    case var t: print(\"body\", t.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "body 1", "del 1", "end"]}
+]}

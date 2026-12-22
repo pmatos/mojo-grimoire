@@ -1,0 +1,4 @@
+{"template": "set17.template", "cases": [
+{"name": "ub_return", "statements": ["def f() -> UV:\n    return .one(V(1))\n\n\ndef main():\n    var u = f()\n    if case .one(a) = u: print(a.n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "1001", "del 1001"]},
+{"name": "ub_return_var", "statements": ["def f() -> UV:\n    var u = UV.one(V(1))\n    return u\n\n\ndef main():\n    if case .one(a) = f(): print(a.n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1001", "2001", "del 2001"]}
+]}

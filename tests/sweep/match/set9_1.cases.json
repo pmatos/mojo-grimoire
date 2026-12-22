@@ -1,0 +1,3 @@
+{"template": "set9.template", "cases": [
+{"name": "rs_mutate_field_int", "statements": ["var u = Pt(1, 2)\nmatch u:\n    case Pt(x=a):\n        u.x = 5\n        print(\"x\", a)"], "outcome": "finished", "stdout": ["x 5"]}
+]}

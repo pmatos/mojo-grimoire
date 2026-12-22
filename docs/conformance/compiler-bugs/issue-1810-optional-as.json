@@ -1,0 +1,39 @@
+{
+  "issue": 1810,
+  "title": "`case .some(var a) as w` on an `Optional` that the `match` owns takes the value away from `w`",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    match Optional[String](String(\"hello\")):\n        case .some(var a) as whole:\n            print(a, whole.value())\n        case _:\n            print(\"none\")\n",
+  "compiler": "rejects the program: use of uninitialized value '(expression temporary)'",
+  "fixed": "prints `hello hello`: with `as`, `var a` copies, as it does for a tuple, a struct and a union",
+  "model": "has no `match` yet; the probes leave the case out (tests/sweep/match/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `case .some(var a) as whole` on a temporary `Optional` makes `whole` uninitialized\n\n### Bug description\n\nWith `as`, a pattern names the whole value beside its parts. On a temporary `Optional`, a `var` inside `.some(...)` moves the payload out although `whole` still needs it, so a use of `whole` is rejected. For a tuple, a struct or a union the same `var` copies, and the program runs.\n\n`modular/modular#7886` reported this for tuples, and is fixed.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    match Optional[String](String(\"hello\")):\n        case .some(var a) as whole:\n            print(a, whole.value())\n        case _:\n            print(\"none\")\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program prints `hello hello`. This one, with a tuple, does:\n\n```mojo\ndef main():\n    match (String(\"hello\"), 1):\n        case (var a, _) as whole:\n            print(a, whole[0])\n```\n\n### Actual behavior\n\n```\nrepro.mojo:4:33: error: use of uninitialized value '(expression temporary)'\n```\n\nWith `match x^` for an `Optional` variable `x` the result is the same. When `whole` is not used, the program builds and moves the payload.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, and the same on `Mojo 1.4.0.dev2026122205 (097c42f1)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7886"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: modular/modular#7886, closed on 2026-12-03, reported the same for a tuple, with `(var first, _) as pair`, and works on the pin. No issue reports it for `Optional`."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a record and no decision-log entry. Found by the probes of pattern matching (#1810). The programs ran on the pin at the default level and with -O0, and under two other file names."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "rejects the program with the same message"
+  }
+}

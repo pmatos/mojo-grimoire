@@ -1,0 +1,10 @@
+union UI:
+    case one(Int)
+    case two(Int, Int)
+    case nil()
+
+
+def main():
+#each
+    $body
+#end

@@ -1,0 +1,4 @@
+{"template": "set23.template", "cases": [
+{"name": "sb_guard_raise", "statements": ["var x = T(1)\nmatch x:\n    case var a if boom(2) == 1: print(\"a\", a.n)\n    case _: print(\"o\")"], "outcome": "failed", "stdout": ["new 1", "boom 2", "del 1"], "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "sb_raise", "statements": ["match boom(1):\n    case 1: print(\"one\")\n    case _: print(\"o\")\nmatch boom(2):\n    case 1: print(\"one\")\n    case _: print(\"o\")"], "outcome": "failed", "stdout": ["boom 1", "one", "boom 2"], "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"}
+]}

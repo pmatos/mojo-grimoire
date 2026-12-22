@@ -1,0 +1,21 @@
+{"template": "set2.template", "cases": [
+{"name": "en_noinit", "statements": ["var k = E()\nprint(\"x\")"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "en_int", "statements": ["var k = E(1)\nprint(\"x\")"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "en_eq_infer", "statements": ["var k = E.a\nprint(k == .a, k != .b, .c == k)"], "outcome": "finished", "stdout": ["True True False"]},
+{"name": "en_dot_ann", "statements": ["var k: E = .b\nprint(k == .b)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "en_dot_assign", "statements": ["var k = E.a\nk = .b\nprint(k == .b)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "en_dot_list", "statements": ["var xs: List[E] = [.a, .b]\nprint(xs[1] == .b, len(xs))"], "outcome": "finished", "stdout": ["True 2"]},
+{"name": "en_dot_unknown", "statements": ["var k: E = .zz\nprint(\"x\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'E' value has no attribute 'zz'"},
+{"name": "en_unknown", "statements": ["var k = E.zz\nprint(\"x\")"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'E' value has no attribute 'zz'"},
+{"name": "en_pat_unknown", "statements": ["match E.a:\n    case .zz: print(\"x\")\n    case _: print(\"y\")"], "outcome": "rejected", "diagnostic": "'zz' is not a case of 'E'"},
+{"name": "en_pat_parens", "statements": ["match E.a:\n    case .a(): print(\"x\")\n    case _: print(\"y\")"], "outcome": "rejected", "diagnostic": "enum case 'a' has no associated value"},
+{"name": "en_pat_name", "statements": ["match E.b:\n    case a: print(\"x\")"], "outcome": "finished", "stdout": ["x"]},
+{"name": "en_lt", "statements": ["print(E.a < E.b)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'E' does not implement the '__lt__' method"},
+{"name": "en_print_no", "statements": ["print(E.a)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'E' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "en_list_elem", "statements": ["var xs = [E.a, E.b]\nfor x in xs:\n    match x:\n        case .a: print(\"a\")\n        case .b: print(\"b\")\n        case .c: print(\"c\")"], "outcome": "finished", "stdout": ["a", "b"]},
+{"name": "en_dict_key", "statements": ["var d = {E.a: 1, E.b: 2}\nprint(d[E.b])"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "en_copy", "statements": ["var k = E.a\nvar j = k.copy()\nvar i = k^\nprint(j == i, k == i)"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "en_if", "statements": ["var k = E.a\nif k: print(\"x\")"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'E' does not implement the '__bool__' method"},
+{"name": "en_call_case", "statements": ["var k = E.a()\nprint(\"x\")"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'E' does not implement the '__call__' method"},
+{"name": "en_inst_case", "statements": ["var k = E.a\nprint(k.b == .b)"], "outcome": "finished", "stdout": ["True"]}
+]}

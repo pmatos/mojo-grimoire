@@ -1,0 +1,3 @@
+{"template": "set4.template", "cases": [
+{"name": "cs_eq_test", "statements": ["match (M(1), Q(2)):\n    case (var a, ==Q(2)): print(\"a\", a.n)\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 2", "eq 2 2", "del 2", "del 2", "a 1", "del 1"]}
+]}

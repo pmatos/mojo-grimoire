@@ -1,0 +1,5 @@
+{"template": "set15.template", "cases": [
+{"name": "vn_unone_tmp", "statements": ["match UV.one(V(1)):\n    case .one(var a):\n        print('body')\n        print(1)\n        usev(a)\n    case _: print('no')\nprint('end')"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1001", "body", "1", "use 2001", "del 2001", "end"]},
+{"name": "vn_unone_move", "statements": ["var s = UV.one(V(1))\nprint(\"made\")\nmatch s^:\n    case .one(var a):\n        print('body')\n        print(1)\n        usev(a)\n    case _: print('no')\nprint('end')"], "outcome": "finished", "stdout": ["new 1", "move 1", "made", "move 1001", "body", "1", "use 2001", "del 2001", "end"]},
+{"name": "vn_unone_later", "statements": ["var s = UV.one(V(1))\nprint(\"made\")\nmatch s:\n    case .one(var a):\n        print('body')\n        print(1)\n        usev(a)\n    case _: print('no')\nprint('end')\nmatch s:\n    case _: print('later')"], "outcome": "finished", "stdout": ["new 1", "move 1", "made", "copy 1001", "del 1001", "body", "1", "use 1101", "del 1101", "end", "later"]}
+]}

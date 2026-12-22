@@ -1,0 +1,215 @@
+# Feature: pattern matching
+
+A feature of the rule loop (#1810)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
+It covers `match` and the other statements that take a pattern, and the
+types with cases, `enum` and `union`. This folder holds what a match does,
+the points 4 to 8 below, with the probes of all but point 7, which are in
+[match-owned](../match-owned/README.md).
+[match-patterns](../match-patterns/README.md) holds the statements, the
+patterns and coverage, the points 1 to 3, and [enums](../enums/README.md)
+the declarations, point 9. The feature
+combines with settled rules: copies and moves
+([transfers](../transfers/README.md), #1594), deaths
+([destruction](../destruction/README.md), #1592), raising
+([raising](../raising/README.md), #1593) and the parts of tuples and
+optionals ([tuples](../tuples/README.md), #1332).
+
+## Rule
+
+This rule explains the recorded result of every probe in the four folders
+(steps 1 to 3 of the loop). The hypothesis was that a `match` is a chain of
+`if` statements, that a name is a `ref` to a part of the subject, and that
+`var a` is `var a = part`. The probes kept that with two changes: cases
+that test the same part share the test, and a pattern can take a value
+apart, which moves what `var a = part` would copy.
+
+4. **Order.** The subject is evaluated once (`z_tuple_effects`,
+   `ub_order_args`). Then the first case that matches runs, and no other. A
+   case tests its parts from left to right, a struct's in the order the
+   pattern names them (`mc_test_order`, `sq_field_order`), and stops at the
+   first that fails. A value after `==` is made when its test is reached, and
+   dies right after it (`z_eq_not_evaluated`, `trace_eq`). `.c` asks only
+   which case the value has, and calls no `__eq__` (`z_enum_field_eq`). When
+   every test has passed, the names are bound, in the order of the text
+   (`mc_bind_after_test`), then the `if` runs, and then the body. If the `if`
+   gives false, what was bound dies, and the next case is tried. So with
+   `p | q if c`, when `p` matches and `c` is false, `q` is not tried
+   (`z_or_guard_retry*`). When no case matches, nothing runs.
+5. **Shared tests.** A case is the list of its tests: "this part has this
+   case" and "this part equals this literal". Neighbouring cases whose next
+   test looks at the same part are decided together, with one answer for all
+   of them:
+   - when the part has the case, or equals the literal, those that ask for
+     another one are passed over, and
+   - when it does not, so are those that ask for the same.
+
+   Then the same is done with the tests that are left to them. A case with
+   no test left, or whose next test looks at another part, ends the group,
+   and what was known is forgotten after it. A test by `==`, by `|`, by a
+   list or under `as` is never shared.
+
+   This changes no answer. It decides which code can follow a test, and so
+   when a variable that a later case uses dies (point 8). After
+   `case 1 if c`, `case 1` can follow a false `c` and `case 2` cannot
+   (`rb_*`). After `(1, _)`, `(1, 2)` never runs, and after `(_, 2)` the
+   compiler takes `(1, 2)` for a case that may run (`re_t2`, `re_t3`). Two
+   statements never share, nested or one after the other (`sm_*`).
+   `ra_*`, `rc_*` and `re_*` are the other combinations.
+6. **What a name is.**
+   - `a` is a reference to its part of the subject that can only be read,
+     and `ref a` one that can change the part when the subject can be
+     changed there. The subject may be any place, such as a parameter, an
+     element or a call that returns a reference (`sb_*`). Of a new value or
+     of `x^`, `ref` can only be read too (`rs_ref_own_set`, `rs_ref_immut`).
+     Changing a name is `immutablePlace` (`rs_int_name_set`,
+     `rs_name_pass_mut`), and `^` cannot take it away
+     (`transferFromElement`, `rs_name_xfer*`). Given to an owner it is
+     copied, at its last use too (`rs_name_take*`).
+   - A name **sees later changes** of its part (`rs_reassign_whole`,
+     `rs_reassign_field`, `rs_mutate_int`). After a change of a list, an
+     `Optional` or a union, a name of what it held is `invalidatedReference`
+     (`rs_reassign_use`, `rs_mutate_opt`, `rs_mutate_list`,
+     `us_int_name_after_change`), and after the subject was moved,
+     `uninitializedUse` (`rs_move_subject`).
+   - Two `ref` to parts of one tuple or struct can be given to one call.
+     Two to the same part, or to the values of one union's case, cannot:
+     `argumentExclusivity` (`rs_ref_alias*`).
+   - `var a` is a variable of its own. It copies its part, as `var a = part`
+     does, or takes it, by point 7. A copy that is not allowed is
+     `implicitCopy`, where the name stands.
+   - `p as a` binds as a bare name does.
+7. **Taking a value apart.** The subject is **owned** when it is a new
+   value or `x^`. A case takes an owned value apart, so that each `var`
+   gets its part by a move and needs no copy, when all of these hold
+   (`mc_own*`, and `cs_*`, `n_*`, `v_*`, `w_*`, `u_*` in
+   [match-owned](../match-owned/README.md)):
+   - the case has no `if` (`mc_own_guard_var`, `cs_guard_const`),
+   - it has a `var`, and no name of another kind: no bare name, `ref` or
+     `as`, even of an `Int` (`cs_int_name`, `cs_as_inner_var`), and no `|`
+     that binds (`cs_or_same`; `cs_or_inner` has one that does not),
+   - no part of it that holds a `var` is a list, a type with its own
+     `__deinit__`, or a pattern other than `var a` straight inside `.some`
+     (`mc_list_varM`, `ub_deinit_*`, `n_op*`).
+
+   If one fails, each `var` of the case copies. Other cases of the same
+   `match` do not matter (`cs_earlier_name`, `cs_or_other_case`), nor do
+   tests (`cs_eq_test`).
+
+   The parts move like this:
+   - `var a` for the whole value takes it, with no move (`w_*_tmp_var`,
+     `w_*_move_var`).
+   - **A tuple or a union's case**: each part is moved out, in order, `_`
+     included. Then each is handled in order: what `_` or a test stands for
+     is moved once more and dies, and what a pattern with a `var` stands for
+     is taken apart in turn (`v_tu_*`, `v_un_*`, `uu_un_tmp*`).
+   - **A struct**: the fields that no `var` needs die at once, also when
+     the struct is a part of a tuple that has only just been moved out. Then
+     the others are moved, in the order of the pattern (`v_st_*`, `vn_*`,
+     `uu_st_tmp`).
+   - **An `Optional`**: its value is moved once (`vn_opt*`).
+
+   A variable given as `x^` has no value after a case that took it apart
+   (`mvb_*`). After any other case, a failed one included, it still has it:
+   `match x^` alone does not end `x` (`z_xfer_*`, `mvb_second_wild`), as
+   `_ = x^` does not.
+8. **Lifetimes.** All follows from the destruction rule, with these uses of
+   the subject:
+   - Each test of the subject is a use of it, and so is each use of a name
+     for a part (`od_*`). A value whose last use is a test dies right after
+     it, before the choice; one that some later case needs and another does
+     not dies on the way into the other (`od_1` to `od_11`).
+   - **Binding** is a use when the pattern names an element of a tuple, a
+     value of a union or of an `Optional`, or has a `var`, even if the name
+     is never used. A name for the whole subject, or for a field reached by
+     fields only, is not (`ub_*`, `up_*`, `uc_*`, `pk_*`). So a variable that
+     was moved away can be the subject of `case _`, `case k` and
+     `case P(t=k)` when `k` is not used, else it is `uninitializedUse`
+     (`us_moved_*`, `us_uninit_*`). A subject written `x^` is always a use.
+   - When a `match` that owns its subject ends with a `var a` for the whole
+     and `a` is not used, that is no use either (`ub_var`).
+   - A subject and names that die together die in the reverse order of
+     their creation, the names first (`us_del_order_*`, `w_*`, `u_*`).
+   - A case that can never run, as point 5 or coverage tells, uses nothing
+     (`ra_*`).
+   - **The order of errors.** The subject comes first. Then the patterns and
+     conditions of all cases are checked, in the order of the text, and only
+     then the bodies, those of cases that never run included (`z_two_err_*`).
+     Uses without a value and missing returns come after all of these.
+
+## Left out
+
+Programs that meet a likely compiler bug are not recorded. Each has a
+record, and those with a draft report are listed on #177:
+
+- Literals that one value equals, though they are spelled differently
+  ([record](../../../docs/conformance/compiler-bugs/issue-1810-literal-order.json)).
+  The compiler tests the literals of a group by the order of their spelling,
+  so a later case can run. In what order and how often a type's own `__eq__`
+  is called for literals is left open until Modular answers. The probes that
+  print from `__eq__` use `==`, which is never shared, or literals in order.
+- A use of `x` after `match x^` whose case `var a` does not give `a` away,
+  and `case var a as b` of an owned subject: the two are one value
+  ([record](../../../docs/conformance/compiler-bugs/issue-1810-moved-subject.json)).
+- `.some(var a) as w` on an owned `Optional`
+  ([record](../../../docs/conformance/compiler-bugs/issue-1810-optional-as.json)).
+- A case that earlier ones cover, but not by point 5, before one that they
+  do not cover
+  ([record](../../../docs/conformance/compiler-bugs/issue-1810-covered-case.json)):
+  the program traps. A newer nightly fixes this.
+- A list pattern in a `for`, which crashes the compiler at `-O0`:
+  `modular/modular#7958`.
+
+## Tested by prediction
+
+A generator wrote random functions that match values of up to two layers
+of tuples, structs, `Optional` and unions, new, held in a variable or given
+as `x^`. They use every kind of pattern but lists, and have conditions,
+assignments and matches inside matches. The types print their copies, moves
+and deaths. A predictor applied the points 4 to 8 and the settled rules to
+give every printed line, or the rejection of a copy or of a use without a
+value. It leaves out covered cases and the bugs above.
+
+Its misses taught point 5, that a test is a use of its own, which bindings
+are uses, and when a struct's unneeded fields die. After the last change,
+800 new functions out of 800 agreed. `r_*` are 100 more, written after that
+and recorded here.
+
+Point 5 was also tested by itself, with a type whose `__eq__` prints: 800
+random functions out of 800 called it as predicted, once the predictor
+sorted the literals of a group by spelling. They are not recorded, as that
+order is left out above.
+
+The points 1 to 3 and 9 were tested by hand-written probes and by tables of
+combinations only.
+
+## Probes
+
+Most probes share their declarations: `NAME.cases.json` lists the body of
+`main` of each, or the whole program after the shared types, and
+`NAME.template` the rest. `T` prints when it is copied (a copy adds 100 to
+its number) and destroyed, `V` also when it is moved (a move adds 1000), `M`
+can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
+`P`, `PV` and `PM` are structs with two fields of these, and `U`, `UV` and
+`UM` unions with `one(T)`, `two(T, T)` and `nil()`.
+
+- `trace_*`, `mc_*`: matching, owned subjects, conditions.
+- `rs_*`: changes and moves of the subject, and references; `sb_*`: other
+  subjects, and names; `ub_*`: unions as values, and what binding uses;
+  `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.
+- `ra_*`, `rb_*`, `rc_*`, `rd_*`, `re_*`, `sm_*`: shared tests.
+- `z_*`: values after `==`, generic functions, loops, two errors.
+- `r_*`: the random functions.
+
+## Status
+
+Steps 1 to 3 of the loop are done: the rule explains each result of the
+four folders, recorded at both of the suite's compiler settings. The model
+has no `match`, `enum` or `union`, and is behind on 1,323 of the 1,334
+probes, each in the `behind.json` of its folder. The other 11 use none of
+them: `sm_plain_*`, `ds_tuple`, `ds_for_tuple`, `mvb_ctrl_*` and
+`uu_ctrl_*`.
+
+Step 4 is the model's change. It needs a class, or a ruling, for the errors
+listed in [match-patterns](../match-patterns/README.md#errors-with-no-class-yet)
+and [enums](../enums/README.md#errors-with-no-class-yet).
