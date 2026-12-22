@@ -147,6 +147,7 @@ leads to a rejected cycle when it is copied is the error at its place
 too, at the
 struct the search enters again. The type phase locates the error of each
 body there, or gives its missing return (`located`).
+The hidden list of an optional value is copied when what it holds is.
 :::
 
 :::readable MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow
@@ -189,7 +190,7 @@ MojoGrimoire.Check.memberCheck 1992614517977393412
 
 MojoGrimoire.Check.checkStruct 3981504722792493765
 
-MojoGrimoire.Check.checkCopying 13687394848775117268
+MojoGrimoire.Check.checkCopying 8344748243119820436
 
 MojoGrimoire.Check.located 11535487673203300165
 

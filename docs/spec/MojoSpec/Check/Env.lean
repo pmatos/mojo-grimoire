@@ -106,6 +106,9 @@ function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
+An operand of `is` other than `None` is `noMatchingMethod` for an optional
+value, and a left operand of any other type has no such operator,
+`missingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
@@ -245,7 +248,7 @@ MojoGrimoire.Check.findCallee 3746906990843329930
 
 MojoGrimoire.Check.lateGetter 15992948972525267864
 
-MojoGrimoire.Check.callSig 2259937316821699064
+MojoGrimoire.Check.callSig 1696870713104811890
 
 MojoGrimoire.Check.methodSig 4638713344617947213
 

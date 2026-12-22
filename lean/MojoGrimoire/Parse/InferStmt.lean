@@ -101,8 +101,12 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
     let t := env.collectionType prog false t
-    let init' := init.map fun raw => (raw, inferExpr prog env t raw)
-    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) then .unknown else t
+    let bare := t == .struct "Optional" && builtinName prog "Optional"
+    let init' := init.map fun raw =>
+      let r := inferExpr prog env t raw
+      (raw, if bare then bareOptional r else r)
+    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
+        bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let t' := if t == .unknown then
         ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
     match init' with

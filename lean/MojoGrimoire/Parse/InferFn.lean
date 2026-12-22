@@ -23,14 +23,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The name `x` read as an expression, where the variables of `env` are
 in scope: a function of the program that no variable hides is the
-function as a value, of its type (`funTy`), and else the variable, of its
-type in `env`. -/
+function as a value, of its type (`funTy`), `None` is the value of its
+type, and any other the variable, of its type in `env`. -/
 def nameValue (prog : Program) (env : TyEnv) (x : Name) : Expr × Option Ty :=
   match env.lookup x with
   | some t => (.place (.var x), some t)
   | none => match findFun prog x with
     | some fd => (.funRef x, some (funTy fd))
-    | none => (.place (.var x), none)
+    | none => if x == "None" then (.call noneCall [], some .noneType) else (.place (.var x), none)
 
 /-- The call of the value `c`, of type `t`, with the arguments that
 `infer` infers for the parameters it is given: a value of a function type

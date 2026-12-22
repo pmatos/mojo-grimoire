@@ -266,4 +266,8 @@ named. -/
 def withinOrigin (os : List Name) (o : Shape) : Bool :=
   os.contains o.1 && !o.2.contains .listElem
 
+/-- Whether `e` is what the optional value `self` holds (`heldPlace`), which
+its members return a reference to. -/
+def returnsHeld (e : Expr) : Bool := e == .place (heldPlace (.var "self"))
+
 end MojoGrimoire.Check

@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Optional
 
 /-! Printing types and the conventions of parameters. -/
 

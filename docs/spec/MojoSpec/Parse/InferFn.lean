@@ -18,6 +18,7 @@ calls.
 holds is that variable. The name of a function of the program that no
 variable in scope hides, written with no call, is the function as a
 value, of its function type.
+`None`, which nothing can hide but a variable, is the value of its type.
 :::
 
 :::readable MojoGrimoire.Parse.valueCall MojoGrimoire.Parse.callableCall?
@@ -32,7 +33,7 @@ the value has a function type or declares `__call__`.
 ```pins
 MojoGrimoire.Parse.valueCall 17085738848314709334
 
-MojoGrimoire.Parse.nameValue 17700075903900455614
+MojoGrimoire.Parse.nameValue 10059835994949914730
 
 MojoGrimoire.Parse.callableCall? 17163645790741056708
 ```

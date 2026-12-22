@@ -216,6 +216,15 @@ def stringInPlace : Name := stringCallee "+="
 has its own members. -/
 def stringLiteralCallee (method : Name) : Name := "$StringLiteral$" ++ method
 
+/-- The type of a variable that a value of type `t`, the inferred `e`,
+initializes: a literal becomes a String, unless `e` is an explicit
+copy of a literal, which keeps the literal type (#238). -/
+def materialized (e : Expr) : Option Ty → Option Ty
+  | some (.str s) => match e with
+    | .call f _ => if f == stringLiteralCallee "copy" then some (.str s) else some .string
+    | _ => some .string
+  | t => t
+
 /-- The callee of the method `method` of a literal reached by an
 operator. Only the operator is overloaded: a named call such as
 `"ab".__add__(1)` has a single candidate. -/

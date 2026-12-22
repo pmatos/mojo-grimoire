@@ -178,7 +178,7 @@ mutual
 in the name of a type of tuples (`tupleName`), which holds the names of its
 elements' types. -/
 def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
-  | .struct s => (σ.lookup s).getD (.struct (if isTupleName s
+  | .struct s => (σ.lookup s).getD (.struct (if isAppliedName s
       then renameTypes (σ.map fun (a, t) => (a, Print.tyText t)) [] s.toList else s))
   | .list t => .list (Ty.substStructs σ t)
   | .listIter t k => .listIter (Ty.substStructs σ t) k
@@ -209,6 +209,17 @@ of tuples that the program declares. -/
 def tupleTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
   match t with
   | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (·.2)) else none
+  | _ => none
+
+/-- The type of what the optional values of type `t` hold, if `t` is a type
+of them that the program declares. -/
+def heldTy? (prog : Program) (t : Ty) : Option Ty :=
+  match t with
+  | .struct s => if isOptionalName s then
+      match findStruct prog s with
+      | some { fields := [(_, .list u)], .. } => some u
+      | _ => none
+    else none
   | _ => none
 
 /-- The type parameters `arch`, bound as `binds`, with those that the

@@ -61,12 +61,12 @@ def missingAttrOf (x : Name) : Option (Name × Name) :=
   | _ => none
 
 /-- The error of a lookup of the name `x`, which nothing in scope has:
-`unknownVariable`, unless `x` stands for an attribute of a type
+`unknownVariable`, but for `None`, which has no attributes, and unless `x` stands for an attribute of a type
 (`missingAttrOf`). Then it is `immutablePlace` for a member of `List`, which
 only an assignment names, and `unknownAttribute` for a missing one. -/
 def unknownName (x : Name) : CheckError :=
   match missingAttrOf x with
-  | none => .unknownVariable x
+  | none => if x == "None" then .unknownAttribute x "" else .unknownVariable x
   | some (n, a) =>
     if n == "List" && listImmutableMembers.contains a then .immutablePlace (.field (.var n) a)
     else .unknownAttribute n a

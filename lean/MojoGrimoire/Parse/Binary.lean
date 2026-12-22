@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.OptionalValues
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -16,6 +17,7 @@ it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
   let (left, right) := balanced op left right
+  if let some r := optionalComparison prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
   if op == .and || op == .or then

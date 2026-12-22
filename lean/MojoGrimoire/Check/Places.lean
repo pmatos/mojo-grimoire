@@ -80,7 +80,7 @@ or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives
 `immutablePlace` (#239). A method of a String or of a literal named
 without a call is `unsupportedBoundMethod`, or `ambiguousCall` when it
-is overloaded (`boundTextMember`, #238), but a String's length needs a
+is overloaded (`boundTextMember`, #238), as is one of an optional value, but a String's length needs a
 unit. -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
@@ -95,7 +95,9 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   | .str _ =>
     if let some err := boundTextMember true f then .error err else fieldOf prog t f
   | t =>
-    if boundRangeMethod f && (rangeType? t).isSome then
+    if isOptionalTy t && (methodSig prog t f 0).isOk then
+      .error (.unsupportedBoundMethod f)
+    else if boundRangeMethod f && (rangeType? t).isSome then
       .error (.immutablePlace (.var f))
     else fieldOf prog t f
 

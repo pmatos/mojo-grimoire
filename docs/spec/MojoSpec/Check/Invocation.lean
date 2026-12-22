@@ -98,15 +98,15 @@ MojoGrimoire.Check.sliceMisfit 12968181433114937604
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 2208163973729744717
+MojoGrimoire.Check.rejectStringMethod 10647195169056333633
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
-MojoGrimoire.Check.noneValue 1460458294044633188
+MojoGrimoire.Check.noneValue 10949329620035143914
 
 MojoGrimoire.Check.literalResult 9785807011537525851
 
 MojoGrimoire.Check.checkWriters 277892264906505188
 
-MojoGrimoire.Check.tupleIndexError 945308178929409517
+MojoGrimoire.Check.tupleIndexError 6619270326617843082
 ```
