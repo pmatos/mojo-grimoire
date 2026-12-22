@@ -1,0 +1,41 @@
+{
+  "issue": 1822,
+  "title": "a reference to the value of an ArcPointer stays valid after the ArcPointer is assigned or passed mut, and reads freed memory",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.memory import ArcPointer\n\n\ndef main():\n    var a = ArcPointer(String(\"hello\") * 8)\n    ref r = a[]\n    a = ArcPointer(String(\"xxxxx\"))\n    print(r)\n",
+  "compiler": "accepts the program, which prints `xxxxx` at the default level and with -O0: `r` refers to the first string, which was freed when `a` got its new value",
+  "fixed": "proposed, not ruled: rejects the read of `r` after the assignment (`invalidatedReference`), as it does with an `OwnedPointer`",
+  "model": "has no `ArcPointer`, so no program of the suite or the probes shows the bug; tests/sweep/allocations/README.md lists it under \"Not recorded\"",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A reference to the value of an `ArcPointer` stays valid after the `ArcPointer` is assigned a new value\n\n### Bug description\n\n`ref r = a[]` of an `ArcPointer` gives a reference whose origin is `a` itself. An assignment to `a`, or a call that takes it `mut`, does not make such a reference invalid, but it destroys the value when `a` was the last owner. The program then reads freed memory, with no `unsafe` operation in it.\n\n### Steps to reproduce\n\n```mojo\nfrom std.memory import ArcPointer\n\n\ndef main():\n    var a = ArcPointer(String(\"hello\") * 8)\n    ref r = a[]\n    a = ArcPointer(String(\"xxxxx\"))\n    print(r)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Actual behavior\n\nThe program builds, and prints the same at the default level and with `-O0`:\n\n```\nxxxxx\n```\n\n### Expected behavior\n\nThe program is rejected at the read of `r`, as it is with `OwnedPointer` in the place of `ArcPointer`:\n\n```\nerror: use of invalidated interior reference 'a[\"value\"]'\n```\n\n### Further observations\n\n- `var p = Pointer(to=a[])` in the place of the `ref` does the same.\n- So does a call `f(a)` with `def f(mut a: ArcPointer[String])` that assigns `a`.\n- `OwnedPointer.__getitem__` returns a reference with an interior origin of the owner, and `ArcPointer.__getitem__` one with the origin of `self`. An interior origin would reject these programs.\n- #5593 reports another hole in `ArcPointer`: two owners of one list, where the list grows through one while the other reads it. That one needs aliasing between two variables; this one has a single owner.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/5593",
+      "https://github.com/modular/modular/issues/4839"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to. 2026-12-22, checked read-only: modular/modular#5593, open since 2025-11-20, reports that a function that takes the same `ArcPointer[List[Int]]` twice reads a freed element; a comment there calls it a wider gap in indirect origins and links modular/modular#4839. Neither shows a single owner that is assigned. The human may prefer a comment on modular/modular#5593. main at 342bd6a4 still gives the reference the origin of `self`."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the probes of pointers and origins (#1822).",
+    "2026-12-22: `ref r = a[][0]` with a list in `a` stays valid when the list grows through a second owner, `b[].append(3)`, and reads freed memory. That is modular/modular#5593's shape and is not in the draft."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "Modular may see this as a part of modular/modular#5593"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "accepted, with the same output at the default level and with -O0; no newer nightly was run"
+  }
+}

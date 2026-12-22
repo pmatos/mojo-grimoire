@@ -1,0 +1,5 @@
+{"template": "set15.template", "cases": [
+{"name": "ow_C", "statements": ["var t = C(1)\nvar o = OwnedPointer(t)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "del 101"]},
+{"name": "ow_init_C", "statements": ["var t = C(1)\nvar o = OwnedPointer(t)\nprint(t.n, o[].n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "1 101", "del 101", "del 1"]},
+{"name": "ow_init_Cx", "statements": ["var t = C(1)\nvar o = OwnedPointer(t^)\nprint(o[].n)"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]}
+]}

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownAttribute",
+  "diagnostic": "'Pointer[Int, origin_of(a)]' value has no attribute 'bitcast'"
+}

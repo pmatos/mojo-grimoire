@@ -1,0 +1,7 @@
+{"template": "set2.template", "cases": [
+{"name": "al_new_count", "statements": ["var a = alloc(Layout[Int](count=2))\ndealloc(a^)"], "outcome": "finished"},
+{"name": "al_new_length", "statements": ["var a = alloc(Layout[Int](length=2))\ndealloc(a^)"], "outcome": "finished"},
+{"name": "al_new_single", "statements": ["var a = alloc(Layout[Int].single())\na.unsafe_ptr().unsafe_write(4)\nprint(a.unsafe_ptr()[])\ndealloc(a^)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "al_layoutvar", "statements": ["var l = Layout[Int](length=3)\nvar a = alloc(l)\nprint(len(a), len(l))\ndealloc(a^)"], "outcome": "finished", "stdout": ["3 3"]},
+{"name": "al_u8", "statements": ["var a = alloc(Layout[UInt8](length=2))\nvar p = a.unsafe_ptr()\np[unsafe_offset=0] = 200\np[unsafe_offset=1] = 100\np[unsafe_offset=0] += 100\nprint(p[], Int(p[unsafe_offset=1]) + 1)\ndealloc(a^)"], "outcome": "finished", "stdout": ["44 101"]}
+]}

@@ -1,0 +1,8 @@
+{"template": "set14.template", "cases": [
+{"name": "ow_M", "statements": ["var o = OwnedPointer(M(1))\nprint(\"made\")\nvar q = o^\nprint(q[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "made", "1", "del 1", "end"]},
+{"name": "ow_into", "statements": ["var o = OwnedPointer(M(1))\nvar m = o^.into_inner()\nprint(\"got\", m.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "move 1", "move 1", "got 1", "del 1", "end"]},
+{"name": "ow_into_nox", "statements": ["var o = OwnedPointer(M(1))\nvar m = o.into_inner()\nprint(\"got\", m.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'OwnedPointer[M]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "ow_init_M", "statements": ["var t = M(1)\nvar o = OwnedPointer(t)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "ow_init_Mx", "statements": ["var t = M(1)\nvar o = OwnedPointer(t^)\nprint(o[].n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "1", "del 1"]},
+{"name": "al_take_var", "statements": ["var t = M(1)\nvar u = Pointer(to=t).unsafe_take_pointee()\nprint(u.n)\nPointer(to=t).unsafe_write(M(3))\nprint(t.n)"], "outcome": "finished", "stdout": ["new 1", "move 1", "1", "del 1", "new 3", "move 3", "3", "del 3"]}
+]}

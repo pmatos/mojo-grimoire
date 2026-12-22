@@ -1,0 +1,4 @@
+{"template": "set6.template", "cases": [
+{"name": "ex_field_whole", "statements": ["def f(p: Pointer[T, _], b: B):\n    print(p[].n, b.x.n)\n\n\ndef main():\n    var b = B(1)\n    f(Pointer(to=b.x), b)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'p' argument and passed immutably to 'b' argument in 'f' call"},
+{"name": "ex_field_whole_imm", "statements": ["def f(p: Pointer[T, _], b: B):\n    print(p[].n, b.x.n)\n\n\ndef main():\n    var b = B(1)\n    f(Pointer(to=b.x).as_imm(), b)"], "outcome": "finished", "stdout": ["new 1", "new 2", "1 1", "del 1", "del 2"]}
+]}

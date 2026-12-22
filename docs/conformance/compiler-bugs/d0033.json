@@ -3,6 +3,15 @@
   "title": "a part of a reference that a call returns is taken to be the part of the same name in its origin",
   "ruled": "2026-12-17",
   "decision_log": "D-0033",
+  "suite_programs": [
+    "order/by_origin_ref_keeps_all",
+    "order/by_origin_ref_part_keeps_all",
+    "order/by_origin_copy_into_field",
+    "order/by_origin_deinit_read_first",
+    "order/by_origin_deinit_read_second",
+    "order/by_origin_element_built_from_part",
+    "order/by_origin_element_name_missing"
+  ],
   "reference": {
     "release": "1.4.0.dev2026121305",
     "commit": "bc7fccf2"

@@ -84,6 +84,6 @@ program, or the results into its cases file, and lists every diagnostic that no 
 classifies. A new program is recorded before it is committed, so that `check`
 compares it. `record` also builds each program at `-O0`, and refuses to record
 one whose result differs there, unless a ruled compiler bug names it, in
-`known.json` or in `docs/conformance/compiler-bugs.json`; `levels` builds
+`known.json` or in `docs/conformance/compiler-bugs/`; `levels` builds
 every program at each optimization level
 ([conformance.md](../../docs/decisions/conformance.md#optimization-levels)).
