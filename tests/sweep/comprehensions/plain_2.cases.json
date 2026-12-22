@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "cm_ctx_i8", "statements": ["var ys: List[Int8] = [300 for x in range(2)]\nprint(ys)"], "outcome": "finished", "stdout": ["[44, 44]"]},
+{"name": "cm_ctx_int", "statements": ["var ys: Int = [x for x in range(3)]"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Int' does not implement the 'append' method"},
+{"name": "cm_ctx_list", "statements": ["var ys: List[Float64] = [x for x in range(3)]\nprint(ys)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'append': value passed to 'value' cannot be converted from 'Int' to 'Float64'"},
+{"name": "cm_ctx_listbr", "statements": ["var s: List[Int] = {x for x in [1, 2, 1]}\nprint(s)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'List[Int]' does not implement the 'add' method"},
+{"name": "cm_ctx_lit", "statements": ["var ys: List[Float64] = [1 for x in range(3)]\nprint(ys)"], "outcome": "finished", "stdout": ["[1.0, 1.0, 1.0]"]},
+{"name": "cm_ctx_nest", "statements": ["var ys: List[List[Float64]] = [[1 for x in range(3)] for y in range(2)]\nprint(ys)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'append': value passed to 'value' cannot be converted from 'List[Int]' to 'List[Float64]'"},
+{"name": "cm_ctx_opt", "statements": ["var ys: Optional[List[Int]] = [x for x in range(3)]\nprint(ys.value())"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Optional[List[Int]]' does not implement the 'append' method"},
+{"name": "cm_ctx_paren", "statements": ["var ys: List[Float64] = ([1 for x in range(3)])\nprint(ys)"], "outcome": "finished", "stdout": ["[1.0, 1.0, 1.0]"]},
+{"name": "cm_ctx_tern", "statements": ["var ys: List[Float64] = [1 for x in range(3)] if True else [2.5]\nprint(ys)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'List[Int]' is not compatible with value of type 'List[Float64]'"},
+{"name": "cm_ctx_tuple", "statements": ["var ys: Tuple[List[Float64], Int] = ([1 for x in range(3)], 1)\nprint(ys)"], "outcome": "finished", "stdout": ["([1.0, 1.0, 1.0], 1)"]},
+{"name": "cm_dict", "statements": ["print({x: x * x for x in range(3)})"], "outcome": "finished", "stdout": ["{0: 0, 1: 1, 2: 4}"]},
+{"name": "cm_dict_dup", "statements": ["print({x % 2: x for x in range(5)})"], "outcome": "finished", "stdout": ["{0: 4, 1: 3}"]},
+{"name": "cm_dict_if", "statements": ["var d: Dict[String, Int] = {\"a\": 1, \"b\": 2}\nprint({p.value: p.key for p in d.items() if p.value > 1})"], "outcome": "finished", "stdout": ["{2: b}"]},
+{"name": "cm_dict_it", "statements": ["var d = {\"a\": 1}\nprint([k for k in d], [v for v in d.values()], [p.key for p in d.items()])"], "outcome": "finished", "stdout": ["[a] [1] [a]"]},
+{"name": "cm_empty", "statements": ["print([x for x in range(0)])"], "outcome": "finished", "stdout": ["[]"]},
+{"name": "cm_empty_elem", "statements": ["var ys = [[] for x in range(2)]"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit an empty list without a contextual type"},
+{"name": "cm_empty_elem_ty", "statements": ["var ys: List[List[Int]] = [[] for x in range(2)]\nprint(ys)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot emit an empty list without a contextual type"},
+{"name": "cm_enum", "statements": ["var ps: List[Int] = [7, 8]\nprint([i * x for i, x in enumerate(ps)])"], "outcome": "finished", "stdout": ["[0, 8]"]},
+{"name": "cm_eq", "statements": ["print([x for x in range(3)] == [0, 1, 2])"], "outcome": "finished", "stdout": ["True"]},
+{"name": "cm_err_dup", "statements": ["print([a for a, a in [(1, 2)]])"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'a'"},
+{"name": "cm_err_if_none", "statements": ["print([x for x in range(3) if None])"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'None' does not implement the '__bool__' method"}
+]}

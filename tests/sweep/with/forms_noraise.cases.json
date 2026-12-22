@@ -1,0 +1,10 @@
+{"template": "forms_noraise.template", "cases": [
+{"name": "unused", "statements": ["with C(1) as x:\n    pass"], "outcome": "finished", "stdout": ["make 1", "enter 1", "exit 1", "del 1"]},
+{"name": "noexit_raise", "statements": ["with C(1) as x:\n    bad()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "nr_E", "statements": ["with E(1, True) as x:\n    bad()\nprint(\"after\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "nr_E_nobody", "statements": ["with E(1, True) as x:\n    print(\"body\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "body", "exit 1", "del 1", "after"]},
+{"name": "nr_enter", "statements": ["with RE(1) as x:\n    print(\"body\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "nr_exit", "statements": ["with RX(1) as x:\n    print(\"body\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "nr_exitE", "statements": ["with RXE(1) as x:\n    print(\"body\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "body", "exit 1", "del 1"]},
+{"name": "nr_exitE_caught", "statements": ["with RXE(1) as x:\n    try:\n        bad()\n    except e:\n        print(\"c\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "raise", "c", "exit 1", "del 1"]}
+]}

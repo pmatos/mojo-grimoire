@@ -1,0 +1,8 @@
+{"template": "moves.template", "cases": [
+{"name": "zmmap", "statements": ["var a = lm(1)\nfor x in map(a, lambda (t: MV) -> Int: t.n): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "del 101", "body", "del 1"]},
+{"name": "zmmapv", "statements": ["var a = lm(1)\nfor x in map(a^, lambda (var t: MV) -> MV: t^): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "move 1", "move 1", "move 1", "move 1", "del 1", "body"]},
+{"name": "zmmapx", "statements": ["var a = lm(1)\nfor x in map(a^, lambda (t: MV) -> Int: t.n): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "move 1", "move 1", "del 1", "body"]},
+{"name": "zmnext", "statements": ["var a = lm(1)\nvar it = enumerate(a)\nprint(\"--\")\nvar p = next(it)\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "--", "copy 1", "move 101", "move 101", "move 101", "del 1", "move 101", "del 101", "body"]},
+{"name": "zmnextl", "statements": ["var a = lm(1)\nvar it = iter(a^)\nprint(\"--\")\nvar p = next(it)\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "--", "move 1", "move 1", "move 1", "del 1", "body"]},
+{"name": "zmrv", "statements": ["var a = lm(1)\nfor i, x in enumerate(reversed(a)): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "move 101", "del 101", "body", "del 1"]}
+]}

@@ -1,0 +1,46 @@
+struct GT(ImplicitlyCopyable, Comparable, Writable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, other: Self) -> Bool:
+        print("eq", self.n, other.n)
+        return self.n == other.n
+
+    def __lt__(self, other: Self) -> Bool:
+        print("lt", self.n, other.n)
+        return self.n < other.n
+
+    def __gt__(self, other: Self) -> Bool:
+        print("gt", self.n, other.n)
+        return self.n > other.n
+
+    def __le__(self, other: Self) -> Bool:
+        print("le", self.n, other.n)
+        return self.n <= other.n
+
+    def __ge__(self, other: Self) -> Bool:
+        print("ge", self.n, other.n)
+        return self.n >= other.n
+
+
+struct IM(ImplicitlyCopyable, Comparable, Writable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("im", n)
+        self.n = n
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.n == other.n
+
+    def __lt__(self, other: Self) -> Bool:
+        return self.n < other.n
+
+
+def main() raises:
+#each
+    $body
+#end

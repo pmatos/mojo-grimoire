@@ -1,0 +1,17 @@
+{"template": "owners.template", "cases": [
+{"name": "ab_struct", "statements": ["print(abs(T(1)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'abs': value passed to 'value' cannot be converted from 'T' to 'T', argument type 'T' does not conform to trait 'Absable'"},
+{"name": "an_nonbool", "statements": ["var xs = [T(1)]\nprint(any(xs))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "dm_order", "statements": ["print(divmod(e(7), e(2)))"], "outcome": "finished", "stdout": ["e 7", "e 2", "(3, 1)"]},
+{"name": "mn_T", "statements": ["var a = T(1)\nvar r = max(a, a)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_moveonly", "statements": ["var a = M(1)\nvar b = max(M(1), M(2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_mutarg", "statements": ["var x = 5\nprint(max(bumpr(x), x), x)"], "outcome": "finished", "stdout": ["15 15"]},
+{"name": "mn_mutarg3", "statements": ["var x = 5\nprint(max(x, bumpr(x), x), x)"], "outcome": "finished", "stdout": ["15 15"]},
+{"name": "mn_order", "statements": ["print(max(e(1), e(2), e(3)))"], "outcome": "finished", "stdout": ["e 1", "e 2", "e 3", "3"]},
+{"name": "mn_order2", "statements": ["var x = 1\nprint(max(x, bumpr(x)))"], "outcome": "finished", "stdout": ["11"]},
+{"name": "mn_raise", "statements": ["try:\n    print(max(e(1), boom(2), e(3)))\nexcept er:\n    print(\"caught\", er)"], "outcome": "finished", "stdout": ["e 1", "boom 2", "caught boom"]},
+{"name": "sw_M", "statements": ["var a = M(1)\nvar b = M(2)\nswap(a, b)\nprint(\"end\", a.n, b.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "end 2 1", "del 1", "del 2"]},
+{"name": "sw_T", "statements": ["var a = T(1)\nvar b = T(2)\nswap(a, b)\nprint(\"end\", a.n, b.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "end 2 1", "del 1", "del 2"]},
+{"name": "sw_last", "statements": ["var a = T(1)\nvar b = T(2)\nswap(a, b)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "del 2", "end"]},
+{"name": "sw_noncopy_tmp", "statements": ["swap(T(1), T(2))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'swap': value passed to mutable argument 'lhs' must be mutable"},
+{"name": "sw_order", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar ys: List[Int] = [4, 5, 6]\nswap(xs[e(0)], ys[e(2)])\nprint(xs, ys)"], "outcome": "finished", "stdout": ["e 0", "e 2", "[6, 2, 3] [4, 5, 1]"]}
+]}

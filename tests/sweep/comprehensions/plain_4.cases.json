@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "cm_lit_str", "statements": ["var ys = [\"a\" for x in range(2)]\nvar z: List[String] = ys^\nprint(z)"], "outcome": "finished", "stdout": ["[a, a]"]},
+{"name": "cm_methods", "statements": ["print([x for x in range(3)].copy())"], "outcome": "finished", "stdout": ["[0, 1, 2]"]},
+{"name": "cm_multiline", "statements": ["print([\n    x * 2\n    for x in range(3)\n    if x > 0\n])"], "outcome": "finished", "stdout": ["[2, 4]"]},
+{"name": "cm_nested", "statements": ["print([[y for y in range(x)] for x in range(3)])"], "outcome": "finished", "stdout": ["[[], [0], [0, 1]]"]},
+{"name": "cm_nested_outer", "statements": ["var m = [[r * c for c in range(3)] for r in range(2)]\nprint(m[1][2], len(m), m)"], "outcome": "finished", "stdout": ["2 2 [[0, 0, 0], [0, 1, 2]]"]},
+{"name": "cm_none", "statements": ["print([print(x) for x in range(3)])"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'List[None]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "cm_none2", "statements": ["var a = [print(x) for x in range(3)]"], "outcome": "finished", "stdout": ["0", "1", "2"]},
+{"name": "cm_none_elem", "statements": ["var ys = [None for x in range(2)]\nprint(len(ys))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "cm_nonit", "statements": ["print([x for x in 5])"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'IntLiteral[5]' does not implement the '__iter__' method"},
+{"name": "cm_ord_err1", "statements": ["print([zz for x in yy])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'yy'"},
+{"name": "cm_ord_err2", "statements": ["print([zz for x in range(3) if yy])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'yy'"},
+{"name": "cm_ord_err3", "statements": ["var a: Int = \"s\" + [zz for x in range(3)]"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "cm_same_target", "statements": ["print([x for x in range(3) for x in range(x + 1)])"], "outcome": "finished", "stdout": ["[0, 0, 1, 0, 1, 2]"]},
+{"name": "cm_scope_after", "statements": ["_ = [w for w in range(3)]\nvar w = 7\nprint(w)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "cm_scope_iter", "statements": ["var x: List[Int] = [1, 2]\nprint([x for x in x])"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "cm_scope_iter2", "statements": ["print([y for x in range(3) for y in range(x) for x in range(y)])"], "outcome": "finished", "stdout": ["[1]"]},
+{"name": "cm_set", "statements": ["print({x % 3 for x in range(10)})"], "outcome": "finished", "stdout": ["{0, 1, 2}"]},
+{"name": "cm_shadow", "statements": ["var x = 5\nprint([x for x in range(3)], x)"], "outcome": "finished", "stdout": ["[0, 1, 2] 5"]},
+{"name": "cm_stmt", "statements": ["[print(x) for x in range(3)]"], "outcome": "finished", "stdout": ["0", "1", "2"]},
+{"name": "cm_str", "statements": ["print([s for s in [\"a\", \"b\"]])"], "outcome": "finished", "stdout": ["[a, b]"]},
+{"name": "cm_str_it", "statements": ["var s: String = \"ab\"\nprint([c for c in s.codepoints()])"], "outcome": "finished", "stdout": ["[a, b]"]}
+]}

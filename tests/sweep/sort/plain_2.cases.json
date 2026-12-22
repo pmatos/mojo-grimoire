@@ -1,0 +1,19 @@
+{"template": "plain.template", "cases": [
+{"name": "so_optional", "statements": ["var xs: List[Optional[Int]] = [3, None, 1]\nsort(xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_param_unknown", "statements": ["var xs = [3, 1, 2]\nsort[foo=True](xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_ref_after", "statements": ["var xs: List[Int] = [3, 1, 2]\nref r = xs[0]\nsort(xs)\nprint(r)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "so_ref_after2", "statements": ["var xs: List[String] = [\"b\", \"a\"]\nref r = xs[0]\nsort(xs)\nprint(r, xs)"], "outcome": "finished", "stdout": ["a [a, b]"]},
+{"name": "so_ref_append", "statements": ["var xs: List[String] = [\"c\", \"b\", \"a\"]\nref r = xs[0]\nsort(xs)\nxs.append(\"d\")\nprint(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "so_ref_use", "statements": ["var xs: List[String] = [\"c\", \"b\", \"a\"]\nref r = xs[0]\nsort(xs)\nr += \"!\"\nprint(xs)"], "outcome": "finished", "stdout": ["[a!, b, c]"]},
+{"name": "so_slice", "statements": ["var xs: List[Int] = [5, 4, 3, 2, 1]\nsort(xs[1:4])\nprint(xs)"], "outcome": "finished", "stdout": ["[5, 2, 3, 4, 1]"]},
+{"name": "so_span", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar s = Span(xs)\nsort(s)\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 2, 3]"]},
+{"name": "so_stmt_value", "statements": ["var xs = [3, 1, 2]\nvar r = sort(xs)\nprint(r)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'None' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "so_str", "statements": ["var xs: List[String] = [\"pear\", \"apple\", \"fig\", \"Zoo\", \"\"]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[, Zoo, apple, fig, pear]"]},
+{"name": "so_string", "statements": ["var s: String = \"bca\"\nsort(s)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_three", "statements": ["var xs = [3, 1, 2]\nsort(xs, 1, 2)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_tuple", "statements": ["var xs: List[Tuple[Int, Int]] = [(2, 1), (1, 5), (1, 2)]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[(1, 2), (1, 5), (2, 1)]"]},
+{"name": "so_tuple_2", "statements": ["var t = (3, 1)\nsort(t)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_type_param", "statements": ["var xs: List[Int] = [3, 1]\nsort[Int](xs)\nprint(xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_xfer", "statements": ["var xs: List[Int] = [3, 1]\nsort(xs^)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "sorted", "statements": ["var xs = [3, 1, 2]\nprint(sorted(xs))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'sorted'"}
+]}

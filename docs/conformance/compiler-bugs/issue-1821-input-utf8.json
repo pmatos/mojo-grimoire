@@ -1,0 +1,40 @@
+{
+  "issue": 1821,
+  "title": "input() returns a String that is not valid UTF-8, and iterating over it reads past its end",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main() raises:\n    var s = input()\n    for c in s.codepoint_slices():\n        print(c.byte_length())\n",
+  "compiler": "builds it; with the bytes `ab\\xf0\\n` on standard input the program prints 1, 1 and 4, though one byte is left after `ab`, at the default level and at -O0",
+  "fixed": "raises an error for the invalid byte, as reading a file does, or replaces it",
+  "model": "reads no input; the probe is in the project's files, since a probe cannot hold its input yet (tests/sweep/input/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `input()` returns a `String` that is not valid UTF-8, and its iterators read past its end\n\n### Bug description\n\n`input()` does not check that the line it reads is valid UTF-8. A `String` is expected to hold valid UTF-8, so its iterators trust the first byte of each character. If the line ends in the first byte of a longer character, `codepoint_slices()` gives a slice that goes past the end of the string.\n\n### Steps to reproduce\n\n```mojo\ndef main() raises:\n    var s = input()\n    for c in s.codepoint_slices():\n        print(c.byte_length())\n```\n\nRun `mojo build repro.mojo`, then `printf 'ab\\xf0\\n' | ./repro`.\n\n### Expected behavior\n\n`input()` raises, as `FileHandle.read()` does for the same bytes in a file: `read: invalid UTF-8 at byte index 2`.\n\n### Actual behavior\n\nIt prints `1`, `1` and `4`: the last slice has four bytes, and only one is left in the string.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7935"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular that searches for `input`, `stdin` and `readline` with UTF-8 find reports this. modular/modular#7935, closed on 2026-12-08, was another fault of `input()`, which dropped the last character of a line with no newline; the pin has the fix."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the `with` and input probes of #1821.",
+    "2026-12-22: standard input for the reproducer: printf 'ab\\xf0\\n' | ./repro"
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "as in `compiler`; no newer nightly was run"
+  }
+}

@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "nx_range", "statements": ["var it = iter(range(3))\nprint(next(it), next(it))"], "outcome": "finished", "stdout": ["0 1"]},
+{"name": "nx_ref", "statements": ["var xs: List[Int] = [1, 2]\nvar it = iter(xs)\nref r = next(it)\nr += 5\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "nx_type", "statements": ["var xs: List[Int] = [1]\nvar it = iter(xs)\ntry:\n    while True: print(next(it))\nexcept StopIteration:\n    print(\"done\")"], "outcome": "finished", "stdout": ["1", "done"]},
+{"name": "ov_1", "statements": ["print(repr(List(zip([1, 2], [\"a\", \"b\"]))))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "rv", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x in reversed(xs): print(x)"], "outcome": "finished", "stdout": ["3", "2", "1"]},
+{"name": "rv_array", "statements": ["var xs = [1, 2, 3]\nfor x in reversed(xs): print(x)"], "outcome": "finished", "stdout": ["3", "2", "1"]},
+{"name": "rv_dict", "statements": ["var d = {\"a\": 1, \"b\": 2}\nfor k in reversed(d): print(k)\nfor p in reversed(d.items()): print(p.key, p.value)\nfor v in reversed(d.values()): print(v)"], "outcome": "finished", "stdout": ["b", "a", "b 2", "a 1", "2", "1"]},
+{"name": "rv_enum", "statements": ["var xs: List[Int] = [7, 8]\nfor i, x in enumerate(reversed(xs)): print(i, x)"], "outcome": "finished", "stdout": ["0 8", "1 7"]},
+{"name": "rv_enum2", "statements": ["var xs: List[Int] = [7, 8]\nfor i, x in reversed(enumerate(xs)): print(i, x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "rv_int", "statements": ["for x in reversed(5): print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "rv_kw", "statements": ["var xs: List[Int] = [1, 2, 3]\nprint(List(reversed(xs)), List(reversed(range(4))))"], "outcome": "finished", "stdout": ["[3, 2, 1] [3, 2, 1, 0]"]},
+{"name": "rv_kw_2", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x in reversed(value=xs): print(x)"], "outcome": "finished", "stdout": ["3", "2", "1"]},
+{"name": "rv_list", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar ys = List(reversed(xs))\nprint(ys)"], "outcome": "finished", "stdout": ["[3, 2, 1]"]},
+{"name": "rv_lit", "statements": ["for x in reversed([1, 2]): print(x)"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'reversed'"},
+{"name": "rv_mut", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x in reversed(xs):\n    xs[0] = 9\n    print(x)"], "outcome": "finished", "stdout": ["3", "2", "9"]},
+{"name": "rv_none", "statements": ["for x in reversed(): print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "rv_plainmut", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x in reversed(xs): x += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "rv_range", "statements": ["for x in reversed(range(3)): print(x)\nfor x in reversed(range(1, 10, 3)): print(x)\nfor x in reversed(range(10, 1, -4)): print(x)"], "outcome": "finished", "stdout": ["2", "1", "0", "7", "4", "1", "2", "6", "10"]},
+{"name": "rv_rangevar", "statements": ["var r = range(4)\nfor x in reversed(r): print(x)"], "outcome": "finished", "stdout": ["3", "2", "1", "0"]},
+{"name": "rv_ref", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor ref x in reversed(xs): x *= 2\nprint(xs)"], "outcome": "finished", "stdout": ["[2, 4, 6]"]},
+{"name": "rv_rv", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x in reversed(reversed(xs)): print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"}
+]}

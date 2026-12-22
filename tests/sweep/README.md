@@ -117,6 +117,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   with the examples of the single-program issues closed into it on
   2026-12-17. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.
+- `match/`, `match-owned/`, `match-patterns/` and `enums/`: the probes of
+  #1810, pattern matching. The README of `match/` states what a match does,
+  whose probes with a value that it takes apart are in `match-owned/`, that
+  of `match-patterns/` the statements, the patterns and coverage, and that
+  of `enums/` the types with cases, `enum` and `union`. Each `behind.json`
+  lists the probes on which the model is behind.
 - `transfers/`: the feature of #1594, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `error-order/`: the feature of #1595, with the examples of the single-program
@@ -141,12 +147,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   nested functions, the second holding those on their forms, names and
   types. The README of `closures/` states the rule that explains them, and
   each `behind.json` lists the probes on which the model is behind.
-- `match/`, `match-owned/`, `match-patterns/` and `enums/`: the probes of
-  #1810, pattern matching. The README of `match/` states what a match does,
-  whose probes with a value that it takes apart are in `match-owned/`, that
-  of `match-patterns/` the statements, the patterns and coverage, and that
-  of `enums/` the types with cases, `enum` and `union`. Each `behind.json`
-  lists the probes on which the model is behind.
+- `comptime/`, `comptime-params/`, `comptime-if/` and `generic-structs/`: the
+  probes of #1814, compile-time code: constants, value parameters and
+  `where`, `comptime if`, `for` and `assert`, and structs with parameters.
+  The README of `comptime/` states the rule first and the others continue
+  it, and each `behind.json` lists the probes on which the model is behind.
 - `dict/`, `set/` and `in-operator/`: the probes of #1770, dictionaries,
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on
@@ -161,12 +166,28 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   the examples of the single-program issues closed into it on 2026-12-17.
   Its README states the rule that explains them, and its own `behind.json`
   lists the probes on which the model is behind.
+- `functions/`, `sort/`, `math/` and `asserts/`: the probes of #1824,
+  library functions that are not about text. Each README states a part of
+  the rule that explains them, starting with `functions/`, and each
+  `behind.json` lists the probes on which the model is behind.
+- `iterators/`: the probes of #1825, `enumerate`, `zip`, `reversed`, `map`,
+  `filter`, `iter` and `next`. Its README states the rule that explains
+  them, that of choosing an overload included, and its own `behind.json`
+  lists the probes on which the model is behind.
+- `comprehensions/`: the probes of #1826, comprehensions of lists, sets and
+  dictionaries. Its README states the rule that explains them, and its own
+  `behind.json` lists the probes on which the model is behind.
 - `integers/`: the probes of #1331, the fixed-width integers and their
   scalar SIMD spellings. Its README states the rule that explains them, and
   its own `behind.json` lists the probes on which the model is behind.
 - `floats/`: the probes of #1028, float literals and the floating-point
   types. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.
+- `with/` and `input/`: the probes of #1821, the `with` statement, and how
+  a program reads files, standard input and its arguments. Each README
+  states a part of the rule that explains them, and each `behind.json`
+  lists the probes on which the model is behind. A probe cannot hold an
+  input yet, so `input/` has only the programs that need none.
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.

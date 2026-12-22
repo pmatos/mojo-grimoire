@@ -1,0 +1,28 @@
+comptime K: Int = 7
+comptime KU: UInt8 = 7
+comptime KM: Int = 9223372036854775807
+comptime SS: StaticString = "abc"
+comptime TT = (1, 2)
+comptime LL: List[Int] = [1, 2]
+@fieldwise_init
+struct FS(ImplicitlyCopyable):
+    var x: Int
+comptime FF = FS(1)
+def sq(n: Int) -> Int:
+    return n * n
+comptime KF = sq(3)
+@fieldwise_init
+struct PP[n: Int](Copyable):
+    comptime m = Self.n + 1
+    var x: Int
+def g[n: Int, m: Int, b: Bool, s: StaticString, u: UInt8]():
+    var p = PP[1](1)
+    p = PP[1](2)
+    var y: Int
+#each
+    $body
+#end
+        y = 1
+    print(y)
+def main():
+    g[5, 6, True, "abc", 3]()

@@ -1,0 +1,7 @@
+{"template": "programs.template", "cases": [
+{"name": "ar_noimport", "statements": ["def main() raises:\n    print(len(argv()))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'argv'; did you mean to import it from 'std.sys'? Add 'from std.sys import argv'"},
+{"name": "ar_range", "statements": ["def main() raises:\n    from std.sys import argv\n    var args = argv()\n    print(args[1])"], "outcome": "failed", "diagnostic": "index 1 is out of bounds, valid range is 0 to 0"},
+{"name": "ar_type2", "statements": ["def main() raises:\n    from std.sys import argv\n    var s: Int = argv()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Span[StringSpan[ImmStaticOrigin], ImmStaticOrigin]' value to 'Int'"},
+{"name": "ar_neg", "statements": ["def main() raises:\n    from std.sys import argv\n    print(argv()[-1])"], "outcome": "rejected", "class": "negativeIndex", "diagnostic": "function instantiation failed: constraint failed: negative indexing is not supported, use e.g. `x[len(x) - 1]` instead"},
+{"name": "ar_set", "statements": ["def main() raises:\n    from std.sys import argv\n    var a = argv()\n    a[1] = \"x\""], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}
