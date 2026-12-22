@@ -31,7 +31,7 @@ its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
 a reversal or overloaded type name, a range
 member outside the subset, a `for` over anything other than a range,
-a list or a list iterator, a `for var` or `for ref` loop the subset does
+a list, an array or a list iterator, a `for var` or `for ref` loop the subset does
 not cover (`outsideBinding`), a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
@@ -72,7 +72,7 @@ MojoGrimoire.Parse.Outside.first 17615288020677969667
 
 MojoGrimoire.Parse.outsideFnListInit 17419434637530095998
 
-MojoGrimoire.Parse.outsideFor 17325325092213112968
+MojoGrimoire.Parse.outsideFor 5691656119093828489
 
 MojoGrimoire.Parse.outsideStringMember 9920917354204897769
 

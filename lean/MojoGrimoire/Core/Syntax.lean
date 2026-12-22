@@ -200,6 +200,33 @@ def Expr.movedVar? : Expr → Option Name
 theorem movedVar?_movedOf (x : Name) : (movedOf x).movedVar? = some x := by
   simp [Expr.movedVar?, movedOf]
 
+/-- The value `e`, copied into the variable `y`, which dies at once: only
+elaboration writes it, for a copy that is not made (#1594). -/
+def unmadeOf (y : Name) (e : Expr) : Expr := .withDrops e [.var y] [] [.var y]
+
+/-- The value whose copy into the variable `y` is not made (`unmadeOf`). -/
+def Expr.unmade? (y : Name) : Expr → Option Expr
+  | .withDrops e [.var x] [] [.var z] => if x == y && z == y then some e else none
+  | _ => none
+
+/-- The variable into which the statement `s` makes no copy (`unmadeOf`),
+the value that it reads, and what is left of the statement. -/
+def Stmt.unmade? : Stmt → Option (Name × Expr × Stmt)
+  | .decl y t (some e) => (e.unmade? y).map (y, ·, .decl y t none)
+  | .assign (.var y) e => (e.unmade? y).map (y, ·, .pass)
+  | _ => none
+
+/-- The place `p`, copied in its turn among the operands of an operation, a
+copy right after which `drops` die: only elaboration writes it, where the
+copy is the last use of the variable that holds `p`. -/
+def dyingAfter (p : Place) (drops : List Place) : Expr :=
+  .withDrops (.withDrops (.place p) [] [] drops) [] [] []
+
+/-- The place that `e` copies before the places that then die (`dyingAfter`). -/
+def Expr.dyingAfter? : Expr → Option (Place × List Place)
+  | .withDrops (.withDrops (.place p) [] [] drops) [] [] [] => some (p, drops)
+  | _ => none
+
 /-- The expression `e`, but a variable moved out at its last use
 (`movedOf x`) as the transfer `x^`, which it is evaluated as. -/
 def Expr.asTransfer (e : Expr) : Expr :=

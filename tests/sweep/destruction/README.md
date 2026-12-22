@@ -63,6 +63,15 @@ and added the order of several deaths at one point and the assignments.
    `print(x.n + y.n)` reads `x`, which dies, then `y` (`c_xy_add`,
    `c_yx_add`). An index into an `Int`, `w.n[d.n]`, reads its base `w.n`
    before its index, so the owner of the base dies first (`a_int_elem_*`).
+   The copies that an operation makes for its operands are steps of their
+   own, in their order: in `f(a[0], b[0])` with two `var` parameters, `a`
+   dies right after `a[0]` is copied and before `b[0]` is, unless a later
+   operand reads `a` too (`s_call`, `s_twice`). That holds for a list, a
+   tuple, an initializer, a method and an `Int` given to a `var` parameter
+   (`s_list`, `s_tuple`, `s_ctor`, `s_method`, `s_int_owned`), across a
+   borrowed operand and a nested literal (`s_borrow_mid`,
+   `s_nested_list*`). What is borrowed, or read by value, is read after
+   every copy (`s_int_read`, `s_borrowed`).
 
 4. **Assignment.** The old value of the target dies after its own last
    use, which may be statements before the assignment: `var x = T(3)`
@@ -183,6 +192,8 @@ returns a reference to its argument.
   returns.
 - `k_*`: references, which keep what they refer to alive.
 - `l_*`: lists and literals of elements, their death and their elements.
+- `s_*`: the owners of parts that one operation copies, found while
+  modelling tuples (#1332), and `l_array_*`: loops over arrays.
 - `w_*`: values written as text. `print` and `String(…)` borrow what they
   write, and copy nothing (`w_struct`, `w_list`). `String(…)` calls each
   writer twice, `print` once (`w_string_twice`, `w_print_once`). A list
@@ -204,7 +215,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 402 of the 418 probes. Step 4 of the loop models the rule
+model agrees on 422 of the 437 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -217,17 +228,20 @@ the last statement of the `try` body that may raise (rule 2), and it rejects
 a part that dies on its own on one path while another path assigns whole
 the field that holds it (rule 5). The change that
 added tuples (#1332) made the old element die before the copy initializer
-of a place stored into it runs (rule 4, `d_elem_copyinit`). It is behind
-on 16:
+of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
+that added unpacking made the owner of a copied part die at that copy
+(rule 3, `s_*`). It is behind on 15:
+
+- `s_alias`, where a later operand is a reference: the model does not
+  know which owner it refers into, so it keeps all alive.
 
 - Parts in a `deinit self`: `i1002`, where a field that is a struct dies
   whole after its last use. And `i1141_1`, a store into a value moved
   whole, which the model accepts and the compiler rejects as
   `partiallyDestroyed`.
-- Constructs the model does not read yet, 14 probes: the conditional
+- Constructs the model does not read yet, 12 probes: the conditional
   expression `a if c else b` (`d_*_cond_*`, `e_ternary`,
-  `e_ternarycall`, `t_ternary`, 9 probes), a `for` loop over a literal
-  (`l_loop`, `l_loopcopy`) and a field or method of a call's result
+  `e_ternarycall`, `t_ternary`, 9 probes) and a field or method of a call's result
   (`t_field`, `t_fieldadd`, `t_method`).
 
 Next: the rest of step 4, the cases above but the constructs the model

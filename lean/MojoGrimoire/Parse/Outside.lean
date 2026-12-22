@@ -34,7 +34,7 @@ def outsideOutSelf : String := "a free function with an `out` parameter named `s
 def outsideRange : String := "a range length, reversal or overloaded type name"
 
 /-- A loop whose iterable has no supported traversal. -/
-def outsideFor : String := "a `for` loop over an iterable other than `range`, a list or a list iterator"
+def outsideFor : String := "a `for` loop over an iterable other than `range`, a list, an array or a list iterator"
 
 /-- A `for var` or `for ref` loop the model does not cover (#1594). -/
 def outsideBinding : String :=

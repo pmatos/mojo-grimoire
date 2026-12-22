@@ -186,35 +186,7 @@ the built-in `Error` of a message or handler, `len`'s $`\mathsf{Int}`, `print`'s
 $`\mathsf{None}`, or none.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.TyEnv.forLoop
-*Traversal.* The source is evaluated in the enclosing scope.
-A range supplies its own cursor. A list place or a reference to a list
-supplies a borrowed iterator. A transfer or a fresh list supplies an
-owned traversal.
-Each borrowed traversal starts with its own cursor over the length.
-It binds a read-only reference at each position, in order from the
-chosen end. A change to the element through the list is visible through
-that reference. A consuming traversal instead takes the first remaining
-element into a fresh slot. Its remaining elements live until the last
-use of the traversal. An empty list skips the body. Advancing precedes
-the body, so that `continue` reaches the next element.
-`for var` binds instead a variable of its own: a copy of a borrowed
-element, or the element or the range's value itself. `for ref` binds a
-reference to the element at the cursor's position of a borrowed list,
-which may change where the list may, or a range's value as a variable.
-:::
-
 ```pins
-MojoGrimoire.Parse.borrowedIterator 408600903845263679
-
-MojoGrimoire.Parse.TyEnv.forLoop 14161145756681998615
-
-MojoGrimoire.Parse.TyEnv.listLoop 17304058420487809257
-
-MojoGrimoire.Parse.ForLoop 4846245756239085431
-
-MojoGrimoire.Parse.iteratorOrigin 9412359349327057841
-
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.callOfCallable 5133732423339043889

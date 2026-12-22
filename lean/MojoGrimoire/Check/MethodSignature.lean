@@ -248,11 +248,15 @@ the array and another of `j` elements (`concatLength`), and gives one of
 `k + j`. The index of `unsafe_get` takes any `Indexer`, a generic type,
 so the compiler passes it by reference and immutably: a location passed
 beside the array, which it may not alias when the array is passed
-mutably (`methodArgLocs`). -/
+mutably (`methodArgLocs`). A `for` traverses an array as it does a list, by
+two methods that no program can name. -/
 def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
   let self : Param := ⟨.read, "self", .array t k⟩
   if m == arrayGetName then
     some ⟨some ⟨.ref, "self", .array t k⟩, [⟨.read, "idx", .int⟩], t, some ["self"], true⟩
+  else if m == "$iterate" then some ⟨some self, [], .listIter t .forward, some ["self"], false⟩
+  else if m == "$intoIter" then
+    some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
   else match concatLength m, m, listMethod t m 1 with
   | some j, _, _ => some ⟨some ⟨.owned, "self", .array t k⟩, [⟨.owned, "rhs", .array t j⟩],
       .array t (k + j), none, false⟩

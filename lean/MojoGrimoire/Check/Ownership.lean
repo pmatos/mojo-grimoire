@@ -17,12 +17,13 @@ open MojoGrimoire.Core
 /-- A part moved out whole starts afresh. Only the touches below it
 survive for its end, including any field moved from a whole owner on
 another branch. Overwriting a live refill inside a moved field would
-destroy part of that field before it has been restored (#145). -/
+destroy part of that field before it has been restored (#145). A tuple
+taken apart ends with the elements left in it (`movesApart`, #1332). -/
 def cannotEndPart (prog : Program) (v : VarState) (path : Path) : Bool :=
   let ts := if path.isEmpty then v.touched else below path v.touched
   let replacesRefill := !path.isEmpty && v.held.contains path && (above path v.moved).any (!·.isEmpty)
-  replacesRefill || cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit)
-    (atOrBelow path v.moved) (partsWithin path v.held) ts (atOrBelow path v.pieces) 0
+  !movesApart v.name && (replacesRefill || cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit)
+    (atOrBelow path v.moved) (partsWithin path v.held) ts (atOrBelow path v.pieces) 0)
 
 /-- The part at `path` must be allowed to end before replacement or
 destruction. -/
@@ -59,7 +60,8 @@ built, destroys only the fields it holds. An assignment
 through a bound reference destroys its old target in place and retains
 the reference for the store. The old value of an element that an operation
 builds in place replaces, `target`, is destroyed there too (#309): it must
-be live and may change, but it is not tracked as a part of its list. -/
+be live and may change, but it is not tracked as a part of its list. A tuple
+taken apart (`movesApart`) ends with what is left in it. -/
 def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option Place := none) :
     CheckM Unit := do
   dropCall prog p
@@ -71,7 +73,7 @@ def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option P
     return
   let _ ← placeTy prog p
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-  unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
+  unless ifPresent || movesApart x || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
   unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
   unless ifPresent && v.access == .constructing do checkPartEnd prog v path
   markMoved prog p
@@ -92,7 +94,7 @@ theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target 
         return
       let _ ← placeTy prog p
       if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-      unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
+      unless ifPresent || movesApart x || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
       unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
       unless ifPresent && v.access == .constructing do checkPartEnd prog v path
       markMoved prog p) := by

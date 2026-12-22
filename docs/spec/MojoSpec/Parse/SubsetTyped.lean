@@ -96,7 +96,7 @@ has a call as its receiver even when the copy has been given a temporary name.
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
 may extend. The condition of an `if` or a `while` is inferred as a
-condition. In a `for`, the iterable must give a list, a list iterator or a range, stored or
+condition. In a `for`, the iterable must give a list, an array, a list iterator or a range, stored or
 given by an expression. Its type is inferred before the counter
 enters scope with the iterable's element type. The header and its declaration
 share a source line. An excluded header comes before other constructs
@@ -160,7 +160,7 @@ MojoGrimoire.Parse.typedOutsideSubset 12380484450357298697
 
 MojoGrimoire.Parse.Declared.typedOutside 8113637835146770328
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 14090880989752232564
+MojoGrimoire.Parse.Stmt.blockTypedOutside 16507558098698016584
 
 MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 

@@ -76,7 +76,9 @@ literal whose elements are evaluated but that is built only then, so its
 element places are read then and the places it destroys die once it is
 built, but among the elements of a literal that is a value where it
 stands it is built at once; a transfer is a place that is located but
-moved only then, after every other operand is read. A call's arguments
+moved only then, after every other operand is read. A place whose copy is
+the last use of a variable is copied in its turn, and the variable dies
+right after that. A call's arguments
 wait in the same way: those passed by value are read when the call is
 made, a copy into a `var` parameter is marked as one, and a literal, or
 a place that a transfer moves, waits for the call's arguments to be read.
@@ -136,7 +138,8 @@ call changes as it is.
 is a marked element `q[i]`, wrapped with its drops and perhaps named as a
 temporary, whose base `q` is an $`\mathsf{Int}` in the types of the
 variables, is read late: the base, the index and the drops. An operand
-read late is either such an element or a subscript read late.
+read late is such an element, a subscript read late, or a place whose copy
+is the last use of the variable that holds it.
 :::
 
 :::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
@@ -171,7 +174,7 @@ MojoGrimoire.Interp.Arg 6246624517509629269
 
 MojoGrimoire.Interp.bindParams 5356458864250955002
 
-MojoGrimoire.Interp.Operand 8037136719520077620
+MojoGrimoire.Interp.Operand 2372424404725184576
 
 MojoGrimoire.Interp.Pending 10586452866549952258
 
@@ -179,7 +182,7 @@ MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
 
 MojoGrimoire.Interp.lateCall 6370010735281684030
 
-MojoGrimoire.Interp.Operand.rank 3644672107539518016
+MojoGrimoire.Interp.Operand.rank 10685632990527975582
 
 MojoGrimoire.Interp.Pending.rank 3440121680037615258
 
@@ -187,7 +190,7 @@ MojoGrimoire.Interp.fieldRank 9172634002903865936
 
 MojoGrimoire.Interp.loadFirst 7215901749399444801
 
-MojoGrimoire.Interp.Operand.literalRank 4466641449927693620
+MojoGrimoire.Interp.Operand.literalRank 13761868757246876116
 
 MojoGrimoire.Interp.literalValues 16851141311943941744
 
@@ -195,33 +198,33 @@ MojoGrimoire.Interp.literalValue 18109538120776277915
 
 MojoGrimoire.Interp.lateTemp 11055755197823039104
 
-MojoGrimoire.Interp.standingOperand 1130376903520506376
+MojoGrimoire.Interp.standingOperand 14785776722284769168
 
-MojoGrimoire.Interp.loadPair 1603712944328774364
+MojoGrimoire.Interp.loadPair 6591408100551231308
 
 MojoGrimoire.Interp.assignedOperand 5250674995682874849
 
-MojoGrimoire.Interp.Operand.copyRank 9637715579134259906
+MojoGrimoire.Interp.Operand.copyRank 9416336715263082380
 
 MojoGrimoire.Interp.GetterCall 8261095385587875308
 
-MojoGrimoire.Interp.stageWith 16995133103169903736
+MojoGrimoire.Interp.stageWith 15802223338071096328
 
 MojoGrimoire.Interp.lateElem 13085602026524765505
 
-MojoGrimoire.Interp.lateOperand 2271512610142455127
+MojoGrimoire.Interp.lateOperand 3643570659563114187
 
-MojoGrimoire.Interp.Operand.undropped 8207658046538459453
+MojoGrimoire.Interp.Operand.undropped 2373331207541669277
 
 MojoGrimoire.Interp.Operand.undroppedAll 14850685944652789909
 
-MojoGrimoire.Interp.Pending.undropped 13389756477437580697
+MojoGrimoire.Interp.Pending.undropped 14390778848920201965
 
 MojoGrimoire.Interp.Pending.undroppedAll 8561081093308597159
 
 MojoGrimoire.Interp.lateSetter 8142694968840591329
 
-MojoGrimoire.Interp.Operand.temps 248635889637737952
+MojoGrimoire.Interp.Operand.temps 2950926248827757887
 
-MojoGrimoire.Interp.Pending.tempsAll 6114469935196034911
+MojoGrimoire.Interp.Pending.tempsAll 9197558657674053677
 ```

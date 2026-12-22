@@ -1,11 +1,9 @@
 import MojoGrimoire.Parse.PreludeFields
-import MojoGrimoire.Parse.InferExpr
-import MojoGrimoire.Parse.WriteTargets
+import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
-import MojoGrimoire.Parse.RefValues
 import MojoGrimoire.Parse.TupleTypes
 
 /-!
@@ -14,32 +12,7 @@ declared as `var x = e`, and the type of a literal `[e₁, …, eₙ]`. This
 module infers statements, functions and the program; inference inside an
 expression, and what it expects there, is `MojoGrimoire.Parse.InferExpr`.
 
-A variable takes the type of its initial value, `None` for a call that
-returns nothing (#131), unless it declares one. A literal there is
-expected to have the declared type of its variable, the type of the
-place it is assigned to, or the function's result when it is returned.
-A `ref` binding, and a function that returns a reference, keep a place as
-it is (`inferTarget`), so a subscript of a user struct there is not read
-through its getter (#198), unless the getter returns a reference and
-the struct has no setter: the binding binds that reference (#1594).
-A range subscript produces a value even here
-(#239). A `ref` binding of a value holds it in a temporary of its own
-(`valueTemporary`, #1594). Binding `ref r = p^` borrows the transfer:
-`p` must be transferable, but stays live for use through `r` or `p`
-(#102). `q[i] = v` on a struct that declares
-`__getitem__` and `__setitem__` calls the setter, and its value is read
-as it is evaluated (`eagerValue`, #191). The `print` statement is a call
-of a variable named `print` whose struct type declares `__call__`, and,
-with no variable of that name in scope, a call of the program's own
-struct or function named `print`, which hides the standard library's
-(#244). The value of `_ = p^` is the place `p^`, which the compiler
-checks as a transfer but does not move, and `_ = print(…)` is read as
-`print(…)` on a line of its own: the `print` statement, whose value is
-`None`, or a call, whose value is discarded (#250). The value of the typed
-discard `_: T = e` is inferred with `T` expected, and its `p^` is the place
-too; it puts no `_` in scope (#401). The condition of an
-`if` or a loop that is an `Int` or a list is tested by its `__bool__`
-(`inferCond`, #187). Each declaration of a set of overloads that the
+Each declaration of a set of overloads that the
 model supports stands under a name of its own before inference starts
 (`renameOverloads`, #417). A function that returns a reference borrows a
 returned `p^`, which is the place `p^` too: the reference names `p`, which
@@ -49,173 +22,6 @@ is checked as for `return p`, and is not moved (`borrowReturned`, #1025).
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- Infers inside the expression `e`, expected to have the type `exp`, that
-a `ref` binds or a function that returns a reference returns. A subscript
-of a user struct stays a place. A range subscript gives a fresh value. -/
-def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  match e with
-  | .place (.var x) => nameValue prog env x
-  | .place p => let q := inferPlace prog env p; (q.read, q.ty)
-  | e => inferExpr prog env exp e
-
-/-- Infers inside the condition `c` of an `if` or a loop, which tests a
-struct that declares `__bool__` with it, or an `Int` or a list, and
-borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
-condition is the call that the compiler makes, so a `deinit self` takes
-a copy or a transfer as any call does. A type without `__bool__` gets
-the same `truth` test too. Its missing method is reported after typing
-the operand and before reading it (`unaryMisfit`, #195). -/
-def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
-  let (c', t) := inferExpr prog env .unknown c
-  if (lacks prog "__bool__" t).isSome then .unary .truth c'
-  else toBool prog c' t
-
-/-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
-call `q.__setitem__(i, v)`: only `q[i] = v` types `v` against what the
-getter gives, and that assignment is the call of the setter by name. -/
-def writtenSetter (prog : Program) (env : TyEnv) : Expr → Expr
-  | .call f (.place q :: args) =>
-    match calleeMethod f with
-    | some (s, "__setitem__", false) =>
-      if (inferPlace prog env q).ty == some (.struct s) then .method q "__setitem__" args
-      else .call f (.place q :: args)
-    | _ => .call f (.place q :: args)
-  | e => e
-
-/-- Infers inside `print(args)`: a call of the `__call__` of a variable
-named `print` whose struct declares one (#191), with no variable of that
-name in scope a call of the program's own struct or function named
-`print` (#244), and otherwise the `print` statement, which borrows each
-bare transfer just like a built-in `print` used as a value (#84). -/
-def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
-  match callableCall? prog (inferArgs prog env · args) (.place (.var "print")) (env.lookup "print") with
-  | some r => .expr r.1
-  | none =>
-    if (env.lookup "print").isNone && !builtinPrint prog then
-      .expr (inferExpr prog env .unknown (.call "print" args)).1
-    else
-      let typed := inferList prog env [] args
-      .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
-
-/-- Infer a statement without a nested block, including statements
-created for a write destination. The result type of the function is
-`result`. Return the types in scope after the statement. A stand-alone call of an
-array's `unsafe_get` discards its returned reference without copying the
-element (#912). -/
-def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
-    Stmt → Stmt × TyEnv
-  | .decl "_" t init =>
-    let t := env.collectionType prog false t
-    (.decl "_" t (init.map fun e =>
-      borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
-  | .decl x t init =>
-    let t := env.collectionType prog false t
-    let init' := init.map fun raw => (raw, inferExpr prog env t raw)
-    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) then .unknown else t
-    let t' := if t == .unknown then
-        ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
-    match init' with
-    | some (raw, e, _) =>
-      if borrowedIterator t' then
-        (.refDecl x (iteratorOrigin false e), { env.push x t' with fixed := x :: env.fixed })
-      else (.decl x t' (some (standing prog t raw e)), env.push x t')
-    | none => (.decl x t' none, env.push x t')
-  | .refDecl x e =>
-    -- A subscript of a struct whose getter returns a reference, and that
-    -- has no setter, binds the getter's reference (#1594).
-    let e := match e with
-      | .place (.index q i) => if getsReference prog env q i then .method q "__getitem__" [i] else e
-      | e => e
-    let (e', t) := inferTarget prog env .unknown e
-    -- A literal binds a String temporary, and its explicit copy a
-    -- literal one, as a variable does (`materialized`, #238).
-    let literal := t matches some (.str _)
-    let t := materialized e' t
-    let e' := borrowedTransfer e'
-    -- A search result, a copied range, iter(r) and either way of
-    -- taking an element have fresh mutable storage. Binding the result
-    -- of r.__iter__() directly still fails. Any other value, a copy or
-    -- a call's result, is held as a temporary too (`valueTemporary`,
-    -- #124, #1594).
-    let fresh := if literal || env.stringTemporary prog e' t || env.valueTemporary prog e' t
-      then t else match e' with
-      | .call f [_] =>
-        if (env.lookup f).isNone && builtinIteration prog f then t else none
-      | .method p "__next__" [] =>
-        if ((env.placeTy prog p).bind rangeType?).isSome then t else none
-      | .method p m _ =>
-        if searchResult (env.placeTy prog p) m
-        then some Ty.int else none
-      | .copy _ => t.filter fun u => (rangeType? u).isSome
-      | _ => none
-    -- In a type annotation the name still denotes a local reference (#193).
-    let binding := { env with localRefs := x :: env.localRefs }
-    if let some u := fresh then (.decl x u (some e'), binding.push x u) else
-    let mutable : Bool := match e' with
-      | .place p =>
-        let y := (splitPlace p).1
-        let free : Bool := ((targetCall p).map fun c => env.mutableAt prog c.2).getD (!env.fixed.contains y)
-        mutableBinding p free (env.counters.contains y)
-      | e' => env.mutableAt prog e'
-    let fixed := if mutable then env.fixed else x :: env.fixed
-    (.refDecl x e', { binding.push x (t.getD .unknown) with fixed })
-  | .assign (.index q i) e =>
-    let ⟨q', qt, _⟩ := inferPlace prog env q
-    match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
-    | some (_, gd), some (s, fd) =>
-      let args := match inferArgs prog env fd.params.tail [i, e] with
-        | [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
-        | args => args
-      (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
-    | _, _ =>
-      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
-      let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
-      (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
-  | .assign p e =>
-    let ⟨p', t, _⟩ := inferPlace prog env p
-    let (a, rhs) := inferExpr prog env (t.getD .unknown) e
-    let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
-      else standing prog (t.getD .unknown) e a
-    (.assign p' value, env)
-  | .expr (.call f [.place p, e]) =>
-    match augOps.find? (·.1 == f) with
-    | some (_, op) =>
-      let ⟨p', t, _⟩ := inferPlace prog env p
-      if t == some .string && op == .add then
-        let rhs := (inferExpr prog env .string e).1
-        (.expr (stringCall "+=" (stringReceiver p') [rhs]).1, env)
-      else if op == .mul && textTy t then
-        let callee := textMulInPlace (t matches some (.str _))
-        (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)
-      else
-      match t with
-      | some (.struct s) =>
-        let m := inPlaceMethod op
-        let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
-        (.expr (.call (methodCallee s m) (.place p' :: inferArgs prog env prms [e])), env)
-      | _ =>
-        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
-        let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
-        (.assign p' (.binary op (.place p') rhs.1), env)
-    | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
-  | .expr e =>
-    let (e', _) := inferExpr prog env .unknown e
-    match e' with
-    | .method _ m _ => if m == arrayGetName then (.discard e', env) else (.expr e', env)
-    | _ => (.expr (writtenSetter prog env e'), env)
-  | .discard (.call "print" args) =>
-    match inferPrint prog env args with
-    | .expr e => (.discard e, env)
-    | s => (s, env)
-  | .discard e =>
-    let (a, t) := inferExpr prog env .unknown e
-    (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer a), env)
-  | .print args => (inferPrint prog env args, env)
-  | .ret value =>
-    (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
-      else inferExpr prog env result e).1), env)
-  | s => (s, env)
 
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index
@@ -255,12 +61,15 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     match loopBinding? f with
     | some b =>
       let (source, t) := inferExpr prog env .unknown source
-      let loop := env.forLoop prog x source (t.getD .unknown) (env.refResult prog source) b
+      let t := t.getD .unknown
+      let (x, b) := if isUnpacked x then env.loopTuple prog x source t b else (x, b)
+      let loop := env.forLoop prog x source t (env.refResult prog source) b
+      let wrong := if isUnpacked x then loopMisfit prog loop.inner x body else []
       loop.setup ++ (.whileLoop loop.more
-        (loop.next ++ inferBlock prog result out loop.inner body) ::
+        (loop.next ++ wrong ++ inferBlock prog result out loop.inner body) ::
         inferBlock prog result out loop.outer rest)
     | none =>
-      match bindTargets prog result env s with
+      match inferUnpack prog result env s rest <|> bindTargets prog result env s with
       | some (here, env') => here ++ inferBlock prog result out env' rest
       | none =>
         let (s', env') := inferStmt prog result out env s
@@ -277,7 +86,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     | none => .ret (some (standing prog result e (inferExpr prog env result e).1)) ::
         inferBlock prog result out env rest
   | s :: rest =>
-    match bindTargets prog result env s with
+    match inferUnpack prog result env s rest <|> bindTargets prog result env s with
     | some (here, env') => here ++ inferBlock prog result out env' rest
     | none =>
       let (s', env') := inferStmt prog result out env s

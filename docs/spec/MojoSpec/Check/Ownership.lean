@@ -29,6 +29,7 @@ carries that touch even when another branch moves the owner whole.
 For example, after moving `q.a` whole, filling `q.a.a` and moving
 it away leaves nothing to destroy at the next assignment to `q.a`.
 Overwriting the new `q.a.a` while it still holds a value is rejected.
+A tuple taken apart by a pattern may always end, with what is left in it.
 :::
 
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
@@ -76,7 +77,7 @@ MojoGrimoire.Check.finishCallWith 17657198071019590270
 
 MojoGrimoire.Check.finishCall 1802330982146611825
 
-MojoGrimoire.Check.cannotEndPart 10485025801045004826
+MojoGrimoire.Check.cannotEndPart 10894261187720646252
 
 MojoGrimoire.Check.checkPartEnd 6222026380344664767
 
@@ -84,9 +85,9 @@ MojoGrimoire.Check.checkReplaced 6416651818247735344
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 1978683428402587499
+MojoGrimoire.Check.checkDrop 6770256985165253858
 
-MojoGrimoire.Check.checkDrop_steps 7250102778415863041
+MojoGrimoire.Check.checkDrop_steps 6473483208290778579
 
 MojoGrimoire.Check.locateReads 4202617650208894435
 

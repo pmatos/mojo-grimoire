@@ -342,7 +342,7 @@ where
   tuple. -/
   indexed : Place → Bool
     | .var _ | .deref .. => false
-    | .field p f => indexed p || isElementField f
+    | .field p f => indexed p || (isElementField f && !movesApart (splitPlace p).1)
     | .index _ _ => true
     | .transferred p => indexed p
 

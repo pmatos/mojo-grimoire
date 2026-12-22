@@ -9,16 +9,14 @@ be unrecognized.
 - The operator `is`.
 - `Dict`, `Set` and the operators `in` and `not in`
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
-- Unpacking a tuple, as in `var a, b = t`, `a, b = t` and
-  `for a, b in xs`, and the methods `reverse` and `concat` of a tuple
+- The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - `Optional`, `Span`, pointers and the rest of the
   standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
   constructs it rejects.
-- A target other than a single name in a `for` loop, including
-  `ref i`, `(i)` and `xs[0]`
+- A target of a `for` loop that is no name, such as `xs[0]`
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).

@@ -30,6 +30,10 @@ Each source statement survives erasure as a single statement. Erasing a block of
 Erasure preserves the body of a source function and every member body of a source struct. Earlier initializers retained for diagnostics keep their original bodies.
 :::
 
+:::readable MojoGrimoire.Elab.deathsAmong_source MojoGrimoire.Elab.unmade_source_expr MojoGrimoire.Elab.unmade_source
+No variable of a source program dies among the operands of an operation, and every copy that the program writes is made.
+:::
+
 :::readable MojoGrimoire.Elab.unmovePlace_source MojoGrimoire.Elab.unmoveExpr_source MojoGrimoire.Elab.unmoveExprs_source MojoGrimoire.Elab.unmoveStmt_source MojoGrimoire.Elab.unmoveBlock_source MojoGrimoire.Elab.unmoveProgram_source
 A source program has no moves, so writing its moves as transfers leaves it as it is.
 :::
@@ -72,4 +76,10 @@ MojoGrimoire.Elab.unmoveStmt_source 8977532502112911822
 MojoGrimoire.Elab.unmoveBlock_source 9672298512596596611
 
 MojoGrimoire.Elab.unmoveProgram_source 15951108271637826212
+
+MojoGrimoire.Elab.deathsAmong_source 13320550728763976012
+
+MojoGrimoire.Elab.unmade_source_expr 15201075564663697670
+
+MojoGrimoire.Elab.unmade_source 9879595110734354308
 ```
