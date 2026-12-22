@@ -350,17 +350,17 @@
     },
     {
       "decision_log": null,
-      "issue": 1333,
-      "title": "the compiler segfaults when a struct's field has the name of a method its trait requires",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-1333.json"
-    },
-    {
-      "decision_log": null,
       "issue": 1028,
       "title": "a for loop over a float range with more elements than Int can count ends the program with no error",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1028-float-range.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1333,
+      "title": "the compiler segfaults when a struct's field has the name of a method its trait requires",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1333.json"
     }
   ]
 }
