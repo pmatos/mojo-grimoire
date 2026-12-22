@@ -1,0 +1,5 @@
+{"template": "set13.template", "cases": [
+{"name": "rs_nr_to_r", "statements": ["var x = 1\ndef f() {imm}:\n    print(x)\napr(f)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "rs_r_to_r", "statements": ["var x = 1\ndef f() raises {imm}:\n    print(x)\n    raise Error(\"f\")\napr(f)"], "outcome": "failed", "stdout": ["1"], "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "rs_thin_r", "statements": ["def f():\n    print(\"f\")\napr(f)"], "outcome": "finished", "stdout": ["f"]}
+]}

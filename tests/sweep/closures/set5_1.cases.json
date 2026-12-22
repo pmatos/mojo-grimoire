@@ -1,0 +1,8 @@
+{"template": "set5.template", "cases": [
+{"name": "ca_listed_unused", "statements": ["var x = V(1)\ndef f() {var x, imm}:\n    print(\"in\")\nprint(\"made\")\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "made", "in", "del 101", "end"]},
+{"name": "df_unused", "statements": ["var x = V(1)\ndef f() {var}:\n    print(\"in\")\nprint(\"made\")\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "made", "in", "end"]},
+{"name": "ca_imm_unused", "statements": ["var x = V(1)\ndef f() {imm x}:\n    print(\"in\")\nprint(\"made\")\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "made", "in", "del 1", "end"]},
+{"name": "cc_mut_copy", "statements": ["var x = V(1)\ndef f() {mut}:\n    x.n += 1\nvar g = f\nprint(\"made\")\ng()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "made", "del 2", "end"]},
+{"name": "cc_ref_copy", "statements": ["var x = V(1)\ndef f() {ref x}:\n    x.n += 1\nvar g = f\nprint(\"made\")\ng()\nf()\nprint(x.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "made", "3", "del 3", "end"]},
+{"name": "ca_ref_mut", "statements": ["var x = V(1)\nref r = x\ndef f() {mut r}:\n    r.n += 1\nprint(\"made\")\nf()\nprint(x.n)"], "outcome": "finished", "stdout": ["new 1", "made", "2", "del 2"]}
+]}

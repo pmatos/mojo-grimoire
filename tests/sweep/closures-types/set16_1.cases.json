@@ -1,0 +1,11 @@
+{"template": "set16.template", "cases": [
+{"name": "th_arg_name", "statements": ["print(apf(inc1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "th_list", "statements": ["def f(a: Int) -> Int:\n    return a + 1\nvar l = [f, inc1]\nprint(l[0](1), l[1](1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "ambiguous merge: left value has type 'def f(a: Int) thin -> Int' and right value has type 'def inc1(n: Int) thin -> Int', and both convert to each other"},
+{"name": "sc_overload_top", "statements": ["def inc1(n: Bool):\n    print(\"inner\")\ninc1(True)\nprint(inc1(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'inc1': value passed to 'n' cannot be converted from 'IntLiteral[1]' to 'Bool'"},
+{"name": "sc_overload_top_ok", "statements": ["def inc1(n: Bool):\n    print(\"inner\")\ninc1(True)"], "outcome": "finished", "stdout": ["inner"]},
+{"name": "th_arg_nested", "statements": ["def f(a: Int) -> Int:\n    return a + 1\nprint(apf(f))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "th_arg_cap", "statements": ["var x = 1\ndef f(a: Int) {imm} -> Int:\n    return a + x\nprint(apf(f))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'apf': value passed to 'f' cannot be converted from 'def(a: Int) -> Int' to 'def(Int) thin -> Int'"},
+{"name": "th_arg_lambda", "statements": ["print(apf(lambda a: a + 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "th_arg_lambda_typed", "statements": ["print(apf(lambda (a: Int) -> Int: a + 1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "th_arg_lambda_cap", "statements": ["var x = 1\nprint(apf(lambda (a: Int) -> Int: a + x))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'apf': value passed to 'f' cannot be converted from 'def(a: Int) -> Int' to 'def(Int) thin -> Int'"}
+]}

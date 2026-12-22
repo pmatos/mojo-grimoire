@@ -1,0 +1,20 @@
+{"template": "set2.template", "cases": [
+{"name": "va_var_ref", "statements": ["var x = T(1)\ndef f() {var x}:\n    use(x)\nf()\nref r = x\nr.n = 9\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "use 201", "del 9", "use 201", "del 201", "end"]},
+{"name": "va_ref_movevar", "statements": ["var x = T(1)\ndef f() {ref x}:\n    use(x)\nf()\nvar y = x^\nuse(y)\nf()\nprint(\"end\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "va_ref_assign", "statements": ["var x = T(1)\ndef f() {ref x}:\n    use(x)\nf()\nx = T(5)\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "use 1", "del 1", "new 5", "use 5", "del 5", "end"]},
+{"name": "va_ref_bump", "statements": ["var x = T(1)\ndef f() {ref x}:\n    use(x)\nf()\nx.bump()\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 11", "del 11", "end"]},
+{"name": "va_ref_ref", "statements": ["var x = T(1)\ndef f() {ref x}:\n    use(x)\nf()\nref r = x\nr.n = 9\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 9", "del 9", "end"]},
+{"name": "ini_cap_f_moved", "statements": ["var x = T(1)\ndef f() {var x}:\n    use(x)\nvar g = f^\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "ini_cap_move_twice", "statements": ["var x = T(1)\ndef f() {var x^}:\n    use(x)\ndef g() {var x^}:\n    use(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ini_cap_move_loop", "statements": ["var x = T(1)\nfor _ in range(2):\n    def f() {var x^}:\n        use(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ca_n11", "statements": ["var x = T(1)\nvar y = T(1)\ndef f() {var y, ref x}:\n    use(x)\nf()"], "outcome": "finished", "stdout": ["new 1", "new 1", "copy 1", "del 1", "use 1", "del 101", "del 1"]},
+{"name": "ca_n12", "statements": ["var x = T(1)\nvar y = T(1)\ndef f() {ref x, var y}:\n    use(x)\n    use(y)\nf()"], "outcome": "finished", "stdout": ["new 1", "new 1", "copy 1", "del 1", "use 1", "use 101", "del 101", "del 1"]},
+{"name": "ca_n15", "statements": ["var x = T(1)\nvar y = T(1)\ndef f() {ref x, mut y}:\n    use(x)\nf()"], "outcome": "finished", "stdout": ["new 1", "new 1", "use 1", "del 1", "del 1"]},
+{"name": "dt_disc_T", "statements": ["var x = T(1)\n_ = x^\nuse(x)"], "outcome": "finished", "stdout": ["new 1", "use 1", "del 1"]},
+{"name": "dt_disc_f_var", "statements": ["var x = T(1)\ndef f() {var x}:\n    use(x)\n_ = f^\nprint(\"after\")\nf()"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "after", "use 101", "del 101"]},
+{"name": "dt_disc_f_imm", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\n_ = f^\nprint(\"after\")\nf()"], "outcome": "finished", "stdout": ["new 1", "after", "use 1", "del 1"]},
+{"name": "dt_mv_f_imm", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\nvar g = f^\ng()\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "dt_mv_f_imm_unusedg", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\nvar g = f^\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "dt_mv_f_mut", "statements": ["var x = T(1)\ndef f() {mut x}:\n    use(x)\nvar g = f^\ng()\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "dt_read_after", "statements": ["var x = T(1)\nvar y = T(2)\ndef f() {imm x, imm y}:\n    use(x)\nf()\nprint(\"mid\")\nuse(y)"], "outcome": "finished", "stdout": ["new 1", "new 2", "use 1", "del 1", "mid", "use 2", "del 2"]}
+]}

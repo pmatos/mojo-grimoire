@@ -1,0 +1,5 @@
+{"template": "set15.template", "cases": [
+{"name": "res_int", "statements": ["var x = 1\ndef f() {imm} -> Int:\n    return x\nprint(api(f))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "res_missing", "statements": ["var x = 1\ndef f() {imm}:\n    print(x)\nprint(api(f))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'api': value passed to 'f' cannot be converted from 'def() -> None' to 'F', argument type 'def() -> None' does not conform to trait 'def() -> Int'"},
+{"name": "res_convert", "statements": ["var x = 1\ndef f() {imm} -> Bool:\n    return x == 1\nprint(api(f))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'api': value passed to 'f' cannot be converted from 'def() -> Bool' to 'F', argument type 'def() -> Bool' does not conform to trait 'def() -> Int'"}
+]}

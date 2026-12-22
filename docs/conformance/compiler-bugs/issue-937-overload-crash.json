@@ -1,0 +1,38 @@
+{
+  "issue": 937,
+  "title": "the compiler segfaults when a nested def with captures overloads a nested def without",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var x = 1\n\n    def f():\n        print(\"a\")\n\n    def f(n: Int) {imm x}:\n        print(\"b\", x)\n\n    f()\n",
+  "compiler": "segfaults (exit status 139) with a stack dump when `f()` is called",
+  "fixed": "rejects the second `def`: 'invalid redefinition of 'f'', as it does when the one with captures comes first (`duplicate`)",
+  "model": "has no closures yet; the probes leave the case out (tests/sweep/closures/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults when a nested `def` with a capture list overloads a nested `def` without one\n\n### Bug description\n\nTwo nested functions have one name and different parameters. The first has no capture list and the second has one. Calling the name crashes `mojo build` with a segmentation fault instead of reporting an error.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 1\n\n    def f():\n        print(\"a\")\n\n    def f(n: Int) {imm x}:\n        print(\"b\", x)\n\n    f()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\n`error: invalid redefinition of 'f'`, which the compiler gives when the `def` with the capture list comes first, with the note `cannot overload with this non-function definition`.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139.\n\n- With `{imm}`, which captures nothing here, in place of `{imm x}`, it crashes too.\n- Without the call `f()` the program builds.\n- With no capture list on either, the program builds and prints `a`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Only a web search for a duplicate was made from the cloud, not a search of the tracker itself. "
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the closure probes of #937.",
+    "2026-12-22: the variants in the draft were run on the pin, the crashing ones at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the fixed compiler rejects the program"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the crash; no newer nightly was run"
+  }
+}

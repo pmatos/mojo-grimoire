@@ -1,0 +1,10 @@
+{"template": "set11.template", "cases": [
+{"name": "cv_T_m_r", "statements": ["var x = 5\ndef f(t: T) {imm x}:\n    print(t.n, x)\nwmT(f)"], "outcome": "finished", "stdout": ["new 1", "1 5", "del 1"]},
+{"name": "cv_T_m_r_thin", "statements": ["var x = 5\ndef f(t: T):\n    print(t.n)\nwmT(f)"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]},
+{"name": "cv_T_m_m", "statements": ["var x = 5\ndef f(mut t: T) {imm x}:\n    print(t.n, x)\nwmT(f)"], "outcome": "finished", "stdout": ["new 1", "1 5", "del 1"]},
+{"name": "cv_T_m_m_thin", "statements": ["var x = 5\ndef f(mut t: T):\n    print(t.n)\nwmT(f)"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]},
+{"name": "cv_T_m_v", "statements": ["var x = 5\ndef f(var t: T) {imm x}:\n    print(t.n, x)\nwmT(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmT': value passed to 'f' cannot be converted from 'def(var t: T) -> None' to 'F', argument type 'def(var t: T) -> None' does not conform to trait 'def(mut T) -> None'"},
+{"name": "cv_T_m_v_thin", "statements": ["var x = 5\ndef f(var t: T):\n    print(t.n)\nwmT(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmT': value passed to 'f' cannot be converted from 'def f(var t: T) thin -> None' to 'F'"},
+{"name": "cv_T_m_f", "statements": ["var x = 5\ndef f(ref t: T) {imm x}:\n    print(t.n, x)\nwmT(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmT': value passed to 'f' cannot be converted from 'def(ref[_] t: T) -> None' to 'F', argument type 'def(ref[_] t: T) -> None' does not conform to trait 'def(mut T) -> None'"},
+{"name": "cv_T_m_f_thin", "statements": ["var x = 5\ndef f(ref t: T):\n    print(t.n)\nwmT(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmT': value passed to 'f' cannot be converted from 'def f(ref[_] t: T) thin -> None' to 'F'"}
+]}

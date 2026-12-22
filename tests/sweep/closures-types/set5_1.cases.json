@@ -1,0 +1,7 @@
+{"template": "set5.template", "cases": [
+{"name": "pa_p20", "statements": ["var x = 4\nap(lambda (a: Int) {imm} -> Int: a + x)\nap(lambda (a: Int) -> Int: a + 1)\nap(lambda (a): a + 1)\nap(lambda a: a + 1)"], "outcome": "finished", "stdout": ["5", "2", "2", "2"]},
+{"name": "ty_t7", "statements": ["def g(b: Int) -> Int:\n    return b\nap(g)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ty_t8", "statements": ["var x = 1\ndef g(b: Int) {imm} -> Int:\n    return b + x\nap(g)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ty_t9", "statements": ["var x = 1\ndef g(b: Bool) {imm} -> Int:\n    return x\nap(g)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap': value passed to 'f' cannot be converted from 'def(b: Bool) -> Int' to 'F', argument type 'def(b: Bool) -> Int' does not conform to trait 'def(Int) -> Int'"},
+{"name": "ty_t10", "statements": ["var x = 1\ndef g(b: Int) {imm} -> Bool:\n    return True\nap(g)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap': value passed to 'f' cannot be converted from 'def(b: Int) -> Bool' to 'F', argument type 'def(b: Int) -> Bool' does not conform to trait 'def(Int) -> Int'"}
+]}

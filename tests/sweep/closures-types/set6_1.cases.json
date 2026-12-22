@@ -1,0 +1,6 @@
+{"template": "set6.template", "cases": [
+{"name": "de_q59", "statements": ["var f = lambda () raises -> Int: b()\ntry:\n    print(f())\nexcept e:\n    print(e)"], "outcome": "finished", "stdout": ["b"]},
+{"name": "de_q60", "statements": ["var f = lambda () -> Int: b()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "sc_except", "statements": ["try:\n    raise Error(\"boom\")\nexcept e:\n    def f() {imm e}:\n        print(e)\n    f()"], "outcome": "finished", "stdout": ["boom"]},
+{"name": "sc_except_default", "statements": ["try:\n    raise Error(\"boom\")\nexcept e:\n    def f() {var^}:\n        print(e)\n    f()"], "outcome": "finished", "stdout": ["boom"]}
+]}

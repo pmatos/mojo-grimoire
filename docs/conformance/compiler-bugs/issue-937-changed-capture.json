@@ -1,0 +1,41 @@
+{
+  "issue": 937,
+  "title": "a closure that changes a value it captured by var reads freed memory when optimized",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var ys = List[Int]()\n    ys.append(7)\n\n    def push() {var ys^}:\n        ys.append(1)\n        print(\"len\", len(ys), \"first\", ys[0])\n\n    push()\n    push()\n    push()\n",
+  "compiler": "prints `len 2 first 7`, `len 3 first 7`, `len 4 first 7` at -O0; at -O1, -O2 and -O3 the second and third calls print `len 2` and a first element that is not 7 and varies from run to run. With `--sanitize address`: heap-use-after-free in `List._realloc`, called from `push()`",
+  "fixed": "open: either each change lasts to the next call, as at -O0, or the change is rejected, as it is in a struct whose `__call__(self)` changes a field. The human ruled on 2026-12-22 to leave it open until Modular answers; the model leaves such programs out",
+  "model": "has no closures yet; the probes leave out every program that changes a `var` capture (tests/sweep/closures/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A closure that changes a value captured by `var` reads freed memory at -O1 and above\n\n### Bug description\n\nA closure that owns a `List` through `{var ys^}` and appends to it gives the expected result at `-O0`, and reads freed memory at `-O1`, `-O2` and `-O3`. No unsafe API is used.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var ys = List[Int]()\n    ys.append(7)\n\n    def push() {var ys^}:\n        ys.append(1)\n        print(\"len\", len(ys), \"first\", ys[0])\n\n    push()\n    push()\n    push()\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nThe same output at every level. Either the changes last from one call to the next, as at `-O0`, or the program is rejected: a struct whose `__call__(self)` does `self.n += 1` is rejected with `expression must be mutable for in-place operator destination`.\n\n### Actual behavior\n\n| Build | Output |\n| --- | --- |\n| `-O0` | `len 2 first 7`, `len 3 first 7`, `len 4 first 7` |\n| `-O1`, `-O2`, `-O3` (default) | `len 2 first 7`, `len 2 first 0`, `len 2 first 21866750156800` (the last number varies) |\n| `--sanitize address` | heap-use-after-free in `List._realloc`, called from `push()` |\n\nWhen optimized, each call seems to start again from the closure as it was made: the first `append` moves the list to a new buffer and frees the old one, which the second call then reads.\n\nTwo smaller programs show it without a list:\n\n- With a struct `M` that prints in `__deinit__`, and `x = M(5)` in the body of `{var x^}`, called twice: at `-O0` each value is destroyed once (`del 1`, `del 5`, `del 5`), and optimized the first value is destroyed three times and the new ones never (`del 1`, `del 1`, `del 1`).\n- `{var n}` with `n += 1` and `return n`, for an `Int`, gives `1 1 1` over three calls at every level, `-O0` included.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7887",
+      "https://github.com/modular/modular/issues/7551"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Only a web search for a duplicate was made from the cloud, not a search of the tracker itself. `modular/modular#7887` (fixed in 1.3.0) made a copied `Int` capture changeable in the body, which this needs; `modular/modular#7551` (closed) was a `mut` capture that did not invalidate references, and is fixed on the pin. Neither reports this."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the closure probes of #937.",
+    "2026-12-22: variants run on the pin at all four levels. `x = M(5)` in `{var x^}`: as in the draft. `n += 1` on an Int: `1 1 1` at every level. `s += \"d\"` on a String: `abcd`, `abcdd` at every level. One call alone is clean under the address sanitizer."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the human ruled on 2026-12-22 to leave the intended meaning of a change to a `var` capture open until Modular answers: kept between calls, or rejected"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the wrong output at -O1 to -O3, and the sanitizer's report; no newer nightly was run"
+  }
+}

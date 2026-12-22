@@ -1,0 +1,19 @@
+{"template": "set2.template", "cases": [
+{"name": "ge_thin_generic", "statements": ["def f[T: Copyable](x: T):\n    print(1)\nf(3)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "pa_p17", "statements": ["var x = T(1)\nvar g = lambda () {var x^} -> Int: x.n\nprint(\"made\")\nprint(g())\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "made", "del 1", "1", "end"]},
+{"name": "pa_p18", "statements": ["var x = T(1)\nvar g = lambda () -> Int: x.n\nprint(\"made\")\nprint(g())\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "made", "del 1", "1", "end"]},
+{"name": "pa_p19", "statements": ["var x = T(1)\nvar g = lambda () {} -> Int: x.n\nprint(g())"], "outcome": "rejected", "diagnostic": "Could not infer capture convention of the captured value x"},
+{"name": "pa_p21", "statements": ["var x = T(1)\nvar g = lambda () {mut} -> None: x.bump()\ng()\ng()\nprint(x.n)"], "outcome": "finished", "stdout": ["new 1", "21", "del 21"]},
+{"name": "sc_loop_elem_mut", "statements": ["var xs = [T(1), T(2)]\nfor x in xs:\n    def f() {mut x}:\n        x.n += 10\n    f()\nprint(xs[0].n)"], "outcome": "rejected", "diagnostic": "Cannot capture x by mut because it could be immutable"},
+{"name": "sc_loop_ref_mut", "statements": ["var xs = [T(1), T(2)]\nfor ref x in xs:\n    def f() {mut x}:\n        x.n += 10\n    f()\nprint(xs[0].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "11", "del 11", "del 12"]},
+{"name": "sc_ref_mut", "statements": ["var xs = [T(1), T(2)]\nref r = xs[0]\ndef f() {mut r}:\n    r.n = 30\nf()\nprint(xs[0].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "30", "del 30", "del 2"]},
+{"name": "sc_ref_ref", "statements": ["var x = T(1)\nref r = x\ndef f() {ref r}:\n    r.n = 30\nf()\nprint(x.n)"], "outcome": "finished", "stdout": ["new 1", "30", "del 30"]},
+{"name": "lam_mut_assign", "statements": ["var x = T(3)\nvar f = lambda () {mut x}: x.bump()\nf()\nprint(x.n)"], "outcome": "finished", "stdout": ["new 3", "13", "del 13"]},
+{"name": "lam_var_unused", "statements": ["var x = T(3)\nvar f = lambda () {var x}: print(\"in\")\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 3", "copy 3", "del 3", "in", "del 103", "end"]},
+{"name": "vt_ref_value_t", "statements": ["var n = T(1)\nref r = lambda () {var n}: print(n.n)\nr()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "101", "del 101", "end"]},
+{"name": "vt_two_mut_copies", "statements": ["var x = T(1)\ndef f() {mut x}:\n    x.n += 1\nvar g = f\nf()\ng()\nf()\nprint(x.n)"], "outcome": "finished", "stdout": ["new 1", "4", "del 4"]},
+{"name": "lam_var_param", "statements": ["var x = T(1)\nvar f = lambda (var t: T) {var x}: print(t.n, x.n)\nf(x)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "1 201", "del 1", "del 201", "end"]},
+{"name": "lam_order", "statements": ["var x = T(1)\nvar y = T(2)\nvar f = lambda () {var} -> Int: y.n * 10 + x.n\nprint(f())"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 2", "copy 1", "del 1", "del 2", "del 102", "del 101", "1121"]},
+{"name": "cl_name_type", "statements": ["def f() {imm T}:\n    print(\"f\")"], "outcome": "rejected", "diagnostic": "'T' does not name a capturable value"},
+{"name": "cl_bare_mutate", "statements": ["var x = T(1)\ndef f() {x}:\n    x.bump()\nf()"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'bump': invalid use of mutating method on rvalue of type 'T'"}
+]}

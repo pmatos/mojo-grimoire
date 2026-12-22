@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'ap0': value passed to 'f' cannot be converted from 'def() raises -> None' to 'F', argument type 'def() raises -> None' does not conform to trait 'def() -> None'"
+}
