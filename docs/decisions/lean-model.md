@@ -218,9 +218,30 @@ Lean's own tool.
 
 The lakefile is trusted configuration, which review guards: the check
 defends against Lean source, not against a change to `lean/lakefile.lean`, a
-high-stakes path (the human, 2026-12-04, #537). #548 lists the routes that a
-lakefile change opens, such as a new `require`, a moved build directory or
-native code linked into the executable.
+high-stakes path (the human, 2026-12-04, #537). A reviewer of a lakefile
+change looks for these routes past the check (#548):
+
+- **A new `require`.** The modules of a required package are not checked, and
+  its root would have to join `dependencyRoots` in `Axioms.lean`.
+- **A moved build directory.** `buildDir`, `leanLibDir`, or another name for
+  the `MojoGrimoireCheck` library or its root moves the check's trace.
+  `scripts/build-lean.sh` reads the trace at the default path, so it would
+  still read a passing one left there by an earlier local build. CI's cache
+  key hashes `lean/lake*`, so CI builds cold after such a change.
+- **`enableArtifactCache`.** The package's own setting beats
+  `LAKE_ARTIFACT_CACHE=false`. Restored outputs carry the trace of the build
+  that made them, so this matters only with a poisoned cache.
+- **Native code in the executable.** `moreLinkObjs`, `moreLinkArgs` (such as
+  `-Wl,--wrap=`), `extern_lib`, `precompileModules`, `dynlibs` and `plugins`
+  can put code that the check never sees into the binary that the conformance
+  suite runs.
+- **Compiler options.** `moreLeanArgs`, `weakLeanArgs` and `leanOptions` can
+  change how modules compile, for example `debug.skipKernelTC`. `leanchecker`
+  catches a declaration that the kernel never checked (#545).
+- **Custom targets.** `target`, `needs` and `extraDepTargets` run Lean code
+  from the lakefile during the build, which could write the check's trace.
+- **A dependency's target named `MojoGrimoireCheck`.** `lake build
+  MojoGrimoireCheck` could pick it, depending on package order (not verified).
 
 Rejected: judging a module by where its `.olean` lies. A lakefile setting
 can move this package's `.olean` files among a dependency's.
