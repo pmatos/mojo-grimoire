@@ -1,0 +1,90 @@
+struct V(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n + 10
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def mk(n: Int) -> V:
+    return V(n)
+
+
+def use(t: V):
+    print("use", t.n)
+
+
+def take(var t: V):
+    print("take", t.n)
+
+
+def idv(ref t: V) -> ref[t] V:
+    print("idv", t.n)
+    return t
+
+
+def flag(b: Bool) -> Bool:
+    print("flag", b)
+    return b
+
+
+def seen(t: V, b: Bool) -> Bool:
+    print("seen", t.n)
+    return b
+
+
+def chg(mut t: V):
+    t.n += 1
+    print("chg", t.n)
+
+
+def ch(mut n: Int) -> Int:
+    n += 1
+    print("ch", n)
+    return n
+
+
+def tt(a: V, b: V):
+    print("tt", a.n, b.n)
+
+
+def vt(var a: V, b: V):
+    print("vt", a.n, b.n)
+
+
+def ti(a: Int, b: Int):
+    print("ti", a, b)
+
+
+@fieldwise_init
+struct P2(Movable):
+    var a: V
+    var b: V
+
+
+#each
+def f(a: Bool, b: Bool):
+    $body
+#end
+
+
+def main():
+    print("## True True")
+    f(True, True)
+    print("## True False")
+    f(True, False)
+    print("## False True")
+    f(False, True)
+    print("## False False")
+    f(False, False)
