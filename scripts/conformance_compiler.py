@@ -28,6 +28,9 @@ class Result:
     # GM also compares the process status. The suite, sweep and explorer
     # use the same outcome, output and class as before.
     exit_code: int | None = field(default=None, compare=False)
+    # `FILE:LINE` of the compiler's first error. Only a program of several
+    # files records it, where the message does not say which file it is about.
+    place: str | None = field(default=None, compare=False)
 
     def to_json(self, *, include_exit_code: bool = False) -> dict:
         data = {
@@ -89,6 +92,16 @@ def first_error(stderr: str) -> str:
                         return f"{message}: {n.group(1).strip()}"
             return message
     return stderr.strip().splitlines()[0] if stderr.strip() else ""
+
+
+ERROR_PLACE = re.compile(r"^(.+?:\d+):\d+: error: ")
+
+
+def first_place(stderr: str) -> str | None:
+    """The file and line of the compiler's first error, if it gives them."""
+    line = next((e for e in stderr.splitlines() if ERROR_LINE.search(e)), "")
+    m = ERROR_PLACE.match(line)
+    return m.group(1) if m else None
 
 
 ASSERT_LINE = re.compile(r"^At: \S+: Assert Error: (.*)$")
@@ -176,7 +189,12 @@ def run_compiler(
                 )
             message = first_error(build.stderr)
             return Result(
-                "rejected", (), classify(message, patterns), message, build.returncode
+                "rejected",
+                (),
+                classify(message, patterns),
+                message,
+                build.returncode,
+                first_place(build.stderr),
             )
         run = subprocess.run(
             [str(binary)], capture_output=True, text=True, timeout=TIMEOUT, check=False
