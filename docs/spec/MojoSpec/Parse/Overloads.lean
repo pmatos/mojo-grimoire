@@ -60,9 +60,9 @@ that of a method of a struct declared twice.
 *Definition: the overloads the subset keeps.* The subset keeps the
 overloads of a free function, but `print`, `len` and `range`, whose
 names are the standard library's too, and of a method, but one that the
-language calls by an operator, a subscript, a test, a call of a value, a
-construction or a copy. These methods have a special name `__m__`
-or `copy`. Multiple explicit initializers remain outside the subset.
+language calls by an operator, a subscript, a test, a call of a value or a
+copy. These methods have a special name `__m__` or `copy`. The initializers
+of a struct are in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -84,17 +84,9 @@ place, so that the order of its declarations is the same.
 :::
 
 :::readable MojoGrimoire.Parse.callCandidates
-*Rule for construction.* When a struct has one explicit initializer and
-a distinct initializer from `@fieldwise_init`, a call of the struct name
-chooses between the two. The explicit initializer takes the parameters
-after `out self`. For overload resolution, the synthesized initializer
-takes one parameter per field in order, `imm` for types passed by value
-and `var` for the others. Both give the same struct type. A tie is an
-ambiguous call of `__init__`. For example,
-with an `Int` field and an explicit `ref Int` parameter, an `Int` variable
-selects the synthesized initializer. With a `List[Int]` field and a
-`ref List[Int]` parameter, a list variable selects the explicit initializer
-and a transfer selects the synthesized one.
+*Definition: what a call chooses among.* A call of a function's name chooses
+among the declarations of that name, and a call of a struct's name among its
+initializers when it has several.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.coveredBinding
@@ -115,8 +107,10 @@ change when what it points into may, and a subscript of a struct that
 declares a setter being a place, which may change when its receiver may
 (`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
 `h(var x: Int)`, where with no setter the call is ambiguous,
-for a list literal with no type of its own, the types it fits, and
-whether it is a constant (`constantArg`). When each argument
+for a list literal with no type of its own, the types it fits,
+whether it is a constant (`constantArg`), and the types that it converts to:
+those of optional values that hold it, and structs with an `@implicit`
+initializer that takes it. When each argument
 has a type, the call names the declaration that
 fits best, with its arguments inferred for that declaration's parameters,
 and has its result; when none fits, the call is no matching function, or
@@ -164,7 +158,7 @@ MojoGrimoire.Parse.overloads 14757549361142457184
 
 MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
-MojoGrimoire.Parse.resolvedName 18350974381995496180
+MojoGrimoire.Parse.resolvedName 3672947997491762376
 
 MojoGrimoire.Parse.supportedOverloads 1436090298834957254
 
@@ -176,9 +170,9 @@ MojoGrimoire.Parse.overloadGroups 7425645932809345239
 
 MojoGrimoire.Parse.renameDecls 1166936180641707990
 
-MojoGrimoire.Parse.renameOverloads 7629633770185042987
+MojoGrimoire.Parse.renameOverloads 7716898790076597541
 
-MojoGrimoire.Parse.callCandidates 9944157725245651464
+MojoGrimoire.Parse.callCandidates 5767709542488795316
 
 MojoGrimoire.Parse.untypedList 15638051525969570892
 
@@ -190,9 +184,9 @@ MojoGrimoire.Parse.constantArg 17596087116880193402
 
 MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
-MojoGrimoire.Parse.TyEnv.resArg 5488158245735915777
+MojoGrimoire.Parse.TyEnv.resArg 16391362157766683851
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 17024924550903442276
+MojoGrimoire.Parse.TyEnv.reusedArgs 6311444312783757318
 
 MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
 

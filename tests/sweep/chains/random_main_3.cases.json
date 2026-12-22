@@ -1,0 +1,5 @@
+{"template": "random_main.template", "cases": [
+{"name": "r_1522", "statements": ["var v1 = T(8)\nvar v0 = T(7)\nprint(v0 < v1 < v1 < mk(5))\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 8", "new 7", "lt 7 8", "del 7", "copy 8", "lt 108 8", "del 108", "del 8", "False", "end"]},
+{"name": "r_1523", "statements": ["var v2 = T(4)\nvar v0 = T(4)\nvar v3 = T(1)\nvar v1 = T(1)\nprint(mk(1) < v3^ < T(4))\nprint(\"end\")\nprint(v0.n, v1.n)"], "outcome": "finished", "stdout": ["new 4", "del 4", "new 4", "new 1", "new 1", "mk 1", "new 1", "lt 1 1", "del 1", "del 1", "False", "end", "4 1", "del 1", "del 4"]},
+{"name": "r_1524", "statements": ["var v1 = T(1)\nvar v0 = T(1)\nvar v2 = T(9)\nprint(mk(3) < v0^)\nprint(\"end\")\nprint(v1.n)"], "outcome": "finished", "stdout": ["new 1", "new 1", "new 9", "del 9", "mk 3", "new 3", "lt 3 1", "del 3", "del 1", "False", "end", "1", "del 1"]}
+]}

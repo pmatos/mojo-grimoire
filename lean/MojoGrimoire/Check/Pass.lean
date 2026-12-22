@@ -144,11 +144,11 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
   copyLast (resultCopyLast e fit t check)
 
 /-- The body that a call of `f` instantiates, if it has one: the function
-`f`, the `__init__` that the struct `f` declares, or the method that
+`f`, the `__init__` that a construction `f` calls, or the method that
 `f` names (`methodCallee`). -/
 def calleeBody (prog : Program) (f : Name) : Option Name :=
   if (findFun prog f).isSome then some f
-  else if let some sd := findStruct prog f then sd.init.map fun _ => methodCallee f "__init__"
+  else if let some sd := findStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
   else (calleeMethod f).map fun (s, m, _) => methodCallee s m
 
 /-- Records the call of the body `f` instantiates (`calleeBody`), in the

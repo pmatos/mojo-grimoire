@@ -1,0 +1,7 @@
+{"template": "helpers.template", "cases": [
+{"name": "or_11", "statements": ["var l = [1, 2, 3]\nprint(t\"{l[e(1)]} {l[e(5)]} {e(6)}\")"], "outcome": "failed", "stdout": ["e 1", "e 5"], "diagnostic": "index 5 is out of bounds, valid range is 0 to 2"},
+{"name": "tb_17", "statements": ["var m = t\"<{mk(1).n}>\"\nprint(\"--\")\nprint(m)\nprint(\"--\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "--", "<1>", "del 1", "--"]},
+{"name": "ts_raw", "statements": ["var x = 3\nprint(rt\"a\\t{x}\", tr\"a\\n{x}\", T\"{x}\", Rt\"{x}\")"], "outcome": "finished", "stdout": ["a\\t3 a\\n3 3 3"]},
+{"name": "tx_discard", "statements": ["_ = t\"{e(1)}\"\nt\"{e(2)}\"\nvar u = t\"{e(3)}\""], "outcome": "finished", "stdout": ["e 1", "e 2", "e 3"]},
+{"name": "ty_16", "statements": ["var x: Int\nvar m = t\"a\"\nif e(1) == 1:\n    x = 2\nprint(t\"{x}\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"}
+]}

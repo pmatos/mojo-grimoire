@@ -1,0 +1,9 @@
+def gr(n: Int, s: String):
+    print("#", n, s.count_graphemes())
+    for g in s:
+        print(ascii(g))
+
+
+#each
+$body
+#end

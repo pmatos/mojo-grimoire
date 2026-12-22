@@ -1,0 +1,53 @@
+import VersoManual
+import MojoGrimoire.Parse.Implicit
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Implicit conversions" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.inferConverted
+*Rule: where a value converts.* Where a value of a struct is expected and
+stands in the text as a value of another type, it is converted when an
+initializer allows it. That is the value of a variable with a type, of an
+assignment and of a `return`, an argument, and an element of a list or a
+tuple that has a type. The argument of a written construction `S(e)` converts
+in the same way. One conversion never follows another, so with `S` made from
+a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.inferPassed
+*Rule: converted arguments.* The new value that a conversion makes is
+borrowed or owned by the parameter that takes it. A `mut` parameter takes
+none. A `ref` parameter takes one only when it is made from a value passed in
+registers that is no place, such as a literal or the `Int` that a call
+returns.
+:::
+
+:::readable MojoGrimoire.Parse.fitsParam
+*Rule: converted operands.* The operand of an operator on a struct is the
+argument of its method, and converts as one. In `a + 2` the method of `a`
+takes `2`. In `1 == a` the comparison is that of `a` with `1`, so `1`
+converts, while in `2 + a` nothing does.
+:::
+
+:::readable MojoGrimoire.Parse.mergedValues
+*Rule: elements that convert to another.* In a list literal of which no type
+is expected, an element whose type the others convert to gives the list its
+type: `[C(1), 2]` is a list of `C`.
+:::
+
+```pins
+
+MojoGrimoire.Parse.inferConverted 495001150504902998
+
+MojoGrimoire.Parse.inferPassed 11057917394085220394
+
+MojoGrimoire.Parse.fitsParam 12916605078513297762
+
+MojoGrimoire.Parse.mergedValues 104146635639647506
+```

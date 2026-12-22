@@ -1,0 +1,153 @@
+import MojoGrimoire.Parse.Conditionals
+
+/-!
+The statements that hold conditional expressions (#1753).
+
+The value of a conditional that initializes a variable, is assigned or is
+returned is made in place: each branch declares nothing more, and gives the
+variable, the place or the result the value of its arm. It is made in a
+hidden variable first when it converts, when the place is an element that a
+setter writes, or when the statement does anything else with it
+(`MojoGrimoire.Parse.BodyScope.lower`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The parts of the conditional `e`, if it is one that makes a value. -/
+def valueConditional? (prog : Program) (env : TyEnv) : Expr → Option (Expr × Expr × Expr)
+  | .call "$if" [c, a, b] => if (env.picked prog a b).isNone then some (c, a, b) else none
+  | _ => none
+
+/-- The conditional `e` that makes a value of the type `t`, of which the
+type `exp` is expected, with that type: any other `t` than `None`, and no
+other than `exp` where one is. -/
+def BodyScope.madeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) :
+    Option (Ty × Expr × Expr × Expr) := do
+  let parts ← valueConditional? sc.prog env e
+  let t ← sc.typeOf env exp e
+  guard (t != .noneType && (exp == .unknown || t == exp))
+  pure (t, parts)
+
+/-- Whether an assignment to the place `p` stores into it directly: it is a
+variable, what a returned reference points to, or a field or an element of
+one that no setter writes, whose index runs no call. -/
+def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
+  | .var _ => true
+  | .field p _ => storesDirectly prog env p
+  | .index p i => storesDirectly prog env p && !lateBase prog env p &&
+      (declaredMethod prog (env.placeTy prog p) "__getitem__").isNone &&
+      !exprRunsCall (inferExpr prog env .unknown i).1
+  | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
+  | _ => false
+
+/-- The parts of the place `p = q[i]`, when `p = e` calls a setter whose
+arguments are converted after `e` has the type given (`TyEnv.storedAs`). -/
+def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Place × Expr × Ty) :=
+  match p with
+  | .index q i => (env.storedAs prog q i e).map fun t => (q, i, t)
+  | _ => none
+
+/-- The simple statement `s` once the values of the conditionals in it are
+made, if any is left to do. -/
+def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
+  let env := (← get).env
+  let prog := sc.prog
+  match s with
+  | .decl x t (some e) =>
+    let exp := env.collectionType prog false t
+    match (if x == "_" || isUnpacked x then none else sc.madeInPlace? env exp e) with
+    | some (u, c, a, b) =>
+      sc.emit (.decl x u none)
+      sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
+      pure []
+    | none => pure [.decl x t (some (← sc.lower exp e))]
+  | .refDecl x e =>
+    match sc.madeInPlace? env .unknown e with
+    | some (u, c, a, b) =>
+      if registerValue prog u then
+        let h ← hiddenName
+        sc.emit (.decl h u none)
+        sc.choose (fun e => sc.emit (.assign (.var h) e)) none u c a b
+        return [.refDecl x (.place (.transferred (.var h)))]
+      if isUnpacked x then pure [.refDecl x (← sc.lower .unknown e)] else
+      sc.emit (.decl x u none)
+      sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
+      modify fun st => { st with env := { st.env with localRefs := x :: st.env.localRefs } }
+      pure []
+    | none => pure [.refDecl x (← sc.lower .unknown e)]
+  | .assign p e =>
+    if let some (q, i, t) := storedAs? prog env p e then
+      let q ← sc.hoistPlace (← sc.lowerPlace q)
+      let i ← sc.hoist (← sc.lower .unknown i)
+      let h ← hiddenName
+      sc.emit (.decl h t (some (← sc.lower t e)))
+      return [.assign (.index q i) (← sc.heldValue h)]
+    let exp := ((inferPlace prog env p).ty).getD .unknown
+    match (if storesDirectly prog env p then sc.madeInPlace? env exp e else none) with
+    | some (u, c, a, b) =>
+      sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
+      pure []
+    | none =>
+      let e ← sc.lower exp e
+      let p ← sc.lowerPlace p
+      let own := match e with
+        | .call "$if" [_, a, b] => Expr.names (splitPlace p).1 a || Expr.names (splitPlace p).1 b
+        | _ => false
+      let first := (targetCall p).any fun (_, t) => (t matches .call "$if" _) &&
+        ((inferExpr prog env exp e).2.any (registerValue prog))
+      -- The value's own errors come before that of a place which may not change.
+      if isCondValue (.transferred (.var (splitPlace p).1)) then sc.emit (.discard e)
+      if own || first then
+        let h ← hiddenName
+        sc.emit (.decl h .unknown (some e))
+        pure [.assign p (← sc.heldValue h)]
+      else pure [.assign p e]
+  | .expr (.call f [.place p, e]) =>
+    if (augOps.lookup f).isNone then pure [.expr (← sc.lower .unknown (.call f [.place p, e]))] else
+    let p ← sc.lowerPlace p
+    let p ← if Expr.splits prog (← get).env e then sc.hoistPlace p else pure p
+    pure [.expr (.call f [.place p, ← sc.lower .unknown e])]
+  | .expr e =>
+    let r ← sc.lower .unknown e
+    pure (if r matches .call "$none" [] then [] else [.expr r])
+  | .discard e => pure [.discard (← sc.lower .unknown e)]
+  | .print es => pure [.print (← sc.lowerAll [] es)]
+  | .ret (some e) =>
+    match sc.madeInPlace? env sc.result e with
+    | some (u, c, a, b) =>
+      sc.choose (fun e => sc.emit (.ret (some e))) none u c a b
+      pure []
+    | none => pure [.ret (some (← sc.lower sc.result e))]
+  | s => pure [s]
+
+/-- Whether the simple statement `s` makes the value of a conditional,
+assigns from or to one, which has an order of its own, or stores a value
+before a setter converts it or its index. -/
+def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => Expr.splits prog env e
+  | .assign p e => Place.splits prog env p || Expr.splits prog env e || Place.names condCall p ||
+      Expr.names condCall e || (storedAs? prog env p e).isSome
+  | .print es => Expr.listSplits prog env es
+  | _ => false
+
+/-- Infers the statement `s`, which holds no block, before the statements
+`rest` of its block, with the values of the conditionals in it made first. -/
+def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+    List Stmt × TyEnv :=
+  if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
+  let (left, st) := (sc.lowerStmt s).run { env }
+  left.foldl (init := (st.done.reverse, st.env)) fun (ss, env) s =>
+    let (here, env) := sc.inferLine env s rest
+    (ss ++ here, env)
+
+/-- The statements that make the values of the conditionals in `e`, what a
+block evaluates first, with the types in scope after them and what is left
+of `e`. -/
+def BodyScope.lowerHead (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt × TyEnv × Expr :=
+  if !Expr.splits sc.prog env e then ([], env, e) else
+  let (e, st) := (sc.lower .unknown e).run { env }
+  (st.done.reverse, st.env, e)
+
+end MojoGrimoire.Parse

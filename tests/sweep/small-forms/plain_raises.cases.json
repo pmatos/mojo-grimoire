@@ -1,0 +1,12 @@
+{"template": "plain_raises.template", "cases": [
+{"name": "a_try", "statements": ["try:\n    assert e(1) == 2, \"bad\"\nexcept x:\n    print(\"caught\", x)\nprint(\"after\")"], "outcome": "finished", "stdout": ["e 1", "after"]},
+{"name": "u_dict", "statements": ["var d: Dict = {1: 2}\nprint(d[1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "u_dict_str", "statements": ["var d: Dict = {\"a\": 2}\nprint(d[\"a\"])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "u_dict_empty", "statements": ["var d: Dict = {}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "u_dict_one", "statements": ["var d: Dict[Int] = {1: 2}\nprint(d[1])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Dict' failed to infer parameter 'V', specify the parameter or use '_' or '...' to unbind the parameter explicitly"},
+{"name": "u_dict_ctor", "statements": ["var d: Dict = Dict[Int, Int]()\nprint(len(d))"], "outcome": "finished", "stdout": ["0"]},
+{"name": "u_dict_val", "statements": ["var d: Dict[_, Int] = {1: 2}\nprint(d[1])"], "outcome": "finished", "stdout": ["2"]},
+{"name": "v_t_dict", "statements": ["var d: Dict = {\"a\": 1, \"b\": 2}\nvar z: W = d^"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Dict[String, Int]' value to 'W'"},
+{"name": "v_t_dictf", "statements": ["var d: Dict = {1: 2.5}\nvar z: W = d^"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Dict[Int, Float64]' value to 'W'"},
+{"name": "v_t_nested_ann2", "statements": ["var xs: Dict[String, List] = {}"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'V' has 'Movable' type, but value has type 'AnyStruct[List[_]]'"}
+]}

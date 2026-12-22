@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.InferFn
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.Conversion
+import MojoGrimoire.Parse.ConditionalTypes
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -110,7 +111,8 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
-    if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
+    if q.ty.any (byValueIn prog) && !isCondValue (.transferred p) then q
+    else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
 /-- Whether the place `p` is a subscript of a struct that declares
@@ -124,7 +126,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  given exp (inferWrapped prog exp fun exp => inferOwn prog env exp e)
+  given exp (inferConverted prog exp fun exp => inferOwn prog env exp e)
   termination_by (sizeOf e, 1)
 
 /-- `inferExpr`, but for the type that a literal takes. -/
@@ -167,6 +169,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none => (.copy p', t)
   | .call f args =>
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
+    if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := identityCall prog f (inferList prog env [] args) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
@@ -271,7 +274,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some u := heldTy? prog t then
       optionalCreation t u es.length fun u => inferList prog env (List.replicate es.length u) es
     else
-    literalResult t exp (fun u => mergedOptionals prog (inferList prog env (List.replicate es.length u) es))
+    literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
     let args' : List Expr := (inferList prog env [] args).map (·.1)
@@ -326,7 +329,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
     else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
-  | a => indexArg (some prm) a (inferExpr prog env (argumentTy prm a) a).1
+  | a => indexArg (some prm) a (inferPassed prog prm a fun exp => inferExpr prog env exp a).1
   termination_by a => (sizeOf a, 2)
 
 /-- Infers inside the arguments `args` of the built-in `len`: one literal

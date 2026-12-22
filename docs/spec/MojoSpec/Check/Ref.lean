@@ -82,7 +82,8 @@ origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
 Any other $`e` left bound by reference is a value: one of a
 register-passable type has no memory origin, $`\mathsf{escapingReference}`
-(`registerValue`), and any other gives no reference,
+(`registerValue`), as is a conditional whose arms are values of such a
+type, and any other gives no reference,
 $`\mathsf{notAReference}`, but only after $`e` itself is checked whole: its own errors, of its callee,
 its arguments and its indices, come first, as an error inside an
 operand comes before the operation's. For example, `ref r = f(a)` where
@@ -185,7 +186,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 3930383582177384753
+MojoGrimoire.Check.refTarget 15687724759711232835
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 

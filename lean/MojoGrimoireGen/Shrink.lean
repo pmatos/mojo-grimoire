@@ -31,13 +31,15 @@ def genFuel : Nat := 2000
 /-- The outcome that the model predicts for a program as the parser reads
 it, before inference, when the program is a defined one: its printed text
 reads back as itself, validation accepts it, and its run finishes, or fails
-with an index out of bounds, within `genFuel`. A run that gets stuck, runs
+with an index out of bounds or an error that leaves `main`, within
+`genFuel`. A run that gets stuck, runs
 out of fuel or is rejected is no defined program. -/
 def defined (raw : Program) : Option Outcome :=
   match run (inferRaw raw) genFuel with
   | .finished out => if raw.roundTrips then some (.finished out) else none
   | .failed .indexOutOfBounds out =>
     if raw.roundTrips then some (.failed .indexOutOfBounds out) else none
+  | .failed (.raised m) out => if raw.roundTrips then some (.failed (.raised m) out) else none
   | _ => none
 
 mutual
@@ -121,11 +123,19 @@ def replaceEach {α : Type} (xs : List α) (f : α → List α) : List (List α)
     | some x => (f x).map fun y => xs.set i y
     | none => []
 
-/-- The structs one step smaller than `sd`: a method or the destructor
-removed, a method smaller, or its initializer's or destructor's body
-smaller. -/
+/-- `sd` with the methods `ms`, and as required or static only those of them
+that were. -/
+def withMethods (sd : StructDecl) (ms : List FunDecl) : StructDecl :=
+  let kept (f : Name) := ms.any (·.name == f)
+  { sd with methods := ms, required := sd.required.filter kept, statics := sd.statics.filter kept }
+
+/-- The structs one step smaller than `sd`: a method, a conformance or the
+destructor removed, a method smaller, or its initializer's or destructor's
+body smaller. -/
 def structShrinks (sd : StructDecl) : List StructDecl :=
-  (List.range sd.methods.length).map (fun i => { sd with methods := sd.methods.eraseIdx i }) ++
+  (List.range sd.methods.length).map (fun i => withMethods sd (sd.methods.eraseIdx i)) ++
+  (List.range sd.conformances.length).map (fun i =>
+    { sd with conformances := sd.conformances.eraseIdx i }) ++
   (if sd.deinit.isSome then [{ sd with deinit := none }] else []) ++
   (replaceEach sd.methods funShrinks).map (fun ms => { sd with methods := ms }) ++
   (sd.init.map fun fd => (funShrinks fd).map fun fd' => { sd with init := some fd' }).getD [] ++
@@ -138,7 +148,9 @@ declarations, the order that the printer writes and the parser reads
 when nothing else was recorded. -/
 def programShrinks (prog : Program) : List Program :=
   let reorder (p : Program) : Program := { p with order := { p with order := [] }.declOrder }
-  let funs := (List.range prog.funs.length).map (fun i => { prog with funs := prog.funs.eraseIdx i }) ++
+  let withFuns (fs : List FunDecl) : Program :=
+    { prog with funs := fs, generics := prog.generics.filter fun (f, _) => fs.any (·.name == f) }
+  let funs := (List.range prog.funs.length).map (fun i => withFuns (prog.funs.eraseIdx i)) ++
     (replaceEach prog.funs funShrinks).map fun fs => { prog with funs := fs }
   let structs := (List.range prog.structs.length).map (fun i =>
       { prog with structs := prog.structs.eraseIdx i }) ++

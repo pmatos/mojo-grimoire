@@ -16,7 +16,9 @@ of the generator gives most seeds another program, so a program worth
 keeping is kept as text. It has two generators. `MojoGrimoireGen.Scalar` generates the scalar fragment:
 `Int` and `Bool` variables, the operators, `print`, `if` and `else`, and
 `while`, in one `main` (#294, #500). `MojoGrimoireGen.Full` generates the
-whole subset (#501): up to three structs, each `@fieldwise_init` or with an
+whole subset (#501): one or two traits, with required, default and static
+methods, the second of which may inherit the first; up to three structs,
+which may conform to one and to `Writable`, each `@fieldwise_init` or with an
 `__init__` of its own, copied implicitly, explicitly or not at all, with a
 `__deinit__` that prints and getters and setters; the integer types of
 every width, `Float64`, `Float32`, `Float16` and `BFloat16` (#1793), of
@@ -26,7 +28,11 @@ types with literals, `len`, `append`, indexing and copies; one or two tuple
 types of one to three elements, numbers and `Bool`s or structs of the
 program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
-and the swap `a, b = (b, a)`; up to four functions, which
+and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
+`except`, `else` and `finally`, and functions, getters, setters and a
+`main` declared `raises`; up to four functions, some with one or two type
+parameters bounded by those traits and by `Copyable`, `Writable`,
+`Movable` and `Deinitable`, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
 `ref` parameter; `ref` bindings, transfers `x^`, declarations without a
@@ -64,6 +70,21 @@ defined:
 - a tuple literal inside an expression has an element that is no place,
   since the model builds a nested literal of places in its turn, and the
   compiler with the operands around it (`z_*` in `tests/sweep/tuples/`);
+- an operation that may raise stands only where its error has a handler or
+  a function declared `raises` to go to. After any step of a `try` body its
+  handler may run, so there a variable holds a value only if the body never
+  moves it. The module `MojoGrimoireGen.Full.Raising` names the shapes left
+  out because the model is behind on them, and a `finally` holds no other
+  one, since the compiler crashes on some
+  ([a compiler bug](../conformance/compiler-bugs/issue-1593-nested-finally.json));
+- a value of a type parameter is only moved, copied, printed and passed on,
+  as its bound allows, and only the methods of its bound are called. The
+  module `MojoGrimoireGen.Full.Traits` names what is left out because the
+  model is behind on it;
+- a test of an `if` that reads no variable is one of `Int`s and `Bool`s,
+  and the left side of `and` and `or` reads one if the right side does,
+  since the compiler takes for dead code what a constant rules out, and the
+  model does not always (`u_const_*` in `tests/sweep/destruction/`);
 - `Bool(x)` of a number is left out, since the model rejects it beside a
   `Bool` literal in `and` and `or` (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
@@ -135,7 +156,8 @@ each kind is made.
 
 A program is defined, `MojoGrimoireGen.defined`, when its printed text reads
 back as itself, it is accepted, and its run finishes, or fails with an
-index out of bounds, within the fuel `genFuel`. Only a defined program is
+index out of bounds or an error that leaves `main`, within the fuel
+`genFuel`. Only a defined program is
 written out or kept while shrinking. A run that gets stuck is a
 counterexample to soundness (#30), never a compiler bug.
 

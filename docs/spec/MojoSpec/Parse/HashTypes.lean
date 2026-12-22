@@ -33,7 +33,7 @@ holds, or 0 when it is empty.
 
 MojoGrimoire.Parse.hasherSource 10045868434245037923
 
-MojoGrimoire.Parse.hasherDecl 5138570727935959960
+MojoGrimoire.Parse.hasherDecl 9890897637143813422
 
 MojoGrimoire.Parse.hashable 5719072416316210821
 

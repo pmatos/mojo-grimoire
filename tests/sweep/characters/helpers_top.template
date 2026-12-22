@@ -1,0 +1,12 @@
+struct W:
+    pass
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+#each
+$body
+#end

@@ -1,0 +1,158 @@
+import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Parse.Conversion
+import MojoGrimoire.Parse.Initializers
+
+/-!
+The type of a conditional expression (#1753).
+
+The two arms of `a if c else b` get one type. Arms of one type have that
+type, and two equal literals their default type, so `1 if c else 1` is an
+`Int`. When exactly one arm converts to the type of the other by
+itself, that is the type: `1 if c else x` has the type of `x`. Otherwise,
+where a type is expected and both arms convert to it, it is that one, as in
+`var o: Optional[Int] = 1 if c else None` and in
+`var x: Float64 = 1 if c else 2`. Two literals of one kind have their default
+type otherwise. Any other two arms are
+`typeMismatch`, also `1` and `2.5`, each of which converts to the type of
+the other. A list literal in an arm takes the type expected of the
+conditional. The result then converts as any value of its type does.
+
+A type is expected by a `var` with a type, an assignment, a `return`, and
+an element of a list or tuple literal that has one itself. Nothing is
+expected by an argument, an operand or an arm of another conditional.
+
+An arm names storage when it is a variable, a parameter or `self`, or a
+field of one of these at any depth. A `ref` binding, the variable of a
+`for`, an element and the result of a call do not, nor does a `read`
+parameter whose value is passed in registers. When both arms name storage
+of one type, and at most one of them is a transfer, the conditional is a
+reference to the arm that the condition chooses.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- What decides the type that an arm of a conditional gives it: a literal
+of a kind, with its value, a list literal of `n` elements, the first of the type `elem`, or
+a value of a type. -/
+inductive ArmTy where
+  | integer (n : Int)
+  | float (x : FloatNumber)
+  | text (s : String)
+  | sequence (n : Nat) (elem t : Ty)
+  | value (t : Ty)
+  deriving BEq
+
+/-- The type that a value of the arm `a` has when nothing gives it
+another. -/
+def ArmTy.ty : ArmTy → Ty
+  | .integer _ => .int
+  | .float _ => float64
+  | .text _ => .string
+  | .sequence _ _ t | .value t => t
+
+/-- What the arm `r`, inferred with its type, gives a conditional, if it has
+a type. -/
+def armTy? (r : Expr × Option Ty) : Option ArmTy :=
+  match r.1, literalNumber? r.1, r.2 with
+  | .int n, _, _ => some (.integer n)
+  | _, some x, _ => some (.float x)
+  | .str s, _, _ => some (.text s)
+  | .list .unknown es, _, t => some (.sequence es.length
+      (match t with | some (.array u _) => u | _ => .unknown) (t.getD .unknown))
+  | e, _, t => ((materialized e t).filter (· != .unknown)).map .value
+
+/-- Whether an arm of the kind `a` converts by itself to what an arm of the
+kind `b` is. -/
+def ArmTy.converts (prog : Program) (a b : ArmTy) : Bool :=
+  a == b || (implicitInit? prog a.ty b.ty).isSome || match a, b with
+  | .integer _, .float _ | .float _, .integer _ => true
+  | .integer _, .value t | .float _, .value t => t.isNum || heldTy? prog t == some a.ty
+  | .sequence n u _, .value (.list v) => n == 0 || fits u v
+  | .sequence n u _, .value (.array v m) => n == m && fits u v
+  | .sequence .., .value t => t.isNum
+  | .sequence .., .integer _ | .sequence .., .float _ => true
+  | .text _, .value t => t == .string || heldTy? prog t == some .string
+  | .value t, .value u =>
+    MojoGrimoire.Check.converts t u || (t == .bool && u == .num .bool) ||
+      (heldTy? prog u).any fun held => t == held || t == .noneType
+  | _, _ => false
+where
+  /-- Whether an element of the type `u`, which may be a literal, fits one
+  of the type `v`. -/
+  fits (u v : Ty) : Bool := u == v || (u.isNum && v.isNum)
+
+/-- Whether the arms `a` and `b` are literals of one kind. -/
+def ArmTy.alike : ArmTy → ArmTy → Bool
+  | .integer _, .integer _ | .float _, .float _ | .text _, .text _ => true
+  | _, _ => false
+
+/-- The type of the conditional whose arms are `a` and `b` where the type
+`exp` is expected, `unknown` when none is; `none` when they have no type in
+common. -/
+def mergedTy (prog : Program) (exp : Ty) (a b : ArmTy) : Option Ty :=
+  if a == b then some a.ty else
+  match a.converts prog b, b.converts prog a with
+  | true, false => some b.ty
+  | false, true => some a.ty
+  | _, _ =>
+    if exp != .unknown && a.converts prog (.value exp) && b.converts prog (.value exp) then some exp
+    else if a.alike b then some a.ty else none
+
+/-- The type expected of the arm `a` of a conditional that `exp` is
+expected of: that type for a list literal, and nothing otherwise. -/
+def armExpected (exp : Ty) (a : Expr) : Ty :=
+  if a matches .list .unknown _ then exp else .unknown
+
+/-- The test for truth of the inferred condition `r` of an `if`, a loop or
+a conditional, which calls `__bool__` on a struct that declares it. A type
+without the method keeps the test, whose error comes once the operand has
+its type (`unaryMisfit`, #195). -/
+def truthTest (prog : Program) (r : Expr × Option Ty) : Expr :=
+  if (lacks prog "__bool__" r.2).isSome then .unary .truth r.1 else toBool prog r.1 r.2
+
+/-- Whether the place `p` names storage: a variable, a parameter or a field
+of one. -/
+def TyEnv.namesStorage (prog : Program) (env : TyEnv) : Place → Bool
+  | .var x => (env.lookup x).any fun t =>
+      !env.localRefs.contains x && !env.counters.contains x &&
+        !(env.readParams.contains x && byValueIn prog t)
+  | .field p _ => env.namesStorage prog p
+  | _ => false
+
+/-- The type of the storage that both arms `a` and `b` of a conditional
+name, and whether one is a transfer, which leaves the reference to them
+read-only; `none` when the conditional is a value. -/
+def TyEnv.picked (prog : Program) (env : TyEnv) (a b : Expr) : Option (Bool × Ty) := do
+  let arm : Expr → Option (Place × Bool)
+    | .place p => some (p, false)
+    | .transfer p => some (p, true)
+    | _ => none
+  let (p, x) ← arm a
+  let (q, y) ← arm b
+  guard (!(x && y) && env.namesStorage prog p && env.namesStorage prog q)
+  let t ← env.placeTy prog p
+  guard (t != .unknown && env.placeTy prog q == some t)
+  pure (x || y, t)
+
+/-- The conditional whose condition and arms are `args`, where the type
+`exp` is expected, with its type: the call that gives a reference to one of
+two places (`pickName`), or the conditional with its parts inferred. `infer`
+gives the parts where the types it takes are expected of them. -/
+def TyEnv.conditional (prog : Program) (env : TyEnv) (exp : Ty) (args : List Expr)
+    (infer : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+  match args with
+  | [_, a, b] =>
+    match infer [.unknown, armExpected exp a, armExpected exp b] with
+    | [c, x, y] =>
+      match env.picked prog a b with
+      | some (fixed, t) =>
+        (.call (pickName fixed (Print.tyText t)) [truthTest prog c, a, b], some t)
+      | none =>
+        (.call condCall [truthTest prog c, x.1, y.1],
+          do mergedTy prog exp (← armTy? x) (← armTy? y))
+    | es => (.call condCall (es.map (·.1)), none)
+  | _ => (.call condCall args, none)
+
+end MojoGrimoire.Parse

@@ -142,7 +142,10 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
 4. Mark it ready (`gh pr ready <N>`) as soon as its review is done and its
    own checks pass: the agent that reviewed it does this, and never leaves
-   a reviewed PR as a draft for someone else to promote. Mergify
+   a reviewed PR as a draft for someone else to promote. Never mark it
+   ready within seconds of a push: Mergify may go on seeing a draft and
+   never queue it. If its check `Mergify Merge Queue` still waits for
+   `-draft` on a ready PR, undo ready and mark it ready again. Mergify
    queues every ready PR opened as `pmatos`, merges `main` into it, waits
    for its checks and squash-merges it (`.mergify.yml`), except a PR that
    changes the pinned statements or what checks them, which stays a draft

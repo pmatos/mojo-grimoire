@@ -1,0 +1,61 @@
+import MojoGrimoire.Parse.Initializers
+import MojoGrimoire.Parse.OptionalValues
+
+/-!
+The conversions that a program declares (#1753).
+
+An initializer declared `@implicit` takes one positional argument, and any
+others have default values. Where a value of its struct is expected, a value
+of the type of that argument becomes one: `var c: C = 1` is `var c: C = C(1)`.
+The value is a variable's with a type, an assignment's, a `return`'s, an
+argument, the other operand of an operator's method, or an element of a list
+or a tuple that has a type. The type matches exactly, after a literal has
+taken the type it has on its own, so `1` is an `Int`, and neither a `Float64`
+nor a `Bool`: one conversion never follows another. A construction that is
+written, as `S(1)`, converts its argument in the same way.
+
+A `ref` parameter takes a converted value only when the value it is made from
+is passed in registers and is no place. A `mut` parameter takes none.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The expression that `infer` gives for each type expected, where the type
+`exp` is: a type of optional values wraps it (`inferWrapped`), and an
+initializer may convert it (`converted?`). -/
+def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
+  let r := inferWrapped prog exp infer
+  (converted? prog exp r).getD r
+
+/-- The argument `a` that `infer` gives for each type expected, passed to the
+parameter `prm`. One passed `mut` or `ref` is converted only from a value
+passed in registers. -/
+def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
+    Expr × Option Ty :=
+  let exp := argumentTy prm a
+  if exp == .unknown then
+    let r := infer exp
+    (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
+  else if (prm.conv == .mutable || prm.conv == .ref) && exp matches .struct _ then
+    let r := infer .unknown
+    if r.2.any (byValueIn prog) then (converted? prog exp r).getD r else r
+  else infer exp
+
+/-- Whether a value of the type `u` fits the parameter `p`, also by a
+conversion that its type declares. -/
+def fitsParam (prog : Program) (u : Ty) (p : Param) : Bool :=
+  implicitlyFits u p.ty || (implicitInit? prog u p.ty).isSome
+
+/-- The elements of a literal that no type is expected of, where one that is
+an optional value, or whose type has conversions, gives the others its type
+(`mergedOptionals`, `converted?`). -/
+def mergedValues (prog : Program) (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
+  let target := es.findSome? fun (_, t) => t.filter fun t =>
+    es.any fun (_, u) => u.any fun u => (implicitInit? prog u t).isSome
+  match target with
+  | some t => es.map fun r => (converted? prog t r).getD r
+  | none => mergedOptionals prog es
+
+end MojoGrimoire.Parse

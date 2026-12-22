@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/tuples/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "tuples/a_cond": 1332,
-    "tuples/a_cond_mismatch": 1332,
     "tuples/b_call": 1332,
     "tuples/b_cond_index": 1332,
     "tuples/b_none_index": 1332,
@@ -19,7 +17,6 @@
     "tuples/g_in_mixed": 1332,
     "tuples/g_param_default": 1332,
     "tuples/g_reverse": 1332,
-    "tuples/w_ternary": 1332,
     "tuples/z_arg": 1332,
     "tuples/z_args_call": 1332,
     "tuples/z_list_call": 1332,

@@ -107,6 +107,7 @@ def name_of(program: Path, root: Path = SUITE) -> str:
     """A program's name: its path in the suite, without `.mojo`, or its own
     path when it is outside the suite."""
     expanded = conformance_cases.EXPANDED
+    program = conformance_cases.place(program)
     for base in (root, expanded / root.name, expanded):
         if program.is_relative_to(base):
             return program.relative_to(base).with_suffix("").as_posix()
@@ -282,6 +283,8 @@ def recording(mojo, _jobs, targets, ruled, patterns) -> int:
             print(f"{name}: differs at -O0, a compiler bug ruled in {ruled[name]}")
         out = program.with_suffix(".json")
         data = result.to_json(include_exit_code=is_gm)
+        if (home := conformance_cases.folder(program)) and result.place:
+            data["at"] = result.place.removeprefix(f"{home}/")
         if not conformance_cases.store(program, data):
             out.write_text(json.dumps(data, indent=2) + "\n")
         print(f"{name}: {result.outcome}", result.error_class or "")

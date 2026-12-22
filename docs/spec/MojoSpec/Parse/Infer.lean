@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.testedLoop
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
@@ -42,10 +42,11 @@ a transfer. Iteration over a place or a reversed view borrows it. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it.
 A block is inferred in order, each statement seeing the variables declared before it;
-the variables of an inner block do not leave it. A bare name in a
-`return` that spells the result's `out` parameter is rejected even when
-an inner variable shadows it. Other returned expressions initialize the
-`out` parameter before the function exits.
+the variables of an inner block do not leave it. A statement that holds a
+conditional expression comes after the statements that make its value. Those
+of a loop's condition run before each round: the loop is then one without
+end, whose body starts with them and leaves the loop when the condition does
+not hold.
 :::
 
 :::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
@@ -85,25 +86,15 @@ every declaration
 declared after the others (`inferInstances`) and each type of tuples that
 the program uses declared after those (`inferWithTuples`), and each transfer that a
 call borrows written as a borrowed place (`borrowProgram`).
-The initializers a struct declares before its last (`replacedInits`) are
-left as written: nothing runs them. The constructs outside the subset
+Each initializer that a struct declares before its last gets a name of its
+own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
 
-:::readable MojoGrimoire.Parse.bindTargets
-*Rule: a destination in its block.* The values that a write saves before
-it runs, as *Destinations of writes* says, are declared in order in the
-block of the write, each in scope for the next and for the write. The
-element that `p op= e` reads through a getter, to write it through a
-setter, is read after the value (`lateStore`).
-:::
-
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
+MojoGrimoire.Parse.FunDecl.inferStart 12411823283365588309
 
-MojoGrimoire.Parse.inferStmt 14011551156720261602
-
-MojoGrimoire.Parse.inferBlock 244740846581827840
+MojoGrimoire.Parse.inferBlock 13932768662589574164
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
@@ -111,7 +102,7 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 16699222060541322111
+MojoGrimoire.Parse.inferStruct 15780164676899213905
 
 MojoGrimoire.Parse.inferProgram 8097177025292747373
 
@@ -119,9 +110,9 @@ MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
-MojoGrimoire.Parse.bindTargets 18240479074410525454
+MojoGrimoire.Parse.inferDeclared 11839649379911008376
 
-MojoGrimoire.Parse.inferDeclared 8440095016835423188
+MojoGrimoire.Parse.inferWithTuples 13872079326384704620
 
-MojoGrimoire.Parse.inferWithTuples 4591663262192916132
+MojoGrimoire.Parse.testedLoop 3988742745629151284
 ```

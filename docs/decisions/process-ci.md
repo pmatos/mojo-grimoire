@@ -65,6 +65,15 @@ unrendered. The `ci-hooks` hook checks that `Full suite` needs every suite
 job and runs on queue branches alone. The ruleset still requires `pre-commit`,
 which on the PR's own head is the first step.
 
+The `PR title` and `PR body` jobs skip the queue's draft PRs. Mergify writes
+those titles and bodies, neither reaches `main`, and it edits the body about
+every 30 seconds while the checks run. Until 2026-12-22 each edit started both
+jobs, which made 1,272 of their 1,510 runs. The ruleset takes a skipped
+`PR title` as a pass, but `check-success` in `.mergify.yml` does not, so
+`PR title` stands in the `queue_conditions`, which read the PR itself, and
+must stay out of the `merge_conditions`, which read the draft PR: there it
+would stop every merge.
+
 A push to `main` runs `ci.yml` without `spec` too: it rebuilds `lean/` from
 scratch and saves the build for pull requests, and re-runs the cheap checks.
 A newer push never cancels it, but waits, and replaces any push that waited

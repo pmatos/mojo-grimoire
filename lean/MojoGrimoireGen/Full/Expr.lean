@@ -63,7 +63,7 @@ def transferOf (env : Env) (t : Ty) : GC (Option Expr) := do
   if !env.features.transfers then return none
   let some v ← choose? (movable (← get) t) | pure none
   markLocked v.name
-  modifyVar v.name fun v => { v with init := false }
+  modifyVar v.name fun v => { v with init := false, moved := true, reset := true }
   pure (some (.transfer (.var v.name)))
 
 /-- An explicit copy `p.copy()` of a place of type `t` that can be copied. -/
@@ -79,16 +79,30 @@ def implicitOf (env : Env) (t : Ty) : GC (Option Expr) := do
   let some p ← readPlace env t | pure none
   pure (some (.place p))
 
-/-- A call `p.g()` of a getter that gives a `t`. -/
+/-- A call `p.g()` of a getter that gives a `t`, one that may raise only
+where the statement may. -/
 def getterOf (env : Env) (t : Ty) : GC (Option Expr) := do
   if !env.features.methods then return none
   let c ← get
   let options := env.structs.flatMap fun si =>
-    (si.getters.filter (·.2.2 == t)).flatMap fun (g, _, _) =>
+    ((si.getters ++ if c.raiseDepth.isSome then si.checks else []).filter (·.2.2 == t)).flatMap fun (g, _, _) =>
       (readablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, g)
   let some (p, v, g) ← choose? options | pure none
   markBusy v.name
   pure (some (.method p g []))
+
+/-- A value of the type parameter `t`: one moved out of a variable, or
+copied, since a body can make no other. -/
+def archetypeOf (env : Env) (t : Ty) : GC (Option Expr) := do
+  let gs := [implicitOf env t, copyOf env t]
+  if !(match t with | .struct s => (env.struct? s).any (·.owned) | _ => false) then return none
+  match ← attempt (transferOf env t) with
+  | some e => pure (some e)
+  | none => match gs[← lift (below 2)]? with
+    | some g => match ← attempt g with
+      | some e => pure (some e)
+      | none => copyOf env t
+    | none => pure none
 
 /-- The first of `gs` that gives something, tried in a random order. -/
 def firstOf {α : Type} (gs : List (GC (Option α))) : GC (Option α) := do

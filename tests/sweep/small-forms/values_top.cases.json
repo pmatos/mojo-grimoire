@@ -1,0 +1,10 @@
+{"template": "values_top.template", "cases": [
+{"name": "wb_T_then_change", "statements": ["def both(x: T, y: Int):\n    print(x.n, y)\ndef chg2(mut t: T) -> Int:\n    t.n += 10\n    return 1\ndef main():\n    var a = T(1)\n    both(a := T(3), chg2(a))"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 3", "13 1", "del 13"]},
+{"name": "wb_T_then_mut", "statements": ["def both(x: T, mut y: T):\n    print(x.n, y.n)\ndef main():\n    var a = T(1)\n    both(a := T(3), a)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed immutably to 'x' argument and passed mutably to 'y' argument in 'both' call"},
+{"name": "wb_field_T", "statements": ["@fieldwise_init\nstruct P1:\n    var a: T\ndef main():\n    var p = P1(T(1))\n    use(p.a := T(2))\n    print(\"end\", p.a.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "use 2", "end 2", "del 2"]},
+{"name": "z_deprecated", "statements": ["@deprecated(\"use g\")\ndef f1() -> Int:\n    return 1\ndef main():\n    print(f1())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "st_factory", "statements": ["struct S1(Copyable):\n    var n: Int\n    def __init__(out self, n: Int):\n        self.n = n\n    @staticmethod\n    def mk() -> Self:\n        return S1(4)\ndef main():\n    print(S1.mk().n)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "i_owner", "statements": ["@always_inline\ndef f1(var t: T):\n    print(\"f\", t.n)\ndef main():\n    var t = T(1)\n    f1(t)\n    print(\"after\")\n    f1(t^)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "f 101", "del 101", "after", "f 1", "del 1", "end"]},
+{"name": "i_ref", "statements": ["@always_inline\ndef f1(ref t: T) -> ref[t] T:\n    return t\ndef main():\n    var t = T(1)\n    print(f1(t).n)"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]},
+{"name": "doc_fun", "statements": ["def f1() -> Int:\n    \"\"\"Doc.\"\"\"\n    return 1\ndef main():\n    \"\"\"M.\"\"\"\n    print(f1())"], "outcome": "finished", "stdout": ["1"]}
+]}

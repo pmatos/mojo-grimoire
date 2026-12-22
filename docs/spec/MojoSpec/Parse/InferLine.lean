@@ -1,0 +1,49 @@
+import VersoManual
+import MojoGrimoire.Parse.InferLine
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "One statement in its block" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope
+*Definition: the scope of a body.* The statements of a function are read
+with its program, the type that it returns and its `out` parameter, if that
+is its result.
+:::
+
+:::readable MojoGrimoire.Parse.bindTargets
+*Rule: a destination in its block.* The values that a write saves before
+it runs, as *Destinations of writes* says, are declared in order in the
+block of the write, each in scope for the next and for the write. The
+element that `p op= e` reads through a getter, to write it through a
+setter, is read after the value (`lateStore`).
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.returned
+*Rule: a returned value.* In a function whose result is an `out` parameter,
+`return e` initializes the parameter with `e` and then exits. A bare name in
+a `return` that spells the parameter is rejected, even when a variable of an
+inner block shadows it.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.inferLine
+*Definition: a statement without a block.* A statement that takes a tuple
+apart and one that writes stand for several statements, each in the scope of
+those before it. Any other stands for itself.
+:::
+
+```pins
+
+MojoGrimoire.Parse.BodyScope 16237397474548308021
+
+MojoGrimoire.Parse.bindTargets 18240479074410525454
+
+MojoGrimoire.Parse.BodyScope.returned 12434151444893335498
+
+MojoGrimoire.Parse.BodyScope.inferLine 5181098055006149908
+```

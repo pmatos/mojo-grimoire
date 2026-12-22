@@ -95,7 +95,7 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
   { prog with
     funs := prog.funs.map f
     structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map f, methods := sd.methods.map f,
+      { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
 /-- The call `f[a](…)` of a generic function `f` of the program, with one

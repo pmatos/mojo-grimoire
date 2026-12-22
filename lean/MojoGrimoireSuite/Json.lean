@@ -141,6 +141,11 @@ def get (j : Json) (key : String) : Except String Json :=
     | none => throw s!"there is no member {key}"
   | _ => throw s!"not an object, so it has no member {key}"
 
+/-- The names and values of an object, in order. -/
+def entries : Json → Except String (Array (String × Json))
+  | .obj ms => pure ms
+  | _ => throw "not an object"
+
 /-- The text of a string. -/
 def text : Json → Except String String
   | .str s => pure s

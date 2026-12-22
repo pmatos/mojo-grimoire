@@ -75,11 +75,19 @@ struct's name or `Self` as the type. Any other keyword-only parameter is
 a syntax error.
 :::
 
-:::readable MojoGrimoire.Parse.staticDecorator
-*Definition: static methods.* A method of a struct or a trait may follow
+:::readable MojoGrimoire.Parse.MethodDecorator MojoGrimoire.Parse.methodDecorator
+*Definition: decorated methods.* A method of a struct or a trait may follow
 `@staticmethod`, on a line of its own: it is static, and takes no
-receiver. Any other decorator before a method is a syntax error, and so
-is `@staticmethod` before a free function, as an unknown decorator there.
+receiver. An `__init__` may follow `@implicit`: it converts a value where one
+of its struct is expected. Any other decorator before a method is a syntax
+error, and so is either of the two before a free function, as an unknown
+decorator there.
+:::
+
+:::readable MojoGrimoire.Parse.checkImplicit
+*Rule: implicit initializers.* `@implicit` stands only before an `__init__`
+that a call with one positional argument can run: it has a parameter after
+`out self`, and any others have default values.
 :::
 
 ```pins
@@ -95,7 +103,11 @@ MojoGrimoire.Parse.typeParams 18372649594283099984
 
 MojoGrimoire.Parse.funDecl 1636061915987069330
 
-MojoGrimoire.Parse.staticDecorator 2358548296609347510
-
 MojoGrimoire.Parse.keywordInit 15210060732622595520
+
+MojoGrimoire.Parse.MethodDecorator 15226193887309229663
+
+MojoGrimoire.Parse.methodDecorator 6573227930937153302
+
+MojoGrimoire.Parse.checkImplicit 17454096817366551979
 ```

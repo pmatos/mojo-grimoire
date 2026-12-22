@@ -76,9 +76,7 @@ A `break` or `continue` retains its loop exit.
 :::readable MojoGrimoire.Parse.bodyUnshadow MojoGrimoire.Parse.FunDecl.unshadow MojoGrimoire.Parse.unshadow
 *Definition: renaming a program.* The top block of a body declares its
 parameters, and that of a destructor `self`. A program's functions, and
-its structs' methods, initializers and destructors, are renamed. The
-initializers a struct declares before its last (`replacedInits`) are left
-as written: nothing runs them.
+its structs' methods, initializers and destructors, are renamed.
 :::
 
 ```pins
@@ -106,5 +104,5 @@ MojoGrimoire.Parse.bodyUnshadow 1846078109159984701
 
 MojoGrimoire.Parse.FunDecl.unshadow 7074669407514745116
 
-MojoGrimoire.Parse.unshadow 8332865389074364199
+MojoGrimoire.Parse.unshadow 17013068018198096986
 ```

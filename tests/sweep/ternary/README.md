@@ -266,10 +266,19 @@ probes alone.
 
 ## The model
 
-The model reads no conditional expression yet. It answers all but one of the
-705 probes, here and in `ternary-types/`, with a syntax error, and those 704
-are in the two folders' `behind.json` under #1753. It agrees on
-`ps_ro_int_ref`, whose program has no conditional. In 212 of them the first
-thing it does not read is the decorator `@implicit`, which marks an
-initializer as a conversion: the step that models this rule needs it too,
-and [implicit](../implicit/README.md) holds its rule and its probes.
+The model follows this rule. Of the 705 probes here and in
+`ternary-types/`, it misses 25, which `behind.json` lists under #1753:
+
+- A field or an element assigned again later is copied at its last use
+  before that instead of moved, and `append` moves no element with a move
+  initializer (#1594: `mn_elem_*`, `mn_store_elem`, `so_elem_copy`,
+  `so_field_last`, `so_set_elem`, `so_set_field`, `so_unused_elem`, and the
+  random programs `r_*`).
+- Not read yet: a default value or a type that is a conditional
+  (`tc_default`, `tc_type`), `in` (`sy_in`), a line that ends in `\`
+  (`nl_backslash`), a comparison of three values (`er_chain_cond`), a result that
+  refers to a field, `ref[self.a]` (`pd_rgetter`), `+` on two lists
+  (`op_add`), a `Float64` as a condition (`cd_float`), and a `String`
+  where a bound asks for `ImplicitlyCopyable` (`ps_generic2`).
+- An argument that converts to an `Optional` is read before a later argument
+  instead of after it (`cv_opt_after`).
