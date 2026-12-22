@@ -216,23 +216,44 @@ def Stmt.unmade? : Stmt → Option (Name × Expr × Stmt)
   | .assign (.var y) e => (e.unmade? y).map (y, ·, .pass)
   | _ => none
 
-/-- The place `p`, copied in its turn among the operands of an operation, a
-copy right after which `drops` die: only elaboration writes it, where the
-copy is the last use of the variable that holds `p`. -/
-def dyingAfter (p : Place) (drops : List Place) : Expr :=
-  .withDrops (.withDrops (.place p) [] [] drops) [] [] []
+/-- The operand `e`, a place or a call that returns a reference, copied in
+its turn among the operands of an operation, a copy right after which `drops`
+die: only elaboration writes it, where the copy is the last use of the
+variables that hold what it reads. No other expression names a death twice. -/
+def dyingAfter (e : Expr) (drops : List Place) : Expr :=
+  .withDrops (.withDrops e [] [] drops) [] [] drops
 
-/-- The place that `e` copies before the places that then die (`dyingAfter`). -/
-def Expr.dyingAfter? : Expr → Option (Place × List Place)
-  | .withDrops (.withDrops (.place p) [] [] drops) [] [] [] => some (p, drops)
+/-- What `e` copies before the places that then die (`dyingAfter`). -/
+def Expr.dyingAfter? : Expr → Option (Expr × List Place)
+  | .withDrops (.withDrops e [] [] (d :: ds)) [] [] (_ :: _) => some (e, d :: ds)
   | _ => none
 
+/-- The place `x^` at the head of the places that die once the operands of a
+call of a method are read: the receiver, the variable `x`, does not die but
+moves into the call's `self`. Only elaboration writes it, where the call is
+the last use of `x`. -/
+def takenReceiver (x : Name) : Place := .transferred (.var x)
+
+/-- The variable that the call of a method `e`, which destroys the places
+`pre` once its operands are read, moves into its `self` (`takenReceiver`),
+the call with `x^` as its receiver, and what is left of `pre`. -/
+def Expr.takenReceiver? (e : Expr) (pre : List Place) : Option (Expr × List Place) :=
+  match e, pre with
+  | .method (.var x) m es, .transferred (.var y) :: ds =>
+    if x == y then some (.method (.transferred (.var x)) m es, ds) else none
+  | _, _ => none
+
 /-- The expression `e`, but a variable moved out at its last use
-(`movedOf x`) as the transfer `x^`, which it is evaluated as. -/
+(`movedOf x`) as the transfer `x^`, and a receiver that moves there
+(`takenReceiver`) as one too, which they are evaluated as. -/
 def Expr.asTransfer (e : Expr) : Expr :=
-  match e.movedVar? with
-  | some x => .transfer (.var x)
-  | none => e
+  match e with
+  | .withDrops (.place (.var x)) [.var y] [] [] => if x == y then .transfer (.var x) else e
+  | .withDrops op pre early post =>
+    match op.takenReceiver? pre with
+    | some (op, pre) => .withDrops op pre early post
+    | none => e
+  | e => e
 
 /-- A raw `for` head, containing its iterable. -/
 @[match_pattern] def forHeader : Name := "$for"

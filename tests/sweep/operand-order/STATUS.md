@@ -3,7 +3,7 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 603 of the 660 probes. It is behind on 57, which step 4
+The model agrees on 608 of the 660 probes. It is behind on 52, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -111,16 +111,13 @@ of the loop is to model:
   reports `immutablePlace` while it matches the argument, as it does for
   a plain place. The compiler reports the later misfit first, as for a
   setter's subscript.
-- `p_drop_first_*`: `eatc(s[1], k)`, where `s[1]` is stored back and `k`
-  is copied for a `var` parameter. The copy's source dies before the
-  getter of `s` runs: `del KC 0`, `sget 1`. The model runs the getter
-  first.
 
 Next: step 4, the rule modelled once. The index into an `Int` as an
 operand is modelled, except as an argument of `String` with two
 arguments, and so are the stores and the augmented assignments through a
 setter, the late getters passed `mut`, the stores into an `Int` that is
-itself a late getter, and `op=` through a getter that returns a mutable
+itself a late getter, the source of a copy, which dies before a late
+getter beside it runs (`p_drop_first_*`), and `op=` through a getter that returns a mutable
 reference. So are the write-backs of every call form, which keep what
 they read again alive until they run, the order in which temporaries die
 when a call raises, a struct subscript as an overloaded call's `mut`

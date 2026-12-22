@@ -65,7 +65,8 @@ all operands are read, with those that die there already after them.
 
 :::readable MojoGrimoire.Elab.unmovePlace MojoGrimoire.Elab.unmoveExpr MojoGrimoire.Elab.unmoveExprs MojoGrimoire.Elab.unmoveStmt MojoGrimoire.Elab.unmoveBlock MojoGrimoire.Elab.unmoveFun MojoGrimoire.Elab.unmoveStruct MojoGrimoire.Elab.unmoveProgram
 *Definition: moves written as transfers.* Every move of an explicit
-program can be written as the transfer `x^` of its variable. The type
+program can be written as the transfer `x^` of its variable, a receiver that
+moves into its method too. The type
 and ownership rules read an explicit program that way, so a variable
 that moves is no longer initialized after its move, as after `x^`. A
 variable that dies at a copy among some operands is written as dying after
@@ -89,7 +90,7 @@ MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
 MojoGrimoire.Elab.unmovePlace 2980636721750424268
 
-MojoGrimoire.Elab.unmoveExpr 16592128987700472440
+MojoGrimoire.Elab.unmoveExpr 16778763168288910328
 
 MojoGrimoire.Elab.unmoveExprs 9603219043185819877
 
@@ -107,7 +108,7 @@ MojoGrimoire.Elab.movedCopy? 4956736256620568704
 
 MojoGrimoire.Elab.stripStmt_movedCopy 2024223649876337417
 
-MojoGrimoire.Elab.deathsAmong 16369704040642073697
+MojoGrimoire.Elab.deathsAmong 14002339766350106742
 
 MojoGrimoire.Elab.deathsWithin 4736277797638625810
 

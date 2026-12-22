@@ -164,7 +164,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
           standingOperand standing (loadOperand prog n env) (.literal os drops)
         match e with
         | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
-        | .withDrops (.withDrops (.place p) [] [] ds) [] [] [] => do pure (.last (← placeRef prog n env p) ds)
+        | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => evalOperand prog n env a >>= lastCopy (dropAll prog n env) d
         | .list _ es => literal es []
         | .withDrops (.list _ es) pre early post => literal es (pre ++ early ++ post)
         | e => do pure (.ofResult (← evalResult prog n env e))
@@ -245,7 +245,7 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   | 0 => .outOfFuel
   | n + 1 => ⟨placeRef prog n env, (evalExpr prog n env ·), (evalOperand prog n env ·),
       loadOperand prog n env, loadGetter prog n env, destroy prog n, dropAll prog n env,
-      (callFun prog n · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
+      (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
       (evalListArg prog n env ·)⟩
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments; if its
@@ -262,7 +262,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     fin r args
     pure r.narrow
 
-/-- Evaluates a call, construction or method call, releasing what it made (`madeBy`, #199). -/
+/-- Evaluates a call, construction or method call, releasing what it made (#199). -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
@@ -270,7 +270,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | n + 1 => nested 1 do
     let hid := callTemps e post
     let (late, due) := lateDrops (writesBack prog env e) (post.filter (!hid.flatten.contains ·))
-    let (fin, raised) := callEnds (destroy prog n) (dropAll prog n env) e early late due discard hid
+    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) e early late due discard hid
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with
     | .call f args =>
@@ -300,7 +300,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, _, _ =>
         builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
           (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
-    | .method p m args => methodCallWith prog env n (evaluators prog n env) fin (dropAll prog n env pre) p m args
+    | .method p m args => methodCallWith prog env n (evaluators prog n env) ends (dropAll prog n env pre) p m args
     | .callValue t c args =>
       callValueWith prog (evalArgs prog n env) (loadArgs prog n env)
         (dropAll prog n env pre) (callFun prog n · · ·) (destroy prog n)
