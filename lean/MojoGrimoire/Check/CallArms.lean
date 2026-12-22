@@ -52,8 +52,9 @@ one source `e` as `source` checks it, at the type of the list's
 elements, and with no argument makes an empty list; any other number of
 arguments fits no overload. Any other method is resolved on the type of
 `p` and its arguments matched with its signature, projected by `project`,
-by `check`, the receiver first (`methodCall`). `typing` types the
-arguments and `owning` their own expressions. -/
+by `check`, the receiver first (`methodCall`); a receiver that is the
+whole value of a call, which no reference gives, is held for its `self`.
+`typing` types the arguments and `owning` their own expressions. -/
 def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args : List Expr)
     (project : Signature → Signature) (indices typing owning : CheckM Unit)
     (check : Fit → ArgLoad → List Param → CheckM (List (List Place × Nat)))
@@ -70,7 +71,10 @@ def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args
     pure (.list u)
   | none, _ => do
     let sig ← resolveMethodArgs prog t m args typing
-    let r ← methodCall prog asRef p t m args (project sig) owning fun fit =>
+    let held ← match p with
+      | .deref _ e => do pure !(← refCall prog e)
+      | _ => pure false
+    let r ← methodCall prog asRef p t m args (project sig) owning (held := held) fun fit =>
       check fit (if t matches .struct _ then .call else .value) sig.params
     afterMethod prog t p m
     pure r

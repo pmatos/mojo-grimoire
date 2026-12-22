@@ -37,6 +37,8 @@ after a leading `out` result. It prepares the receiver separately by
 the same transfer rule.
 The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
+A transferred receiver that is the whole value of a call is moved out of
+the temporary that holds it.
 :::
 
 :::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.storeInto MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
@@ -125,7 +127,7 @@ are supplied by the caller.
 :::
 
 ```pins
-MojoGrimoire.Interp.receiverPending 9819312265049685343
+MojoGrimoire.Interp.receiverPending 14581611610854593899
 
 MojoGrimoire.Interp.methodParams 4519200665531163818
 

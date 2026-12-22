@@ -221,17 +221,20 @@ The probes of points 4 and 5, `k_*`, `p_*` but for `p_noget*`, `w_*`,
 ## Status
 
 Steps 1 to 3 of the loop are done: every probe is recorded, at both of the
-suite's compiler settings, and the rule explains each result. The model
-agrees with 86 of the 580 probes here, and with 25 of the 116 in
-struct-subscripts. The others are in the `behind.json` of their folder, or
-in `../behind.json` for the examples of four folded issues. On 396 of them
-the model stops at a field, element or method of a call that returns a
-value, which its subset leaves out. The rest wait on parts of a late
-subscript, `P.__init__` and `P.copy`, initializers whose `out` parameter is
-not called `self`, `out` results, static methods called on a value,
-slices of values other than lists, and a few forms of other features.
+suite's compiler settings, and the rule explains each result.
 
-Step 4 is the model's change.
+Step 4 has modelled rules 1 to 3: a call's value is held in a hidden
+temporary whose members are places, which cannot be changed where it is
+made, which a `var self` or `deinit self` takes with no copy, and which dies
+whole after the last use of any part. The model now agrees with 414 of the
+580 probes here, and with 32 of the 116 in struct-subscripts. The others are
+in the `behind.json` of their folder, or in `../behind.json` for the
+examples of four folded issues. Two forms of rule 1 stay outside the
+subset: a transfer `^` out of a member of a value, and a `for ref` loop over
+one. The rest wait on parts of a late subscript, `P.__init__` and
+`P.copy`, initializers whose `out` parameter is not called `self`, `out`
+results, static methods called on a value, slices of values other than
+lists, and a few forms of other features.
 
 ## Folded issues
 

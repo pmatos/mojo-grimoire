@@ -29,6 +29,8 @@ a setter.
 
 ## Status
 
-The model agrees with 25 of the 116 probes, and `behind.json` lists the
-other 91. On 68 the model rejects a part of a late subscript as
-`notAList`, and on 15 it stops at a member of a call that returns a value.
+The model agrees with 32 of the 116 probes, and `behind.json` lists the
+other 84. On most of them the model rejects a part of a late subscript as
+`notAList`; a member of a call that returns a value is a place in a
+temporary since the model step of
+[members-places](../members-places/README.md).

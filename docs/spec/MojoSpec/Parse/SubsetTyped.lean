@@ -79,7 +79,8 @@ expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
-(`inOperatorResult`). Each argument is examined with its parameter
+(`inOperatorResult`), and so does a transfer out of a member of a value
+that a call returns (`TyEnv.valueRooted`). Each argument is examined with its parameter
 before the next one. Calling a compile-time flag on a String
 also lies outside the subset, and so does a call of a number type with
 several values (`numberCallOutside`).
@@ -122,20 +123,31 @@ comparison defaults are available when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
-:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferStmt) (pin := MojoGrimoire.Parse.Stmt.blockTypedOutside) (pin := MojoGrimoire.Parse.inferSimpleStmt)
-*Rule: a field of a call that gives a value.* A call that returns a
-reference can supply the receiver of a field, element or method access.
-A successful `List.index` search also supplies fresh storage, so its
-result can serve as a receiver. Otherwise an access on a call that
-returns a value, including `len`, `range`, `iter` or `next`, is outside the subset.
-The same rule applies to calls through function values. For a chain of
-methods each result supplies the receiver type for the next method.
-A call that does not resolve, such as one with the wrong number of
-arguments or of a method that the receiver lacks, is rejected. The rule applies
-to a call used as a place, whatever names a program declares.
+:::readable MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.outsideValueTransfer MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferStmt) (pin := MojoGrimoire.Parse.Stmt.blockTypedOutside) (pin := MojoGrimoire.Parse.inferSimpleStmt)
+*Rule: a field of a call that gives a value.* A field, element or method
+can be taken from what any call gives. A call that returns a reference
+gives a place. A call that returns a value, a construction, an operator or
+a copy gives a value, held in a temporary whose members are places. A
+successful `List.index` search supplies fresh storage too. Three accesses
+on a value stay outside the subset: one on what `len`, `range`, `iter`,
+`next` or a function value gives, or on a copy of a range; a `for ref`
+loop over a member of a value; and a transfer `^` out of a member of a
+value. A string literal is a value of its own and none of these. For
+a chain of methods each result supplies the receiver type for the next
+method. A call that does not resolve, such as one with the wrong number of
+arguments or of a method that the receiver lacks, is rejected. The rule
+applies to a call used as a place, whatever names a program declares.
 :::
 
 ```pins
+MojoGrimoire.Parse.outsideValueTransfer 7102121154704917826
+
+MojoGrimoire.Parse.outsideValueLoop 9189926254518823423
+
+MojoGrimoire.Parse.TyEnv.valueRooted 9341719158559929779
+
+MojoGrimoire.Parse.outsideBuiltinValue 10254208960768115515
+
 MojoGrimoire.Parse.TyEnv.iterationType 17888152909970500002
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
@@ -160,7 +172,7 @@ MojoGrimoire.Parse.typedOutsideSubset 12380484450357298697
 
 MojoGrimoire.Parse.Declared.typedOutside 8113637835146770328
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 16507558098698016584
+MojoGrimoire.Parse.Stmt.blockTypedOutside 12676648154351022523
 
 MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
@@ -170,9 +182,9 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 7911437823702412723
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 6205030587364263815
+MojoGrimoire.Parse.Expr.typedOutside 12345807401012428380
 
-MojoGrimoire.Parse.Place.typedOutside 4016085309644590904
+MojoGrimoire.Parse.Place.typedOutside 5891792217736778597
 
 MojoGrimoire.Parse.TypedScope.memberOutside 8970389689298960530
 
@@ -186,17 +198,15 @@ MojoGrimoire.Parse.TypedScope.sliceOutside 4528741579563047904
 
 MojoGrimoire.Parse.refBindingOutside 11047147489091247033
 
-MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 9131363565602484204
+MojoGrimoire.Parse.TypedScope.boundValue 16816727510331361418
 
 MojoGrimoire.Check.resolveMethodArgs 6118713600593402581
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Parse.outsideValueCall 16140336875826237791
 
-MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
+MojoGrimoire.Parse.TypedScope.methodOutside 5685180833455733639
 
 MojoGrimoire.Parse.collectionApplication 16415752793452872058
 

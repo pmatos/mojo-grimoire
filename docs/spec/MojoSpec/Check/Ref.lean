@@ -100,6 +100,9 @@ its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
 through an element of a place reached through $`p\,\hat{}`, such as
 `p^.l[0]` or `l^.__getitem__(0)`, which Mojo passes to the
 element's getter as a value that cannot be changed.
+A part of a value that a call returns, `ref r = mkh(1).t`, may be changed
+through the binding, though the value itself may not be changed where it
+is made.
 There is one more case. In `for i in range(…):`, both `ref x = i`
 and `ref x = i^` give a mutable reference to this iteration's counter.
 When a call takes two `ref` arguments, `(i, i)`, `(x, x)` and `(i, x)`
@@ -182,11 +185,11 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 3464864656491243136
+MojoGrimoire.Check.refTarget 3930383582177384753
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refReturn 1558727333828601738
+MojoGrimoire.Check.refReturn 17843775857289693185
 
 MojoGrimoire.Check.structMisfit 3050517955502977220
 

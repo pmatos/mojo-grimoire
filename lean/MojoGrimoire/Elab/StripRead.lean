@@ -168,7 +168,9 @@ theorem stripPlace_tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : P
   match p with
   | .var x => rfl
   | .field q _ | .transferred q => simp [tempPlace, stripPlace, stripPlace_tempPlace]
-  | .deref _ e => simp [tempPlace, stripPlace, stripExpr_tempExpr _ _ _ e]
+  | .deref _ e =>
+    simp only [tempPlace]
+    split <;> simp [stripPlace, stripExpr, stripExpr_tempExpr _ _ _ e]
   | .index q i =>
     simp [tempPlace, stripPlace, stripPlace_tempPlace, stripExpr_tempExpr]
 termination_by structural p
