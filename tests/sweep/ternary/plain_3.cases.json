@@ -1,0 +1,8 @@
+{"template": "plain.template", "cases": [
+{"name": "sy_eq", "statements": ["var c = True\nvar b = 2\nprint(1 if c else b == 2)\nprint(True if c else b == 2)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'IntLiteral[1]' is not compatible with value of type 'Bool'"},
+{"name": "sy_multiline", "statements": ["var c = True\nvar b = (\n    1\n    if c\n    else 2\n)\nprint(b)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "sy_in", "statements": ["var c = True\nvar l: List[Int] = [1]\nprint(\"y\" if 1 in l else \"n\")"], "outcome": "finished", "stdout": ["y"]},
+{"name": "sy_and_arm", "statements": ["var c = True\nprint(c and False if c else c or True)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "sy_index_arm", "statements": ["var c = True\nvar l: List[Int] = [1, 2]\nprint(l[0 if c else 1], l[1] if c else l[0])"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "sy_else_newline", "statements": ["var c = True\nvar x = 1 if c\nelse 2"], "outcome": "finished"}
+]}

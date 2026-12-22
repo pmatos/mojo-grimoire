@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "value of type 'def a(x: Int) thin -> Int' is not compatible with value of type 'def b(x: Int) thin -> Bool'"
+}

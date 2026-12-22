@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "ambiguous merge: left value has type 'A' and right value has type 'B', and both convert to each other"
+}

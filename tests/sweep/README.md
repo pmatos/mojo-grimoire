@@ -125,6 +125,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `tuples/` and `optional/`: the probes of #1332, tuples and `Optional`
   values. Each README states the rule that explains them, and each
   `behind.json` lists the probes on which the model is behind.
+- `ternary/` and `ternary-types/`: the probes of #1753, conditional
+  expressions, the second holding most of those on the type of the result.
+  The README of `ternary/` states the rule that explains them, and each
+  `behind.json` lists the probes on which the model is behind.
 - `names/`: the feature of #1597, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `literal-types/`: the feature of #1598, the type a literal takes, with

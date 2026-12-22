@@ -9,4 +9,4 @@ def main():
 
 The compiler reads `1 if k > 2 else 2` and prints `1`; the
 specification has no conditional expression and rejects the program
-([#1600](https://github.com/pmatos/mojo-grimoire/issues/1600)).
+([#1753](https://github.com/pmatos/mojo-grimoire/issues/1753)).
