@@ -54,7 +54,7 @@ def boundNames (prog : Program) : Nat → List Name → List Name
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
     | none => []
 
-/-- The traits of the prelude that `Int` conforms to. -/
+/-- The traits of the prelude that `Int` and the other number types conform to. -/
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
@@ -74,10 +74,10 @@ def stringTraits : List Name :=
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
 inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
-so; `Int`, `Bool` and `String` the prelude's traits they conform to. -/
+so; a number, `Bool` and `String` the prelude's traits they conform to. -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   k == "AnyType" || match t with
-  | .int => intTraits.contains k
+  | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
   | .struct s => match findStruct prog s with
@@ -104,7 +104,7 @@ def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
 /-- The name of the type `t` as a type argument of an instance; `?` for a
 type that no instance takes. -/
 def tyKey : Ty → String
-  | .int => "Int"
+  | .num t => t.key
   | .bool => "Bool"
   | .string | .str _ => "String"
   | .struct s => s
@@ -116,10 +116,10 @@ type is expected (`typeArgumentMismatch`), and a name of nothing is
 unknown (`nameError`). -/
 def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
   match a with
-  | "Int" => pure .int
   | "Bool" => pure .bool
   | "String" => pure .string
   | _ =>
+    if let some t := NumTy.ofKey? a then pure (.num t) else
     if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e

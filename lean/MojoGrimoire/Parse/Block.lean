@@ -48,14 +48,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The augmented assignment operators. -/
-def augOps : List (String × BinOp) := [("+=", .add), ("-=", .sub), ("*=", .mul)]
-
-/-- The callee of the augmented assignment of the operator `op`, as the
-parser reads it, for inference to replace. -/
-def augCallee (op : BinOp) : Name :=
-  ((augOps.find? (·.2 == op)).map (·.1)).getD "+="
-
 /-- The statement that an expression on a line of its own stands for: a
 call of `print` is a `print` statement, which inference makes a call when
 a variable, a struct or a function of the program hides the standard
@@ -162,7 +154,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       pure (if x == "_" then .discard e else .refDecl x e)
     else
       match (← peek), (← peek2) with
-      | some (.sym "-"), _ | some (.sym "~"), _ | some (.ident "not"), _ =>
+      | some (.sym "-"), _ | some (.sym "+"), _ | some (.sym "~"), _ | some (.ident "not"), _ =>
         pure (exprStmt (← expr n))
       | _, _ =>
         match ← chain n with
@@ -196,9 +188,12 @@ def exprTail (fuel : Nat) (e : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    let e ← sumRest n (← productRest n e)
+    let e ← powRest n e
+    -- From the tightest level out, each reads what follows `e` on it.
+    let (e, _) ← binaryLevels.foldrM (init := (e, [])) fun ops (e, tighter) => do
+      pure (← arithRest n ops tighter e, ops :: tighter)
     let e ← match ← acceptOp compOps with
-      | some op => pure (.binary op e (← sum n))
+      | some op => pure (.binary op e (← arith n binaryLevels))
       | none => pure e
     orRest n (← andRest n e)
 

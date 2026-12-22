@@ -181,7 +181,7 @@ def placeSteps (prog : Program) (env : TyEnv) : Place → List ShapeStep
   | .index p _ =>
     let step := if isListPlace prog env p then .listElem
       else match placeTyOf prog env p with
-        | some .int => .intElem
+        | some (.num _) => .intElem
         | _ => .arrayElem
     placeSteps prog env p ++ [step]
   | .transferred p => placeSteps prog env p

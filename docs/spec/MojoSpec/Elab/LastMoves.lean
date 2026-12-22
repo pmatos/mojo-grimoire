@@ -91,7 +91,7 @@ that moves is no longer initialized after its move, as after `x^`.
 ```pins
 MojoGrimoire.Elab.placeMentions 10482955410398719997
 
-MojoGrimoire.Elab.exprMentions 4103981492551027087
+MojoGrimoire.Elab.exprMentions 1619849465221954898
 
 MojoGrimoire.Elab.exprsMentions 3677222927882340915
 
@@ -99,23 +99,23 @@ MojoGrimoire.Elab.movable 2852958196972210936
 
 MojoGrimoire.Elab.movesTo 1891251741939818169
 
-MojoGrimoire.Elab.moveArg 8479953644693668177
+MojoGrimoire.Elab.moveArg 8055815875877539265
 
-MojoGrimoire.Elab.movedArg 15647125758265042151
+MojoGrimoire.Elab.movedArg 11082850237488513228
 
 MojoGrimoire.Elab.moveArgs 7775605282585312938
 
 MojoGrimoire.Elab.movedArgs 2351011272724599671
 
-MojoGrimoire.Elab.moveOp 14956313893407663865
+MojoGrimoire.Elab.moveOp 10345792279165244118
 
-MojoGrimoire.Elab.moveExpr 15234455224695846537
+MojoGrimoire.Elab.moveExpr 15960009102593131055
 
 MojoGrimoire.Elab.moveExprs 11757319988722824219
 
 MojoGrimoire.Elab.bindsAfter 16883820515821233880
 
-MojoGrimoire.Elab.fuseMove 7010191416552670476
+MojoGrimoire.Elab.fuseMove 14945083754779950640
 
 MojoGrimoire.Elab.moveStmt 926566354164746188
 
@@ -139,7 +139,7 @@ MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
 MojoGrimoire.Elab.unmovePlace 2980636721750424268
 
-MojoGrimoire.Elab.unmoveExpr 3330030444563236678
+MojoGrimoire.Elab.unmoveExpr 8783470075073115896
 
 MojoGrimoire.Elab.unmoveExprs 9603219043185819877
 

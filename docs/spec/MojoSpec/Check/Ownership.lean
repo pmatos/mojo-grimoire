@@ -58,15 +58,15 @@ A call loads its arguments, performs its pre-call destruction, and still needs t
 :::
 
 ```pins
-MojoGrimoire.Check.checkArgLiteralDrops 15100062851333007120
+MojoGrimoire.Check.checkArgLiteralDrops 4866334486305514160
 
 MojoGrimoire.Check.checkArgLiteralDrops_other 14081309004567021064
 
 MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
-MojoGrimoire.Check.checkGetterLoad 13497995706740616355
+MojoGrimoire.Check.checkGetterLoad 10988016514938658986
 
-MojoGrimoire.Check.checkGetterLoads 4383729854997046923
+MojoGrimoire.Check.checkGetterLoads 15344748786058218544
 
 MojoGrimoire.Check.finishGetterLoads 12905018576028303015
 
@@ -98,25 +98,25 @@ MojoGrimoire.Check.locateReads_index 13053958189326241922
 
 MojoGrimoire.Check.locateReads_transferred 1106711062294287566
 
-MojoGrimoire.Check.getterHasCleanup 2865508938646399557
+MojoGrimoire.Check.getterHasCleanup 1165689265408644222
 
 MojoGrimoire.Check.gettersHaveCleanup 16143990253727495160
 
-MojoGrimoire.Check.wrappedDrops 11289805815593806079
+MojoGrimoire.Check.wrappedDrops 9057145407019464545
 
 MojoGrimoire.Check.endDrops 388654497087149935
 
-MojoGrimoire.Check.readCaptured 3537078508062090925
+MojoGrimoire.Check.readCaptured 17047328109427235802
 
-MojoGrimoire.Check.readBorrowingArgs 6919554448474773390
+MojoGrimoire.Check.readBorrowingArgs 8687700504107326062
 
-MojoGrimoire.Check.checkPreCall 3165851246931860702
+MojoGrimoire.Check.checkPreCall 10875348952546412708
 
-MojoGrimoire.Check.checkCleanup 11327490862324078868
+MojoGrimoire.Check.checkCleanup 17991319455107880863
 
 MojoGrimoire.Check.buildArg 14074350909889408712
 
 MojoGrimoire.Check.argLocs 6288981258248988682
 
-MojoGrimoire.Check.backDrops 11387072252747505922
+MojoGrimoire.Check.backDrops 9012880217936661257
 ```

@@ -98,7 +98,7 @@ MojoGrimoire.Check.transferPlace 1690593287825964560
 
 MojoGrimoire.Check.usePlace 173479358898358411
 
-MojoGrimoire.Check.requireCopyable 17265315244126896102
+MojoGrimoire.Check.requireCopyable 15151404648475664701
 
-MojoGrimoire.Check.subscriptTransfer 16701580516366061024
+MojoGrimoire.Check.subscriptTransfer 3229887081498228486
 ```

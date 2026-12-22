@@ -101,6 +101,15 @@ EMPTY_OPTIONAL_LINE = re.compile(
     r"ABORT: (/[^\0]+):[1-9][0-9]*:[1-9][0-9]*: " + re.escape(EMPTY_OPTIONAL)
 )
 
+NEGATIVE_POWER = (
+    "an integer cannot be raised to a negative power; "
+    "use a floating point base, e.g. 'Float64(x) ** n'"
+)
+NEGATIVE_POWER_LINE = re.compile(
+    r"ABORT: Mojo/stdlib/std/\w+\.mojo:[1-9][0-9]*:[1-9][0-9]*: "
+    + re.escape(NEGATIVE_POWER)
+)
+
 
 def failed_output(stdout: str, program: Path) -> tuple[tuple[str, ...], str | None]:
     """Separate the runtime's failure reason from the lines the program printed."""
@@ -112,6 +121,9 @@ def failed_output(stdout: str, program: Path) -> tuple[tuple[str, ...], str | No
         and abort.group(1).endswith("/" + program.name)
     ):
         return output[:-1], EMPTY_OPTIONAL
+    # The library names its own source, not the program's (#1331).
+    if output and NEGATIVE_POWER_LINE.fullmatch(output[-1]):
+        return output[:-1], NEGATIVE_POWER
 
     printed, assertion = [], None
     for line in output:

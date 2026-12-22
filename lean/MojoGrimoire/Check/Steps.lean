@@ -121,7 +121,7 @@ def intIndexGetter? (prog : Program) : Expr → CheckM (Option Expr)
   | .place (.index q i) | .withDrops (.place (.index q i)) _ _ _ => do
     unless getterCall prog i do return none
     let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
-    pure (if t == .int then some i else none)
+    pure (if t.isNum then some i else none)
   | _ => pure none
 
 /-- An event of the steps of an operation: the use of the references of

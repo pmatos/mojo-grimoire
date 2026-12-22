@@ -50,15 +50,15 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.unresolvedPrint 6482223875204364046
+MojoGrimoire.Check.unresolvedPrint 3198218545215372826
 
 MojoGrimoire.Check.printable 394578785866903474
 
-MojoGrimoire.Check.printableElem 6027261743952485442
+MojoGrimoire.Check.printableElem 4018085342505895083
 
-MojoGrimoire.Check.printableIn 12038959006796339413
+MojoGrimoire.Check.printableIn 9577533581480094265
 
-MojoGrimoire.Check.writesItself 7828256444095683534
+MojoGrimoire.Check.writesItself 17223873084662702803
 
 MojoGrimoire.Check.writeMethod 18141559949618696389
 ```

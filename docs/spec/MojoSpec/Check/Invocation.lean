@@ -68,7 +68,7 @@ is `typeMismatch`. A `format` argument that cannot be written, such as
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 16257828949875640210
+MojoGrimoire.Check.checkInvocation 4370317364102285264
 
 MojoGrimoire.Check.callOrder 4692337122464703614
 
@@ -80,17 +80,17 @@ MojoGrimoire.Check.printable 394578785866903474
 
 MojoGrimoire.Check.finishPrint 6341958214304622851
 
-MojoGrimoire.Check.checkSubscriptType 387791628350452306
+MojoGrimoire.Check.checkSubscriptType 8510968848550091553
 
-MojoGrimoire.Check.sliceMisfit 8863678570235711028
+MojoGrimoire.Check.sliceMisfit 8054345992153516780
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 6769015431083382917
+MojoGrimoire.Check.rejectStringMethod 7414535763683367201
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
-MojoGrimoire.Check.noneValue 2182746160941848280
+MojoGrimoire.Check.noneValue 1460458294044633188
 
-MojoGrimoire.Check.literalResult 10819302521155199780
+MojoGrimoire.Check.literalResult 9785807011537525851
 ```

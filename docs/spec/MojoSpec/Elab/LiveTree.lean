@@ -92,22 +92,17 @@ MojoGrimoire.Elab.contains_union_nil 9118684941878999312
 
 MojoGrimoire.Elab.simple_plain 17479741149981403784
 
-MojoGrimoire.Elab.stmtSum 9860099781603707923
+MojoGrimoire.Elab.stmtSum 1898410773264765255
 
 MojoGrimoire.Elab.LiveTree 14590024300965806004
 
 MojoGrimoire.Elab.LiveTree.sum 8975971554245368186
-
 
 MojoGrimoire.Elab.blockSum 11954741977170542145
 
 MojoGrimoire.Elab.treeStmt 7215218826624264723
 
 MojoGrimoire.Elab.treeBlock 610661586618543000
-
-
-
-
 
 MojoGrimoire.Elab.stmtSum_mem 3974801190903418235
 
@@ -120,15 +115,4 @@ MojoGrimoire.Elab.LiveTree.apply 16358818221379436391
 MojoGrimoire.Elab.treeStmt_hasExit 968848571176404540
 
 MojoGrimoire.Elab.treeBlock_hasExit 5570419290235583919
-
-
-
-
-
-
-
-
-
-
-
 ```

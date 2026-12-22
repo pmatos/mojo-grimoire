@@ -52,7 +52,7 @@ sequences covers: `Int`, `Bool`, `String`, `None`, a thin function type or a
 sequence of such. `None` and functions fail the comparison constraint. An
 element type that holds a struct is the next part of #166. -/
 def seqElem : Ty → Bool
-  | .int | .bool | .string | .noneType | .fn .. => true
+  | .num _ | .bool | .string | .noneType | .fn .. => true
   | .list u | .array u _ => seqElem u
   | _ => false
 

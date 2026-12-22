@@ -23,6 +23,7 @@ termination_by structural p => p
 /-- Whether two expressions are the same tree. -/
 def Expr.beq : Expr → Expr → Bool
   | .int a, .int b => a == b
+  | .num a, .num b => a == b
   | .bool a, .bool b => a == b
   | .str a, .str b => a == b
   | .place p, .place q => Place.beq p q
@@ -63,7 +64,7 @@ termination_by structural p
 
 theorem Expr.beq_iff (e f : Expr) : e.beq f = true ↔ e = f := by
   match e with
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary .. |
+  | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary .. |
     .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. => cases f <;> simp [Expr.beq, Place.beq_iff, Expr.beq_iff, Place.beqList_iff, Expr.beqList_iff, and_assoc]
 termination_by structural e
 

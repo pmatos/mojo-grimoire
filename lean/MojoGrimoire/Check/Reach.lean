@@ -24,6 +24,7 @@ def FlowLiteral.truth : FlowLiteral → Bool
 /-- Negation and truth tests on literals. -/
 def FlowLiteral.unary : UnOp → FlowLiteral → Option FlowLiteral
   | .neg, .integer n => some (.integer (-n))
+  | .pos, .integer n => some (.integer n)
   | .not, a => some (.boolean (!a.truth))
   | .truth, a => some (.boolean a.truth)
   | _, _ => none

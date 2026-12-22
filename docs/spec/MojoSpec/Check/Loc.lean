@@ -199,27 +199,27 @@ MojoGrimoire.Check.passedMutable 12971611278006034397
 
 MojoGrimoire.Check.passOn 16211745439690078897
 
-MojoGrimoire.Check.lateCall 5308248928486849450
+MojoGrimoire.Check.lateCall 2540921189180691002
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 14702558608090972008
+MojoGrimoire.Check.locOfAs 4767426778841401643
 
-MojoGrimoire.Check.placeOf 17012244079496180796
+MojoGrimoire.Check.placeOf 4541486101540001024
 
-MojoGrimoire.Check.originsOf 14099797467998222563
+MojoGrimoire.Check.originsOf 15828641809347601959
 
 MojoGrimoire.Check.locOf 4749290519612735949
 
-MojoGrimoire.Check.calleeOf 12116594962976946398
+MojoGrimoire.Check.calleeOf 6373216470213911699
 
 MojoGrimoire.Check.throughTemp 4361449554771657472
 
-MojoGrimoire.Check.tempOrigin 15648523508541144094
+MojoGrimoire.Check.tempOrigin 7983614107390080978
 
 MojoGrimoire.Check.tempArgs 15669278846314988746
 
-MojoGrimoire.Check.intElem 8638880467822744957
+MojoGrimoire.Check.intElem 10813621777029073626
 
 MojoGrimoire.Check.intElemBool 9285340699197754221
 
@@ -237,7 +237,7 @@ MojoGrimoire.Check.PassedLoc.located 7669964116042173367
 
 MojoGrimoire.Check.passedPlace 11577857148851993074
 
-MojoGrimoire.Check.locationArgs 15659127078085703238
+MojoGrimoire.Check.locationArgs 7587963533147908455
 
 MojoGrimoire.Check.shapesOverlap 16177482885940651296
 
@@ -249,17 +249,17 @@ MojoGrimoire.Check.checkExclusive.go 14721679460239271466
 
 MojoGrimoire.Check.placeShapesOr 14582506379665698508
 
-MojoGrimoire.Check.refShapes 17617246697659978020
+MojoGrimoire.Check.refShapes 2920758451438179096
 
-MojoGrimoire.Check.originPlaces 5134762538100860828
+MojoGrimoire.Check.originPlaces 18237557541311510793
 
-MojoGrimoire.Check.argPlaces 17163705624158453493
+MojoGrimoire.Check.argPlaces 5500810559401802804
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 
-MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
 
-MojoGrimoire.Check.computedElement 17940241038920006570
+MojoGrimoire.Check.computedElement 13083401612233211861
 ```

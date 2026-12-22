@@ -17,7 +17,7 @@ which writes its arguments' line and gives `None`.
 
 :::readable MojoGrimoire.Interp.lenOf MojoGrimoire.Interp.writingResult MojoGrimoire.Interp.printStmt (pin := MojoGrimoire.Interp.rangeLength)
 *Definition: the value of a builtin.* `len` gives the number of elements
-of a list or array, the remaining length of a range and `1` for an `Int`.
+of a list or array, the remaining length of a range and `1` for a number.
 The String constructor joins its arguments' text with no separator,
 giving the empty String for no arguments. A call of `print` writes
 their text separated by spaces and ends the line. It gives `None`.
@@ -41,9 +41,9 @@ takes an element from the place supplied by its argument, raising
 `StopIteration` if no element remains.
 :::
 
-:::readable MojoGrimoire.Interp.intInPlaceResult
-*An in-place operator of $`\mathsf{Int}`.* `__iadd__`, `__isub__` and
-`__imul__` of $`\mathsf{Int}` read their two arguments, the first passed
+:::readable MojoGrimoire.Interp.numInPlaceResult
+*An in-place operator of a number.* The in-place operators of a number, such
+as `__iadd__` (`MojoGrimoire.Check.numInPlace`), read their two arguments, the first passed
 `mut`, store the result of the operator into the first, then finish the
 call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
@@ -60,19 +60,19 @@ leaving it restores the surrounding one.
 ```pins
 MojoGrimoire.Interp.advanceRange 7705946447595254629
 
-MojoGrimoire.Interp.errorMessage 7507571260533000092
+MojoGrimoire.Interp.errorMessage 9744382614697472009
 
-MojoGrimoire.Interp.caughtError 13977674190897014836
+MojoGrimoire.Interp.caughtError 14109755243697053505
 
-MojoGrimoire.Interp.lenOf 8174873477249386517
+MojoGrimoire.Interp.lenOf 11038914366313407296
 
 MojoGrimoire.Interp.rangeLength 1222275615731334814
 
-MojoGrimoire.Interp.writingResult 6769232063689151941
+MojoGrimoire.Interp.writingResult 11033326270588268481
 
 MojoGrimoire.Interp.printStmt 3856514541802018189
 
-MojoGrimoire.Interp.builtinResult 1628482497129939576
+MojoGrimoire.Interp.builtinResult 14463696579818571623
 
-MojoGrimoire.Interp.intInPlaceResult 1148901494101618286
+MojoGrimoire.Interp.numInPlaceResult 16244200806953221864
 ```

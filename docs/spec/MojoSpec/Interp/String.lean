@@ -32,7 +32,7 @@ as `print` writes them, with `sep` between them: `",".join([1, 2])` is
 order, each field as `print` writes its argument, or as its
 representation with `!r`. A representation writes text in single
 quotes, escaping a quote, a backslash and the ASCII control characters
-(`'it\'s'`, `'\x01'`), an `Int` as `Int(1)`, a `Bool` as `True` or
+(`'it\'s'`, `'\x01'`), an integer with its type, as `Int(1)` or `Int8(1)`, a `Bool` as `True` or
 `False`, and a list or an array with its type and the representations
 of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])`. A
 template error is raised with its message. A struct written by `join`
@@ -80,9 +80,9 @@ raises an error.
 ```pins
 MojoGrimoire.Interp.Arg.read 12995874260835769979
 
-MojoGrimoire.Interp.Arg.text 17651921307481749088
+MojoGrimoire.Interp.Arg.text 8683556138968498059
 
-MojoGrimoire.Interp.stringValue 12303300603291480291
+MojoGrimoire.Interp.stringValue 11661507647507500336
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
 
@@ -110,15 +110,15 @@ MojoGrimoire.Interp.replaceIn 15548649093917179039
 
 MojoGrimoire.Interp.stringReplace 17729343003785573548
 
-MojoGrimoire.Interp.Value.hasStruct 2733137142175484201
+MojoGrimoire.Interp.Value.hasStruct 9491806894671264256
 
-MojoGrimoire.Interp.reprTypeName 18328789504633030277
+MojoGrimoire.Interp.reprTypeName 11819797507711935565
 
 MojoGrimoire.Interp.hexByte 16962508517438823462
 
 MojoGrimoire.Interp.reprText 17194712342599124933
 
-MojoGrimoire.Interp.reprValue 879745665970015985
+MojoGrimoire.Interp.reprValue 6015367347256419289
 
 MojoGrimoire.Interp.reprValues 8752430137557386570
 
@@ -128,5 +128,5 @@ MojoGrimoire.Interp.stringJoin 4641385699738588601
 
 MojoGrimoire.Core.formatTemplate 15766538413868762508
 
-MojoGrimoire.Interp.Value.show 8908731192590476917
+MojoGrimoire.Interp.Value.show 7157980258677996681
 ```

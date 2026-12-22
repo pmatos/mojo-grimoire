@@ -137,23 +137,23 @@ MojoGrimoire.Elab.Ctx 1540719505571266329
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
-MojoGrimoire.Elab.loadPlaces 6762081008786998501
+MojoGrimoire.Elab.loadPlaces 6982111865580072081
 
-MojoGrimoire.Elab.leaves 14434677367085417397
+MojoGrimoire.Elab.leaves 4189068458588701780
 
 MojoGrimoire.Elab.leavesList 6835056094732959290
 
-MojoGrimoire.Elab.literalReads 325146575586955792
+MojoGrimoire.Elab.literalReads 18093879855530323688
 
-MojoGrimoire.Elab.wrapLiteral 15699556893172693693
+MojoGrimoire.Elab.wrapLiteral 900552256359874334
 
-MojoGrimoire.Elab.directOf 1050670527723622298
+MojoGrimoire.Elab.directOf 8108613718220912553
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 
-MojoGrimoire.Elab.directArgs 16539178491767250139
+MojoGrimoire.Elab.directArgs 682069633222757476
 
-MojoGrimoire.Elab.placeUses 3143785661198607474
+MojoGrimoire.Elab.placeUses 3016963075024431443
 
 MojoGrimoire.Elab.opDrops 5170919276120496627
 
@@ -163,9 +163,9 @@ MojoGrimoire.Elab.withDropsOf 11867795796915140270
 
 MojoGrimoire.Elab.consumedSlot 11935821371939974234
 
-MojoGrimoire.Elab.transferredArgs 9998243137387570929
+MojoGrimoire.Elab.transferredArgs 8917377490668602696
 
-MojoGrimoire.Elab.consumedIn 3583575260539791602
+MojoGrimoire.Elab.consumedIn 2060934706857594943
 
 MojoGrimoire.Elab.consumedList 16079611087709095599
 
@@ -185,7 +185,7 @@ MojoGrimoire.Elab.Ctx.valueOf 14718816445572512530
 
 MojoGrimoire.Elab.Ctx.plain 15293970208640296626
 
-MojoGrimoire.Elab.Ctx.inTurn 12873594569898760094
+MojoGrimoire.Elab.Ctx.inTurn 18222829274240814706
 
 MojoGrimoire.Elab.Ctx.plain_prog 1085395654927924553
 

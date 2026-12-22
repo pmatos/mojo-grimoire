@@ -165,7 +165,7 @@ def stringNoOrigin (prog : Program) : Expr → CheckM Bool
 can name when a function or an initializer returns it: `Int`, `Bool` and a
 register-passable struct are returned in registers (#1594). -/
 def registerValue (prog : Program) : Ty → Bool
-  | .int | .bool => true
+  | .num _ | .bool => true
   | .struct s => (findStruct prog s).any passedInRegisters
   | _ => false
 

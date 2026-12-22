@@ -59,6 +59,10 @@ inductive Place where
 /-- The expressions. `place p` uses a place: as a value, which copies it
 implicitly, or as a reference argument. `transfer p` is Mojo's `p^`, which
 moves the value out of `p`, and `copy p` is Mojo's explicit `p.copy()`.
+`int n` is an integer literal, exact until it is given a type, and `num x`
+the constant that a literal becomes when it is given one other than `Int`,
+or by an explicit conversion, `Int8(5)` or `Int(5)` (#1331): only inference
+makes it.
 `call f args` calls the function `f` or, when `f` names a struct,
 constructs it, as Mojo's `S(args)` does. `method p m args` calls the method
 `m` on the place `p`, Mojo's `p.m(args)`. `list t es` is a literal of the
@@ -95,6 +99,7 @@ as `var` or `mut` what the function called takes `read`. As parsed, `t` is
 its type. -/
 inductive Expr where
   | int (value : Int)
+  | num (value : Number)
   | bool (value : Bool)
   | str (value : String)
   | place (p : Place)
@@ -157,7 +162,7 @@ def Expr.refCalls : Expr → List (Name × Expr) → List (Name × Expr)
   | .callValue _ c es, tail => c.refCalls (refCallsIn es tail)
   | .unary _ a, tail | .temp _ a, tail | .withDrops a .., tail => a.refCalls tail
   | .binary _ a b, tail => a.refCalls (b.refCalls tail)
-  | .int _, tail | .bool _, tail | .str _, tail | .funRef _, tail => tail
+  | .int _, tail | .num _, tail | .bool _, tail | .str _, tail | .funRef _, tail => tail
 
 /-- The reference calls in each operand, in operand order, followed by the tail. -/
 def refCallsIn : List Expr → List (Name × Expr) → List (Name × Expr)
@@ -255,7 +260,7 @@ def tempsIn : Expr → List Place
   | .binary _ a b => tempsIn a ++ tempsIn b
   | .callValue _ c args => tempsIn c ++ tempsList args
   | .place p | .transfer p | .copy p => rootTemps p
-  | .int _ | .bool _ | .str _ | .funRef _ => []
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
 
 /-- A receiver's borrowed temporaries belong to this operand. Each
 subscript manages the temporaries made inside its own index. -/
@@ -302,12 +307,19 @@ its right operand. -/
 def reflectedCallee (f : Name) : Bool :=
   (calleeMethod f).any (·.2.2)
 
-/-- Whether the callee `f` is the in-place method of a struct that `p += e`,
-`p -= e` or `p *= e` calls: its receiver must be a place that may
+/-- The in-place operator methods, including those whose operator syntax
+is outside the subset (#200). -/
+def inPlaceOperator (m : Name) : Bool :=
+  ["__iadd__", "__isub__", "__imul__", "__itruediv__", "__ifloordiv__", "__imod__",
+    "__ipow__", "__imatmul__", "__ilshift__", "__irshift__", "__iand__", "__ixor__",
+    "__ior__"].contains m
+
+/-- Whether the callee `f` is the in-place method of a struct that an
+operator such as `p += e` calls: its receiver must be a place that may
 change, whatever the convention of its `self`. -/
 def inPlaceCallee (f : Name) : Bool :=
   (calleeMethod f).any fun (_, m, reflected) =>
-    ["__iadd__", "__isub__", "__imul__"].contains m && !reflected
+    inPlaceOperator m && !reflected
 
 /-- The struct whose `__bool__` the expression `e` calls, and the operand it
 tests, when `e` is such a call, which inference makes to test a struct

@@ -51,7 +51,7 @@ then has its writers (`withWriters`).
 ```pins
 MojoGrimoire.Parse.Place.renameStruct 15138590601652891157
 
-MojoGrimoire.Parse.Expr.renameStruct 18430357392229538542
+MojoGrimoire.Parse.Expr.renameStruct 1599527209467743537
 
 MojoGrimoire.Parse.Expr.listRenameStruct 14519489697112020310
 

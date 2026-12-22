@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Parse.OutsideMembers
 import MojoGrimoire.Check.ArrayMembers
 
 /-!
@@ -26,6 +27,9 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
 - a use of a member of a String that the model has no operation for yet,
   such as `s.find(t)`, by the human's ruling of 2026-12-17 on #243
   (`MojoGrimoire.Check.textMemberOutside`);
+- a use of a member of a number that the model has no operation for, such as
+  `x.__add__(y)` or `x.reduce_max()`, and a conversion `T(…)` of several
+  values (#1331);
 - a slice that the model does not run (#1225): a slice of a list with no
   step, which gives a `Span`; one of any other value that may have it; and a
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
@@ -50,17 +54,6 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 open MojoGrimoire.Check (callSig findStruct methodSig)
 
-/-- The members of the standard library's `List` that the pinned compiler
-has and whose types the model does not have yet (#911). The others that
-the model does not run, `__add__`, `__iadd__`, `__mul__`,
-and `__imul__`, take and give types it has, and
-stay unknown attributes until their own issues (#908). -/
-def unmodelledListMembers : List Name :=
-  ["try_index", "__hash__", "write_to", "write_repr_to",
-   "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
-   "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
-   "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
-
 /-- What the typed walk of one body needs: the program as inference reads
 it and the type it expects of a returned value and its `out` result
 (`FunDecl.inferStart`). -/
@@ -68,30 +61,6 @@ structure TypedScope where
   prog : Program
   result : Ty
   out : Option Name
-
-/-- The public compile-time members of a value of type `t` (#977).
-A list and an array name their element and iterator types. An ordinary
-struct has the move and destruction flags, but the copy flag requires
-copying. An explicit field or method of the struct keeps its meaning. -/
-def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
-  let copy := m == "__unsafe_is_trivially_copyable"
-  let flag := copy || m == "__unsafe_is_trivially_movable" || m == "__unsafe_is_trivially_deinitable"
-  let scalar := flag || ["MIN", "MAX", "ConversionToPythonErrorType"].contains m
-  match t with
-  | .list _ | .array .. =>
-    flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
-  | .string => flag
-  | .bool => scalar
-  | .int => scalar || ["MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
-    "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
-  | .struct s =>
-    if let some r := rangeType? t then
-      flag || ["Element", "IteratorType", "ReversedType", "dtype"].contains m ||
-        (r.form == .strided && m == "forward")
-    else flag && (findStruct prog s).any fun sd =>
-      (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
-        (MojoGrimoire.Check.findMethod sd m).isNone
-  | _ => false
 
 /-- A member outside the subset. This includes compile-time members,
 uses of a range that depend on another feature, members
@@ -113,6 +82,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
+  | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else none
   | _ => none
@@ -218,7 +188,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
 /-- The first construct outside the subset in the inferred expression `e`,
 in the order of its text. -/
 def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
-  | .int _ | .bool _ | .str _ => none
+  | .int _ | .num _ | .bool _ | .str _ => none
   | .place (.var _) | .transfer (.var _) | .copy (.var _) => none
   | .place p | .transfer p | .copy p => (Place.typedOutside sc env p).1
   | .funRef _ => none
@@ -231,7 +201,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
-    member <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+    member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
   | .unary _ a => Expr.typedOutside sc env a

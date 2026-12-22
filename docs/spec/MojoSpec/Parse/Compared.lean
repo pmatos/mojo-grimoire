@@ -69,7 +69,8 @@ over its expected type. An open literal expected to have a list or array
 type takes that annotation, and each element is expected to have its
 element type. Otherwise the annotation stays open; the first element's type
 and the number of elements determine the inferred array type, whose
-elements are of type `String` when the first is a quoted literal. Without the
+elements are of type `String` when the first is a quoted literal. Beside a
+typed number its integer literals take that type (`mergedElems`). Without the
 first element's type the result has no inferred type.
 
 An open literal expected to have type $`\mathsf{Int}` expects an
@@ -80,6 +81,8 @@ an $`\mathsf{Int}` literal, and so does any element on the left of an
 operator (`TyEnv.binary`). A singleton whose element has another type
 stays open and has the inferred array type of that element, if known.
 Other lengths stay annotated $`\mathsf{Int}` for validation to reject.
+A singleton expected to have another number type becomes that number when
+its element is a constant of the type, and stays a literal otherwise.
 These rules apply both when expressions first receive their types and
 when a comparison gives an open literal a new expectation.
 :::
@@ -107,7 +110,8 @@ gives, as validation's `operandTy` gives it: a literal's constant, a
 place's declared type, a named function's type, a function value call's
 result, the result of a call or a method call that the
 program declares, a method named as inference names it
-(`MojoGrimoire.Check.sizedMethodName`), and a built-in operator's result.
+(`MojoGrimoire.Check.sizedMethodName`), and a built-in operator's result,
+which for arithmetic is the type of its left operand.
 Inversion uses the type given by the operand's form. The type of two
 operands of $`\mathsf{and}` or $`\mathsf{or}` that have the same tested
 type (`MojoGrimoire.Check.testedSame`) is that type, where a quoted
@@ -189,7 +193,7 @@ MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
+MojoGrimoire.Parse.TyEnv.iterationType 17888152909970500002
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
@@ -197,43 +201,43 @@ MojoGrimoire.Check.declaredResult 15085948307730834526
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.rangeElement 12518270872790108246
+MojoGrimoire.Parse.rangeElement 10534333880480280593
 
-MojoGrimoire.Parse.TyEnv.indexCall 3026552791427619092
+MojoGrimoire.Parse.TyEnv.indexCall 7081538199065499662
 
-MojoGrimoire.Parse.TyEnv.printArg 11838996847053195154
+MojoGrimoire.Parse.TyEnv.printArg 1142116393703073344
 
-MojoGrimoire.Parse.openLiteralTy 15274303102779886432
+MojoGrimoire.Parse.openLiteralTy 8964959492725308990
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
 
-MojoGrimoire.Parse.foldable 501472529206500568
+MojoGrimoire.Parse.foldable 16594430612924250019
 
-MojoGrimoire.Parse.literalResult 6301658394793836328
+MojoGrimoire.Parse.literalResult 1806067848540481500
 
-MojoGrimoire.Parse.TyEnv.leafTy 14027522888276545896
+MojoGrimoire.Parse.TyEnv.leafTy 16997682001924214681
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
-MojoGrimoire.Parse.TyEnv.heldCopy 6206094298005572252
+MojoGrimoire.Parse.TyEnv.heldCopy 9974051659467655572
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 12626958800392768307
+MojoGrimoire.Parse.TyEnv.retype 10495502343835109002
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
-MojoGrimoire.Parse.TyEnv.compared 5862981747343959662
+MojoGrimoire.Parse.TyEnv.compared 12156893383368904993
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 8248155383828911727
+MojoGrimoire.Parse.literalArg 6305156294254418816
 
-MojoGrimoire.Parse.literalsInTurn 9382306805565511430
+MojoGrimoire.Parse.literalsInTurn 112744287254743259
 
-MojoGrimoire.Parse.indexArg 12163595726727691488
+MojoGrimoire.Parse.indexArg 9333538727767798840
 
-MojoGrimoire.Parse.listElement 13574729554292367473
+MojoGrimoire.Parse.listElement 7468869420988909285
 
-MojoGrimoire.Parse.placeIndex 13242997111948223474
+MojoGrimoire.Parse.placeIndex 14758262196647106861
 ```

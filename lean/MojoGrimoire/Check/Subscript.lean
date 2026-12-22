@@ -153,7 +153,7 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
 `Int` that holds it, which a store reads after its value (#1582). -/
 def intElemIndices (prog : Program) : Place → CheckM (List Expr)
   | .index q i => do
-    if (← placeTy prog q) == .int then pure (i :: (← intElemIndices prog q)) else pure []
+    if (← placeTy prog q).isNum then pure (i :: (← intElemIndices prog q)) else pure []
   | _ => pure []
 
 /-- The place `p` with the index of each element of an `Int` in it bare of
@@ -163,7 +163,7 @@ reads, which the store rechecks (`intElemIndices`, #1582). -/
 def bareIntElemIndices (prog : Program) : Place → CheckM Place
   | .index q i => do
     let q' ← bareIntElemIndices prog q
-    if (← placeTy prog q) == .int then
+    if (← placeTy prog q).isNum then
       if let .withDrops g@(.call ..) _ _ _ := i then return .index q' g
     pure (.index q' i)
   | p => pure p

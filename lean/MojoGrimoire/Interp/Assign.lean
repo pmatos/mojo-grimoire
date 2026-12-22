@@ -59,7 +59,7 @@ theorem locatedDrops_self (p : Place) (e : Expr) : locatedDrops p p e = e := by
   | .withDrops e pre early post =>
     simp only [locatedDrops, locatedDrops_self p e, mapTarget p pre, mapTarget p early,
       mapTarget p post]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call _ _ | .method _ _ _
+  | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call _ _ | .method _ _ _
   | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ | .funRef _
   | .callValue _ _ _ => rfl
 termination_by structural e

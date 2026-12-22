@@ -214,11 +214,11 @@ MojoGrimoire.Parse.inferPrint 15213641826358360659
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
-MojoGrimoire.Parse.inferTarget 14186324085729069611
+MojoGrimoire.Parse.inferTarget 1028432288107266444
 
 MojoGrimoire.Parse.inferStmt 14011551156720261602
 
-MojoGrimoire.Parse.inferBlock 2153210353450952021
+MojoGrimoire.Parse.inferBlock 8172451329119328678
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
@@ -234,17 +234,17 @@ MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
-MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
+MojoGrimoire.Parse.TyEnv.rangeRead 7915240016382010405
 
-MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
+MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 18240479074410525454
 
-MojoGrimoire.Parse.inferSimpleStmt 16672760856702178596
+MojoGrimoire.Parse.inferSimpleStmt 4376544904415893729
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 1014404190685217491
+MojoGrimoire.Parse.TyEnv.stringTemporary 11412122401948625041
 
-MojoGrimoire.Parse.writtenSetter 15290280587809290716
+MojoGrimoire.Parse.writtenSetter 3307611467696787948
 ```

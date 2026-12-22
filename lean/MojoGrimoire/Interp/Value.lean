@@ -4,8 +4,8 @@ import MojoGrimoire.Core.Program
 The values of the interpreter, and how a part of a value is read and
 replaced.
 
-A value is an `Int`, a `Bool`, a `String`, a struct with its fields, a list with its
-elements and capacity, or a function of the program. An array is a list value too: its length is fixed by its type,
+A value is an `Int`, a number of another type, a `Bool`, a `String`,
+a struct with its fields, a list with its elements and capacity, or a function of the program. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which the checker ensures, so the
 interpreter needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
@@ -38,11 +38,13 @@ structure Ref where
 `None`. `uninit` marks a location, or a part of one, with no value: before
 its first assignment, or after its value was moved out. `intLit` is an
 integer literal expression, which Mojo computes at full precision and
-narrows to an `Int` only when it becomes one (#433). `fn f` is the function
+narrows to an `Int` only when it becomes one (#433). `num` is a number of
+any type but `Int` (`Value.ofNumber`, #1331). `fn f` is the function
 `f` of the program as a value (#418). -/
 inductive Value where
   | int (value : Int)
   | intLit (value : Int)
+  | num (value : Number)
   | bool (value : Bool)
   | string (text : String)
   | struct (name : Name) (fields : List (Name × Value))
@@ -100,6 +102,16 @@ def Value.toInt : Value → Option Int
   | .int n => some n
   | .intLit n => some (wrap n)
   | _ => Option.none
+
+/-- The value of a number, which is an `int` when its type is `Int`. -/
+def Value.ofNumber : Number → Value
+  | .int ⟨.int, bits⟩ => .int bits.toInt
+  | x => .num x
+
+/-- The number that a value is, a literal narrowed to an `Int`. -/
+def Value.number? : Value → Option Number
+  | .num x => some x
+  | v => v.toInt.map (.ofInt (.int .int))
 
 /-- The part a path reaches. Descending through an absent value yields
 `uninit`, so following an old reference into a moved list reports the
@@ -198,13 +210,14 @@ def Value.initializedElems : List Value → Bool
   | v :: vs => v.initialized && Value.initializedElems vs
 end
 
-/-- How `print` writes a value: an `Int` in decimal, a `Bool` as `True` or
+/-- How `print` writes a value: an integer in decimal, a `Bool` as `True` or
 `False`, a `String` as its text, and a list or an array as its elements between brackets,
 separated by `, `. -/
 def Value.show : Value → String
   | .string text | .error text => text
   | .int n => toString n
   | .intLit n => toString (wrap n)
+  | .num x => x.show
   | .bool true => "True"
   | .bool false => "False"
   | .list es _ => "[" ++ ", ".intercalate (es.map Value.show) ++ "]"

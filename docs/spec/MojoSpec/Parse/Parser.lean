@@ -54,16 +54,20 @@ field or a parameter cannot be named `_` (`nonDiscardName`).
 *Definition: types.*
 
 $$`\begin{array}{lcl}
-\mathit{type} & ::= & \mathsf{Int} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
+\mathit{type} & ::= & \mathit{num} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
+
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathit{name} \mid n \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
-\mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin}
+\mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin} \\
+\mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
+ & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, 1]
 \end{array}`
 
-An integer literal $`n` read as a type is a value where a type is
+A number type is written by its name or through the field $`x` of `DType`
+that stands for it (`MojoGrimoire.Core.NumTy`). An integer literal $`n` read as a type is a value where a type is
 expected, which is rejected later (`literalTy`). A function type's
 parameters are separated by commas, and a parameter
 with no convention is $`\mathsf{read}`. An unnamed parameter may have
@@ -105,11 +109,11 @@ MojoGrimoire.Parse.declName 6990126213935249565
 
 MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
-MojoGrimoire.Parse.namedType 8635920972929320224
+MojoGrimoire.Parse.namedType 11020201862319995994
 
-MojoGrimoire.Parse.ty 15018152820993353172
+MojoGrimoire.Parse.ty 7140495524331430309
 
-MojoGrimoire.Parse.typeArgument 18398124695501020453
+MojoGrimoire.Parse.typeArgument 9038783554731112051
 
 MojoGrimoire.Parse.reservedWords 16679267944137123501
 

@@ -31,7 +31,7 @@ release hidden variables.
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
-* a literal has its type, a quoted literal the literal type of its text,
+* a literal has its type, a constant of a number type that type, a quoted literal the literal type of its text,
   and an untyped list literal of quoted literals is a list of `String`;
 * a call of a raising declaration requires permission to raise after
   its arguments have matched. A raising function and the protected
@@ -167,7 +167,7 @@ type:
   converted literals (`checkPrintMoves`). The call has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
-  `len` and no variable hides it, takes one list, array, range or $`\mathsf{Int}`
+  `len` and no variable hides it, takes one list, array, range or number
   and gives an $`\mathsf{Int}`: a place
   argument, or a call that returns a reference that is a located
   operand, is borrowed for reading. A $`\mathsf{Bool}`, `None`, a user-defined
@@ -289,37 +289,37 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 12547697510968782271
+MojoGrimoire.Check.lenMisfit 9635601119644291279
 
-MojoGrimoire.Check.lenCall 17116009174384541677
+MojoGrimoire.Check.lenCall 11642759631787255279
 
-MojoGrimoire.Check.printArg 12373966877653756199
+MojoGrimoire.Check.printArg 15717708290536063683
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 4940460174548512724
+MojoGrimoire.Check.checkExprAs 12842850524717616520
 
-MojoGrimoire.Check.typeArg 2434045392179703711
+MojoGrimoire.Check.typeArg 14616514485455125853
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
-MojoGrimoire.Check.ownArgs 10916291352525104419
+MojoGrimoire.Check.ownArgs 7771487286558012408
 
-MojoGrimoire.Check.literalElems 3168655289468457819
+MojoGrimoire.Check.literalElems 11539485927993404308
 
 MojoGrimoire.Check.lenLiteral 9344605944212560060
 
-MojoGrimoire.Check.lenFirst 6064061134969096888
+MojoGrimoire.Check.lenFirst 3184043151273120837
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 3654749899859626305
+MojoGrimoire.Check.checkArg 2563142401737071530
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
 MojoGrimoire.Check.indicesOf 16055509282884754082
 
-MojoGrimoire.Check.checkIndex 16934724144315263977
+MojoGrimoire.Check.checkIndex 11725238583460375015
 
 MojoGrimoire.Check.requireOwnOrigin 2103366807724619719
 
@@ -331,9 +331,9 @@ MojoGrimoire.Check.passIntElem 14818249571147026229
 
 MojoGrimoire.Check.subscript 2603744989080683653
 
-MojoGrimoire.Check.listIndexOrder 4775320369201484133
+MojoGrimoire.Check.listIndexOrder 9321236622033717286
 
-MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
+MojoGrimoire.Check.rejectHiddenIndex 11366079808930132937
 
-MojoGrimoire.Check.checkDeref 10167345266528027424
+MojoGrimoire.Check.checkDeref 4919198083234723999
 ```

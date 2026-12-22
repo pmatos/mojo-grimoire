@@ -107,3 +107,17 @@ def main():
   parameter of type `Some[K]` for a trait other than `Writer` is a
   syntax error
   ([#1333](https://github.com/pmatos/mojo-grimoire/issues/1333)).
+- An evaluated operation on numbers whose result Mojo does not settle: a
+  shift by a count below zero or at least the width of the type, `/` with a
+  zero divisor, and, as the program runs, a division of the least value of a
+  signed type by -1 at the widths that `IntDivision.settled` names. In code
+  that never runs it has no effect
+  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
+- An evaluated operation on integer literals with a fractional result, such as
+  `7 / 2` or `2 ** -1`
+  ([#1598](https://github.com/pmatos/mojo-grimoire/issues/1598)).
+- A method of a number called by its name, such as `x.__add__(1)` or
+  `x.reduce_max()`
+  ([#1114](https://github.com/pmatos/mojo-grimoire/issues/1114)), and a
+  number made of several values, such as `Int8(1, 2)`
+  ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).

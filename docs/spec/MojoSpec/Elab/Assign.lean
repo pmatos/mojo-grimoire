@@ -95,33 +95,33 @@ where its variable does.
 :::
 
 ```pins
-MojoGrimoire.Elab.topOperands 812404728851644204
+MojoGrimoire.Elab.topOperands 15724709577905946717
 
-MojoGrimoire.Elab.topDirect 4096388019059917683
+MojoGrimoire.Elab.topDirect 3467992318819845321
 
-MojoGrimoire.Elab.topPlaces 8383725881080497771
+MojoGrimoire.Elab.topPlaces 16165628114550604377
 
 MojoGrimoire.Elab.topReads 12875789238851061130
 
-MojoGrimoire.Elab.topDrops 12661915695289352622
+MojoGrimoire.Elab.topDrops 2430990999862127766
 
 MojoGrimoire.Elab.storeSplit 2017024249113179692
 
 MojoGrimoire.Elab.beforeStore 12025026276773327148
 
-MojoGrimoire.Elab.keptSlots 1324030290316302955
+MojoGrimoire.Elab.keptSlots 4636368856081463739
 
 MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 7711668036438089031
+MojoGrimoire.Elab.elabAssign 6660852536154112854
 
-MojoGrimoire.Elab.lateIndexSlots 12854220318533147477
+MojoGrimoire.Elab.lateIndexSlots 17410636424090594292
 
-MojoGrimoire.Elab.storedSlots 13839252999607316055
+MojoGrimoire.Elab.storedSlots 11588362149333466558
 
 MojoGrimoire.Elab.dropGroups 3302306815324650488
 
-MojoGrimoire.Elab.topEarly 7030385129513163481
+MojoGrimoire.Elab.topEarly 2171288644006049698
 
-MojoGrimoire.Elab.clearEarly 4524243113442672357
+MojoGrimoire.Elab.clearEarly 18062159083853491373
 ```

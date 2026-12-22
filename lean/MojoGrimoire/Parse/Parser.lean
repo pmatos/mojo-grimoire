@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Parse.Operators
 
 /-!
 The names, keywords and types of the concrete syntax.
@@ -132,10 +132,10 @@ def namedType : Name → Ty
   | "Bool" => .bool
   | "String" => .string
   | "None" => .noneType
-  | s => .struct s
+  | s => ((NumTy.ofName? s).map Ty.num).getD (.struct s)
 
 mutual
-/-- Reads a type: `Int`, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
+/-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
 `def(…) thin -> T` (#418). An integer literal there is a value where a
 type is expected, which the checker rejects (`literalTy`, #1596). The argument reader
@@ -168,7 +168,9 @@ def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
       let .int n ← next | fail "expected the size of an array"
       expectSym "]"
       pure (.array (typeArgument t) n)
-    | s => pure (namedType s)
+    | s =>
+      if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
+      pure (namedType s)
 
 /-- Reads the parameters of a function type, after its `(` and up to its
 `)`: each a type, optionally preceded by `:` or `x:`, after any convention. -/

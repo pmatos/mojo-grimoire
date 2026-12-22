@@ -123,24 +123,24 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
 A place supplied by a call has the result type of the call.
-A String operation takes a computed receiver directly, including a
-String returned by a function. Its signature determines the expected
+A String operation takes a computed receiver directly. Its signature determines the expected
 types of the arguments. The prelude String constructor accepts writable
 arguments and gives a stored String. A conversion of that value by
 `Bool` or `Int` selects its truth or integer method.
 A variable has its
 declared type, a field the type its struct declares, and an element the
-element type of its list, array or range, or $`\mathsf{Int}` for the element of
-an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
-`p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
-binary operator the type given in *Choosing a binary operation*.
-Inversion `~x` of an
-$`\mathsf{Int}` or a $`\mathsf{Bool}` borrows the operand, even `x^`,
+element type of its list, array or range, or a number's own type for its
+element, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
+`p.copy()` the type of $`p`. An integer literal takes a number type expected
+of it (`given`). The signs keep a number's type, and a
+binary operator has the type given in *Choosing a binary operation*.
+Inversion `~x` of a
+number or a $`\mathsf{Bool}` borrows the operand, even `x^`,
 and keeps its type. On a struct, `~x` calls its `__invert__` and has
 that method's result type. A struct's `not x` inverts the result of
 `x.__bool__()` instead.
@@ -206,7 +206,7 @@ of the method as a function, $`x.m` (`methodCallee`), with the method's own para
 its receiver first, which a written $`S.m(r, \ldots)` passes by the
 method's `self` convention; `Self` in a struct's own methods is its name
 (`Expr.withSelf`). A method that neither the struct nor its traits supply is an
-unknown attribute of the struct's name, as Mojo reports it. An operator, a
+unknown attribute of the struct's name. An operator, a
 subscript read as a value and a call whose operand is a struct that
 has the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
@@ -256,8 +256,8 @@ $`[e^*]_{\mathsf{Int}}`, of type $`\mathsf{Int}`, with an
 $`\mathsf{Int}` expected of each element, as SIMD's initializer takes
 them; validation rejects it. A function that returns
 a reference expects no type of the values it returns. An index of a list,
-array or `Int` is expected to be
-an $`\mathsf{Int}`, and so is either operand of an operator other than
+array or number is expected to be
+an $`\mathsf{Int}`, to which other integers convert (`intIndex`), and so is either operand of an operator other than
 `and` and `or` whose other operand is an $`\mathsf{Int}`, as Mojo reads it. The section on choosing
 a binary operation gives the expectations for literals in comparisons.
 $`\mathsf{List}[u](e^+)` is a list of $`u`, whose arguments are expected
@@ -268,9 +268,7 @@ $`q.\mathtt{\_\_init\_\_}` on a list $`q`. The elements of a literal are expecte
 element type, and the arguments of a call the types of its parameters; the
 argument of `append` is expected to be an element of the list, and the
 index of `pop(i)` an $`\mathsf{Int}`. The drops
-that the destruction of values adds have the type of their operation. Inference fills
-in the literals inside an expression as it goes; where it finds no type,
-it gives none. A transfer $`p\,\hat{}` of a value used by value, an
+that the destruction of values adds have the type of their operation. A transfer $`p\,\hat{}` of a value used by value, an
 $`\mathsf{Int}`, a $`\mathsf{Bool}`, a $`\mathsf{None}` or a
 `TrivialRegisterPassable` struct, becomes the place $`p`, since Mojo does
 not move such a value, wherever $`p` is: also an element of a list or an
@@ -285,27 +283,27 @@ MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
+MojoGrimoire.Parse.TyEnv.iterationType 17888152909970500002
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
+MojoGrimoire.Parse.TyEnv.rangeRead 7915240016382010405
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.inferPlace 11880816226309172961
+MojoGrimoire.Parse.inferPlace 5468089607453639536
 
-MojoGrimoire.Parse.inferExpr 14683998180645837651
+MojoGrimoire.Parse.inferExpr 4851724338565148309
 
-MojoGrimoire.Parse.literalResult 6301658394793836328
+MojoGrimoire.Parse.literalResult 1806067848540481500
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 6214631906816406064
+MojoGrimoire.Parse.inferArg 2640536838018252263
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
-MojoGrimoire.Parse.inferLenLiteral 10753144150549990666
+MojoGrimoire.Parse.inferLenLiteral 13100486465787854712
 
 MojoGrimoire.Parse.inferList 748304814689087742
 
@@ -313,9 +311,9 @@ MojoGrimoire.Parse.inferArgsWith 13977963810010337580
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
+MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
 
-MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
+MojoGrimoire.Parse.TyEnv.mutableAt 3134225698128580495
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
@@ -323,9 +321,11 @@ MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 
 MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
-MojoGrimoire.Parse.TyEnv.binary 16083515544589313094
+MojoGrimoire.Parse.TyEnv.binary 14492278896620100418
 
-MojoGrimoire.Parse.stringReceiver 12208058626008464052
+MojoGrimoire.Parse.stringReceiver 14682996496478040610
 
-MojoGrimoire.Parse.getterSubscript 3233539949108337817
+MojoGrimoire.Parse.getterSubscript 3598003809824362838
+
+MojoGrimoire.Parse.inferOwn 520451756008338754
 ```

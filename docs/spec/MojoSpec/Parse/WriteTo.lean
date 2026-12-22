@@ -39,8 +39,6 @@ the subset.
 :::
 
 ```pins
-
-
 MojoGrimoire.Parse.writerMark 9914280805592708842
 
 MojoGrimoire.Parse.someType 7078566873046816437
@@ -49,9 +47,9 @@ MojoGrimoire.Parse.writerParams 11050205654049306320
 
 MojoGrimoire.Parse.Place.mentions 15031803300846804126
 
-MojoGrimoire.Parse.Expr.misuses 2860674741997843984
+MojoGrimoire.Parse.Expr.misuses 9903412433205935543
 
-MojoGrimoire.Parse.Expr.listMisuses 9320623036236077894
+MojoGrimoire.Parse.Expr.listMisuses 8654289497835861001
 
 MojoGrimoire.Parse.Stmt.misuses 15567725623194861443
 

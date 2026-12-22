@@ -28,6 +28,10 @@ inductive IntKind where
   | uint32
   | int64
   | uint64
+  | int128
+  | uint128
+  | int256
+  | uint256
   deriving DecidableEq, Repr
 
 /-- Width of one lane in bits. -/
@@ -36,11 +40,13 @@ def IntKind.width : IntKind → Nat
   | .int16 | .uint16 => 16
   | .int32 | .uint32 => 32
   | .int64 | .uint64 | .int | .uint => 64
+  | .int128 | .uint128 => 128
+  | .int256 | .uint256 => 256
 
 /-- Whether the most significant bit carries a negative weight. -/
 def IntKind.signed : IntKind → Bool
-  | .int | .int8 | .int16 | .int32 | .int64 => true
-  | .uint | .uint8 | .uint16 | .uint32 | .uint64 => false
+  | .int | .int8 | .int16 | .int32 | .int64 | .int128 | .int256 => true
+  | .uint | .uint8 | .uint16 | .uint32 | .uint64 | .uint128 | .uint256 => false
 
 /-- The short name of the type. -/
 def IntKind.name : IntKind → String
@@ -54,10 +60,15 @@ def IntKind.name : IntKind → String
   | .uint32 => "UInt32"
   | .int64 => "Int64"
   | .uint64 => "UInt64"
+  | .int128 => "Int128"
+  | .uint128 => "UInt128"
+  | .int256 => "Int256"
+  | .uint256 => "UInt256"
 
 /-- The integer types that have a scalar spelling. -/
 def IntKind.all : List IntKind :=
-  [.int, .uint, .int8, .uint8, .int16, .uint16, .int32, .uint32, .int64, .uint64]
+  [.int, .uint, .int8, .uint8, .int16, .uint16, .int32, .uint32, .int64, .uint64,
+    .int128, .uint128, .int256, .uint256]
 
 /-- The integer type named by an identifier such as `UInt8`. -/
 def IntKind.ofName? (name : String) : Option IntKind :=

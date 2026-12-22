@@ -105,7 +105,7 @@ def Value.hasStruct : Value → Bool
 vector of width 1, and a list or an array names its element type. A
 struct's is not modelled yet. -/
 def reprTypeName : Ty → Option String
-  | .int => some "SIMD[DType.int, 1]"
+  | .num t => some t.simdName
   | .bool => some "Bool"
   | .string | .str _ => some "String"
   | .list u => do pure s!"List[{← reprTypeName u}]"
@@ -136,6 +136,7 @@ representations in brackets. A struct's is not modelled yet. -/
 def reprValue : Ty → Value → Option String
   | .int, .int n => some s!"Int({n})"
   | .int, .intLit n => some s!"Int({wrap n})"
+  | .num (.int k), .num x => some s!"{k.name}({x.toInt})"
   | .bool, .bool b => some (if b then "True" else "False")
   | .string, .string s | .str _, .string s => some (reprText s)
   | t@(.list u), .list es _ | t@(.array u _), .list es _ => do

@@ -148,21 +148,19 @@ MojoGrimoire.Parse.Outside.first 17615288020677969667
 
 MojoGrimoire.Parse.outSelfOutside 11108583560743598299
 
-
 MojoGrimoire.Parse.funValue 8318866092176132597
 
-MojoGrimoire.Parse.Place.outside 6716685155353075954
+MojoGrimoire.Parse.Place.outside 9773279843016705270
 
-MojoGrimoire.Parse.Place.outsideTarget 16511777470874234727
+MojoGrimoire.Parse.Place.outsideTarget 9978524184101276279
 
-MojoGrimoire.Parse.Expr.outside 18057738418479298567
+MojoGrimoire.Parse.Expr.outside 14312764914101285432
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 
-
 MojoGrimoire.Parse.foundIn 5896131624561175104
 
-MojoGrimoire.Parse.Stmt.outside 11924869206023873621
+MojoGrimoire.Parse.Stmt.outside 5273026651399673949
 
 MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 

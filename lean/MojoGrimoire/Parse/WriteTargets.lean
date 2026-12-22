@@ -40,7 +40,7 @@ def placeRunsCall : Place → Bool
 /-- Whether evaluating the inferred expression `e` runs a call, as a
 subscript of a struct and an operator of one do too. -/
 def exprRunsCall : Expr → Bool
-  | .int _ | .bool _ | .str _ | .funRef _ => false
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => placeRunsCall p
   | .unary _ a | .temp _ a | .withDrops a .. => exprRunsCall a
   | .binary _ a b => exprRunsCall a || exprRunsCall b
@@ -60,12 +60,12 @@ def targetCall : Place → Option (Name × Expr)
   | .var _ => none
   | .field p _ | .index p _ | .transferred p => targetCall p
 
-/-- Whether a subscript of the place `p` is read late: `p` is an `Int`, or a
+/-- Whether a subscript of the place `p` is read late: `p` is a number, or a
 struct that declares `__getitem__` and `__setitem__`, whose getter reads the
 element and whose setter writes it, each taking the index as an argument. -/
 def lateBase (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   let t := env.placeTy prog p
-  t == some .int || ((declaredMethod prog t "__getitem__").isSome &&
+  t.any (·.isNum) || ((declaredMethod prog t "__getitem__").isSome &&
     (declaredMethod prog t "__setitem__").isSome)
 
 /-- Whether each index in the place `p` is an `Int`, or a key of any type
@@ -74,17 +74,17 @@ own type (`saveLate`). -/
 def intIndices (prog : Program) (env : TyEnv) : Place → Bool
   | .var _ | .deref .. => true
   | .field p _ | .transferred p => intIndices prog env p
-  | .index p i => intIndices prog env p && (lateBase prog env p && env.placeTy prog p != some .int ||
-      (inferExpr prog env .int i).2 == some .int)
+  | .index p i => intIndices prog env p && (lateBase prog env p && !(env.placeTy prog p).any (·.isNum) ||
+      (inferExpr prog env .int i).2 matches some (.num (.int _)))
 
 /-- Whether `p op= e` reads and writes the element `p` through a getter and a
-setter: `p` is a subscript read late (`lateBase`) whose element is an `Int`,
+setter: `p` is a subscript read late (`lateBase`) whose element is a number,
 and whose getter does not return a mutable reference, through which the
 element is changed in place, with no setter (#1582). -/
 def lateElement (prog : Program) (env : TyEnv) : Place → Bool
   | p@(.index q i) =>
     let get := Expr.method q "__getitem__" [i]
-    lateBase prog env q && (inferExpr prog env .unknown (.place p)).2 == some .int &&
+    lateBase prog env q && (inferExpr prog env .unknown (.place p)).2.any (·.isNum) &&
       !(env.refResult prog get && env.mutableAt prog get)
   | _ => false
 
@@ -168,7 +168,7 @@ place that the write reads late, that runs no call and whose own indices are
 constants, as an index of a place is read (`placeIndex`). Of any other late
 place, what is evaluated before the value is saved (`saveLate`). -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (constInt i).isSome || (lateBase prog env p && match placeIndex (inferExpr prog env .int i).1 with
+  (constInt i).isSome || (lateBase prog env p && match placeIndex (intIndex .int (inferExpr prog env .int i)) with
     | .place q => !placeRunsCall q && !variableIndex q
     | e => !exprRunsCall e)
 
@@ -179,7 +179,9 @@ the value, and the value `e` inferred on its own, never an operand of a method
 of its type (#1582). -/
 def elementAfterValue (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Expr → Expr
   | .binary _ a _ | .call _ (a :: _) =>
-    .binary op (.list .int [a]) (inferExpr prog env (if e matches .list .. then .int else .unknown) e).1
+    let t := ((env.leafTy prog a).filter (·.isNum)).getD .int
+    let rhs := inferExpr prog env (if e matches .list .. then t else .unknown) e
+    .binary op (.list t [a]) (balanced op (a, some t) rhs).2.1
   | v => v
 
 mutual
@@ -250,12 +252,12 @@ def inPlaceStruct (prog : Program) (env : TyEnv) : Place → Option (Name × Opt
 /-- The inferred `p op= e` through the getter of the struct `s`, whose
 element has the type `t` (`inPlaceStruct`), from the inferred store
 `p = p op e`, a call of the setter with the receiver `q` and the index `i`:
-the element's in-place operator, a String's, a struct's or else an `Int`'s
-(`MojoGrimoire.Check.intInPlace`), takes the getter's call `mut`, which
+the element's in-place operator, a String's, a struct's or else a number's
+(`MojoGrimoire.Check.numInPlace`), takes the getter's call `mut`, which
 gives the reference it returns or the temporary that the setter stores
 back, and the value `e` inferred on its own. -/
 def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op : BinOp)
-    (e : Expr) : Stmt → Stmt
+    (e : Expr) (st : Stmt) : Stmt := match st with
   | .expr (.call _ [.place q, i, _]) | .assign (.index q i) _ =>
     let g := Expr.call (methodCallee s "__getitem__") [.place q, i]
     match t with
@@ -266,8 +268,13 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op
       let m := inPlaceMethod op
       let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
       .expr (.call (methodCallee u m) (g :: inferArgs prog env prms [e]))
-    | _ => .expr (.call (intInPlace op)
-      [g, (inferExpr prog env (if e matches .list .. then .int else .unknown) e).1])
+    | t =>
+      let t := (t.filter (·.isNum)).getD .int
+      let rhs := (balanced op (g, some t) (inferExpr prog env (if e matches .list .. then t else .unknown) e)).2
+      match t, rhs.2 with
+      | .num k, some (.num u) => .expr (.call (numInPlace k op (if op == .pow then u else k)) [g, rhs.1])
+      | .num k, _ => .expr (.call (numInPlace k op k) [g, rhs.1])
+      | _, _ => st
   | st => st
 
 /-- Save the call's location before a write: a subscript whose getter
@@ -332,7 +339,7 @@ def eagerList (prog : Program) (sources : List Expr) : List Expr → List Expr
     eagerElems prog (sources.headD (.list t xs)) (.list t xs) :: eagerList prog sources.tail es
   | e :: es =>
     let v := eagerValue prog e
-    (if sources.head? matches some (.list .unknown [_]) then .list .int [v] else v) ::
+    (if sources.head? matches some (.list .unknown [_]) && !(v matches .num _) then .list .int [v] else v) ::
       eagerList prog sources.tail es
 end
 
@@ -341,7 +348,7 @@ end
 takes a literal. -/
 def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
   match t with
-  | .list _ | .array .. | .int => eagerElems prog source e
+  | .list _ | .array .. | .num _ => eagerElems prog source e
   | _ => e
 
 /-- The value `e`, written `source`, that an element of an `Int` takes. A
@@ -349,7 +356,7 @@ literal `[x]` of type `Int` stays one: it is an operation, which is done
 with what it reads before the setter reads the index (#1538). -/
 def keptLiteral (source e : Expr) : Expr :=
   match source, e with
-  | .list .unknown [_], .list .. => e
+  | .list .unknown [_], .list .. | .list .unknown [_], .num _ => e
   | .list .unknown [_], e => .list .int [e]
   | _, e => e
 

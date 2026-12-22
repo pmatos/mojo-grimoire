@@ -65,15 +65,15 @@ method is matched by name in its struct's members (`isMethod`).
 :::
 
 ```pins
-MojoGrimoire.Check.tyStructs 6086463126684175510
+MojoGrimoire.Check.tyStructs 4611227928854672478
 
-MojoGrimoire.Check.exprNames 5264117331438529926
+MojoGrimoire.Check.exprNames 16961725291829667496
 
 MojoGrimoire.Check.exprsNames 10515181044483768416
 
 MojoGrimoire.Check.placeNames 1768685232885414399
 
-MojoGrimoire.Check.stmtsNames 9554783342453407805
+MojoGrimoire.Check.stmtsNames 16467442090530487108
 
 MojoGrimoire.Check.isMethod 4373007540331756542
 

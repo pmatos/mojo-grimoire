@@ -144,7 +144,7 @@ def lateIndexSlots (ctx : Ctx) (getters : Bool) : Place → List (List Place)
   | .field p _ | .transferred p => lateIndexSlots ctx getters p
   | .index p i =>
     let inner := lateIndexSlots ctx getters p
-    if placeTyOf ctx.prog ctx.env p == some .int then
+    if (placeTyOf ctx.prog ctx.env p).any (·.isNum) then
       ((leaves i).map fun e =>
         if getters || !isGetter ctx.prog e then loadPlaces ctx e else []).flatten :: inner
     else inner
@@ -182,7 +182,7 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let late := if levels.length ≤ 1 then lateIndexSlots ctx false p else levels
   let read := late.flatten
   let live := union (union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held) loads
-  let defer := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
+  let defer := match p with | .index q _ => (placeTyOf ctx.prog ctx.env q).any (·.isNum) | _ => false
   let valueUses := if defer then union (diff (uses sl e) (diff loads read)) (storedSlots ctx e)
     else uses sl e
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer

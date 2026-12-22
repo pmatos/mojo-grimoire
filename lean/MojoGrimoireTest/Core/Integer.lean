@@ -14,7 +14,9 @@ private def kinds : List (IntKind × String × Nat × Bool) :=
    (.int8, "Int8", 8, true), (.uint8, "UInt8", 8, false),
    (.int16, "Int16", 16, true), (.uint16, "UInt16", 16, false),
    (.int32, "Int32", 32, true), (.uint32, "UInt32", 32, false),
-   (.int64, "Int64", 64, true), (.uint64, "UInt64", 64, false)]
+   (.int64, "Int64", 64, true), (.uint64, "UInt64", 64, false),
+   (.int128, "Int128", 128, true), (.uint128, "UInt128", 128, false),
+   (.int256, "Int256", 256, true), (.uint256, "UInt256", 256, false)]
 
 #guard kinds.all fun (k, name, width, signed) =>
   k.name == name && k.width == width && k.signed == signed &&
@@ -41,7 +43,7 @@ private def scalar := ScalarInt.ofInt
   (scalar k half).toInt == (if signed then -half else half) &&
   (scalar k (-half - 1)).toInt == half - 1 &&
   (scalar k (-1)).toInt == (if signed then -1 else modulus - 1) &&
-  (scalar k (2 ^ 128 + 9)).toInt == 9
+  (scalar k (2 ^ 256 + 9)).toInt == 9
 
 #guard (scalar .uint64 18446744073709551615).toInt == 18446744073709551615
 #guard (scalar .uint64 18446744073709551615).cast .int == scalar .int (-1)

@@ -153,11 +153,11 @@ MojoGrimoire.Check.retryCopies 5292725744097316622
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
-MojoGrimoire.Check.listIndexOrder 4775320369201484133
+MojoGrimoire.Check.listIndexOrder 9321236622033717286
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
-MojoGrimoire.Check.deferList? 12465296310720807311
+MojoGrimoire.Check.deferList? 5448593170281954835
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
@@ -165,33 +165,33 @@ MojoGrimoire.Check.withoutCopies 1975635477117333139
 
 MojoGrimoire.Check.lateArg 15344111561871230724
 
-MojoGrimoire.Check.lateCheck 15775867953415330720
+MojoGrimoire.Check.lateCheck 14688885522959578877
 
-MojoGrimoire.Check.copyTier 15324734320433773206
+MojoGrimoire.Check.copyTier 8706737927914483623
 
 MojoGrimoire.Check.misfitRest 7442074881989416504
 
 MojoGrimoire.Check.argRest 12667048810601651099
 
-MojoGrimoire.Check.resultError 577493367337204342
+MojoGrimoire.Check.resultError 13824006615474926650
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 13124362381118159195
+MojoGrimoire.Check.passExprArg 3549674085895924075
 
 MojoGrimoire.Check.passTransferArg 10907864506404638940
 
-MojoGrimoire.Check.unindexed 1134758855800269271
+MojoGrimoire.Check.unindexed 3903088710816659314
 
 MojoGrimoire.Check.methodRef 13342139245263617395
 
-MojoGrimoire.Check.copiesRef 9519969615352652267
+MojoGrimoire.Check.copiesRef 16748328992328347980
 
 MojoGrimoire.Check.asElement 1459638424109451345
 
-MojoGrimoire.Check.lateMutArg 17248173754567185028
+MojoGrimoire.Check.lateMutArg 15565944927498082300
 
 MojoGrimoire.Check.storedGetter 13487352041389888293
 ```

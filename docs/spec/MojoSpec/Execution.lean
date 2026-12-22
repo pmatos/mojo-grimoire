@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
+import MojoSpec.Interp.Operators
 import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
 import MojoSpec.Interp.Range
@@ -40,6 +41,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Value "Values" MojoSpec.Interp.Value (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Operators "Operators on values" MojoSpec.Interp.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Operand "Operands and arguments" MojoSpec.Interp.Operand (level := 1)}
 

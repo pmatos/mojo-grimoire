@@ -1,0 +1,65 @@
+import VersoManual
+import MojoGrimoire.Parse.OutsideMembers
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Members not specified yet" =>
+
+:::moduleDocs
+:::
+
+Some members of the library's types are outside the subset. A use of one is
+no error: a name that the type lacks is.
+
+:::readable MojoGrimoire.Parse.unmodelledListMembers
+*Definition: unavailable list members.* The members of `List` whose
+types are not specified yet are those listed: methods that take or give
+an optional value, a hasher, a writer, a pointer, an
+allocation or a closure, and private members that use these types.
+The length field, growth, annotations and storage teardown are defined.
+A name that `List` lacks is no such member, and stays an unknown
+attribute.
+:::
+
+:::readable MojoGrimoire.Parse.compileTimeMember
+*Definition: compile-time members.* The flags
+`__unsafe_is_trivially_movable`, `__unsafe_is_trivially_copyable` and
+`__unsafe_is_trivially_deinitable` say whether moving, copying or destroying
+a value is trivial. A String has all three flags. Lists and arrays have all three flags and the types `T`,
+`IteratorType` and `IteratorOwnedType`. A number and a `Bool` have all
+three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. A
+number also has `min`, `max`, `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
+`device_type`, `ParamListType`, `static_value`, `is_static_value`,
+`is_tuple` and `is_value`. A range has all three flags, `Element`,
+`IteratorType`, `ReversedType` and `dtype`. A strided range also
+has `forward`. A struct has the move and destruction flags. It
+has the copy flag when it supports copying. A field or method that
+the struct declares keeps its own meaning, even one whose name
+matches a compile-time member.
+:::
+
+:::readable MojoGrimoire.Parse.unmodelledNumberMembers MojoGrimoire.Parse.outsideNumberMember
+*Definition: unavailable members of numbers.* The methods of a number that
+are not specified yet are those listed: the operators called by name, such as
+`x.__add__(y)`, the conversions and roundings called by name, and the
+operations on the lanes of a vector. The operators themselves are specified.
+:::
+
+:::readable MojoGrimoire.Parse.numberCallOutside
+*Definition: vectors.* A call of a number type with several values, such as
+`Int8(1, 2)`, is outside the subset.
+:::
+
+```pins
+MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
+
+MojoGrimoire.Parse.compileTimeMember 3187630886359352898
+
+MojoGrimoire.Parse.unmodelledNumberMembers 10103738052977584371
+
+MojoGrimoire.Parse.outsideNumberMember 1675344951290303733
+
+MojoGrimoire.Parse.numberCallOutside 4294809025411512756
+```

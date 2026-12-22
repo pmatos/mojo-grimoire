@@ -79,7 +79,7 @@ of the written type, even inside another type (`hiddenTypeError`).
 
 :::readable MojoGrimoire.Parse.Ty.markHidden MojoGrimoire.Parse.FnParams.markHidden
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
-type $`\mathsf{Int}`, $`\mathsf{Bool}`, `String` or a struct $`S` other than
+number type, $`\mathsf{Bool}`, `String` or a struct $`S` other than
 `Self`, also inside a list, an array or a function type, is marked as hidden
 (`hiddenTy`) when one of $`vs` has its name. This leaves `List` and
 `Array` to `collectionType` and leaves `None` alone. Each named parameter
@@ -132,11 +132,11 @@ checks the type of an index.
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.markHidden 17190276125156813561
+MojoGrimoire.Parse.Ty.markHidden 16313827898560929288
 
 MojoGrimoire.Parse.Place.markHidden 8892787930051238261
 
-MojoGrimoire.Parse.Expr.markHidden 297087928872584793
+MojoGrimoire.Parse.Expr.markHidden 12054466120976640778
 
 MojoGrimoire.Parse.Expr.listMarkHidden 3216379545105854990
 
@@ -152,7 +152,7 @@ MojoGrimoire.Parse.markHidden 15100553180953743402
 
 MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 496757323201199850
+MojoGrimoire.Parse.TyEnv.collectionIndex 4535938125501847587
 
 MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 
@@ -164,15 +164,15 @@ MojoGrimoire.Parse.FnParams.markHidden 14018898468835371637
 
 MojoGrimoire.Check.hiddenTypeError 12641879649255952509
 
-MojoGrimoire.Check.checkValueCall 4377255271229140580
+MojoGrimoire.Check.checkValueCall 1039789219306383691
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
-MojoGrimoire.Parse.declaredMethod 17857859736496484983
+MojoGrimoire.Parse.declaredMethod 16462348029933545871
 
-MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
+MojoGrimoire.Parse.TyEnv.collectionUse 8255113053562884967
 
-MojoGrimoire.Parse.collectionApplication 9032840124276450570
+MojoGrimoire.Parse.collectionApplication 16761888080032021029
 
 MojoGrimoire.Parse.CollectionLookup 2065390320427201758
 
@@ -180,15 +180,15 @@ MojoGrimoire.Parse.FunDecl.lookupCollections 4905431115831227315
 
 MojoGrimoire.Parse.TyEnv.collectionParam 18416474855608906694
 
-MojoGrimoire.Check.indexErrorType 17801835571501560781
+MojoGrimoire.Check.indexErrorType 14121298033468988737
 
-MojoGrimoire.Parse.TyEnv.indexMethod 5619658737537909979
+MojoGrimoire.Parse.TyEnv.indexMethod 14036241374357389954
 
-MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
+MojoGrimoire.Parse.TyEnv.indexOperand 17347215470606084642
 
 MojoGrimoire.Check.methodResolution 4610985746920235862
 
-MojoGrimoire.Parse.writtenIndex 2089956964590019090
+MojoGrimoire.Parse.writtenIndex 7165745662148084418
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
@@ -198,11 +198,11 @@ MojoGrimoire.Parse.StructDecl.signatureTypes 4041445506042081119
 
 MojoGrimoire.Parse.StructDecl.collectionTypes 6661251127708183691
 
-MojoGrimoire.Parse.resolveCollections 4752180378402842927
+MojoGrimoire.Parse.resolveCollections 6837054562944671564
 
 MojoGrimoire.Parse.FunDecl.withSelfSignature 522592300948015895
 
-MojoGrimoire.Check.badParamOrder 7241139406724336483
+MojoGrimoire.Check.badParamOrder 17297460305235833843
 
-MojoGrimoire.Parse.Ty.withSelf 8353598335826802296
+MojoGrimoire.Parse.Ty.withSelf 18022850074103989544
 ```

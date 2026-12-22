@@ -1,0 +1,73 @@
+import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Check.Generics
+
+/-!
+The conversions that a program writes as calls of a type: `T(x)` for a
+number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
+
+`T(x)` of a number or a `Bool` gives its value wrapped to `T`, `T()` is
+zero, and of an integer literal it is a constant. A struct that conforms
+to `Intable` is converted by its `__int__`, and to `Bool` by its
+`__bool__` when it conforms to `Boolable`. No other value converts to a
+number type, but the text that `Int` reads. The bounds of a number type,
+`T.MIN` and `T.MAX`, are constants too (`TyEnv.typeMember`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The call of the method `m` that converts the value `e` of type `t`,
+when that is a struct that conforms to the trait `k`. -/
+def structConversion (prog : Program) (k m : Name) (e : Expr) (t : Option Ty) :
+    Option (Expr × Option Ty) := do
+  guard (conformsTo prog (← t) k)
+  let (s, fd) ← declaredMethod prog t m
+  return (.call (methodCallee s m) [e], some fd.result)
+
+/-- The conversion `T(e)` to the number type `t` of the inferred `e`, whose
+type is `u`. -/
+def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr) (u : Option Ty) :
+    Expr × Option Ty :=
+  let (e, u) := if e matches .list .unknown [_] then env.retype prog (.num t) e else (e, u)
+  match e, structConversion prog "Intable" "__int__" e u with
+  | .int n, _ => (.num (.ofInt t n), some (.num t))
+  | _, some (e, u) =>
+    if u == some (.num t) then (e, u) else (.unary (.cast t) e, some (.num t))
+  | _, none => (.unary (.cast t) (borrowedTransfer e), some (.num t))
+
+/-- The conversion that a call of the prelude's type `f` with the inferred
+arguments `args` is, if it is one that the model has. The name is not
+hidden by a variable, and a declaration of the program takes precedence. -/
+def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
+    (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
+  if let some r := env.stringConversion prog f args then some r else
+  match numberCallee? prog f with
+  | some t => match args.get with
+    | [] => some (.num (.ofInt t 0), some (.num t))
+    | [(e, u)] => some (env.numberConversion prog t e u)
+    | _ => none
+  | none =>
+    if f != "Bool" || !builtinName prog f then none else
+    match args.get with
+    | [] => some (.bool false, some .bool)
+    | [(.int n, _)] => some (.bool (n != 0), some .bool)
+    | [(e, u)] =>
+      if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
+      else structConversion prog "Boolable" "__bool__" e u
+    | _ => none
+
+/-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
+where no variable hides the type's name, or `x.MAX` of a variable `x` that
+is a number, which its type alone gives. -/
+def TyEnv.typeMember (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
+  | .field (.var x) m => do
+    let t ← match env.lookup x with
+      | some (.num t) => some t
+      | some _ => none
+      | none => numberCallee? prog x
+    return (.num (← numberBound t m), some (.num t))
+  | _ => none
+
+end MojoGrimoire.Parse

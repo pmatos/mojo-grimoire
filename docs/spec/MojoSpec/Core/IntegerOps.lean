@@ -71,7 +71,7 @@ result modulo $`2^w`.
   evaluated with a count outside this range.
 :::
 
-:::readable MojoGrimoire.Core.IntLiteralResult MojoGrimoire.Core.IntOp.evalLiteral (pin := MojoGrimoire.Core.intRemainder) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.IntKind.width)
+:::readable MojoGrimoire.Core.IntLiteralResult MojoGrimoire.Core.literalBits MojoGrimoire.Core.IntOp.evalLiteral (pin := MojoGrimoire.Core.intRemainder) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.IntKind.width)
 Two integer literals have no fixed width. The sum, difference and
 product are exact. Division `//` rounds down and the remainder `%`
 is zero or has the divisor's sign. Both give zero for a zero divisor.
@@ -86,8 +86,8 @@ $`2^n` and rounds down. Any nonnegative count is valid. For instance,
 Only an evaluated shift with a negative count falls outside the subset.
 
 Conversion to `Int` keeps the low 64 bits, so `1 << 64` gives zero
-on conversion, even though `(1 << 64) == 0` is false. If the magnitude
-of an exact result needs more bits than the available fuel allows,
+on conversion, even though `(1 << 64) == 0` is false. The magnitude
+of an exact result may need $`2^{16}` bits (`literalBits`). Beyond that
 evaluation stops with `outOfFuel`. Zero needs no bits.
 :::
 
@@ -102,7 +102,7 @@ MojoGrimoire.Core.IntOperands 3057490238260841699
 
 MojoGrimoire.Core.IntOperand.common 6835236428685412882
 
-MojoGrimoire.Core.IntKind 10215777591942633012
+MojoGrimoire.Core.IntKind 12538009696366988942
 
 MojoGrimoire.Core.ScalarInt.order? 14928489982526088495
 
@@ -126,5 +126,7 @@ MojoGrimoire.Core.IntLiteralResult 4237126303961041213
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Core.IntKind.width 10332485980480767677
+MojoGrimoire.Core.IntKind.width 4760916758207829325
+
+MojoGrimoire.Core.literalBits 378937178311414127
 ```

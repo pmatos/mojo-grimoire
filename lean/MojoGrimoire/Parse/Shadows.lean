@@ -78,6 +78,7 @@ under in `sc`, the callee of a call too, which names a variable when one
 in scope hides the function. -/
 def Expr.unshadow (sc : Scopes) : Expr → Expr
   | .int n => .int n
+  | .num x => .num x
   | .bool b => .bool b
   | .str s => .str s
   | .place p => .place (Place.unshadow sc p)

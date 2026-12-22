@@ -11,9 +11,11 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 
 /-- A permitted outcome of running an accepted program. The program can
-finish, propagate an unhandled error or encounter a resource or bounds error. -/
+finish, propagate an unhandled error, or encounter a resource or bounds
+error or a negative exponent. -/
 def Allowed : Outcome → Prop
-  | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True
+  | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
+  | .failed .negativePower _ => True
   | .rejected _ | .outside .. | .failed (.stuck _) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted
@@ -39,13 +41,16 @@ theorem SoundOn.run {fragment : Program → Prop} (h : SoundOn fragment)
 mutual
 /-- The expressions over integer and Boolean literals, simple variables and
 calls whose arguments are themselves such expressions, in the scalar
-fragment. A call may run a function of the program, whatever its name,
+fragment. Its operators are `-`, `not`, `~`, the truth test, `+`, `-`, `*`,
+`//`, `%`, the comparisons, `and` and `or`. A call may run a function of the program, whatever its name,
 or the standard library's `len`. The checker determines operand types. -/
 def scalarExpr : Expr → Bool
   | .int _ | .bool _ | .place (.var _) => true
   | .call _ args => scalarArgs args
+  | .unary .pos _ | .unary (.cast _) _ => false
   | .unary _ a => scalarExpr a
-  | .binary _ a b => scalarExpr a && scalarExpr b
+  | .binary op a b => !(op matches .div | .pow | .shiftLeft | .shiftRight) && !op.isBitwise &&
+    scalarExpr a && scalarExpr b
   | _ => false
 
 /-- A list of expressions of the scalar fragment: the arguments of a call. -/
@@ -180,8 +185,8 @@ theorem callsFree_nil {prog : Program} (noStructs : prog.structs = []) : (e : Ex
   | .call f args => by simp [callsFree, structFree_nil noStructs, callsFreeArgs_nil noStructs args]
   | .unary _ a => by simp [callsFree, callsFree_nil noStructs a]
   | .binary _ a b => by simp [callsFree, callsFree_nil noStructs a, callsFree_nil noStructs b]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method .. | .list .. | .listInit ..
-  | .withDrops .. | .temp .. | .funRef _ | .callValue .. => by simp [callsFree]
+  | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method .. | .list ..
+  | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. => by simp [callsFree]
 
 /-- With no structs, every call of the expressions `es` runs no code of a struct. -/
 theorem callsFreeArgs_nil {prog : Program} (noStructs : prog.structs = []) : (es : List Expr) →

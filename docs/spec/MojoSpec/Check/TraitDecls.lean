@@ -58,7 +58,7 @@ been through the type phase, and before the flow phase.
 :::
 
 ```pins
-MojoGrimoire.Core.Ty.renameStruct 2473772122524004532
+MojoGrimoire.Core.Ty.renameStruct 3908165401879067636
 
 MojoGrimoire.Core.FnParams.renameStruct 13423824206316425087
 

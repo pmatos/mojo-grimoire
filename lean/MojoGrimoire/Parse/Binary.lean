@@ -15,6 +15,7 @@ method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
+  let (left, right) := balanced op left right
   let (a₀, ta) := left
   let (b₀, tb) := right
   if op == .and || op == .or then
@@ -38,6 +39,11 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (fun s fd reflected => env.comparisonTarget prog s fd reflected left right)
   with
   | some (s, fd, reflected) =>
+    -- An operand with an error of its own is found before a method that
+    -- a call by name resolves first, so it stands for the operation.
+    if (ta.isNone || tb.isNone) && namedLookupOperators.contains fd.name &&
+        (methodResolution prog env.resolved s fd matches .error _) then
+      if ta.isNone then left else right else
     let other := otherParam fd
     let prm := other.getD ⟨.read, "", .unknown⟩
     let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
@@ -50,6 +56,9 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
       some sig.result)
   | none =>
+  if let (.int x, .int y) := (a₀, b₀) then
+    (foldBinary op x y).getD (.binary op a₀ b₀, some (binaryResult op ta))
+  else
   -- The sum of two literals is the literal of their joined text, and
   -- an open list literal repeats text as an `Int` (#238).
   if let (.add, .str x, .str y) := (op, a₀, b₀) then (.str (x ++ y), some (.str (x ++ y))) else
@@ -64,9 +73,9 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     env.heldCopy prog b && !(converts op ta₀ &&
       ta₀.any (env.literalFit prog · b₀ == some false)))
   let (a', ta) := if a matches .list .. then
-      if tb₀ == some .int && !(env.heldCopy prog a &&
-          env.literalFit prog .int a₀ == some false) then
-        atA .int
+      let t := tb₀.getD .unknown
+      if t.isNum && !(env.heldCopy prog a && env.literalFit prog t a₀ == some false) then
+        atA t
       else if before then left
       else env.compared prog op tb₀ true left
     else (a₀, ta₀)
@@ -75,13 +84,13 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let a' := if (a matches .list .unknown [_]) && ta == some .int && !(a' matches .list ..) then
       .list .int [a'] else a'
   let b' := if b matches .list .. then
-      if ta == some .int then (atB .int).1
+      if (ta.getD .unknown).isNum then (atB (ta.getD .unknown)).1
       else if before then (atB (match ta with
         | some t@(.list _) => if op == .eq || op == .ne then t else .unknown
         | _ => .unknown)).1
       else (env.compared prog op ta false right).1
     else b₀
   (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
-    some (binaryResult op))
+    some (binaryResult op ta))
 
 end MojoGrimoire.Parse

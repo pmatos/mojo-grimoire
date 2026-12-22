@@ -25,40 +25,14 @@ Inference gives the type of a member's receiver and the method
 that an operator, a subscript, a test, a call of a value, a
 construction or $`p \mathrel{+}= e` calls.
 
-:::readable MojoGrimoire.Parse.unmodelledListMembers
-*Definition: unavailable list members.* The members of `List` whose
-types are not specified yet are those listed: methods that take or give
-an optional value, a hasher, a writer, a pointer, an
-allocation or a closure, and private members that use these types.
-The length field, growth, annotations and storage teardown are defined.
-A name that `List` lacks is no such member, and stays an unknown
-attribute.
-:::
-
-:::readable MojoGrimoire.Parse.compileTimeMember
-*Definition: compile-time members.* The flags
-`__unsafe_is_trivially_movable`, `__unsafe_is_trivially_copyable` and
-`__unsafe_is_trivially_deinitable` say whether moving, copying or destroying
-a value is trivial. A String has all three flags. Lists and arrays have all three flags and the types `T`,
-`IteratorType` and `IteratorOwnedType`. An `Int` and a `Bool` have all
-three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. An
-`Int` also has `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
-`device_type`, `ParamListType`, `static_value`, `is_static_value`,
-`is_tuple` and `is_value`. A range has all three flags, `Element`,
-`IteratorType`, `ReversedType` and `dtype`. A strided range also
-has `forward`. A struct has the move and destruction flags. It
-has the copy flag when it supports copying. A field or method that
-the struct declares keeps its own meaning, even one whose name
-matches a compile-time member.
-:::
-
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside (pin := MojoGrimoire.Parse.rangeMemberOutside)
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
 or of a quoted literal that are not specified yet, such as `find` or
 `strip`, when called, or when they are not methods, such as
-`ASCII_LETTERS`. Such a method named without a call is rejected. A bare `__init__` or `__deinit__` on a list
+`ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
+number are outside the subset in any use (`unmodelledNumberMembers`). A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -107,7 +81,8 @@ walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
 (`inOperatorResult`). Each argument is examined with its parameter
 before the next one. Calling a compile-time flag on a String
-also lies outside the subset.
+also lies outside the subset, and so does a call of a number type with
+several values (`numberCallOutside`).
 When $`e` gives a range and the annotation names the overloaded
 function, `var r: range = e` and passing $`e` to a parameter annotated
 with `range` lie outside the subset. A variable, parameter,
@@ -161,13 +136,13 @@ to a call used as a place, whatever names a program declares.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
+MojoGrimoire.Parse.TyEnv.iterationType 17888152909970500002
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 496757323201199850
+MojoGrimoire.Parse.TyEnv.collectionIndex 4535938125501847587
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
@@ -185,41 +160,37 @@ MojoGrimoire.Parse.typedOutsideSubset 1203172195759179477
 
 MojoGrimoire.Parse.Declared.typedOutside 2294072401338696727
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 14181525478640015967
+MojoGrimoire.Parse.Stmt.blockTypedOutside 14090880989752232564
 
 MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 12940019308910626685
+MojoGrimoire.Parse.Stmt.ownTypedOutside 7911437823702412723
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 2583195418783260713
+MojoGrimoire.Parse.Expr.typedOutside 6205030587364263815
 
-MojoGrimoire.Parse.Place.typedOutside 13148278245158873581
+MojoGrimoire.Parse.Place.typedOutside 4016085309644590904
 
-MojoGrimoire.Parse.TypedScope.memberOutside 17548755267714013698
+MojoGrimoire.Parse.TypedScope.memberOutside 8970389689298960530
 
 MojoGrimoire.Parse.TypedScope 9703588380887879933
 
-MojoGrimoire.Parse.compileTimeMember 7439707908744760719
+MojoGrimoire.Parse.TypedScope.assigned 16710534946488827133
 
-MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
+MojoGrimoire.Parse.sliceBoundFits 15341346768097369379
 
-MojoGrimoire.Parse.TypedScope.assigned 7901157628215696754
+MojoGrimoire.Parse.TypedScope.sliceOutside 4528741579563047904
 
-MojoGrimoire.Parse.sliceBoundFits 15079204702448156853
-
-MojoGrimoire.Parse.TypedScope.sliceOutside 3728593815288704801
-
-MojoGrimoire.Parse.refBindingOutside 17385129380937550269
+MojoGrimoire.Parse.refBindingOutside 11047147489091247033
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 7048415475732297049
+MojoGrimoire.Parse.TypedScope.boundValue 9131363565602484204
 
-MojoGrimoire.Check.resolveMethodArgs 330174319530433374
+MojoGrimoire.Check.resolveMethodArgs 6118713600593402581
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
@@ -227,21 +198,21 @@ MojoGrimoire.Parse.outsideValueCall 16140336875826237791
 
 MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
-MojoGrimoire.Parse.collectionApplication 9032840124276450570
+MojoGrimoire.Parse.collectionApplication 16761888080032021029
 
-MojoGrimoire.Parse.primary 15766881363091155278
+MojoGrimoire.Parse.primary 16272614342138375585
 
-MojoGrimoire.Parse.TyEnv.collectionUse 5035025817641047532
+MojoGrimoire.Parse.TyEnv.collectionUse 8255113053562884967
 
-MojoGrimoire.Parse.TyEnv.rangeRead 75836045243639530
+MojoGrimoire.Parse.TyEnv.rangeRead 7915240016382010405
 
-MojoGrimoire.Parse.inferExpr 14683998180645837651
+MojoGrimoire.Parse.inferExpr 4851724338565148309
 
-MojoGrimoire.Parse.inferSimpleStmt 16672760856702178596
+MojoGrimoire.Parse.inferSimpleStmt 4376544904415893729
 
 MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
 
-MojoGrimoire.Parse.inOperatorResult 2735956173823114291
+MojoGrimoire.Parse.inOperatorResult 18000618306425068110
 
 MojoGrimoire.Parse.writeOutside 2565729493743626847
 ```

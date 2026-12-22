@@ -31,6 +31,7 @@ def stripPlace : Place → Place
 /-- The expression `e` with every `withDrops` and `temp` in it erased. -/
 def stripExpr : Expr → Expr
   | .int k => .int k
+  | .num x => .num x
   | .bool b => .bool b
   | .str t => .str t
   | .place p => .place (stripPlace p)
@@ -162,7 +163,7 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
     simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps,
       stripExpr_elabExpr]
   | .withDrops w .. => simp [elabExpr, stripExpr, stripExpr_elabWrapped]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .funRef _ =>
+  | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .funRef _ =>
     simp [elabExpr, stripExpr, elabPlaceSum_out, stripPlace_elabPlace]
 termination_by structural e
 
@@ -174,7 +175,7 @@ theorem stripExpr_elabWrapped (ctx : Ctx) (w : Expr) (pre early post after held 
   | .place (.index q i) =>
     by_cases hg : isGetter ctx.prog i <;> simp [elabWrapped, elemOut, hg, stripExpr, stripPlace,
       elabPlaceSum_out, stripPlace_elabPlace, stripExpr_elabExpr, stripExpr_elabLate]
-  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _
+  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _ | .num _
     | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
     | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
     simp [elabWrapped, stripExpr]
@@ -204,7 +205,7 @@ theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due
     split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .temp x v => simp [elabLate, stripExpr, stripExpr_elabLate]
   | .withDrops w .. => simp [elabLate, stripExpr, stripExpr_elabWrapped]
-  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .num _ | .bool _
     | .str _ | .place _ | .transfer _ | .funRef _ | .callValue .. =>
     simp [elabLate]
 termination_by structural e

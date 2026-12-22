@@ -153,7 +153,7 @@ mutual
 /-- The type `t` where the variables `vs` are in scope, with each name in
 it that one of them has marked as hidden. -/
 def Ty.markHidden (vs : List Name) : Ty → Ty
-  | .int => if vs.contains "Int" then hiddenTy "Int" else .int
+  | .num t => if vs.contains t.name then hiddenTy t.name else .num t
   | .bool => if vs.contains "Bool" then hiddenTy "Bool" else .bool
   | .string => if vs.contains "String" then hiddenTy "String" else .string
   | .struct s => if s != "Self" && vs.contains s then hiddenTy s else .struct s

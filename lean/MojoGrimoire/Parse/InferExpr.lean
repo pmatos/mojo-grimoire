@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.InferFn
 import MojoGrimoire.Parse.SequenceCalls
+import MojoGrimoire.Parse.Conversion
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -86,15 +87,6 @@ effect there, as the checker's `refTarget` reads it. The value of an
 assignment through a setter is read as it is evaluated (`eagerValue`). A
 user-defined subscript passed `mut` or `ref`, bound with `ref` or
 returned by reference stays a place without calling the getter (#198).
-
-Inference also gives `p^` its meaning when `p` is used by value
-(`byValueIn`): an `Int`, a `Bool`, `None` (#131) or a
-`TrivialRegisterPassable` struct (#217). Mojo does not move such a value:
-it warns that the transfer has no effect, and uses the place `p`, which is
-what inference puts in its stead. That holds wherever `p` is, also an
-element of a list or an array, or a field of one, which keeps its value,
-and before a field or a method, which then take `p` itself: a `var self`
-method copies it, and a `mut self` one changes it.
 -/
 
 namespace MojoGrimoire.Parse
@@ -115,7 +107,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    env.rangeRead prog p' t fun exp => placeIndex (inferExpr prog env exp i).1
+    env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
     if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
@@ -129,9 +121,16 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   termination_by p => (sizeOf p, 2)
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
-(`unknown` when nothing is expected), and gives its type, if it has one. -/
-def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
+(`unknown` when nothing is expected), and gives its type, if it has one.
+An integer literal takes the type of a number expected (`given`). -/
+def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
+  given exp (inferOwn prog env exp e)
+  termination_by (sizeOf e, 1)
+
+/-- `inferExpr`, but for the type that a literal takes. -/
+def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
   | .int k => (.int k, some .int)
+  | .num x => (.num x, some (.num x.ty))
   | .bool b => (.bool b, some .bool)
   | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
@@ -145,10 +144,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
         some fd.result)
     | none =>
-      let a := env.rangeRead prog q' qt fun exp => placeIndex (inferExpr prog env exp i).1
+      let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f
-  | .place p => let q := inferPlace prog env p; (.place q.place, q.ty)
+  | .place p =>
+    if let some r := env.typeMember prog p then r else
+    let q := inferPlace prog env p; (.place q.place, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
     if q.ty.any (byValueIn prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
@@ -170,7 +171,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | none =>
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
-      if let some r := (if hidden then none else env.stringConversion prog f typed) then r else
+      if let some r := (if hidden then none else env.conversion prog f typed) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -261,16 +262,16 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with
-    | some (s, fd), .neg => (.call (methodCallee s "__neg__") [a'], some fd.result)
-    | some (s, fd), .invert => (.call (methodCallee s "__invert__") [a'], some fd.result)
+    | some (s, fd), .neg | some (s, fd), .pos | some (s, fd), .invert =>
+      (.call (methodCallee s (unaryMethod op)) [a'], some fd.result)
     | some (s, fd), .not =>
       let test := .call (methodCallee s "__bool__") [a']
       if fd.result == .bool then (.unary .not test, some .bool)
       else (.unary .invert test,
         match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)
-    | _, .invert => (.unary .invert (borrowedTransfer a'), ta)
+    | _, .invert => foldUnary op (borrowedTransfer a') ta
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
-    | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
+    | _, _ => foldUnary op a' ta
   | .binary op a b =>
     env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
   | .list t es =>
@@ -331,7 +332,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
     else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
   | a => indexArg (some prm) a (inferExpr prog env prm.ty a).1
-  termination_by a => (sizeOf a, 1)
+  termination_by a => (sizeOf a, 2)
 
 /-- Infers inside the arguments `args` of the built-in `len`: one literal
 with no type expected is converted as `inferLenLiteral` says (#341). -/
@@ -351,7 +352,7 @@ def inferLenLiteral (prog : Program) (env : TyEnv) : Expr → Expr × Option Ty
   | .list .unknown (e :: es) =>
     lenConverted (inferExpr prog env .unknown e) es.length (inferList prog env · es)
   | a => inferExpr prog env .unknown a
-  termination_by e => (sizeOf e, 1)
+  termination_by e => (sizeOf e, 2)
 
 /-- Infers inside each of the expressions `es`, expected to have the types
 `exps` in order, or `unknown` past their end. -/

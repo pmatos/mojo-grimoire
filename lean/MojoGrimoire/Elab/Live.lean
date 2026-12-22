@@ -43,7 +43,7 @@ def indexUses (sl : Slots) : Place → List Place
 /-- The slots that the expression `e` uses. A place uses its own slot and
 those its index expressions use; a temporary its hidden variable too. -/
 def uses (sl : Slots) : Expr → List Place
-  | .int _ | .bool _ | .str _ | .funRef _ => []
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
   | .place p | .transfer p | .copy p => union (sl.of p) (indexUses sl p)
   | .call _ args => usesList sl args
   | .method p m args =>
@@ -97,7 +97,7 @@ whole slot. With `partsOnly`, it reports the slots of transferred proper
 parts: after such a move the slot may hold no value to destroy. -/
 def moves (sl : Slots) (e : Expr) (partsOnly := false) : List Place :=
   match e with
-  | .int _ | .bool _ | .str _ | .funRef _ => []
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
   | .transfer p =>
     union (transferSlots sl p partsOnly) (indexMoves sl p partsOnly)
   | .place p | .copy p => indexMoves sl p partsOnly

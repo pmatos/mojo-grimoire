@@ -88,13 +88,14 @@ def Expr.folding : Expr → Folding
       ⟨k, k.map (· != 0), r.folds⟩
     | .not => ⟨none, r.test.map (!·), r.used⟩
     | .truth => ⟨none, r.test, r.used⟩
-    | .invert => ⟨none, none, r.used⟩
+    | .pos => ⟨r.int, r.int.map (· != 0), r.folds⟩
+    | .invert | .cast _ => ⟨none, none, r.used⟩
   | .binary op a b => (Expr.folding a).binary op (Expr.folding b)
   | .withDrops a _ _ _ | .temp _ a => Expr.folding a
   | .call _ es | .list _ es | .listInit _ es => ⟨none, none, Expr.listFolds es⟩
   | .method p _ es => ⟨none, none, Place.folds p || Expr.listFolds es⟩
   | .place p | .transfer p | .copy p => ⟨none, none, Place.folds p⟩
-  | .str _ | .funRef _ => ⟨none, none, false⟩
+  | .num _ | .str _ | .funRef _ => ⟨none, none, false⟩
   | .callValue _ c es => ⟨none, none, (Expr.folding c).used || Expr.listFolds es⟩
 
 /-- Whether one of the expressions `es` holds dead code

@@ -40,6 +40,7 @@ corrected against the compiler's recorded results (#25):
   a zero divisor, as Mojo's standard library defines them. An integer
   literal expression keeps its exact value until it becomes an `Int`
   ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists)).
+  The other number types follow [numbers](semantics-numbers.md).
 - An index out of bounds stops the run with an error. A negative index
   is out of bounds: Mojo's `List` does not count from the end.
 - A reached [length query above `Int.MAX`](semantics-subset.md#outside-the-subset)

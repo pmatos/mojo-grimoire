@@ -155,20 +155,19 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-
-MojoGrimoire.Elab.elabExpr 9617625763901716864
+MojoGrimoire.Elab.elabExpr 13623802536167205670
 
 MojoGrimoire.Elab.elabOps 8676738284844637371
 
-MojoGrimoire.Elab.elabLate 6424074485376668337
+MojoGrimoire.Elab.elabLate 4895226876326661558
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 
-MojoGrimoire.Elab.isPlace 11798480243957429848
+MojoGrimoire.Elab.isPlace 16449282236717330358
 
 MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 
-MojoGrimoire.Elab.indexEarly 13031569026977232967
+MojoGrimoire.Elab.indexEarly 18213260886500103533
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
 
@@ -180,5 +179,5 @@ MojoGrimoire.Elab.indexEarlyOf 5284925824436395104
 
 MojoGrimoire.Elab.indexWrap 15058935927423952856
 
-MojoGrimoire.Elab.elabWrapped 9101946160406018124
+MojoGrimoire.Elab.elabWrapped 9504588850563568144
 ```

@@ -59,7 +59,8 @@ open MojoGrimoire.Core
 
 /-- The error of the operator `op` on the operand `a` of type `ta`, found
 from the type alone: a method that the type lacks. Both `~x` and the
-inversion of a struct test's result (#420) need `__invert__`. Other
+inversion of a struct test's result (#420) need `__invert__`. A number
+type has an initializer from another number and from a `Bool` alone. Other
 operators use `unaryMisfit`. -/
 def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty) :
     Option CheckError :=
@@ -68,6 +69,10 @@ def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty)
     match ta with
     | some t => if invertible prog t then none else some (.missingMethod t "__invert__")
     | none => none
+  | .cast t =>
+    match ta with
+    | none | some (.num _) | some .bool | some .unknown => none
+    | some _ => some (.noMatchingInit (.num t))
   | _ => unaryMisfit prog op ta
 
 /-- The type of the result of the operator `op` on the operand `a` of type
@@ -79,15 +84,16 @@ An `Int` gives an `Int`, a `Bool` a
 def methodUnaryTy (prog : Program) (op : UnOp) (_a : Expr) (ta : Ty) : Except CheckError Ty :=
   match op with
   | .invert => invertTy prog ta
+  | .cast _ => unaryTy op ta
   | _ =>
     match unaryMisfit prog op (some ta) with
     | some err => throw err
     | none => unaryTy op ta
 
-/-- For operators other than inversion, `unaryOperandMisfit` is the misfit
+/-- For operators other than inversion and conversion, `unaryOperandMisfit` is the misfit
 of the operand type, and `methodUnaryTy` gives `unaryTy`'s result. -/
 theorem methodUnaryTy_of_not_invert (prog : Program) (op : UnOp) (a : Expr) (ta : Ty)
-    (h : op ≠ .invert) :
+    (h : op ≠ .invert) (hc : ∀ t, op ≠ .cast t) :
     methodUnaryTy prog op a ta =
       (match unaryMisfit prog op (some ta) with
         | some err => throw err

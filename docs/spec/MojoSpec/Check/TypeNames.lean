@@ -127,7 +127,7 @@ MojoGrimoire.Check.annotationError 17931608420998386750
 
 MojoGrimoire.Check.paramNameError 10246891199645455620
 
-MojoGrimoire.Check.badParamOrder 7241139406724336483
+MojoGrimoire.Check.badParamOrder 17297460305235833843
 
 MojoGrimoire.Check.badOrderInParams 1276016758679812390
 
@@ -151,7 +151,7 @@ MojoGrimoire.Check.indexCall 7653225048271249266
 
 MojoGrimoire.Check.indexCallError 4603405835060040812
 
-MojoGrimoire.Check.indexErrorType 17801835571501560781
+MojoGrimoire.Check.indexErrorType 14121298033468988737
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
@@ -159,11 +159,11 @@ MojoGrimoire.Check.nameKind 17099525752206769825
 
 MojoGrimoire.Check.isTraitName 11392165283664824500
 
-MojoGrimoire.Check.isTraitTy 16195102347797411829
+MojoGrimoire.Check.isTraitTy 13090644843173757834
 
 MojoGrimoire.Check.typeArgumentMismatch 15764309048563472297
 
 MojoGrimoire.Check.nameError 6492162706011450068
 
-MojoGrimoire.Check.annotationErrorIn 15945820438769561377
+MojoGrimoire.Check.annotationErrorIn 8322030150301286298
 ```

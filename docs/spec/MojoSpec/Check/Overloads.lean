@@ -36,6 +36,7 @@ ty       \mathsf{ty}
 form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
+integer  \mathsf{integer}
 ```
 
 
@@ -72,7 +73,9 @@ argument fits a parameter of its type. A function argument also fits
 a type to which its name could convert. Adding `raises` to the function
 type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
-cost nothing. A quoted literal fits a `String` parameter with one
+cost nothing. An integer literal is an $`\mathsf{Int}`, and fits a parameter of
+another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
+boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal fits a `String` parameter with one
 implicit conversion, as a temporary whose convention costs nothing but
 that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
@@ -111,7 +114,7 @@ different signature remains a candidate.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 4549397099687181044
+MojoGrimoire.Check.ResArg 15418308141811173010
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
@@ -119,7 +122,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 10876080505548792221
+MojoGrimoire.Check.argConversions 6804653580175855251
 
 MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
 
@@ -139,9 +142,9 @@ MojoGrimoire.Check.candidatesIn 18037830691762926776
 
 MojoGrimoire.Check.funCandidates 949083168506961551
 
-MojoGrimoire.Check.methodCandidates 2232008851413569222
+MojoGrimoire.Check.methodCandidates 2953165741419270058
 
-MojoGrimoire.Check.ResArg.literalConverted 17628639655191683210
+MojoGrimoire.Check.ResArg.literalConverted 6956172228793719893
 
 MojoGrimoire.Check.convertedMismatches 17386553615532296995
 ```

@@ -60,8 +60,10 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["print(xs._storage)", "print(xs.T)"]) 3 (outsideListMember "_storage")
 
 -- These names also denote compile-time values or types on scalars.
+-- The bounds of a number are constants of its type (#1331).
+#guard compileMember ["def main():", "    var x = 1", "    _ = x.ConversionToPythonErrorType"] 3
+  "ConversionToPythonErrorType"
 #guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
-  compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m &&
   compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m
 #guard ["MAX_FINITE", "MIN_FINITE", "dtype", "DTYPE", "length", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>

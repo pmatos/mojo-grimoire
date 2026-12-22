@@ -133,7 +133,7 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × T
   | .place p => let q := tempPlace prog env acc p; (.place q.1, q.2)
   | .transfer p => let q := tempPlace prog env acc p; (.transfer q.1, q.2)
   | .copy p => let q := tempPlace prog env acc p; (.copy q.1, q.2)
-  | e@(.int _) | e@(.bool _) | e@(.str _) => (e, acc)
+  | e@(.int _) | e@(.num _) | e@(.bool _) | e@(.str _) => (e, acc)
   | .funRef f => (.funRef f, acc)
   | .callValue t c args =>
     let q := tempExpr prog env acc c

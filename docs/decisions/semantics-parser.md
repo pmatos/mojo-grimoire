@@ -176,8 +176,8 @@ reads but the subset excludes end with exit 3 too
   when a field is not (`uninitializedAtExit`).
 - `^` after a term is binary XOR, as in the compiler's postfix loop
   (`ParserExprs.cpp`), when the next token can start an expression
-  (`isPrimaryExprStart`), is not `.`, and lies in the same statement. XOR is
-  outside the subset, so `x^ + 1`, `x^ (1)`, `x^ * 2` and `x^ == 3` are
+  (`isPrimaryExprStart`), is not `.`, and lies in the same statement
+  ([numbers](semantics-numbers.md)); `x^ * 2` and `x^ == 3` are
   syntax errors. Otherwise `^` is a transfer: `f(x^)`, `(x^)`, `x^` at the
   end of a line, and `x^` before `<`, `and` or `or` (#54); before `if`, `in`
   or `is` it is not XOR either, but the model reads none of those forms.
