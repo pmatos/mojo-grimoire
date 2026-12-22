@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Full.Value
+import MojoGrimoire.Parse.Unpacking
 
 /-!
 The statements of the generator over the whole subset (#501): those of the
@@ -19,7 +20,7 @@ the generator writes.
 
 namespace MojoGrimoireGen.Full
 
-open MojoGrimoire.Core MojoGrimoireGen
+open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoireGen
 
 /-- The shape of a function body: the most levels an expression nests, the
 most statements a block holds, and the most blocks a statement nests. -/
@@ -32,11 +33,12 @@ structure Shape where
   deriving Repr
 
 /-- The types a variable may have: `Int`, `Bool`, and, as the features
-allow, the program's other number types, the structs, `List[Int]` and a
-list of another scalar. -/
+allow, the program's other number types, the structs, the tuple types,
+`List[Int]` and a list of another scalar. -/
 def varTypes (env : Env) : List Ty :=
   let numbers := env.features.numbers.map .num
   [.int, .int, .bool] ++ numbers ++ (if env.features.structs then env.structs.map (.struct ·.name) else []) ++
+    env.tuples ++
     (if env.features.lists then [.list .int] ++ (numbers.take 1).map .list else [])
 
 /-- Declares a fresh variable of type `t`, which holds a value or not, in
@@ -67,6 +69,12 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
       if t != .int && (← lift (chance 1 4)) then
         let e ← lift (numberLit n)
         return [.decl (← declareFresh "v" t true) t (some e)]
+    if let some ts := elemTys? t then
+      if ts.all isScalar && (← lift (chance 1 4)) then
+        let es ← ts.mapM fun et => match et with
+          | .num n => lift (numberLit n)
+          | _ => do pure (.bool (← lift (chance 1 2)))
+        return [.decl (← declareFresh "v" t true) t (some (tupleLit es))]
     let e ← genE env t sh.exprDepth
     let annot ← if ← lift (chance 2 3) then pure t else pure .unknown
     let x ← declareFresh "v" t true
@@ -76,8 +84,7 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
 first, so that `e` does not read it. -/
 def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
-  let targets := c.vars.filter fun v => v.mutable && !v.pinned && !v.frozen && !v.counter &&
-    lockable c v &&
+  let targets := c.vars.filter fun v => replaceable v && lockable c v &&
     (!isList v.ty || v.depth == c.depth)
   let some v ← choose? targets | pure none
   markLocked v.name
@@ -99,7 +106,8 @@ def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     | _ => none
   let some (p, t, v) ← choose? (fields ++ elements) | pure none
   let p ← match p with
-    | .index b _ => do pure (Place.index b (.int (← lift (below v.minLen))))
+    | .index b _ => do
+      if isList v.ty then pure (Place.index b (.int (← lift (below v.minLen)))) else pure p
     | p => pure p
   markLocked v.name
   if !isList v.ty then modifyVar v.name fun w => { w with stored := true }
@@ -179,11 +187,55 @@ def foldStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   markBusy v.name
   pure (some (fold sh.verbose (.place p) t))
 
-/-- `print(…)` of one to three numbers or `Bool`s. -/
+/-- `a, b = b, a` for two variables of one type that is copied implicitly
+and that the statement may both replace. -/
+def swapStmt (env : Env) : GC (Option (List Stmt)) := do
+  let c ← get
+  let vs := c.vars.filter fun v => readable c v && lockable c v && replaceable v &&
+    env.copying v.ty == .implicit
+  let some v ← choose? vs | pure none
+  let some w ← choose? (vs.filter fun w => w.ty == v.ty && w.name != v.name) | pure none
+  let (a, b) := (Expr.place (.var v.name), Expr.place (.var w.name))
+  pure (some (unpackStmts .assign [a, b] .unknown (tupleLit [b, a])))
+
+/-- `var a, b = e` for a tuple type that the program uses, or `a, b = e` for
+variables that the statement may replace, locked first, so that `e` does
+not read them. When `e` is a place, its elements are copied, so each must
+be copied implicitly. A literal that a pattern takes apart may hold places
+alone. A `var` pattern may name an element `_`. -/
+def unpackStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
+  let some t ← choose? env.tuples | pure none
+  let ts := (elemTys? t).getD []
+  let value : GC Expr := do
+    if ← lift (chance 1 4) then
+      if let some e ← implicitOf env t then return e
+    if ← lift (chance 1 3) then
+      return tupleLit (← ts.mapM fun et => genE env et (sh.exprDepth - 1))
+    -- A borrowed copy or transfer aside, any value of the type.
+    match ← genE env t sh.exprDepth with
+    | .place p => if env.copying t == .implicit then pure (.place p) else pure (.copy p)
+    | e => pure e
+  if ← lift (chance 1 3) then
+    let mut names : List Name := []
+    for et in ts do
+      let c ← get
+      let some v ← choose? (c.vars.filter fun v => v.ty == et && replaceable v && lockable c v) | return none
+      markLocked v.name
+      names := names ++ [v.name]
+    let e ← value
+    for x in names do modifyVar x fun w => { w with init := true }
+    pure (some (unpackStmts .assign (names.map (.place ∘ .var)) .unknown e))
+  else
+    let e ← value
+    let names ← ts.mapM fun et => do
+      if ← lift (chance 1 8) then pure "_" else declareFresh "v" et true
+    pure (some (unpackStmts .var (names.map (.place ∘ .var)) .unknown e))
+
+/-- `print(…)` of one to three numbers, `Bool`s or tuples of them. -/
 def printStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let n ← lift (between 1 3)
   let args ← (List.range n).mapM fun _ => do
-    genE env (← lift (pick (.int :: env.scalars) .int)) sh.exprDepth
+    genE env (← lift (pick (.int :: env.scalars ++ env.tuples.filter printable) .int)) sh.exprDepth
   pure [.print args]
 
 /-- A statement that holds no block, and the statements it is: one drawn
@@ -198,6 +250,8 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.features.calls then 2 else 0, callStmt env sh),
     (if env.features.methods then 2 else 0, setterStmt env sh),
     (if env.features.refs then 1 else 0, refStmt env sh),
+    (if env.tuples.isEmpty then 0 else 2, unpackStmt env sh),
+    (if env.tuples.isEmpty then 0 else 1, swapStmt env),
     (2, foldStmt env sh),
     (3, do pure (some (← printStmt env sh))),
     (1, pure (some [.pass]))]
