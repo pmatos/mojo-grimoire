@@ -1,0 +1,4 @@
+{"template": "programs_own.template", "cases": [
+{"name": "x_move_noexit", "statements": ["def tk(var o: O):\n    print(\"tk\", o.n)\n\n\ndef main():\n    with O(1) as x:\n        tk(x^)\n        print(\"end\")\n    print(\"after\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "typed_enter", "statements": ["struct Oops(Copyable, Movable):\n    def __init__(out self):\n        pass\n\n\nstruct K:\n    def __init__(out self):\n        pass\n\n    def __enter__(self) raises Oops -> Int:\n        raise Oops()\n\n    def __exit__(self) raises Oops:\n        print(\"exit\")\n\n\ndef main():\n    try:\n        with K():\n            print(\"body\")\n    except e:\n        print(\"caught\")"], "outcome": "finished", "stdout": ["caught"]}
+]}

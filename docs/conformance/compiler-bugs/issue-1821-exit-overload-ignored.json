@@ -1,0 +1,40 @@
+{
+  "issue": 1821,
+  "title": "an __exit__ for errors is silently ignored when two of them take different types or its bound is Writable",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct X(Movable):\n    def __init__(out self):\n        pass\n\n    def __enter__(self):\n        pass\n\n    def __exit__(self):\n        print(\"plain\")\n\n    def __exit__(self, e: Error) -> Bool:\n        print(\"Error\")\n        return True\n\n    def __exit__(self, e: Int) -> Bool:\n        print(\"Int\")\n        return True\n\n\ndef main() raises:\n    with X():\n        raise Error(\"a\")\n    print(\"after\")\n",
+  "compiler": "builds it, with a warning that the last `print` is unreachable; the program prints `plain` and fails with the error `a`, so neither `__exit__` for errors is called",
+  "fixed": "calls the `__exit__` that takes an `Error`: the program prints `Error`, then `after`",
+  "model": "has no `with` yet; the probes record what the pin does (tests/sweep/with/README.md, point 6)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "The same happens without a generic `__exit__`. When a context manager has two overloads for errors with concrete types, for example `e: Error` and `e: Int`, the compiler calls neither of them. The only sign is a warning that the code after the `with` cannot be reached. The plain `__exit__(self)` runs and the error propagates:\n\n```mojo\nstruct X(Movable):\n    def __init__(out self):\n        pass\n\n    def __enter__(self):\n        pass\n\n    def __exit__(self):\n        print(\"plain\")\n\n    def __exit__(self, e: Error) -> Bool:\n        print(\"Error\")\n        return True\n\n    def __exit__(self, e: Int) -> Bool:\n        print(\"Int\")\n        return True\n\n\ndef main() raises:\n    with X():\n        raise Error(\"a\")\n    print(\"after\")\n```\n\nExpected: `Error`, then `after`. Actual: `plain`, then the uncaught error `a`. With only the overload for `Error` it prints `Error` and `after`.\n\nA bound of `AnyType`, `Movable` or `Copyable` on a generic `__exit__` works, while `Writable`, `Equatable` or a trait of the program's own is ignored. It looks as if the overload is chosen before the type of the error is known. If that is intended, an error for an `__exit__` that can never be called would help.\n\nTested with `Mojo 1.4.0.dev2026121305 (bc7fccf2)` on Linux x86-64, at the default level and with `-O0`.\n\nThis comment was prepared with AI assistance and reviewed by a human before posting.\n",
+    "target": "a comment on modular/modular#7970",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7970"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: modular/modular#7970, open and in the backlog, reports the form with `[ErrType: Writable]`. The probes show that the cause is wider, so the draft is a comment there."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the `with` and input probes of #1821.",
+    "2026-12-22: the probes of #1821 explain every form seen: the overload is chosen before the type of the error is known, so it must accept a value of an unknown type, and be the only concrete one that does. A bound of `Writable`, `Equatable` or a trait of the program fails that, as do two concrete types and `mut e`, and the plain `__exit__` is taken; the only sign is a warning about unreachable code after the `with`. A bound of `AnyType`, `Movable` or `Copyable` works."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "as in `compiler`; no newer nightly was run"
+  }
+}

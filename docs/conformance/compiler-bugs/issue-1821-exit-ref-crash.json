@@ -1,0 +1,38 @@
+{
+  "issue": 1821,
+  "title": "an __exit__ that takes its error as ref e or *e segfaults the compiler in a function that raises",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct X(Movable):\n    def __init__(out self):\n        pass\n\n    def __enter__(self):\n        pass\n\n    def __exit__(self):\n        pass\n\n    def __exit__(self, ref e: Error) -> Bool:\n        return False\n\n\ndef main() raises:\n    with X():\n        pass\n",
+  "compiler": "segfaults (exit status 139) with a stack dump, at the default level and at -O0",
+  "fixed": "either rejects the `with` with an error, as the stack dump suggests that it was about to, or builds the program, which finishes with no output; which one is Modular's choice",
+  "model": "has no `with` yet; the probes leave the case out (tests/sweep/with/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults on a `with` whose `__exit__` takes the error as `ref e: Error` or `*e: Error`\n\n### Bug description\n\nA context manager has a plain `__exit__(self)` and an `__exit__` for errors that takes the error by `ref`. A `with` over it in a function that is declared `raises` crashes `mojo build` with a segmentation fault.\n\n### Steps to reproduce\n\n```mojo\nstruct X(Movable):\n    def __init__(out self):\n        pass\n\n    def __enter__(self):\n        pass\n\n    def __exit__(self):\n        pass\n\n    def __exit__(self, ref e: Error) -> Bool:\n        return False\n\n\ndef main() raises:\n    with X():\n        pass\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and does nothing, as it does with `e: Error` in place of `ref e: Error`, or the compiler reports that the signature is not supported.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139, also with `-O0`. The dump says `Crash CallParamInf::inferForCall` at the `with`, and its named frames are `M::Diags::emitError` and `mlir::FileLineColLoc::get`. So the compiler seems to crash while it reports an error whose place in the file is not valid.\n\n- A single `def __exit__(self, *e: Error) -> Bool` in place of the two crashes too.\n- In a `main` that is not declared `raises` both forms build and run.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular that a search for `__exit__` finds reports this crash. modular/modular#7970 is about another `__exit__` for errors that is not called."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the `with` and input probes of #1821.",
+    "2026-12-22: the variants in the draft were run on the pin, at the default level and at -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "none needed for the semantics"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "as in `compiler`; no newer nightly was run"
+  }
+}
