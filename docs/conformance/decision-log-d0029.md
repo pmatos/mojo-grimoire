@@ -22,7 +22,8 @@ builds when supplied directly.
 - Decision and rationale: round the literal to `Float32` first, then
   convert its magnitude to the exponent-only format. This agrees with
   the [explicit conversions](#evidence) across all builds.
-- Upstream report: [draft](compiler-bugs/d0029.json) awaiting human filing.
+- Upstream report: none needed, since a later nightly fixes it; the human
+  dropped [the draft](compiler-bugs/d0029.json) on 2026-12-22.
 
 ## Programs
 

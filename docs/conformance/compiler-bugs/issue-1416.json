@@ -18,8 +18,10 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-15: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-15 (\"segmentation fault struct fields\", \"nested struct compile\", \"compiler crash struct\", \"uninitialized at the implicit return\", \"exponential compile time\", \"deeply nested\"), reading the titles of the first results of each: no duplicate seen."
+    "related": [
+      "https://github.com/modular/modular/issues/2766"
+    ],
+    "notes": "2026-12-15: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-15 (\"segmentation fault struct fields\", \"nested struct compile\", \"compiler crash struct\", \"uninitialized at the implicit return\", \"exponential compile time\", \"deeply nested\"), reading the titles of the first results of each: no duplicate seen. 2026-12-22, checked read-only: no issue on modular/modular reports this. modular/modular#2766, a hang on a type nested thousands of levels deep, is related only. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-15: the human ruled that this crash gets an upstream draft only, with no decision-log entry, like #846; no model change depends on it. Found while reviewing #1401.",
