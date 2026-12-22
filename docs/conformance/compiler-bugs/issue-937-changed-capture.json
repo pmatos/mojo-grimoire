@@ -9,7 +9,7 @@
   },
   "reproducer": "def main():\n    var ys = List[Int]()\n    ys.append(7)\n\n    def push() {var ys^}:\n        ys.append(1)\n        print(\"len\", len(ys), \"first\", ys[0])\n\n    push()\n    push()\n    push()\n",
   "compiler": "prints `len 2 first 7`, `len 3 first 7`, `len 4 first 7` at -O0; at -O1, -O2 and -O3 the second and third calls print `len 2` and a first element that is not 7 and varies from run to run. With `--sanitize address`: heap-use-after-free in `List._realloc`, called from `push()`",
-  "fixed": "open: either each change lasts to the next call, as at -O0, or the change is rejected, as it is in a struct whose `__call__(self)` changes a field. The human has not ruled which",
+  "fixed": "open: either each change lasts to the next call, as at -O0, or the change is rejected, as it is in a struct whose `__call__(self)` changes a field. The human ruled on 2026-12-22 to leave it open until Modular answers; the model leaves such programs out",
   "model": "has no closures yet; the probes leave out every program that changes a `var` capture (tests/sweep/closures/README.md)",
   "upstream": {
     "status": "unfiled",
@@ -30,7 +30,7 @@
   ],
   "confirmation": {
     "status": "pending",
-    "notes": "the intended meaning of a change to a `var` capture is open: kept between calls, or rejected"
+    "notes": "the human ruled on 2026-12-22 to leave the intended meaning of a change to a `var` capture open until Modular answers: kept between calls, or rejected"
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",

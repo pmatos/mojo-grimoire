@@ -154,7 +154,8 @@ record with a draft report, listed on #177:
   Called twice, such a closure can read memory it has freed, and its
   result differs between optimization levels. Whether the change should
   last to the next call or be rejected, as it is in a struct whose
-  `__call__(self)` changes a field, waits on a ruling.
+  `__call__(self)` changes a field, is for Modular
+  to say: ruled on 2026-12-22 to leave it open until then.
 - A closure that returns a reference to its own `var` capture, as `ref[x]`
   ([record](../../../docs/conformance/compiler-bugs/issue-937-reference-to-capture.json)):
   accepted, though the closure dies first.
@@ -225,5 +226,5 @@ each result. The model has no capture lists and no `def` types without
 `dt_disc_*` on a variable, and `th_arg_name`.
 
 Step 4 is the model's change. It needs a class, or a ruling, for each
-error listed in [closures-types](../closures-types/README.md), and a
-ruling on the first program left out above.
+error listed in [closures-types](../closures-types/README.md), and leaves
+out a body that changes a `var` capture, as ruled above.
