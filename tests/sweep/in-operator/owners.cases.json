@@ -1,0 +1,9 @@
+{"template": "owners.template", "cases": [
+{"name": "in_items", "statements": ["var k = {1: 2}\nfor e in k.items():\n    print(e in k.items())"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'_DictEntryIter[Int, Int, DefaultHashBuilder[AHasher[SIMD[.uint64, 4](0)]], origin_of(k)]' does not implement the '__contains__' method"},
+{"name": "in_noeq", "statements": ["var l = List[T]()\nprint(T(1) in l)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__contains__': violated constraint"},
+{"name": "in_owner_dict", "statements": ["var l = {K(1): 1, K(2): 2}\nprint(\"--\")\nprint(K(11) in l)\nprint(\"end\")"], "outcome": "finished", "stdout": ["newk 1", "newk 2", "copyk 1", "copyk 101", "delk 101", "copyk 2", "copyk 102", "delk 102", "delk 1", "delk 2", "--", "newk 11", "delk 11", "delk 201", "delk 202", "True", "end"]},
+{"name": "in_owner_list", "statements": ["var l = [K(1), K(2)]\nprint(\"--\")\nprint(K(11) in l)\nprint(\"end\")"], "outcome": "finished", "stdout": ["newk 1", "newk 2", "--", "newk 11", "delk 11", "delk 1", "delk 2", "True", "end"]},
+{"name": "in_owner_place_list", "statements": ["var l = [K(1), K(2)]\nvar k = K(12)\nprint(\"--\")\nprint(k in l)\nprint(\"--\", len(l), k.n)"], "outcome": "finished", "stdout": ["newk 1", "newk 2", "newk 12", "--", "True", "delk 1", "delk 2", "-- 2 12", "delk 12"]},
+{"name": "in_tuple_T", "statements": ["var t = (1, T(1))\nprint(1 in t)"], "outcome": "finished", "stdout": ["new 1", "del 1", "True"]},
+{"name": "oo_in_keyplace_T", "statements": ["var s = {K(1), K(2)}\nvar k = K(1)\nprint(\"--\")\nprint(k in s, K(3) in s)\nprint(\"--\")"], "outcome": "finished", "stdout": ["newk 1", "newk 2", "copyk 1", "copyk 2", "delk 2", "delk 1", "newk 1", "--", "delk 1", "newk 3", "delk 3", "delk 101", "delk 102", "True False", "--"]}
+]}

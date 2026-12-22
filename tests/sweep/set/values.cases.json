@@ -1,0 +1,9 @@
+{"template": "values.template", "cases": [
+{"name": "wt_direct_empty", "statements": ["var w: W = {}"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid initialization: missing required argument: 'move'"},
+{"name": "wt_direct_set", "statements": ["var w: W = {1, 2}"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid initialization: missing required argument: 'move'"},
+{"name": "wt_er_setpop", "statements": ["var d = {1}\ntry:\n    _ = d.pop()\nexcept er:\n    var w: W = er"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Error' value to 'W'"},
+{"name": "wt_er_setremove", "statements": ["var d = {1}\ntry:\n    d.remove(1)\nexcept er:\n    var w: W = er"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Error' value to 'W'"},
+{"name": "wt_setofset", "statements": ["var d = {{1}, {2}}\nvar w: W = d"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Set[Set[Int]]' value to 'W'"},
+{"name": "wt_setpop", "statements": ["var d = {1}\nvar w: W = d.pop()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'W'"},
+{"name": "wt_strlit", "statements": ["var w: W = {\"a\"}"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid initialization: missing required argument: 'move'"}
+]}

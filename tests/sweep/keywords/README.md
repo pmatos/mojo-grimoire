@@ -222,7 +222,9 @@ keyword (`cp_copy_pos`, `er_toomany_type`, `ev_del_mixed_pos`,
 
 - `**kw`, which gathers the unknown keywords in a dictionary: the model has
   no dictionary. On the compiler it takes every keyword that rule 1 leaves
-  over, a second value for a filled parameter included.
+  over, a second value for a filled parameter included, which may be a
+  compiler bug: its record is
+  [issue-1740.json](../../../docs/conformance/compiler-bugs/issue-1740.json).
 - `print(…, flush=True)` prints what it prints without it (`pr_flush`).
 
 ## Probes

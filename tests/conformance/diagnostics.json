@@ -154,7 +154,7 @@
       "class": "notAList"
     },
     {
-      "pattern": "^invalid (call to '.*'|indirect call): missing required argument: '.*'$",
+      "pattern": "^invalid (call to '.*'|indirect call|initialization): missing required argument: '.*'$",
       "class": "arityMismatch"
     },
     {
@@ -214,7 +214,7 @@
       "class": "violatedConstraint"
     },
     {
-      "pattern": "^function instantiation failed: constraint failed: List iteration requires the element to be `Copyable`\\.$",
+      "pattern": "^function instantiation failed: constraint failed: (List iteration requires the element|Dict iteration requires the key and value types|Set iteration requires the element type) to be `Copyable`\\.$",
       "class": "violatedConstraint"
     },
     {
@@ -346,7 +346,11 @@
       "class": "typeMismatch"
     },
     {
-      "pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|list literal) to (ref )?'.*'$",
+      "pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|list literal|initializer list or set literal) to (ref )?'.*'$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^invalid call to '__getitem__': value passed to 'key' cannot be converted from slice literal to '.*'$",
       "class": "typeMismatch"
     },
     {
@@ -470,7 +474,7 @@
       "class": "invalidType"
     },
     {
-      "pattern": "^cannot emit an empty list without a contextual type$",
+      "pattern": "^cannot emit (an empty list|initializer list) without a contextual type$",
       "class": "invalidType"
     },
     {
