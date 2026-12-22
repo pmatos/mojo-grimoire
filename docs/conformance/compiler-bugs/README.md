@@ -14,8 +14,9 @@ was run on the pinned compiler when it was added (`reference`). The
   confirmed, not-a-bug.
 - `fixed` states what the fixed compiler does, as the human ruled; the model
   does that.
-- `upstream.status`: unfiled, filed, fixed-upstream. Only the human files
-  upstream reports.
+- `upstream.status`: unfiled, filed, fixed-upstream, not-filed. The last is a
+  bug that the pin still shows and whose draft the human dropped, as others
+  reported it or Modular documents it. Only the human files upstream reports.
 - `nightly` records the last check of the reproducer on a Mojo nightly, before
   the human meets Modular.
 - `upstream.tracking` is #177, the issue that lists the unfiled drafts, while
