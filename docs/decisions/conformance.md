@@ -44,8 +44,7 @@ report lives in one place only, its record in
 the human ruled a draft only, with no decision-log entry and so no entry
 in Appendix A, such as the #846 hang (#793, 2026-12-10), gets a record
 too, with `decision_log` null, named `issue-NNN.json` after the issue
-that found it ([compiler-bugs.json](../conformance/compiler-bugs.json)
-says how). A decision-log
+that found it ([the fields](../conformance/compiler-bugs/README.md)). A decision-log
 page keeps the reasoning and links the record, which has the draft, the
 status and the link; the page holds no draft text.
 
