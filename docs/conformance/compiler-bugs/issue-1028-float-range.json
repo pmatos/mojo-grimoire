@@ -19,7 +19,7 @@
     "tracking": 177,
     "report": null,
     "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. No search of modular/modular for a duplicate was made from the cloud."
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular reports this. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177. This one gets an upstream draft only, with no decision-log entry: the model does not follow either result. Found while modelling ranges of floats (#1028, #1750).",

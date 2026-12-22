@@ -29,7 +29,7 @@
     "tracking": 177,
     "report": null,
     "related": [],
-    "notes": "2026-12-16: The draft awaits the human, who files it."
+    "notes": "2026-12-16: The draft awaits the human, who files it. 2026-12-22, checked read-only: no issue on modular/modular reports this. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642. The decision concerns traversal after field writes. Explicit length queries are separate.",

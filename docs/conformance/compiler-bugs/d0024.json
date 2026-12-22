@@ -28,8 +28,10 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-11: the draft awaits the human, who files it. No upstream issue found reports it (searched read-only on modular/modular on 2026-12-11 for \"statement indentation must match\", indentation and a one-line `if`). modular/modular#6862, open, reports duplicate lexer and parser diagnostics; it came up in the search and is unrelated; the draft does not name it. 2026-12-17: every program and variant of the draft was run again on 1.4.0.dev2026121305 and on the newest nightly, 1.4.0.dev2026121615 (168a6a15), at the default level and with -O0, and the bug is unchanged."
+    "related": [
+      "https://github.com/modular/modular/issues/1060"
+    ],
+    "notes": "2026-12-11: the draft awaits the human, who files it. No upstream issue found reports it (searched read-only on modular/modular on 2026-12-11 for \"statement indentation must match\", indentation and a one-line `if`). modular/modular#6862, open, reports duplicate lexer and parser diagnostics; it came up in the search and is unrelated; the draft does not name it. 2026-12-17: every program and variant of the draft was run again on 1.4.0.dev2026121305 and on the newest nightly, 1.4.0.dev2026121615 (168a6a15), at the default level and with -O0, and the bug is unchanged. 2026-12-22, checked read-only: no issue on modular/modular reports this. modular/modular#1060, closed in 2023, was the same fault after an ordinary block. The documentation (`compound-statements.mdx`) shows the deeper line as an error, \"statement has excess indentation\". The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-11: the probes v01 to v17 of #930's triage, re-run on the pin at both levels; the page, docs/conformance/decision-log-d0024.md, lists each. No suite program holds them: the model rejects them all as a syntax error, which the suite does not compare.",
