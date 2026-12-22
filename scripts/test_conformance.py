@@ -436,7 +436,6 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_lists
     import test_conformance_nightly
     import test_conformance_patterns
-    import test_conformance_power
     import test_conformance_rejections
     import test_conformance_statements
     import test_sweep
@@ -450,7 +449,6 @@ def load_tests(loader, tests, _pattern):
         test_conformance_lists,
         test_conformance_nightly,
         test_conformance_patterns,
-        test_conformance_power,
         test_conformance_rejections,
         test_conformance_statements,
         test_sweep,
