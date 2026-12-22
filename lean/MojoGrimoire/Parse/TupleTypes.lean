@@ -17,8 +17,8 @@ one element that cannot be copied leaves the tuple without copies. A tuple
 is written, compared for equality and ordered when all its elements are.
 
 A program names some of these types in its text, and others are those of
-its tuple literals, which only inference finds. So inference runs again
-once the types that it found are declared, until it finds no other.
+its tuple literals, which only inference finds
+(`MojoGrimoire.Parse.inferRounds`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -169,20 +169,6 @@ def programTuples (prog : Program) : List Name :=
   let called := (programCallNames prog).map fun f =>
     if f.contains '$' then (calleeMethod f).elim f (·.1) else f
   ((declared ++ called).filter isAppliedName).eraseDups
-
-/-- The rounds of inference that find the types of tuples of a program at
-most (`inferTuples`). -/
-def tupleRounds : Nat := 64
-
-/-- The program `prog` with the types of tuples that it uses declared, and
-what `infer` makes of it. Each round declares the types that the one
-before it found, up to `fuel` of them. -/
-def inferTuples (infer : Program → Program) (prog : Program) : Nat → Program × Program
-  | 0 => (prog, infer prog)
-  | fuel + 1 =>
-    let q := infer prog
-    let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
-    if next.structs.length == prog.structs.length then (prog, q) else inferTuples infer next fuel
 
 /-- The program `prog`, before inference, with the types of tuples that it
 writes declared, whether or not it holds any tuple literal. -/

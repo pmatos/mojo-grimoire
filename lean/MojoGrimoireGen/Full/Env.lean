@@ -23,6 +23,11 @@ terms a generator needs to pick only valid productions:
 - `minLen`: for a list, a length it has at least on every path, so
   that a constant index below it is in bounds;
 - `stored`: the innermost loop so far stores into a part of it;
+- `moved`, `reset`: the innermost `try` body so far moves its value out,
+  or gives it another, so that a handler, which may run after any step of
+  the body, cannot count on the value from before;
+- `kept`: no assignment replaces it whole here, and `stays`: no expression
+  moves it here (`tryStmt`);
 - `roots`: for a reference, the variables that it refers into, so that
   no call takes the one `mut` and the other by reference.
 
@@ -51,13 +56,15 @@ structure Features where
   /-- The number types that the program uses besides `Int`. -/
   numbers : List NumTy := []
   tuples : Bool := false
+  raising : Bool := false
   deriving Repr
 
 /-- A struct the program declares: its fields, how it is copied, whether it
 is `@fieldwise_init` (otherwise it declares `__init__`), whether it has a
 `__deinit__`, its getters `g(self) -> T`, and its setters
 `s(mut self, d: T)`, each with the field of the number type `T` that it
-adds `d` to. -/
+adds `d` to. `checks` and `puts` are the getters and setters that may
+raise. -/
 structure SInfo where
   name : Name
   fields : List (Name × Ty)
@@ -66,14 +73,17 @@ structure SInfo where
   deinit : Bool
   getters : List (Name × Name × Ty) := []
   setters : List (Name × Name × Ty) := []
+  checks : List (Name × Name × Ty) := []
+  puts : List (Name × Name × Ty) := []
 
 /-- A function the program declares: its name, parameters, result and
-origin. -/
+origin, and whether it is declared `raises`. -/
 structure FInfo where
   name : Name
   params : List Param
   result : Ty
   origin : Option (List Name) := none
+  raises : Bool := false
 
 /-- What the declarations so far give: the structs, the functions that a
 later function may call, the tuple types that the program uses, and its
@@ -148,14 +158,25 @@ structure Var where
   depth : Nat := 0
   minLen : Nat := 0
   stored : Bool := false
+  moved : Bool := false
+  reset : Bool := false
+  kept : Bool := false
+  stays : Bool := false
   roots : List Name := []
   deriving Repr
 
 /-- The context of a statement: the variables in scope, the latest first,
-the loops around it, and what the statement has read and locked so far. -/
+the loops around it, and what the statement has read and locked so far.
+`raiseDepth` is the number of loops around the innermost `try` body or
+function that takes the error of what raises here, if it may, and
+`inFinally` holds in the block of a `finally`, and `guarded` where what
+raises may run one on its way. -/
 structure Ctx where
   vars : List Var := []
   depth : Nat := 0
+  raiseDepth : Option Nat := none
+  inFinally : Bool := false
+  guarded : Bool := false
   busy : List Name := []
   locked : List Name := []
   deriving Repr
@@ -209,8 +230,12 @@ def Place.root : Place → Name
   | .field p _ | .index p _ | .transferred p => Place.root p
 
 /-- Whether an assignment may replace the variable `v` whole: it may change,
-nothing refers to it, and it is no loop's counter. -/
-def replaceable (v : Var) : Bool := v.mutable && !v.pinned && !v.frozen && !v.counter
+nothing refers to it, it is no loop's counter, and it is not `kept`. -/
+def replaceable (v : Var) : Bool :=
+  v.mutable && !v.pinned && !v.frozen && !v.counter && !v.kept
+
+/-- Whether `t` has parts: a struct or a tuple. -/
+def hasParts (t : Ty) : Bool := t matches .struct _ || (elemTys? t).isSome
 
 /-- The places of the variable `v` of type `t`, at most two parts deep, a
 field of a struct or an element of a tuple,
@@ -236,9 +261,9 @@ def mutablePlaces (env : Env) (c : Ctx) (t : Ty) : List (Place × Var) :=
   (readablePlaces env c t).filter fun (_, v) => v.mutable && !v.counter && !v.frozen && lockable c v
 
 /-- The variables of type `t` that the statement may move: owned, not
-pinned, declared in the innermost loop, neither busy nor locked. -/
+pinned, not held in place, declared in the innermost loop, neither busy nor locked. -/
 def movable (c : Ctx) (t : Ty) : List Var :=
-  c.vars.filter fun v => v.ty == t && v.init && v.mutable && !v.pinned && !v.counter &&
+  c.vars.filter fun v => v.ty == t && v.init && v.mutable && !v.pinned && !v.stays && !v.counter &&
     v.depth == c.depth && lockable c v
 
 /-- The variables of `outer` with the state each has after a block whose
@@ -250,8 +275,8 @@ def restrict (outer inner : List Var) : List Var :=
     | some w =>
       let pinned := v.pinned || w.pinned
       let frozen := v.frozen || w.frozen
-      let stored := v.stored || w.stored
-      { v with init := w.init, minLen := w.minLen, pinned, frozen, stored }
+      let (stored, moved, reset) := (v.stored || w.stored, v.moved || w.moved, v.reset || w.reset)
+      { v with init := w.init, minLen := w.minLen, pinned, frozen, stored, moved, reset }
     | none => v
 
 /-- The variables of `outer` after an `if` whose blocks end as `yes` and
@@ -262,6 +287,8 @@ def join (outer yes no : List Var) : List Var :=
   let n := restrict outer no
   (y.zip n).map fun (a, b) =>
     let (init, stored) := (a.init && b.init, a.stored || b.stored)
-    { a with init, stored, minLen := min a.minLen b.minLen }
+    let (moved, reset) := (a.moved || b.moved, a.reset || b.reset)
+    let (pinned, frozen) := (a.pinned || b.pinned, a.frozen || b.frozen)
+    { a with init, stored, moved, reset, pinned, frozen, minLen := min a.minLen b.minLen }
 
 end MojoGrimoireGen.Full

@@ -3,7 +3,8 @@
 # .github/PULL_REQUEST_TEMPLATE/pinned-statements.md
 # (docs/decisions/lean-model-trust.md#widening-a-fragment). Runs the manual
 # hook pinned-pr-body, which passes every other PR. A new run follows each
-# edit of the body.
+# edit of the body, except on Mergify's queue draft PRs, whose bodies Mergify
+# writes and edits about every 30 seconds.
 name: PR body
 
 on:
@@ -16,6 +17,7 @@ permissions:
 jobs:
   pr-body:
     name: PR body
+    if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
     runs-on: ubuntu-26.04
     steps:
       # Two commits deep: HEAD^1 is the base of the merge.

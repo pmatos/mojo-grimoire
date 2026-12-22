@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.InferFn
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.Conversion
+import MojoGrimoire.Parse.ConditionalTypes
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -110,7 +111,8 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
-    if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
+    if q.ty.any (byValueIn prog) && !isCondValue (.transferred p) then q
+    else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
 /-- Whether the place `p` is a subscript of a struct that declares
@@ -167,6 +169,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none => (.copy p', t)
   | .call f args =>
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
+    if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := identityCall prog f (inferList prog env [] args) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
