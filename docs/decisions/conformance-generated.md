@@ -22,7 +22,11 @@ whole subset (#501): up to three structs, each `@fieldwise_init` or with an
 every width, `Float64`, `Float32`, `Float16` and `BFloat16` (#1793), of
 which a program draws up to three beside `Int`, with their operators,
 conversions and bare literals; lists of `Int` and of one more of these
-types with literals, `len`, `append`, indexing and copies; up to four functions, which
+types with literals, `len`, `append`, indexing and copies; one or two tuple
+types of one to three elements, numbers and `Bool`s or structs of the
+program, with literals, elements read, assigned and passed as fields are,
+comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
+and the swap `a, b = (b, a)`; up to four functions, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
 `ref` parameter; `ref` bindings, transfers `x^`, declarations without a
@@ -57,6 +61,9 @@ defined:
   `@fieldwise_init` and has an `__init__` (D-0016);
 - a variable from outside a loop whose field the loop assigns is read
   after the loop (D-0018);
+- a tuple literal inside an expression has an element that is no place,
+  since the model builds a nested literal of places in its turn, and the
+  compiler with the operands around it (`z_*` in `tests/sweep/tuples/`);
 - `Bool(x)` of a number is left out, since the model rejects it beside a
   `Bool` literal in `and` and `or` (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
@@ -134,8 +141,8 @@ counterexample to soundness (#30), never a compiler bug.
 
 `MojoGrimoireGen.shrink` takes, step by step, the first defined program one
 step smaller that keeps a property: a statement, a declaration, a method,
-a destructor or an argument removed, a block statement replaced by one of its blocks, an
-expression by an operand or a literal nearer `0`. Because every candidate
+a destructor, an argument or a pattern that takes a tuple apart removed,
+a block statement replaced by one of its blocks, an expression by an operand or a literal nearer `0`. Because every candidate
 must be defined, a shrunk disagreement cannot turn into a program whose
 behaviour the compiler may choose, the trap that C-Reduce describes.
 

@@ -5,7 +5,8 @@ The declarations of the generator over the whole subset (#501): structs,
 functions and `main`.
 
 A program draws its features first, then up to three structs, each with
-number and `Bool` fields and fields of the structs before it, so that no
+number and `Bool` fields, fields of the structs before it and of a tuple
+type of scalars, so that no
 struct holds itself. A struct is copied implicitly, explicitly or not at
 all, never more freely than its fields; it is `@fieldwise_init` or has an
 `__init__` of its own, never both (D-0016); when the program draws
@@ -34,13 +35,8 @@ def genFeatures : G Features := do
   pure { structs := ← chance 3 4, deinits := ← chance 3 4, methods := ← chance 3 4,
          lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
          transfers := ← chance 3 4, loops := ← chance 3 4,
-         numbers := ← if ← chance 1 2 then genNumbers else pure [] }
-
-/-- The more restrictive of two ways of copying. -/
-def meetCopying : Copying → Copying → Copying
-  | .none, _ | _, .none => .none
-  | .explicit, _ | _, .explicit => .explicit
-  | .implicit, .implicit => .implicit
+         numbers := ← if ← chance 1 2 then genNumbers else pure [],
+         tuples := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -48,6 +44,7 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
   let fields ← (List.range n).mapM fun j => do
     let structTys := env.structs.map (.struct ·.name)
     let t ← if !structTys.isEmpty && (← chance 1 4) then pick structTys .int
+      else if !env.tuples.isEmpty && (← chance 1 4) then pick env.tuples .int
       else pick (.int :: env.scalars) .int
     pure (s!"f{j}", t)
   let wanted ← pick [Copying.none, .explicit, .implicit] .none
@@ -68,14 +65,12 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
 def SInfo.decl (si : SInfo) : StructDecl :=
   let self : Param := ⟨.read, "self", .struct si.name⟩
   let init : Option FunDecl := if si.fieldwise then none else
-    let params := si.fields.map fun (f, t) => match t with
-      | .struct _ => Param.mk .owned s!"a_{f}" t
-      | _ => Param.mk .read s!"a_{f}" t
-    let body := si.fields.map fun (f, t) => match t with
-      | .struct _ => Stmt.assign (.field (.var "self") f) (.transfer (.var s!"a_{f}"))
-      | _ => Stmt.assign (.field (.var "self") f) (.place (.var s!"a_{f}"))
+    let params := si.fields.map fun (f, t) =>
+      Param.mk (if isScalar t then .read else .owned) s!"a_{f}" t
+    let body := si.fields.map fun (f, t) => Stmt.assign (.field (.var "self") f)
+      (if isScalar t then .place (.var s!"a_{f}") else .transfer (.var s!"a_{f}"))
     some ⟨"__init__", ⟨.out, "self", .struct si.name⟩ :: params, .noneType, body, none, false⟩
-  let shown := (si.fields.filter (isScalar ·.2)).map fun (f, _) =>
+  let shown := (si.fields.filter (printable ·.2)).map fun (f, _) =>
     Expr.place (.field (.var "self") f)
   let deinit := if si.deinit then some [Stmt.print (.str s!"~{si.name}" :: shown)] else none
   let getters := si.getters.map fun (m, f, t) =>
@@ -87,11 +82,11 @@ def SInfo.decl (si : SInfo) : StructDecl :=
   { name := si.name, fields := si.fields, copying := si.copying, fieldwiseInit := si.fieldwise,
     init, deinit, methods := getters ++ setters, conformances := copyingTraits si.copying }
 
-/-- A parameter of a function, named `p{j}`. `ref` and `mut` take a struct
-or a list, whose place the caller passes; `read` and `var` any type. -/
+/-- A parameter of a function, named `p{j}`. `ref` and `mut` take a struct,
+a tuple or a list, whose place the caller passes; `read` and `var` any type. -/
 def genParam (env : Env) (j : Nat) : G Param := do
   let t ← pick (varTypes env) .int
-  let byPlace := match t with | .struct _ | .list _ => true | _ => false
+  let byPlace := !isScalar t
   let conv ← if byPlace then pick [Conv.read, .read, .mutable, .owned, .ref] .read
     else pick [Conv.read, .read, .owned] .read
   pure ⟨conv, s!"p{j}", t⟩
@@ -129,7 +124,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
     | some _ => pure refTy
-    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter (· matches .struct _)) .noneType
+    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter fun t => t matches .struct _ || (elemTys? t).isSome) .noneType
   let ctx : Ctx := { vars := own.reverse.map paramVar }
   let name := s!"f{i}"
   let body : GC (List Stmt) := do
@@ -149,12 +144,17 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
 def genProgram (sh : Shape := {}) : G Program := do
   let features ← genFeatures
   let mut env : Env := { features }
+  if features.tuples then env := { env with tuples := [← genTupleTy env.scalars] }
   let mut structs : List StructDecl := []
   let ns ← if features.structs then between 1 3 else pure 0
   for i in List.range ns do
     let si ← genStruct env i
     env := { env with structs := env.structs ++ [si] }
     structs := structs ++ [si.decl]
+  -- The second tuple type may hold structs, so no struct holds it.
+  if features.tuples && (← chance 1 2) then
+    let t ← genTupleTy (env.scalars ++ structs.map (.struct ·.name) ++ structs.map (.struct ·.name))
+    env := { env with tuples := (env.tuples ++ [t]).eraseDups }
   let nf ← if features.calls then between 1 4 else pure 0
   let mut funs : List FunDecl := []
   for i in List.range nf do
