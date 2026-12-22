@@ -156,14 +156,14 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `floats/`: the probes of #1028, float literals and the floating-point
   types. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.
-- `keywords/`: the probes of #1740, keyword arguments. Its README states
-  the rule that explains them, and its own `behind.json` lists the probes
-  on which the model is behind.
 - `with/` and `input/`: the probes of #1821, the `with` statement, and how
   a program reads files, standard input and its arguments. Each README
   states a part of the rule that explains them, and each `behind.json`
   lists the probes on which the model is behind. A probe cannot hold an
   input yet, so `input/` has only the programs that need none.
+- `keywords/`: the probes of #1740, keyword arguments. Its README states
+  the rule that explains them, and its own `behind.json` lists the probes
+  on which the model is behind.
 - `members-places/`: the probes of the feature of #1599, members of values
   that are not places, parts of a struct's subscript, members named on the
   struct and `out` parameters, with the examples of the single-program
