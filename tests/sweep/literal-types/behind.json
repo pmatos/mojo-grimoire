@@ -19,6 +19,8 @@
     "literal-types/m_ternary_typed": 1598,
     "literal-types/o_compare_chain": 1598,
     "literal-types/o_compare_lit": 1598,
+    "literal-types/o_or_bool_of": 1598,
+    "literal-types/o_or_typed": 1598,
     "literal-types/w_lit_none": 1598,
     "literal-types/w_lit_ternary_int_float_var": 1598,
     "literal-types/w_lit_ternary_lit": 1598,

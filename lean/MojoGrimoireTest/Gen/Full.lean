@@ -71,6 +71,9 @@ def constructs : List (String × String) := [
   ("a struct", "struct "), ("a destructor", "__deinit__"), ("an initializer", "__init__"),
   ("a setter call", ".add_f"), ("a getter call", ".get_f"), ("a list", "List[Int]"), ("an append", ".append("),
   ("a transfer", "^"), ("a reference binding", "ref r"), ("a reference result", "-> ref"),
+  ("an 8-bit integer", "Int8("), ("an unsigned integer", "UInt"), ("a float", "Float64("),
+  ("a single-precision float", "Float32("), ("a bitwise operation", " & "), ("a shift", " << "),
+  ("a power", " ** "), ("a list of another number type", "List[U"),
   ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 

@@ -448,6 +448,13 @@
     },
     {
       "decision_log": null,
+      "issue": 1331,
+      "title": "T.min / d on constants has the wrong sign when d is negative and odd",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1331-division-sign.json"
+    },
+    {
+      "decision_log": null,
       "issue": 1028,
       "title": "Float8 comparisons, // and % on run-time values fail to build at -O0 and -O1",
       "suite_programs": [],

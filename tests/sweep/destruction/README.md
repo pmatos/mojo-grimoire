@@ -188,6 +188,8 @@ returns a reference to its argument.
 - `h_deinit_*`: the fields of `self` in `__deinit__`, and `h_consume_*`
   in a method that takes `deinit self`.
 - `t_*`: temporaries, the results of calls, used once.
+- `u_*`: the temporaries of a call whose result is never used, or used
+  later.
 - `j_*`: `var`, `mut` and borrowed parameters, and the values a function
   returns.
 - `k_*`: references, which keep what they refer to alive.
@@ -215,7 +217,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 422 of the 437 probes. Step 4 of the loop models the rule
+model agrees on 426 of the 444 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -230,8 +232,12 @@ the field that holds it (rule 5). The change that
 added tuples (#1332) made the old element die before the copy initializer
 of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
 that added unpacking made the owner of a copied part die at that copy
-(rule 3, `s_*`). It is behind on 15:
+(rule 3, `s_*`). It is behind on 18:
 
+- A variable that a call initializes and that is never used: it dies
+  before the temporaries of its declaration (`u_call_temp`, `u_call_two`,
+  `u_method_temp`), and the model destroys them first. Found by a
+  generated program (#1793).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
@@ -264,6 +270,12 @@ does not read, which need the parser.
 - #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`, moved here from the operand-order feature (#1582) on 2026-12-18, as it is about the order of two deaths at one point
 - #1578, Destroy the rest of a variable whose assigned field dies inside a larger expression: `i1578.mojo.held`
 - #1587, Reject a store to a field of a value that was never initialized: `i1587`
+
+`u_cond_read_store.mojo.held` has no issue: a generated program found it
+(#1793). An `if` reads a field in its test and assigns that field in its
+block, and the whole variable is assigned later. On the path that skips
+the block, the compiler destroys the old value whole, and the model
+destroys only its field.
 
 A `.mojo.held` program is one that the model accepts but whose
 elaboration it then rejects, so the suite's elaboration recheck, which

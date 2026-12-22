@@ -1,10 +1,9 @@
-import MojoGrimoireGen.Full.Env
-import MojoGrimoireGen.Scalar
+import MojoGrimoireGen.Full.Numbers
 import MojoGrimoireGen.Checksum
 
 /-!
 The expressions of the generator over the whole subset (#501). An
-expression is generated for a type, `Int`, `Bool`, a struct or `List[Int]`,
+expression is generated for a type, a number type, `Bool`, a struct or a list,
 where its value is owned: a variable, a field, an element, a call, a
 method, a construction, a copy or a transfer. Each production that reads a
 variable marks it busy, and each that moves it or passes it `mut` locks it
@@ -36,14 +35,14 @@ def choose? {α : Type} (xs : List α) : GC (Option α) := do
 /-- A place of type `t` that the statement may read, marked busy. -/
 def readPlace (env : Env) (t : Ty) : GC (Option Place) := do
   let some (p, v) ← choose? (readablePlaces env (← get) t) | pure none
-  markBusy v.name
+  for x in v.name :: v.roots do markBusy x
   pure (some p)
 
-/-- An element `xs[k]` of a list that has more than `k` elements on every
-path, marked busy. -/
-def element (_ : Env) : GC (Option Expr) := do
+/-- An element `xs[k]` of type `t` of a list that has more than `k`
+elements on every path, marked busy. -/
+def element (t : Ty) : GC (Option Expr) := do
   let c ← get
-  let lists := c.vars.filter fun v => v.ty == .list .int && readable c v && v.minLen > 0
+  let lists := c.vars.filter fun v => v.ty == .list t && readable c v && v.minLen > 0
   let some v ← choose? lists | pure none
   let k ← lift (below v.minLen)
   markBusy v.name
@@ -51,7 +50,10 @@ def element (_ : Env) : GC (Option Expr) := do
 
 /-- `len(xs)` of a list that the statement may read. -/
 def lenOf (env : Env) : GC (Option Expr) := do
-  let some p ← readPlace env (.list .int) | pure none
+  let c ← get
+  let lists := c.vars.flatMap fun v => if isList v.ty then readablePlaces env c v.ty else []
+  let some (p, v) ← choose? lists | pure none
+  markBusy v.name
   pure (some (.call "len" [.place p]))
 
 /-- Moves the value out of a variable of type `t`: `x^`, which leaves `x`
@@ -108,6 +110,7 @@ def defaultValue (env : Env) (t : Ty) : Nat → Expr
   | 0 => .int 0
   | fuel + 1 => match t with
     | .int => .int 0
+    | .num n => convert n (.int 0)
     | .bool => .bool false
     | .list u => .list (.list u) []
     | .struct s => match env.struct? s with
@@ -122,9 +125,12 @@ def leaf (env : Env) (t : Ty) : Nat → GC Expr
   | 0 => pure (defaultValue env t (env.structs.length + 1))
   | fuel + 1 => do
     let found ← match t with
-      | .int => firstOf [readPlace env .int |>.map (·.map .place), element env, lenOf env,
+      | .int => firstOf [readPlace env .int |>.map (·.map .place), element .int, lenOf env,
           do pure (some (.int (← lift Scalar.intLit)))]
-      | .bool => firstOf [readPlace env .bool |>.map (·.map .place),
+      | .num n => firstOf [readPlace env t |>.map (·.map .place),
+          readPlace env t |>.map (·.map .place), element t,
+          do pure (some (convert n (← lift (numberLit n))))]
+      | .bool => firstOf [readPlace env .bool |>.map (·.map .place), element .bool,
           do pure (some (.bool (← lift (chance 1 2))))]
       | .struct _ => firstOf [transferOf env t, implicitOf env t, copyOf env t,
           do pure (some (← construct env t fuel))]

@@ -164,7 +164,8 @@ The model agrees with 315 of the 322 probes. This folder's own
 ## The programs left out
 
 These programs are not recorded, since their result at `-O0` differs
-from the default build's; they are kept in the project files under
+from the default build's, or is a compiler bug at every level; they are
+kept in the project files under
 `numbers/left-out/integers/`.
 
 - `T.min // -1` at run time for `Int64` and `Int` (from parameters or a
@@ -182,6 +183,10 @@ from the default build's; they are kept in the project files under
   it and `-O0` rejects it. The human ruled it `violatedConstraint` (#1497,
   2026-12-16). The draft report is
   [issue-1331-bool-product.json](../../../docs/conformance/compiler-bugs/issue-1331-bool-product.json).
+- `T.min / d` on two constants, with `d` negative and odd: every level
+  gives the quotient the wrong sign, against rule 3. A generated program
+  found it (#1793). The draft report is
+  [issue-1331-division-sign.json](../../../docs/conformance/compiler-bugs/issue-1331-division-sign.json).
 
 `m_simd1_i8.mojo.held`, `SIMD[DType.int8, 1](100) + Int8(100)` (-56 on
 the compiler), is held: the model's printer does not print
