@@ -133,5 +133,16 @@ nor moved.
 
 ## Status
 
-The model has no `Optional` yet: `behind.json` lists every probe here on
-which it is behind. Next is step 4, the model.
+The model has `Optional` as a struct over a hidden list of at most one
+element, which gives rules 4 and 6. It agrees on 279 of the 297 probes, all
+but the ones that `behind.json` lists, and on the random programs of
+[tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
+`Optional`. The rest, by cause:
+
+- Conditional expressions (#1753: `a_ternary_*`, `a_return_ternary`,
+  `b_ternary`).
+- Members of a call's result (#1599: `c_value_result*`, `c_value_temp`,
+  `c_take_result`, `c_orelse_eval_T`).
+- `for x in o`, `o.map(f)`, `in` and `List.try_index` (`c_iter*`, `c_map`,
+  `b_in_list`, `i_try_index`).
+- An initializer marked `@implicit` (`a_param_struct_conv`).

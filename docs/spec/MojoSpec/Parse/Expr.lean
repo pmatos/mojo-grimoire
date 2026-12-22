@@ -114,7 +114,7 @@ still applies to the result of that subscript.
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
- & \mid & e \mathbin{\mathit{cmp}} e \\
+ & \mid & e \mathbin{\mathit{cmp}} e \mid e~\mathsf{is}~e \mid e~\mathsf{is}~\mathsf{not}~e \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
  & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
@@ -122,6 +122,7 @@ e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
+ & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 \end{array}`
@@ -129,7 +130,7 @@ p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 The rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left; a
-comparison is not chained, and `not` takes a comparison or another `not`.
+comparison, `is` and `is not` among them, is not chained, and `not` takes a comparison or another `not`.
 Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
 takes a postfix chain on its left and a unary expression on its right.
 A negated integer literal is a negative literal. A postfix chain starts
@@ -187,13 +188,13 @@ MojoGrimoire.Parse.andExpr 2884178182915123230
 
 MojoGrimoire.Parse.andRest 16288159519792880672
 
-MojoGrimoire.Parse.notExpr 8235617558920435340
+MojoGrimoire.Parse.notExpr 786849442790099079
 
 MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 1249168409645923273
+MojoGrimoire.Parse.trailers 12749772736252039198
 
 MojoGrimoire.Parse.primary 7021366770144888729
 

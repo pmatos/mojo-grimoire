@@ -51,6 +51,8 @@ and `unknownAttribute` for a name that the type lacks. The error is
 reported where and when the name is looked up, so an earlier error comes
 first: in `var a = zz + List.x` it is the unknown `zz`, and in
 `List.x = zz` the missing field.
+`None` is a value with no attributes, so a use of it as one is
+`unknownAttribute`.
 :::
 
 ```pins
@@ -62,5 +64,5 @@ MojoGrimoire.Check.missingAttrRoot 9415310379661614084
 
 MojoGrimoire.Check.missingAttrOf 16562896680087217314
 
-MojoGrimoire.Check.unknownName 407518364087878324
+MojoGrimoire.Check.unknownName 5154666131310007941
 ```

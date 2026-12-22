@@ -68,7 +68,7 @@ returns through a `mut` or `var` parameter may be changed; through a `ref`
 parameter, when its argument may be; through a `read` parameter, never.
 :::
 
-:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf
+:::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf MojoGrimoire.Check.calledOn
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
 reference it goes through, and it passes on a mutable reference when its
@@ -101,6 +101,8 @@ contributes the place $`p`. A temporary passed to such a parameter
 contributes no place in the caller. In particular, when a method copies
 a receiver from a list element into a `var self`, a later change to the
 list cannot invalidate the reference to the copy.
+A reference that a method of an optional value returns points into what the
+value holds, as a reference to an element of a list does.
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (pin := MojoGrimoire.Check.intElemBool) (pin := MojoGrimoire.Check.rangeIndexed) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
@@ -203,7 +205,7 @@ MojoGrimoire.Check.lateCall 2540921189180691002
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 4767426778841401643
+MojoGrimoire.Check.locOfAs 1269710288433249904
 
 MojoGrimoire.Check.placeOf 4541486101540001024
 
@@ -251,7 +253,7 @@ MojoGrimoire.Check.placeShapesOr 14582506379665698508
 
 MojoGrimoire.Check.refShapes 2920758451438179096
 
-MojoGrimoire.Check.originPlaces 18237557541311510793
+MojoGrimoire.Check.originPlaces 15008497115896961214
 
 MojoGrimoire.Check.argPlaces 5500810559401802804
 
@@ -262,4 +264,6 @@ MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
 
 MojoGrimoire.Check.computedElement 13083401612233211861
+
+MojoGrimoire.Check.calledOn 10694812290943885618
 ```

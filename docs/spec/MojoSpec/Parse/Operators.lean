@@ -13,7 +13,7 @@ open MojoSpecSite
 The binary operators by their precedence, and the spelling of the types that
 name one lane of a `SIMD` vector.
 
-:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.OpLevel MojoGrimoire.Parse.binaryLevels MojoGrimoire.Parse.powOps MojoGrimoire.Parse.acceptOp
+:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.OpLevel MojoGrimoire.Parse.binaryLevels MojoGrimoire.Parse.powOps MojoGrimoire.Parse.acceptOp MojoGrimoire.Parse.acceptIs
 *Definition: operators.* The comparisons `<`, `<=`, `>`, `>=`, `==` and
 `!=` take operands of the levels below them. From the loosest to the
 tightest these are `|`; `^`; `&`; `<<` and `>>`; `+` and `-`; and `*`, `//`,
@@ -21,6 +21,7 @@ tightest these are `|`; `^`; `&`; `<<` and `>>`; `+` and `-`; and `*`, `//`,
 tighter still: it is tighter than a unary operator on its left and looser
 than one on its right, and it associates to the right. So `-3 ** 2` is
 $`-9`, `2 ** 3 ** 2` is $`512`, and `x ** -y` negates `y` alone.
+`is` and `is not` stand where a comparison does.
 :::
 
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee
@@ -71,4 +72,6 @@ MojoGrimoire.Parse.simdArguments 2923431170258816321
 MojoGrimoire.Core.NumTy.ofDType? 1006962634569510163
 
 MojoGrimoire.Parse.floatLiteral 4855821096396641160
+
+MojoGrimoire.Parse.acceptIs 2493085734367138558
 ```

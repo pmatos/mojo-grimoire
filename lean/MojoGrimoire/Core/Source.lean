@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Program
-import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Optional
 
 /-!
 The source and elaborated domains of the core calculus (#459).
@@ -105,9 +105,10 @@ def FunDecl.sourceSyntax (fd : FunDecl) : Bool :=
 /-- All the recorded parts of a source struct are source, including
 earlier initializer declarations retained for diagnosis. A struct is bound
 by an identifier token, distinct from internal names for hidden type uses,
-or is a type of tuples that the program uses (`isTupleName`). -/
+or is a type of tuples or of optional values that the program uses
+(`isAppliedName`). -/
 def StructDecl.sourceSyntax (sd : StructDecl) : Bool :=
-  (Name.isStructName sd.name || isTupleName sd.name) && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
+  (Name.isStructName sd.name || isAppliedName sd.name) && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
   sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&
   sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax
 
@@ -116,8 +117,8 @@ hides a type. The type occurrence itself is still part of the source grammar. -/
 theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.sourceSyntax = true) (x : Name) :
     sd.name ≠ "$" ++ x := by
   intro hidden
-  have start : isTupleName ("$" ++ x) = false := by
-    simp [isTupleName, String.startsWith_string_iff]
+  have start : isAppliedName ("$" ++ x) = false := by
+    simp [isAppliedName, isTupleName, isOptionalName, String.startsWith_string_iff]
   simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes

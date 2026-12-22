@@ -54,6 +54,7 @@ def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Exp
 function returning a reference that returns it returns a value of type
 `None`, which has no memory origin (#835). -/
 def noneValue : Expr → CheckM Bool
+  | .call f [] => pure (f == noneCall)
   | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
   | _ => pure false
 

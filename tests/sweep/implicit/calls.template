@@ -1,0 +1,335 @@
+@fieldwise_init
+struct D(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, *, copy: Self):
+        print("dcopy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("dmove", move.n)
+        self.n = move.n + 10
+
+    def __deinit__(deinit self):
+        print("ddel", self.n)
+
+
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("conv", n)
+        self.n = n
+
+    @implicit
+    def __init__(out self, d: D):
+        print("convd", d.n)
+        self.n = d.n
+
+    def __init__(out self, a: Int, b: Int):
+        print("two", a, b)
+        self.n = a + b
+
+    def __init__(out self, *, copy: Self):
+        print("ccopy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("cmove", move.n)
+        self.n = move.n + 10
+
+    def __deinit__(deinit self):
+        print("cdel", self.n)
+
+
+struct O(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, var d: D):
+        print("convo", d.n)
+        self.n = d.n
+
+    def __init__(out self, *, copy: Self):
+        print("ocopy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("odel", self.n)
+
+
+struct E(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def md(n: Int) -> D:
+    print("md", n)
+    return D(n)
+
+
+def rc(a: C):
+    print("rc", a.n)
+
+
+def vc(var a: C):
+    print("vc", a.n)
+
+
+def mc(mut a: C):
+    print("mc", a.n)
+
+
+def fc(ref a: C):
+    print("fc", a.n)
+
+
+def ro(a: O):
+    print("ro", a.n)
+
+
+def r2(a: C, b: Int):
+    print("r2", a.n, b)
+
+
+def r3(a: Int, b: C, c: Int):
+    print("r3", a, b.n, c)
+
+
+def rcc(a: C, b: C):
+    print("rcc", a.n, b.n)
+
+
+def rcd(a: C, var b: D, c: C):
+    print("rcd", a.n, b.n, c.n)
+
+
+def bump(mut n: Int) -> Int:
+    n += 1
+    print("bump", n)
+    return n
+
+
+def re(a: E):
+    print("re", a.n)
+
+
+@fieldwise_init
+struct H(Movable):
+    var c: C
+
+
+struct S2(ImplicitlyCopyable):
+    var c: C
+
+    @implicit
+    def __init__(out self, c: C):
+        print("s2", c.n)
+        self.c = c
+
+
+def rs2(s: S2):
+    print("rs2", s.c.n)
+
+
+struct K:
+    def __init__(out self):
+        pass
+
+    def m(self, c: C):
+        print("m", c.n)
+
+    def m2(self, c: C, n: Int):
+        print("m2", c.n, n)
+
+    def m3(self, c: C, d: C):
+        print("m3", c.n, d.n)
+
+    def __getitem__(self, c: C) -> Int:
+        print("get", c.n)
+        return c.n
+
+    def __setitem__(self, c: C, v: C):
+        print("set", c.n, v.n)
+
+
+def ov(c: C):
+    print("ov C", c.n)
+
+
+def ov(n: Int):
+    print("ov Int", n)
+
+
+def ov2(c: C):
+    print("ov2 C", c.n)
+
+
+def ov2(s: String):
+    print("ov2 S", s)
+
+
+def ov4(c: C):
+    print("ov4 C", c.n)
+
+
+def ov4(a: Int8):
+    print("ov4 Int8", a)
+
+
+def ov5(c: C):
+    print("ov5 C", c.n)
+
+
+def ov5(a: Float64):
+    print("ov5 F", a)
+
+
+def mkc(n: Int) -> C:
+    return n
+
+
+def mkcd(n: Int) -> C:
+    var d = D(n)
+    return d
+
+
+def mkcl(n: Int) -> C:
+    return 7
+
+
+def mkout(n: Int, out r: C):
+    r = n
+
+
+def ap(f: def(C) thin -> None, n: Int):
+    f(n)
+
+
+struct SF:
+    var c: C
+
+    def __init__(out self, n: Int):
+        self.c = n
+
+
+def rp(d: D) -> C:
+    return d
+
+
+def rcn(b: Bool) -> C:
+    return 1 if b else D(2)
+
+
+def ovo(o: Optional[Int]):
+    print("ovo opt")
+
+
+def ovo(o: C):
+    print("ovo C")
+
+
+def ovv(var a: C):
+    print("ovv var")
+
+
+def ovv(a: O):
+    print("ovv O")
+
+
+struct KO:
+    def __init__(out self):
+        pass
+
+    def m(self, c: C):
+        print("m C", c.n)
+
+    def m(self, b: Bool):
+        print("m B", b)
+
+
+struct KI:
+    var k: Int
+
+    def __init__(out self, c: C):
+        self.k = 1
+
+    def __init__(out self, n: Bool):
+        self.k = 2
+
+
+def pp(d: D, n: Int):
+    rc(d)
+    rc(n)
+    print("pp", d.n)
+
+
+def pl(var d: D):
+    rc(d)
+    print("pl")
+
+
+@fieldwise_init
+struct HD(Movable):
+    var d: D
+
+
+def roo(a: O, b: O):
+    print("roo", a.n, b.n)
+
+
+def roc(a: O, b: C):
+    print("roc", a.n, b.n)
+
+
+def rob(a: O, b: Int):
+    print("rob", a.n, b)
+
+
+def rcb(a: C, b: Int):
+    print("rcb", a.n, b)
+
+
+def bd(mut d: D) -> Int:
+    d.n += 1
+    print("bd", d.n)
+    return d.n
+
+
+def i2(a: C, b: Int) -> Int:
+    print("i2", a.n, b)
+    return a.n + b
+
+
+def i3(a: Int, b: Int) -> Int:
+    print("i3", a, b)
+    return a + b
+
+
+def r4(a: C, b: C, c: C):
+    print("r4", a.n, b.n, c.n)
+
+
+@fieldwise_init
+struct PR(Movable):
+    var a: C
+    var b: C
+
+
+def rb(a: C) -> Bool:
+    print("rb", a.n)
+    return a.n < 2
+
+
+def main():
+#each
+    $body
+#end

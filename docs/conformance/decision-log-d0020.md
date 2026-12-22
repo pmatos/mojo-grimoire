@@ -22,8 +22,9 @@ file-size budget.
 - Decision and rationale: the fixed compiler builds these programs and
   runs them as the pin runs the neighbouring shapes it builds
   ([evidence](#evidence)). The model did so already.
-- Upstream report: not filed; [the draft](compiler-bugs/d0020.json)
-  awaits the human.
+- Upstream report: none; the human dropped
+  [the draft](compiler-bugs/d0020.json) on 2026-12-22, since Modular chose to
+  reject such programs.
 
 ## Programs
 

@@ -31,11 +31,6 @@ def eagerValue (prog : Program) : Expr → Expr
     if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
   | e => e
 
-/-- An element of a tuple that is `None` is the value of its type. -/
-def noneElement : Expr × Option Ty → Expr × Option Ty
-  | (.place (.var "None"), none) => (.call noneCall [], some .noneType)
-  | r => r
-
 /-- Whether an element of a tuple literal names a type of the program or the
 prelude, which is no value: no element is left in its place, and the
 literal fits no initializer of a tuple. -/
@@ -51,7 +46,7 @@ a type is read as it is converted, so a subscript read late is read in its
 turn there (`eagerValue`). -/
 def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
-  let elements := fun ts => ((elements ts).map noneElement).filter (!typeElement prog ·)
+  let elements := fun ts => (elements ts).filter (!typeElement prog ·)
   let placed := (tupleTypes? prog exp).bind fun us =>
     if us.length != n then none else
     let es := elements us
@@ -85,7 +80,7 @@ def defaultElement (prog : Program) : Ty → Option Expr
 have the types `us`, from the inferred arguments `es`. -/
 def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × Option Ty)) :
     Expr × Option Ty :=
-  let es := if es.isEmpty then (us.mapM (defaultElement prog)).getD [] else (es.map noneElement).map Prod.fst
+  let es := if es.isEmpty then (us.mapM (defaultElement prog)).getD [] else es.map Prod.fst
   (.call (typeName t) es, some t)
 
 /-- The calls of the prelude that tuples have: `len(t)` is the method of

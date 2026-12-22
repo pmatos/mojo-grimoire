@@ -31,9 +31,9 @@ do not count (rule 3).
 2. **Type.** The two arms get one type, found in this order (`tw_*`,
    `te_*`, `tn_*`, `tr_*`). A list literal in an arm takes the type
    expected of the conditional, if there is one. Then:
-   - arms of one type have that type. Two literals of one kind take their
-     default type first, so `1 if c else 2` is an `Int`, and so is
-     `1 if c else 1` (`tn_same_lit`);
+   - arms of one type have that type. Literals are of one type when their
+     values are equal, and then take their default type: `1 if c else 1` is
+     an `Int` (`tn_same_lit`, `lt_F_same`, `lt_F_eqval`);
    - if exactly one arm converts to the type of the other by itself, that
      type: `1 if c else x` has the type of `x`, and `n if c else o`, with an
      `Int` and an `Optional[Int]`, is an `Optional[Int]` (`tw_i_v8`,
@@ -41,15 +41,20 @@ do not count (rule 3).
    - otherwise, if a type is expected and both arms convert to it, that
      type: `var x: Float64 = 1 if c else 2.5`,
      `var o: Optional[Int] = 1 if c else None` (`te_F_i_f`, `te_Oi_i_N`,
-     `te_C_vi_D`);
+     `te_C_vi_D`). So do two literals of different values, as in
+     `var x: Float64 = 1 if c else 2` (`lt_*`);
+   - otherwise two literals of one kind have their default type:
+     `1 if c else 2` is an `Int` (`lt_int`, `lt_arg`, `lt_Of`);
    - otherwise it is `typeMismatch`: an "ambiguous merge" when each arm
      converts to the type of the other, as `1` and `2.5` do (`tw_i_f`,
      `tn_mutual`), "not compatible" when neither does (`tw_vi_vf`), even
      when both would convert to a third type (`tn_common`).
 
    The result then converts to the expected type as any value of its type
-   would. So `var x: Float64 = 1 if c else 2` is `typeMismatch`: the arms
-   make an `Int`, which does not convert (`te_F_i_i`).
+   would. So `var x: Float64 = 1 if c else 1` is `typeMismatch`: the arms
+   make an `Int`, which does not convert (`te_F_i_i`). The same holds of
+   `(1 if c else 2) if c else 3`, whose first arm expects nothing and is an
+   `Int` (`lt_nest`, `lt_nest_l`).
 
    A type is expected by a `var` with a type, an assignment, a `return`,
    and an element of a list or tuple literal that has one itself, through
@@ -223,7 +228,8 @@ function runs with `c` true, then false.
   `Int8`, `Int16`, `String`, `Bool`, `Optional[Int]`, `List[Int]` and
   `Tuple[Int, Int]`; `l`, `L`, `fl` the literals `[1, 2]`, `[]`, `[1.5]`;
   `t`, `ft` tuple literals; `C` a struct that an `Int` and a `D` convert to.
-  `tr_*` are random nestings of these.
+  `tr_*` are random nestings of these. `lt_*` have two literals of one
+  kind, in `ternary-types/`.
 - `tn_`, `tc_`: types with nothing expected, and what each context expects.
 - `pu_AB`: `use`, a `var` and `take` of a conditional with arms of kinds A
   and B; `pc_AB` passes it `mut`. The kinds: `x` a variable, `f` a field,
@@ -252,15 +258,18 @@ the other four were assignments to a variable that an arm names, and gave
 the last point of rule 5. It then predicted every line of 110 new functions
 and the four again. A second script applies rule 2 to random nestings of
 typed arms in five contexts: it named the type or the error of 600 out of
-600. The recorded `r_*` and `tr_*` are samples of both. The scripts are in
+600. It missed one point, which the model's own tests found later: the
+nestings repeated one literal of each kind, so no arms were two literals of
+different values. The `lt_*` probes added that case. The recorded `r_*` and `tr_*` are samples of both. The scripts are in
 the project files under `ternary/`. Rules 7 to 9 rest on the hand-written
 probes alone.
 
 ## The model
 
 The model reads no conditional expression yet. It answers all but one of the
-674 probes, here and in `ternary-types/`, with a syntax error, and those 673
+705 probes, here and in `ternary-types/`, with a syntax error, and those 704
 are in the two folders' `behind.json` under #1753. It agrees on
 `ps_ro_int_ref`, whose program has no conditional. In 212 of them the first
 thing it does not read is the decorator `@implicit`, which marks an
-initializer as a conversion: the step that models this rule needs it too.
+initializer as a conversion: the step that models this rule needs it too,
+and [implicit](../implicit/README.md) holds its rule and its probes.

@@ -35,6 +35,12 @@ that is not mutable is `immutablePlace`, and an argument that cannot be
 written is `notPrintable`.
 :::
 
+:::readable MojoGrimoire.Check.materialized
+*Rule: the type of a stored literal.* A variable that a quoted literal
+initializes is a `String`, unless the literal is copied explicitly, as in
+`var c = "ab".copy()`, which keeps the literal's type.
+:::
+
 :::readable MojoGrimoire.Check.textArgCode MojoGrimoire.Check.decodeTextArg MojoGrimoire.Check.textArgOfCode MojoGrimoire.Check.textWriterMethod MojoGrimoire.Check.textWriterOp MojoGrimoire.Check.textWriterBase
 *Writers of text.* `join` and `format` take arguments of any type that
 can be written, so their operation depends on the types of the
@@ -149,7 +155,7 @@ MojoGrimoire.Check.stringLiteralCallee 13466633754096337528
 
 MojoGrimoire.Check.stringLiteralCall 15439426604519245215
 
-MojoGrimoire.Check.StringOp.literalResult 1259923855119395353
+MojoGrimoire.Check.StringOp.literalResult 10629713774862262583
 
 MojoGrimoire.Check.JustifySide 403555315471680637
 
@@ -188,4 +194,6 @@ MojoGrimoire.Check.textWriterMethod 1066413194894463357
 MojoGrimoire.Check.textWriterOp 5184917038826424925
 
 MojoGrimoire.Check.textWriterBase 18220711983734814300
+
+MojoGrimoire.Check.materialized 16447005504595026372
 ```

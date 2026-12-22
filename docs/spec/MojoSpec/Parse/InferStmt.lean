@@ -126,6 +126,8 @@ that name still denotes a local reference when its binding gives fresh
 storage, as with a copied range or the result of a list search.
 The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
+A variable declared with the type `Optional` alone holds a value of the type
+that its initial value has.
 :::
 
 ```pins
@@ -138,9 +140,9 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 1028432288107266444
 
-MojoGrimoire.Parse.inferSimpleStmt 15083704972836793604
+MojoGrimoire.Parse.inferSimpleStmt 3546390662150656784
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 11412122401948625041
+MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 
 MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 

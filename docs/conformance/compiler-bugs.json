@@ -133,7 +133,9 @@
         "structs/assign_target_field",
         "structs/assign_target_returned_ref",
         "structs/assign_target_returned_ref_right",
-        "structs/assign_target_returned_ref_single"
+        "structs/assign_target_returned_ref_single",
+        "structs/assign_target_optional_and",
+        "structs/assign_target_optional_or"
       ],
       "entry": "compiler-bugs/d0012.json"
     },
@@ -289,7 +291,7 @@
     {
       "decision_log": null,
       "issue": 1225,
-      "title": "Span.swap_elements is declared raises but writes out of bounds instead of raising",
+      "title": "Span.swap_elements is declared raises, but with a negative index it writes outside the span instead of raising",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1225.json"
     },
@@ -352,7 +354,7 @@
     {
       "decision_log": null,
       "issue": 1770,
-      "title": "a loop variable stays valid when the loop's body changes the collection, and the program reads freed memory",
+      "title": "the variable of a loop over a Dict or Set stays valid when the loop's body changes the collection, and the program reads a destroyed value",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1770-loop-variable.json"
     },

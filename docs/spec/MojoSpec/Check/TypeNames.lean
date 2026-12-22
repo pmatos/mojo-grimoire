@@ -79,6 +79,7 @@ duplicate takes precedence over a later use of a value as a type.
 An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.
+`Optional` takes exactly one type, and any other number is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
@@ -168,7 +169,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15764309048563472297
 
 MojoGrimoire.Check.nameError 6492162706011450068
 
-MojoGrimoire.Check.annotationErrorIn 6387213794365323702
+MojoGrimoire.Check.annotationErrorIn 16257533624343398447
 
 MojoGrimoire.Check.argumentError 10242085538546162031
 ```

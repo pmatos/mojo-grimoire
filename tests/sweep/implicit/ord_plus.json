@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "aconv 1",
+    "e 2",
+    "aconv 2",
+    "aconv 3",
+    "e 3",
+    "aconv 3",
+    "aconv 6",
+    "6"
+  ],
+  "class": null,
+  "diagnostic": null
+}

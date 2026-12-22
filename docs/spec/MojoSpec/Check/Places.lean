@@ -78,6 +78,8 @@ $`\hat{}` on the way.
 Both rejections are checks of the flow phase, which the type phase skips
 (`flowCheck`): there every variable is whole and no reference is
 invalidated.
+A method of an optional value named without a call is
+`unsupportedBoundMethod`.
 :::
 
 :::readable MojoGrimoire.Check.rangeIndexed MojoGrimoire.Check.rangeIndexBase.indexed MojoGrimoire.Check.rangeIndexBase (pin := MojoGrimoire.Check.checkAssign) (pin := MojoGrimoire.Check.subscriptType)
@@ -190,7 +192,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.memberTy 4462040832027656671
+MojoGrimoire.Check.memberTy 2200771706147793447
 
 MojoGrimoire.Check.rejectLackedMember 15481043153060717237
 

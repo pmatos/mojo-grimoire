@@ -86,15 +86,6 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (e, (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r)
   | _ => stringCall m receiver args
 
-/-- The type of a variable that a value of type `t`, the inferred `e`,
-initializes: a literal becomes a String, unless `e` is an explicit
-copy of a literal, which keeps the literal type (#238). -/
-def materialized (e : Expr) : Option Ty → Option Ty
-  | some (.str s) => match e with
-    | .call f _ => if f == stringLiteralCallee "copy" then some (.str s) else some .string
-    | _ => some .string
-  | t => t
-
 /-- Whether `t` is a String or a literal. -/
 def textTy (t : Option Ty) : Bool := t matches some .string | some (.str _)
 

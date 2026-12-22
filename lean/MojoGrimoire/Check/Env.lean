@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
@@ -97,7 +98,9 @@ function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately. The in-place operators of numbers
 have their own signature (`numInPlaceSig`), and so has the value of an
-element that is `None` (`noneCall`). A tuple literal that still has no type,
+element that is `None` (`noneCall`). An operand of `is` that
+is not `None` fits no parameter of the operator (`isCall`), and a type with
+no such operator lacks its method. A tuple literal that still has no type,
 since an element has none, is `noMatchingInit`.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
@@ -112,6 +115,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := numInPlaceSig f then pure sig else
   if f == tupleCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
+  if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with

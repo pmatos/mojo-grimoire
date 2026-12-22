@@ -39,10 +39,9 @@ on their own. A parameter of the type `Tuple[Int, Float64]` rejects
 `(1, 2)`.
 :::
 
-:::readable MojoGrimoire.Parse.noneElement MojoGrimoire.Parse.typeElement
-*Rule: `None` and types as elements.* `None` is an element of the type of
-`None`. The name of a type is no value: a literal that holds one fits no
-initializer of a tuple.
+:::readable MojoGrimoire.Parse.typeElement
+*Rule: types as elements.* The name of a type is no value: a literal that
+holds one fits no initializer of a tuple.
 :::
 
 :::readable MojoGrimoire.Parse.tupleCreation MojoGrimoire.Parse.defaultElement
@@ -68,7 +67,7 @@ have one type.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleLiteral 16281726167295339952
+MojoGrimoire.Parse.tupleLiteral 12265477103765223081
 
 MojoGrimoire.Parse.fitsElement 8145770712874559948
 
@@ -76,11 +75,9 @@ MojoGrimoire.Parse.eagerValue 18277581857789319271
 
 MojoGrimoire.Parse.argumentTy 13055242383240902035
 
-MojoGrimoire.Parse.noneElement 11165816554461847234
+MojoGrimoire.Parse.typeElement 2177878174575938952
 
-MojoGrimoire.Parse.typeElement 4285029452210906315
-
-MojoGrimoire.Parse.tupleCreation 11031385542221080005
+MojoGrimoire.Parse.tupleCreation 2883013910470789857
 
 MojoGrimoire.Parse.defaultElement 15073115459616136654
 

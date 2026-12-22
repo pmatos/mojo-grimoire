@@ -12,14 +12,17 @@
   "fixed": "builds at every level and gives what the default build gives",
   "model": "has no Float8 values yet; the probes a_cmp_* and a_div_* of the Float8 types are not recorded, and the model leaves these operations outside the subset when it evaluates them (tests/sweep/floats/README.md, \"The programs left out\")",
   "upstream": {
-    "status": "unfiled",
+    "status": "not-filed",
     "draft": null,
     "draft_text": "**Title:** [BUG] Float8 comparisons, `//` and `%` on run-time values fail to translate to LLVM IR at -O0 and -O1, and build at the default level\n\n### Bug description\n\nFor the four `Float8` types (`Float8_e4m3fn`, `Float8_e4m3fnuz`, `Float8_e5m2`, `Float8_e5m2fnuz`), a comparison, `//` or `%` on values known only at run time does not build at `-O0` or `-O1`: the generated LLVM IR applies `fcmp` and `llvm.floor` to `i8`. The default level and `-O3` build the same program and print the right results.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef show(a: Float8_e5m2, b: Float8_e5m2):\n    print(a < b, a == b, a // b, a % b)\n\n\ndef main():\n    show(1.0, 2.0)\n```\n\n```sh\nmojo build -O0 repro.mojo -o repro0 && ./repro0\nmojo build -O1 repro.mojo -o repro1 && ./repro1\nmojo build repro.mojo -o repro && ./repro\n```\n\n### Actual behavior\n\nThe default level and `-O3` print `True False 0.0 1.0`. `-O0` and `-O1` fail. A program with only the comparisons fails with:\n\n```text\nInvalid operand types for FCmp instruction\n  %13 = fcmp oeq i8 %0, %1\n[... one such pair for each of the other comparisons ...]\nmojo: error: failed to produce an archive for the module: failed to translate a module slice to LLVM IR\n```\n\nA program with only `//` and `%` fails with:\n\n```text\nMojo/stdlib/std/simd.mojo:1332:48: error: call intrinsic signature i8 (i8) to overloaded intrinsic \"llvm.floor\" does not match any of the overloads: intrinsic return type (overload type 0) expected any fp or fp vector, but got i8\nrepro.mojo:2:13: note: called from\nMojo/stdlib/std/simd.mojo:1332:48: error: LLVM Translation failed for operation: llvm.call_intrinsic\n```\n\nThe same holds for the other three `Float8` types. All results are the same with `--fp-mode contract=off`.\n\n### Expected behavior\n\nThe program builds at every optimization level and prints `True False 0.0 1.0`, as the default build does.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "related": [
+      "https://github.com/modular/modular/issues/6855",
+      "https://github.com/modular/modular/issues/8083"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-22, checked read-only: the documentation says that on a CPU these types \"support +, -, *, and /, but comparisons such as == and < fail to compile\" (`reference/numeric-types.mdx`), so this is a known limit. modular/modular#6855, open, reports that `Float8` arithmetic aborts in the lowering to LLVM, and modular/modular#8083, open and accepted, that `isfinite` fails to translate. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there. 2026-12-22, the human, asked whether to drop the four reports that Modular already fixed, tracks or documents: \"Drop all four\". So this draft is not filed (#177)."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",

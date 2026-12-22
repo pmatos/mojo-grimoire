@@ -57,6 +57,7 @@ and inequality, and has no expected type beside an array.
 These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
+`==` and `!=` on an optional value come first, by the rule of optional values.
 :::
 
 :::readable MojoGrimoire.Parse.unaryCall
@@ -67,7 +68,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 11383076271945006885
+MojoGrimoire.Parse.TyEnv.binary 5529519605333758931
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 

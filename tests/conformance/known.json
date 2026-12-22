@@ -34,6 +34,8 @@
     "structs/assign_target_and_left": "D-0012",
     "structs/assign_target_and_right": "D-0012",
     "structs/assign_target_field": "D-0012",
+    "structs/assign_target_optional_and": "D-0012",
+    "structs/assign_target_optional_or": "D-0012",
     "structs/assign_target_or_right": "D-0012",
     "structs/assign_target_or_right_unread": "D-0012",
     "structs/assign_target_returned_ref": "D-0012",
