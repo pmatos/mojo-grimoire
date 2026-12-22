@@ -1,0 +1,6 @@
+{"template": "matrix_vT.template", "cases": [
+{"name": "vT_no_named", "statements": ["with X_vT_no(1) as x:\n    print(\"body\", x.n)\n    print(\"still\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "del 1", "make 10", "body 10", "still", "del 10", "after"]},
+{"name": "vT_no_anon", "statements": ["with X_vT_no(1):\n    print(\"body\")\nprint(\"after\")"], "outcome": "finished", "stdout": ["make 1", "enter 1", "del 1", "make 10", "body", "del 10", "after"]},
+{"name": "vT_no_place", "statements": ["var c = X_vT_no(1)\nwith c as x:\n    print(\"body\", x.n)\nprint(\"after\")"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'X_vT_no' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "vT_no_bad", "statements": ["with X_vT_no(1) as x:\n    bad()\nprint(\"after\")"], "outcome": "failed", "stdout": ["make 1", "enter 1", "del 1", "make 10", "raise", "del 10"], "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"}
+]}
