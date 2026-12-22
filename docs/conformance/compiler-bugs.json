@@ -492,6 +492,34 @@
     },
     {
       "decision_log": null,
+      "issue": 1597,
+      "title": "a local comptime takes the value of a later comptime of the same name, unless something uses it in between",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-comptime-order.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1597,
+      "title": "an unused comptime inside a nested block is never checked: comptime A = nope is accepted",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-unused-comptime.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1597,
+      "title": "the compiler crashes on `except Optional:`, a generic type that has an implicit initializer, with no arguments",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-except-generic.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1597,
+      "title": "the compiler segfaults when a program declares its own trait Deinitable, if the file's name sorts before std",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-own-deinitable.json"
+    },
+    {
+      "decision_log": null,
       "issue": 1593,
       "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
