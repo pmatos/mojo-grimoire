@@ -67,7 +67,16 @@ which on the PR's own head is the first step.
 
 A push to `main` runs `ci.yml` without `spec` too: it rebuilds `lean/` from
 scratch and saves the build for pull requests, and re-runs the cheap checks.
+A newer push never cancels it, but waits, and replaces any push that waited
+before it. While it did cancel, eight pushes in a row on 2026-12-22 saved no
+build for almost three hours, and pull requests that changed only documents
+rebuilt the model.
 `.github/workflows/pages.yml` renders the spec from every push to `main`.
+
+A PR that finds the queue empty waits 30 seconds for others to join its batch
+(`batch_max_wait_time`). It was five minutes until 2026-12-22, a seventh of
+the 36 minutes that the median PR took from ready to merged, and four of 60
+batches held a second PR.
 
 Measured on 2026-12-09 over 300 runs: the `static` job took a minute,
 `lean-build` five, `spec` ten, and every PR ran the full suite about four

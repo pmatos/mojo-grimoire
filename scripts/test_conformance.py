@@ -72,6 +72,8 @@ class Reports(unittest.TestCase):
         cases = ["area/pass", "area/known", "area/fail", "area/missing"]
         expected = Result("finished", ("ok",))
         mismatch = Result("finished", ("wrong",))
+        # By program, not in order: `check` runs the model on several at once.
+        wrong = {SUITE / "area" / "known.mojo", SUITE / "area" / "fail.mojo"}
         with (
             tempfile.TemporaryDirectory() as directory,
             mock.patch.dict(
@@ -87,7 +89,7 @@ class Reports(unittest.TestCase):
             ),
             mock.patch(
                 "conformance.run_model",
-                side_effect=[expected, mismatch, mismatch, expected],
+                side_effect=lambda p: mismatch if p in wrong else expected,
             ),
             redirect_stdout(io.StringIO()),
             redirect_stderr(io.StringIO()),

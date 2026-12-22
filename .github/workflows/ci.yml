@@ -19,9 +19,13 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request cancels the run of the one before. On main a
+# run finishes, and only the newest push waits behind it: main's run saves
+# the Lean build that every pull request starts from, and while a push
+# cancelled it, a burst of merges left them all a build hours old.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -208,6 +212,14 @@ jobs:
           lookup-only: ${{ github.event_name != 'pull_request' }}
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run lean-build --all-files --hook-stage manual --verbose --show-diff-on-failure
+      # Only main saves, keyed by its commit, and as soon as the build and its
+      # checks passed, so that the next pull request finds it.
+      - name: Save the Lean build
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lean/.lake/build
+          key: ${{ steps.lean-build.outputs.cache-primary-key }}${{ github.sha }}
       - if: ${{ !cancelled() }}
         env:
           JUNIT_DIR: ${{ env.REPORT_TESTS == 'true' && format('{0}/junit', runner.temp) || '' }}
@@ -230,13 +242,6 @@ jobs:
             ~/.elan/toolchains
             docs/spec/.lake/packages
           key: ${{ steps.lean-cache.outputs.cache-primary-key }}
-      # Only main saves, when every hook passed, keyed by its commit.
-      - name: Save the Lean build
-        if: success() && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: lean/.lake/build
-          key: ${{ steps.lean-build.outputs.cache-primary-key }}${{ github.sha }}
       - name: Share conformance results with the reporting step
         if: ${{ !cancelled() && env.REPORT_TESTS == 'true' }}
         continue-on-error: true
