@@ -45,7 +45,9 @@ call: they are all evaluated before the first of them is converted
    must first fit what the getter gives, and is then converted for the
    setter: with a getter that gives an `Int` and a setter that takes a `C`,
    `k[3] = 4` converts twice and `k[C(3)] = C(4)` is `typeMismatch`
-   (`idx_set`, `ord_set`, `set_expl`).
+   (`idx_set`, `ord_set`, `set_expl`). When the getter gives the struct,
+   that first conversion is the only one of the value, and it comes before
+   that of the index (`set_same`).
 
 3. **Which.** The parameter's type must be the type of the value. No
    second conversion helps:
@@ -105,7 +107,9 @@ call: they are all evaluated before the first of them is converted
 8. **Errors.** The misplaced decorators of rule 1 have no error class yet. A
    value that no initializer takes is `typeMismatch` where a type is
    expected, and `noMatchingInit` in a call of the initializer by name
-   (`expl_*`), even of a `C` that is a value, as in `C(C(1))` (`cc`).
+   (`expl_*`), even of a `C` that is a value, as in `C(C(1))` (`cc`). All the
+   initializers of a struct are checked before a member that follows the first
+   of them (`init_order`), as the overloads of a function are.
 
 ## Tested by prediction
 
@@ -132,6 +136,20 @@ such as a misplaced decorator.
 
 ## The model
 
-The model does not read `@implicit` yet, so it answers every probe but
-`trait_arg` with a syntax error, and `behind.json` lists the other 192 under
-#1753.
+The model follows this rule, and `behind.json` lists the 22 probes that it
+still misses under #1753:
+
+- A `var` argument that is copied, with a conversion after it, is copied
+  after that conversion instead of before it (`ord_var_copy`,
+  `ord_var_copy2`, `r_4`, `r_7`).
+- `@implicit` with parentheses or written twice (`paren`, `twice`, `dep`), a
+  `ref` with a type (`refbind`, `vref`, `vref2`), an argument given by its
+  keyword (`expl_kw`) and a default value that converts (`deflt`) are not
+  read.
+- `append`, `insert` and an `Optional` move no element with a move
+  initializer (`append_t`, `insert`, `opt_c2`).
+- A misplaced decorator is a syntax error, and the recorded rejection has no
+  class to compare with (`copyimpl`, `def_impl`, `meth_impl`, `moveimpl`,
+  `no_params`, `two_req`).
+- A list literal passed to a struct has another error class
+  (`listlit_arg`).

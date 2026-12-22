@@ -213,16 +213,17 @@ the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
 `__deinit__(deinit self)` with the body it records. A generic method's
 type parameters, which `generics` records under `S.m`, go with the first
-method of its name, a static method follows `@staticmethod`, and a
+method of its name, a static method follows `@staticmethod`, an initializer
+that is a conversion `@implicit`, and a
 parameter has the default value that `defaults` records under `S.m`. -/
 def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List Name)) := [])
     (defaults : List (Name × List (Name × Expr)) := []) : Member → List String
   | .field i => match sd.fields[i]? with
     | some (f, t) => line 1 ("var " ++ f ++ ": " ++ tyText t)
     | none => []
-  | .init => (sd.replacedInits.filter (fun fd => fd.name == "__init__") ++
-      sd.init.toList).flatMap fun fd => funLines 1 fd []
-        ((defaults.lookup (sd.name ++ ".__init__")).getD [])
+  | .init => (sd.earlierInits ++ sd.init.toList).zipIdx.flatMap fun (fd, i) =>
+      (if sd.implicitInits.contains i then line 1 "@implicit" else []) ++
+        funLines 1 fd [] ((defaults.lookup (sd.name ++ ".__init__")).getD [])
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
@@ -244,7 +245,9 @@ trait it stands for. One with no members holds `pass`. -/
 def structLines (sd : StructDecl) (ms : List Member)
     (generics : List (Name × List (Name × List Name)) := [])
     (defaults : List (Name × List (Name × Expr)) := []) : List String :=
-  let header := (if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
+  let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
+  let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
+      else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
     [(if sd.trait then "trait " else "struct ") ++ sd.name ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd) ++ ":"]

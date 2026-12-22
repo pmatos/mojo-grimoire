@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ConversionOrder
 import MojoGrimoire.Parse.InferLine
 
 /-!
@@ -26,6 +27,9 @@ each in a hidden variable of its own (`hoist`), while the places on their
 left are read once the operation runs, as they always are. A conditional in
 the right operand of `and` or `or` runs only when the left one lets it, and
 one in the condition of a loop before each round.
+
+The arguments of a call that converts one of them are evaluated in the same
+way, before the first conversion (`TyEnv.waits`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -80,14 +84,15 @@ def Place.splits (prog : Program) (env : TyEnv) : Place → Bool
   | .deref _ e => Expr.splits prog env e
 
 /-- Whether evaluating the expression `e` makes the value of a conditional,
-one that is no reference to two places. -/
+one that is no reference to two places, or runs a call whose conversions
+wait for its arguments (`TyEnv.waits`). -/
 def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call _ es => Expr.listSplits prog env es
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es
-  | .method p _ es => Place.splits prog env p || Expr.listSplits prog env es
+  | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
   | .binary _ a b => Expr.splits prog env a || Expr.splits prog env b
@@ -159,6 +164,11 @@ def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
     pure (e :: (← sc.hoistAll es))
 end
 
+/-- The arguments `es` of the call `e`, each evaluated now when a conversion
+of one waits for another (`TyEnv.waits`). -/
+def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
+  if (← get).env.waits sc.prog e then sc.hoistAll es else pure es
+
 /-- Whether the inferred arm `e` is a value that a call or an operation
 makes, and not a place, a transfer, a constant or a reference. -/
 def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
@@ -167,15 +177,16 @@ def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | e => !constantArg e && !env.refResult prog e
 
 /-- Gives the value of the arm `e` of a conditional of the type `t` to
-`put`: at once when it is a place, and otherwise once it is made in a
-variable of its own, also when it names the variable `target`, which `put`
+`put`: at once when it is a place, and otherwise once it is made, or
+converted by an initializer, in a variable of its own, also when it names the variable `target`, which `put`
 changes. -/
 def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
     (e : Expr) : LowerM Unit := do
   let env := (← get).env
   let (e', u) := inferExpr sc.prog env .unknown e
   let own := target.any fun x => Expr.names x e
-  if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e') then put e
+  let converts := (u.bind (implicitInit? sc.prog · t)).isSome
+  if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
   else
     let h ← hiddenName
     sc.emit (.decl h t (some e))
@@ -229,7 +240,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
         pure (.call noneCall [])
   | .call f es => do
-    pure (.call f (← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es))
+    let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
+    pure (.call f (← sc.beforeConversions (.call f es) es))
   | .list t es => do
     pure (.list t (← sc.lowerAll (elementsOf sc.prog (if t == .unknown then exp else t) es.length) es))
   | .listInit t es => do pure (.listInit t (← sc.lowerAll [] es))
@@ -239,7 +251,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .method p m es => do
     let q ← sc.lowerPlace p
     let q ← if Expr.listSplits sc.prog (← get).env es then sc.hoistPlace q else pure q
-    pure (.method q m (← sc.lowerAll [] es))
+    let es ← sc.lowerAll [] es
+    pure (.method q m (← sc.beforeConversions (.method q m es) es))
   | .callValue t c es => do
     let d ← sc.lower .unknown c
     let d ← if Expr.listSplits sc.prog (← get).env es then sc.hoist d else pure d

@@ -21,17 +21,17 @@ private def say (s : String) : Stmt := .print [.str s]
 /-- `@fieldwise_init struct Res: var id: Int; def __deinit__(deinit self): print(self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.place (.field (v "self") "id")]], [], [], false, [], false, [], false, []⟩
+    some [.print [.place (.field (v "self") "id")]], [], [], false, [], false, [], false, [], []⟩
 
 /-- `@fieldwise_init struct Box: var r: Res; def get(ref self) -> ref [self] Box: return self` -/
 private def boxDecl : StructDecl :=
   ⟨"Box", [("r", res)], .none, true, none, none,
     [⟨"get", [⟨.ref, "self", .struct "Box"⟩], .struct "Box",
-      [.ret (some (use "self"))], some ["self"], false⟩], [], false, [], false, [], false, []⟩
+      [.ret (some (use "self"))], some ["self"], false⟩], [], false, [], false, [], false, [], []⟩
 
 /-- `@fieldwise_init struct Pair: var items: Array[Int, 2]` -/
 private def pairDecl : StructDecl :=
-  ⟨"Pair", [("items", .array .int 2)], .none, true, none, none, [], [], false, [], false, [], false, []⟩
+  ⟨"Pair", [("items", .array .int 2)], .none, true, none, none, [], [], false, [], false, [], false, [], []⟩
 
 /-- `def pick(ref a: Res, ref b: Res, first: Bool) -> ref [a, b] Res:
 if first: return a else: return b` -/
@@ -256,7 +256,7 @@ private def functionOrigin (c : Conv) : Option CheckError :=
 private def registerResult (conv : Conv) (os : List Name := ["a"]) : Option CheckError :=
   let ty := Ty.struct "P"
   let sd : StructDecl := ⟨"P", [("n", .int)], .explicit, true, none, none, [], [], false,
-    ["Copyable", "RegisterPassable"], false, [], false, []⟩
+    ["Copyable", "RegisterPassable"], false, [], false, [], []⟩
   let fd : FunDecl := ⟨"sr", [⟨conv, "a", ty⟩], ty, [.ret (some (use "a"))], some os, false⟩
   verdict { (prog [] [fd]) with structs := sd :: (prog []).structs }
 
