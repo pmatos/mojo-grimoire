@@ -76,10 +76,11 @@ Changing an element preserves the capacity of the enclosing list.
 Equality, ordering, printing and destruction only visit live elements.
 :::
 
-:::readable MojoGrimoire.Interp.Value.narrow MojoGrimoire.Interp.Value.narrowList MojoGrimoire.Interp.Value.narrowFields MojoGrimoire.Interp.Value.toInt
+:::readable MojoGrimoire.Interp.Value.narrow MojoGrimoire.Interp.Value.narrowFields MojoGrimoire.Interp.Value.toInt MojoGrimoire.Interp.Value.sizeOf_elem
 *Definition: an integer literal becomes an integer.* An integer literal
-becomes an $`\mathsf{Int}` by wrapping its exact value to 64 bits; a list
-or a struct becomes itself with the values inside it narrowed. Any other
+becomes an $`\mathsf{Int}` by wrapping its exact value to 64 bits, and a
+struct becomes itself with the values inside it narrowed. A list never
+holds a literal: a value is narrowed when it becomes an element. Any other
 value stays as it is. The integer an integer value is is itself for an
 $`\mathsf{Int}`, and the wrapped value for an integer literal.
 :::
@@ -107,7 +108,7 @@ value holds nothing when it is $`\bot`, or a struct with fields that each
 hold nothing; a struct with no fields holds itself.
 :::
 
-:::readable MojoGrimoire.Interp.Value.initialized MojoGrimoire.Interp.Value.initializedFields MojoGrimoire.Interp.Value.initializedElems
+:::readable MojoGrimoire.Interp.Value.initialized MojoGrimoire.Interp.Value.initializedFields
 *Definition: initialization.* A struct is initialized when every field is
 initialized, and a list or array when every element is initialized. This
 includes a struct with no fields and an empty collection. The marker
@@ -134,45 +135,43 @@ MojoGrimoire.Interp.Ref 10512971760788017639
 
 MojoGrimoire.Interp.grownCapacity 11059263460611305980
 
-MojoGrimoire.Interp.Value.fromIterable 2975901259462712022
+MojoGrimoire.Interp.Value.fromIterable 5805203635061790713
 
-MojoGrimoire.Interp.Value.packed 658256562591058853
+MojoGrimoire.Interp.Value.packed 9254550265217935176
 
-MojoGrimoire.Interp.Value 17823643115332496351
+MojoGrimoire.Interp.Value 14612674211873567805
 
-MojoGrimoire.Interp.Value.narrow 4327067610813191214
-
-MojoGrimoire.Interp.Value.narrowList 7091505305601234052
+MojoGrimoire.Interp.Value.narrow 2083650876309411534
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 4125934222139258353
+MojoGrimoire.Interp.Value.toInt 10537139878386579709
 
 MojoGrimoire.Interp.Step 11790838311114371513
 
-MojoGrimoire.Interp.Value.get 1999549741518532026
+MojoGrimoire.Interp.Value.get 4649452569541196789
 
-MojoGrimoire.Interp.Value.set 5887584381177039191
+MojoGrimoire.Interp.Value.set 1228198155263938689
 
-MojoGrimoire.Interp.Value.blank 13492443844953510093
+MojoGrimoire.Interp.Value.blank 16295332481784174113
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 2145602086958365651
+MojoGrimoire.Interp.Value.empty 3256490087832521187
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 11062318536573167655
+MojoGrimoire.Interp.Value.initialized 11802065187474484688
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
-MojoGrimoire.Interp.Value.initializedElems 798360869285900260
-
-MojoGrimoire.Interp.Value.show 1480919008395859874
+MojoGrimoire.Interp.Value.show 3208926371842684780
 
 MojoGrimoire.Interp.Value.ofNumber 14827725512045526196
 
-MojoGrimoire.Interp.Value.number? 64345789011003782
+MojoGrimoire.Interp.Value.number? 5653301520051389109
 
 MojoGrimoire.Interp.integerValue 1554346705940606214
+
+MojoGrimoire.Interp.Value.sizeOf_elem 7232614252795918029
 ```

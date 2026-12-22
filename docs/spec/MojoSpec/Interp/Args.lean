@@ -162,9 +162,9 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 16379212161131102162
+MojoGrimoire.Interp.asInt 6060226605636837553
 
-MojoGrimoire.Interp.asBool 7953946079122247961
+MojoGrimoire.Interp.asBool 12842477347488335231
 
 MojoGrimoire.Interp.lookupVar 8435818687206724036
 
@@ -176,15 +176,15 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 4776660292698757772
+MojoGrimoire.Interp.listMethodOn 9168437740838236632
 
-MojoGrimoire.Interp.logicWith 17345901411811412148
+MojoGrimoire.Interp.logicWith 3472165525448375925
 
 MojoGrimoire.Interp.tempNumber 10873864522817454043
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
 
-MojoGrimoire.Interp.readRef 13399075674016054581
+MojoGrimoire.Interp.readRef 6499368731812530275
 
 MojoGrimoire.Interp.placePart 11611937876996807550
 
@@ -194,11 +194,11 @@ MojoGrimoire.Interp.writtenParts 4837458838435236934
 
 MojoGrimoire.Interp.writerCall 15812139264229774421
 
-MojoGrimoire.Interp.writeValue 16401753916539654574
+MojoGrimoire.Interp.writeValue 9966506413492347229
 
 MojoGrimoire.Interp.destroyerCall 5928579976478970968
 
 MojoGrimoire.Interp.destroyWritten 17431185733560866644
 
-MojoGrimoire.Interp.destroyWith 5860741664047178366
+MojoGrimoire.Interp.destroyWith 12909430929265790346
 ```

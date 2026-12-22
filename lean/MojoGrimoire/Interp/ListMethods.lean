@@ -48,7 +48,7 @@ def elementsEqual (prog : Program) (call : FunDecl → List Arg → EvalM Result
   | n + 1, _, t, (xr, .list xs _), (yr, .list ys _) =>
     if t matches .list _ && xr.isSome && xr == yr then pure true else
     if xs.length != ys.length then pure false else
-      ((List.range xs.length).zip (xs.zip ys)).allM fun (i, x, y) =>
+      ((List.range xs.length).zip (xs.toList.zip ys.toList)).allM fun (i, x, y) =>
         elementsEqual prog call n true (seqElem t) (below xr (.elem i), x) (below yr (.elem i), y)
   | _ + 1, viaNe, _, (xr, a@(.struct s _)), (yr, b) => do
     let m := if viaNe then "__ne__" else "__eq__"
@@ -207,7 +207,7 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
     if size != cap then writeRef r (.list es size)
     pure (.value .none)
   | "_unsafe_assume_destroyed_and_deallocate", [] => do
-    unless es.all Value.empty || trivialType (← get).trivial.get elem do fail .indexOutOfBounds
+    unless es.toList.all Value.empty || trivialType (← get).trivial.get elem do fail .indexOutOfBounds
     writeRef r .uninit
     pure (.value .none)
   | "_annotate_new", [] | "_annotate_delete", [] | "_annotate_increase", []
@@ -218,21 +218,21 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
     pure (.value .none)
   | "insert", [k, v] => do
     let i ← position (es.length + 1) (← asInt k)
-    writeRef r (.list (es.insertIdx i v.narrow) (grownCapacity cap (es.length + 1)))
+    writeRef r (.list (.ofList (es.toList.insertIdx i v)) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "clear", [] | "__deinit__", [] => do
-    writeRef r (.list [] (if m == "clear" then cap else 0))
-    for e in es do drop e
+    writeRef r (.list .empty (if m == "clear" then cap else 0))
+    es.forM drop
     pure (.value .none)
   | "reverse", [] => do
-    writeRef r (.list es.reverse cap)
+    writeRef r (.list (.ofList es.toList.reverse) cap)
     pure (.value .none)
   | "$intoIter", [] => do pure (.value (← take r))
   | "__iter__", [] | "$iterate", [] | "__reversed__", [] => do
     pure (.ref (← alloc (.listIter r es.length (m == "__reversed__"))))
   | "$takeFirst", [] => do
-    let v :: vs := es | fail .indexOutOfBounds
-    writeRef r (.list vs cap)
+    let some v := es[0]? | fail .indexOutOfBounds
+    writeRef r (.list (es.drop 1) cap)
     pure (.value v)
   | "__len__", [] => do pure (.value (.int es.length))
   | "$remaining", [] | "__bool__", [] => do pure (.value (.bool !es.isEmpty))
@@ -243,14 +243,15 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
     let stop ← match (bounds[1]? : Option Value) with
       | none | some Value.none => pure len
       | some v => bound v
-    for e in es.drop start, i in [start:stop] do
+    for i in [start:stop] do
+      let some e := es[i]? | break
       if ← found (i, e) then return .value (.int i)
     throw (.raised "ValueError: Given element is not in list")
   | "count", [_] => do
-    let same ← es.zipIdx.filterM fun (e, i) => found (i, e)
+    let same ← es.toList.zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))
   | "__contains__", [_] => do
-    pure (.value (.bool (← es.zipIdx.anyM fun (e, i) => found (i, e))))
+    pure (.value (.bool (← es.toList.zipIdx.anyM fun (e, i) => found (i, e))))
   | "swap_elements", [a, b] => do
     let i ← position es.length (← asInt a)
     let j ← position es.length (← asInt b)
@@ -260,17 +261,17 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
   | "shrink", [k] => do
     let n ← newLength (← asInt k) (maximum := some es.length)
     writeRef r (.list (es.take n) cap)
-    for e in es.drop n do drop e
+    (es.drop n).forM drop
     pure (.value .none)
   | "resize", [k, v] | "_unchecked_grow", [k, v] => do
     let len := es.length
     let n ← newLength (← asInt k) (if m == "_unchecked_grow" then len else 0)
     if n < len then
       writeRef r (.list (es.take n) cap)
-      for e in es.drop n do drop e
+      (es.drop n).forM drop
     else if len < n then
       if fuel < n - len then fail .outOfFuel
-      writeRef r (.list (es ++ List.replicate (n - len) v.narrow) (grownCapacity cap n))
+      writeRef r (.list (es.pushMany (n - len) v) (grownCapacity cap n))
     pure (.value .none)
   | "unsafe_get", [k] => do
     let some e := es[← position es.length (← asInt k)]? | stuck "unsafe_get out of range"
@@ -278,14 +279,14 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
   | "unsafe_set", [k, v] => do
     let i ← position es.length (← asInt k)
     let some old := es[i]? | stuck "unsafe_set out of range"
-    writeRef r (.list (es.set i v.narrow) cap)
+    writeRef r (.list (es.set i v) cap)
     drop old
     pure (.value .none)
   | "extend$int", [v] => listMethodOn r es cap "append" [v]
   | m, [k] =>
     if m == "extend" || (extendSpanLength m).isSome then do
       let .list other _ := k | stuck "extend needs a list or an array"
-      writeRef r (.list (es ++ Value.narrowList other) (grownCapacity cap (es.length + other.length)))
+      writeRef r (.list (es.append other.toList) (grownCapacity cap (es.length + other.length)))
       pure (.value .none)
     else if m == arrayGetName then do
       let j ← position es.length (← asInt k)
