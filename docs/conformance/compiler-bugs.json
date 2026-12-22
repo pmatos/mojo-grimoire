@@ -316,6 +316,13 @@
       "entry": "compiler-bugs/issue-1416.json"
     },
     {
+      "decision_log": null,
+      "issue": 1753,
+      "title": "a transfer in only one arm of a conditional expression is ignored: `x^ if c else y` copies x and leaves it usable",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1753.json"
+    },
+    {
       "decision_log": "D-0033",
       "issue": 1589,
       "title": "a part of a reference that a call returns is taken to be the part of the same name in its origin",

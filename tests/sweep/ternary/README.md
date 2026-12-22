@@ -95,7 +95,9 @@ do not count (rule 3).
      (`ax_mt_*`); and a function returns it as a reference only with both
      in its origin (`pr_ret*`).
    - One arm written `x^` moves nothing. The place is read-only, and an
-     owner copies from it (`px_Xx`, `pt_Xx`, `pt_xX`, `pm_Xx`).
+     owner copies from it (`px_Xx`, `pt_Xx`, `pt_xX`, `pm_Xx`). This is a
+     likely compiler bug, with a draft report in
+     [issue-1753.json](../../../docs/conformance/compiler-bugs/issue-1753.json).
    - An owner always copies from it, a last use included: `var z = x if c
      else y` copies (`pl_var`, `pl_take`), and a type that cannot be copied
      is `implicitCopy` (`mm_pl_take`, `pf_list_var`, `co_xx`).
