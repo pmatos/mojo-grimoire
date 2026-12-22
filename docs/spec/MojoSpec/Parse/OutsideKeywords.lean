@@ -25,8 +25,8 @@ method of the standard library is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.functionValueOutside MojoGrimoire.Parse.turnsOutside
-*Rule: function values.* A function with default values or keyword-only
-parameters used as a value is outside the subset, and so is a call of a
+*Rule: function values.* A function with a default value other than an
+integer or a Boolean literal, used as a value, is outside the subset, and so is a call of a
 function value whose arguments have effects and stand in another order than
 that of the parameters.
 :::
@@ -38,10 +38,9 @@ assignment whose indices have effects.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 
-MojoGrimoire.Parse.functionValueOutside 1631649433269242314
+MojoGrimoire.Parse.functionValueOutside 839045195643722116
 
 MojoGrimoire.Parse.turnsOutside 16684007284834167248
 

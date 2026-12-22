@@ -60,9 +60,25 @@ under the same rule as for one index (#191). As a place, such as in
 `s[i, j].f`, it is outside the subset, and so are `s[i, j] op= v` with an index
 that has an effect and a late read whose indices have turns.
 
+## Function types
+
+A function type holds a name for each parameter, and the name also says how the
+parameter takes an argument and its default value (`MojoGrimoire.Core.Formal`),
+so `Ty` needs no new part, and two types that differ in a marker or a default
+value are two types. A parameter with neither keeps its plain name. Conversion
+compares the names only where one of the two is keyword-only
+(`MojoGrimoire.Core.keywordsAgree`). A type holds only integer and Boolean
+literals as default values.
+
+## Type arguments
+
+`f[U=Bool](…)` names an instance of `f`, like `f[Int, Bool](…)`, once
+`MojoGrimoire.Check.bindTypeArgs` has put its type arguments in the order of
+the type parameters. `_` stands for one that the call's arguments give, and an
+argument that starts with `?` for the reason why they do not bind, which the
+checker reports after the errors of the arguments in parentheses.
+
 ## What waits
 
-A keyword in the square brackets of a function or a struct is outside the
-subset or a syntax error. So are a function with
-default values or keyword-only parameters used as a value, a parameter `*xs`,
-and a default value other than a literal.
+A parameter `*xs`, a name in backticks and a default value other than a literal
+are not supported, nor is a type argument written in a call of a method.

@@ -33,10 +33,9 @@ no form of `String` matches it.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.leading 1168414775373922641
 
-MojoGrimoire.Parse.bindLibrary 10879837228314828613
+MojoGrimoire.Parse.bindLibrary 17300268369366302176
 
 MojoGrimoire.Parse.bindText 7658451260808143610
 ```

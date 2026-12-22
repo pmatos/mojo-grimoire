@@ -36,10 +36,10 @@ argument has an effect before those later steps. Default values come after the
 arguments that the call gives.
 :::
 
-:::readable MojoGrimoire.Parse.valueFormals
-*Definition: the parameters of a function value.* They have the names that the
-function type gives. A parameter that the type does not name takes its argument
-by position alone.
+:::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue MojoGrimoire.Parse.bindValueCall
+*Rule: a call of a function value.* It binds its arguments to the parameters
+that the type of the value gives, with their names, kinds and default values,
+and not to those of the function that the value holds.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.library?
@@ -60,8 +60,8 @@ of `x`, and `S(move=x^)` its move, of a value of the struct `S`.
 :::
 
 ```pins
+MojoGrimoire.Parse.valueFormals 6668176122797691294
 
-MojoGrimoire.Parse.valueFormals 12179069953101318853
 MojoGrimoire.Parse.Bound 16240598620702269294
 
 MojoGrimoire.Parse.bindTo 14563464516150579431
@@ -76,13 +76,19 @@ MojoGrimoire.Parse.TyEnv.early 10207698667604094375
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
-MojoGrimoire.Parse.boundTo 12097554588435838672
+MojoGrimoire.Parse.boundTo 17428868034179087756
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 10514090395695840671
+MojoGrimoire.Parse.bindCall 110294600548819855
 
-MojoGrimoire.Parse.TyEnv.library? 4997594882805801113
+MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 11274953781382958503
+MojoGrimoire.Parse.bindMethod 11554346457338897292
+
+MojoGrimoire.Parse.fieldFormals 12124479058673480172
+
+MojoGrimoire.Parse.bindsValue 5527565460325080314
+
+MojoGrimoire.Parse.bindValueCall 1933071765562248630
 ```

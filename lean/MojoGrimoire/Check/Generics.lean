@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Binding
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Print.Type
 
@@ -129,6 +130,27 @@ def tyKey : Ty → String
   | .struct s => s
   | _ => "?"
 
+/-- The type arguments `as` that a call writes in brackets, `T=Int` among
+them (`typeArgText`), in the order of the type parameters `tps`, which they
+fill as arguments fill parameters (`bindArgs`): `_` stands for one left to
+the call's arguments. When they do not fill them, the one that stands for the
+reason, which `instanceError` reports. -/
+def bindTypeArgs (tps : List Name) (as : List String) : List String :=
+  let args := as.map fun a => match a.splitOn "=" with
+    | [x, t] => (some x, t)
+    | _ => (none, a)
+  match bindArgs (tps.map ({ name := ·, default := some (.int 0) })) (args.map (·.1)) with
+  | .ok filled => filled.map fun i => ((i.bind (args[·]?)).map (·.2)).getD "_"
+  | .error (.unexpected x) => ["?" ++ x]
+  | .error _ => ["?"]
+
+/-- The function and the type arguments that the callee `f` names, when the
+call's arguments give some of them: `f` is a generic function itself, or an
+instance of one with a `_` (`bindTypeArgs`). -/
+def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
+  if (prog.generics.lookup f).isSome then some (f, []) else
+    (decodeInstance f).filter (·.2.contains "_")
+
 /-- The type that the written type argument `a` denotes, or the error of
 a name of no type there: an integer literal or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
@@ -146,18 +168,22 @@ def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
     | none, none => throw typeArgumentMismatch
 
 /-- The error of a call of the instance `f` that the program does not
-declare, if `f` names an instance of a generic function: a type parameter
+declare, if `f` names an instance of a function: a type parameter
 that the call's arguments leave unbound (`?`), or more type arguments than
-parameters, is `arityMismatch`; a type argument that is no type is its
+parameters, is `arityMismatch`; a keyword that no type parameter takes is
+`unexpectedKeyword` (`bindTypeArgs`, #1740); a type argument that is no type is its
 error (`typeArgTy`), and one that does not meet a bound of its parameter
 `typeMismatch`. -/
 def instanceError (prog : Program) (f : Name) : Option CheckError := do
   let (g, args) ← decodeInstance f
-  let tps ← prog.generics.lookup g
+  let tps ← prog.generics.lookup g <|> (prog.funs.find? (·.name == g)).map fun _ => []
+  if let [a] := args then
+    if a.length > 1 && a.startsWith "?" then return .unexpectedKeyword (a.drop 1).toString
   if args.contains "?" then return .arityMismatch g tps.length 0
   if args.length != tps.length then return .arityMismatch g tps.length args.length
   let rec firstError : List (String × Name × List Name) → Option CheckError
-    | [] => none
+    | [] => if args.contains "_" then some (.arityMismatch g tps.length 0) else none
+    | ("_", _) :: rest => firstError rest
     | (a, _, bs) :: rest => match typeArgTy prog a with
       | .error e => some e
       | .ok t => match bs.find? (!conformsTo prog t ·) with
@@ -248,10 +274,11 @@ def bindTypes (prog : Program) (arch : List Name) :
       else (ps.zip us).foldl (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds
     | _, _, _ => binds
 
-/-- The instance that a call of the generic function `g` runs, from the
+/-- The instance that a call of the generic function `f`, or of one of which
+it writes some type arguments (`inferredCallee`), runs, from the
 types `ts` of its arguments, with its parameters (a method's after its
 receiver, `genericParams`) and its result: each type
-parameter takes the type of the first argument whose parameter has its
+parameter takes the type argument written for it, or the type of the first argument whose parameter has its
 type, or holds it as an element of a tuple or a view (`bindTypes`), an integer
 literal's as an `Int`. When the arguments are as many as
 the parameters and each type parameter is bound to a type that meets its
@@ -260,16 +287,20 @@ is `g[?]`, which the program never declares (`instanceError`). Otherwise
 the call stays a call of `g`, whose arguments do not convert to its
 parameters' archetypes, or are too few or too many, as it does when an
 argument of no known type stands for a type parameter. -/
-def genericCall (prog : Program) (g : Name) (ts : List (Option Ty)) :
+def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
     Option (Name × List Param × Ty) := do
+  let (g, written) ← inferredCallee prog f
   let tps ← prog.generics.lookup g
   let fd ← genericDecl prog g
   let ps := genericParams g fd
   let arch := archetypesOf prog g
   guard (ps.length == ts.length)
   guard ((ps.zip ts).all fun (p, t) => t.isSome || !arch.any (Ty.struct · == p.ty))
+  let given := (arch.zip written).filter (·.2 != "_")
+  if given.any fun (_, a) => (typeArgTy prog a).toOption.isNone then return (f, ps, fd.result)
+  let given := given.filterMap fun (a, w) => (typeArgTy prog w).toOption.map (a, ·)
   let binds := (ps.zip ts).foldl (fun acc (p, t) =>
-    t.elim acc (bindTypes prog arch (prog.structs.length + 1) acc p.ty)) []
+    t.elim acc (bindTypes prog arch (prog.structs.length + 1) acc p.ty)) given
   match arch.mapM (fun a => binds.lookup a) with
   | none => pure (instanceName g ["?"], ps, fd.result)
   | some us =>
