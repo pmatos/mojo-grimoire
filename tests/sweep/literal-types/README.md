@@ -126,14 +126,13 @@ itself and `w_var_K` a variable holding it. Their class is always
 
 ## The model
 
-The model agrees with 112 of the 144 probes. This folder's own
-`behind.json` lists the other 32 under #1598, which wait on:
+The model agrees with 115 of the 144 probes. This folder's own
+`behind.json` lists the other 29 under #1598, which wait on:
 
 - expressions that the model does not read: the conditional expression
   (`c_ternary_*`, `m_ternary_*`, `w_*_ternary_*`), `in` and chained
   comparisons (`l_lit_in`, `o_compare_*`), and dictionaries and sets
   (`m_dict_values`, `m_set_mixed`, `w_*_dict`, `w_*_set`);
-- `None` as a value (`c_none_if`, `w_*_none`);
 - an index into a literal (`l_lit_index`), and an array type of a written
   size (`a_array_merge_size`);
 - a list literal to the right of `+` and `+=` (`l_*add_lit`,

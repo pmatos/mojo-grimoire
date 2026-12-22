@@ -133,7 +133,9 @@
         "structs/assign_target_field",
         "structs/assign_target_returned_ref",
         "structs/assign_target_returned_ref_right",
-        "structs/assign_target_returned_ref_single"
+        "structs/assign_target_returned_ref_single",
+        "structs/assign_target_optional_and",
+        "structs/assign_target_optional_or"
       ],
       "entry": "compiler-bugs/d0012.json"
     },

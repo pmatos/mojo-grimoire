@@ -59,10 +59,10 @@ def hasMember (sd : StructDecl) (m : Name) : Bool :=
     (implicitMembers sd).contains m
 
 /-- The error of `x.copy()` on a value of the type `t`, which cannot be
-copied: a tuple has the method, but with the constraint that every element
-can be copied (#1332). -/
+copied: a tuple or an optional value has the method, but with the
+constraint that what it holds can be copied (#1332). -/
 def uncopyable (t : Ty) : CheckError :=
-  if isTupleTy t then .violatedConstraint t "Copyable" else .notCopyable t
+  if isAppliedTy t then .violatedConstraint t "Copyable" else .notCopyable t
 
 /-- The error of the member `m`, used on the name of the struct `s`, which
 lacks it: `uncopyable` for `copy`, and otherwise `unknownAttribute`. -/

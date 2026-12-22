@@ -122,9 +122,9 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard rejects ["var q = print(1)", "_ = next(q)"] "typeMismatch"
 #guard rejects ["var xs = List[Int]()", "_ = next(xs.append(1))"] "immutablePlace"
 #guard rejects ["var xs = List[Int]()", "_ = iter(xs.append(1))"] "noMatchingInit"
--- A value of type None differs from the still unbound literal (#183).
-#guard rejects ["_ = iter(None)"] "unknownVariable"
-#guard rejects ["_ = next(None)"] "unknownVariable"
+-- The literal `None` is a value like any other here (#1332).
+#guard rejects ["_ = iter(None)"] "noMatchingInit"
+#guard rejects ["_ = next(None)"] "immutablePlace"
 #guard rejects ["ref x = iter(1)"] "noMatchingInit"
 #guard rejects ["var r = range(2)", "print(iter(r, r).curr)"] "noMatchingInit"
 #guard rejects ["var r = range(2)", "print(next(r, r).curr)"] "arityMismatch"

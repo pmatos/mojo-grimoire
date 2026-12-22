@@ -37,6 +37,7 @@ form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
 integer  \mathsf{integer}
+wraps    \mathsf{wraps}
 ```
 
 
@@ -109,12 +110,14 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate.
+A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
+step, but not for a `mut` parameter.
 :::
 
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 15418308141811173010
+MojoGrimoire.Check.ResArg 8432752786399850783
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
@@ -122,7 +125,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 6804653580175855251
+MojoGrimoire.Check.argConversions 8561048611319123423
 
 MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
 
@@ -146,5 +149,5 @@ MojoGrimoire.Check.methodCandidates 2953165741419270058
 
 MojoGrimoire.Check.ResArg.literalConverted 6956172228793719893
 
-MojoGrimoire.Check.convertedMismatches 17386553615532296995
+MojoGrimoire.Check.convertedMismatches 5858962685568401605
 ```

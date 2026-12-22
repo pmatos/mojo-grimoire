@@ -36,7 +36,7 @@ out no argument.
 :::readable MojoGrimoire.Parse.keptDefault MojoGrimoire.Parse.defaultOutside
 *Rule: the default values the subset keeps.* A default value is an
 integer literal, maybe negated, of a parameter of a number type, or `True` or
-`False` of a `Bool` one. Any other, such as a call, which Mojo evaluates
+`False` of a `Bool` one, or `None` of an optional value. Any other, such as a call, which Mojo evaluates
 once when it compiles the program, or a string literal, is outside the
 subset, as is a default value in a trait's method, whose value a call
 through a type parameter would take in place of the struct's, and one of
@@ -46,9 +46,9 @@ a function or method that another declaration of its name overloads.
 ```pins
 MojoGrimoire.Parse.defaultDecl 8572148649268062524
 
-MojoGrimoire.Parse.defaultArgs 874590268639018554
+MojoGrimoire.Parse.defaultArgs 13186652912752508714
 
-MojoGrimoire.Parse.keptDefault 6570240815190110713
+MojoGrimoire.Parse.keptDefault 9993903882383661140
 
 MojoGrimoire.Parse.defaultOutside 17725477012146483006
 ```

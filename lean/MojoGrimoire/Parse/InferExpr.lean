@@ -124,7 +124,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  given exp (inferOwn prog env exp e)
+  given exp (inferWrapped prog exp fun exp => inferOwn prog env exp e)
   termination_by (sizeOf e, 1)
 
 /-- `inferExpr`, but for the type that a literal takes. -/
@@ -167,6 +167,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none => (.copy p', t)
   | .call f args =>
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
+    if let some r := identityCall prog f (inferList prog env [] args) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
@@ -267,7 +268,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .list t es =>
     let t := env.collectionType prog true t
     if let some us := tupleTypes? prog t then tupleCreation prog t us (inferList prog env us es) else
-    literalResult t exp (fun u => inferList prog env (List.replicate es.length u) es)
+    if let some u := heldTy? prog t then
+      optionalCreation t u es.length fun u => inferList prog env (List.replicate es.length u) es
+    else
+    literalResult t exp (fun u => mergedOptionals prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
     let args' : List Expr := (inferList prog env [] args).map (·.1)

@@ -213,26 +213,22 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing and
-unpacking. It agrees on 491 of the 543 probes, all but the ones that
-`behind.json` lists, and on 2,200 more random functions without
-`Optional`, whose output the rules here predict. The rest, by cause:
+unpacking. It agrees on 514 of the 543 probes, all but the ones that
+`behind.json` lists, and on 2,200 more random functions, whose
+output the rules here predict, and on 2,000 programs that mix tuples with
+[Optional](../optional/README.md). The rest, by cause:
 
-- `Optional` as an element or in a program of tuples (`a_typed_optional*`,
-  `b_store_optional`, `c_new_optional`, `r_mix_*`), and literals that take
-  their types from the place they fill where that needs a conversion
-  (`a_*_ctx`, `c_new_typed_float`).
 - A nested literal of places, which the model builds in its turn, as a
   call (`z_nested*`, `z_arg`, `z_args_call`, `z_list_call`).
 - The names of `ref a, b = t`, which the model lets change (`c_new_ref`),
   and errors of a pattern or a loop with a class of their own
   (`c_set_call_target`, `c_set_literal_target`, `c_for_tuple`,
   `c_for_enumerate`).
-- The operations `in`, `is`, `.reverse()` and `.concat(u)` (`g_in*`,
-  `g_hash_is`, `g_reverse`, `g_concat`), an index that calls a function
+- The operations `in`, `.reverse()` and `.concat(u)` (`g_in*`,
+  `g_reverse`, `g_concat`), a default value of a tuple type
+  (`g_param_default`), an index that calls a function
   while the program is compiled (`b_call`), and `t[]` and `t[0, 1]`
   (`b_none_index`, `b_two`).
 - Conditional expressions (`a_cond*`, `b_cond_index`, `w_ternary`) and
-  elements of a call's result (#1599: `b_call_result`, `b_lit`,
+  elements of a call's result (#1599: `b_call_result`, `b_lit`, `c_new_optional`,
   `e_print_lit`, `f_print_index_calls`, `w_index_lit`).
-
-Next: `Optional`.

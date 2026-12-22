@@ -190,7 +190,6 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
   let exp := if t != .unknown || !assigns ms then t else (targetTy prog env ms unpackDepth h).getD .unknown
   let kept := if inner.isNone then keptTargets prog env ms else []
   let (e, moved) := inner.getD (e, false)
-  let e := if e == .place (.var "None") && (env.lookup "None").isNone then .call noneCall [] else e
   let (e', u) := if e matches .place _ then inferTarget prog env .unknown e else inferExpr prog env exp e
   let u := (materialized e' u).getD .unknown
   let wrong := if u == .unknown then []

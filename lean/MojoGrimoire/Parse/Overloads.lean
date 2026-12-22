@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
+import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Overloads
@@ -270,8 +271,8 @@ it points into may (`TyEnv.mutableAt`), and a subscript that a setter
 stores back being a place, which may change when its receiver may
 (`TyEnv.setterSubscript`); when it is a list literal with
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
-known to fit, it does not); and whether it is a constant
-(`constantArg`). -/
+known to fit, it does not); whether it is a constant (`constantArg`); and
+the types of optional values that hold it (#1332). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
@@ -282,7 +283,8 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
       | none => .value
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
-  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome⟩
+  let wraps := fun u => (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
+  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
@@ -302,7 +304,9 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       else if i matches .list .. | .withDrops .. | .temp .. then none
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
-    | _, _ => some (given prm.ty (e, t)).1)) args typed
+    | _, _ =>
+      let held := (heldTy? prog prm.ty).bind fun u => wrapped prm.ty u (e, t)
+      some ((held.getD (given prm.ty (e, t))).1))) args typed
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of

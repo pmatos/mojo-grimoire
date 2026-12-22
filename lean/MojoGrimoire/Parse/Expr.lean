@@ -221,6 +221,7 @@ def notExpr (fuel : Nat) : P Expr :=
       pure (.unary .not a)
     else
       let a ← arith n binaryLevels
+      if let some f ← acceptIs then return .call f [a, ← arith n binaryLevels]
       match ← acceptOp compOps with
       | some op =>
         let b ← arith n binaryLevels
@@ -303,14 +304,15 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         trailers n (.place (.field p f))
     else if ← acceptSym "[" then
       let p ← t.asPlace "an index into a value that is not a place"
-      let start ← sliceBound n [":"]
+      let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
         trailers n (.expr (sliceCall p start stop step))
       else
-        let some i := start | fail "an index into a value with no index"
+        let some i := start
+          | expectSym "]"; return ← trailers n (.expr (.method p "__getitem__" []))
         if let .place (.var g) := t.toExpr then
           if ← acceptSym "," then
             let rest ← exprList n "]"

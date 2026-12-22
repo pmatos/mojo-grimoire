@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
-import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Optional
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -207,6 +207,7 @@ def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .fn ps r raises =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
+      else if g == "Optional" && ps.types.length != 1 then some (.arityMismatch g 1 ps.types.length)
       else argumentError prog ps
     else if isIndexInvalid ps raises then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r
