@@ -95,10 +95,13 @@ def plainStruct (name : Name) (fields : List (Name × Ty)) (c : Copying := .none
 def changeFun (prog : Program) (f : Name) (g : FunDecl → FunDecl) : Program :=
   { prog with funs := prog.funs.map fun fd => if fd.name == f then g fd else fd }
 
+/-- The structs of the program, without its traits. -/
+def structsOf (prog : Program) : List StructDecl := prog.structs.filter (!·.trait)
+
 /-- A struct of the program that `p` holds for, or else the struct `M0`
 of one `Int` field, added to it: the struct's name, and the program. -/
 def structWhere (prog : Program) (p : StructDecl → Bool) : Name × Program :=
-  match prog.structs.find? p with
+  match (structsOf prog).find? p with
   | some sd => (sd.name, prog)
   | none => ("M0", addStruct prog (plainStruct "M0" [("a", .int)]))
 
@@ -116,8 +119,10 @@ def callOf (prog : Program) (fd : FunDecl) (change : List Expr → List Expr) : 
   let call := Expr.call fd.name (change (parts.map (·.2)))
   parts.flatMap (·.1) ++ [if fd.result == .noneType then .expr call else .discard call]
 
-/-- The functions of the program but `main`. -/
-def funsOf (prog : Program) : List FunDecl := prog.funs.filter (·.name != "main")
+/-- The functions of the program but `main` and the generic ones, whose
+parameters may be of no type that has a value. -/
+def funsOf (prog : Program) : List FunDecl :=
+  prog.funs.filter fun fd => fd.name != "main" && (prog.generics.lookup fd.name).isNone
 
 /-- `var x: List[Int] = [1]`. -/
 def oneList (x : Name) : Stmt := .decl x (.list .int) (some (.list .unknown [.int 1]))
@@ -193,7 +198,7 @@ def bodies : List (String × (Program → Program)) := [
     [.expr (.place (.field (.var "a") "index"))], none, false⟩),
   ("raisingCall", fun p => addFun p ⟨"mf", [], .noneType, [.expr (.call "$raise" [.int 1])], none, false⟩),
   ("invalidConvention", fun p => addFun p ⟨"mf", [⟨.deinit, "a", .int⟩], .noneType, [.pass], none, false⟩),
-  ("noMain", fun p => reorder { p with funs := funsOf p }),
+  ("noMain", fun p => reorder { p with funs := p.funs.filter (·.name != "main") }),
   ("invalidSelf", fun p =>
     addStruct p { plainStruct "M1" [("a", .int)] with
       methods := [⟨"mm", [⟨.read, "a", .int⟩], .noneType, [.pass], none, false⟩] }),
@@ -244,7 +249,7 @@ def generics : List (String × (Program → Program)) := [
 each class. -/
 def structs : List (String × (Program → Program)) := [
   ("recursiveStruct", fun p => addStruct p (plainStruct "M1" [("a", .struct "M1")])),
-  ("uncopyableField", fun p => match p.structs.find? (·.copying == .none) with
+  ("uncopyableField", fun p => match (structsOf p).find? (·.copying == .none) with
     | some sd => addStruct p (plainStruct "M1" [("a", .struct sd.name)] .explicit)
     | none => addStruct p (plainStruct "M1" [("a", .list .int)] .implicit)),
   ("traitConformance", fun p =>
@@ -254,7 +259,7 @@ def structs : List (String × (Program → Program)) := [
     let (s, p) := structWhere p (·.copying == .none)
     atEnd p [.decl "m0" .unknown (some (value p (.struct s))), .decl "m1" .unknown (some (.copy (.var "m0")))]),
   ("notPrintable", fun p =>
-    let (s, p) := structWhere p fun _ => true
+    let (s, p) := structWhere p (!·.conformances.contains "Writable")
     atEnd p [.print [value p (.struct s)]]),
   ("missingMethod", fun p =>
     let (s, p) := structWhere p fun _ => true

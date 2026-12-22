@@ -78,7 +78,10 @@ def constructs : List (String × String) := [
   ("a tuple", "Tuple["), ("a tuple as a result", "-> Tuple["),
   ("a raise", "raise Error("), ("a raising function", ") raises"), ("a handler", "except"),
   ("a named error", "except e"), ("a finally", "finally:"),
-  ("a raising method call", ".try_"), ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
+  ("a raising method call", ".try_"), ("a trait", "trait K0"), ("an inherited trait", "(K0):"),
+  ("a static method", "@staticmethod"), ("a call of a trait's method", ".ask"),
+  ("a generic function", "[T: "), ("two type parameters", ", U: "), ("a written struct", "Writable"),
+  ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/
