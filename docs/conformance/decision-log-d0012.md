@@ -90,6 +90,15 @@ A struct with its own copy constructor is moved at its last use instead of
 copied, so `o = o` then prints `4` and destroys nothing early. That is the
 move, not a rule for self-assignment.
 
+An `Optional[T]` or a tuple that holds a `T` shows the bug too (#1332,
+2026-12-22), and there the default level can end the program. With
+`o: Optional[T] = T(4)`, `o = o` prints `del T 4` and then the program
+crashes when it reads the value; with an empty `a` and `b` holding `T(5)`,
+`b = a or b` leaves a `b` that is empty, so `b.value()` aborts; and after
+`t = t`, a tuple prints numbers that change from run to run. `-O0` prints
+the old values. These programs are in the draft, not in the suite, since
+the model has no `Optional` and no tuples yet.
+
 ## Model
 
 The model copies the value and then destroys the old one. As the pin
