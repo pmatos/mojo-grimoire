@@ -1,0 +1,6 @@
+{"template": "typed.template", "cases": [
+{"name": "or_spans", "statements": ["var s: String = \"ab\"\nvar w: W = s.strip() or s.strip()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "sc_const_static", "statements": ["var u: StaticString = \"abc\"\nvar v = u[byte=1:]\nu = \"q\"\nprint(v, u)\nvar w: W = v"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StaticString' value to 'W'"},
+{"name": "ternary_span_string", "statements": ["var s: String = \"ab\"\nvar c = True\nvar v = s.strip() if c else \"x\"\nprint(v)\nvar w: W = s.strip() if c else \"x\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'StringSpan[origin_of(s[\"bytes\"])]' is not compatible with value of type 'StringLiteral[\"x\"]'"},
+{"name": "ternary_span_string2", "statements": ["var s: String = \"ab\"\nvar c = True\nvar w: W = s.strip() if c else s"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"}
+]}

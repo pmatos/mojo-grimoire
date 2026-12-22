@@ -1,0 +1,3 @@
+{"template": "typed_top.template", "cases": [
+{"name": "nm_atof", "statements": ["def main() raises:\n    print(atof(\"1.5\"), atof(\" 2\"), atof(String(\"3\")))\n    var x: W = atof(\"1\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Float64' value to 'W'"}
+]}

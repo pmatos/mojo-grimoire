@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'append': value passed to 'value' cannot be converted from 'TString[origin_of(l), origin_of(__call_result_tmp__)]' to 'Int'"
+}

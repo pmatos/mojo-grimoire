@@ -1,0 +1,12 @@
+{"template": "typed.template", "cases": [
+{"name": "find_type", "statements": ["var s: String = \"abc\"\nvar x: W = s.find(\"a\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Optional[Int]' value to 'W'"},
+{"name": "removeprefix_type", "statements": ["var s: String = \"foobar\"\nvar x: W = s.removeprefix(\"foo\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "split_lit", "statements": ["var x = \"a,b\".split(\",\")\nprint(x)\nvar y: W = \"a b\".split()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'List[StringSpan[ImmStaticOrigin]]' value to 'W'"},
+{"name": "split_type", "statements": ["var s: String = \"abc\"\nvar x: W = s.split(\",\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'List[StringSpan[origin_of(s[\"bytes\"])]]' value to 'W'"},
+{"name": "split_type_elem", "statements": ["var s: String = \"abc\"\nvar x: W = s.split(\",\")[0]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "strip_lit_type", "statements": ["var x: W = \" a \".strip()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StaticString' value to 'W'"},
+{"name": "strip_type", "statements": ["var s: String = \" a \"\nvar x: W = s.strip()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "sub_byte_lit_type", "statements": ["var x: W = \"hello\"[byte=1]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(__call_result_tmp__[\"bytes\"])]' value to 'W'"},
+{"name": "sub_byte_slice_type", "statements": ["var s: String = \"hello\"\nvar x: W = s[byte=1:]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "sub_byte_type", "statements": ["var s: String = \"hello\"\nvar x: W = s[byte=1]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"}
+]}
