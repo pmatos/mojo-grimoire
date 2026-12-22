@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Fit
+import MojoGrimoire.Check.LiteralFit
 
 /-!
 The indices of a subscript read late that its setter takes `mut`, which

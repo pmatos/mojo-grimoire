@@ -1,0 +1,78 @@
+import MojoGrimoire.Check.ArgOrder
+import MojoGrimoire.Check.Binary
+import MojoGrimoire.Check.ListInit
+import MojoGrimoire.Check.Invocation
+import MojoGrimoire.Check.ValueCall
+import MojoGrimoire.Check.RefCall
+
+/-!
+Two forms of call that the checking of expressions hands over: a call of
+a name that the program does not declare, which may be one of the
+standard library's (`builtinCall`), and a method call (`checkMethodCall`).
+Each takes, as functions, the checks of its arguments that recurse into
+the checking of expressions (`MojoGrimoire.Check.checkExprAs`).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The type of a call of `f` with the arguments `args`, a name that the
+program does not declare, whose lookup failed with `err`: the current
+error `$caught`, a new `Error` or a `raise` with its message, `iter` and
+`next`, `range` and the cursor of a range loop. A misfit of an overload
+or of an initializer is reported once the arguments are typed; any other
+failed lookup may be a method of a string (`rejectStringMethod`).
+`typing` types the arguments, `owning` their own expressions, `printing`
+checks the message of an error, and `check` matches the arguments with
+parameters. `indices`, `typeArg` and `expr` check a part of an argument
+of `range`. -/
+def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError)
+    (typing owning : CheckM Unit) (printing : CheckM (List Nat))
+    (check : List Param → CheckM (List (List Place × Nat)))
+    (indices : Below Place Unit args) (typeArg expr : Below Expr Ty args) : CheckM Ty :=
+  match f, args, err with
+  | "$caught", [], .unknownVariable _ => pure (errorTy prog)
+  | "Error", _, .unknownVariable _ | "$raise", _, .unknownVariable _ =>
+    checkErrorCall f args (operation printing (finishPrint prog args))
+  | "iter", _, .unknownVariable _ | "next", _, .unknownVariable _ =>
+    checkIteration prog f args owning check
+  | "range", es, .unknownVariable _ => do
+    finishRangeLoads prog es (← checkRange prog .value es indices typeArg expr)
+  | rangeMore, [.place (.var x)], .unknownVariable _
+  | rangeNext, [.place (.var x)], .unknownVariable _ =>
+    checkCursor prog x (f == rangeNext)
+  | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+    rejectAfter typing err
+  | _, _, _ => rejectStringMethod prog f args typing err
+
+/-- The type of the method call `p.m(args)`, once `indices` has checked
+the indices of `p`. The initializer of a list `p.__init__(e)` takes its
+one source `e` as `source` checks it, at the type of the list's
+elements, and with no argument makes an empty list; any other number of
+arguments fits no overload. Any other method is resolved on the type of
+`p` and its arguments matched with its signature, projected by `project`,
+by `check`, the receiver first (`methodCall`). `typing` types the
+arguments and `owning` their own expressions. -/
+def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args : List Expr)
+    (project : Signature → Signature) (indices typing owning : CheckM Unit)
+    (check : Fit → ArgLoad → List Param → CheckM (List (List Place × Nat)))
+    (source : Ty → CheckM Ty) : CheckM Ty := do
+  indices
+  let t ← placeTy prog p
+  match listInitElem t m, args with
+  | some u, [_] => do
+    readInitReceiver prog p
+    source u
+  | some u, _ => do
+    readInitReceiver prog p
+    unless args.isEmpty do rejectAfter owning (.noMatchingMethod m)
+    pure (.list u)
+  | none, _ => do
+    let sig ← resolveMethodArgs prog t m args typing
+    let r ← methodCall prog asRef p t m args (project sig) owning fun fit =>
+      check fit (if t matches .struct _ then .call else .value) sig.params
+    afterMethod prog t p m
+    pure r
+
+end MojoGrimoire.Check
