@@ -74,8 +74,14 @@ def constructs : List (String × String) := [
   ("an 8-bit integer", "Int8("), ("an unsigned integer", "UInt"), ("a float", "Float64("),
   ("a single-precision float", "Float32("), ("a bitwise operation", " & "), ("a shift", " << "),
   ("a power", " ** "), ("a list of another number type", "List[U"),
-  ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
+  ("a tuple", "Tuple["), ("a tuple as a result", "-> Tuple["), ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
+
+/-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/
+def unpacks (t : String) : Bool := (t.splitOn "\n").any fun line =>
+  match line.splitOn " = " with
+  | [names, _] => !names.contains '(' && !names.contains ':' && (names.splitOn ", ").length > 1
+  | _ => false
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
@@ -85,6 +91,8 @@ open Lean Elab Command in
   unless rare.isEmpty do
     throwError m!"fewer than one in twenty generated programs use " ++
       ", ".intercalate (rare.map (·.1))
+  unless (texts.filter unpacks).length * 20 ≥ texts.length do
+    throwError "fewer than one in twenty generated programs take a tuple apart"
 
 -- In the verbose mode, the programs are still defined.
 #guard (List.range 20).all fun seed =>

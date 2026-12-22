@@ -62,10 +62,12 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["for i in P(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in range(3).end: pass"]) 7 outsideFor
-#guard outside (inMain ["var n = P(3).x", "for i in n: pass"]) 7
-  "a field, element or method of a call that returns a value"
-#guard outside (inMain ["for i in range(P(3).x): pass"]) 7
-  "a field, element or method of a call that returns a value"
+#guard outside (inMain ["var n = P(3).x", "for i in n: pass"]) 8 outsideFor
+#guard runLines (inMain ["for i in range(P(3).x): print(i)"]) == some (.finished ["0", "1", "2"])
+#guard outside ["@fieldwise_init", "struct Q(Copyable):", "    var ps: List[Int]",
+  "def main():", "    for ref i in Q([1]).ps: pass"] 5 outsideValueLoop
+#guard outside ["@fieldwise_init", "struct Q(Copyable):", "    var ps: List[Int]",
+  "def main():", "    var ys = Q([1]).ps^"] 5 outsideValueTransfer
 #guard outside ["@fieldwise_init", "struct List(Copyable):", "    var n: Int",
   "def main():", "    for i in List[Int](): pass"] 5 (outsideShadow "List")
 #guard outside (inMain ["var xs = [1]", "print(reversed(range(1)))", "for i in xs: pass"]) 8

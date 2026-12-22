@@ -36,7 +36,9 @@ variable, or reads a part of it once its operands are evaluated, copies it.
 `var` parameter moves as an argument before the others would: `x.f(3)`, the
 last use of the variable `x`, gives its value to `self`, while `x.f(x)` gives
 `self` a copy and the value to the argument. A receiver that is a field or an
-element is copied.
+element is copied. The whole value of a call, `mk(1).f(3)`, is held in a
+temporary that the receiver is the only use of, and moves into a `var` or
+`deinit` `self` with no copy.
 :::
 
 :::readable MojoGrimoire.Elab.Deaths MojoGrimoire.Elab.Passing MojoGrimoire.Elab.Passing.deaths MojoGrimoire.Elab.Passing.settle MojoGrimoire.Elab.paramsInTurn MojoGrimoire.Elab.passing
@@ -50,20 +52,25 @@ gives, only the fields that a copy fills in turn do, and the others are read
 together once every operand is evaluated.
 :::
 
-:::readable MojoGrimoire.Elab.moveOp MojoGrimoire.Elab.moveOps MojoGrimoire.Elab.moveExpr MojoGrimoire.Elab.moveExprs
+:::readable MojoGrimoire.Elab.moveOp MojoGrimoire.Elab.moveOps MojoGrimoire.Elab.movePlace MojoGrimoire.Elab.moveExpr MojoGrimoire.Elab.moveExprs
 *Rule: moves in an expression.* Every operation of an expression moves its
 arguments, and ends its variables, as the rules above say, the outer
 operations first: a variable that dies in an operand of an operation dies
 earlier when a copy of that operation is the last to read it. The calls that
-locate a reference are left as they are.
+locate a reference are left as they are, but not a call whose value a
+temporary at the root of a place holds (`movePlace`).
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_moveArg MojoGrimoire.Elab.stripExprs_moveArgs MojoGrimoire.Elab.stripExprs_settle MojoGrimoire.Elab.stripExpr_moveOp MojoGrimoire.Elab.stripExprs_moveOps MojoGrimoire.Elab.stripExpr_moveExpr MojoGrimoire.Elab.stripExprs_moveExprs
+:::readable MojoGrimoire.Elab.stripExpr_moveArg MojoGrimoire.Elab.stripExprs_moveArgs MojoGrimoire.Elab.stripExprs_settle MojoGrimoire.Elab.stripExpr_moveOp MojoGrimoire.Elab.stripExprs_moveOps MojoGrimoire.Elab.stripPlace_movePlace MojoGrimoire.Elab.stripExpr_moveExpr MojoGrimoire.Elab.stripExprs_moveExprs
 *Theorem: moves add only drops.* Erasing the drops of an expression with its
 moves gives what erasing those of the expression gives.
 :::
 
 ```pins
+MojoGrimoire.Elab.stripPlace_movePlace 203318416123900622
+
+MojoGrimoire.Elab.movePlace 6034618236515519216
+
 
 MojoGrimoire.Elab.movable 2852958196972210936
 
@@ -91,7 +98,7 @@ MojoGrimoire.Elab.paramsInTurn 15808235166837337628
 
 MojoGrimoire.Elab.passing 17129189194629273370
 
-MojoGrimoire.Elab.moveOp 13211356723803099403
+MojoGrimoire.Elab.moveOp 4098609660235717411
 
 MojoGrimoire.Elab.moveOps 16333390856314997017
 
@@ -113,5 +120,5 @@ MojoGrimoire.Elab.stripExpr_moveExpr 6829063915364837886
 
 MojoGrimoire.Elab.stripExprs_moveExprs 17158287676302487833
 
-MojoGrimoire.Elab.takesReceiver 16484532850446275526
+MojoGrimoire.Elab.takesReceiver 17791338841331695765
 ```

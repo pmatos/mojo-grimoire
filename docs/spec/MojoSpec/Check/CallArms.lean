@@ -1,0 +1,57 @@
+import VersoManual
+import MojoGrimoire.Check.CallArms
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.CallArms`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Calls of the standard library and methods: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Two forms of call are checked with the checks of their arguments given:
+a call of a name that the program does not declare, which may be one of
+the standard library's, and a method call.
+
+:::readable MojoGrimoire.Check.builtinCall
+*Rule: a call of an undeclared name.* The error that a handler catches
+has the type `Error`. `Error(e)` and `raise` check their message as `print`
+checks its arguments; a bare `raise` needs a current error.
+A library call of `range` gives the range type determined by its
+arguments (`checkRange`). The functions `iter` and `next` on a range
+follow the rules of `checkIteration`. A `for` loop copies the range.
+Testing and advancing both read the cursor. The test gives `Bool`, and
+advancing gives the element type (`checkCursor`).
+A call of an overloaded name that no declaration fits is
+`noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
+two declarations fit equally well is `ambiguousCall`, once its arguments
+are typed, so that an argument's own error comes first.
+Any other undeclared name may be a method of a string, and is otherwise
+`unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Check.checkMethodCall
+*Rule: a method call.* The indices of the receiver are checked first.
+$`p.\mathsf{\_\_init\_\_}(e)` on a list $`p` makes a new list from $`e`;
+with no argument it is an empty list, and with more than one it is
+`noMatchingMethod` once its arguments are typed. A method call
+$`p.m(e^*)` resolves its arguments (`resolveMethodArgs`) and takes its
+signature from `calledMethodSig`: when the receiver's type has no method
+$`m` but a field $`m`, it is a call of that field, rejected once its
+arguments are typed. A receiver that is the whole value a call returns,
+which no reference gives, is held for the method's `self` (`methodCall`).
+:::
+
+```pins
+MojoGrimoire.Check.checkMethodCall 1995512406096264002
+
+MojoGrimoire.Check.builtinCall 4222186443831630338
+
+```

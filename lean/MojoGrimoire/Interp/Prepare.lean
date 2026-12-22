@@ -158,12 +158,14 @@ def methodParams (fd : FunDecl) (args : List Expr) : Option (Param × List Param
 
 /-- The receiver `p`, at `r`, of a call of the method `fd` whose `self` is
 `self`, prepared by its convention: `q^` passed to a `var` or `deinit`
-`self` is moved, or taken in place when `fd`'s origin names a `var` `self`
+`self` is moved, out of the hidden variable that holds it when `q` is the
+value of a call, or taken in place when `fd`'s origin names a `var` `self`
 (`inPlace`); any other receiver is copied to those, and is borrowed
 otherwise, but loaded when it is used by value. -/
 def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (r : Ref) : Pending :=
   match consumedReceiver self.conv p with
-  | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r) else .move q
+  | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r)
+    else .move (match q with | .deref _ (.temp x _) => .var x | q => q)
   | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)
     else if passedByValue prog self then .load (.loc r) else .arg (.place r)
 

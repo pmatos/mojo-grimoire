@@ -59,6 +59,19 @@ This keeps even a scalar referent alive until its last use. -/
 def tempParams (os : List Name) (params : List Param) : List (Option Ty) :=
   params.map fun prm => if os.contains prm.name && prm.conv != .owned then some prm.ty else none
 
+/-- The type of the value that the call `e` gives, when a member is taken
+from it: a call of a function or a method that returns a value, but for a
+search of a list, whose result is fresh storage of its own. -/
+def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
+  match e with
+  | .call .. | .method .. => (refCallee prog env e).bind fun (sig, _) =>
+    let search := match e with
+      | .method p m _ => searchResult (placeTyOf prog env p) m
+      | _ => false
+    if sig.origin.isNone && !search then some sig.result else none
+  | .copy p => placeTyOf prog env p
+  | _ => none
+
 /-- The temporaries made so far in a statement: the number of the next one,
 and the number and type of each, the last made first. -/
 abbrev Temps := Nat × List (Nat × Ty)
@@ -146,7 +159,11 @@ def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × 
   | .var x => (.var x, acc)
   | .field p f => let q := tempPlace prog env acc p; (.field q.1 f, q.2)
   | .transferred p => let q := tempPlace prog env acc p; (.transferred q.1, q.2)
-  | .deref x e => let r := tempExpr prog env acc e; (.deref x r.1, r.2)
+  | .deref x e =>
+    let r := tempExpr prog env acc e
+    match valueRootTy prog env r.1 with
+    | some t => (.deref x (.temp (tempName r.2.1) r.1), (r.2.1 + 1, (r.2.1, t) :: r.2.2))
+    | none => (.deref x r.1, r.2)
   | .index p i =>
     let q := tempPlace prog env acc p
     let r := tempExpr prog env q.2 i

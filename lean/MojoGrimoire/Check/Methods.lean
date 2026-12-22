@@ -231,13 +231,15 @@ arguments' own expressions, and its implicit copy for their misfits
 an operator's operand count and result requirement (`operatorMisfit`,
 #231, #200, #1172). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
-are read. A range initializer needs only the type of a plain receiver.
+are read. A receiver `held` in a hidden variable, the whole value of a call,
+is taken by a `var` or `deinit` `self` with no copy (#1599). A range
+initializer needs only the type of a plain receiver.
 The arguments pass the locations of `methodArgLocs`, and an argument
 stored back is checked again once the call is done, as a function's is
 (`recheckIntElemArgs`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
-    (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
-    CheckM Ty := do
+    (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
+    (held : Bool := false) : CheckM Ty := do
   if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
@@ -251,7 +253,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let locs := recv ++ (← methodArgLocs prog t m sig.params args)
   callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do
     if reads && consumed.isNone then
-      deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
+      let c := if held && (self.conv == .owned || self.conv == .deinit) then .read else self.conv
+      deferMatch (misfitRest typing (check fit)) (passPlace prog fit m c t p)
     let k ← mark
     pure (k, ← check fit)) fun (k, ks) => do
     if elementMisfit prog t m then throw (.violatedConstraint t m)

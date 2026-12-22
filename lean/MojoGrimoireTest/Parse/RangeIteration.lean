@@ -50,13 +50,17 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard rejects ["var r = range(2)", "ref List = r.__next__()", "var x: List[Int]"]
   "valueAsType" (raises := true)
 
--- A value call followed by a field, element or method still requires
--- a temporary receiver (#206). An explicit source ref is different.
+-- A field, element or method of what `iter` or `next` gives stays outside
+-- the subset (#206); one of what a range's method gives is a place in a
+-- temporary, which cannot be changed (#1599). An explicit source ref is
+-- different.
 #guard outside ["var r = range(2)", "print(iter(r).curr)"] 2 (raises := true)
 #guard outside ["var r = range(2)", "print(iter(r).__next__())"] 2 (raises := true)
 #guard outside ["var r = range(2)", "print(next(r).copy())"] 2 (raises := true)
-#guard outside ["var r = range(2)", "print(r.__next__().copy())"] 2 (raises := true)
-#guard outside ["var r = range(2)", "print(r.__iter__().__next__())"] 2 (raises := true)
+#guard result ["var r = range(2)", "print(r.__next__().copy())"] (raises := true) ==
+  some (.finished ["0"])
+#guard rejects ["var r = range(2)", "print(r.__iter__().__next__())"] "immutablePlace"
+  (raises := true)
 #guard outside ["var r = range(2)", "var f = r.__next__"] 2 (raises := true)
 #guard outside ["var r = range(2)", "var t: range = iter(r)"] 2 (raises := true)
 #guard prints ["var r = range(2)", "var t = iter(r)", "t.curr = 1", "print(next(t), next(r))"]

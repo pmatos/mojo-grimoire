@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Basic
+import MojoGrimoire.Core.Tuple
 
 /-!
 The context of the generator of programs over the whole subset (#501): the
@@ -49,6 +50,7 @@ structure Features where
   loops : Bool := true
   /-- The number types that the program uses besides `Int`. -/
   numbers : List NumTy := []
+  tuples : Bool := false
   deriving Repr
 
 /-- A struct the program declares: its fields, how it is copied, whether it
@@ -74,11 +76,17 @@ structure FInfo where
   origin : Option (List Name) := none
 
 /-- What the declarations so far give: the structs, the functions that a
-later function may call, and the features of the program. -/
+later function may call, the tuple types that the program uses, and its
+features. -/
 structure Env where
   structs : List SInfo := []
+  tuples : List Ty := []
   funs : List FInfo := []
   features : Features := {}
+
+/-- More than how deep the types of the program nest: a struct may hold a
+tuple of scalars and structs declared before it, and a tuple holds structs. -/
+def Env.fuel (env : Env) : Nat := 2 * env.structs.length + 3
 
 /-- The struct of the name `s`. -/
 def Env.struct? (env : Env) (s : Name) : Option SInfo := env.structs.find? (·.name == s)
@@ -95,13 +103,38 @@ def isList : Ty → Bool
   | .list _ => true
   | _ => false
 
-/-- How a value of the type `t` is copied: a number and a `Bool` implicitly, a
-list explicitly, a struct as it declares. -/
-def Env.copying (env : Env) : Ty → Copying
+/-- The type `Tuple[t₁, …]` as the parser reads it. -/
+def tupleTy (ts : List Ty) : Ty := appliedTy "Tuple" ts
+
+/-- The types of the elements of `t`, if it is a tuple type. -/
+def elemTys? : Ty → Option (List Ty)
+  | .fn ps r _ => if appliedGeneric? r == some "Tuple" then some ps.types else none
+  | _ => none
+
+/-- Whether `print` writes a value of the type `t`: a scalar, or a tuple of
+scalars. -/
+def printable (t : Ty) : Bool := isScalar t || (elemTys? t).any (·.all isScalar)
+
+/-- The more restrictive of two ways of copying. -/
+def meetCopying : Copying → Copying → Copying
+  | .none, _ | _, .none => .none
+  | .explicit, _ | _, .explicit => .explicit
+  | .implicit, .implicit => .implicit
+
+/-- How a value of the type `t`, which is no tuple, is copied: a number and
+a `Bool` implicitly, a list explicitly, a struct as it declares. -/
+def Env.partCopying (env : Env) : Ty → Copying
   | .num _ | .bool => .implicit
   | .list _ => .explicit
   | .struct s => ((env.struct? s).map (·.copying)).getD .none
   | _ => .none
+
+/-- How a value of the type `t` is copied: a tuple as the least free of its
+elements. -/
+def Env.copying (env : Env) (t : Ty) : Copying :=
+  match elemTys? t with
+  | some ts => (ts.map env.partCopying).foldl meetCopying .implicit
+  | none => env.partCopying t
 
 /-- A variable in scope and its ownership state. -/
 structure Var where
@@ -175,13 +208,18 @@ def Place.root : Place → Name
   | .var x | .deref x _ => x
   | .field p _ | .index p _ | .transferred p => Place.root p
 
-/-- The places of the variable `v` of type `t`, at most two fields deep,
+/-- Whether an assignment may replace the variable `v` whole: it may change,
+nothing refers to it, and it is no loop's counter. -/
+def replaceable (v : Var) : Bool := v.mutable && !v.pinned && !v.frozen && !v.counter
+
+/-- The places of the variable `v` of type `t`, at most two parts deep, a
+field of a struct or an element of a tuple,
 with their types. -/
 def paths (env : Env) (v : Var) : List (Place × Ty) :=
   let base : Place := .var v.name
   let fieldsOf (p : Place) (t : Ty) : List (Place × Ty) := match t with
     | .struct s => ((env.struct? s).map fun si => si.fields.map fun (f, ft) => (.field p f, ft)).getD []
-    | _ => []
+    | t => ((elemTys? t).getD []).zipIdx.map fun (et, k) => (.index p (.int k), et)
   let one := fieldsOf base v.ty
   (base, v.ty) :: one ++ one.flatMap fun (p, t) => fieldsOf p t
 

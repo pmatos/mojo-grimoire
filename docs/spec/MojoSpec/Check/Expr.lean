@@ -66,22 +66,11 @@ type:
   checked and read again, $`q` is transferred. When a variable in scope has the name
   $`f` and its type has no `__call__`, the call is rejected by
   `rejectCalledVar`, once its arguments are typed by `typeArgs`.
-  A method call $`p.m(e^*)` resolves its arguments (`resolveMethodArgs`)
-  and takes its signature from `calledMethodSig`:
-  when the receiver's type has no method $`m` but a field $`m`, it is a
-  call of that field, rejected once its arguments are typed.
-  A call of an overloaded name that no declaration fits is
-  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
-  two declarations fit equally well is `ambiguousCall`, once its
-  arguments are typed, so that an argument's own error comes first.
   A call checks its signature (`resolveCallee`, `lateResolution`).
   An undeclared callee is `unknownVariable`.
-  A library call of `range` gives the range type determined by its
-  arguments (`checkRange`). The functions `iter` and `next` on a range
-  follow the rules of `checkIteration`. A `for` loop copies the range.
-  Testing and advancing
-  both read the cursor. The test gives `Bool`, and advancing gives
-  the element type (`checkCursor`).
+  Method calls and calls of undeclared names, `range`, `iter`, `next`
+  and the cursor of a loop among them, are checked as the section on
+  calls of the standard library and methods says.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements. A subscript on a variable named `List` or `Array` keeps
@@ -298,7 +287,7 @@ MojoGrimoire.Check.printArg 15717708290536063683
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 7212502999455104309
+MojoGrimoire.Check.checkExprAs 2934038243594692649
 
 MojoGrimoire.Check.typeArg 440303685365625897
 
@@ -326,7 +315,7 @@ MojoGrimoire.Check.requireOwnOrigin 2103366807724619719
 
 MojoGrimoire.Check.typePlace 16579293624792521951
 
-MojoGrimoire.Check.checkConstantIndex 14322305353298654788
+MojoGrimoire.Check.checkConstantIndex 8365610650179989172
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
@@ -336,5 +325,5 @@ MojoGrimoire.Check.listIndexOrder 9321236622033717286
 
 MojoGrimoire.Check.rejectHiddenIndex 11366079808930132937
 
-MojoGrimoire.Check.checkDeref 4919198083234723999
+MojoGrimoire.Check.checkDeref 4950467619582938977
 ```

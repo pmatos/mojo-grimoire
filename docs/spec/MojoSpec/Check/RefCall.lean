@@ -27,16 +27,16 @@ is no reference. So is a call or a method call that two overloads fit
 equally well, which is $`\mathsf{ambiguousCall}`.
 :::
 
-:::readable MojoGrimoire.Check.refCall MojoGrimoire.Check.checkDeref MojoGrimoire.Check.searchReceiver MojoGrimoire.Check.locating
+:::readable MojoGrimoire.Check.refCall MojoGrimoire.Check.checkDeref MojoGrimoire.Check.searchReceiver MojoGrimoire.Check.locating MojoGrimoire.Check.valueRooted
 *Rule: the result of a call used as a place.* A function or method
 returning a reference supplies the location accessed by a following
 field, subscript or method. A successful search with `List.index`
-supplies a fresh integer location. A quoted literal and the result of an
-operator are values: used as a receiver, they are checked whole. Any
-other call is no place,
-$`\mathsf{notAReference}`, but the call is checked whole first, so its
-own errors, of its callee, its arguments and their types, come before
-the access: `Point(1).x` gives `noMatchingInit`. Releases around a call
+supplies a fresh integer location. Any other call, a quoted literal and
+the result of an operator give a value, held in a temporary whose members
+are places: used as a receiver, the call is checked whole, so its own
+errors, of its callee, its arguments and their types, come before the
+access: `Point(1, 2, 3).x` gives `noMatchingInit`. A place whose root is
+such a value is a part of a temporary. Releases around a call
 preserve the result's location. Locating the result leaves the read of
 its value to the use that needs it. A call that borrows an element
 after a list grows gets a fresh reference to that element. References
@@ -44,11 +44,13 @@ invalidated by that growth remain invalid.
 :::
 
 ```pins
+MojoGrimoire.Check.valueRooted 12011912995649836554
+
 MojoGrimoire.Check.testMisfit 2913310776258542672
 
 MojoGrimoire.Check.refCall 5575131827540951984
 
-MojoGrimoire.Check.checkDeref 4919198083234723999
+MojoGrimoire.Check.checkDeref 4950467619582938977
 
 MojoGrimoire.Check.searchReceiver 13258069187323990337
 
