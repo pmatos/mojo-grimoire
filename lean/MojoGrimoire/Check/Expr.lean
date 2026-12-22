@@ -1,9 +1,4 @@
-import MojoGrimoire.Check.ArgOrder
-import MojoGrimoire.Check.Binary
-import MojoGrimoire.Check.ListInit
-import MojoGrimoire.Check.Invocation
-import MojoGrimoire.Check.ValueCall
-import MojoGrimoire.Check.RefCall
+import MojoGrimoire.Check.CallArms
 
 /-!
 The checking of expressions and of the arguments of calls.
@@ -11,7 +6,8 @@ The checking of expressions and of the arguments of calls.
 The mutual recursion follows the operands from left to right. The rules
 for taking locations and passing references are in `Pass`, those for
 transfers in `Transfer` and those for late reads in `Change`. A function
-name used as a value and a call through such a value use `ValueCall`.
+name used as a value and a call through such a value use `ValueCall`, and
+a call of an undeclared name and a method call `CallArms`.
 `print` used as a value has type `None`.
 -/
 
@@ -50,18 +46,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         (fun fit => checkArgs prog fit f .call sig.params args sig.params.length args.length)
         (finishCall prog asRef late f (project sig) args)
     | .error err =>
+      let builtin := builtinCall prog f args err (typeArgs prog args) (ownArgs prog args)
+        (printArgs prog args) (checkArgs prog .call f .call · args 1 1) (fun p _ => checkIndices prog p)
+        (fun a _ => typeArg prog a) (fun a _ => checkExprAs prog false a true)
       match f, args, err with
-      | "$caught", [], .unknownVariable _ => pure (errorTy prog)
-      | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
-        checkErrorCall f es (operation (printArgs prog es) (finishPrint prog es))
-      | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
-        checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
-      | "range", es, .unknownVariable _ => do
-        finishRangeLoads prog es (← checkRange prog .value es (fun p _ => checkIndices prog p)
-          (fun a _ => typeArg prog a) (fun a _ => checkExprAs prog false a true))
-      | rangeMore, [.place (.var x)], .unknownVariable _
-      | rangeNext, [.place (.var x)], .unknownVariable _ =>
-        checkCursor prog x (f == rangeNext)
       | "len", [e], .unknownVariable _ =>
         let read : CheckM Ty := match e with
           | .place p => do checkIndices prog p; readPlace prog p
@@ -77,27 +65,14 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | "$String$write", _ :: ps, _ =>
         let construct := f == "String"
         checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
-      | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
-        rejectAfter (typeArgs prog args) err
-      | _, _, _ => rejectStringMethod prog f args (typeArgs prog args) err
-  | .method p m args => do
-    checkIndices prog p
-    let t ← placeTy prog p
-    match listInitElem t m, args with
-    | some u, [e] => do
-      readInitReceiver prog p
-      checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
-        (fun a _ asRef late => checkExprAs prog asRef a late)
-    | some u, args => do
-      readInitReceiver prog p
-      unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
-      pure (.list u)
-    | none, args => do
-      let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
-      let r ← methodCall prog asRef p t m args (project sig) (ownArgs prog args) fun fit =>
-        checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-      afterMethod prog t p m
-      pure r
+      | _, _, _ => builtin
+  | .method p m args =>
+    checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)
+      (fun fit load prms => checkArgs prog fit m load prms args prms.length args.length)
+      fun u => match args with
+        | [e] => checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
+          (fun a _ asRef late => checkExprAs prog asRef a late)
+        | _ => pure .unknown
   | .unary op a => do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true

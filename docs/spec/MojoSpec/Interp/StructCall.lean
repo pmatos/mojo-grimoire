@@ -55,6 +55,22 @@ from the parameter that took it. A `for` over a list it owns moves each
 element out of the list into the loop's variable.
 :::
 
+:::readable MojoGrimoire.Interp.constructWith
+*Definition: a construction.* A struct with `__init__` is built in a
+location holding the struct with blank fields, passed as `out self`
+before the arguments; a struct with no initializer, such as a
+`@fieldwise_init` one, is built from its arguments, each field then moved
+into place. The places that die before the call die once the arguments
+are read.
+:::
+
+:::readable MojoGrimoire.Interp.returnedValue
+*Rule: what `return` gives.* In a function that returns a value,
+`return x` of a variable that the function owns moves the value out of
+`x`; of one that it borrows, it copies it. Any other value moves from
+where it was taken, as the section on where a value moves says.
+:::
+
 :::readable MojoGrimoire.Interp.methodCallWith
 *Definition: a method call on a place.* A method of the standard
 library's, of a list or of a sequence runs as such; the comparison of a
@@ -62,9 +78,30 @@ struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
 returns, and when it raises.
+
+A method takes its receiver from the first input, skipping a leading
+result. It gets that input by reference, or a copy for a `var self` and,
+when it is used by value, for a `read self`; a `var self` on
+$`q\,\hat{}` moves the value of $`q`, leaving its blank behind once the
+arguments' late getters and the other operands are read.
+
+Among the methods of a list, `append` adds a value at the end of a list, `pop()` removes
+the last element and gives it back, failing with
+$`\mathsf{indexOutOfBounds}` on an empty list, `pop(i)` evaluates $`i`,
+then removes the element at the position $`i` names and gives it back,
+failing with $`\mathsf{indexOutOfBounds}` when $`i` is negative or past
+the last element, the other methods of a list run as the section on the
+methods of a list says, destroying what they take out, and then the
+temporaries that `resize`, `count` and `__contains__` read. Derived
+equality compares the borrowed operands field by field, stopping at the
+first difference.
 :::
 
 ```pins
+MojoGrimoire.Interp.returnedValue 12181138145976460597
+
+MojoGrimoire.Interp.constructWith 3720125236738015583
+
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 
 MojoGrimoire.Interp.Evaluators.outOfFuel 4616403214312468867
@@ -91,5 +128,5 @@ MojoGrimoire.Interp.movedFrom 17141646776460342441
 
 MojoGrimoire.Interp.fieldsMoved 17992471802188603177
 
-MojoGrimoire.Interp.methodCallWith 478884141835676644
+MojoGrimoire.Interp.methodCallWith 1909728132502199416
 ```

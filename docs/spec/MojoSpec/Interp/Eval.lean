@@ -163,9 +163,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   take one element from the given range. Its getter reads the range
   after evaluating the index and leaves it unchanged. Its initializer
   makes a new range and its explicit destructor gives `None`.
-- *Calls.* A struct with `__init__` is built in a location holding the
-  struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
-  arguments. A function's arguments are evaluated left to right by their
+- *Calls.* A construction runs as the section on method calls and a
+  struct's own copies says. A function's arguments are evaluated left to right by their
   parameters' conventions, and those passed by value are read when the
   call is made; a `var` argument $`x\,\hat{}` is moved after that, once
   the arguments' late getters and the other operands are read, and a
@@ -186,27 +185,13 @@ uses the same loading order and fills its hidden slot then. A literal
   its arguments that die there (`madeBy`, `dropMade`). A temporary that the destruction of values names,
   $`\mathsf{temp}~x := e`, is not one of them: the value of $`e` is moved
   into the hidden variable $`x` (`fillTemp`), which is passed by
-  reference and lives until the destruction of values drops it. `append` adds a
-  value at the end of a list, `pop()` removes the last element and gives
-  it back, failing with $`\mathsf{indexOutOfBounds}` on an empty list,
-  `pop(i)` evaluates $`i`, then removes the element at the position $`i`
-  names and gives it back, failing with $`\mathsf{indexOutOfBounds}` when
-  $`i` is negative or past the last element, the other methods of a list
-  run as the section on the methods of a list says, destroying what
-  they take out, and then the temporaries that `resize`, `count` and
-  `__contains__` read. Derived equality compares the borrowed operands
-  field by field, stopping at the first difference. The function
+  reference and lives until the destruction of values drops it. The function
   `len` gives the length of a list or an array, the remaining length
   of a range or 1 for an $`\mathsf{Int}`. It destroys its argument
   when that is neither a place nor a reference that a call returns. A
   list's $`\mathtt{\_\_init\_\_}` runs as `listInit` says, before the
-  drops due before the call. A
-  method takes its receiver from the first input, skipping a leading
-  result. It gets that input by reference, or a copy for a `var self` and,
-  when it is used by value, for a `read self`; a
-  `var self` on $`q\,\hat{}` moves the value of $`q`, leaving its blank
-  behind once the arguments' late getters and the other operands are
-  read.
+  drops due before the call. Method calls run as the section on
+  method calls and a struct's own copies says.
 - *Calls of values.* A function used as a value is the value $`f`. A call
   of a value passes its callee, by value, as its first operand, and its
   arguments by the conventions of the callee's function type, as the
@@ -301,7 +286,7 @@ MojoGrimoire.Interp.evalArgs 17982720647138847531
 
 MojoGrimoire.Interp.callFun 3517678620110813627
 
-MojoGrimoire.Interp.evalCall 1004253429074890019
+MojoGrimoire.Interp.evalCall 9949559158785658462
 
 MojoGrimoire.Interp.evalListArg 17453919976538913537
 
@@ -309,7 +294,7 @@ MojoGrimoire.Interp.evalRef 14094966801435392324
 
 MojoGrimoire.Interp.execStmt 11230722651136309875
 
-MojoGrimoire.Interp.evalReturn 13754401406419248940
+MojoGrimoire.Interp.evalReturn 13950129337165108180
 
 MojoGrimoire.Interp.execWhile 1588876001168448887
 
