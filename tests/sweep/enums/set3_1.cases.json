@@ -1,0 +1,7 @@
+{"template": "set3.template", "cases": [
+{"name": "en_dot_arg", "statements": ["def f(k: E) -> Bool: return k == .b\n\n\ndef main():\n    print(f(.b), f(.a))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "en_dot_ret", "statements": ["def f() -> E: return .b\n\n\ndef main():\n    print(f() == .b)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "en_pat_other", "statements": ["enum K:\n    case a\n\n\ndef main():\n    match E.a:\n        case K.a: print(\"x\")\n        case _: print(\"y\")"], "outcome": "rejected", "diagnostic": "cannot match value of type 'E' against enum case of type 'K'"},
+{"name": "en_eq_other", "statements": ["enum K:\n    case a\n\n\ndef main():\n    print(E.a == K.a)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'other' cannot be converted from 'K' to 'E'"},
+{"name": "en_in_struct_field", "statements": ["struct S(ImplicitlyCopyable):\n    var k: E\n    def __init__(out self, k: E): self.k = k\n\n\ndef main():\n    var s = S(.b)\n    match s.k:\n        case .b: print(\"b\")\n        case _: print(\"o\")\n    s.k = .a\n    print(s.k == .a)"], "outcome": "finished", "stdout": ["b", "True"]}
+]}

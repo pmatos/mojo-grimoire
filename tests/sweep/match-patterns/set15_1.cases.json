@@ -1,0 +1,4 @@
+{"template": "set15.template", "cases": [
+{"name": "y_bu", "statements": ["def f(x: Tuple[Bool, U]) -> Int:\n    match x:\n        case (True, _): return 0\n        case (False, _): return 1\n\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "y_bt", "statements": ["def f(x: Tuple[Bool, T]) -> Int:\n    match x:\n        case (True, _): return 0\n        case (False, _): return 1\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"}
+]}

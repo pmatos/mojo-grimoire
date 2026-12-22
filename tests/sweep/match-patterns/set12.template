@@ -1,0 +1,10 @@
+enum E:
+    case a
+    case b
+    case c
+
+
+def main():
+#each
+    $body
+#end

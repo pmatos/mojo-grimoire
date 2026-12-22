@@ -1,0 +1,10 @@
+def boom(n: Int) raises -> Int:
+    print("boom", n)
+    if n > 1:
+        raise Error("boom")
+    return n
+
+
+#each
+$body
+#end

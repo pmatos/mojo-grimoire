@@ -1,0 +1,20 @@
+{"template": "set9.template", "cases": [
+{"name": "p_member", "statements": ["var x = 3\nvar p = Pt(3, 4)\nmatch x:\n    case p.x: print(\"a\")\n    case _: print(\"b\")"], "outcome": "finished", "stdout": ["a"]},
+{"name": "p_eq_member", "statements": ["var x = 3\nvar p = Pt(3, 4)\nmatch x:\n    case ==p.x: print(\"a\")\n    case _: print(\"b\")"], "outcome": "finished", "stdout": ["a"]},
+{"name": "p_guard_notbool", "statements": ["match 1:\n    case x if Pt(1, 2): print(\"a\")\n    case _: pass"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Pt' does not implement the '__bool__' method"},
+{"name": "st_pos", "statements": ["match Pt(1, 2):\n    case Pt(a, b): print(a, b)"], "outcome": "rejected", "diagnostic": "struct patterns do not support positional or unpacked arguments"},
+{"name": "st_kw_partial", "statements": ["match Pt(1, 2):\n    case Pt(y=b): print(b)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "st_empty", "statements": ["match Pt(1, 2):\n    case Pt(): print(\"x\")"], "outcome": "finished", "stdout": ["x"]},
+{"name": "st_dup_field", "statements": ["match Pt(1, 2):\n    case Pt(x=a, x=b): print(a, b)"], "outcome": "rejected", "diagnostic": "keyword argument 'x' was already used; remove the duplicate"},
+{"name": "st_unknown_field", "statements": ["match Pt(1, 2):\n    case Pt(z=a): print(a)"], "outcome": "rejected", "diagnostic": "'z' is not a field of 'Pt'"},
+{"name": "st_order", "statements": ["match Pt(1, 2):\n    case Pt(y=a, x=b): print(a, b)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "st_init", "statements": ["match Pt(1, 2):\n    case {x=1, y=b}: print(b)\n    case _: pass"], "outcome": "finished", "stdout": ["2"]},
+{"name": "st_init_partial", "statements": ["match Pt(1, 2):\n    case {y=b}: print(b)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "st_init_pos", "statements": ["match Pt(1, 2):\n    case {1, b}: print(b)\n    case _: pass"], "outcome": "rejected", "diagnostic": "initializer-list patterns require field names"},
+{"name": "st_init_empty", "statements": ["match Pt(1, 2):\n    case {}: print(\"x\")"], "outcome": "rejected", "diagnostic": "expression is not a valid match pattern; use '==' to compare against its value"},
+{"name": "st_eqkw", "statements": ["var q = 1\nmatch Pt(1, 2):\n    case Pt(x=q): print(q)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "st_eqkw_val", "statements": ["var q = 5\nmatch Pt(1, 2):\n    case Pt(x= ==q): print(\"a\")\n    case Pt(x= ==1): print(\"b\")\n    case _: print(\"c\")"], "outcome": "finished", "stdout": ["b"]},
+{"name": "st_ref", "statements": ["var p = Pt(1, 2)\nmatch p:\n    case Pt(x=ref a, y=var b):\n        a = 9\n        b = 8\nprint(p.x, p.y)"], "outcome": "finished", "stdout": ["9 2"]},
+{"name": "st_or_field", "statements": ["match Pt(1, 2):\n    case Pt(x=1 | 2, y=b): print(b)\n    case _: pass"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ds_struct", "statements": ["var Pt(x=a, y=b) = Pt(1, 2)\nprint(a, b)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'a'"}
+]}

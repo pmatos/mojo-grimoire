@@ -1,0 +1,42 @@
+{
+  "issue": 1810,
+  "title": "a program traps when a case that earlier cases cover is followed by one that they do not",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var x = (False, False)\n    match x:\n        case (_, True):\n            print(\"first\")\n        case (True, True):\n            print(\"second\")\n        case _:\n            print(\"third\")\n",
+  "compiler": "accepts the program with the warnings \"case is unreachable\" for the second case and \"unreachable code after match case that always completes\" for the third; it stops with an illegal instruction at the default level and with -O0",
+  "fixed": "prints `third`",
+  "model": "has no `match` yet; the probes leave the case out (tests/sweep/match/README.md)",
+  "upstream": {
+    "status": "fixed-upstream",
+    "draft": null,
+    "draft_text": null,
+    "tracking": [
+      "https://github.com/modular/modular/issues/7828"
+    ],
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7828",
+      "https://github.com/modular/modular/issues/8043"
+    ],
+    "notes": "2026-12-22: nothing to file, since the nightly 1.4.0.dev2026122205 prints `third`. 2026-12-22, checked read-only: modular/modular#7828, closed on 2026-12-16, reported the same trap for a repeated negative literal, and a bot says there that the change \"Drop duplicated match case bodies\" closed it. modular/modular#8043, closed on 2026-12-21, reported wrong warnings of coverage and reachability."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a record and no decision-log entry. Found by the probes of pattern matching (#1810). The programs ran on the pin at the default level and with -O0, and under two other file names.",
+    "2026-12-22: `case 1 | 2` written twice before `case _`, and `case 1 as j` after `case 1 as k`, trap too. A plain literal or a whole tuple written twice does not."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the last case matches, so it runs"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-22",
+    "reproduces": false,
+    "result": "prints `third`, and warns only that the second case is unreachable"
+  }
+}

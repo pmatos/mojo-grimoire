@@ -1,0 +1,3 @@
+{"template": "set3.template", "cases": [
+{"name": "cs_guard_no_var", "statements": ["match UM.one(M(1)):\n    case .one(_) if flag(True): print(\"x\")\n    case .one(var a): print(\"a\", a.n)\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["new 1", "flag True", "del 1", "x"]}
+]}

@@ -1,0 +1,6 @@
+{"template": "set33.template", "cases": [
+{"name": "z_param_generic", "statements": ["def f[X: Equatable & ImplicitlyCopyable & Deinitable](x: X, y: X) -> Bool:\n    match x:\n        case ==y: return True\n        case _: return False\n\n\ndef main():\n    print(f(1, 1), f(\"a\", \"b\"))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "z_generic_bind", "statements": ["def f[X: Copyable & Deinitable](x: X) -> X:\n    match x:\n        case k: return k.copy()\n\n\ndef main():\n    print(f(4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "z_generic_var", "statements": ["def f[X: Movable & Deinitable](var x: X) -> X:\n    match x^:\n        case var k: return k^\n\n\ndef main():\n    print(f(4))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "z_generic_opt", "statements": ["def f[X: Copyable & Deinitable](x: Optional[X], d: X) -> X:\n    match x:\n        case .some(k): return k.copy()\n        case .none: return d.copy()\n\n\ndef main():\n    print(f(Optional[Int](4), 5), f(Optional[Int](None), 5))"], "outcome": "finished", "stdout": ["4 5"]}
+]}

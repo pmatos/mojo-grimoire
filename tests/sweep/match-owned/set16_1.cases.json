@@ -1,0 +1,7 @@
+{"template": "set16.template", "cases": [
+{"name": "mvb_union", "statements": ["var x = UM.one(M(1))\nmatch x^:\n    case .one(var a): takem(a^)\n    case _: pass\nif case .one(b) = x: print(\"after\", b.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "mvb_take", "statements": ["var x = M(1)\nmatch x^:\n    case var a: takem(a^)\nprint(\"after\", x.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "mvb_ifcase", "statements": ["var x = M(1)\nif case var a = x^: takem(a^)\nprint(\"after\", x.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "mvb_guard", "statements": ["var x = M(1)\nguard case var a = x^ else: return\ntakem(a^)\nprint(\"after\", x.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "mvb_second_wild", "statements": ["var x = M(1)\nmatch x^:\n    case var a: takem(a^)\nx = M(2)\nprint(\"after\", x.n)"], "outcome": "finished", "stdout": ["new 1", "take 1", "del 1", "new 2", "after 2", "del 2"]}
+]}

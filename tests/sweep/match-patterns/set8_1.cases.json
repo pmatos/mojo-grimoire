@@ -1,0 +1,14 @@
+{"template": "set8.template", "cases": [
+{"name": "p_eq_call", "statements": ["var x = 3\nmatch x:\n    case ==e(3): print(\"a\")\n    case _: print(\"b\")"], "outcome": "finished", "stdout": ["e 3", "a"]},
+{"name": "p_call", "statements": ["var x = 3\nmatch x:\n    case e(3): print(\"a\")\n    case _: print(\"b\")"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "ic_or", "statements": ["if case 1 | 2 = e(2): print(\"y\")"], "outcome": "finished", "stdout": ["e 2", "y"]},
+{"name": "ic_name", "statements": ["if case x = e(3): print(x)"], "outcome": "finished", "stdout": ["e 3", "3"]},
+{"name": "ic_name_else", "statements": ["if case x = e(3): print(x)\nelse: print(\"never\")"], "outcome": "finished", "stdout": ["e 3", "3"]},
+{"name": "ic_wild", "statements": ["if case _ = e(3): print(\"y\")"], "outcome": "finished", "stdout": ["e 3", "y"]},
+{"name": "wc_break", "statements": ["while case x = e(3):\n    break\nelse: print(\"never\")"], "outcome": "finished", "stdout": ["e 3"]},
+{"name": "wc_eval", "statements": ["var n = 0\nwhile case 0 | 1 = e(n):\n    n += 1\nprint(n)"], "outcome": "finished", "stdout": ["e 0", "e 1", "e 2", "2"]},
+{"name": "wc_continue", "statements": ["var n = 0\nwhile case 0 | 1 = e(n):\n    n += 1\n    continue\nprint(n)"], "outcome": "finished", "stdout": ["e 0", "e 1", "e 2", "2"]},
+{"name": "gd_fallthrough", "statements": ["guard e(1) == 2 else: print(\"a\")\nprint(\"b\")"], "outcome": "rejected", "diagnostic": "guard 'else' block must not fall through"},
+{"name": "gd_int", "statements": ["guard e(1) else: return\nprint(\"b\")"], "outcome": "finished", "stdout": ["e 1", "b"]},
+{"name": "gd_irref", "statements": ["guard case x = e(1) else: return\nprint(x)"], "outcome": "finished", "stdout": ["e 1", "1"]}
+]}

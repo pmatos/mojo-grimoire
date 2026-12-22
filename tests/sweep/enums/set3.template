@@ -1,0 +1,9 @@
+enum E:
+    case a
+    case b
+    case c
+
+
+#each
+$body
+#end

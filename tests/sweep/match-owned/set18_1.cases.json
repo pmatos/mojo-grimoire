@@ -1,0 +1,3 @@
+{"template": "set18.template", "cases": [
+{"name": "mvb_V_take", "statements": ["var x = V(1)\nmatch x^:\n    case var a: takev(a^)\nprint(\"after\", x.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"}
+]}

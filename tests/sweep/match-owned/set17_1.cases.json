@@ -1,0 +1,4 @@
+{"template": "set17.template", "cases": [
+{"name": "mvb_struct", "statements": ["var x = PM(M(1), M(2))\nmatch x^:\n    case PM(t=var a): print(\"in\", a.n)\nprint(\"after\", x.t.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "mvb_struct_rest", "statements": ["var x = PM(M(1), M(2))\nmatch x^:\n    case PM(t=var a): print(\"in\", a.n)\nprint(\"after\", x.u.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"}
+]}
