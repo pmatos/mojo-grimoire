@@ -34,7 +34,7 @@ structure Evaluators where
   getter : GetterCall
   destroy : Value → EvalM Unit
   dropAll : List Place → EvalM Unit
-  call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → EvalM Result
+  call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → (List Arg → EvalM Unit) → EvalM Result
   args : List Param → List Expr → EvalM (List Pending)
   loadArgs : List Pending → EvalM (List Arg)
   listArg : Expr → EvalM Value
@@ -43,7 +43,7 @@ structure Evaluators where
 def Evaluators.outOfFuel : Evaluators :=
   ⟨fun _ => fail .outOfFuel, fun _ => fail .outOfFuel, fun _ => fail .outOfFuel,
     fun _ => fail .outOfFuel, fun _ _ _ _ _ => fail .outOfFuel, fun _ => fail .outOfFuel,
-    fun _ => fail .outOfFuel, fun _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
+    fun _ => fail .outOfFuel, fun _ _ _ _ => fail .outOfFuel, fun _ _ => fail .outOfFuel,
     fun _ => fail .outOfFuel, fun _ => fail .outOfFuel⟩
 
 /-- Runs the initializer `fd` of the struct `sd` with the argument `a`
@@ -51,7 +51,7 @@ after `self`, and gives the value it builds. -/
 def runInit (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDecl) (fd : FunDecl)
     (a : Arg) : EvalM Value := do
   let self ← alloc (← emptyStruct prog fuel sd)
-  let _ ← ev.call (initReturns fd) [.place self, a] fun _ _ => pure ()
+  let _ ← ev.call (initReturns fd) [.place self, a] (fun _ _ => pure ()) fun _ => pure ()
   take self
 
 /-- The value that copying `v` gives, `depth` levels down: a struct with a
@@ -144,11 +144,13 @@ def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → Eval
 
 /-- Calls the method `m` on the place `p` with `args`: a built-in one, one
 of a list or a sequence, the comparison of a struct's fields, or the
-struct's method. `fin` releases what the call made, and `dropPre` the
-places that die before the call. -/
+struct's method. `ends` releases what the call made, when it returns and when
+it raises (`callEnds`), and `dropPre` the places that die before the call. -/
 def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
-    (fin : Nat → List Pending → EvalM Value → List Arg → EvalM Unit) (dropPre : EvalM Unit)
+    (ends : (Nat → List Pending → EvalM Value → List Arg → EvalM Unit) ×
+      (Nat → List Pending → List Arg → EvalM Unit)) (dropPre : EvalM Unit)
     (p : Place) (m : Name) (args : List Expr) : EvalM Result := do
+  let (fin, raised) := ends
   let load := fun ps es => ev.args ps es >>= ev.loadArgs
   if let some v ← builtinMethod prog env ev.placeRef load (listSource fuel ev.listArg) p m args then
     dropPre
@@ -160,7 +162,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure res.owned) []
     return res
-  let equal := elementsEqual prog (ev.call · · fun _ _ => pure ()) fuel
+  let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. =>
     listCall (equal false) (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
@@ -174,7 +176,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     let rest ← ev.args ps args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
-    ev.call fd args fun r as => fin 1 rest (pure r.owned) as
+    ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)
   | _ => stuck "a method call on a value that is not a struct"
 
 end MojoGrimoire.Interp

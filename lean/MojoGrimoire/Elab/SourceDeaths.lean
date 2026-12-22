@@ -12,7 +12,7 @@ argument is read.
 
 Elaboration has already put the death of every such variable once the
 operands are read. `settleArgs` takes those that belong to one copy to that
-copy, `dyingAfter p ds`: the part `p`, copied in its turn, and then the
+copy, `dyingAfter e ds`: the part `e`, copied in its turn, and then the
 death of `ds`.
 -/
 
@@ -49,21 +49,25 @@ def owns (prm : Param) : Bool := prm.conv == .owned || prm.conv == .deinit
 
 /-- Whether the operand `e` is a value made before the operation reads the
 places among its operands: a literal, an operator's result, or a call that
-returns no reference and is no subscript read late. -/
-def madeBefore (prog : Program) : Expr → Bool
-  | .withDrops e .. => madeBefore prog e
+returns no reference and is no subscript read late. `env` gives the types of
+the variables. -/
+def madeBefore (prog : Program) (env : TyEnv) : Expr → Bool
+  | .withDrops e .. => madeBefore prog env e
   | .call f _ => !lateGetter prog f && (callSig prog f).toOption.any (·.origin.isNone)
+  | .method p m es => (methodSigOn prog env p m es.length).any (·.origin.isNone)
   | .list .. | .binary .. | .unary .. => true
   | _ => false
 
 mutual
 /-- Whether the operand `e` holds no part of the variable `x` once the
 operands are evaluated: its value is made by then, or it reads variables
-other than `x`, none of them a reference, which `env` does not hold. -/
+other than `x`, or returns a reference into them, none of them a reference,
+which `env` does not hold. -/
 def clearOf (prog : Program) (env : TyEnv) (x : Name) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ | .binary .. | .unary .. => true
   | .place p | .transfer p => placeMentions x p == 0 && (env.lookup (rootOf p)).isSome
-  | .call f _ => madeBefore prog (.call f [])
+  | .call f es => madeBefore prog env (.call f []) || allClearOf prog env x es
+  | .method p m es => madeBefore prog env (.method p m es) || placeMentions x p == 0 && (env.lookup (rootOf p)).isSome && allClearOf prog env x es
   | .list _ es => allClearOf prog env x es
   | .withDrops e .. => clearOf prog env x e
   | _ => false
@@ -74,11 +78,17 @@ def allClearOf (prog : Program) (env : TyEnv) (x : Name) : List Expr → Bool
   | e :: es => clearOf prog env x e && allClearOf prog env x es
 end
 
-/-- The variable of which the argument `a` copies the whole or a part into
-`prm`, which owns it. -/
-def copiedPart (prm : Param) : Expr → Option Name
-  | .place p => if owns prm then some (rootOf p) else none
-  | _ => none
+/-- Whether the argument `a` copies a part of the variable `x`, or the whole,
+into `prm`, which owns it: `a` is a place of `x`, or a call that returns a
+reference into it. -/
+def copiesPart (prog : Program) (env : TyEnv) (prm : Param) (x : Name) (a : Expr) : Bool :=
+  owns prm && match a with
+    | .place p => rootOf p == x
+    | .call f _ => exprMentions x a != 0 && !lateGetter prog f &&
+      (callSig prog f).toOption.any (·.origin.isSome)
+    | .method p m es => exprMentions x a != 0 &&
+      (methodSigOn prog env p m es.length).any (·.origin.isSome)
+    | _ => false
 
 /-- The variables among `deaths` of which none of the operands `es` holds a
 part. -/
@@ -115,12 +125,11 @@ def settleFrom (prog : Program) (env : TyEnv) (read : Name → Bool) (pre : List
   | prm :: prms, a :: args =>
     let held := fun x => read x || !(owns prm || clearOf prog env x a)
     let rest := settleFrom prog env held pre prms args
-    match a, copiedPart prm a with
-    | .place p, some x =>
-      if pre.contains (.var x) && !read x && allClearOf prog env x args then
-        (dyingAfter p [.var x] :: rest.1, rest.2.filter (· != .var x))
-      else (a :: rest.1, rest.2)
-    | a, _ => (a :: rest.1, rest.2)
+    let ends := pre.filter fun q => match q with
+      | .var x => copiesPart prog env prm x a && !read x && allClearOf prog env x args
+      | _ => false
+    if ends.isEmpty then (a :: rest.1, rest.2)
+    else (dyingAfter a ends :: rest.1, rest.2.filter (!ends.contains ·))
   | _, args => (args, pre)
 
 /-- Settling the deaths leaves the arguments that erasing the drops leaves. -/
@@ -133,8 +142,6 @@ theorem stripExprs_settleFrom (prog : Program) (env : TyEnv) (read : Name → Bo
     have ih := stripExprs_settleFrom prog env
       (fun x => read x || !(owns prm || clearOf prog env x a)) pre prms args
     simp only [settleFrom]
-    split
-    · split <;> simp only [dyingAfter, stripExprs, stripExpr, ih]
-    · simp only [stripExprs, ih]
+    split <;> simp only [dyingAfter, stripExprs, stripExpr, ih]
 
 end MojoGrimoire.Elab

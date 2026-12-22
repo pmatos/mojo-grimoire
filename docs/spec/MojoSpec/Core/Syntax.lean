@@ -185,12 +185,14 @@ that the destruction of values names gets the hidden variable $`\%k`
 a variable of the program, and a name that starts with `%` is one.
 :::
 
-:::readable MojoGrimoire.Core.movedOf MojoGrimoire.Core.Expr.movedVar? MojoGrimoire.Core.movedVar?_movedOf MojoGrimoire.Core.Expr.asTransfer
+:::readable MojoGrimoire.Core.movedOf MojoGrimoire.Core.Expr.movedVar? MojoGrimoire.Core.movedVar?_movedOf MojoGrimoire.Core.takenReceiver MojoGrimoire.Core.Expr.takenReceiver? MojoGrimoire.Core.Expr.asTransfer
 *Definition: a move at a last use.* The value of a variable $`x` that
 dies as it is read, `movedOf x`, is $`x` moved out: the destination takes
 the value of $`x`, as it takes that of the transfer `x^`, and no copy is
 made. Only the destruction of values writes it, where a copy into a
-destination that owns it would be the last use of $`x`.
+destination that owns it would be the last use of $`x`. A call $`x.m(\ldots)`
+whose `self` is a `var` parameter takes the value of $`x` in the same way,
+written `x^` at the head of the places that die once its operands are read.
 :::
 
 :::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
@@ -201,9 +203,10 @@ with no value.
 :::
 
 :::readable MojoGrimoire.Core.dyingAfter MojoGrimoire.Core.Expr.dyingAfter?
-*Definition: a copy that ends its source.* `dyingAfter p ds`, an operand of
-an operation, is a copy of the place $`p` made in its turn, right after which
-the places `ds` die. Only the destruction of values writes it.
+*Definition: a copy that ends its source.* `dyingAfter e ds`, an operand of
+an operation, is a copy made in its turn of the place $`e`, or of what the
+reference that the call $`e` returns points to, right after which the places
+`ds` die. Only the destruction of values writes it.
 :::
 
 :::readable MojoGrimoire.Core.forHeader MojoGrimoire.Core.rangeMore MojoGrimoire.Core.rangeNext
@@ -314,7 +317,7 @@ MojoGrimoire.Core.Expr.movedVar? 17474551455499539913
 
 MojoGrimoire.Core.movedVar?_movedOf 5952774366163250559
 
-MojoGrimoire.Core.Expr.asTransfer 4661965047664569510
+MojoGrimoire.Core.Expr.asTransfer 15296752393894099276
 
 MojoGrimoire.Core.LoopBinding 6996456948178585849
 
@@ -334,7 +337,11 @@ MojoGrimoire.Core.Expr.unmade? 12812531608205280013
 
 MojoGrimoire.Core.Stmt.unmade? 9030425128232937245
 
-MojoGrimoire.Core.dyingAfter 17723207034609325550
+MojoGrimoire.Core.dyingAfter 16136547219483571404
 
-MojoGrimoire.Core.Expr.dyingAfter? 16681627495506277955
+MojoGrimoire.Core.Expr.dyingAfter? 12114723334419258906
+
+MojoGrimoire.Core.takenReceiver 16416675919327801821
+
+MojoGrimoire.Core.Expr.takenReceiver? 17764729427439737208
 ```

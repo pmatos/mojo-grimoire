@@ -292,6 +292,12 @@ right before the variable that holds it dies (`Core.dyingAfter`). -/
 def lateOperand (prog : Program) (env : Env) (e : Expr) : Bool :=
   e.dyingAfter?.isSome || (lateCall prog e).isSome || (lateElem prog env e).isSome
 
+/-- The located operand `o`, whose copy is the last use of `drops`
+(`Core.dyingAfter`): they die once it is copied, or now for a value. -/
+def lastCopy (drop : List Place → EvalM Unit) (drops : List Place) : Operand → EvalM Operand
+  | .loc r => pure (.last r drops)
+  | o => do drop drops; pure o
+
 /-- The hidden variable that elaboration gives a subscript read late, or an
 element of an `Int`, as a temporary origin argument
 (`MojoGrimoire.Elab.isTempArg`), and the operand that fills it when it is

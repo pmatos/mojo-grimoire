@@ -30,10 +30,10 @@ def movable (prog : Program) (env : TyEnv) (x : Name) : Bool :=
 /-- Whether an operation with the parameters `prms` reads the variable `x`,
 once its operands `args` are evaluated, only to copy it into parameters that
 own it: no other operand is or refers to a part of `x`. -/
-def copiedOnly (prog : Program) (prms : List Param) (args : List Expr) (x : Name) : Bool :=
+def copiedOnly (prog : Program) (env : TyEnv) (prms : List Param) (args : List Expr) (x : Name) : Bool :=
   (prms.zip args).all fun (prm, a) => match a with
     | .place (.var y) => y != x || owns prm
-    | a => exprMentions x a == 0 || madeBefore prog a
+    | a => exprMentions x a == 0 || madeBefore prog env a
 
 /-- Whether the variable `x`, an argument of an operation that destroys
 `pre` once its operands are read, given to the parameter `prm`, moves:
@@ -90,6 +90,17 @@ structure Passing where
   only : Name → Bool
   held : Name → Bool := fun _ => false
 
+/-- Whether the receiver `q` of a call of the method `m` with the arguments
+`es`, which destroys `dying` once its operands are read, moves into the
+call's `self`: it is a variable, and it moves there as an argument would that
+comes before `es` (`movesTo`). -/
+def takesReceiver (prog : Program) (env : TyEnv) (dying : List Place) (q : Place) (m : Name)
+    (es : List Expr) : Bool :=
+  match q, methodSigOn prog env q m es.length with
+  | .var x, some { self := some self, params, .. } =>
+    movesTo prog env (copiedOnly prog env params es) dying self es x
+  | _, _ => false
+
 /-- The deaths of an operation with the operands `args`, which destroys `pre`
 once they are read. A death never goes before one that comes first and that
 no copy settles. -/
@@ -120,22 +131,25 @@ def paramsInTurn (prog : Program) (f : Name) (prms : List Param) : List Param :=
   else prms
 
 /-- How the operation `op` passes its operands. The elements of a literal are
-owned by it. -/
+owned by it, and a receiver that is a variable is only copied when `self` owns
+it. -/
 def passing (prog : Program) (env : TyEnv) : Expr → Passing
   | .call f args =>
     let prms := callParams prog f
-    { prms, inTurn := paramsInTurn prog f prms, only := copiedOnly prog prms args }
+    { prms, inTurn := paramsInTurn prog f prms, only := copiedOnly prog env prms args }
   | .method p m args =>
-    let prms := ((methodSigOn prog env p m args.length).map (·.params)).getD []
-    { prms, only := fun x => placeMentions x p == 0 && copiedOnly prog prms args x
+    let sig := methodSigOn prog env p m args.length
+    let prms := (sig.map (·.params)).getD []
+    let copied := (sig.bind (·.self)).any owns && p matches .var _
+    { prms, only := fun x => (copied || placeMentions x p == 0) && copiedOnly prog env prms args x
       held := fun x => !clearOf prog env x (.place p) }
   | .callValue t c args =>
     let prms := valueParams t
-    { prms, only := fun x => exprMentions x c == 0 && copiedOnly prog prms args x
+    { prms, only := fun x => exprMentions x c == 0 && copiedOnly prog env prms args x
       held := fun x => !clearOf prog env x c }
   | .list t es =>
     let prms := es.map fun _ => (⟨.owned, "", t⟩ : Param)
-    { prms, only := copiedOnly prog prms es }
+    { prms, only := copiedOnly prog env prms es }
   | _ => { prms := [], only := fun _ => false }
 
 mutual
@@ -157,8 +171,10 @@ def moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) : Expr → Exp
   | .method q m es =>
     let p := passing prog env (.method q m es)
     let d := p.deaths prog env es pre
-    (.method q m (p.settle prog env d (moveOps prog env (gone ++ d.gone) es)),
-      pre.filter (!d.gone.contains ·))
+    let taken := takesReceiver prog env d.dying q m es
+    let gone' := if taken then q :: d.gone else d.gone
+    (.method q m (p.settle prog env d (moveOps prog env (gone ++ gone') es)),
+      (if taken then [.transferred q] else []) ++ pre.filter (!gone'.contains ·))
   | .callValue t c es =>
     let p := passing prog env (.callValue t c es)
     let d := p.deaths prog env es pre

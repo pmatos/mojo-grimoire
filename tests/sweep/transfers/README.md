@@ -77,6 +77,22 @@ getter's result. A *transfer* is a place followed by `^`.
    `cf_field_branch`). The type must be copyable all the same
    (`cf_field_last_M`). A reference to a variable, even one that a method
    returns, is always copied (`cf_ref_last`).
+   The receiver of a `var self` method is such a destination, read before
+   the arguments: a variable at its last use moves there (`lr_last`,
+   `lr_twice`, `lr_store_self`), also when an argument makes a value from
+   it (`lr_computed`, `lr_made_arg`, `lr_nested`). It is copied when an
+   argument borrows it, reads a part of it or takes the value itself
+   (`lr_borrowed`, `lr_read_late`, `lr_own_twice`), and so is a field
+   (`lr_field`).
+   A value copied from the reference that a call returns is copied once
+   the call is done, and what it points into dies right after the copy
+   when nothing uses it later, before the next operand is copied
+   (`cr_arg`, `cr_tuple`). Stored in an element or through a `ref`, the
+   old value there dies between the call and the copy (`cr_elem`,
+   `cr_ref`), whether or not the call may raise (`cr_raises`), or last of
+   all when the reference may point into the same list
+   (`cr_elem_overlap`). A whole variable or a field gives up its old
+   value before the call, when nothing reads it (`cr_set`, `cr_field`).
    A copy that only fills a whole variable is not made when nothing uses
    what the variable then holds, on any path, before it is assigned again
    or ends (`cu_var`, `cu_set`, `cu_reassigned`, `cu_loop_unread`,
@@ -230,11 +246,16 @@ read again; every value's destructor prints `del N`. A copy is a second
 - `cf_*`: a field that is replaced after its last use, or before any use,
   with `T`, `H` and the functions of `fields.template`. Found while
   probing [members](../members-places/README.md) (#1599).
+- `lr_*`: a variable or a field as the receiver of a `var self` method,
+  at its last use or not, and `lr_raises`, whose method raises.
+- `cr_*`: a value copied from the reference that a call returns, to each
+  kind of destination. Both found with random programs over
+  [Optional](../optional/README.md) (#1332).
 
 ## Disagreements with the model
 
-The model agrees with 1,249 of the 1,280 recorded probes here. The other
-31 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,270 of the 1,303 recorded probes here. The other
+33 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
@@ -244,8 +265,12 @@ fourth, a type's own copy and move initializers (keyword-only
 `copy` and `move` parameters) since the fifth, `for var` and
 `for ref` since the sixth, and an assignment through a call that returns
 a reference since the seventh. A copy that nothing uses is left out since
-the change that added unpacking (#1332). The rest, by cause:
+the change that added unpacking (#1332), and a receiver moves at its last
+use since the one after it. The rest, by cause:
 
+- The old value of an element that a call's reference replaces, when the
+  call may raise or the reference may point into the same list: the model
+  ends it when the new one is stored (`cr_raises`, `cr_elem_overlap`).
 - A field or element that is replaced later, which the model copies as if
   its old value were still needed (rule 3, 10 of the `cf_*` and 5 of the
   `fr_*` probes).

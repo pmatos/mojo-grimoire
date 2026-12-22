@@ -229,7 +229,8 @@ def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
 /-- Checks the ownership annotations of an expression after its nested
 expressions. A late getter carries them to load, and so do the element of
 an `Int` that elaboration marks as read late (`MojoGrimoire.Elab.markLate`)
-and a literal operand, but not one built in its turn (`standing`). -/
+and a literal operand, but not one built in its turn (`standing`). What
+the call's reference replaces, `target`, dies after it. -/
 def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) : CheckM Ty := do
   let standing := (← get).standing
@@ -241,7 +242,9 @@ def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Plac
   let t ← inner waits
   if waits then return t
   checkPreCall prog e pre target
-  endDrops prog post t
+  if let some p := target then if post.contains p then
+    readBorrowingArgs prog [⟨.read, "source", t⟩] [e] (resolvePlace (← get).vars p)
+  endDrops prog post t target
 
 mutual
 /-- Reads the operands of a getter at its load and consumes its own
