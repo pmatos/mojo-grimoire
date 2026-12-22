@@ -1,0 +1,39 @@
+{
+  "issue": 1820,
+  "title": "A store through `String.as_bytes()` changes other copies of the string, and crashes on a literal",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var a: String = \"hello, this is a long string that lives on the heap\"\n    a += \"!\"\n    var b = a\n    a.as_bytes()[0] = 88\n    print(a)\n    print(b)\n",
+  "compiler": "accepts the program, which prints `Xello, this is a long string that lives on the heap!` twice, at the default level and with -O0: the copy `b` changes with `a`. When the String holds a literal, the store does nothing at the default level and crashes with -O0",
+  "fixed": "proposed, not ruled: either the span that `as_bytes()` gives can't be written (`immutablePlace`), or taking it first gives `a` bytes of its own, so that only `a` changes",
+  "model": "has no `as_bytes` yet (#1820). The probes of #1820 left these programs out",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A store through `String.as_bytes()` changes other copies of the string, and crashes on a literal\n\n### Bug description\n\n`String.as_bytes()` gives a mutable `Span` for a mutable string, but doesn't first make the string the only owner of its bytes. A store through the span then changes every copy that shares the buffer. For a string that still points to a literal, it writes to read-only memory.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var a: String = \"hello, this is a long string that lives on the heap\"\n    a += \"!\"\n    var b = a\n    a.as_bytes()[0] = 88\n    print(a)\n    print(b)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n`b` is a copy, so it keeps its text: the second line begins with `hello`. If the span isn't meant for writing, the store is rejected, as `expression must be mutable in assignment`.\n\n### Actual behavior\n\nBoth lines are `Xello, this is a long string that lives on the heap!`. The same happens with `-O0`.\n\nWith a literal, the store is lost at the default level, which prints `abc`, and the program crashes (segmentation fault) with `mojo build -O0`:\n\n```mojo\ndef main():\n    var s: String = \"abc\"\n    s.as_bytes()[0] = 88\n    print(s)\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/5848"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only by searching the issues of modular/modular for `as_bytes`: no issue reports this. `modular/modular#5848`, closed, asked where a String's copy on write applies."
+  },
+  "notes": [
+    "2026-12-22: found by the probes of text (#1820), as the recording refused a probe whose result differs with -O0. Both programs of the draft ran on the pin, at the default level and with -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, at -O3 and with -O0; no newer nightly was run"
+  }
+}

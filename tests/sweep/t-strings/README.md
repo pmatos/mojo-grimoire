@@ -117,6 +117,9 @@ These programs are left out of the probes.
   views, beside a `mut` argument or in `s = String(t"{s.strip()}")` too. By
   points 5 and 6 the later use is `invalidatedReference`, and the last two
   `argumentExclusivity`, as they are for the view without the t-string.
+  The draft of a report is in
+  [issue-1820-t-string-view.json](../../../docs/conformance/compiler-bugs/issue-1820-t-string-view.json).
 - **A lone `}`** in the text, `t"x}"`, should be a syntax error. The compiler
   accepts it in a function that is never called, and otherwise fails to
-  instantiate the function.
+  instantiate the function. The draft is in
+  [issue-1820-t-string-brace.json](../../../docs/conformance/compiler-bugs/issue-1820-t-string-brace.json).

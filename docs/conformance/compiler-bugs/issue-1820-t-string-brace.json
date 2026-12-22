@@ -1,0 +1,37 @@
+{
+  "issue": 1820,
+  "title": "A lone `}` in a t-string is no syntax error, and fails with an internal message when the function is used",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f():\n    print(t\"x}\")\n\n\ndef main():\n    print(1)\n",
+  "compiler": "accepts the program, which prints 1, at the default level and with -O0. When `f` is called, the build fails with \"function instantiation failed\" and notes about the library's own functions",
+  "fixed": "proposed, not ruled: a syntax error at the t-string, called or not, as for `{` without `}`",
+  "model": "has no t-strings yet (#1820). The probes of #1820 left these programs out",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A lone `}` in a t-string is no syntax error, and fails with an internal message when the function is used\n\n### Bug description\n\nIn a t-string, `}` must be written `}}`. A lone `}` isn't reported by the parser. The program is accepted if the function is never called. Otherwise the build fails while it evaluates the library's `_encode_format_string`, with notes that never mention the brace.\n\n### Steps to reproduce\n\n```mojo\ndef f():\n    print(t\"x}\")\n\n\ndef main():\n    print(1)\n```\n\nRun `mojo build repro.mojo && ./repro`. Then call `f()` in `main` and build again.\n\n### Expected behavior\n\nA syntax error that points at the `}`, in both cases. A `{` without its `}` is one: `unterminated t-string (missing closing quote)` for `t\"{x\"`.\n\n### Actual behavior\n\nThe program above builds and prints 1. With the call it fails:\n\n```\nerror: function instantiation failed\nMojo/stdlib/std/format/tstring.mojo:226:5: note: failed to interpret function @std::format::tstring::_count_encoded_bytes(...)\nMojo/stdlib/std/os/os.mojo:226:31: note: failed to fold operation llvm.intr.trap()\n```\n\n(shortened). The same happens with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only by searching the issues of modular/modular for t-strings, `TString` and unmatched braces: no issue reports this."
+  },
+  "notes": [
+    "2026-12-22: found by the probes of text (#1820). The reproducer, and the same with `f` called, ran on the pin, at the default level and with -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, at -O3 and with -O0; no newer nightly was run"
+  }
+}
