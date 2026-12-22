@@ -188,7 +188,7 @@ def listSource (fuel : Nat) (read : Expr → EvalM Value) (e : Expr) : EvalM Val
     let length := es.length
     if length < size then fail .indexOutOfBounds
     let values := if length == size then es else es.take size
-    return .list (if reverse then values.reverse else values) size
+    return .list (if reverse then .ofList values.toList.reverse else values) size
   pure v.fromIterable
 
 end MojoGrimoire.Interp

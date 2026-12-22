@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Interp.Storage
 
 /-!
 The values of the interpreter, and how a part of a value is read and
@@ -48,7 +49,7 @@ inductive Value where
   | bool (value : Bool)
   | string (text : String)
   | struct (name : Name) (fields : List (Name × Value))
-  | list (elems : List Value) (capacity : Nat)
+  | list (elems : Storage Value) (capacity : Nat)
   /-- A borrowed traversal retains the source location and its original
   length. A copy shares that location but owns its own snapshot. -/
   | listIter (origin : Ref) (length : Nat) (reverse : Bool)
@@ -57,10 +58,6 @@ inductive Value where
   | fn (name : Name)
   | error (message : String)
 
-/-- A fresh list from its elements, with no spare storage. An array uses
-the same representation with its length as capacity (#909). -/
-def Value.packed (es : List Value) : Value := .list es es.length
-
 /-- The capacity after an operation that needs `needed` slots. When the
 elements no longer fit, grow to twice the old capacity or to the required
 size, whichever is larger. An explicit `reserve` instead asks for an
@@ -68,32 +65,56 @@ exact lower bound. -/
 def grownCapacity (capacity needed : Nat) : Nat :=
   if needed ≤ capacity then capacity else max (2 * capacity) needed
 
-/-- A list built from an iterable allocates for its length. In contrast,
-`xs.copy()` preserves the spare storage of `xs`. -/
-def Value.fromIterable : Value → Value
-  | .list es _ => .packed es
-  | v => v
-
 mutual
 /-- The value an integer literal becomes when it becomes a value of its
-type: its exact value wrapped to 64 bits (`wrap`). A list or a struct holds
-the values inside it narrowed too. Any other value is itself. -/
+type: its exact value wrapped to 64 bits (`wrap`). A struct holds
+the values inside it narrowed too, and a list narrows each element as it
+takes it in (`Stored`). Any other value is itself. -/
 def Value.narrow : Value → Value
   | .intLit n => .int (wrap n)
-  | .list es cap => .list (Value.narrowList es) cap
   | .struct s fs => .struct s (Value.narrowFields fs)
   | v => v
-
-/-- The values `es`, each narrowed (`Value.narrow`). -/
-def Value.narrowList : List Value → List Value
-  | [] => []
-  | v :: vs => Value.narrow v :: Value.narrowList vs
 
 /-- The fields `fs`, each value narrowed (`Value.narrow`). -/
 def Value.narrowFields : List (Name × Value) → List (Name × Value)
   | [] => []
   | (f, v) :: fs => (f, Value.narrow v) :: Value.narrowFields fs
 end
+
+mutual
+/-- Whether every part of a value can be read. An empty list or a struct
+with no fields is a complete value. A list counts its elements that are
+not (`Storage.holes`). -/
+def Value.initialized : Value → Bool
+  | .uninit => false
+  | .struct _ fs => Value.initializedFields fs
+  | .list es _ => es.holes == 0
+  | _ => true
+
+/-- Whether every field holds a complete value. -/
+def Value.initializedFields : List (Name × Value) → Bool
+  | [] => true
+  | (_, w) :: fs => w.initialized && Value.initializedFields fs
+end
+
+/-- A list holds its elements narrowed, and counts those that are not
+complete. A position with no element reads as `uninit`. -/
+instance : Stored Value := { default := .uninit, settle := Value.narrow, hole := fun v => !v.initialized }
+
+/-- An element of a list is smaller than the storage that holds it. -/
+theorem Value.sizeOf_elem {es : Storage Value} {v : Value} (h : v ∈ es.toList) :
+    sizeOf v < sizeOf es :=
+  Storage.sizeOf_lt_of_mem (by decide) h
+
+/-- A fresh list from its elements, with no spare storage. An array uses
+the same representation with its length as capacity (#909). -/
+def Value.packed (es : List Value) : Value := .list (.ofList es) es.length
+
+/-- A list built from an iterable allocates for its length. In contrast,
+`xs.copy()` preserves the spare storage of `xs`. -/
+def Value.fromIterable : Value → Value
+  | .list es _ => .list es es.length
+  | v => v
 
 /-- The `Int` that an integer value is: an `Int` itself, or an integer
 literal narrowed to an `Int` (`Value.narrow`).
@@ -172,12 +193,12 @@ def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
       -- Only the header field is initialized. Reading the whole list
       -- still requires its storage to be initialized as well.
       guard (w.toInt == some 0)
-      pure (.list [] 0)
+      pure (.packed [])
     | .list es cap => do
       let n ← w.toInt
       let len := es.length
       if n == len then return v
-      guard (0 ≤ n && n < len && (trivial || (es.drop n.toNat).all Value.empty))
+      guard (0 ≤ n && n < len && (trivial || (es.drop n.toNat).toList.all Value.empty))
       pure (.list (es.take n.toNat) cap)
     | _ => Option.none
   | .listLength _ :: _ => Option.none
@@ -194,26 +215,6 @@ def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
       pure (.list (es.set i new) cap)
     | _ => Option.none
 
-mutual
-/-- Whether every part of a value can be read. An empty list or a struct
-with no fields is a complete value. -/
-def Value.initialized : Value → Bool
-  | .uninit => false
-  | .struct _ fs => Value.initializedFields fs
-  | .list es _ => Value.initializedElems es
-  | _ => true
-
-/-- Whether every field holds a complete value. -/
-def Value.initializedFields : List (Name × Value) → Bool
-  | [] => true
-  | (_, w) :: fs => w.initialized && Value.initializedFields fs
-
-/-- Whether every element holds a complete value. -/
-def Value.initializedElems : List Value → Bool
-  | [] => true
-  | v :: vs => v.initialized && Value.initializedElems vs
-end
-
 /-- How `print` writes a value: an integer in decimal, a `Bool` as `True` or
 `False`, a `String` as its text, and a list or an array as its elements between brackets,
 separated by `, `. -/
@@ -224,7 +225,8 @@ def Value.show : Value → String
   | .num x => x.show?.getD "<value>"
   | .bool true => "True"
   | .bool false => "False"
-  | .list es _ => "[" ++ ", ".intercalate (es.map Value.show) ++ "]"
+  | .list es _ => "[" ++ ", ".intercalate (es.toList.attach.map fun ⟨v, _⟩ => v.show) ++ "]"
   | _ => "<value>"
+decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
 end MojoGrimoire.Interp

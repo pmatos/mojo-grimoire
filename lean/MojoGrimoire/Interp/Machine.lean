@@ -337,6 +337,6 @@ of the list, even when the length is too large for any machine. -/
 def rangeList (fuel : Nat) (r : IntRange) (k : IntKind := .int) : EvalM Value := do
   let n := r.length
   if fuel < n then fail .outOfFuel
-  pure (.list (r.foldr k (fun x es => integerValue k x :: es) []) n)
+  pure (.packed (r.foldr k (fun x es => integerValue k x :: es) []))
 
 end MojoGrimoire.Interp

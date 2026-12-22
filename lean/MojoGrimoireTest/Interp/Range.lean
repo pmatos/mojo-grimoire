@@ -52,17 +52,22 @@ private def runEmpty {α : Type} (action : EvalM α) : Except Signal α :=
 private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
   runEmpty (rangeList fuel r)
 
+/-- The elements and the capacity of the list that a run gives. -/
+private def listed : Except Signal Value → Option (List Value × Nat)
+  | .ok (.list es cap) => some (es.toList, cap)
+  | _ => none
+
 #guard IntKind.int.bounds.fits wide.start && IntKind.int.bounds.fits wide.stop
 #guard !IntKind.int.bounds.fits (wide.start - 1) && !IntKind.int.bounds.fits (wide.stop + 1)
-#guard materialize 0 ⟨0, 5, 0⟩ matches .ok (.list [] 0)
-#guard materialize 3 ⟨7, 2, -2⟩ matches .ok (.list [.int 7, .int 5, .int 3] 3)
+#guard listed (materialize 0 ⟨0, 5, 0⟩) matches some ([], 0)
+#guard listed (materialize 3 ⟨7, 2, -2⟩) matches some ([.int 7, .int 5, .int 3], 3)
 #guard materialize 2 ⟨7, 2, -2⟩ matches .error (.error .outOfFuel)
-#guard materialize 1 ⟨wide.stop, wide.stop + 1, 1⟩ matches
-  .ok (.list [.int 9223372036854775807] 1)
-#guard materialize 2 ⟨wide.stop, wide.stop + 2, 1⟩ matches
-  .ok (.list [.int 9223372036854775807, .int (-9223372036854775808)] 2)
-#guard materialize 1 ⟨wide.start - 1, wide.start, 1⟩ matches
-  .ok (.list [.int 9223372036854775807] 1)
+#guard listed (materialize 1 ⟨wide.stop, wide.stop + 1, 1⟩) matches
+  some ([.int 9223372036854775807], 1)
+#guard listed (materialize 2 ⟨wide.stop, wide.stop + 2, 1⟩) matches
+  some ([.int 9223372036854775807, .int (-9223372036854775808)], 2)
+#guard listed (materialize 1 ⟨wide.start - 1, wide.start, 1⟩) matches
+  some ([.int 9223372036854775807], 1)
 #guard materialize 1 ⟨wide.stop, wide.stop + 2, 1⟩ matches .error (.error .outOfFuel)
 #guard materialize 100000 wide matches .error (.error .outOfFuel)
 #guard match materialize 100000 ⟨0, 100000, 1⟩ with

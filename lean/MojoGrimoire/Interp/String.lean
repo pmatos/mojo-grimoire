@@ -98,8 +98,9 @@ def stringReplace (text old new : String) : String :=
 `format` would write by its own writer, not modelled here yet. -/
 def Value.hasStruct : Value → Bool
   | .struct .. => true
-  | .list es _ => es.any Value.hasStruct
+  | .list es _ => es.toList.attach.any fun ⟨v, _⟩ => v.hasStruct
   | _ => false
+decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
 /-- The name that a representation gives the type `t`: an `Int` is a SIMD
 vector of width 1, and a list or an array names its element type. A
@@ -128,7 +129,6 @@ def reprText (s : String) : String :=
     else String.singleton c
   "'" ++ String.join (s.toList.map esc) ++ "'"
 
-mutual
 /-- The representation of the value `v` of type `t`, as `{!r}` writes it
 (`string-literals/repr_*`): an `Int` names its type, as `Int(1)`, and a
 list or an array names its type and writes its elements'
@@ -141,14 +141,9 @@ def reprValue : Ty → Value → Option String
   | .bool, .bool b => some (if b then "True" else "False")
   | .string, .string s | .str _, .string s => some (reprText s)
   | t@(.list u), .list es _ | t@(.array u _), .list es _ => do
-    pure s!"{← reprTypeName t}([{", ".intercalate (← reprValues u es)}])"
+    pure s!"{← reprTypeName t}([{", ".intercalate (← es.toList.attach.mapM fun ⟨v, _⟩ => reprValue u v)}])"
   | _, _ => none
-
-/-- The representations of the values `vs` of type `u`. -/
-def reprValues (u : Ty) : List Value → Option (List String)
-  | [] => some []
-  | v :: vs => do pure ((← reprValue u v) :: (← reprValues u vs))
-end
+decreasing_by all_goals (simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega)
 
 /-- `format` of the template `text` with the arguments `args` of the
 types `ts`: each field writes its argument as `print` does, or its
@@ -213,7 +208,7 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .replace, [old, new] => pure (.ok (.string (stringReplace text (← old.text) (← new.text))))
   | .join _, [elems] => do
     let .list es _ ← elems.read | stuck "join of a value that is not a list"
-    pure (.ok (.string (← stringJoin text es)))
+    pure (.ok (.string (← stringJoin text es.toList)))
   | .format ts, args => stringFormat text ts args
   | _, _ => stuck "unexpected arguments to a String operation"
 

@@ -66,7 +66,7 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
         | none => do
           pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← copyValue prog fuel ev depth w)))
       | none => pure v
-    | .list es c => do pure (.list (← es.mapM (copyValue prog fuel ev depth)) c)
+    | .list es c => do pure (.list (.ofList (← es.toList.mapM (copyValue prog fuel ev depth))) c)
     | v => pure v
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
@@ -118,9 +118,9 @@ before, as its operand (#1594, `cm_li_x`). -/
 def literalMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (es : List Expr) :
     Value → EvalM Value
   | .list vs c => do
-    let ms ← (vs.zip es).mapM fun (v, e) => do
+    let ms ← (vs.toList.zip es).mapM fun (v, e) => do
       moved prog fuel ev (← if e.movedVar?.isSome then moved prog fuel ev v else pure v)
-    pure (.list (ms ++ vs.drop es.length) c)
+    pure (.list (.ofList (ms ++ (vs.drop es.length).toList)) c)
   | v => pure v
 
 /-- The value `v` that a declaration, an assignment or a `return` gives

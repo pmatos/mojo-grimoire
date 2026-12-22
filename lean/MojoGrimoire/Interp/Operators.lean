@@ -20,7 +20,15 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-mutual
+/-- The lexicographic order of two lists, whose elements `order` orders. -/
+def orderList {α β : Type} (order : α → β → Option Ordering) : List α → List β → Option Ordering
+  | [], [] => some .eq
+  | [], _ :: _ => some .lt
+  | _ :: _, [] => some .gt
+  | x :: xs, y :: ys => match order x y with
+    | some .eq => orderList order xs ys
+    | o => o
+
 /-- The order of two values that an array or a list may hold and compare,
 where `unordered` stands for that of a NaN beside a number:
 numbers of one type by value, `Bool`s with `False` first, and Strings, arrays and lists
@@ -34,18 +42,9 @@ def Value.order (unordered : Ordering) : Value → Value → Option Ordering
     | x, y => (x.value.order? y.value).getD unordered
   | .bool x, .bool y => some (compare x.toNat y.toNat)
   | .string x, .string y => some (compare x y)
-  | .list xs _, .list ys _ => Value.orderList unordered xs ys
+  | .list xs _, .list ys _ => orderList (fun ⟨x, _⟩ y => x.order unordered y) xs.toList.attach ys.toList
   | _, _ => Option.none
-
-/-- The lexicographic order of two lists of values (`Value.order`). -/
-def Value.orderList (unordered : Ordering) : List Value → List Value → Option Ordering
-  | [], [] => some .eq
-  | [], _ :: _ => some .lt
-  | _ :: _, [] => some .gt
-  | x :: xs, y :: ys => match Value.order unordered x y with
-    | some .eq => Value.orderList unordered xs ys
-    | o => o
-end
+decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
 /-- Whether two values in the order `o` satisfy the comparison `op`;
 `none` when `op` does not compare. -/
