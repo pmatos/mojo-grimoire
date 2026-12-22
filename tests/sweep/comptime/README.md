@@ -213,7 +213,6 @@ none. The model's change needs a class, or a ruling, for each
 | cannot use a dynamic value in return value | `use_ct_paren_arg` |
 | cannot use a dynamic value in '…' expression | `reach_msg_dyn` |
 | cannot implicitly convert '…' to a `StringSpan` | `reach_msg_int` |
-| cannot access comptime '…' directly; did you mean '…'? | `decl_bare` |
 | cannot access instance field '…' without an instance of '…' | `decl_member_dyn` |
 
 ## Status

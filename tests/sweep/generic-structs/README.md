@@ -75,7 +75,6 @@ none. The model's change needs a class, or a ruling, for each
 
 | Message | Probes |
 |---|---|
-| unqualified access to struct parameter '…'; use '…' instead | `bare_T`, `value_bare` |
 | function instantiation failed: constraint failed: M | `ct_member_assert_bad` |
 | '…' has no free parameters; remove the extra binding | `plain_subscript` |
 
