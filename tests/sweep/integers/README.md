@@ -174,7 +174,7 @@ from the default build's; they are kept in the project files under
   `-O0` and other numbers by default. Under the
   ruling of 2026-12-20 each such case is outside the subset when it is
   evaluated.
-  The draft report, which has the next case too, is
+  The draft report, dropped as others reported it, has the next case too:
   [issue-1331-division.json](../../../docs/conformance/compiler-bugs/issue-1331-division.json).
 - `a / b` with a zero divisor or `T.min / -1` at run time: it aborts at
   `-O0`.

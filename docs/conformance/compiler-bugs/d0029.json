@@ -22,7 +22,7 @@
     "result": "The constructor printed `2**65` at the default level, `-O1`, `-O2` and `-O3`, and `2**1` at `-O0` and with `-D ASSERT=all`. The annotated assignment of the same literal also gave inconsistent exponents. Casting through `Float32` gave `2**0` in every build."
   },
   "upstream": {
-    "status": "unfiled",
+    "status": "fixed-upstream",
     "draft": null,
     "draft_text": "**Title:** [BUG] A decimal literal for Float8_e8m0fnu gives different exponents across builds\n\n### Bug description\n\nThe number `1.0` is exactly representable in `Float8_e8m0fnu`. Its power of two changes with the build settings when it is supplied as a decimal literal.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`.\n\n```mojo\ndef main():\n    var x = Float8_e8m0fnu(1.0)\n    print(x)\n```\n\nBuild and run it twice.\n\n```sh\nmojo build -O0 repro.mojo -o repro0 && ./repro0\nmojo build repro.mojo -o repro && ./repro\n```\n\nI observed `2**-63` at `-O0` and `2**1` in the default build. The exponent also changes with unrelated details, such as the name of the source file. The same program saved as `program.mojo` printed `2**-127` at `-O0`, and saved as `a.mojo` it printed `2**65` in both builds.\n\n### Further observations\n\nAssigning the literal to an explicitly typed variable also produces different exponents.\n\n```mojo\ndef main():\n    var x: Float8_e8m0fnu = 1.0\n    print(x)\n```\n\nSaved as `repro.mojo`, this printed `2**1` at `-O0`, `-O1` and with `-D ASSERT=all`, `2**-63` at `-O2`, and `2**-127` at the default level and `-O3`.\n\nThe following program printed `2**0 1.0` in all six builds.\n\n```mojo\ndef main():\n    var x = Float8_e8m0fnu(Float32(1.0))\n    print(x, Float32(x))\n```\n\n### Expected behavior\n\nBoth direct forms should print `2**0` consistently, matching the first field of the `Float32` example. The conversion should preserve an exact power of two in range.\n\nTested on Linux x86-64 with `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n\nAssisted-by: AI\n",
     "target": "new report",
@@ -31,7 +31,7 @@
     "related": [
       "https://github.com/modular/modular/issues/7864"
     ],
-    "notes": "2026-12-16: the draft awaits the human, who files it. 2026-12-22, checked read-only: modular/modular#7864, closed as fixed on 2026-12-15, reports this bug, the changelog lists the fix, and the nightly 1.4.0.dev2026122109 prints `2**0`. So there is nothing left to file; whether to close the entry is the human's call. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
+    "notes": "2026-12-16: the draft awaits the human, who files it. 2026-12-22, checked read-only: modular/modular#7864, closed as fixed on 2026-12-15, reports this bug, the changelog lists the fix, and the nightly 1.4.0.dev2026122109 prints `2**0`. So there is nothing left to file. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there. 2026-12-22, the human, asked whether to drop the four reports that Modular already fixed, tracks or documents: \"Drop all four\". So this draft is not filed (#177)."
   },
   "notes": [
     "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7763587479. The ruling covers decimal literals for this format. Source tests and suite attribution await #1028 stage 3b.",
