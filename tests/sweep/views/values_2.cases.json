@@ -1,0 +1,19 @@
+{"template": "values.template", "cases": [
+{"name": "mx_xfer_recv", "statements": ["var xs: List[T] = [T(1)]\nprint(\"go\")\nvar a = (xs^)[0:]\nprint(\"mid\")\nprint(a[0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "go", "mid", "1", "del 1", "end"]},
+{"name": "pass_mu", "statements": ["var xs: List[T] = [T(1), T(2)]\nmu(xs[0:][1])\nprint(xs[1].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "mu 3", "3", "del 1", "del 3", "end"]},
+{"name": "pass_rd", "statements": ["var xs: List[T] = [T(1), T(2)]\nrd(xs[0:][1])\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "rd 2", "del 1", "del 2", "end"]},
+{"name": "pass_va", "statements": ["var xs: List[T] = [T(1), T(2)]\nva(xs[0:][1])\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 2", "del 1", "del 2", "va 102", "del 102", "end"]},
+{"name": "qd_copyfrom_two", "statements": ["var xs: List[T] = [T(1)]\nvar ys: List[T] = [T(2)]\nprint(\"go\")\nxs[0:].copy_from(ys[0:])\nprint(\"mid\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "del 1", "copy 2", "del 2", "del 102", "mid"]},
+{"name": "qd_len2", "statements": ["var xs: List[T] = [T(1)]\nvar ys: List[T] = [T(2)]\nvar a = xs[0:]\nvar b = ys[0:]\nprint(\"go\")\nprint(len(b), len(a))\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "del 2", "del 1", "1 1", "end"]},
+{"name": "qd_loop_live", "statements": ["var xs: List[T] = [T(1), T(2)]\nvar a = xs[0:]\nfor i in range(2):\n    print(\"i\", i)\n    if i == 0:\n        print(a[0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "i 0", "1", "i 1", "del 1", "del 2", "end"]},
+{"name": "qd_pop", "statements": ["var xs: List[T] = [T(1), T(2)]\nprint(\"go\")\n_ = xs.pop()\nprint(\"mid\")\nprint(xs[0:][0].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "del 2", "mid", "1", "del 1"]},
+{"name": "qd_rebind_dead", "statements": ["var xs: List[T] = [T(1)]\nvar a = xs[0:]\nprint(\"go\")\na = a[1:]\nprint(\"mid\")"], "outcome": "finished", "stdout": ["new 1", "go", "del 1", "mid"]},
+{"name": "qd_storecopy2", "statements": ["var xs: List[T] = [T(1)]\nvar ys: List[T] = [T(2)]\nvar a = xs[0:]\nvar b = ys[0:]\nprint(\"go\")\nb[0] = a[0]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "del 2", "copy 1", "del 101", "del 1", "end"]},
+{"name": "qd_storecopy_view", "statements": ["var xs: List[T] = [T(1), T(2)]\nprint(\"go\")\nxs[0:][1] = xs[0:][0]\nprint(\"mid\")\nprint(xs[1].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "copy 1", "del 2", "mid", "101", "del 1", "del 101"]},
+{"name": "qd_sum", "statements": ["var xs: List[T] = [T(1)]\nvar ys: List[T] = [T(2)]\nvar a = xs[0:]\nvar b = ys[0:]\nprint(\"go\")\nprint(b[0].n + a[0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "go", "del 2", "del 1", "3", "end"]},
+{"name": "temp_list", "statements": ["print(\"go\")\nprint(mt(1)[1:][0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["go", "mt 1", "new 1", "new 2", "new 3", "made", "2", "del 1", "del 2", "del 3", "end"]},
+{"name": "temp_list_store", "statements": ["print(\"go\")\nvar a = mt(1)[1:]\na[0].n = 5\nprint(\"mid\")"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "temp_list_var", "statements": ["print(\"go\")\nvar a = mt(1)[1:]\nprint(\"mid\")\nprint(a[0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["go", "mt 1", "new 1", "new 2", "new 3", "made", "mid", "2", "del 1", "del 2", "del 3", "end"]},
+{"name": "temp_mutstore", "statements": ["mt(1)[1:][0].n = 5"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "unused", "statements": ["var xs: List[T] = [T(1)]\nprint(\"go\")\nvar a = xs[0:]\nprint(\"mid\")"], "outcome": "finished", "stdout": ["new 1", "go", "del 1", "mid"]}
+]}

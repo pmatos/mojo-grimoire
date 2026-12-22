@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "Contiguous True True",
+    "1",
+    "Contiguous False False",
+    "1",
+    "Contiguous True True",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "Slice True True False",
+    "1",
+    "Slice False False False",
+    "1",
+    "Slice True True True",
+    "1",
+    "Slice False False False",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
+}
