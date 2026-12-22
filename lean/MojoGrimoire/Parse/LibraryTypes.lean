@@ -1,0 +1,28 @@
+import MojoGrimoire.Parse.HashTypes
+
+/-!
+The declarations of the generic types of the standard library that a text
+gives (#1770, `MojoGrimoire.Core.libraryGenerics`), one for each list of
+arguments that a program applies the type to.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The declaration of the type named `s`, the generic type of
+`MojoGrimoire.Core.libraryGenerics` applied to `ts`. -/
+def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :=
+  match genericOf? s, ts with
+  | some "Hasher", [] => hasherDecl
+  | some "Hasher", [t] => hashDecl prog s t
+  | _, _ => none
+
+/-- The types that the declaration of the type named `s` names, `ts` being
+its arguments. -/
+def libraryParts (s : Name) (ts : List Ty) : List Name :=
+  match genericOf? s, ts with
+  | some "Hasher", [_] => [hasherName]
+  | _, _ => []
+
+end MojoGrimoire.Parse

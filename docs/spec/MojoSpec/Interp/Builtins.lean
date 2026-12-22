@@ -49,6 +49,12 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.readingResult
+*The operations on a hasher.* Each reads its arguments before it releases
+the values last used there. The one that takes a value into a hasher then
+changes the hasher in its place.
+:::
+
 :::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
 *Error messages.* `Error()` carries the empty message.
 `Error("item ", 3)` joins the text of its arguments in order without
@@ -72,7 +78,11 @@ MojoGrimoire.Interp.writingResult 4021927022087822922
 
 MojoGrimoire.Interp.printStmt 14138328979877622737
 
-MojoGrimoire.Interp.builtinResult 8606421991260179253
+MojoGrimoire.Interp.builtinResult 11913721104467346658
 
 MojoGrimoire.Interp.numInPlaceResult 16244200806953221864
+
+MojoGrimoire.Interp.hashIntoResult 657200339737925999
+
+MojoGrimoire.Interp.readingResult 4398058752216565577
 ```

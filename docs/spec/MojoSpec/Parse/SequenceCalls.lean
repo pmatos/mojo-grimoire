@@ -18,7 +18,8 @@ when the Lean changes under it.
 :::
 
 :::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg) (pin := MojoGrimoire.Parse.intIndex)
-*Definition: sequence calls.* A range's `__getitem__` and an array's
+*Definition: sequence calls.* The call `x.__hash__(hasher)` of a value whose
+type declares no such method takes $`x` into the hasher (`hashingCall`). A range's `__getitem__` and an array's
 `unsafe_get` take a generic index. Each argument keeps the type
 inferred without an expected type, but a number of another integer type
 converts to $`\mathsf{Int}`, as in a subscript. A list's `index` accepts a
@@ -64,7 +65,7 @@ records which of its parts have the type `None` (`sliceName`).
 ```pins
 MojoGrimoire.Parse.unwrapIntLiteral 13963350129683607593
 
-MojoGrimoire.Parse.listSubscript 7580687902641560388
+MojoGrimoire.Parse.listSubscript 10281281919147270423
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 

@@ -1,0 +1,6 @@
+{"template": "hashing_k.template", "cases": [
+{"name": "hs_call_direct", "statements": ["def main():\n    var k = K(3)\n    print(hash(k), hash(k), k.n)"], "outcome": "finished", "stdout": ["hash 3", "hash 3", "14733015696913141579 14733015696913141579 3"]},
+{"name": "hs_derive_nested", "statements": ["struct P(Hashable):\n    var a: K\n    var b: Int\n    def __init__(out self, n: Int): self.a = K(n); self.b = n\ndef main():\n    print(hash(P(11)), hash((K(11), 11)))"], "outcome": "finished", "stdout": ["hash 11", "hash 11", "7816814961899258446 7816814961899258446"]},
+{"name": "hs_order", "statements": ["def e(n: Int) -> Int:\n    print(\"e\", n)\n    return n\ndef main():\n    print(hash(K(e(1))) == hash(K(e(11))), e(3))"], "outcome": "finished", "stdout": ["e 1", "hash 1", "e 11", "hash 11", "e 3", "True 3"]},
+{"name": "hs_unread", "statements": ["def main():\n    _ = hash(K(1))\n    var h = hash(K(2))\n    print(\"end\")"], "outcome": "finished", "stdout": ["hash 1", "hash 2", "end"]}
+]}

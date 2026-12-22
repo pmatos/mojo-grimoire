@@ -1,7 +1,8 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Core.Library
 
 /-!
-The `Writer` parameters of a function (#1333).
+The `Writer` and `Hasher` parameters of a function (#1333, #1770).
 
 `String` is the only type of the subset that conforms to `Writer`, so a
 parameter of type `Some[Writer]`, or of a type parameter whose only bound
@@ -14,6 +15,10 @@ A `Writer` that is a `String` has more members than `Writer` promises. So
 the body may only write to such a parameter, `w.write(…)`, or pass it on
 to a `write_to`, `x.write_to(w)`; any other use of it is a construct
 outside the subset (`writerMisused`).
+
+In a file that imports `Hasher`, a parameter with that trait in either form
+is likewise one of the library's own hashers (`hasherTy`), which has no
+member that a program can name.
 -/
 
 namespace MojoGrimoire.Parse
@@ -25,28 +30,38 @@ until the function's declaration makes it a `String` (`writerParams`):
 no name of a struct has brackets. -/
 def writerMark : Ty := .struct "Some[Writer]"
 
+/-- The type of a parameter whose type parameter has the only bound `Hasher`,
+or that is declared `Some[Hasher]`: the hashers of the standard library. -/
+def hasherTy : Ty := .struct hasherName
+
 /-- Reads `Some[K]` where a parameter's type starts, if it is next: the
-mark of a `Writer` (`writerMark`) for `Some[Writer]`, and a syntax error
-for any other trait. -/
+mark of a `Writer` (`writerMark`) for `Some[Writer]`, a hasher for
+`Some[Hasher]`, and a syntax error for any other trait. -/
 def someType : P (Option Ty) := do
   unless (← peek) == some (.ident "Some") && (← peek2) == some (.sym "[") do return none
   let _ ← next
   let _ ← next
   let k ← name
   expectSym "]"
+  if k == "Hasher" then return some (if (← get).imports.contains k then hasherTy else .struct k)
   unless k == "Writer" do fail s!"a `Some[{k}]` parameter: only `Some[Writer]` is in the subset"
   pure (some writerMark)
 
 /-- The parameters `ps` and type parameters `tps` of a function with each
 `Writer` parameter a `String` one: a parameter of type `Some[Writer]`, or
 of a type parameter whose only bound is `Writer`, which is then no longer
-a type parameter of the function. Also the names of those parameters. -/
-def writerParams (ps : List Param) (tps : List (Name × List Name)) :
+a type parameter of the function. The same holds for `Hasher`, if it is
+among the `imports` of the file. Also the names of the `Writer` parameters. -/
+def writerParams (imports : List Name) (ps : List Param) (tps : List (Name × List Name)) :
     List Param × List (Name × List Name) × List Name :=
   let writers := (tps.filter (·.2 == ["Writer"])).map (·.1)
   let isWriter (t : Ty) : Bool := t == writerMark || writers.any (t == .struct ·)
-  (ps.map fun p => if isWriter p.ty then { p with ty := .string } else p,
-   tps.filter (·.2 != ["Writer"]),
+  let hashes (bounds : List Name) : Bool := bounds == ["Hasher"] && imports.contains "Hasher"
+  let hashers := (tps.filter (hashes ·.2)).map (·.1)
+  let isHasher (t : Ty) : Bool := hashers.any (t == .struct ·)
+  (ps.map fun p => if isWriter p.ty then { p with ty := .string }
+      else if isHasher p.ty then { p with ty := hasherTy } else p,
+   tps.filter fun tp => tp.2 != ["Writer"] && !hashes tp.2,
    (ps.filter (isWriter ·.ty)).map (·.name))
 
 mutual

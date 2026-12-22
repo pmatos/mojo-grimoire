@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.HashCalls
 import MojoGrimoire.Parse.Overloads
 
 /-!
@@ -76,15 +77,17 @@ def textWriterName (prog : Program) (m : Name) (args : List Expr) (ts : List (Op
 
 /-- A method of a receiver of type `t`, a String or a literal. The copy
 of a literal is a literal of the same text, and a slice of one is as
-ambiguous as a String's (#238). -/
+ambiguous as a String's (#238). The `__hash__` of a String takes it into the
+hasher given (#1770). -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) : Expr × Option Ty :=
-  match t with
-  | some (.str s) =>
+  match t, m, args with
+  | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
+  | some (.str s), _, _ =>
     if (sliced m).isSome then stringCall m receiver args else
     let (e, r) := stringCall m receiver args true operator
     (e, (StringOp.ofMethod m).bind (·.literalResult [some (.str s)]) <|> r)
-  | _ => stringCall m receiver args
+  | _, _, _ => stringCall m receiver args
 
 /-- Whether `t` is a String or a literal. -/
 def textTy (t : Option Ty) : Bool := t matches some .string | some (.str _)

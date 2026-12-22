@@ -50,7 +50,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -114,7 +114,7 @@ MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
 MojoGrimoire.Parse.namedType 11020201862319995994
 
-MojoGrimoire.Parse.ty 10492169933707994852
+MojoGrimoire.Parse.ty 7782918126494831719
 
 MojoGrimoire.Parse.typeArgument 9038783554731112051
 
@@ -135,4 +135,6 @@ MojoGrimoire.Parse.fnEffects 11281004091498224776
 MojoGrimoire.Parse.typeArgs 13074556509670892938
 
 MojoGrimoire.Parse.appliedGenerics 10322195547544613556
+
+MojoGrimoire.Parse.appliesHere 1785821161174863323
 ```
