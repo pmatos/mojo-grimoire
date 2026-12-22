@@ -143,8 +143,8 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 168 of the 178 probes. This folder's own
-`behind.json` lists the other 10 under #1028, which wait on:
+The model agrees with 168 of the 179 probes. This folder's own
+`behind.json` lists the other 11 under #1028, which wait on:
 
 - `min` of the four-bit format (`s_f4_min`), which it lacks;
 - conditional expressions (`k_ternary`, `k_ternary_var`);
@@ -153,6 +153,8 @@ The model agrees with 168 of the 178 probes. This folder's own
 - the powers of the four FP8 formats (`a_pow_T`) where rounding once and
   rounding through a wider type differ, which the model leaves outside the
   subset when the running program computes them (D-0027);
+- a large literal power of an FP8 format, which gives the largest value
+  (`p_large_literal_pow_Float8_e4m3fn`), where the model gives NaN;
 - `n_use_Float4_e2m1fn`, a conversion that the compiler's backend lacks.
 
 ## The programs left out
