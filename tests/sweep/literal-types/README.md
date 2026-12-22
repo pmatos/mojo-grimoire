@@ -40,7 +40,8 @@ expression.
 3. **Merging the elements.** A list, set or dictionary literal with
    nothing expected, and a conditional expression `a if c else b`, give
    their parts one type, merged pairwise from the left
-   (`w_var_list_*`, `w_var_ternary_*`, `m_*`):
+   (`w_var_list_*`, `w_var_ternary_*`, `m_*`; [ternary](../ternary/README.md),
+   #1753, has the whole rule of the conditional expression):
    - two literals of one kind take their default type: `[1, 2]` has `Int`
      elements and `"a" if c else "bb"` is a `String`;
    - a literal beside a typed value takes that value's type, `[]`

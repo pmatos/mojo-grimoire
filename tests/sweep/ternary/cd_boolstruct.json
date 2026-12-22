@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "s",
+    "bool 1",
+    "del 1",
+    "e 5",
+    "--",
+    "s",
+    "bool 0",
+    "del 0",
+    "e 6"
+  ],
+  "class": null,
+  "diagnostic": null
+}
