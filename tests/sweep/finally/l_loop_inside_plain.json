@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "read 7",
+    "got 7",
+    "read 7",
+    "got -1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

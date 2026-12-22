@@ -1,0 +1,22 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del 1",
+    "cleanup",
+    "use 2",
+    "del 2",
+    "cleanup",
+    "use 3",
+    "del 3",
+    "cleanup",
+    "del 3",
+    "use 4",
+    "del 4",
+    "bad",
+    "del 6",
+    "del 5",
+    "caught bad"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "cleanup 3",
+    "2",
+    "cleanup 1",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

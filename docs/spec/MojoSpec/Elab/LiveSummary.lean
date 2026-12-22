@@ -59,21 +59,23 @@ few as its touched places however many summaries it is made of; a
 summary with no such fact is left as it is.
 :::
 
-:::readable MojoGrimoire.Elab.LiveSum.Inputs MojoGrimoire.Elab.LiveSum.atLoop MojoGrimoire.Elab.LiveSum.before MojoGrimoire.Elab.LiveSum.guarding
+:::readable MojoGrimoire.Elab.LiveSum.Inputs MojoGrimoire.Elab.LiveSum.atLoop MojoGrimoire.Elab.LiveSum.before
 *Definition.* Each input describes its destination in terms of the same
-set of live slots. In a block, only the ordinary step takes the summary of
-the remaining statements. The two loop exits keep their destinations.
+set of live slots. In a block, only the normal end of a statement takes the
+summary of the remaining statements. Every way out keeps its destination.
 On entering a loop body, the slots live after the loop supply `break`.
 The slots live at the head supply both `continue` and the end of the body.
-An inner loop supplies new destinations for both exits. The error of a
-`raise` keeps its destination through a block and a loop, and the first
-branch of a `try` or a `finally` gets a new one: the summary of the handler
-or the cleanup together with what follows the statement.
+An inner loop supplies new destinations for both. An error or a `return`
+goes where it goes from the loop.
+:::
+
+:::readable MojoGrimoire.Elab.LiveSum.without MojoGrimoire.Elab.LiveSum.without_mem
+*Definition.* The summary that takes some places out of the slots live
+after, and keeps the others. A `return` needs it for the places that its
+value replaces.
 :::
 
 ```pins
-MojoGrimoire.Elab.LiveSum.guarding 17503810773899945006
-
 MojoGrimoire.Elab.contains_union 18324887065496046355
 
 MojoGrimoire.Elab.contains_diff 4525487634715501268
@@ -164,7 +166,11 @@ MojoGrimoire.Elab.LiveSum.contains_nub 15658195628161933752
 
 MojoGrimoire.Elab.LiveSum.Inputs 15654615111898869054
 
-MojoGrimoire.Elab.LiveSum.atLoop 16912183673253242167
+MojoGrimoire.Elab.LiveSum.atLoop 3250151269956864504
 
-MojoGrimoire.Elab.LiveSum.before 10756441189059705666
+MojoGrimoire.Elab.LiveSum.before 12160574855598538102
+
+MojoGrimoire.Elab.LiveSum.without 6830777299810695576
+
+MojoGrimoire.Elab.LiveSum.without_mem 15273082955909434594
 ```

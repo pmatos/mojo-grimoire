@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.State
+import MojoGrimoire.Core.Way
 
 /-!
 The slots of a function, the units that ASAP elaboration destroys on their
@@ -43,23 +44,32 @@ structure Origin where
   whole : Bool := false
   deriving BEq
 
-/-- Where the jumps out of a statement go, as the slots live there. Inside
-the body of a loop with a `break` or a `continue` of its own
-(`Slots.atLoop`), `brk` holds the slots live after the loop, where a
-`break` goes, and `cont` those at its next test, where a `continue` goes
-(#276). Inside the protected body of a `try` or a `finally`, `raised` holds
-the slots live where the error of a `raise` goes: those its handler or
-cleanup uses and those live after the statement (#1593). -/
+/-- Where the ways out of a statement go, as the slots live there. Inside
+the body of a loop (`Slots.atLoop`), `brk` holds the slots live after the
+loop, where a `break` goes, and `cont` those at its next test, where a
+`continue` goes (#276). Inside the protected body of a `try` or a `finally`,
+`raised` holds the slots live where the error of a `raise` goes: those its
+handler or cleanup uses and those live after the statement (#1593). Inside
+that of a `finally`, `returned` holds those live where a `return` goes, and
+every way starts with the cleanup (#1460). -/
 structure Exits where
   brk : List Place := []
   cont : List Place := []
   raised : List Place := []
+  returned : List Place := []
+
+/-- The slots live where the way `w` goes. -/
+def Exits.at (x : Exits) : Way → List Place
+  | .exit .breakLoop => x.brk
+  | .exit .continueLoop => x.cont
+  | .raised => x.raised
+  | .returned => x.returned
 
 /-- Where the error of a `raise` goes: `out` of the function, where the
 caller reads only the slots it keeps (`Slots.kept`); a `jump` to the
-handler of the `try` around it (`Exits.raised`); or `through`, inside a
-loop within a `try` or in the `else` clause of one, where the `raise` is
-taken as an ordinary statement that the next one follows (#1593). -/
+handler or the cleanup around it (`Exits.raised`); or `through`, in the
+`else` clause of a `try`, where the `raise` is taken as an ordinary
+statement that the next one follows (#1593). -/
 inductive Raising where
   | out | jump | through
   deriving DecidableEq
@@ -78,13 +88,17 @@ of a part of the reference is a use of that part of the place (#917).
 the `mut` parameters, `self` among them, whose values are dropped: the
 caller reads them once the function returns, so they are live at every exit
 (#251); so are the assigned parts of a `mut` or `out` parameter.
-`returned` holds those of them that `return e` gives a new value: the
-`self` of an initializer and its assigned parts, whose old value dies at
-its last use, as for an assignment (`Slots.atReturn`, #673).
+`returned` holds the slots that `return e` gives a new value: the `self` of
+an initializer and its assigned parts, whose old value dies at its last
+use, as for an assignment (`Slots.atReturn`, #673), and `result`.
+`result` holds the slot of the value that a pending `return` has made
+(`resultName`), when values of its type are destroyed: the caller reads it,
+as it does `kept`, unless a cleanup leaves another way (#1460).
 `refResult` holds in a function that returns a reference: its `return x`
 only locates `x`, which it does not use (`retUses`, #1186).
-`exits` holds where the jumps of the body go (`Exits`). `raising` says
-where the error of a `raise` goes (`Raising`). -/
+`exits` holds where the ways out of a statement go (`Exits`). `raising` says
+where the error of a `raise` goes (`Raising`), and `returning` whether a
+`return` goes to a cleanup (`Exits.returned`). -/
 structure Slots where
   fieldwise : List (Name × List Name)
   parts : List Place
@@ -94,13 +108,19 @@ structure Slots where
   kept : List Place
   exits : Exits := {}
   returned : List Place := []
+  result : List Place := []
   refResult : Bool := false
   raising : Raising := .out
+  returning : Bool := false
 
-/-- The slots live at `return`, with or without a value: those the caller
-reads (`kept`), but those that the value replaces (`returned`). -/
+/-- The slots live where a `return` goes: at the cleanup around it, or out
+of the function, where the caller reads those it keeps. -/
+def Slots.retDest (sl : Slots) : List Place := if sl.returning then sl.exits.returned else sl.kept
+
+/-- The slots live at `return`, with or without a value: those live where it
+goes (`Slots.retDest`), but those that the value replaces (`returned`). -/
 def Slots.atReturn (sl : Slots) (value : Option Expr) : List Place :=
-  if value.isSome then sl.kept.filter (!sl.returned.contains ·) else sl.kept
+  if value.isSome then sl.retDest.filter (!sl.returned.contains ·) else sl.retDest
 
 /-- The slots that the caller reads when an error leaves the function: those
 it keeps (`kept`), but the value that an initializer would have returned,
@@ -117,16 +137,35 @@ def Slots.raiseDest (sl : Slots) (after : List Place) : List Place :=
   | .jump => sl.exits.raised
   | .through => after
 
-/-- Whether `c` heads the protected body of a `try` or of a `finally`. -/
-def guardsBody (c : Expr) : Bool :=
-  c == .call "$try" [] || c == .call "$finally" []
+/-- The slots live where the way `w` goes on to from the cleanup of a
+`finally`, given those live after the statement: out of the function, a
+`return` takes the value it has made with it (`Slots.result`). -/
+def Slots.wayDest (sl : Slots) (after : List Place) : Way → List Place
+  | .exit k => sl.exits.at (.exit k)
+  | .raised => sl.raiseDest after
+  | .returned => if sl.returning then sl.exits.returned else sl.result ++ sl.kept
 
-/-- The slots in the first block of an `if` headed by `c`: in the
-protected body of a `try` or a `finally`, the error of a `raise` goes to
-the slots `dest`, those that the handler or the cleanup uses and those
-live after the statement. -/
-def Slots.yesArm (sl : Slots) (c : Expr) (dest : List Place) : Slots :=
-  if guardsBody c then { sl with raising := .jump, exits := { sl.exits with raised := dest } }
+/-- Where the ways out of the first block of an `if` headed by `c` go,
+given the slots `no` live at its second block for those live after it, and
+those live after the statement. Under `$finally`, each way starts with the
+cleanup and then goes on to its own destination (`Slots.wayDest`). Under
+`$try`, an error goes to the handler, or past the statement. Any other
+block keeps the ways of the statement. -/
+def Slots.armExits (sl : Slots) (c : Expr) (no : List Place → List Place) (after : List Place) : Exits :=
+  if c == .call "$finally" [] then
+    let through (w : Way) := no (sl.wayDest after w)
+    ⟨through (.exit .breakLoop), through (.exit .continueLoop), through .raised, through .returned⟩
+  else if c == .call "$try" [] || c == .call "$success" [] then
+    { sl.exits with raised := union (no after) after }
+  else sl.exits
+
+/-- The slots in the first block of an `if` headed by `c`: in the protected
+body of a `try`, an error goes where `x` says, and in that of a `finally`
+every way does. -/
+def Slots.yesArm (sl : Slots) (c : Expr) (x : Exits) : Slots :=
+  if c == .call "$finally" [] then { sl with raising := .jump, returning := true, exits := x }
+  else if c == .call "$try" [] then
+    { sl with raising := .jump, exits := { sl.exits with raised := x.raised } }
   else sl
 
 /-- The slots in the second block of an `if` headed by `c`: in the `else`
@@ -134,10 +173,17 @@ clause of a `try`, whose handler lies behind it, a `raise` goes through. -/
 def Slots.noArm (sl : Slots) (c : Expr) : Slots :=
   if c == .call "$success" [] then { sl with raising := .through } else sl
 
-/-- The slots in the body of a loop: a `raise` inside a `try` goes
-through, since the loop's liveness is found once for all that follows it. -/
-def Slots.inLoop (sl : Slots) : Slots :=
-  if sl.raising == .jump then { sl with raising := .through } else sl
+/-- The slots in the body of a loop whose `break` goes on with the slots
+`brk` and whose `continue` with `cont`. -/
+def Slots.atLoop (sl : Slots) (brk cont : List Place) : Slots :=
+  { sl with exits := { sl.exits with brk := brk, cont := cont } }
+
+/-- Whether the way `w` reads its destination in `Slots.exits`: an error or
+a `return` that leaves the function does not. -/
+def Slots.jumps (sl : Slots) : Way → Bool
+  | .exit _ => true
+  | .raised => sl.raising == .jump
+  | .returned => sl.returning
 
 /-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
 of it, or `p` is a part of `q`. -/

@@ -139,11 +139,14 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
   pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
 
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
-a computed result. Any other expression gives a value to destroy or a
+a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
 reference to leave intact (#250). -/
 def discardWith (resolve : Place → EvalM Result) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) : Expr → EvalM Unit
   | .place p => do let _ ← resolve p
+  | .withDrops (.place p) pre early post => do
+    let _ ← resolve p
+    discard (result (.withDrops (.int 0) pre early post))
   | e => do if let .value v ← result e then destroy v
 
 /-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), with a

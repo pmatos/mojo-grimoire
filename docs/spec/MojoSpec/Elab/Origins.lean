@@ -169,9 +169,9 @@ MojoGrimoire.Elab.apartSteps 10290526190436487275
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
-MojoGrimoire.Elab.scopeAfter 5636115860500860016
+MojoGrimoire.Elab.scopeAfter 14507407501659086708
 
-MojoGrimoire.Elab.slotsOf 15588771553669940525
+MojoGrimoire.Elab.slotsOf 17908927532410380661
 
 MojoGrimoire.Elab.callModes 16138879784860261009
 
@@ -183,7 +183,7 @@ MojoGrimoire.Elab.valueModes 4717339407805522386
 
 MojoGrimoire.Elab.valueParams 5443573040547119581
 
-MojoGrimoire.Elab.callSlots 3159157987862790962
+MojoGrimoire.Elab.callSlots 15506447731021345619
 
 MojoGrimoire.Elab.nestedSlots 16028778720898819376
 

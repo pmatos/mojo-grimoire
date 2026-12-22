@@ -23,7 +23,8 @@ tested alone. The work is counted in
 heartbeats, the allocations that Lean counts, which do not depend on the
 load of the machine. The bodies are built as syntax, so the size of their
 source, which grows with the square of the depth through its indentation,
-plays no part.
+plays no part. The blocks of a `try`, of a `finally` and of an `elif` chain
+are elaborated once for each copy that the result holds (#1460).
 -/
 
 namespace MojoGrimoireTest.Elab.Scaling
@@ -42,6 +43,17 @@ private def ifs (inner : List Stmt) : Stmt := .ifElse (.binary .gt a (.int 0)) i
 private def loops (inner : List Stmt) : Stmt := .whileLoop (.binary .lt a (.int 0)) inner
 
 private def ifLoops (inner : List Stmt) : Stmt := ifs [loops inner]
+
+/-- An `if` whose `else` holds `inner`, as an `elif` does. -/
+private def elifs (inner : List Stmt) : Stmt := .ifElse (.binary .gt a (.int 0)) [.pass] inner
+
+/-- A `try` with the protected body `body` and the handler `handler`. -/
+private def tryAround (body : List Stmt) (handler : List Stmt := [.print [a]]) : Stmt :=
+  .ifElse (.call "$try" []) [.ifElse (.call "$success" []) body []] handler
+
+/-- The cleanup `cleanup` of a `finally` around `body`. -/
+private def finallyAround (body cleanup : List Stmt) : Stmt :=
+  .ifElse (.call "$finally" []) body cleanup
 
 /-- A nest whose loops each have an exit of their own (#990). -/
 private def exiting (k : LoopExit) (inner : List Stmt) : Stmt :=
@@ -231,6 +243,17 @@ private def linearCalls (name : String) (byRef : Bool) (body : Expr → List Stm
   linear "a flat block" flat 400 elaboratedStructs
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
+
+-- Protected bodies, handlers, cleanups and `elif` chains, each nested in the
+-- same place of the last. A level whose blocks were elaborated once to find
+-- the slots live before them and again for their statements would double the
+-- work at each level (#1460).
+#eval do
+  linear "elif" (nested elifs) 500
+  linear "try in a protected body" (nested (tryAround ·)) 40
+  linear "try in a handler" (nested (tryAround [.expr (.call "raise" [a])] ·)) 40
+  linear "finally in a protected body" (nested (finallyAround · [.print [a]])) 40
+  linear "finally in a cleanup" (nested (finallyAround [.print [a]] ·)) 40
 
 -- Index chains 500 and 1,000 subscripts deep.
 #eval do

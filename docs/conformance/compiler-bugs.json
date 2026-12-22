@@ -1,6 +1,13 @@
 {
   "about": [
-    "Compiler bugs that the human has ruled on, each with its decision-log id, its title and the suite programs it names, which scripts/conformance.py reads. compiler-bugs/ holds the rest of each entry, and its README.md explains every field."
+    "Compiler bugs that the human has ruled on, each with its decision-log id, its title and the suite programs it names, which scripts/conformance.py reads. compiler-bugs/ holds the rest of each entry, and its README.md explains every field.",
+    {
+      "decision_log": null,
+      "issue": 1460,
+      "title": "the compiler segfaults on a return whose finally always raises, when an except in the same function catches the error",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1460.json"
+    }
   ],
   "bugs": [
     {

@@ -121,7 +121,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
 MojoGrimoire.Check.iterationMisfit 5385020133636520054
 
-MojoGrimoire.Check.checkRaises 18314332909213406935
+MojoGrimoire.Check.checkRaises 16470040422400260613
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 

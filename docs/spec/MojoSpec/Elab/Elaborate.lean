@@ -110,35 +110,6 @@ reference may point into.
 expressions and `MojoGrimoire.Elab.Assign` assignments; this module makes
 explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.elabLoopWith
-*Definition: branch and loop completion.* A branch combines the live slots
-of its two arms, makes the condition's destruction explicit, and releases
-values on each edge in ownership order. A protected body also keeps the
-values its handler or cleanup can read, and its `raise` statements go to
-the slots live where the handler starts and after the statement, or to
-those live where the cleanup starts when the error goes on after it, so
-the values that neither reads die before the error leaves. A cleanup
-starts with the drops of the values that an error going on no longer
-needs; they run only when an error reached it. On the path that completes a
-protected body, a value needed only by its handler dies right after the
-body's last statement that may raise (`tryEarly`), or else when the body
-completes; when no error of the body reaches the handler, the handler
-keeps nothing alive and the body goes on with the slots live after the
-statement. A branch that a literal condition rules out keeps nothing
-alive either (`runArms`). On a raise, any value
-that remains in a slot that the handler does not need dies before
-the handler begins, except one that a `finally` around it still uses
-when the error goes on (`spareFor`). Both releases skip slots that are already empty.
-
-A loop excludes temporaries of its test from the next iteration's live
-slots. Its body uses its own destinations for `break` and `continue`, and a
-`raise` in it goes through (`Slots.inLoop`).
-A Boolean reference returned by the test keeps its origins until the
-Boolean is read; the outgoing edges then release origins whose last use
-was that test. Values already consumed, destroyed or moved by the test
-are not destroyed again along those edges.
-:::
-
 :::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock (pin := MojoGrimoire.Elab.elabIfWith) (pin := MojoGrimoire.Elab.elabLoopWith)
 *Definition: the destruction of values.* Given the slots live after a statement:
 
@@ -230,7 +201,7 @@ perhaps in another order. The explicit statements agree in every detail
 (`elabStmtTree_live`).
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.resultSlot MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
 local variables whose values are dropped, and the
@@ -272,10 +243,6 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabIfWith 6762344984637322321
-
-MojoGrimoire.Elab.elabLoopWith 3027153297208341099
-
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
 MojoGrimoire.Elab.flatWrites 9793831678767809875
@@ -290,7 +257,7 @@ MojoGrimoire.Elab.elabBlockLive 17171864454929963572
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 14684904994178289816
+MojoGrimoire.Elab.elabBody 2867869639375978251
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -304,13 +271,19 @@ MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 12643315638159672557
+MojoGrimoire.Elab.elabFun 7957405069864517455
 
-MojoGrimoire.Elab.elabStmtLive 10475515059448310382
+MojoGrimoire.Elab.elabStmtLive 9352932083420120817
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 18066610875174189105
+MojoGrimoire.Elab.elabStmtTree 1009267335644443948
 
-MojoGrimoire.Elab.elabBlockTree 11186238093063254420
+MojoGrimoire.Elab.elabBlockTree 16621828575807381272
+
+MojoGrimoire.Elab.elabIfWith 6383612473777487147
+
+MojoGrimoire.Elab.elabLoopWith 119882220472582546
+
+MojoGrimoire.Elab.resultSlot 9646115260649175010
 ```

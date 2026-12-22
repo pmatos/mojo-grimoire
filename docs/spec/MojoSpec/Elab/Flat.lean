@@ -57,7 +57,7 @@ MojoGrimoire.Elab.Flat.retained_eq 18089694149057785390
 
 MojoGrimoire.Elab.Flat.Result 17565808747731433694
 
-MojoGrimoire.Elab.Flat.run 11467149485480434237
+MojoGrimoire.Elab.Flat.run 6094197200036184786
 
 MojoGrimoire.Elab.Flat.run_sum 10972248699202653668
 ```

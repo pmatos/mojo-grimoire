@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.ElaborateTree
 import MojoGrimoire.Elab.OperationTransfers
+import MojoGrimoire.Elab.EraseCopy
 
 /-!
 Elaboration only inserts drops and the hidden variables of temporaries.
@@ -55,10 +56,13 @@ end
 
 mutual
 /-- The statement `s` with every `drop`, `withDrops`, `temp` and
-declaration of a hidden variable in it erased. -/
+declaration of a hidden variable in it erased. The copies of a cleanup for
+the ways out of its body (`wayCopies`) erase to one block when they erase
+to the same one, and otherwise stay as they are, so that a copy which does
+something else than the others is not erased. -/
 def stripStmt : Stmt → List Stmt
   | .drop _ | .dropIfPresent _ => []
-  | .ifElse c a b => [.ifElse (stripExpr c) (stripBlock a) (stripBlock b)]
+  | .ifElse c a b => eraseCopy (wayOf c) (stripExpr c) (stripBlock a) (stripBlock b)
   | .whileLoop c body => [.whileLoop (stripExpr c) (stripBlock body)]
   | .pass => [.pass]
   | .loopExit k => [.loopExit k]
@@ -239,11 +243,12 @@ theorem stripExprs_elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Pl
 /-- Elaborating the value of a `return` only inserts drops. -/
 theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
     stripExpr (elabReturn ctx e) = stripExpr e := by
+  have last (e : Expr) (ps : List Place) : stripExpr (dyingLast e ps) = stripExpr e := by
+    unfold dyingLast; split <;> simp [stripExpr]
   unfold elabReturn
   simp only
-  split
-  · split <;> (try split) <;> simp [stripExpr, stripPlace_elabPlace]
-  · split <;> simp [stripExpr, stripExpr_elabExpr]
+  split <;> simp only [apply_ite stripExpr] <;>
+    simp [unmadeOf, last, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
 
 /-- Destroying the old value an assignment replaces in place only inserts
 drops. -/
@@ -323,6 +328,18 @@ theorem stripBlock_map_spareFor (K : List Place) : ∀ b : List Stmt,
   | [] => rfl
   | s :: rest => by simp [stripBlock, stripStmt_spareFor, stripBlock_map_spareFor K rest]
 
+/-- The copies of a cleanup erase to one block when each of them does. -/
+theorem stripBlock_wayCopies {b normal : List Stmt} (ws : List (Way × List Stmt))
+    (hn : stripBlock normal = b) (h : ∀ p ∈ ws, stripBlock p.2 = b) :
+    stripBlock (wayCopies ws normal) = b := by
+  induction ws with
+  | nil => exact hn
+  | cons p rest ih =>
+    have hr := ih fun q hq => h q (List.mem_cons_of_mem _ hq)
+    have hp := h p List.mem_cons_self
+    show stripBlock [.ifElse p.1.head p.2 (wayCopies rest normal)] = b
+    simp [stripBlock, stripStmt, eraseCopy, hr, hp, Stmt.beqList_refl]
+
 mutual
 /-- Elaborating a statement only inserts drops. -/
 theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
@@ -330,9 +347,20 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   match s with
   | .ifElse c a b =>
     simp only [elabStmt, elabStmtLive, elabIfWith]
-    split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
-      stripBlock_elabBlockLive, stripExpr_elabExpr, apply_ite (fun x : List Stmt × List Place => stripBlock x.1),
-      stripBlock_tryEarly, stripBlock_map_spareFor]
+    split
+    · have copies {ways exits live next} : stripBlock (elabCleanup ctx ways exits live next
+          (elabBlockLive { ctx with sl := ctx.sl.noArm c } b next)
+          (elabBlockLive { ctx with sl := ctx.sl.noArm c } b)) = stripBlock b := by
+        refine stripBlock_wayCopies _ (by simp [stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]) ?_
+        intro p hp
+        obtain ⟨w, _, rfl⟩ := List.mem_map.mp hp
+        rcases w with _ | _ | _ <;>
+          simp [atWay, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
+      simp [stripBlock, stripStmt, wayOf_elabExpr, copies,
+        stripBlock_elabBlockLive, stripExpr_elabExpr, stripBlock_map_spareFor]
+    · split <;> rename_i hg <;> simp [firstArm, hg, stripBlock, stripStmt, wayOf_elabExpr, stripBlock_append, stripBlock_drops,
+        stripBlock_elabBlockLive, stripExpr_elabExpr, apply_ite (fun x : List Stmt × List Place => stripBlock x.1),
+        stripBlock_tryEarly]
   | .whileLoop c body =>
     simp [elabStmt, elabStmtLive, elabLoopWith, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]

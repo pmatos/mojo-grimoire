@@ -398,26 +398,27 @@ describe slots in terms of the same list, so an ordinary composition,
 a branch and its held parts can use their usual formulas unchanged. -/
 abbrev Inputs := LiveAtom.Target → LiveSum
 
-/-- Substitute the slots live after a loop for `break`, its head for
-`continue` and for the end of its body. A nested loop binds its own
-targets, independently of any surrounding loop. -/
-def atLoop (head : LiveSum) : Inputs
-  | .next | .exit .continueLoop => head
-  | .exit .breakLoop | .raised => id
+/-- In the body of a loop, substitute the slots live after the loop for
+`break`, and its head for `continue` and for the end of the body. Every
+other way is that of the loop. -/
+def atLoop (head : LiveSum) (i : Inputs) : Inputs
+  | .next | .out (.exit .continueLoop) => head
+  | .out (.exit .breakLoop) => i .next
+  | t => i t
 
 /-- A statement followed by a block continues with the block's summary
-on fallthrough only. -/
+at its normal end only. -/
 def before (tail : LiveSum) (i : Inputs) : Inputs
   | .next => tail
-  | .exit k => i (.exit k)
-  | .raised => i .raised
-
-/-- In the protected body of a `try` or a `finally`, the error of a
-`raise` goes where `dest` says; every other destination is that of the
-statement. -/
-def guarding (dest : LiveSum) (i : Inputs) : Inputs
-  | .raised => dest
   | t => i t
+
+/-- The summary that takes the places `ps` out of the slots live after. -/
+def without (ps : List Place) : LiveSum := build ps (fun _ => .lit false) true
+
+/-- `without` finds live what is live after, but the places it takes out. -/
+theorem without_mem (ps A : List Place) (q : Place) :
+    (without ps).mem A q = (A.contains q && !ps.contains q) := by
+  rw [without, build_mem]; cases ps.contains q <;> simp
 
 end LiveSum
 

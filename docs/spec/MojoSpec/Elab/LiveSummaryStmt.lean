@@ -99,7 +99,7 @@ MojoGrimoire.Elab.LiveSum.ifSum 1412436488432917673
 
 MojoGrimoire.Elab.LiveSum.ifSum_mem 1473630325877189838
 
-MojoGrimoire.Elab.LiveSum.loopSum 14785480011163376671
+MojoGrimoire.Elab.LiveSum.loopSum 4086808322079152019
 
-MojoGrimoire.Elab.LiveSum.loopSum_mem 7176794637422472561
+MojoGrimoire.Elab.LiveSum.loopSum_mem 8206761574218033785
 ```

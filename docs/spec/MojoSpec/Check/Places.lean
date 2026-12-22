@@ -170,7 +170,7 @@ MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 9045430444349224769
 
-MojoGrimoire.Check.setVar 15922280956389122630
+MojoGrimoire.Check.setVar 9489195428015198182
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 

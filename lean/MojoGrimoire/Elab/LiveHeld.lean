@@ -91,23 +91,21 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
   | .ret value => heldFrom sl (retUses sl value) (sl.atReturn value) (sl.atReturn value) []
   | .ifElse c a b =>
     let no := blockHeld prog (sl.noArm c) env b after
-    let dest := if c == .call "$finally" [] then blockHeld prog (sl.noArm c) env b (sl.raiseDest after)
-      else union no after
-    let yes := blockHeld prog (sl.yesArm c dest) env a after
+    let exits := sl.armExits c (blockHeld prog (sl.noArm c) env b) after
+    let yes := blockHeld prog (sl.yesArm c exits) env a after
     let arms := runArms (armsRun prog c a) yes no
     let live := union (uses sl c) (union arms.1 arms.2)
     union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
-    let first := blockHeld prog (sl.inLoop.atLoop body after start) env body start
+    let first := blockHeld prog (sl.atLoop after start) env body start
     let head := union start first
     match heldBy sl (union (diff head first) (diff head after)) [] with
     | [] => head
     | held =>
       let start := union start held
-      union start (blockHeld prog (sl.inLoop.atLoop body after start) env body start)
-  | .loopExit .breakLoop => sl.exits.brk
-  | .loopExit .continueLoop => sl.exits.cont
+      union start (blockHeld prog (sl.atLoop after start) env body start)
+  | .loopExit k => sl.exits.at (.exit k)
   | .pass | .drop _ | .dropIfPresent _ => after
 
 /-- Apply the smaller search at every statement of a block, including
@@ -144,12 +142,14 @@ theorem liveHeld_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     simp only [liveHeld, liveStmt, usesStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
   | ret => simp only [liveHeld, liveStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _), withHeld]
   | ifElse c a b =>
-    simp only [liveHeld, liveStmt, blockHeld_eq prog _ env a, blockHeld_eq prog _ env b]
+    have hb : blockHeld prog (sl.noArm c) env b = liveBlock prog (sl.noArm c) env b :=
+      funext (blockHeld_eq prog _ env b)
+    simp only [liveHeld, liveStmt, hb, blockHeld_eq prog _ env a]
   | whileLoop _ body =>
     simp only [liveHeld, liveStmt, blockHeld_eq prog _ env body]
     generalize heldBy sl _ _ = parts
     cases parts <;> rfl
-  | loopExit k => cases k <;> simp only [liveHeld, liveStmt]
+  | loopExit k => simp only [liveHeld, liveStmt]
   | _ => simp only [liveHeld, liveStmt]
 
 theorem blockHeld_eq (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt)

@@ -36,6 +36,9 @@ import MojoSpec.Elab.Flat
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
 import MojoSpec.Elab.Reached
+import MojoSpec.Elab.Arms
+import MojoSpec.Elab.AlikeArms
+import MojoSpec.Elab.EraseCopy
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.UnreadCopies
 import MojoSpec.Elab.SourceDeaths
@@ -138,6 +141,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Reached "Branches that can run" MojoSpec.Elab.Reached (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.Arms "Completing branches and loops" MojoSpec.Elab.Arms (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
@@ -152,8 +157,12 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.ElaborateLive "The liveness of the explicit form" MojoSpec.Elab.ElaborateLive (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.AlikeArms "Agreement of branches" MojoSpec.Elab.AlikeArms (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.ElaborateTree "Destruction from the summaries" MojoSpec.Elab.ElaborateTree (level := 1)}
 {includeReadable "." MojoGrimoire.Elab.InPlace "Values built in place" MojoSpec.Elab.InPlace (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.EraseCopy "Erasing the copies of a cleanup" MojoSpec.Elab.EraseCopy (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Strip "Destruction adds only drops" MojoSpec.Elab.Strip (level := 1)}
 

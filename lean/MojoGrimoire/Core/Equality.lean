@@ -113,6 +113,23 @@ def Stmt.beqList : List Stmt → List Stmt → Bool
   | _, _ => false
 end
 
+/-- An optional expression is the same as itself. -/
+theorem Expr.beqOption_refl (e : Option Expr) : Expr.beqOption e e = true := by
+  cases e <;> simp [Expr.beqOption, Expr.beq_iff]
+
+mutual
+/-- A statement is the same as itself. -/
+theorem Stmt.beq_refl (s : Stmt) : Stmt.beq s s = true := by
+  cases s <;> simp [Stmt.beq, Expr.beqOption_refl, Expr.beq_iff, Expr.beqList_iff, Stmt.beqList_refl,
+    BEq.beq, Place.beq_iff] <;> exact beq_self_eq_true _
+termination_by structural s
+
+/-- A block is the same as itself. -/
+theorem Stmt.beqList_refl (b : List Stmt) : Stmt.beqList b b = true := by
+  cases b <;> simp [Stmt.beqList, Stmt.beq_refl, Stmt.beqList_refl]
+termination_by structural b
+end
+
 instance instBEqStmt : BEq Stmt := ⟨Stmt.beq⟩
 
 end MojoGrimoire.Core

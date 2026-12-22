@@ -232,35 +232,42 @@ theorem ifSum_mem (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) {A yes no : L
     · rw [addBranch_mem _ _ _ h.2 h.1.2, Bool.or_comm (Sb.mem A q)]
   · exact ifSumHeld_mem sl uc Sa Sb hy hn q
 
-/-- The summary of a loop whose test uses `uc`. The first pass finds the
+/-- The summary of a loop whose test uses `uc`, whose ways out go where `i`
+says. The first pass finds the
 slots that die on either edge. The second adds the parts that they hold
 to the head. Each pass binds `continue` to its own head and `break` to
 the slots live after the loop. With no assigned parts the two heads
 are identical, so a single pass suffices. -/
-def loopSum (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) : LiveSum :=
-  let start := ofPlaces uc true
-  let first := B (atLoop start)
+def loopSum (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) (i : Inputs) : LiveSum :=
+  let after := i .next
+  let start := (ofPlaces uc true).comp after
+  let first := B (atLoop start i)
   if sl.parts.isEmpty then orSum start first else
   let dies (d : Place) : LiveFm :=
-    .conj (.disj (start.fm d) (first.fm d)) (.disj (.neg (first.fm d)) (.neg (.atom (.mem d))))
-  let held := union uc first.places
-  let start2 := rebase (build (union uc sl.parts)
-    (fun s => .disj (start.fm s) (heldFm sl [] held dies (!first.keep) s)) true)
-  orSum start2 (B (atLoop start2))
+    .conj (.disj (start.fm d) (first.fm d)) (.disj (.neg (first.fm d)) (.neg (after.fm d)))
+  let held := union uc (union first.places after.places)
+  let start2 := rebase (build (union (union uc after.places) sl.parts)
+    (fun s => .disj (start.fm s) (heldFm sl [] held dies (after.keep != first.keep) s)) after.keep)
+  orSum start2 (B (atLoop start2 i))
 
-/-- `loopSum` finds live the slots live before a loop, given a body summarized by `B`. -/
+/-- `loopSum` finds live the slots live before a loop, given a body summarized
+by `B` and the slots `X` live after the loop. -/
 theorem loopSum_mem (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) (body : List Place → List Place)
-    (A : List Place) (hb : ∀ X (S : LiveSum), (∀ d, X.contains d = S.mem A d) →
-      ∀ d, (body X).contains d = (B (atLoop S)).mem A d) (q : Place) :
-    (let start := union uc A
+    (A X : List Place) (i : Inputs) (hx : ∀ d, X.contains d = (i .next).mem A d)
+    (hb : ∀ Y (S : LiveSum), (∀ d, Y.contains d = S.mem A d) →
+      ∀ d, (body Y).contains d = (B (atLoop S i)).mem A d) (q : Place) :
+    (let start := union uc X
      let held := heldBy sl (union (diff (union start (body start)) (body start))
-       (diff (union start (body start)) A)) []
-     union (union start held) (body (union start held))).contains q = (loopSum sl uc B).mem A q := by
-  let startS := ofPlaces uc true
-  let firstS := B (atLoop startS)
-  have hs : ∀ d, (union uc A).contains d = startS.mem A d := fun d => by
-    rw [contains_union, ofPlaces_mem, Bool.true_and]
-  have hf : ∀ d, (body (union uc A)).contains d = firstS.mem A d := hb _ startS hs
+       (diff (union start (body start)) X)) []
+     union (union start held) (body (union start held))).contains q = (loopSum sl uc B i).mem A q := by
+  let N := i .next
+  let startS := (ofPlaces uc true).comp N
+  let firstS := B (atLoop startS i)
+  have hsm : ∀ d, startS.mem A d = (uc.contains d || N.mem A d) := fun d => by
+    rw [comp_mem, ofPlaces_mem, Bool.true_and, contains_toList]
+  have hs : ∀ d, (union uc X).contains d = startS.mem A d := fun d => by
+    rw [contains_union, hsm, hx]
+  have hf : ∀ d, (body (union uc X)).contains d = firstS.mem A d := hb _ startS hs
   rw [loopSum]
   by_cases hp : sl.parts.isEmpty = true
   · have empty := List.isEmpty_iff.mp hp
@@ -270,38 +277,40 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) (bod
     rw [← hs, ← hf, ← contains_union] at close
     exact close.symm
   simp only [hp]
-  have hh := heldBy_eval (sl := sl) (defined := []) (A := A) (ps := union uc firstS.places)
-    (L := union (diff (union (union uc A) (body (union uc A))) (body (union uc A)))
-      (diff (union (union uc A) (body (union uc A))) A))
-    (dies := fun d => .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
-    (rest := !firstS.keep)
-    (m := fun d => (startS.mem A d || firstS.mem A d) && (!firstS.mem A d || !A.contains d))
+  let diesS (d : Place) : LiveFm :=
+    .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (N.fm d)))
+  have hh := heldBy_eval (sl := sl) (defined := []) (A := A)
+    (ps := union uc (union firstS.places N.places))
+    (L := union (diff (union (union uc X) (body (union uc X))) (body (union uc X)))
+      (diff (union (union uc X) (body (union uc X))) X))
+    (dies := diesS)
+    (rest := N.keep != firstS.keep)
+    (m := fun d => (startS.mem A d || firstS.mem A d) && (!firstS.mem A d || !N.mem A d))
     (fun d => by
-      rw [contains_union, contains_diff, contains_diff, contains_union, hs, hf]
-      cases startS.mem A d <;> cases firstS.mem A d <;> cases A.contains d <;> rfl)
+      rw [contains_union, contains_diff, contains_diff, contains_union, hs, hf, hx]
+      cases startS.mem A d <;> cases firstS.mem A d <;> cases (i .next).mem A d <;> rfl)
     (fun d _ => by
-      simp only [LiveFm.eval_conj, LiveFm.eval_disj, LiveFm.eval_neg, LiveFm.eval_atom,
-        LiveAtom.eval_mem]
+      simp only [diesS, LiveFm.eval_conj, LiveFm.eval_disj, LiveFm.eval_neg]
       rfl)
     (fun d h => by
       simp only [contains_union, Bool.or_eq_false_iff] at h
-      have h1 : startS.mem A d = A.contains d := by rw [ofPlaces_mem, h.1]; simp
-      have h2 : firstS.mem A d = (firstS.keep && A.contains d) := mem_of_not_mem h.2
-      rw [h1, h2]; cases firstS.keep <;> cases A.contains d <;> rfl)
-  let start2S := rebase (build (union uc sl.parts) (fun s => .disj (startS.fm s)
-    (heldFm sl [] (union uc firstS.places)
-      (fun d => .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
-      (!firstS.keep) s)) true)
-  have h2 : ∀ d, (union (union uc A) (heldBy sl (union (diff (union (union uc A) (body (union uc A)))
-      (body (union uc A))) (diff (union (union uc A) (body (union uc A))) A)) [])).contains d =
+      have h1 : startS.mem A d = N.mem A d := by rw [hsm, h.1, Bool.false_or]
+      have h2 : firstS.mem A d = (firstS.keep && A.contains d) := mem_of_not_mem h.2.1
+      have h3 : N.mem A d = (N.keep && A.contains d) := mem_of_not_mem h.2.2
+      rw [h1, h2, h3]; cases firstS.keep <;> cases N.keep <;> cases A.contains d <;> rfl)
+  let start2S := rebase (build (union (union uc N.places) sl.parts) (fun s => .disj (startS.fm s)
+    (heldFm sl [] (union uc (union firstS.places N.places)) diesS (N.keep != firstS.keep) s)) N.keep)
+  have h2 : ∀ d, (union (union uc X) (heldBy sl (union (diff (union (union uc X) (body (union uc X)))
+      (body (union uc X))) (diff (union (union uc X) (body (union uc X))) X)) [])).contains d =
       start2S.mem A d := fun d => by
     rw [contains_union, hs, hh d, rebase_mem, build_mem]
-    cases hd : (union uc sl.parts).contains d
+    cases hd : (union (union uc N.places) sl.parts).contains d
     · simp only [contains_union, Bool.or_eq_false_iff] at hd
-      simp only [ofPlaces_mem, hd, heldFm, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
-        LiveFm.eval_lit, Bool.or_false, Bool.true_and, Bool.false_or, startS]
+      rw [hsm, hd.1.1, mem_of_not_mem hd.1.2]
+      simp only [hd, heldFm, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+        LiveFm.eval_lit, Bool.or_false, Bool.false_or]
     · simp only [↓reduceIte, LiveFm.eval_disj]; rfl
-  show _ = (orSum start2S (B (atLoop start2S))).mem A q
+  show _ = (orSum start2S (B (atLoop start2S i))).mem A q
   rw [contains_union, h2, hb _ start2S h2, orSum_mem]
 
 end LiveSum

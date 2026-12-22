@@ -1,4 +1,5 @@
-import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Phase
+import MojoGrimoire.Core.Way
 
 /-!
 What the checker knows at each point of a function body: the variables in
@@ -146,41 +147,21 @@ theorem ChangeLog.drop_eq (c : ChangeLog) (k : Nat) :
 @[simp] theorem ChangeLog.drop_length (c : ChangeLog) : c.drop c.length = [] := by
   simp [drop]
 
-/-- The phases of the checker, which report the compiler's tiers of errors
-(`MojoGrimoire.Check.checkProgram`): `type`, the errors that the
-compiler reports while it parses, `flow`, those of its pass manager, and
-`inst`, those of its instantiation of functions (#96 part 7). Each phase
-skips the checks of the others, so that in the type phase every variable
-is whole and no reference is invalidated. -/
-inductive Phase where
-  | type
-  | flow
-  | inst
-  deriving BEq
-
-/-- What the instantiation phase records in a body, in order, for the
-order of its callees (`MojoGrimoire.Check.checkInst`): a call of the
-body `callee`, or an error that fails as a call does, a negative constant
-index of a list (#96 part 7). -/
-inductive InstEvent where
-  | call (callee : Name)
-  | fail (err : CheckError)
-  deriving BEq
-
-/-- The stages of the flow phase in a function, in the order in which the
-compiler's pass manager reports their errors (#96 part 5): the uses of
-values and what the function leaves at its returns, in the order of the
-body, and then the values that may not end (#159). The checks of uses run
-in both stages, and those of ends only in the last. -/
-inductive Stage where
-  | uses
-  | ends
-  deriving BEq
-
 /-- What a `break` or a `continue` leaves for the point it goes to: the
 variables in scope outside the loop's body, and the references that are
 invalidated (`State`). -/
 abbrev LoopEdge := List VarState × List Name
+
+/-- What leaves the body of a `try` or a `finally` so far: how many
+variables are in scope outside it, what its error edges leave, joined, and
+what the `return` statements leave that its cleanup runs for, if it is a
+`finally` (`cleanup`, #1460). -/
+structure Clause where
+  depth : Nat
+  cleanup : Bool
+  raised : Option LoopEdge := none
+  returned : Option LoopEdge := none
+  deriving BEq
 
 /-- The checker's state: the variables in scope, innermost first, whether
 the current point can be reached, the references bound with `ref` that are
@@ -202,9 +183,10 @@ declarations resolve in their order (`resolved`, `resolvedInOrder`), which
 the body never changes (#880). Inside a loop's body, `loop`
 holds how many variables are in scope outside it, and `breaks` and
 `continues` what its `break` and `continue` statements leave so far,
-joined (#276). `tries` holds the same for the error edges to the clause
-of each `try` and `finally` around the point, innermost first, and
-`raising` marks an operation whose edge has not left yet (#1593). After a
+joined (#276). `tries` holds what leaves the body of each `try` and
+`finally` around the point, innermost first (`Clause`), `raising` marks an
+operation whose edge has not left yet (#1593), and `path` is the way for
+which a cleanup is checked, `none` for the normal end (#1460). After a
 `return`, a `break` or a `continue`, the current point cannot be
 reached. -/
 structure State where
@@ -228,8 +210,9 @@ structure State where
   loop : Option Nat := none
   breaks : Option LoopEdge := none
   continues : Option LoopEdge := none
-  tries : List (Nat × Option LoopEdge) := []
+  tries : List Clause := []
   raising : Bool := false
+  path : Option Way := none
   deriving BEq
 
 /-- The monad of the checker: it reads and updates the state, and may reject

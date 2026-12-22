@@ -149,7 +149,7 @@ MojoGrimoire.Check.deferMatch 11634706592522149978
 
 MojoGrimoire.Check.deferMatch? 131829072707928064
 
-MojoGrimoire.Check.retryCopies 5292725744097316622
+MojoGrimoire.Check.retryCopies 1936149604105500411
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
@@ -161,7 +161,7 @@ MojoGrimoire.Check.deferList? 5448593170281954835
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
-MojoGrimoire.Check.withoutCopies 1975635477117333139
+MojoGrimoire.Check.withoutCopies 2371751752180492234
 
 MojoGrimoire.Check.lateArg 15344111561871230724
 
@@ -169,7 +169,7 @@ MojoGrimoire.Check.lateCheck 14688885522959578877
 
 MojoGrimoire.Check.copyTier 8706737927914483623
 
-MojoGrimoire.Check.misfitRest 7442074881989416504
+MojoGrimoire.Check.misfitRest 14395197415955495203
 
 MojoGrimoire.Check.argRest 12667048810601651099
 

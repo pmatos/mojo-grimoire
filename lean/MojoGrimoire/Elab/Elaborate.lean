@@ -7,7 +7,7 @@ import MojoGrimoire.Elab.LiveTreeInputs
 import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
-import MojoGrimoire.Elab.TryEarly
+import MojoGrimoire.Elab.Arms
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -41,69 +41,11 @@ of it assigns on every path in one pass from its end (`mustStep`, #959);
 `elabStmtLive` and `elabBlockLive` compute both again at each statement,
 and `MojoGrimoire.Elab.ElaborateTree` proves that both give the same
 statements. Both end branches and loops with `elabIfWith` and
-`elabLoopWith`.
+`elabLoopWith` (`MojoGrimoire.Elab.Arms`).
 -/
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- Completes an `if` from its two block traversals, the second first: the
-first takes where the error of a `raise` in a protected body goes
-(`Slots.yesArm`): under `$try`, the slots that the handler uses and those
-live after the statement; under `$finally`, those that the cleanup uses
-when the error goes on from it, to where `Slots.raiseDest` says. A
-protected body keeps its handler's live slots; under `$try` a value that
-the handler does not use dies before it, a handler-only one after the last
-raising statement (`tryEarly`). On the error edge into a cleanup, a value
-that the cleanup does not use as the error goes on dies before it, and the
-handlers inside the protected body spare what it uses (`spareFor`). A
-branch that cannot run, `run`, keeps nothing alive (`runArms`). -/
-def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (after : List Place)
-    (yesBlock : List Place → List Place → List Place × List Stmt)
-    (noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
-  let sl := ctx.sl
-  let no := noBlock after
-  let fin := c == .call "$finally" []
-  let dest := if fin then (noBlock (sl.raiseDest after)).1 else union no.1 after
-  let keep := if fin then dest else no.1
-  let yes := yesBlock dest after
-  let arms := runArms run yes.1 no.1
-  let branches := union arms.1 arms.2
-  let c' := elabExpr ctx true c branches
-  let held := heldBy sl (union (diff branches arms.1) (diff branches arms.2)) []
-  let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
-    (c'.dropped ++ consumedIn ctx c)
-  let live := union (uses sl c) branches
-  (union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) []),
-    if guardedHead c then
-      let body := yesBlock dest (if fin then union no.1 dest else if run.2 then dest else after)
-      let done := if c == .call "$try" [] then diff live after else []
-      let early := if c == .call "$try" [] then tryEarly ctx.prog ctx.owned (diff no.1 after) body.2
-        else (body.2.map (spareFor keep), [])
-      let onError := drops ctx.owned (diff (if c == .call "$success" [] then [] else live) keep)
-        (fun _ => true)
-      .ifElse c'.out early.1 (onError ++ no.2) :: drops ctx.owned (diff done early.2) (fun _ => true)
-    else [.ifElse c'.out
-    (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-    (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
-
-/-- Completes a loop from its entry liveness and recursive body traversal.
-Removes condition temporaries from the head, installs the loop's own exit
-destinations and supplies that context and head to the adapter. A returned
-Boolean reference keeps its origins until the condition is read, before
-either edge releases them. The adapter elaborates the fixed source `body`. -/
-def elabLoopWith (ctx : Ctx) (c : Expr) (body : List Stmt) (entry after : List Place)
-    (runBody : Ctx → List Place → List Place × List Stmt) : List Place × List Stmt :=
-  let sl := ctx.sl
-  let head := diff entry (tempsIn c)
-  let loop := runBody { ctx with sl := sl.inLoop.atLoop body after head } head
-  -- Read a returned Boolean reference before either loop edge releases its origins.
-  let origins := locSlots ctx.prog sl ctx.env c
-  let c' := elabExpr ctx false c (union origins (union loop.1 after))
-  let gone := c'.dropped ++ consumedIn ctx c
-  let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
-  (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
-    drops ctx.owned (diff avail after) (fun _ => true))
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it, and gives
@@ -123,10 +65,13 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c (armsRun ctx.prog c a) after (fun dest cont => elabBlockLive { ctx with sl := sl.yesArm c dest } a cont)
+    elabIfWith ctx c (armsRun ctx.prog c a) (waysOf ctx.prog c a) after
+      (fun exits => liveBlock ctx.prog (sl.yesArm c exits) ctx.env a)
+      (liveBlock ctx.prog (sl.noArm c) ctx.env b)
+      (fun exits cont => elabBlockLive { ctx with sl := sl.yesArm c exits } a cont)
       (fun cont => elabBlockLive { ctx with sl := sl.noArm c } b cont)
   | .whileLoop c body =>
-    elabLoopWith ctx c body (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) after
+    elabLoopWith ctx c (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) after
       (fun loopCtx head => elabBlockLive loopCtx body head)
   | .ret value => here [.ret (value.map (elabReturn ctx))]
   | .loopExit k => here [.loopExit k]
@@ -179,12 +124,14 @@ elaborated by `elabStmtLive`. -/
 def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : List Place × List Stmt :=
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c (armsRun ctx.prog c a) after
-      (fun dest cont =>
-        let r := elabBlockTree { ctx with sl := ctx.sl.yesArm c dest } a t.kids.1 cont; (r.1, r.2.1))
+    elabIfWith ctx c (armsRun ctx.prog c a) (waysOf ctx.prog c a) after
+      (fun exits => (blockSum t.kids.1 (exitSummaries (ctx.sl.yesArm c exits))).toList)
+      (blockSum t.kids.2 (exitSummaries (ctx.sl.noArm c))).toList
+      (fun exits cont =>
+        let r := elabBlockTree { ctx with sl := ctx.sl.yesArm c exits } a t.kids.1 cont; (r.1, r.2.1))
       (fun cont => let r := elabBlockTree { ctx with sl := ctx.sl.noArm c } b t.kids.2 cont; (r.1, r.2.1))
   | .whileLoop c body =>
-    elabLoopWith ctx c body (t.sum.toList after) after
+    elabLoopWith ctx c ((t.apply (exitSummaries ctx.sl)).toList after) after
       (fun loopCtx head => let r := elabBlockTree loopCtx body t.kids.1 head; (r.1, r.2.1))
   | s => elabStmtLive ctx s after
 
@@ -201,7 +148,7 @@ def elabBlockTree (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
     let tail := elabBlockTree { ctx with sl, env } rest ts.tail after
     let must := tail.2.2.get
-    let here := elabStmtTree { ctx with mustWrite := must } s (ts.headD (.leaf LiveSum.id)) tail.1
+    let here := elabStmtTree { ctx with mustWrite := must } s (ts.headD (.step .next LiveSum.id)) tail.1
     (here.1, (if bareDecl s then [s] else here.2) ++ tail.2.1,
       Thunk.mk fun _ => mustStep ctx.sl s rest must ctx.mustWrite)
 end
@@ -278,7 +225,8 @@ the parameters, before a call's temporaries (#453). The slots the caller
 reads (`Slots.kept`) are live once it ends; the locals die after them,
 the last declared first. The assigned
 parts `entry` of the parameters that hold a value on entry die before the
-body runs when it replaces them before any use (#396). Each loop binds its
+body runs when it replaces them before any use (#396). The value of a pending
+`return` dies before them all (#1460). Each loop binds its
 own `break` and `continue` destinations. Every body is elaborated from
 its summaries (`elabBlockTree`, #990), with the same statements as
 `elabBlockLive` (`elabBody_live`). -/
@@ -288,7 +236,7 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
   let owned := declared.flatMap fun p => p :: sl.partsIn p
   let orphans := sl.parts.filter fun q =>
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
-  let owned := orphans ++ owned
+  let owned := sl.result ++ orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
   let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩
   let block := elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
@@ -311,6 +259,11 @@ def outResult (fd : FunDecl) : List Place :=
   match fd.resultOut with
   | none => []
   | some p => paramSlots [.out] [p]
+
+/-- The slot of the value that a `return` of the function gives, while the
+cleanups on its way run, when values of its type are destroyed (#1460). -/
+def resultSlot (fd : FunDecl) : List Place :=
+  if fd.origin.isNone && fd.resultOut.isNone && needsDrop fd.result then [.var resultName] else []
 
 /-- A function with no `out` result has none of those slots. -/
 theorem outResult_nil {fd : FunDecl} (h : fd.resultOut = none) : outResult fd = [] := by
@@ -355,8 +308,11 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let body := wholeDrops prog slots env dying body
   let out := outResult fd ++ (if init then paramSlots [.out] fd.params else [])
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
-  let returned := if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
-  let elaborated := elabBody prog { slots with kept, returned, refResult := fd.origin.isSome } env
+  let result := resultSlot fd
+  let returned := result ++
+    if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
+  let elaborated := elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
+    (env ++ [(resultName, fd.result)])
     (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
   let ordered := if dying.isEmpty then elaborated else
     readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated

@@ -1,0 +1,100 @@
+import VersoManual
+import MojoGrimoire.Elab.AlikeArms
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Elab.AlikeArms`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Agreement of branches: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Elab.SameMembers.ite MojoGrimoire.Elab.SameMembers.runArms_fst MojoGrimoire.Elab.SameMembers.runArms_snd MojoGrimoire.Elab.loop_out_congr
+*Lemma.* Lists chosen alike from lists with the same members have the same
+members, and so have the slots that an `if` reads from its branches. A loop
+and the drops after it depend only on the members of the lists of what dies.
+:::
+
+:::readable MojoGrimoire.Elab.AlikeExits MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.withExits_env MojoGrimoire.Elab.heldBy_exits
+*Definition and lemma: agreeing destinations.* Two sets of destinations
+agree when each way out goes to the same slots, in any order. The branches of
+an `if` and the body of a loop keep agreeing destinations.
+:::
+
+:::readable MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.blockSum_exits MojoGrimoire.Elab.raiseDest_same MojoGrimoire.Elab.wayDest_same MojoGrimoire.Elab.atReturn_same MojoGrimoire.Elab.armExits_same
+*Theorem.* For agreeing destinations, the slots live before a statement have
+the same members, those found from the summaries of a block included. An
+error, a `return`, and a way that goes on after a cleanup reach the same
+slots.
+:::
+
+:::readable MojoGrimoire.Elab.elabReturn_same MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr
+*Theorem.* A `return`, and any statement with no block in it, has the same
+explicit form for agreeing destinations and for any order of the slots live
+after it.
+:::
+
+:::readable MojoGrimoire.Elab.AlikeBlocks MojoGrimoire.Elab.elabIfWith_same
+*Theorem: branches.* An `if`, a `try` and a `finally` have the same explicit
+form whenever their blocks have, and so have the copies of a cleanup.
+:::
+
+```pins
+
+MojoGrimoire.Elab.SameMembers.ite 4306677955720688144
+
+MojoGrimoire.Elab.SameMembers.runArms_fst 11412291411234665791
+
+MojoGrimoire.Elab.SameMembers.runArms_snd 16030957161515088236
+
+MojoGrimoire.Elab.loop_out_congr 10028355146554815715
+
+MojoGrimoire.Elab.AlikeExits 12847800669883419043
+
+MojoGrimoire.Elab.SameExits 13454814302533688038
+
+MojoGrimoire.Elab.SameExits.atLoop 9638872551906898088
+
+MojoGrimoire.Elab.SameExits.noArm 3571043564263242364
+
+MojoGrimoire.Elab.SameExits.yesArm 4294140510549810300
+
+MojoGrimoire.Elab.withExits_atLoop 2978372256687995241
+
+MojoGrimoire.Elab.withExits_noArm 8305050066169290518
+
+MojoGrimoire.Elab.withExits_yesArm 8504052262193560029
+
+MojoGrimoire.Elab.withExits_env 15942753250859515480
+
+MojoGrimoire.Elab.heldBy_exits 17221418606146447275
+
+MojoGrimoire.Elab.liveStmt_exits 14652993025848897729
+
+MojoGrimoire.Elab.blockSum_exits 11774787638729734691
+
+MojoGrimoire.Elab.raiseDest_same 637475991492232629
+
+MojoGrimoire.Elab.wayDest_same 10345378053888130446
+
+MojoGrimoire.Elab.atReturn_same 6947933847982893535
+
+MojoGrimoire.Elab.armExits_same 12498834426811003092
+
+MojoGrimoire.Elab.elabReturn_same 11217925530174668204
+
+MojoGrimoire.Elab.simple_out_exits 7114153958160179012
+
+MojoGrimoire.Elab.simple_out_congr 7965523728712667676
+
+MojoGrimoire.Elab.AlikeBlocks 15657146696658401697
+
+MojoGrimoire.Elab.elabIfWith_same 12076804885543896734
+```

@@ -156,7 +156,8 @@ theorem printArgs (as : List Expr) (after : List Place) :
 
 theorem ret : elabReturn { ctx with mustWrite := w } = elabReturn ctx := by
   funext e
-  cases e <;> simp only [elabReturn, op ctx w, place w ctx, valueOf w ctx, expr w (ctx.valueOf _)]
+  have unread : copyUnread { ctx with mustWrite := w } e = copyUnread ctx e := rfl
+  cases e <;> simp only [elabReturn, unread, op ctx w, place w ctx, valueOf w ctx, expr w (ctx.valueOf _)]
 
 theorem moved (s : Stmt) :
     partlyMoved { ctx with mustWrite := w } s = partlyMoved ctx s := by

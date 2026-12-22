@@ -1,0 +1,18 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "else",
+    "fin",
+    "got 2",
+    "del 2",
+    "raise",
+    "del 5",
+    "handler",
+    "fin",
+    "got 9",
+    "del 9",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

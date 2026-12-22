@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Cleanup
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.StmtEquations
 
@@ -79,49 +80,33 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   if c matches .unary .truth _ then rejectFolded
   expect .bool t
 
-/-- The private heads for protected code, normal completion and cleanup. -/
+/-- The private heads for protected code, normal completion, cleanup and
+the copies of a cleanup for the ways out (`wayOf`). -/
 def guardedHead : Expr → Bool
   | .call "$try" [] | .call "$success" [] | .call "$finally" [] => true
-  | _ => false
+  | c => (wayOf c).isSome
 
 /-- Only the protected body of a handler gains permission to raise.
-An `else` follows a normal exit and a `finally` sees every exit. A
+An `else` follows a normal exit. A
 handler starts from what the error edges of its body leave, and cannot
 be reached when none does (`onEdge`); an `else` and a handler send their
-own edges to the clause around them. A `finally` starts from what its
-body's normal end and its edges leave, joined, and after it an error that
-reached it goes on (#1593). The drops that start its cleanup run only
-when an error reached it, and they leave the cleanup's other statements
-alone, so after the cleanup a normal end finds the variables they name,
-`lead`, as its body left them. -/
-def checkGuarded (c : Expr) (raises : Bool) (lead : List Name) (body clause : CheckM Unit) :
-    CheckM Unit := do
+own edges to the clause around them (#1593). -/
+def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM Unit := do
   let s0 ← get
-  let fin := c == .call "$finally" []
-  if c == .call "$try" [] || fin then set { s0 with tries := (s0.vars.length, none) :: s0.tries }
   if c == .call "$try" [] then
-    modify fun s => { s with raises := true }
+    set { s0 with tries := { depth := s0.vars.length, cleanup := false } :: s0.tries, raises := true }
     body
     let s1 ← get
-    restoreKeeping (onEdge { s0 with handling := true } (s1.tries.head?.bind (·.2)))
+    restoreKeeping (onEdge { s0 with handling := true } (s1.tries.head?.bind (·.raised)))
     modify fun s => { s with tries := s.tries.drop 1 }
     clause
     restoreKeeping { joinStates s1 (← get) with raises := s0.raises, handling := s0.handling }
   else
     body
     let s1 ← get
-    let edge := if fin then s1.tries.head?.bind (·.2) else none
-    modify fun s => { s with tries := s.tries.drop 1 }
-    if fin then modify fun s => { joinStates s (onEdge s edge) with live := s0.live }
-    else modify fun s => { s with raises }
+    modify fun s => { s with tries := s.tries.drop 1, raises }
     clause
-    if edge.isSome then
-      modify fun s => { s with raising := true }
-      leaveEdge
-    if fin then modify fun s => { s with
-      vars := List.zipWith (fun v w => if lead.contains v.name then w else v) s.vars s1.vars }
-    if !fin then modify fun s => { s with tries := s1.tries.take 1 ++ s.tries }
-    modify fun s => { s with live := s.live && s1.live, raises := s0.raises }
+    modify fun s => { s with tries := s1.tries.take 1 ++ s.tries, live := s.live && s1.live, raises := s0.raises }
 
 /-- Start a new statement with no operand changes; none waits for an
 operation then, as each is made by its operation's last step (`operation`).
@@ -152,7 +137,8 @@ its next test joins those that the end of
 its body and its `continue` statements leave; the state after the loop
 joins the state that its test leaves when it fails, the first time or
 once the body has run, with those that its `break` statements leave
-(#276). The error edges of the body's passes join (`joinTries`). A body with no `break` or `continue` of its own
+(#276). The other edges of the body's passes join (`joinTries`). The copy
+of a cleanup for a way out is checked when that way is (`State.path`). A body with no `break` or `continue` of its own
 (`blockOwnExits`) has nothing to join, and its loop is checked without
 them, as it was before #276: the soundness proofs of the fragments, whose
 bodies have none, follow that rule. -/
@@ -160,16 +146,16 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
   match s with
   | .ifElse c thenBlock elseBlock => do
     if guardedHead c then
-      -- The normal continuation of this try inherits the surrounding
-      -- permission, which may come from an outer handler.
-      let allowed := (← get).raises
-      let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
-      let lead := if c == .call "$finally" [] then
-        (elseBlock.takeWhile (· matches .drop _ | .dropIfPresent _)).filterMap fun
-          | .drop p | .dropIfPresent p => some (splitPlace p).1
-          | _ => none
-        else []
-      checkGuarded c sig.raises lead (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
+      if let some w := wayOf c then
+        if (← get).path == some w then checkScope prog sig thenBlock else checkScope prog sig elseBlock
+      else if c == .call "$finally" [] then
+        checkFinally prog sig (checkScope prog sig thenBlock) (checkScope prog sig elseBlock)
+      else
+        -- The normal continuation of this try inherits the surrounding
+        -- permission, which may come from an outer handler.
+        let allowed := (← get).raises
+        let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
+        checkGuarded c sig.raises (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
     else do
       checkCond prog c
       let s0 ← get

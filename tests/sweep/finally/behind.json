@@ -1,0 +1,17 @@
+{
+  "note": "Probes of tests/sweep/finally/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "finally/e_handler_of_quiet_body": 1593,
+    "finally/e_handler_value_return": 1593,
+    "finally/e_handler_value_return_finally": 1593,
+    "finally/e_outer_handler_value": 1593,
+    "finally/e_replaced_before_quiet_body": 1593,
+    "finally/e_used_after_dead_end": 1593,
+    "finally/q_deinit_assigns": 1592,
+    "finally/q_deinit_moved_field": 1592,
+    "finally/q_deinit_return_except_only": 1592,
+    "finally/q_deinit_whole_moved": 1592,
+    "finally/v_cc_f_a": 1594,
+    "finally/v_rp_f_a": 1594
+  }
+}

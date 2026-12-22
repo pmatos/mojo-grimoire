@@ -32,9 +32,9 @@ value. All destruction before and after the store stays in the same
 order.
 :::
 
-:::readable MojoGrimoire.Elab.elabPrintOps_exits MojoGrimoire.Elab.elabPrintArgs_exits MojoGrimoire.Elab.elabReturn_exits
+:::readable MojoGrimoire.Elab.elabPrintOps_exits MojoGrimoire.Elab.elabPrintArgs_exits
 *Theorem.* Changing loop destinations leaves the explicit operands of
-`print` and the explicit value of a `return` unchanged.
+`print` unchanged.
 :::
 
 ```pins
@@ -69,8 +69,6 @@ MojoGrimoire.Elab.elabAssign_exits 10812590868979425840
 MojoGrimoire.Elab.elabPrintOps_exits 8441872616626150891
 
 MojoGrimoire.Elab.elabPrintArgs_exits 105661866155763438
-
-MojoGrimoire.Elab.elabReturn_exits 11435059387059337768
 
 MojoGrimoire.Elab.lateIndexSlots_exits 8472533649852674897
 

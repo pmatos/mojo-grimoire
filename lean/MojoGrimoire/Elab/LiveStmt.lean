@@ -25,18 +25,6 @@ parts that the slots dying at it destroy (`heldBy`), but those it defines. -/
 def withHeld (sl : Slots) (live after defined : List Place) : List Place :=
   union live (heldBy sl (diff live after) defined)
 
-/-- The slots in scope in the body `body` of a loop whose `break` goes on
-with the slots `brk` and whose `continue` with `cont`: a body with a
-`break` or a `continue` of its own records them (`Slots.exits`), and
-another keeps the slots of the loop. -/
-def Slots.atLoop (sl : Slots) (body : List Stmt) (brk cont : List Place) : Slots :=
-  if blockOwnExits body then { sl with exits := { sl.exits with brk := brk, cont := cont } } else sl
-
-/-- A body without a `break` or a `continue` of its own keeps the slots of its loop. -/
-theorem Slots.atLoop_quiet (sl : Slots) {body : List Stmt} (h : blockOwnExits body = false)
-    (brk cont : List Place) : sl.atLoop body brk cont = sl := by
-  simp [Slots.atLoop, h]
-
 /-- Whether `e` is the call of a `raise` statement. -/
 def raiseCall : Expr → Bool
   | .call "$raise" _ => true
@@ -68,7 +56,9 @@ its `continue` statements. A `raise` uses its message and the slots live
 where its error goes (`Slots.raiseDest`): in the protected body of a `try`,
 those that the handler uses and those live after the statement; in that of
 a `finally`, those that the cleanup uses as the error goes on from it
-(`Slots.yesArm`), so the handler's slots are found first (#1593). An `if`
+(`Slots.armExits`), so the handler's slots are found first (#1593). A
+`return`, a `break` or a `continue` in that of a `finally` goes to the
+cleanup too, and from there to its own destination (#1460). An `if`
 reads, for a branch that cannot run, the slots of the other (`runArms`). -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
@@ -92,26 +82,24 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
   | .print args => withHeld sl (union (usesList sl args) after) after []
   | .ifElse c a b =>
     let no := liveBlock prog (sl.noArm c) env b after
-    let dest := if c == .call "$finally" [] then liveBlock prog (sl.noArm c) env b (sl.raiseDest after)
-      else union no after
-    let yes := liveBlock prog (sl.yesArm c dest) env a after
+    let exits := sl.armExits c (liveBlock prog (sl.noArm c) env b) after
+    let yes := liveBlock prog (sl.yesArm c exits) env a after
     let arms := runArms (armsRun prog c a) yes no
     let live := union (uses sl c) (union arms.1 arms.2)
     union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
-    let first := liveBlock prog (sl.inLoop.atLoop body after start) env body start
+    let first := liveBlock prog (sl.atLoop after start) env body start
     let head := union start first
     match heldBy sl (union (diff head first) (diff head after)) [] with
     | [] => head
     | held =>
       let start := union start held
-      union start (liveBlock prog (sl.inLoop.atLoop body after start) env body start)
+      union start (liveBlock prog (sl.atLoop after start) env body start)
   | .ret value =>
     let live := union (retUses sl value) (sl.atReturn value)
     union live (heldBy sl (diff live (sl.atReturn value)) [])
-  | .loopExit .breakLoop => sl.exits.brk
-  | .loopExit .continueLoop => sl.exits.cont
+  | .loopExit k => sl.exits.at (.exit k)
 
 /-- The slots live before the block `b`, given those live after it. -/
 def liveBlock (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (after : List Place) : List Place :=

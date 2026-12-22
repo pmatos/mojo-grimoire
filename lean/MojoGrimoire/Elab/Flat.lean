@@ -95,7 +95,7 @@ def run (stmt : Ctx → Stmt → LiveTree → List Place → List Place × List 
     let tail := run stmt bare { ctx with sl, env } rest ts.tail after
     let own := OpenMust.stmt ctx.sl s
     let known := writes sl ctx.mustWrite tail.sum.value (candidates ctx.sl s own.value)
-    let here := stmt { ctx with mustWrite := known.value } s (ts.headD (.leaf LiveSum.id)) tail.live
+    let here := stmt { ctx with mustWrite := known.value } s (ts.headD (.step .next LiveSum.id)) tail.live
     ⟨here.1, (if bare s then [s] else here.2) ++ tail.out,
       OpenMust.step s own tail.sum, known.work + tail.reads⟩
 
