@@ -174,6 +174,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `integers/`: the probes of #1331, the fixed-width integers and their
   scalar SIMD spellings. Its README states the rule that explains them, and
   its own `behind.json` lists the probes on which the model is behind.
+- `simd/`: the probes of #1813, vectors of more than one lane
+  (`SIMD[DType.t, n]`). Its README states the rule that explains them, and
+  its own `behind.json` lists the probes on which the model is behind.
 - `floats/`: the probes of #1028, float literals and the floating-point
   types. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.

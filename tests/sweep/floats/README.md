@@ -66,9 +66,12 @@ past a format's largest value becomes.
    `k_loop`). A product that is then added rounds first
    (`o_sum_of_product`), in builds with `--fp-mode contract=off`
    ([why](../../../docs/decisions/semantics-numbers.md#one-rounding-or-two)).
-   `a // b` is the floor of the rounded quotient, and `a % b`
-   is `a - b * (a // b)` with the product rounded before the subtraction:
-   `0.0 // -3.0` is `-0.0`, `1.0 // 0.0` is `inf` and
+   `a // b` is the floor of the rounded quotient. `a % b` starts from
+   `r = a - b * trunc(a / b)`, with the quotient, the product and the
+   difference each rounded, and is `r`, or `r + b` rounded when `r` is not
+   zero and has the other sign than `b` (`a_mod_T`). So `5.3 % -0.7` is
+   -0.2999999999999996, where `a - b * (a // b)` is
+   -0.2999999999999998. `0.0 // -3.0` is `-0.0`, `1.0 // 0.0` is `inf` and
    `1.0 % 0.0` is NaN (`a_div_T`). `a ** n` with an `Int` exponent
    multiplies, rounding each product, and a negative exponent is the
    reciprocal (`a_pow_T`, `m_f64_int_pow`); a float exponent rounds
@@ -144,7 +147,7 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 168 of the 179 probes. This folder's own
+The model agrees with 170 of the 181 probes. This folder's own
 `behind.json` lists the other 11 under #1028, which wait on:
 
 - `min` of the four-bit format (`s_f4_min`), which it lacks;
@@ -184,7 +187,8 @@ from the default build's; they are kept in the project files under
 ## Probes
 
 - `p_T`, `p_special_T`, `p_members`: printing each format.
-- `a_add_T`, `a_div_T`, `a_cmp_T`, `a_pow_T`, `c_const_T`: the operators.
+- `a_add_T`, `a_div_T`, `a_mod_T`, `a_cmp_T`, `a_pow_T`, `c_const_T`: the
+  operators.
 - `o_lit_T`, `o_ann_T`, `o_intlit_T`, `o_rt_T`, `o_arith_T`: values past
   the largest finite one.
 - `v_*`: conversions. `m_*`: operands of two types. `l_*`: literals.

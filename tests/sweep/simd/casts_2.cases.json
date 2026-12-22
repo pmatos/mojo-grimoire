@@ -1,0 +1,13 @@
+{"template": "main.template", "cases": [
+{"name": "s_rotR4", "statements": ["print(SIMD[DType.int32, 4](1, 2, 3, 4).rotate_right[-2]())"], "outcome": "finished", "stdout": ["[3, 4, 1, 2]"]},
+{"name": "s_shift5", "statements": ["print(SIMD[DType.int32, 4](1, 2, 3, 4).shift_left[5]())"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: shift must be greater than or equal to 0 and less than equal to the length"},
+{"name": "s_shuffle", "statements": ["var a = SIMD[DType.int32, 4](1, 2, 3, 4)\nprint(a.shuffle[3, 2, 1, 0](), a.shuffle[0, 0, 1, 1](), a.shuffle[0, 4, 1, 5](a + 10))"], "outcome": "finished", "stdout": ["[4, 3, 2, 1] [1, 1, 2, 2] [1, 11, 2, 12]"]},
+{"name": "s_shuffle_bad", "statements": ["var a = SIMD[DType.int32, 4](1, 2, 3, 4)\nprint(a.shuffle[3, 2, 1, 4]())"], "outcome": "finished", "stdout": ["[4, 3, 2, 1]"]},
+{"name": "s_shuffle_few", "statements": ["var a = SIMD[DType.int32, 4](1, 2, 3, 4)\nprint(a.shuffle[3, 2]())"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: size of the mask must match the output SIMD size"},
+{"name": "s_shuffle_neg", "statements": ["var a = SIMD[DType.int32, 4](1, 2, 3, 4)\nprint(a.shuffle[3, 2, 1, -1]())"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: invalid index in the shuffle operation"},
+{"name": "s_clamp", "statements": ["var a = SIMD[DType.int32, 4](-5, 2, 30, 4)\nprint(a.clamp(0, 10), a.clamp(10, 0), Int32(50).clamp(0, 10))"], "outcome": "finished", "stdout": ["[0, 2, 10, 4] [10, 10, 10, 10] 10"]},
+{"name": "s_fma", "statements": ["var a = SIMD[DType.float32, 4](1, 2, 3, 4)\nprint(a.fma(2, 1), a.fma(a, a), SIMD[DType.int32, 4](1, 2, 3, 4).fma(2, 1))"], "outcome": "finished", "stdout": ["[3.0, 5.0, 7.0, 9.0] [2.0, 6.0, 12.0, 20.0] [3, 5, 7, 9]"]},
+{"name": "s_pow2", "statements": ["print(SIMD[DType.int32, 4](0, 1, 6, 8).is_power_of_two(), Int(8).is_power_of_two(), SIMD[DType.int8, 2](-128, 64).is_power_of_two())"], "outcome": "finished", "stdout": ["[False, True, False, True] True [False, True]"]},
+{"name": "s_minmax", "statements": ["print(SIMD[DType.int8, 2].MAX, SIMD[DType.int8, 2].MIN, SIMD[DType.float32, 2].MAX, SIMD[DType.float32, 2].MAX_FINITE, SIMD[DType.int8, 2].max)"], "outcome": "finished", "stdout": ["[127, 127] [-128, -128] [inf, inf] [3.4028235e+38, 3.4028235e+38] [127, 127]"]},
+{"name": "s_reduce_closure", "statements": ["var a = SIMD[DType.int32, 4](-5, 2, 30, 4)\nprint(a.reduce_add().cast[DType.int64]())"], "outcome": "finished", "stdout": ["31"]}
+]}

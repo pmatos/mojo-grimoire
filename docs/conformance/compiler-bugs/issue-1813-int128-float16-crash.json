@@ -1,0 +1,39 @@
+{
+  "issue": 1813,
+  "title": "the compiler segfaults on a cast of an Int128 vector to Float16 on CPUs with AVX512-FP16",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var v = SIMD[DType.int128, 2](1, 2)\n    for _ in range(3):\n        v = v * v + 1\n        print(v.cast[DType.float16]())\n",
+  "compiler": "segfaults (exit status 139) in X86 instruction selection when the target CPU has AVX512-FP16 (sapphirerapids, graniterapids), at -O0 and -O3; other CPUs build it",
+  "fixed": "builds the program, which prints `[2.0, 5.0]`, `[5.0, 26.0]` and `[26.0, 677.0]`, as for the other CPUs",
+  "model": "has no vectors yet; no probe is recorded, since the result depends on the CPU (tests/sweep/simd/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler segfaults on a cast of an `Int128` vector to `Float16` on CPUs with AVX512-FP16\n\n### Bug description\n\nA cast of a `SIMD` vector of `DType.int128` or `DType.uint128`, with two or more lanes, to `DType.float16` at run time crashes `mojo build` with a segmentation fault in instruction selection, when the target CPU has AVX512-FP16.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var v = SIMD[DType.int128, 2](1, 2)\n    for _ in range(3):\n        v = v * v + 1\n        print(v.cast[DType.float16]())\n```\n\nRun `mojo build --target-cpu sapphirerapids repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints what it does with `--target-cpu icelake-server`:\n\n```text\n[2.0, 5.0]\n[5.0, 26.0]\n[26.0, 677.0]\n```\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump that starts with\n\n```text\n0.\tRunning pass 'Function Pass Manager' on module ''.\n1.\tRunning pass 'X86 DAG->DAG Instruction Selection' on function '@main'\n```\n\nand goes through `llvm::SelectionDAG::LegalizeTypes()` and `llvm::TargetLowering::LowerOperationWrapper`; exit status 139.\n\n- It crashes at `-O0` and at `-O3`, and with `--target-cpu graniterapids`.\n- With `x86-64`, `x86-64-v3`, `icelake-server` or `znver4` it builds.\n- With one lane, with `DType.bfloat16` or `DType.float32` as the target, or with `DType.int64` or `DType.int256` as the source, it builds.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64, on a CPU with AVX512-FP16\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular that a search finds reports this. The crash is in LLVM, so the cause may be there."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the SIMD probes of #1813.",
+    "2026-12-22: the variants in the draft were run on the pin.",
+    "2026-12-22: the default target is the CPU of the machine, so the reproducer needs no `--target-cpu` on a Sapphire Rapids machine."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the crash is a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the crash; no newer nightly was run"
+  }
+}

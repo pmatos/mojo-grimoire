@@ -1,0 +1,4 @@
+{"template": "main.template", "cases": [
+{"name": "f_absmin", "statements": ["print(abs(SIMD[DType.int8, 2](-128, 5)), abs(SIMD[DType.uint8, 2](200, 5)))"], "outcome": "finished", "stdout": ["[-128, 5] [200, 5]"]},
+{"name": "f_bitcast", "statements": ["print(SIMD[DType.float32, 2](1, 2).to_bits(), Float32(1.0).to_bits())"], "outcome": "finished", "stdout": ["[1065353216, 1073741824] 1065353216"]}
+]}
