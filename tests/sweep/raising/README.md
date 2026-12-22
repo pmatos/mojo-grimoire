@@ -198,9 +198,10 @@ and with none of the folded ones. In outline, the model:
 - cannot read a method of a call's result (`g_temp_receiver`,
   `c_conv_self_var`).
 
-After step 4 the model agrees with every probe here but three:
+After step 4 the model agrees with every probe here but these:
 `g_temp_receiver` and `c_conv_self_var`, which need the method of a
-call's result, and `try_hidden_temp_order` (see below).
+call's result, `try_hidden_temp_order`, and four found on 2026-12-22
+(see below).
 
 ## Folded issues
 
@@ -250,3 +251,17 @@ reads every program under `tests/`, would fail on it. It becomes a
   model still destroys a hidden temporary declared for the statement
   with the locals, after the arguments made before it
   (`try_hidden_temp_order`).
+- Found on 2026-12-22 by rewriting the probes at random; the model is
+  behind on all four:
+  - `try_declared_outside`: a variable declared before a `try` and set in
+    its body dies on the way to the handler. The model destroys it after
+    the handler.
+  - `try_handler_value_loop`: a value that only the handler reads dies
+    after the last call that can raise, also when a loop follows that call
+    in the body. The model destroys it after the loop.
+  - `try_raise_in_loop`: a value read after a loop dies at the start of a
+    branch in the loop that always raises. The model destroys it at the
+    `raise`.
+  - `raise_destructor_calls`: a `var` parameter dies before a temporary
+    when a later argument raises, as in `raise_var_param_first`. The model
+    has the other order when `__deinit__` calls a function.

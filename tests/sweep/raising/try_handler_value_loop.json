@@ -1,0 +1,20 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "check False",
+    "del 1",
+    "in loop",
+    "in loop",
+    "after loop",
+    "check False",
+    "del 2",
+    "in body",
+    "after plain",
+    "check False",
+    "del 3",
+    "in branch",
+    "after branch"
+  ],
+  "class": null,
+  "diagnostic": null
+}
