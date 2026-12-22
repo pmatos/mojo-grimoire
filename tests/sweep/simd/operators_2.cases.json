@@ -1,0 +1,5 @@
+{"template": "main.template", "cases": [
+{"name": "o_boolvec_int", "statements": ["print(SIMD[DType.bool, 4](True, False, True, False) & 1)"], "outcome": "finished", "stdout": ["[True, False, True, False]"]},
+{"name": "o_litpow", "statements": ["print(2 ** SIMD[DType.int32, 4](1, 2, 3, 4))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: The SIMD types must be identical or else the exponent must be a scalar."},
+{"name": "o_litpowf", "statements": ["print(2.0 ** SIMD[DType.float32, 4](1, 2, 3, 4))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: The SIMD types must be identical or else the exponent must be a scalar."}
+]}

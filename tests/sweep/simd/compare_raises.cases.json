@@ -1,0 +1,3 @@
+{"template": "raises.template", "cases": [
+{"name": "q_meth_nan", "statements": ["var z = Float64(0.0)\nvar n = z / z\nvar a = SIMD[DType.float64, 4](1, n, -0.0, n)\nvar b = SIMD[DType.float64, 4](1, n, 0.0, 1)\nprint(a.eq(b), a.ne(b), a.lt(b), a.le(b), a.gt(b), a.ge(b), a == b, a != b, a == a, a != a)\nvar c = SIMD[DType.float64, 2](1, 0.0)\nprint(c == SIMD[DType.float64, 2](1, -0.0), Bool(SIMD[DType.float64, 2](n, 0)))"], "outcome": "finished", "stdout": ["[True, False, True, False] [False, True, False, True] [False, False, False, False] [True, False, True, False] [False, False, False, False] [True, False, True, False] False True False True", "True True"]}
+]}

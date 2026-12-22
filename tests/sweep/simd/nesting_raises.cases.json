@@ -1,0 +1,4 @@
+{"template": "raises.template", "cases": [
+{"name": "n_list", "statements": ["var xs = List[SIMD[DType.int32, 2]]()\nxs.append(SIMD[DType.int32, 2](1, 2))\nxs.append(5)\nxs.append([3, 4])\nxs[0][1] = 7\nxs[1] += 1\nprint(xs, len(xs))\nfor v in xs:\n    print(v)\nfor ref v in xs:\n    v[0] = 0\nprint(xs)\nprint(SIMD[DType.int32, 2](0, 7) in xs, xs.index(SIMD[DType.int32, 2](0, 4)))"], "outcome": "finished", "stdout": ["[[1, 7], [6, 6], [3, 4]] 3", "[1, 7]", "[6, 6]", "[3, 4]", "[[0, 7], [0, 6], [0, 4]]", "True 2"]},
+{"name": "n_dict", "statements": ["var a = SIMD[DType.int32, 2](1, 2)\nvar d = {a: 1}\nd[a] += 1\nd[SIMD[DType.int32, 2](2, 1)] = 7\nprint(d)"], "outcome": "finished", "stdout": ["{[1, 2]: 2, [2, 1]: 7}"]}
+]}
