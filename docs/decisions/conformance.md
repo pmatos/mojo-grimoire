@@ -4,7 +4,9 @@ This page says what holds today for the differential tests against the Mojo
 compiler. [conformance-classes.md](conformance-classes.md) continues it
 with the classes of error that the compiler's diagnostics map to,
 [semantics-loop-exits.md](semantics-loop-exits.md#break-and-continue-outside-a-loop)
-with the class `notInLoop`, and
+with the class `notInLoop`,
+[conformance-failures.md](conformance-failures.md) with how the runner reads
+a run-time failure, and
 [conformance-generated.md](conformance-generated.md) with generated programs
 and their differential run, `scripts/conformance.py differ`.
 
@@ -125,16 +127,8 @@ the model's `CheckError` class with the class that
 `tests/conformance/diagnostics.json` assigns to the compiler's first error.
 That error includes the constraint or rebind note of a failed instantiation.
 
-On failure, the runner separates assertion diagnostics on standard output
-from printed lines. When `Optional.value()` fails on an empty value (#1332),
-it keeps every line before the exact final `ABORT:` diagnostic and records
-the message without its location. The absolute path must end in the source
-filename, followed by a positive line and column. A cached build can name
-an older directory. The runner cannot distinguish this diagnostic from an
-identical final line printed by a failing program for a same-named file.
-The final `ABORT:` line of a negative integer power (#1331) or of
-`Optional.take()` on an empty value (#1332), which names the library's
-source, is read the same way.
+On failure, the runner separates the reason of the failure from the lines
+that the program printed ([conformance-failures.md](conformance-failures.md)).
 
 The model prints a rejection that belongs to no declaration, such as two
 free functions of one signature, a struct and a function of one name, or a
@@ -266,8 +260,7 @@ run that times out are never recorded and always fail the sweep, whatever
 names the program: a sweep that compared nothing must not pass.
 
 Both use `scripts/conformance_compiler.py` at every level. Like `check`,
-they compare printed lines and ignore failure details, including the
-assertion and empty Optional diagnostics above. A failed instantiation
+they compare printed lines and ignore the reason of a failure. A failed instantiation
 can omit its constraint note and still agree. No program is skipped.
 Under the ruling of 2026-11-21 (#242), if the model and compiler outputs
 differ, build at `-O0` before changing the model. Stop and report if

@@ -1,0 +1,22 @@
+# Current decisions: how a run-time failure is read
+
+This page continues [conformance.md](conformance.md#the-suite) with how the
+runner separates the reason of a run-time failure from the lines that the
+program printed. The compiled program writes both on standard output. The
+reason is recorded as the result's `diagnostic`, and is not compared with
+the model's.
+
+- **A failed assertion.** The runner takes its diagnostic out of the printed
+  lines.
+- **`Optional.value()` on an empty value** (#1332). The runner keeps every
+  line before the exact final `ABORT:` diagnostic and records the message
+  without its location. The absolute path must end in the source filename,
+  followed by a positive line and column. A cached build can name an older
+  directory. The runner cannot distinguish this diagnostic from an identical
+  final line printed by a failing program for a same-named file.
+- **A negative integer power** (#1331) **and `Optional.take()` on an empty
+  value** (#1332). Their final `ABORT:` line is read the same way, but it
+  names the library's source, by a relative path, and not the program's.
+
+The human ruled on 2026-12-16 that the line of `value()` is the reason of the
+failure, and on 2026-12-22 that the one of `take()` is too (#1332).
