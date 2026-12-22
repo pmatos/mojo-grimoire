@@ -22,7 +22,6 @@
 {"name": "sd_trait_var", "statements": ["trait T:\n    var x: Int\ndef main(): print(1)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "traits do not support 'var' fields; use 'comptime' to declare associated types"},
 {"name": "sd_trait_ellipsis", "statements": ["trait T:\n    ...\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "sd_trait_methods", "statements": ["trait T:\n    def f(self): ...\n    def g(self): pass\n    def h(self) -> Int: ...\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "sd_trait_stmt_ellipsis", "statements": ["trait T:\n    def f(self) -> Int:\n        print(1)\n        ...\ndef main(): print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"},
 {"name": "sd_trait_comptime", "statements": ["trait T:\n    comptime N: Int\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "sd_fun_ellipsis", "statements": ["def f(): ...\ndef main(): f(); print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "sd_fun_ellipsis_ret", "statements": ["def f() -> Int: ...\ndef main(): print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"},

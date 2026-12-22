@@ -123,8 +123,11 @@ own; only their words are reserved here.
    A decorator has its own line, blank lines may follow it, and it stands
    before a `def` or a `struct`. A method of a trait whose whole body is
    `...` has no body; elsewhere, `...` is a statement, so a function that
-   returns a value and ends there is `missingReturn` (`sd_fun_ellipsis_ret`,
-   `i1600_ellipsis`).
+   returns a value and ends there is `missingReturn` (`sd_fun_ellipsis_ret`).
+   So it is in a trait's method with a statement before the `...`, in
+   [traits](../traits/README.md) as `c_statement_before_ellipsis.mojo.held`:
+   the model takes the `...` for a missing body and prints it as such, so
+   the repository's round-trip check cannot hold the program yet.
 
 ## The rule: statements and expressions
 

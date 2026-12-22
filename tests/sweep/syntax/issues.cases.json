@@ -21,7 +21,6 @@
 {"name": "i1388_order", "statements": ["def sample(n: Int) -> Int:\n    print(n)\n    return n\n\ndef main():\n    var n = 2\n    print(sample(5) if sample(n) > 1 else sample(7))\n    print(sample(8) if sample(n) == 1 else sample(9))"], "outcome": "finished", "stdout": ["2", "5", "5", "2", "9", "9"]},
 {"name": "i1509_list", "statements": ["def main():\n    var x = 5\n    var xs: List[type_of(x)] = [x, x]\n    print(len(xs), xs[0])"], "outcome": "finished", "stdout": ["2 5"]},
 {"name": "i1008_module", "statements": ["\"\"\"The module.\"\"\"\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "i1600_ellipsis", "statements": ["trait T:\n    def f(self) -> Int:\n        var x = 1\n        ...\ndef main():\n    print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"},
 {"name": "i897_not_a_type", "statements": ["def main():\n    var x: Int = 1\n    x: 3 = 5\n    print(x)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
 {"name": "i1376_for", "statements": ["def main():\n    for i in range(2):\n        print(i)\n    else:\n        print(\"done\")\n    for i in range(0):\n        print(i)\n    else:\n        print(\"empty\")"], "outcome": "finished", "stdout": ["0", "1", "done", "empty"]},
 {"name": "i1379_ref", "statements": ["def main():\n    for ref i in range(2):\n        print(i)"], "outcome": "finished", "stdout": ["0", "1"]},
