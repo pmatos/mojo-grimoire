@@ -45,7 +45,7 @@ def sliceValues : List SlicePart → List Value → EvalM (List (Option Int))
 
 /-- What the strided slice `s` of the list `es` gives, its written parts
 having the values `vs`. -/
-def stridedSlice (s : Slice) (es vs : List Value) : EvalM Value := do
+def stridedSlice (s : Slice) (es : Storage Value) (vs : List Value) : EvalM Value := do
   let [start, stop, some step] ← sliceValues s.parts vs
     | stuck "a contiguous slice, which the model does not run"
   let copies ← (slicePositions es.length start stop step).mapM fun k => do

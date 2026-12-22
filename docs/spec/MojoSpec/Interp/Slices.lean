@@ -49,7 +49,7 @@ MojoGrimoire.Interp.sliceBound 10584101692930911734
 
 MojoGrimoire.Interp.slicePositions 15848334749541458622
 
-MojoGrimoire.Interp.sliceValues 11283084102379063867
+MojoGrimoire.Interp.sliceValues 14344351354550349888
 
-MojoGrimoire.Interp.stridedSlice 12631360683107550829
+MojoGrimoire.Interp.stridedSlice 5484158013193429457
 ```

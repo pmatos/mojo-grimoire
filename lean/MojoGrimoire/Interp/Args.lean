@@ -74,9 +74,10 @@ def writeValue (call : GetterCall) : Value → EvalM String
     let .string text ← take w | stuck "a writer that holds no String"
     pure text
   | .list vs _ => do
-    let texts ← vs.attach.mapM fun ⟨v, _⟩ => writeValue call v
+    let texts ← vs.toList.attach.mapM fun ⟨v, _⟩ => writeValue call v
     pure ("[" ++ ", ".intercalate texts ++ "]")
   | v => pure v.show
+decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
 /-- The function that destroys a value of the struct `s` that it takes. -/
 def destroyerCall (s : Name) : FunDecl :=
@@ -86,8 +87,9 @@ def destroyerCall (s : Name) : FunDecl :=
 elements of a list or an array in order. -/
 def destroyWith (call : GetterCall) : Value → EvalM Unit
   | .struct s fs => do let _ ← call (destroyerCall s) [.arg (.value (.struct s fs))] [] [] []
-  | .list vs _ => vs.attach.forM fun ⟨v, _⟩ => destroyWith call v
+  | .list vs _ => vs.toList.attach.forM fun ⟨v, _⟩ => destroyWith call v
   | _ => pure ()
+decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
 /-- Destroys the values `vs`, temporaries that a write made, the last
 made first (#199). -/
@@ -219,27 +221,27 @@ arguments: `append` adds its element at the end, and `pop` takes out the
 last element, or the one at its index, and gives it. `concat`, which only
 an array has (`concatLength`, #912), moves the array out of `r` and gives
 it with the elements of its argument after its own. -/
-def listMethodOn (r : Ref) (es : List Value) (cap : Nat) (m : Name) (vs : List Value) : EvalM Result := do
+def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : List Value) : EvalM Result := do
   match m, vs with
   | "append", [v] => do
-    writeRef r (.list (es ++ [v.narrow]) (grownCapacity cap (es.length + 1)))
+    writeRef r (.list (es.push v) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "pop", [] => do
-    let some v := es.getLast? | fail .indexOutOfBounds
+    let some v := es[es.length - 1]? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list es.dropLast cap)
+    writeRef r (.list (es.take (es.length - 1)) cap)
     pure (.value w)
   | "pop", [k] => do
     let j ← position es.length (← asInt k)
     let some v := es[j]? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list (es.eraseIdx j) cap)
+    writeRef r (.list (.ofList (es.toList.eraseIdx j)) cap)
     pure (.value w)
   | m, [v] => match BinOp.ofMethod m, concatLength m, v with
     | some op, _, _ => do pure (.value (← binary op (.list es cap) v))
     | none, some _, .list fs width => do
       let .list es _ ← take r | stuck "concat on a value that is not an array"
-      pure (.value (Value.list (es ++ fs) (cap + width)).narrow)
+      pure (.value (Value.list (es.append fs.toList) (cap + width)))
     | none, _, _ => stuck s!"unknown list method {m}"
   | _, _ => stuck s!"unknown list method {m}"
 
