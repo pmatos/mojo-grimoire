@@ -1,0 +1,4 @@
+{"template": "ints.template", "cases": [
+{"name": "mb_reverse_temp_read", "statements": ["ml(1)[0:].reverse()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'reverse': value passed to 'self' cannot be converted from 'Span[Int, origin_of(__call_result_tmp__[\"element\"])]' to 'MutSpan[Scalar[dtype], self.origin]'"},
+{"name": "sl_fnname", "statements": ["print(num[0:1])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "unexpected parameter"}
+]}

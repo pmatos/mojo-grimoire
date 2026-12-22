@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Span[Int, origin_of(h.m[\"element\"])]' value to 'Span[Int, origin_of(h.l[\"element\"])]'"
+}

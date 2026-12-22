@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "escapingReference",
+  "diagnostic": "value of type 'Span[T, origin]' doesn't have a memory origin in origin specifier"
+}
