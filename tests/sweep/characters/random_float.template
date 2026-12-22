@@ -1,0 +1,10 @@
+def fl(n: Int, s: String):
+    try:
+        print("#", n, Float64(s))
+    except err:
+        print("#", n, ascii(String(err)))
+
+
+#each
+$body
+#end

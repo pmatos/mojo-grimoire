@@ -186,6 +186,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   issues closed into it on 2026-12-17.
 - `string-members/`: the members of a stored String, opened by the review
   of #238's storage part.
+- `string-methods/`, `string-spans/`, `t-strings/` and `characters/`: the
+  probes of #1820, text methods and subscripts, views of a String, t-strings,
+  and characters with the numbers read from text. Each README states a part
+  of the rule that explains them, and each `behind.json` lists the probes on
+  which the model is behind.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.
