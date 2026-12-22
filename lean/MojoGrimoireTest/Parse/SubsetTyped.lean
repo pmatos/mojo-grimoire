@@ -65,7 +65,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
   "ConversionToPythonErrorType"
 #guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
   compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m
-#guard ["MAX_FINITE", "MIN_FINITE", "dtype", "DTYPE", "length", "ParamListType",
+#guard ["dtype", "DTYPE", "length", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
 #guard reads ["def main():", "    var b = True", "    _ = b.length"]

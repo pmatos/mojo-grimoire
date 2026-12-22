@@ -1,15 +1,17 @@
 # Current decisions: numbers
 
 This page continues [semantics.md](semantics.md) with the number types: the
-integers of each width and the scalar of `DType.bool` (#1331). The rule that
-the compiler follows, with the probes it comes from, is in
-[the integers feature](../../tests/sweep/integers/README.md) and
+integers of each width and the scalar of `DType.bool` (#1331), and the
+floating-point types (#1028). The rule that the compiler follows, with the
+probes it comes from, is in
+[the integers feature](../../tests/sweep/integers/README.md),
+[the floats feature](../../tests/sweep/floats/README.md) and
 [the literal-types feature](../../tests/sweep/literal-types/README.md).
-Floating-point types wait for #1028.
 
 ## One type for every number
 
-`Ty.num` holds a `NumTy`, an integer kind or the boolean scalar, and `Int` is
+`Ty.num` holds a `NumTy`, an integer kind, a floating-point format or the
+boolean scalar, and `Int` is
 the kind `int`: `Ty.int` is only a shorter spelling of it. So a rule stated
 for a number holds for `Int` too, with no second copy: the lane `x[0]`, the
 truth test, printing and the in-place operators. The interpreter keeps the
@@ -32,6 +34,15 @@ the result is no integer, and running it stops outside the subset.
 A comparison of two literals that both fit in `Int` is left as written, since
 the checker treats it as a constant condition.
 
+A float literal is `Expr.num` of `Number.literal`, its exact number, until it
+takes a type; `Float64` where nothing gives it another. One that is given a
+type with no fractions stays under the conversion to it, where the checker
+finds the constraint that the compiler reports.
+
+A constraint of a number's operator, such as `x & y` on two floats, is found
+in the instantiation phase (`binaryConstraint`, `unaryConstraint`), since the
+compiler reports every error in the types of the program before it.
+
 ## What the running program does not settle
 
 The human ruled on 2026-12-13 and 2026-12-20 that an operation whose result
@@ -39,6 +50,10 @@ differs between builds is outside the subset, and only when it is evaluated.
 The outcome is `outside`, exit 3, as for
 [a length above `Int.MAX`](semantics-interpreter.md#the-interpreter):
 
+- a comparison, `//` or `%` of two 8-bit floats, and their other operators
+  where overflow gives the largest number in one build and no number in
+  another;
+- a float converted to an integer type that does not hold it;
 - a shift by a count below zero or at least the width;
 - `/` with a zero divisor;
 - the least value of a signed type divided by -1, where

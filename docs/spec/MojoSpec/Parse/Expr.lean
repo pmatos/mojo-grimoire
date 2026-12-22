@@ -58,14 +58,13 @@ and the program is outside the subset.
 
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
-expression when it is an integer or string literal, one of the symbols
+expression when it is an number or a string literal, one of the symbols
 `+`, `-`, `~`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
 keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
 `raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. A decimal point
-on its own, the end of a logical line, a change of indentation and a
+`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a logical line, a change of indentation and a
 `;` that starts a line start no expression.
 :::
 
@@ -120,7 +119,7 @@ e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
  & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
- & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
+ & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
@@ -149,7 +148,7 @@ ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
 `p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
-(`simdArguments`). A
+(`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
 which is no longer part of Mojo, cannot start a primary expression
@@ -173,9 +172,9 @@ MojoGrimoire.Parse.Term.toExpr 1602069643214963306
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 17465104334408965562
+MojoGrimoire.Parse.startsOperand 1738853244409358206
 
-MojoGrimoire.Parse.stringRest 17484254710870399495
+MojoGrimoire.Parse.stringRest 10019801285335302835
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
@@ -191,25 +190,25 @@ MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 721826756435348199
+MojoGrimoire.Parse.trailers 1249168409645923273
 
-MojoGrimoire.Parse.primary 16272614342138375585
+MojoGrimoire.Parse.primary 8607263992412538995
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
-MojoGrimoire.Parse.sliceBound 2710762110542700896
+MojoGrimoire.Parse.sliceBound 6354453140167829346
 
 MojoGrimoire.Parse.Term.asPlace 18039537431953373862
 
 MojoGrimoire.Parse.annotation 8346892147807966860
 
-MojoGrimoire.Parse.ty 7140495524331430309
+MojoGrimoire.Parse.ty 16511905206174436412
 
-MojoGrimoire.Parse.collectionApplication 16761888080032021029
+MojoGrimoire.Parse.collectionApplication 16415752793452872058
 
-MojoGrimoire.Parse.atListField 13439353697800607229
+MojoGrimoire.Parse.atListField 520547771868577349
 
-MojoGrimoire.Parse.indexWord 1698400206860834274
+MojoGrimoire.Parse.indexWord 10260464015846497986
 
 MojoGrimoire.Parse.indexPrefix 17518326589711628852
 

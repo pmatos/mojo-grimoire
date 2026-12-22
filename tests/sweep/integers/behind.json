@@ -3,10 +3,6 @@
   "behind": {
     "integers/k_ternary": 1331,
     "integers/k_ternary_mixed": 1331,
-    "integers/l_exact_negpow": 1331,
-    "integers/m_i8_f64": 1331,
-    "integers/m_i8_pow_f32": 1331,
-    "integers/m_i8_pow_float_lit": 1331,
     "integers/m_lit_base_shift": 1331,
     "integers/n_local_Byte": 1331,
     "integers/n_use_DType": 1331,

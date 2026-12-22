@@ -201,7 +201,7 @@ MojoGrimoire.Check.declaredResult 15085948307730834526
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.rangeElement 10534333880480280593
+MojoGrimoire.Parse.rangeElement 16262551230917062557
 
 MojoGrimoire.Parse.TyEnv.indexCall 7081538199065499662
 
@@ -211,7 +211,7 @@ MojoGrimoire.Parse.openLiteralTy 8964959492725308990
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
 
-MojoGrimoire.Parse.foldable 16594430612924250019
+MojoGrimoire.Parse.foldable 10348739532588291216
 
 MojoGrimoire.Parse.literalResult 1806067848540481500
 
@@ -239,5 +239,5 @@ MojoGrimoire.Parse.indexArg 9333538727767798840
 
 MojoGrimoire.Parse.listElement 7468869420988909285
 
-MojoGrimoire.Parse.placeIndex 14758262196647106861
+MojoGrimoire.Parse.placeIndex 15624646645625917395
 ```

@@ -180,7 +180,7 @@ MojoGrimoire.Parse.TypedScope 9703588380887879933
 
 MojoGrimoire.Parse.TypedScope.assigned 16710534946488827133
 
-MojoGrimoire.Parse.sliceBoundFits 15341346768097369379
+MojoGrimoire.Parse.sliceBoundFits 3346737952013264740
 
 MojoGrimoire.Parse.TypedScope.sliceOutside 4528741579563047904
 
@@ -198,9 +198,9 @@ MojoGrimoire.Parse.outsideValueCall 16140336875826237791
 
 MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
-MojoGrimoire.Parse.collectionApplication 16761888080032021029
+MojoGrimoire.Parse.collectionApplication 16415752793452872058
 
-MojoGrimoire.Parse.primary 16272614342138375585
+MojoGrimoire.Parse.primary 8607263992412538995
 
 MojoGrimoire.Parse.TyEnv.collectionUse 8255113053562884967
 

@@ -282,7 +282,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
       | none => .value
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
-  ⟨t, form, litFit, constantArg e, e matches .int _⟩
+  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a

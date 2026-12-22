@@ -133,13 +133,11 @@ run-time result is not the same at `-O0` and at the default level.
 
 ## The model
 
-The model agrees with 295 of the 309 probes. This folder's own
-`behind.json` lists the other 14 under #1331, which wait on:
+The model agrees with 299 of the 309 probes. This folder's own
+`behind.json` lists the other 10 under #1331, which wait on:
 
 - a range over a sized integer (`r_i8_loop`, `r_mixed`, `r_u64`,
   `r_u8_wrap`), which the model rejects;
-- floating-point types and literals (`l_exact_negpow`, `m_i8_f64`,
-  `m_i8_pow_f32`, `m_i8_pow_float_lit`), #1028;
 - other features: conditional expressions (`k_ternary`,
   `k_ternary_mixed`), `DType` as a value (`n_use_DType`) and the keyword
   argument of `p_string`;

@@ -247,7 +247,7 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 13789143717849500988
+MojoGrimoire.Interp.initBody 1811500882762199004
 
 MojoGrimoire.Interp.initReturns 4121112576169705496
 

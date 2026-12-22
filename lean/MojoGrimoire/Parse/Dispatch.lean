@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.SelfType
 import MojoGrimoire.Check.Methods
 
@@ -13,9 +14,8 @@ A binary operator `a op b` calls the method of `a`'s struct that `op`
 names, such as `__add__` or `__lt__`, when `b` fits its parameter.
 Otherwise it calls the reflected method of `b`'s struct, such as
 `__radd__` for `+`, or `__gt__` for `<`, when `a` fits its parameter, so
-also when `a` is an `Int`, a `Bool`, a String, a list, an array or a struct that
-lacks the method, of any type, its own too; `==` and `!=` reflect to
-themselves. When neither fits,
+also when `a` is a built-in value or a struct that lacks the method, of any
+type, its own too; `==` and `!=` reflect to themselves. When neither fits,
 the method of `a`'s struct is called, and the checker reports its misfit.
 A method that the compiler looks up and whose signature fails to resolve,
 such as one that takes another number of operands than its operator, is
@@ -42,8 +42,7 @@ struct, with no fallback to `__add__`. A subscript `p[i]` read as a value calls
 `__getitem__`, and assigned calls `__setitem__` when the struct declares
 both. A call `f(…)` of a variable `f` whose struct declares `__call__`
 calls that method. The variable hides a function or struct of the
-same name, including a prelude name such as `len`, `range`, `print` or
-`String`. So does a call `p.f(…)` of a field `f` whose struct
+same name, a prelude name such as `len` included. So does a call `p.f(…)` of a field `f` whose struct
 declares `__call__`, when the receiver's struct has no method `f` (#196).
 
 A bare `p^` on an operand of a comparison that borrows it, a String's,
@@ -257,16 +256,19 @@ def borrowedSource (init : Option Ty) : List Expr → List Expr
   | as => as
 
 /-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
-converted with `__bool__` when it is a struct that declares it. For an
-`Int`, a String or a list the test borrows a transfer (`truth`,
-`borrowedTransfer`, #187). A function value is tested too, and has no `__bool__` (#418). -/
+converted with `__bool__` when a struct declares it. For an `Int`, a
+String or a list the test borrows a transfer (`borrowedTransfer`, #187). A
+number's literal is its truth value. A function has none (#418). -/
 def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   match declaredMethod prog t "__bool__" with
   | some (s, _) => .call (methodCallee s "__bool__") [e]
   | none =>
-    if t.any builtinTested || t.any (· matches .fn ..) then .unary .truth (borrowedTransfer e) else e
+    if let some b := literalTruth? e then .bool b
+    else if t.any builtinTested || t.any (· matches .fn ..) then
+      .unary .truth (borrowedTransfer e)
+    else e
 
-/-- A call without a signature may still have the type of a declared
+/-- A call without a signature may have the type of a declared
 struct or the built-in result of `Error`, `String`, `len` or `print`.
 Keep a declared type even when construction fails. -/
 def unsignedResult (prog : Program) (f : Name) : Option Ty :=

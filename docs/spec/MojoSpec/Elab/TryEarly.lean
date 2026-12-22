@@ -76,7 +76,7 @@ MojoGrimoire.Elab.stmtRaises 4409109492360104016
 
 MojoGrimoire.Elab.blockRaises 7318643243632541406
 
-MojoGrimoire.Elab.blockLeaves 2707684882736229813
+MojoGrimoire.Elab.blockLeaves 11566448331156543279
 
 MojoGrimoire.Elab.isDrop 12001245674940805405
 

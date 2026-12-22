@@ -12,5 +12,3 @@ The compiler prints `1.6158266967816315` first at `-O0` and
 With the same base written directly as a literal, both give the higher
 result. The specified power rounds two products in its logarithm before
 adding them. That gives `1.6158266967816315` in both forms.
-The power operation is defined separately from the source program,
-whose floating literals are still a [gap](https://github.com/pmatos/mojo-grimoire/issues/1028).

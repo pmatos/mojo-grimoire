@@ -151,7 +151,7 @@ MojoGrimoire.Check.indexCall 7653225048271249266
 
 MojoGrimoire.Check.indexCallError 4603405835060040812
 
-MojoGrimoire.Check.indexErrorType 14121298033468988737
+MojoGrimoire.Check.indexErrorType 8252948533456539436
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 

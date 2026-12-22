@@ -61,13 +61,13 @@ records which of its parts have the type `None` (`sliceName`).
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 8348481243412553586
+MojoGrimoire.Parse.unwrapIntLiteral 13963350129683607593
 
 MojoGrimoire.Parse.listSubscript 16952664059210013532
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
-MojoGrimoire.Parse.sequenceMethodName 15521998914328185219
+MojoGrimoire.Parse.sequenceMethodName 10191219352504789425
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 ```

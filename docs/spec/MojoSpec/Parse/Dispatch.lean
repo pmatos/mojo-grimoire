@@ -156,7 +156,8 @@ are unchanged.
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
 call of it. An $`\mathsf{Int}`, a String, a list or a function value is its test
 $`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`; a function
-value has no `__bool__`, so validation rejects that test.
+value has no `__bool__`, so validation rejects that test. A literal of a
+number is the $`\mathsf{Bool}` that its exact value gives.
 :::
 
 :::readable MojoGrimoire.Parse.borrowedOperand
@@ -248,7 +249,7 @@ MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
 MojoGrimoire.Parse.borrowedTransfer 1544456710207671378
 
-MojoGrimoire.Parse.toBool 903867921260344284
+MojoGrimoire.Parse.toBool 7278791414886918551
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 

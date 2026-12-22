@@ -117,6 +117,43 @@ its magnitude. -/
 def intText (k : Int) : String :=
   if k < 0 then "-" ++ toString k.natAbs else toString k.natAbs
 
+/-- The magnitude of the rational `q` as an operand of any operator: the
+shortest decimal when that is its exact value, and otherwise the digits
+and the power of ten of a decimal, or a quotient of integers, which is a
+literal too. -/
+def rationalText (q : Rat) : String :=
+  let q := if q < 0 then -q else q
+  if q == 0 then "0.0" else
+  let x := ScalarFloat.ofLiteral .float64 (.finite q)
+  let (digits, e) := x.shortest
+  let e := e - (toString digits).length + 1
+  if mkRat (digits * 10 ^ e.toNat) (10 ^ (-e).toNat) == q then x.render else
+  let places := q.den.log2
+  let n := q * 10 ^ places
+  if n.den == 1 then s!"{n.num}e-{places}" else s!"({q.num} / {q.den})"
+
+/-- The text of a float literal's number where the grammar reads an
+expression of precedence `ctx`: one that no decimal writes is a division
+by zero. -/
+def literalText (ctx : Nat) : FloatNumber → String
+  | .finite q => parenIf (q < 0 && ctx > 11) ((if q < 0 then "-" else "") ++ rationalText q)
+  | .negativeZero => parenIf (ctx > 11) "-0.0"
+  | .infinity _ | .nan => "(0.0 / 0.0)"
+
+/-- The text of a number: a float literal's (`literalText`), and any other
+as the conversion of a literal to its type. The infinities are members of
+their type. -/
+def numberText (ctx : Nat) (x : Number) : String :=
+  let call (s : String) := x.ty.name ++ "(" ++ s ++ ")"
+  match x with
+  | .literal y => literalText ctx y
+  | .float y => match y.value with
+    | .infinity negative => x.ty.name ++ (if negative then ".min" else ".max")
+    | .nan => call "0.0 / 0.0"
+    | _ => call y.render
+  | .special y => call (literalText 0 y.value)
+  | _ => call (intText (x.toInt?.getD 0))
+
 /-- A double-quoted string. Fixed-width escapes for control characters
 remain unambiguous even when a digit follows. -/
 def stringText (s : String) : String :=
@@ -171,7 +208,7 @@ looser. `ctx` 0 is a position that any expression may fill, such as an
 argument or an index. -/
 def exprText (ctx : Nat) : Expr → String
   | .int k => parenIf (k < 0 && ctx > 11) (intText k)
-  | .num x => x.ty.name ++ "(" ++ intText x.toInt ++ ")"
+  | .num x => numberText ctx x
   | .bool b => if b then "True" else "False"
   | .str s => stringText s
   | .place p => placeText p

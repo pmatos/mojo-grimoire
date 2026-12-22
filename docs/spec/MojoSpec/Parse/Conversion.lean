@@ -21,8 +21,10 @@ conformance, does not suffice.
 
 :::readable MojoGrimoire.Parse.TyEnv.numberConversion (pin := MojoGrimoire.Core.Number.ofInt)
 *Definition: conversion to a number type.* `T(e)` of an integer literal is
-the literal's value as a `T`. Of a number or a $`\mathsf{Bool}` it is the
-converted number. Of a struct it converts what `__int__` returns.
+the literal's value as a `T`. A floating-point literal converts so to a
+floating-point type, and is `violatedConstraint` for any other. Of a number or a $`\mathsf{Bool}` it is the
+converted number. Of a struct it converts what `__int__` returns, to an
+integer type or the boolean scalar.
 A list literal of one element converts as that element does.
 Any other value has no conversion, and the program is rejected.
 :::
@@ -43,15 +45,15 @@ variable's type.
 ```pins
 MojoGrimoire.Parse.structConversion 12141151857295833856
 
-MojoGrimoire.Parse.TyEnv.numberConversion 3560266354182578853
+MojoGrimoire.Parse.TyEnv.numberConversion 3890701871086120715
 
-MojoGrimoire.Core.Number.ofInt 6157384724372863235
+MojoGrimoire.Core.Number.ofInt 864531371149240249
 
-MojoGrimoire.Parse.TyEnv.conversion 15499888992156500569
+MojoGrimoire.Parse.TyEnv.conversion 6127709414484005655
 
-MojoGrimoire.Parse.numberCallee? 1582441762930283827
+MojoGrimoire.Parse.numberCallee? 17556078145968708453
 
-MojoGrimoire.Parse.TyEnv.typeMember 14833079358498250231
+MojoGrimoire.Parse.TyEnv.typeMember 5697011972897663568
 
-MojoGrimoire.Parse.numberBound 5637607138212448892
+MojoGrimoire.Parse.numberBound 18182399455066696346
 ```

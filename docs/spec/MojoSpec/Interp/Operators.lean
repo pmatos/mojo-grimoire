@@ -16,13 +16,15 @@ defined with the evaluation of expressions.
 
 :::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered
 *Definition: the order of values.* Two numbers of one type
-are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
+are ordered by value, where a NaN has no order beside any number, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
 and Strings by their text. The list values that hold arrays and lists
 use lexicographic order. The first elements that differ
 decide, and a list that is a prefix of the other comes first. A
 comparison holds of two values in an order as its operator says: $`<`
 when the first comes first, $`\le` unless it comes after, and $`==`
-when neither comes first.
+when neither comes first. Between two sequences, a pair of elements of which
+one is a NaN counts as different for `==` and `!=`, and as equal for the
+other four, which go on to the next pair.
 :::
 
 :::readable MojoGrimoire.Interp.divisionOf MojoGrimoire.Interp.scalarBinary (pin := MojoGrimoire.Core.IntDivision.settled) (pin := MojoGrimoire.Core.IntOp.eval)
@@ -42,7 +44,8 @@ result is then the wrapped one.
 *Definition: operators that compute.* On two integer literals the result is
 the exact one, itself a literal. An operation on literals that gives a
 floating-point number, such as `7 / 2`, is outside the subset, and so is a
-shift by a negative count. On two $`\mathsf{Int}`s, or a literal and an
+shift by a negative count. On two floating-point numbers the result is that
+of floating-point arithmetic. On two $`\mathsf{Int}`s, or a literal and an
 $`\mathsf{Int}`, the result is that of the integer type $`\mathsf{Int}`.
 
 `&`, `|` and `^` on two $`\mathsf{Bool}`s, or on two boolean scalars, give
@@ -52,7 +55,8 @@ the conjunction, the disjunction and the exclusive disjunction.
 :::readable MojoGrimoire.Interp.binary
 *Definition: binary operators.* An operator either computes or compares. A
 comparison of two integer literals is exact. A literal beside an
-$`\mathsf{Int}` becomes an $`\mathsf{Int}` first. Every other comparison
+$`\mathsf{Int}` becomes an $`\mathsf{Int}` first. Two floating-point
+numbers compare by value, where `!=` alone holds of a NaN. Every other comparison
 follows the order of the two values, and gives a $`\mathsf{Bool}`.
 :::
 
@@ -64,7 +68,7 @@ true when it is nonempty. Any other value has no truth value here, and testing i
 stuck.
 :::
 
-:::readable MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (pin := MojoGrimoire.Core.wrap) (pin := MojoGrimoire.Core.Number.cast)
+:::readable MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (pin := MojoGrimoire.Core.wrap) (pin := MojoGrimoire.Core.Number.cast?)
 *Definition: unary operators.* Negation and inversion $`\sim v = -v - 1`
 are exact on integer literals and wrap at the width of a typed integer.
 Unary `+` gives its operand. Inversion of a $`\mathsf{Bool}` or a boolean
@@ -81,9 +85,9 @@ made of numbers written in the program and operators alone.
 :::
 
 ```pins
-MojoGrimoire.Interp.Value.order 16542888853395495774
+MojoGrimoire.Interp.Value.order 10540935530685240685
 
-MojoGrimoire.Interp.Value.orderList 12970016925139765584
+MojoGrimoire.Interp.Value.orderList 5221097558047342271
 
 MojoGrimoire.Interp.ordered 552268247736294781
 
@@ -99,23 +103,23 @@ MojoGrimoire.Interp.intBinary 6398648146247844679
 
 MojoGrimoire.Interp.literalBinary 8023712594339785540
 
-MojoGrimoire.Interp.computed 10518259379356275085
+MojoGrimoire.Interp.computed 1373287709681201796
 
 MojoGrimoire.Core.wrap 5192640480932598721
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Interp.binary 16989730617112664137
+MojoGrimoire.Interp.binary 14396998489352610685
 
 MojoGrimoire.Interp.truthOf 704949655553940589
 
-MojoGrimoire.Interp.asTruth 17768624737864851981
+MojoGrimoire.Interp.asTruth 712638217462499242
 
-MojoGrimoire.Interp.unary 17509499025749859145
+MojoGrimoire.Interp.unary 2104048590560648198
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
 
-MojoGrimoire.Core.Number.cast 4225635652267943268
-
 MojoGrimoire.Interp.constantExpr 5181289027756986954
+
+MojoGrimoire.Core.Number.cast? 5421050068149660102
 ```

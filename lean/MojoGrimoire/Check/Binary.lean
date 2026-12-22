@@ -2,6 +2,7 @@ import MojoGrimoire.Check.BoolCompare
 import MojoGrimoire.Check.Logic
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operation
+import MojoGrimoire.Check.Unary
 
 /-!
 The checking of a binary operation, for `MojoGrimoire.Check.checkExprAs`,
@@ -56,49 +57,6 @@ the operand types (`boolLhsMisfit`, `boolRhsMisfit`, #165).
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- The error of the operator `op` on the operand `a` of type `ta`, found
-from the type alone: a method that the type lacks. Both `~x` and the
-inversion of a struct test's result (#420) need `__invert__`. A number
-type has an initializer from another number and from a `Bool` alone. Other
-operators use `unaryMisfit`. -/
-def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty) :
-    Option CheckError :=
-  match op with
-  | .invert =>
-    match ta with
-    | some t => if invertible prog t then none else some (.missingMethod t "__invert__")
-    | none => none
-  | .cast t =>
-    match ta with
-    | none | some (.num _) | some .bool | some .unknown => none
-    | some _ => some (.noMatchingInit (.num t))
-  | _ => unaryMisfit prog op ta
-
-/-- The type of the result of the operator `op` on the operand `a` of type
-`ta`: a method that the type lacks first, then `unaryTy`. Inversion
-uses `invertTy` for both `~x` and what a struct test gives.
-An `Int` gives an `Int`, a `Bool` a
-`Bool`, and a struct its method's result, where a type without
-`__invert__` is `missingMethod` (#420). -/
-def methodUnaryTy (prog : Program) (op : UnOp) (_a : Expr) (ta : Ty) : Except CheckError Ty :=
-  match op with
-  | .invert => invertTy prog ta
-  | .cast _ => unaryTy op ta
-  | _ =>
-    match unaryMisfit prog op (some ta) with
-    | some err => throw err
-    | none => unaryTy op ta
-
-/-- For operators other than inversion and conversion, `unaryOperandMisfit` is the misfit
-of the operand type, and `methodUnaryTy` gives `unaryTy`'s result. -/
-theorem methodUnaryTy_of_not_invert (prog : Program) (op : UnOp) (a : Expr) (ta : Ty)
-    (h : op ≠ .invert) (hc : ∀ t, op ≠ .cast t) :
-    methodUnaryTy prog op a ta =
-      (match unaryMisfit prog op (some ta) with
-        | some err => throw err
-        | .none => unaryTy op ta) := by
-  simp [methodUnaryTy]
 
 /-- Checks both possible lifetimes of the hidden cells of a short-circuit
 operation. The short path skips any cells that its right operand would
