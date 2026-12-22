@@ -85,6 +85,34 @@ read (`bitCopied`). -/
 def copiedVar (prog : Program) (env : TyEnv) (p : Place) : Bool :=
   p matches .var _ && (placeTyOf prog env p).any (bitCopied prog)
 
+/-- Whether the value `e` of a declaration, an assignment or a `return` is copied from
+where it is: a place, a call that returns a reference, or the element that a
+`for` over a borrowed container visits. -/
+def copiesFrom (prog : Program) (env : TyEnv) : Expr → Bool
+  | .place _ => true
+  | .withDrops e pre early post => (Expr.withDrops e pre early post).movedVar?.isNone && copiesFrom prog env e
+  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
+  | .method p m es => m == "$element" || (methodSigOn prog env p m es.length).any (·.origin.isSome)
+  | _ => false
+
+/-- Whether the value of a `return` is not made: every way out of the
+cleanup that it goes to leaves another value or none, so nothing reads it. -/
+def resultUnread (sl : Slots) : Bool :=
+  sl.returning && !sl.result.isEmpty && !sl.exits.returned.contains (.var resultName)
+
+/-- Whether the copy that `return e` makes is not made because nothing reads
+it (`resultUnread`), as for a variable that nothing reads
+(`MojoGrimoire.Elab.unmadeCopy`). -/
+def copyUnread (ctx : Ctx) (e : Expr) : Bool :=
+  resultUnread ctx.sl && copiesFrom ctx.prog ctx.env e &&
+    !(ctx.env.lookup resultName).any (bitCopied ctx.prog)
+
+/-- The expression `e` with the slots `ps` destroyed once it is done. -/
+def dyingLast (e : Expr) (ps : List Place) : Expr :=
+  match e with
+  | .withDrops op pre early post => .withDrops op pre early (post ++ ps)
+  | e => .withDrops e [] [] ps
+
 /-- Elaborates the value `e` of a `return`. A call that returns a reference
 is read once it is done, so the values it points into that the function
 owns live until then, and die then in the order of `owned`. The inner
@@ -96,18 +124,25 @@ an initializer, which the value replaces: it dies at its last use in the
 value, as the old value of an assignment does (`Slots.atReturn`, #673). A field of a
 parameter that dies field by field, read directly or through a reference,
 is copied, and the field dies once it is read (#842), as a variable does
-whose copy is a bit copy (`copiedVar`, #1592). -/
+whose copy is a bit copy (`copiedVar`, #1592). A variable that a cleanup
+on the way out still uses is copied too, and lives on (#1460); the empty
+`withDrops` says that it does not move. What else a copy last uses before a
+cleanup dies before the cleanup starts. -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   let kept := ctx.sl.atReturn (some e)
   match e, diff (opKeep ctx e) kept with
   | .place p, _ =>
     let q := (elabPlace ctx p kept false).1
-    let dies := diff (outerOnly (ctx.owned.filter fun s =>
-      (ctx.sl.of p).contains s && (copiedVar ctx.prog ctx.env p && !ctx.sl.refResult || (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome))) kept
-    if dies.isEmpty then .place q else .withDrops (.place q) [] [] dies
-  | e, keep =>
+    let copied := copiedVar ctx.prog ctx.env p || ctx.sl.returning && !(p matches .var _ && ctx.owned.contains p)
+    let dies := outerOnly (diff (ctx.owned.filter fun s =>
+      (ctx.sl.of p).contains s && (copied && !ctx.sl.refResult || (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) kept)
+    let read := ctx.sl.returning && !ctx.sl.refResult && (ctx.sl.of p).any kept.contains
+    if copyUnread ctx e && (copied || read) then unmadeOf resultName (dyingLast (.place q) dies)
+    else if dies.isEmpty && !read then .place q else .withDrops (.place q) [] [] dies
+  | _, keep =>
     let e' := (elabExpr (ctx.valueOf e) false e (union keep kept)).out
-    if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
+    if copyUnread ctx e then unmadeOf resultName (dyingLast e' keep)
+    else if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
 
 /-- The operands among `es` that are not passed by value, as `ms` says. -/
 def refOperands : List Expr → List Bool → List Expr

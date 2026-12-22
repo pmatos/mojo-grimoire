@@ -1,0 +1,43 @@
+import MojoGrimoire.Check.Cycles
+
+/-!
+The phases in which the checker goes through a program, which report the
+compiler's tiers of errors, and what each of them records or orders.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The phases of the checker, which report the compiler's tiers of errors
+(`MojoGrimoire.Check.checkProgram`): `type`, the errors that the
+compiler reports while it parses, `flow`, those of its pass manager, and
+`inst`, those of its instantiation of functions (#96 part 7). Each phase
+skips the checks of the others, so that in the type phase every variable
+is whole and no reference is invalidated. -/
+inductive Phase where
+  | type
+  | flow
+  | inst
+  deriving BEq
+
+/-- What the instantiation phase records in a body, in order, for the
+order of its callees (`MojoGrimoire.Check.checkInst`): a call of the
+body `callee`, or an error that fails as a call does, a negative constant
+index of a list (#96 part 7). -/
+inductive InstEvent where
+  | call (callee : Name)
+  | fail (err : CheckError)
+  deriving BEq
+
+/-- The stages of the flow phase in a function, in the order in which the
+compiler's pass manager reports their errors (#96 part 5): the uses of
+values and what the function leaves at its returns, in the order of the
+body, and then the values that may not end (#159). The checks of uses run
+in both stages, and those of ends only in the last. -/
+inductive Stage where
+  | uses
+  | ends
+  deriving BEq
+
+end MojoGrimoire.Check

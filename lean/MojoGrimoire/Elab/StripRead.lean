@@ -69,7 +69,8 @@ mutual
 theorem stripStmt_readStmt (xs : Reads) (s : Stmt) : stripStmt (readStmt xs s) = stripStmt s := by
   match s with
   | .ifElse c a b =>
-    simp [readStmt, stripStmt, stripExpr_readExpr, stripBlock_readBlock xs [] a, stripBlock_readBlock xs [] b]
+    have way : wayOf (readExpr xs c) = wayOf c := by cases c <;> rfl
+    simp [readStmt, stripStmt, way, stripExpr_readExpr, stripBlock_readBlock xs [] a, stripBlock_readBlock xs [] b]
   | .whileLoop c b => simp [readStmt, stripStmt, stripExpr_readExpr, stripBlock_readBlock xs [] b]
   | .decl x t init => simp [readStmt, stripStmt, stripExpr_comp_readExpr]
   | .refDecl _ e | .expr e | .discard e => simp [readStmt, stripStmt, stripExpr_readExpr]
@@ -204,7 +205,11 @@ theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) 
     simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr]
   | .assign .. => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExpr_tempExpr, stripPlace_tempPlace]
   | .print _ => simp [tempStmt, stripBlock_withTemps, stripStmt, stripExprs_tempArgs]
-  | .ifElse .. | .whileLoop .. =>
+  | .ifElse c .. =>
+    have way : wayOf (tempExpr prog env (k, []) c).1 = wayOf c := by cases c <;> rfl
+    simp [tempStmt, way, stripBlock_append, stripBlock_tempDecls, stripBlock, stripStmt,
+      stripExpr_tempExpr, stripBlock_tempBlock]
+  | .whileLoop .. =>
     simp [tempStmt, stripBlock_append, stripBlock_tempDecls, stripBlock, stripStmt,
       stripExpr_tempExpr, stripBlock_tempBlock]
   | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [tempStmt, stripBlock]
@@ -265,7 +270,13 @@ theorem stripStmt_markStmt (prog : Program) (env : TyEnv) (s : Stmt) :
     simp [markStmt, markValue, stripStmt, stripExpr_markExpr]
   | .assign .. => simp [markStmt, markValue, stripStmt, stripExpr_markExpr, stripPlace_markPlace]
   | .print _ => simp [markStmt, stripStmt, stripExprs_markArgs]
-  | .ifElse .. | .whileLoop .. => simp [markStmt, stripStmt, stripExpr_markExpr, stripBlock_markBlock]
+  | .ifElse c .. =>
+    have way : wayOf (markExpr prog env false false c) = wayOf c := by
+      cases c with
+      | place p => cases p <;> simp only [markExpr] <;> (repeat' split) <;> rfl
+      | _ => simp only [markExpr] <;> (repeat' split) <;> rfl
+    simp [markStmt, stripStmt, way, stripExpr_markExpr, stripBlock_markBlock]
+  | .whileLoop .. => simp [markStmt, stripStmt, stripExpr_markExpr, stripBlock_markBlock]
   | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [markStmt]
 
 /-- The same for a block. -/

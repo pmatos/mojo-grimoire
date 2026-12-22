@@ -97,7 +97,7 @@ MojoGrimoire.Check.rejectIntElems 4775036834244878702
 
 MojoGrimoire.Check.bareLiteral 6698082140392327489
 
-MojoGrimoire.Check.operation 3884338400046046154
+MojoGrimoire.Check.operation 11476703450569774566
 
 MojoGrimoire.Check.settleOperands 994267892300395126
 

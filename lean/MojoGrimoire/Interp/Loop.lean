@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Way
 import MojoGrimoire.Interp.Range
 
 /-!
@@ -62,11 +63,12 @@ def frameMark : Name × Binding := ("$frame", ⟨⟨0, []⟩, false, .noneType, 
 /-- The bindings of `env` up to the nearest protected boundary, in the
 order in which an error destroys them, for a `release` that goes through
 its list from the end: the locals, newest first by where they are
-declared, and the parameters, newest first, which die first (#1593). -/
+declared, and the parameters, newest first, which die first (#1593). The
+pending result of a `return` dies before all of them (#1460). -/
 def unwindOrder (env : Env) : Env × Env :=
-  let scope := env.takeWhile (·.1 != "$scope")
+  let (results, scope) := (env.takeWhile (·.1 != "$scope")).partition (·.1 == resultName)
   let locals := scope.takeWhile (·.1 != frameMark.1)
-  (locals.reverse, scope.drop (locals.length + 1))
+  (locals.reverse, scope.drop (locals.length + 1) ++ results)
 
 /-- The call at the top of the statement `s`, if one is. -/
 def topCall : Stmt → Option Expr
@@ -116,19 +118,39 @@ def returnStmt (refs : Bool) (ref : Expr → EvalM Ref) (ret : Expr → EvalM Re
     | some e => if refs then do pure (Result.ref (← ref e)) else ret e
   throw (.returned r)
 
-/-- Run cleanup once on either normal or abrupt completion. The drops
-that start it, `lead`, run only when an error reached it: they destroy
-what the error, going on after the cleanup, no longer needs (#1593). A
+/-- The way out of a body that the signal `s` takes, if a cleanup runs on it. -/
+def Signal.way? : Signal → Option Way
+  | .raised _ => some .raised
+  | .returned _ => some .returned
+  | .exited k => some (.exit k)
+  | _ => none
+
+/-- Runs `cleanup` while the result `r` of a `return` waits: a value is an
+owned variable of the cleanup's scope, which the cleanup may destroy, and
+is what the `return` gives in the end (#1460). -/
+def holdingResult (env : Env) (r : Result) (cleanup : Env → EvalM Env) : EvalM Result := do
+  match r with
+  | .ref _ => do discard (cleanup env); pure r
+  | .value v =>
+    let cell ← alloc v
+    discard (cleanup ((resultName, ⟨cell, true, .noneType, false⟩) :: env))
+    pure (.value (← inspectRef cell))
+
+/-- Run cleanup once on either normal or abrupt completion: the copy that
+`cleanup` holds for the way that `body` took (`wayCopy`). A
 signal from cleanup supersedes the pending one. Machine failures and
 operations outside the subset end execution without entering cleanup. -/
-def runFinally (body lead cleanup : EvalM Env) : EvalM Unit := do
+def runFinally (env : Env) (body : EvalM Env) (run : Env → List Stmt → EvalM Env)
+    (cleanup : List Stmt) : EvalM Unit := do
   let d := (← get).depth
   let pending ← tryCatch (do discard body; pure none) fun
     | s@(.error _) | s@(.outside _) => throw s
     | s => do modify ({ · with depth := d }); pure (some s)
-  if pending matches some (Signal.raised _) then discard lead
-  discard cleanup
-  if let some s := pending then throw s
+  let copy := wayCopy (pending.bind Signal.way?) cleanup
+  match pending with
+  | some (.returned r) => throw (.returned (← holdingResult env r (run · copy)))
+  | some s => do discard (run env copy); throw s
+  | none => discard (run env copy)
 
 /-- Only exceptions from the protected body go to the handler. Neither
 a handler nor an `else` suite catches its own errors. Resume at the
@@ -150,9 +172,7 @@ The private head identifies how control passes between them. -/
 def runBranches (env : Env) (test : Expr → EvalM Value)
     (run : Env → List Stmt → EvalM Env) (c : Expr) (a b : List Stmt) : EvalM Env := do
   match c with
-  | .call "$finally" [] =>
-    let lead := b.takeWhile fun | .drop _ | .dropIfPresent _ => true | _ => false
-    runFinally (run (protectedEnv env) a) (run env lead) (run env (b.drop lead.length))
+  | .call "$finally" [] => runFinally env (run (protectedEnv env) a) run b
   | .call "$try" [] =>
     let (body, success) := match a with
       | [.ifElse (.call "$success" []) body success] => (body, success)

@@ -45,9 +45,11 @@ def stmtDrops : Stmt → List Place
 /-- The `drop` statements of the places `ps` but the hidden variables of
 temporaries and the elements: an element that an operation builds a value
 in place replaces is destroyed as that operation runs, and its place is no
-`drop` a statement may name (#309). -/
+`drop` a statement may name (#309); nor is the pending result of a
+`return`, which only a cleanup names (`resultName`). -/
 def keptDrops (ps : List Place) : List Stmt :=
-  (ps.filter fun p => !isTempName (splitPlace p).1 && !splitPlace.indexed p).map .drop
+  (ps.filter fun p =>
+    !isTempName (splitPlace p).1 && !splitPlace.indexed p && p != .var resultName).map .drop
 
 /-- A simple statement and the drops of its expression form a single
 instantiation site. The drops of a return value's operands still count
@@ -244,9 +246,15 @@ def instBlock (prog : Program) (fd : FunDecl) : List Stmt → CheckM InstExits
 
 /-- Checks an instantiation site. Type and flow have already checked the
 full body. Keep both arms' events, but only values held on paths that
-reach the end of the branch can still be destroyed on return. -/
+reach the end of the branch can still be destroyed on return. The copies
+of a cleanup hold the same calls, so the one of the normal end stands for all. -/
 def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
   | .ifElse c a b => do
+    if (wayOf c).isSome then
+      let before ← get
+      let no ← instBlock prog fd b
+      endScope prog before.vars.length
+      return no
     let guard := guardedHead c
     let catches := c == .call "$try" []
     let test ← if guard then pure none else instCond prog fd c

@@ -157,11 +157,11 @@ MojoGrimoire.Check.operandEvents 4165467069103699712
 
 MojoGrimoire.Check.settleSteps 3367917570052089572
 
-MojoGrimoire.Check.claimSlots 13134077768389076203
+MojoGrimoire.Check.claimSlots 13824323085150401053
 
 MojoGrimoire.Check.settleOperands 994267892300395126
 
-MojoGrimoire.Check.recordCall 8826994101037686164
+MojoGrimoire.Check.recordCall 13268275170475450362
 
 MojoGrimoire.Check.intIndexGetter? 6094908378649954441
 

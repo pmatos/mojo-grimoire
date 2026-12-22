@@ -36,6 +36,33 @@ def blockLeaks (prog : Program) : List Stmt → Bool
   | s :: b => stmtLeaks prog s || blockLeaks prog b
 end
 
+mutual
+/-- Whether the statement `s` may leave by the way `w`: an error as
+`stmtLeaks` says, a `return` anywhere in it, and a `break` or a `continue`
+that no loop in it takes. -/
+def stmtTakes (prog : Program) (w : Way) (s : Stmt) : Bool :=
+  match s with
+  | .ret _ => w == .returned || (w == .raised && stmtLeaks prog s)
+  | .loopExit k => w == .exit k
+  | .ifElse c a b => if w == .raised then stmtLeaks prog (.ifElse c a b)
+      else blockTakes prog w a || blockTakes prog w b
+  | .whileLoop c b => match w with
+    | .raised => stmtLeaks prog (.whileLoop c b)
+    | .returned => blockTakes prog w b
+    | .exit _ => false
+  | s => w == .raised && stmtLeaks prog s
+
+/-- Whether the block `b` may leave by the way `w`. -/
+def blockTakes (prog : Program) (w : Way) : List Stmt → Bool
+  | [] => false
+  | s :: b => stmtTakes prog w s || blockTakes prog w b
+end
+
+/-- The ways other than its normal end by which the first block `a` of an
+`if` headed by `c` may leave, when it is the protected body of a `finally`. -/
+def waysOf (prog : Program) (c : Expr) (a : List Stmt) : List Way :=
+  if c == .call "$finally" [] then Way.all.filter (blockTakes prog · a) else []
+
 /-- Whether an error of the protected body of a `try` whose first block
 is `a` may reach its handler: the body is the first block of an `else`
 clause when there is one. -/

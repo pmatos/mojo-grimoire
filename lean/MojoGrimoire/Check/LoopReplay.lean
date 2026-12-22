@@ -23,7 +23,7 @@ namespace MojoGrimoire.Check.LoopReplay
 open MojoGrimoire.Core
 
 local instance : DecidableEq Place := fun a b => decidable_of_iff _ (Place.beq_iff a b)
-deriving instance DecidableEq for Access, VarState, ShapeStep, ChangeLog, Phase, Stage, CheckError, InstEvent, State
+deriving instance DecidableEq for Access, VarState, Clause, ShapeStep, ChangeLog, Phase, Stage, CheckError, InstEvent, State
 
 /-- Run a check now and, on success, return an equivalent check for a
 later visit to the same code. -/

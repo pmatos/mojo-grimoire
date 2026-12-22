@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.atLoop_quiet MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.raiseCall MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
+:::readable MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.raiseCall MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -39,18 +39,20 @@ uses it before defining it again. Liveness runs backwards:
   never runs;
 - before a `while`, the slots its test uses, those live after it, and those
   live at the start of its body when those two are live at its end;
-- before a `return`, the slots its value uses (`retUses`) and the kept
-  slots, but those its value replaces (`Slots.atReturn`);
+- before a `return`, the slots its value uses (`retUses`) and those live
+  where it goes, but those its value replaces (`Slots.atReturn`): out of the
+  function, the kept slots, and in the protected body of a `finally`, those
+  live at the start of the cleanup when the `return` goes on after it;
 - before a `break`, the slots live after the innermost loop, and before a
-  `continue`, those live at the end of its body;
+  `continue`, those live at the end of its body; when a cleanup lies on the
+  way, those live at the start of the cleanup when that way goes on after it;
 - before a `raise`, the slots its value uses and those live where its
   error goes (`Slots.raiseDest`): out of the function, the kept slots but
   the value an initializer would have returned; in the protected body of
   a `try`, those live at the start of the handler and those live after the
   statement; in that of a `finally`, those live at the start of the
-  cleanup when the error goes on after it; inside a loop within such a
-  body, or in an `else` clause, those live after the `raise`, as for an
-  ordinary statement.
+  cleanup when the error goes on after it; in an `else` clause, those live
+  after the `raise`, as for an ordinary statement.
 
 A slot destroys the assigned parts it still holds when it dies. So where a
 slot dies, at a simple statement, at a `return`, at the start of a branch
@@ -70,8 +72,7 @@ or adds it, whatever else is live. The parts that a slot dying at the loop
 holds are then added to what is live after the body, and a second pass
 carries them through it.
 A `break` goes on with the slots live after the innermost loop, and a
-`continue` with those live at the end of its body, in each pass, which a
-body records only when it holds a `break` or a `continue` of its own: the
+`continue` with those live at the end of its body, in each pass: the
 slots the test uses and those live after the loop, and in the second pass
 the held parts too. That gives the same head as the loop's own, since the
 body adds the same slots whatever is live at its end and at its
@@ -81,7 +82,7 @@ body adds the same slots whatever is live at its end and at its
 ```pins
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
-MojoGrimoire.Elab.liveStmt 9210581944801446756
+MojoGrimoire.Elab.liveStmt 1881531524751895877
 
 MojoGrimoire.Elab.raiseCall 13044962482154238882
 
@@ -89,7 +90,4 @@ MojoGrimoire.Elab.withHeld 14343751628532633891
 
 MojoGrimoire.Elab.heldBy 394740406129415764
 
-MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
-
-MojoGrimoire.Elab.Slots.atLoop 1918526781031686420
 ```

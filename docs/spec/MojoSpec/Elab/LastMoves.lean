@@ -42,7 +42,7 @@ that is not register-passable, such as `struct T(ImplicitlyCopyable)`,
 whose copy copies its bits (`bitCopied`), $`x` would be copied and die
 first, and `del 1` would be printed before `in 1` and after it.
 
-:::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.movedCopy? MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
+:::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.movedCopy? MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveCond MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
 *Rule: moves into bindings and assignments.* A `var` binding or an
 assignment whose value is a variable that dies right after it moves the
 variable, also when the old value of the target dies first, when the
@@ -51,7 +51,7 @@ A copy that nothing reads is not made. Every statement of a block moves as these
 each with the types of the variables declared before it.
 :::
 
-:::readable MojoGrimoire.Elab.stripStmt_movedCopy MojoGrimoire.Elab.stripBlock_fuseMove MojoGrimoire.Elab.stripStmt_moveStmt MojoGrimoire.Elab.stripBlock_moveBlock
+:::readable MojoGrimoire.Elab.stripStmt_movedCopy MojoGrimoire.Elab.stripBlock_fuseMove MojoGrimoire.Elab.wayOf_moveCond MojoGrimoire.Elab.stripExpr_moveCond MojoGrimoire.Elab.stripStmt_moveStmt MojoGrimoire.Elab.stripBlock_moveBlock
 *Theorem: moves add only drops.* Erasing the drops of a block with its
 moves gives what erasing those of the block gives: a move is the value
 of the variable, with the variable dying as it is read.
@@ -71,7 +71,8 @@ is written as dying once the operands are read. The type
 and ownership rules read an explicit program that way, so a variable
 that moves is no longer initialized after its move, as after `x^`. A
 variable that dies at a copy among some operands is written as dying after
-them, and a copy that is not made as one that is made and dies at once.
+them, and a copy that is not made as one that is made and dies at once; the
+result of a `return` dies in the cleanup that it goes to.
 :::
 
 ```pins
@@ -79,7 +80,7 @@ MojoGrimoire.Elab.bindsAfter 16883820515821233880
 
 MojoGrimoire.Elab.fuseMove 8414066453848418053
 
-MojoGrimoire.Elab.moveStmt 926566354164746188
+MojoGrimoire.Elab.moveStmt 12706131525258821866
 
 MojoGrimoire.Elab.moveBlock 4893618842645643159
 
@@ -97,7 +98,7 @@ MojoGrimoire.Elab.unmoveExprs 9603219043185819877
 
 MojoGrimoire.Elab.unmoveStmt 1511278984134494341
 
-MojoGrimoire.Elab.unmoveBlock 9768019380905157433
+MojoGrimoire.Elab.unmoveBlock 4567559388742678659
 
 MojoGrimoire.Elab.unmoveFun 18210064332260779432
 
@@ -116,4 +117,10 @@ MojoGrimoire.Elab.deathsWithin 4736277797638625810
 MojoGrimoire.Elab.dyingOnce 11574606189724595760
 
 MojoGrimoire.Elab.dropsAround 17128293475172103659
+
+MojoGrimoire.Elab.moveCond 17375988232146653261
+
+MojoGrimoire.Elab.wayOf_moveCond 5043305043938451983
+
+MojoGrimoire.Elab.stripExpr_moveCond 14025617317952186816
 ```

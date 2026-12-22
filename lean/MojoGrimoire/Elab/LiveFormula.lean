@@ -19,15 +19,14 @@ inductive LiveAtom where
   | mem (p : Place)
   | other (x : Name) (path : Path) (known : List Place)
 
-/-- The input sets a statement may use: the slots live after it, where a
-`break` or a `continue` goes, and where the error of a `raise` goes. A target stands for the
+/-- The input sets a statement may use: the slots live after it, `next`,
+and where each way out goes. A target stands for the
 whole set, including places the statement never mentions. Substituting
 these atoms before testing individual places lets `other` see every slot
 of a target when a dying slot holds assigned parts (#990). -/
 inductive LiveAtom.Target where
   | next
-  | exit (k : LoopExit)
-  | raised
+  | out (w : Way)
 
 /-- Whether two facts are the same. -/
 def LiveAtom.beq : LiveAtom → LiveAtom → Bool

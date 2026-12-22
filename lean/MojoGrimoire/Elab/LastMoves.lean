@@ -54,6 +54,23 @@ def fuseMove (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : List
     if movable prog env x then ((withoutDrop x rest).map (moved :: ·)).getD (s :: rest) else s :: rest
   | none => s :: rest
 
+/-- The condition `c` of an `if` with its last copies turned into moves
+(`moveExpr`), which still names the way that `c` does. -/
+def moveCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
+  let c' := moveExpr prog env c
+  if wayOf c' = wayOf c then c' else c
+
+theorem wayOf_moveCond (prog : Program) (env : TyEnv) (c : Expr) : wayOf (moveCond prog env c) = wayOf c := by
+  unfold moveCond; simp only; split
+  · assumption
+  · rfl
+
+theorem stripExpr_moveCond (prog : Program) (env : TyEnv) (c : Expr) :
+    stripExpr (moveCond prog env c) = stripExpr c := by
+  unfold moveCond; simp only; split
+  · exact stripExpr_moveExpr ..
+  · rfl
+
 mutual
 /-- The statement `s` with its last copies turned into moves. -/
 def moveStmt (prog : Program) (env : TyEnv) : Stmt → Stmt
@@ -63,7 +80,7 @@ def moveStmt (prog : Program) (env : TyEnv) : Stmt → Stmt
   | .expr e => .expr (moveExpr prog env e)
   | .discard e => .discard (moveExpr prog env e)
   | .print args => .print (moveExprs prog env args)
-  | .ifElse c a b => .ifElse (moveExpr prog env c) (moveBlock prog env a) (moveBlock prog env b)
+  | .ifElse c a b => .ifElse (moveCond prog env c) (moveBlock prog env a) (moveBlock prog env b)
   | .whileLoop c body => .whileLoop (moveExpr prog env c) (moveBlock prog env body)
   | .ret value => .ret (value.map (moveExpr prog env))
   | s => s
@@ -117,7 +134,7 @@ theorem stripStmt_moveStmt (prog : Program) (env : TyEnv) (s : Stmt) :
   | .discard e => simp [moveStmt, stripStmt, stripExpr_moveExpr]
   | .print args => simp [moveStmt, stripStmt, stripExprs_moveExprs]
   | .ifElse c a b =>
-    simp only [moveStmt, stripStmt, stripExpr_moveExpr, stripBlock_moveBlock prog env a,
+    simp only [moveStmt, stripStmt, wayOf_moveCond, stripExpr_moveCond, stripBlock_moveBlock prog env a,
       stripBlock_moveBlock prog env b]
   | .whileLoop c body =>
     simp only [moveStmt, stripStmt, stripExpr_moveExpr, stripBlock_moveBlock prog env body]
@@ -225,10 +242,11 @@ def unmoveStmt : Stmt → Stmt
   | .dropIfPresent p => .dropIfPresent (unmovePlace p)
 
 /-- The block `b`, each statement as `unmoveStmt` gives it. A copy that is
-not made (`unmadeOf`) is read as one that is made and then destroyed. -/
+not made (`unmadeOf`) is read as one that is made and then destroyed; the
+result of a `return` is destroyed by the cleanup that it goes to. -/
 def unmoveBlock : List Stmt → List Stmt
   | [] => []
-  | s :: rest => unmoveStmt s :: (s.unmade?.toList.map fun (y, _) => .drop (.var y)) ++ unmoveBlock rest
+  | s :: rest => unmoveStmt s :: ((s.unmade?.toList.filter (·.1 != resultName)).map fun (y, _) => .drop (.var y)) ++ unmoveBlock rest
 end
 
 /-- A function with each move in its body read as a transfer. -/

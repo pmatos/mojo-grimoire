@@ -10,8 +10,8 @@ walking its body again at each enclosing loop, which made nested loops
 quadratic (#811). Every statement has a summary, including `break` and
 `continue` (#990). It finds exactly the slots that `liveStmt` finds
 (`treeStmt_mem`), and the block's summary those of `liveBlock`
-(`treeBlock_mem`). Membership depends only on the slots live at the
-three destinations, regardless of their order.
+(`treeBlock_mem`). Membership depends only on the slots live after the
+statement and where its ways out go, regardless of their order.
 -/
 
 namespace MojoGrimoire.Elab
@@ -75,7 +75,7 @@ theorem simple_plain (sl : Slots) (U A : List Place) (q : Place) :
   rwa [contains_union_nil] at h
 
 /-- The summary of a statement with no block and no loop exit. -/
-def stmtSum (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : LiveSum :=
+def stmtSum (sl : Slots) (s : Stmt) : LiveSum :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => LiveSum.id
   | .decl x _ init => simple sl (usesOpt sl init) (.var x :: sl.partsUnder x) (sl.partsUnder x) []
@@ -92,12 +92,16 @@ def stmtSum (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : LiveSum :=
     else simple sl (uses sl e) [] [] []
   | .discard e => simple sl (uses sl e) [] [] []
   | .print args => simple sl (usesList sl args) [] [] []
-  | .ret v => ofPlaces (liveStmt prog sl env (.ret v) []) false
+  | .ret v =>
+    let kept := if v.isSome then sl.kept.filter (!sl.returned.contains ·) else sl.kept
+    ofPlaces (withHeld sl (union (retUses sl v) kept) kept []) false
   | .loopExit _ | .ifElse .. | .whileLoop .. => LiveSum.id
 
-/-- Whether `s` is a `raise` whose error jumps to a handler (`Raising`). -/
-def raiseJumps (sl : Slots) : Stmt → Bool
+/-- Whether `s` is a `raise` whose error jumps to a handler or a cleanup
+(`Raising`), or a `return` that goes to a cleanup. -/
+def jumpsOut (sl : Slots) : Stmt → Bool
   | .expr e => raiseCall e && sl.raising == .jump
+  | .ret _ => sl.returning
   | _ => false
 
 /-- An expression statement that is no `raise` jumping to a handler. -/
@@ -120,8 +124,8 @@ theorem expr_mem (sl : Slots) (e : Expr) (A : List Place) (q : Place)
 /-- The ordinary statements, which do not choose a destination. -/
 theorem stmtSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     (h : match s with | .ifElse .. | .whileLoop .. | .loopExit _ => False | _ => True)
-    (hr : raiseJumps sl s = false) (A : List Place) (q : Place) :
-    (liveStmt prog sl env s A).contains q = (stmtSum prog sl env s).mem A q := by
+    (hr : jumpsOut sl s = false) (A : List Place) (q : Place) :
+    (liveStmt prog sl env s A).contains q = (stmtSum sl s).mem A q := by
   match s with
   | .pass | .drop _ | .dropIfPresent _ =>
     simp only [liveStmt, stmtSum, id_mem]
@@ -148,105 +152,168 @@ theorem stmtSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
   | .discard e => simp only [liveStmt, stmtSum]; exact simple_plain ..
   | .print args => simp only [liveStmt, stmtSum]; exact simple_plain ..
   | .ret v =>
-    simp only [stmtSum, ofPlaces_mem, Bool.false_and, Bool.or_false]
-    rfl
+    simp only [jumpsOut] at hr
+    simp only [stmtSum, ofPlaces_mem, Bool.false_and, Bool.or_false, liveStmt, withHeld,
+      Slots.atReturn, Slots.retDest, hr, Bool.false_eq_true, ↓reduceIte]
   | .loopExit _ | .ifElse .. | .whileLoop .. => exact h.elim
 
-/-- A statement and the trees of its nested blocks. An ordinary statement
-and a whole loop each have a closed summary, shared by every use. A jump
-selects its destination, and a branch passes the destinations to both arms. -/
+/-- The summary of a `return` that goes to a cleanup, over the slots live
+where it goes. -/
+def retSum (sl : Slots) (v : Option Expr) : LiveSum :=
+  (simple sl (retUses sl v) [] [] []).comp (without (if v.isSome then sl.returned else []))
+
+/-- `retSum` finds live the slots live before a `return` to a cleanup. -/
+theorem retSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (v : Option Expr) (hr : sl.returning = true)
+    (A : List Place) (q : Place) :
+    (liveStmt prog sl env (.ret v) A).contains q = (retSum sl v).mem sl.exits.returned q := by
+  have h := simple_plain sl (retUses sl v) (sl.atReturn v) q
+  simp only [withHeld] at h
+  simp only [liveStmt, retSum, comp_mem]
+  rw [h]
+  refine mem_congr _ (fun d => ?_) q
+  rw [contains_toList, without_mem]
+  cases v
+  · simp [Slots.atReturn, Slots.retDest, hr]
+  · apply Bool.eq_iff_iff.mpr
+    simp [Slots.atReturn, Slots.retDest, hr, List.mem_filter]
+
+/-- The summary of a statement with blocks: over the slots live after it
+alone (`closed`), found once, or given where every way out of it goes. -/
+inductive NodeSum where
+  | closed (sum : Thunk LiveSum)
+  | opened (sum : Inputs → LiveSum)
+
+/-- The summary with its inputs substituted. -/
+def NodeSum.at (s : NodeSum) (i : Inputs) : LiveSum :=
+  match s with
+  | .closed t => t.get.comp (i .next)
+  | .opened f => f i
+
+/-- A statement and the trees of its nested blocks. A `step` goes on to one
+target, and its summary is over the slots live there: the next statement
+for an ordinary one. A `node` holds blocks, and its summary takes where the
+ways out of them go. `ways` are those that it reads. -/
 inductive LiveTree where
-  | leaf (sum : Thunk LiveSum)
-  | jump (k : LoopExit)
-  | raise (sum : Thunk LiveSum)
-  | branch (hasExit hasRaise : Bool) (sum : Inputs → LiveSum) (yes no : List LiveTree)
-  | loop (sum : Thunk LiveSum) (body : List LiveTree)
+  | step (t : LiveAtom.Target) (sum : Thunk LiveSum)
+  | node (ways : List Way) (sum : NodeSum) (yes no : List LiveTree)
 
-/-- Whether this statement needs a destination supplied by the
-surrounding loop. A nested loop binds its own destinations. -/
-def LiveTree.hasExit : LiveTree → Bool
-  | .branch has _ _ _ _ => has
-  | .jump _ => true
-  | .leaf _ | .raise _ | .loop .. => false
+/-- Whether this statement needs to know where the way `w` goes. A loop
+binds its own exits, a `finally` every way out of its body, and a `try` the
+errors of its body. -/
+def LiveTree.leaves (w : Way) : LiveTree → Bool
+  | .step t _ => match t with
+    | .next => false
+    | .out v => v == w
+  | .node ws _ _ _ => ws.contains w
 
-/-- Whether this statement holds a `raise` whose error goes to the handler
-of a `try` around the statement. A `try` binds those of its own body. -/
-def LiveTree.hasRaise : LiveTree → Bool
-  | .branch _ has _ _ _ => has
-  | .raise _ => true
-  | .leaf _ | .jump _ | .loop .. => false
+/-- The ways that a node reads. -/
+theorem LiveTree.leaves_node (w : Way) (ws : List Way) (f : NodeSum) (a b : List LiveTree) :
+    (LiveTree.node ws f a b).leaves w = ws.contains w := rfl
 
-/-- An `if` without an exit to the enclosing loop needs just fallthrough.
-Close it once, before composing with the following block, so a long tail
+/-- A statement with blocks but no way out needs just the slots live after
+it. Close it once, before composing with the following block, so a long tail
 does not get copied into both branches at every preceding `if`. -/
-def branchSum (has : Bool) (f : Inputs → LiveSum) : Inputs → LiveSum :=
-  if has then f else
-    let closed := Thunk.mk fun _ => f (fun _ => LiveSum.id)
-    fun i => closed.get.comp (i .next)
+def closing (ws : List Way) (f : Inputs → LiveSum) : NodeSum :=
+  if ws.isEmpty then .closed ⟨fun _ => f (fun _ => LiveSum.id)⟩ else .opened f
 
-/-- Substitute the three destinations into a statement's summary.
-A loop binds its own exits and only sees the following statement. -/
+/-- Substitute the destinations into a statement's summary. -/
 def LiveTree.apply (t : LiveTree) (i : Inputs) : LiveSum :=
   match t with
-  | .leaf s | .loop s _ => s.get.comp (i .next)
-  | .jump k => i (.exit k)
-  | .raise s => s.get.comp (i .raised)
-  | .branch _ _ f _ _ => f i
+  | .step t s => s.get.comp (i t)
+  | .node _ s _ _ => s.at i
 
-/-- The summary of a block. Only fallthrough continues with the tail. -/
+/-- The summary of a block. Only its normal end continues with the tail. -/
 def blockSum : List LiveTree → Inputs → LiveSum
   | [], i => i .next
   | t :: ts, i => t.apply (before (blockSum ts i) i)
 
-/-- The summary with all three destinations identified. Only loops
-read this directly, and their summary is already closed. -/
-def LiveTree.sum (t : LiveTree) : LiveSum :=
-  match t with
-  | .leaf s | .loop s _ => s.get
-  | .jump _ | .raise _ | .branch .. => t.apply (fun _ => LiveSum.id)
+/-- A summary for each way, found when first asked for. -/
+structure WaySums where
+  brk : Thunk LiveSum
+  cont : Thunk LiveSum
+  raised : Thunk LiveSum
+  returned : Thunk LiveSum
 
-/-- The inputs of the cleanup of a `finally` as an error goes on from it:
-the next statement is where the error goes (`Slots.raiseDest`). -/
-def errInputs (sl : Slots) (i : Inputs) : Inputs
-  | .next => match sl.raising with
+/-- The summary for the way `w`. -/
+def WaySums.at (s : WaySums) : Way → LiveSum
+  | .exit .breakLoop => s.brk.get
+  | .exit .continueLoop => s.cont.get
+  | .raised => s.raised.get
+  | .returned => s.returned.get
+
+/-- The summaries that `f` gives. -/
+def WaySums.of (f : Way → LiveSum) : WaySums :=
+  ⟨Thunk.mk fun _ => f (.exit .breakLoop), Thunk.mk fun _ => f (.exit .continueLoop),
+    Thunk.mk fun _ => f .raised, Thunk.mk fun _ => f .returned⟩
+
+theorem WaySums.of_at (f : Way → LiveSum) (w : Way) : (WaySums.of f).at w = f w := by
+  rcases w with ⟨_ | _⟩ | _ | _ <;> rfl
+
+/-- Where the way `w` goes on to from the cleanup of a `finally`
+(`Slots.wayDest`), given the inputs `i` of the statement. -/
+def wayInput (sl : Slots) (i : Inputs) : Way → LiveSum
+  | .exit k => i (.out (.exit k))
+  | .raised => match sl.raising with
     | .out => ofPlaces sl.keptOut false
-    | .jump => i .raised
+    | .jump => i (.out .raised)
     | .through => i .next
-  | t => i t
+  | .returned => if sl.returning then i (.out .returned) else ofPlaces (sl.result ++ sl.kept) false
 
-/-- Where the error of a `raise` in the protected body of an `if` headed by
-`c` goes, given the trees `tb` of its second block and the inputs `i` of
-the statement: under `$finally`, where its cleanup starts as the error goes
-on from it; under `$try`, where its handler starts or past the statement. -/
-def destSum (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : LiveSum :=
-  if c == .call "$finally" [] then blockSum tb (errInputs sl i) else orSum (blockSum tb i) (i .next)
+/-- Where the ways out of the first block of an `if` headed by `c` go
+(`Slots.armExits`), given the trees `tb` of its second block and the inputs
+`i` of the statement. -/
+def armSums (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : WaySums :=
+  if c == .call "$finally" [] then WaySums.of fun w => blockSum tb (before (wayInput sl i w) i)
+  else WaySums.of fun
+    | .raised => orSum (blockSum tb i) (i .next)
+    | w => i (.out w)
 
-/-- The inputs of the first block of an `if` headed by `c`: in the
-protected body of a `try` or a `finally`, the error of a `raise` goes to
-`destSum`. -/
-def armInputs (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : Inputs :=
-  if guardsBody c then guarding (destSum sl c tb i) i else i
+/-- The inputs of the first block of an `if` headed by `c`, given where its
+ways out go: a protected body reads those that the statement binds. -/
+def armInputs (c : Expr) (ways : WaySums) (i : Inputs) : Inputs
+  | .next => i .next
+  | .out w => if c == .call "$finally" [] || (c == .call "$try" [] && w == .raised) then ways.at w
+      else i (.out w)
+
+/-- Whether the way `w` out of the first block of an `if` headed by `c`
+reads where that way goes from the statement: a handler ends the way of an
+error, and a cleanup goes on along each way that does not leave the
+function (`Slots.jumps`). -/
+def wayPasses (sl : Slots) (c : Expr) (w : Way) : Bool :=
+  if c == .call "$finally" [] then sl.jumps w else !(c == .call "$try" [] && w == .raised)
+
+/-- The ways out of an `if` headed by `c` whose blocks have the trees `ta` and `tb`. -/
+def armWays (sl : Slots) (c : Expr) (ta tb : List LiveTree) : List Way :=
+  Way.all.filter fun w => (ta.any (·.leaves w) && wayPasses sl c w) || tb.any (·.leaves w)
+
+/-- The ways out of a loop whose body has the trees `tb`: all but its own exits. -/
+def loopWays (tb : List LiveTree) : List Way :=
+  [.returned, .raised].filter fun w => tb.any (·.leaves w)
 
 mutual
 /-- The summaries of a statement, built once, bottom up. -/
 def treeStmt (prog : Program) (sl : Slots) (env : TyEnv) : Stmt → LiveTree
   | .ifElse c a b =>
-    let ta := treeBlock prog (sl.yesArm c []) env a
+    let ta := treeBlock prog (sl.yesArm c {}) env a
     let tb := treeBlock prog (sl.noArm c) env b
-    let has := ta.any LiveTree.hasExit || tb.any LiveTree.hasExit
-    let hasR := ((!guardsBody c || (c == .call "$finally" [] && sl.raising == .jump)) &&
-      ta.any LiveTree.hasRaise) || tb.any LiveTree.hasRaise
-    .branch has hasR (branchSum (has || hasR) fun i =>
-      let arms := runArms (armsRun prog c a) (blockSum ta (armInputs sl c tb i)) (blockSum tb i)
+    let ws := armWays sl c ta tb
+    .node ws (closing ws fun i =>
+      let ways := armSums sl c tb i
+      let arms := runArms (armsRun prog c a) (blockSum ta (armInputs c ways i)) (blockSum tb i)
       ifSum sl (uses sl c) arms.1 arms.2) ta tb
   | .whileLoop c body =>
-    let tb := treeBlock prog sl.inLoop env body
-    .loop ⟨fun _ => loopSum sl (uses sl c) (blockSum tb)⟩ tb
-  | .loopExit k => .jump k
+    let tb := treeBlock prog sl env body
+    let ws := loopWays tb
+    .node ws (closing ws (loopSum sl (uses sl c) (blockSum tb))) tb []
+  | .loopExit k => .step (.out (.exit k)) ⟨fun _ => LiveSum.id⟩
   | .expr e =>
-    if raiseCall e && sl.raising == .jump then .raise ⟨fun _ => simple sl (uses sl e) [] [] []⟩
-    else .leaf ⟨fun _ => stmtSum prog sl env (.expr e)⟩
-  | s => .leaf ⟨fun _ => stmtSum prog sl env s⟩
+    if raiseCall e && sl.raising == .jump then
+      .step (.out .raised) ⟨fun _ => simple sl (uses sl e) [] [] []⟩
+    else .step .next ⟨fun _ => stmtSum sl (.expr e)⟩
+  | .ret v =>
+    if sl.returning then .step (.out .returned) ⟨fun _ => retSum sl v⟩
+    else .step .next ⟨fun _ => stmtSum sl (.ret v)⟩
+  | s => .step .next ⟨fun _ => stmtSum sl s⟩
 
 /-- The summaries of the statements of a block, each in the slots in scope before it. -/
 def treeBlock (prog : Program) (sl : Slots) (env : TyEnv) : List Stmt → List LiveTree
@@ -256,20 +323,21 @@ def treeBlock (prog : Program) (sl : Slots) (env : TyEnv) : List Stmt → List L
     treeStmt prog sl env s :: treeBlock prog next types rest
 end
 
-mutual
-/-- Each branch records exactly the exits that need an enclosing loop. -/
-theorem treeStmt_hasExit (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) :
-    (treeStmt prog sl env s).hasExit = Stmt.ownExits s := by
-  cases s <;> simp only [treeStmt, LiveTree.hasExit, Stmt.ownExits, treeBlock_hasExit]
-  case expr e =>
-    by_cases h : (raiseCall e && sl.raising == Raising.jump) = true <;>
-      simp only [h, ↓reduceIte, Bool.false_eq_true] <;> rfl
-termination_by structural s
+/-- Every way is one of `Way.all`. -/
+theorem Way.mem_all (w : Way) : w ∈ Way.all := by rcases w with ⟨_ | _⟩ | _ | _ <;> decide
 
-theorem treeBlock_hasExit (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) :
-    (treeBlock prog sl env b).any LiveTree.hasExit = blockOwnExits b := by
-  cases b <;> simp only [treeBlock, List.any_nil, List.any_cons, treeStmt_hasExit, treeBlock_hasExit, blockOwnExits]
-termination_by structural b
-end
+/-- The ways of an `if`, one by one. -/
+theorem armWays_contains (sl : Slots) (c : Expr) (ta tb : List LiveTree) (w : Way) :
+    (armWays sl c ta tb).contains w =
+      ((ta.any (·.leaves w) && wayPasses sl c w) || tb.any (·.leaves w)) := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [armWays, List.contains_iff_mem, List.mem_filter, Way.mem_all, true_and]
+
+/-- The ways of a loop, one by one. -/
+theorem loopWays_contains (tb : List LiveTree) (w : Way) :
+    (loopWays tb).contains w = (!(w matches .exit _) && tb.any (·.leaves w)) := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [loopWays, List.contains_iff_mem, List.mem_filter]
+  rcases w with ⟨_ | _⟩ | _ | _ <;> simp
 
 end MojoGrimoire.Elab

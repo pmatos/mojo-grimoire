@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "mk 1",
+    "inner",
+    "raise",
+    "del 1",
+    "inner fin",
+    "caught",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

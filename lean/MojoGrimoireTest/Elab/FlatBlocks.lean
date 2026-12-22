@@ -118,7 +118,7 @@ private def full (c : Ctx) (body : List Stmt) (ts : List LiveTree := []) :=
 private def fields := [write x, write a, write a]
 
 #guard (full fieldCtx fields).2.2 == [x, a, b]
-#guard (full fieldCtx fields [.leaf LiveSum.id]) == full fieldCtx fields
+#guard (full fieldCtx fields [.step .next LiveSum.id]) == full fieldCtx fields
 #guard (full fieldCtx [.decl "u" .int none]).2.1 == [.decl "u" .int none]
 #guard (full fieldCtx [write a, .ret none, write b]).2.2 == [a]
 #guard (full fieldCtx [.refDecl "x" (.place (.var "y")), write a]).2.2 == [a, b]

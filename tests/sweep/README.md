@@ -117,6 +117,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   with the examples of the single-program issues closed into it on
   2026-12-17. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.
+- `finally/`: the probes of #1460, a part of the same feature: a `return`,
+  a `break` or a `continue` that leaves through a `finally`. Its README
+  states the rule that explains them, and its own `behind.json` lists the
+  probes on which the model is behind.
 - `transfers/`: the feature of #1594, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `error-order/`: the feature of #1595, with the examples of the single-program

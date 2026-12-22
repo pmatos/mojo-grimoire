@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.Values
 
 /-!
@@ -287,8 +288,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let some _ := located | throw (CheckError.escapingReference sig.name)
       unless (returnsHeld e || (← refShapes prog e).all (withinOrigin os)) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
-    checkExit prog
-    modify fun s => { s with live := false }
+    leaveReturn prog
   | .loopExit k => checkLoopExit prog k
   | .dropIfPresent p => checkDrop prog p true
   | .drop p => checkDrop prog p false

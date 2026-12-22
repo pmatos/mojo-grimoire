@@ -77,6 +77,32 @@ read, and so does a variable the function owns that `return x` copies
 initializer, the value of `return e` replaces `self`, which is not kept
 through it: `self` dies at its last use in $`e`, before what follows it
 in $`e` runs.
+
+A cleanup on the way out counts among the later uses. `return x` copies $`x`
+when a cleanup still reads it, and $`x` lives on; it transfers $`x` when no
+cleanup uses it, or when the first one that does assigns it before reading
+it, or copies its bits and destroys it before the cleanup (`copiedVar`). After
+`return h.t`, a variable $`h` that no cleanup uses dies before the cleanup
+starts.
+:::
+
+:::readable MojoGrimoire.Elab.copiesFrom MojoGrimoire.Elab.resultUnread MojoGrimoire.Elab.copyUnread MojoGrimoire.Elab.dyingLast
+*Rule: a result that nobody reads.* When a cleanup always leaves another
+way, no caller reads the value of the `return` that entered it. A value that
+is made dies before the cleanup starts. A copy of a place, or of what a call
+returned by reference, is not made at all, unless the copy copies bits and
+the type is not register-passable. In
+
+```
+def f() -> W:
+    try:
+        return W(1)
+    finally:
+        return W(5)
+```
+
+the caller gets `W(5)`, and `W(1)` dies before the cleanup. The type of
+a variable that such a `return` names must still be implicitly copyable.
 :::
 
 ```pins
@@ -86,7 +112,7 @@ MojoGrimoire.Elab.elabPrintArgs 3940887599292272087
 
 MojoGrimoire.Elab.refOperands 155224387874630755
 
-MojoGrimoire.Elab.elabReturn 15424941772025040634
+MojoGrimoire.Elab.elabReturn 7593303944810106172
 
 MojoGrimoire.Elab.bitCopied 9943374721878541174
 
@@ -95,4 +121,12 @@ MojoGrimoire.Elab.copiedVar 2661512619046509212
 MojoGrimoire.Elab.bitCopyType 10586258523891779985
 
 MojoGrimoire.Elab.bitCopyStructs 2375621292941670422
+
+MojoGrimoire.Elab.copiesFrom 16341777469537587153
+
+MojoGrimoire.Elab.resultUnread 17140600491953299079
+
+MojoGrimoire.Elab.copyUnread 14170939252902265847
+
+MojoGrimoire.Elab.dyingLast 14385210271224308565
 ```

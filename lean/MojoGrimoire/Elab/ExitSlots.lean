@@ -74,4 +74,8 @@ theorem scopeAfter_keeps_raising (prog : Program) (env : TyEnv) (s : Stmt) :
     (scopeAfter prog sl env s).1.raising = sl.raising := by
   cases s <;> rfl
 
+theorem scopeAfter_keeps_returning (prog : Program) (env : TyEnv) (s : Stmt) :
+    (scopeAfter prog sl env s).1.returning = sl.returning := by
+  cases s <;> rfl
+
 end MojoGrimoire.Elab
