@@ -24,7 +24,7 @@ def orLeaf (env : Env) (t : Ty) (gs : List (Nat × GC (Option Expr))) : GC Expr 
   let g ← lift (weighted (gs.map fun (w, g) => (w, pure g)) (pure (pure none)))
   match ← attempt g with
   | some e => pure e
-  | none => leaf env t (env.structs.length + 1)
+  | none => leaf env t env.fuel
 
 /-- A place of an integer type that the program uses, or a floating-point
 one when `floats` holds. -/
@@ -49,7 +49,7 @@ def intOperation (env : Env) : GC (Option Expr) := do
 mutual
 /-- An expression of the type `t`, at most `d` levels deep. -/
 def genE (env : Env) (t : Ty) : Nat → GC Expr
-  | 0 => leaf env t (env.structs.length + 1)
+  | 0 => leaf env t env.fuel
   | d + 1 =>
     let calls := if env.features.calls then 2 else 0
     let numbers := if env.features.numbers.isEmpty then 0 else 1
@@ -104,6 +104,16 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let a ← genE env (.num n) d
           let (a, b) ← operands env n a d
           pure (some (.binary op a b))),
+        (if env.tuples.isEmpty then 0 else 1, do
+          -- A tuple of scalars compared with another, a place or a literal.
+          let some t ← choose? (env.tuples.filter printable) | pure none
+          let some p ← readPlace env t | pure none
+          let ts := (elemTys? t).getD []
+          let b ← match ← if ← lift (chance 1 2) then readPlace env t else pure none with
+            | some q => pure (.place q)
+            | none => do pure (tupleLit (withValue env ts (← ts.mapM fun et => genE env et d)))
+          let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .eq)
+          pure (some (.binary op (.place p) b))),
         (4, do
           let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .lt)
           let a ← genE env .int d
@@ -134,7 +144,14 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let some p ← readPlace env t | pure none
           pure (some (.listInit u [.place p]))),
         (calls, callOf env t d)]
-    | _ => leaf env t (env.structs.length + 1)
+    | _ => match elemTys? t with
+      | some ts => orLeaf env t [
+          (1, pure none),
+          (4, do pure (some (tupleLit (withValue env ts (← ts.mapM fun et => genE env et d))))),
+          (2, transferOf env t),
+          (1, copyOf env t),
+          (calls, callOf env t d)]
+      | none => leaf env t env.fuel
 termination_by d => (d, 0)
 
 /-- The operands of an operator on the number type `n`, one of which is

@@ -41,9 +41,9 @@ Usage:
   compiler, or that times out, is never recorded and fails the sweep.
   scripts/conformance.py check [--allow-unrecorded] [--no-build]
       Builds lean/ with scripts/build-lean.sh, unless --no-build, then runs
-      the model's executable on every program and compares its outcome,
-      printed lines and class of error with the expected result. A program
-      listed in tests/conformance/known.json disagrees by a decision-log
+      the model's executable on every program, 8 at a time, and compares its
+      outcome, printed lines and class of error with the expected result. A
+      program listed in tests/conformance/known.json disagrees by a decision-log
       entry, which must exist, and one in behind.json since the pin moved
       (scripts/conformance_lists.py). A program with no expected result fails
       unless --allow-unrecorded is given; then the model must still read
@@ -95,6 +95,7 @@ SWEEP = ROOT / "tests" / "sweep"
 PARSE = ROOT / "tests" / "parse"
 GM = ROOT / "tests" / "gm"
 MODEL = ROOT / "lean" / ".lake" / "build" / "bin" / "mojo-grimoire"
+CHECK_JOBS = 8  # how many programs `check` runs at once
 
 
 def programs(root: Path = SUITE) -> list[Path]:
@@ -394,10 +395,17 @@ def check(args: list[str]) -> int:
     problems = excuses.problems(names, DECISION_LOG.read_text())
     counts = {"agree": 0, "known": 0, "behind": 0, "unrecorded": 0, "disagree": 0}
     report = Report("conformance")
-    for program in progs:
+
+    def timed(program: Path) -> tuple[Result, float]:
         start = time.monotonic()
-        name = name_of(program)
         actual = run_model(program)
+        return actual, time.monotonic() - start
+
+    with ThreadPoolExecutor(CHECK_JOBS) as pool:
+        results = list(pool.map(timed, progs))
+    for program, (actual, seconds) in zip(progs, results, strict=True):
+        start = time.monotonic() - seconds
+        name = name_of(program)
         expected = recorded(program)
         if expected is None:
             counts["unrecorded"] += 1

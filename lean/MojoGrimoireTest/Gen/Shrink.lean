@@ -42,8 +42,10 @@ def problems (seed : Nat) : List String :=
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
-  let failures := (List.range 10).filterMap fun seed =>
-    match problems seed with
+  -- Every seed at once: one core took over three minutes on them.
+  let shrunk := (List.range 10).map fun seed => (seed, Task.spawn fun _ => problems seed)
+  let failures := shrunk.filterMap fun (seed, found) =>
+    match found.get with
     | [] => none
     | ps => some s!"seed {seed}: {", ".intercalate ps}"
   unless failures.isEmpty do

@@ -1,9 +1,10 @@
 import MojoGrimoireGen.Full.Numbers
+import MojoGrimoireGen.Full.Tuples
 import MojoGrimoireGen.Checksum
 
 /-!
 The expressions of the generator over the whole subset (#501). An
-expression is generated for a type, a number type, `Bool`, a struct or a list,
+expression is generated for a type, a number type, `Bool`, a struct, a tuple or a list,
 where its value is owned: a variable, a field, an element, a call, a
 method, a construction, a copy or a transfer. Each production that reads a
 variable marks it busy, and each that moves it or passes it `mut` locks it
@@ -104,8 +105,7 @@ def firstOf {α : Type} (gs : List (GC (Option α))) : GC (Option α) := do
 
 /-- The value of type `t` that is always possible: a literal, an empty
 list, or a construction of such values. A struct's fields are of structs
-declared before it, so `fuel` of one more than the number of structs is
-enough. -/
+declared before it, or tuples, so `Env.fuel` is enough. -/
 def defaultValue (env : Env) (t : Ty) : Nat → Expr
   | 0 => .int 0
   | fuel + 1 => match t with
@@ -116,13 +116,22 @@ def defaultValue (env : Env) (t : Ty) : Nat → Expr
     | .struct s => match env.struct? s with
       | some si => .call s (si.fields.map fun (_, ft) => defaultValue env ft fuel)
       | none => .int 0
-    | _ => .int 0
+    | t => match elemTys? t with
+      | some ts => tupleLit (ts.map fun et => defaultValue env et fuel)
+      | none => .int 0
+
+/-- The elements `es` of the types `ts`, of which the last is a value of its
+own when all of them are places. -/
+def withValue (env : Env) (ts : List Ty) (es : List Expr) : List Expr :=
+  if !es.isEmpty && es.all (· matches .place _) then
+    es.dropLast ++ [defaultValue env (ts.getLast?.getD .int) env.fuel]
+  else es
 
 mutual
 /-- A value of the type `t` whose shape nests at most `fuel` structs deep:
 a literal, a variable, or a construction whose arguments are such values. -/
 def leaf (env : Env) (t : Ty) : Nat → GC Expr
-  | 0 => pure (defaultValue env t (env.structs.length + 1))
+  | 0 => pure (defaultValue env t env.fuel)
   | fuel + 1 => do
     let found ← match t with
       | .int => firstOf [readPlace env .int |>.map (·.map .place), element .int, lenOf env,
@@ -135,17 +144,20 @@ def leaf (env : Env) (t : Ty) : Nat → GC Expr
       | .struct _ => firstOf [transferOf env t, implicitOf env t, copyOf env t,
           do pure (some (← construct env t fuel))]
       | .list _ => firstOf [transferOf env t, copyOf env t]
-      | _ => pure none
+      | _ => match elemTys? t with
+        | some ts => firstOf [transferOf env t, implicitOf env t, copyOf env t,
+            do pure (some (tupleLit (withValue env ts (← leaves env ts fuel))))]
+        | none => pure none
     match found with
     | some e => pure e
-    | none => pure (defaultValue env t (env.structs.length + 1))
+    | none => pure (defaultValue env t env.fuel)
 
 /-- A construction `S(e₁, …)` of the struct `t`, its arguments leaves. -/
 def construct (env : Env) (t : Ty) : Nat → GC Expr
-  | 0 => pure (defaultValue env t (env.structs.length + 1))
+  | 0 => pure (defaultValue env t env.fuel)
   | fuel + 1 => do
-    let .struct s := t | pure (defaultValue env t (env.structs.length + 1))
-    let some si := env.struct? s | pure (defaultValue env t (env.structs.length + 1))
+    let .struct s := t | pure (defaultValue env t env.fuel)
+    let some si := env.struct? s | pure (defaultValue env t env.fuel)
     let args ← leaves env (si.fields.map (·.2)) fuel
     pure (.call s args)
 

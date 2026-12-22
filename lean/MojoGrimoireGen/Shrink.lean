@@ -98,11 +98,16 @@ def stmtShrinks : Stmt → List (List Stmt)
   | .ret (some e) => (exprShrinks e).map fun e' => [.ret (some e')]
   | .pass | .loopExit _ | .decl _ _ none | .ret none | .drop _ | .dropIfPresent _ => []
 
-/-- The blocks one step smaller than `ss`: a statement removed, or one
-replaced by what may stand for it. -/
+/-- The blocks one step smaller than `ss`: a statement removed, or a whole
+pattern that takes a tuple apart, or a statement replaced by what may stand
+for it. -/
 def blockShrinks : List Stmt → List (List Stmt)
   | [] => []
-  | s :: rest => rest :: (stmtShrinks s).map (· ++ rest) ++ (blockShrinks rest).map (s :: ·)
+  | s :: rest =>
+    let pattern := match s with
+      | .decl x _ _ => if isUnpacked x then [(patternSplit rest).2] else []
+      | _ => []
+    pattern ++ rest :: (stmtShrinks s).map (· ++ rest) ++ (blockShrinks rest).map (s :: ·)
 end
 
 /-- The functions one step smaller than `fd`: its body smaller. -/

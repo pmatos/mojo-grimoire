@@ -45,7 +45,7 @@ lean_lib MojoGrimoireTest where
   globs := #[.submodules `MojoGrimoireTest]
 
 /-- The programs of the suite and the sweep, `../tests`, which
-`MojoGrimoireSuite` reads from the disk, with the cases files and
+`suiteChecks` reads from the disk, with the cases files and
 templates of those that share their setup. Lake traces their text, so that
 adding or changing one reruns its checks. -/
 input_dir suitePrograms where
@@ -54,11 +54,22 @@ input_dir suitePrograms where
   filter := .ofFn fun p => [".mojo", ".template", ".cases.json"].any fun e => p.toString.endsWith e
 
 /-- The checks that read the programs of `tests/`: the printer's round trip
-(#499). A library of its own, so that only its one module reruns when a
-program changes. -/
+(#499) and the elaboration recheck (#38). The command `check-suite` of the
+executable runs them. -/
+lean_lib MojoGrimoireSuite
+
+/-- Runs `mojo-grimoire check-suite` on the programs of `tests/`, compiled
+code on every core. Lake traces the executable and the programs, so it runs
+again when either changes, and a change to a program alone rebuilds no
+module. The file it writes only marks a run that passed. -/
 @[default_target]
-lean_lib MojoGrimoireSuite where
-  needs := #[`@/suitePrograms]
+target suiteChecks pkg : Unit := do
+  let programs ← suitePrograms.fetch
+  let exe ← «mojo-grimoire».fetch
+  programs.bindM fun _ => exe.mapM fun exe => do
+    buildFileUnlessUpToDate' (pkg.buildDir / "suite-checks-passed") (text := true) do
+      proc { cmd := exe.toString, args := #["check-suite", (pkg.dir / ".." / "tests").toString] }
+      IO.FS.writeFile (pkg.buildDir / "suite-checks-passed") "passed\n"
 
 /-- The generators of Mojo programs (#493), on Plausible: every module under
 `MojoGrimoireGen/`. -/
