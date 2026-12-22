@@ -48,6 +48,11 @@ that found it ([the fields](../conformance/compiler-bugs/README.md)). A decision
 page keeps the reasoning and links the record, which has the draft, the
 status and the link; the page holds no draft text.
 
+The folder is the list of the bugs: the scripts read every record in it.
+Rejected: an index file beside it, `compiler-bugs.json` until 2026-12-22,
+which repeated each record's title, met the file-size budget, and made any
+two pull requests that each added a bug conflict.
+
 Issue #177 is the index: a table of the unfiled drafts, each with its
 entry, or "draft only", its record and its status. Its list is kept
 by hand, with no script or generator: the agent whose PR adds a draft,
@@ -223,9 +228,9 @@ can change a program's result (#235). `record` also builds each program at
 rejection's first error differ from the default build's. The exception is a
 program that a ruled compiler bug names: `known.json`, or the
 `suite_programs` of a bug in
-[compiler-bugs.json](../conformance/compiler-bugs.json), lists it under an
+[compiler-bugs/](../conformance/compiler-bugs/README.md), lists it under an
 entry of the decision log. A bug that shows only below `-O3` is named in
-`compiler-bugs.json` alone, since the model agrees with the recorded result
+its record alone, since the model agrees with the recorded result
 and `check` refuses a `known.json` entry for a program that agrees. No other
 list excuses a program. It is recorded from the default build, and
 `record` says that it differs. Otherwise a program that differs is a

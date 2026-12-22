@@ -1,0 +1,20 @@
+{"template": "set12.template", "cases": [
+{"name": "lt_6", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nprint(\"x\")\nva(a^)\nprint(\"y\")\na = T(3)\nprint(p[].n)"], "outcome": "finished", "stdout": ["new 1", "x", "va 1", "del 1", "y", "new 3", "3", "del 3"]},
+{"name": "lt_35", "statements": ["var a = T(1)\nvar p = Pointer(to=a.n)\nva(a^)\nprint(p[])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "lt_49", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nprint(p == p)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"},
+{"name": "mv_eq", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nvar q = p"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"},
+{"name": "mv_und", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\n_ = p"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"},
+{"name": "mv_int", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nprint(Int(p) != 0)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_deref", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nprint(p[].n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_store", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\np[] = T(3)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_store_n", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\np[].n = 3"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_write", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\np.unsafe_write(T(3))\nprint(a.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_write_re", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nPointer(to=a).unsafe_write(T(3))"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_offset", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nvar q = p.unsafe_offset(0)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"},
+{"name": "mv_ref", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nref r = p[]"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"},
+{"name": "mv_ref_ref", "statements": ["var a = T(1)\nref p = a\nva(a^)\nref r = p"], "outcome": "finished", "stdout": ["new 1", "va 1", "del 1"]},
+{"name": "mv_ref_ref2", "statements": ["var a = T(1)\nref p = a\nva(a^)\n_ = p"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "mv_reassigned", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\na = T(2)\nprint(p == p)"], "outcome": "finished", "stdout": ["new 1", "va 1", "del 1", "new 2", "del 2", "True"]},
+{"name": "mv_union", "statements": ["var a = T(1)\nvar b = T(2)\nvar p: Pointer[T, origin_of(a, b)] = Pointer(to=a)\nva(b^)\nprint(p == p)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'b' cannot be consumed, because it is used later"},
+{"name": "pl_pass_rd_var", "statements": ["var t = T(1)\nvar r = Pointer(to=t)\nva(r[])\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "va 101", "del 101", "end"]}
+]}

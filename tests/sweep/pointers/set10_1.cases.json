@@ -1,0 +1,5 @@
+{"template": "set10.template", "cases": [
+{"name": "va_arg_wr", "statements": ["var x = 1\nwpi(Pointer(to=x))\nprint(x)"], "outcome": "finished", "stdout": ["wpi 11", "11"]},
+{"name": "tmp_mutarg", "statements": ["wpi(Pointer(to=3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wpi': value passed to 'p' cannot be converted from 'Pointer[Int, origin_of(anonymous*)]' to 'Pointer[Int, p.origin]'"},
+{"name": "rng5", "statements": ["for i in range(2):\n    wpi(Pointer(to=i))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wpi': value passed to 'p' cannot be converted from 'Pointer[Int, origin_of(i)]' to 'Pointer[Int, p.origin]'"}
+]}

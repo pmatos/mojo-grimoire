@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'alloc': value passed to 'layout' cannot be converted from initializer list or set literal to 'Layout[T, alignment=alignment]'"
+}

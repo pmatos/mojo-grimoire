@@ -3,6 +3,14 @@
   "title": "a mut argument is not checked against a StringSpan converted from a call result whose origin contains it",
   "ruled": "2026-12-18",
   "decision_log": "D-0035",
+  "suite_programs": [
+    "ownership/span_from_call_iadd",
+    "ownership/span_from_call_iadd_bound",
+    "ownership/span_from_call_iadd_element",
+    "ownership/span_from_call_iadd_free",
+    "ownership/span_from_call_iadd_method",
+    "ownership/span_from_call_iadd_part"
+  ],
   "reference": {
     "release": "1.4.0.dev2026121305",
     "commit": "bc7fccf2"

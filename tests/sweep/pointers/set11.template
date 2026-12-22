@@ -1,0 +1,8 @@
+def wpi(p: Pointer[mut=True, Int, _]):
+    p[] += 10
+    print("wpi", p[])
+
+
+#each
+$body
+#end

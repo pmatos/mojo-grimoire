@@ -1,0 +1,3 @@
+{"template": "set13.template", "cases": [
+{"name": "mv_ptr_param", "statements": ["def f(var a: T):\n    var p = Pointer(to=a)\n    va(a^)\n    print(p == p)\n\n\ndef main():\n    f(T(1))"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'a' cannot be consumed, because it is used later"}
+]}

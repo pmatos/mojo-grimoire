@@ -1,0 +1,18 @@
+{"template": "set5.template", "cases": [
+{"name": "va_re_field", "statements": ["var b = B(1)\nvar p = Pointer(to=b.x)\np = Pointer(to=b.y)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[T, origin_of(b.y)]' value to 'Pointer[T, origin_of(b.x)]'"},
+{"name": "va_un_sub", "statements": ["var b = B(1)\nvar p: Pointer[T, origin_of(b)] = Pointer(to=b.x)\nprint(p[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "1", "del 1", "del 2"]},
+{"name": "va_un_sub_inval", "statements": ["var b = B(1)\nvar p: Pointer[T, origin_of(b)] = Pointer(to=b.x)\nb.y = T(6)\nprint(p[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "new 6", "1", "del 1", "del 6"]},
+{"name": "tmp_list", "statements": ["var p = Pointer(to=B(1).x)\np[].n = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "lt_4", "statements": ["var b = B(1)\nvar p = Pointer(to=b.x)\nprint(\"x\")\nb.x = T(5)\nprint(\"y\")\nprint(p[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "x", "new 5", "y", "5", "del 5", "del 2", "end"]},
+{"name": "lt_5", "statements": ["var b = B(1)\nvar p = Pointer(to=b.x)\nprint(\"x\")\nb = B(5)\nprint(\"y\")\nprint(p[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "del 2", "x", "new 5", "new 6", "y", "5", "del 5", "del 6", "end"]},
+{"name": "pl_field_sib", "statements": ["var b = B(1)\nvar r = Pointer(to=b.x)\nb.y = T(5)\nprint(r[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "new 5", "1", "del 1", "del 5"]},
+{"name": "pl_field_same", "statements": ["var b = B(1)\nvar r = Pointer(to=b.x)\nb.x = T(5)\nprint(r[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "new 5", "5", "del 5", "del 2"]},
+{"name": "pl_field_whole", "statements": ["var b = B(1)\nvar r = Pointer(to=b.x)\nb = B(5)\nprint(r[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "del 2", "new 5", "new 6", "5", "del 5", "del 6"]},
+{"name": "pl_field_list", "statements": ["var b = B(1)\nvar r = Pointer(to=b.l[0])\nb.x = T(5)\nprint(r[])"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "new 5", "1", "del 5", "del 2"]},
+{"name": "pl_field_list2", "statements": ["var b = B(1)\nvar r = Pointer(to=b.l[0])\nb.l.append(5)\nprint(r[])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'b.l[\"element\"]'"},
+{"name": "pl_field_list3", "statements": ["var b = B(1)\nvar r = Pointer(to=b.l[0])\nb = B(5)\nprint(r[])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'b.l[\"element\"]'"},
+{"name": "pl_field_of_temp", "statements": ["var r = Pointer(to=B(1).x)\nprint(\"a\")\nprint(r[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "a", "1", "del 1", "del 2"]},
+{"name": "pl_moved_field", "statements": ["var b = B(1)\nvar r = Pointer(to=b.x)\nvar u = b.x^\nb.x = T(9)\nprint(r[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "new 9", "9", "del 9", "del 2"]},
+{"name": "pl_moved_field_use", "statements": ["var b = B(1)\nvar r = Pointer(to=b)\nvar u = b.x^\nprint(r[].y.n)\nb.x = T(9)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'b.x' cannot be consumed, because 'b' is used later"},
+{"name": "pl_moved_field_use2", "statements": ["var b = B(1)\nvar r = Pointer(to=b.y)\nvar u = b.x^\nprint(r[].n)\nb.x = T(9)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "2", "new 9", "del 9", "del 2"]}
+]}

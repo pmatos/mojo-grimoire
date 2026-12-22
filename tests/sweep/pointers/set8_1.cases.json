@@ -1,0 +1,4 @@
+{"template": "set8.template", "cases": [
+{"name": "va_un_tern_mixmut", "statements": ["def f(a: T, mut b: T):\n    var p = Pointer(to=a) if num(1) == 1 else Pointer(to=b)\n    var z: Int = p\n\n\ndef main():\n    var b = T(2)\n    f(T(1), b)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[T, origin_of(a, b)]' value to 'Int'"},
+{"name": "ex_ord", "statements": ["def g(p: Pointer[mut=True, Int, _], n: Int) -> Pointer[Int, p.origin]:\n    print(\"g\", n)\n    return p\n\n\ndef main():\n    var a = 1\n    var p = Pointer(to=a)\n    g(p, 1)[] = num(2)\n    g(p, 3)[] += num(4)\n    print(a)\n    g(p, 5)[] = g(p, 6)[] + 1\n    print(a)"], "outcome": "finished", "stdout": ["g 1", "num 2", "g 3", "num 4", "6", "g 5", "g 6", "7"]}
+]}

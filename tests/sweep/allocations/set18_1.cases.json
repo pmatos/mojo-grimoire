@@ -1,0 +1,23 @@
+{"template": "set18.template", "cases": [
+{"name": "ar_basic", "statements": ["var a = ArcPointer(T(1))\nvar b = a\nprint(a.count(), b.count())\nb[].n = 5\nprint(a[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "2 2", "5", "del 5", "end"]},
+{"name": "ar_count_after", "statements": ["var a = ArcPointer(T(1))\nvar b = a\nprint(a.count())\n_ = b\nprint(a.count())"], "outcome": "finished", "stdout": ["new 1", "2", "del 1", "1"]},
+{"name": "ar_count_after2", "statements": ["var a = ArcPointer(T(1))\nvar b = a\nprint(a.count())\nprint(b[].n)\nprint(a.count())"], "outcome": "finished", "stdout": ["new 1", "2", "1", "del 1", "1"]},
+{"name": "ar_last", "statements": ["var a = ArcPointer(T(1))\nvar b = a\nprint(\"cp\")\nprint(b[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "cp", "1", "del 1", "end"]},
+{"name": "ar_xfer", "statements": ["var a = ArcPointer(T(1))\nvar b = a^\nprint(b.count())"], "outcome": "finished", "stdout": ["new 1", "del 1", "1"]},
+{"name": "ar_store", "statements": ["var a = ArcPointer(T(1))\nvar b = a\nb[] = T(3)\nprint(a[].n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 3", "3", "del 3"]},
+{"name": "ar_ref", "statements": ["var a = ArcPointer(T(1))\nref r = a[]\nr.n = 4\nprint(\"x\")\nprint(r.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "x", "4", "del 4", "end"]},
+{"name": "ar_two_rd", "statements": ["var a = ArcPointer(T(1))\nprint(a[].n, a[].n)"], "outcome": "finished", "stdout": ["new 1", "1 1", "del 1"]},
+{"name": "ar_ptr", "statements": ["var a = ArcPointer(T(1))\nvar p = a.ptr()\nprint(p[].n)\np[].n = 3"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ar_moveout", "statements": ["var a = ArcPointer(T(1))\nvar t = a[]^"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not designate a value with an origin"},
+{"name": "ar_copyout", "statements": ["var a = ArcPointer(T(1))\nvar t = a[]\nprint(t.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "101", "del 101"]},
+{"name": "ar_list", "statements": ["var l = List[ArcPointer[T]]()\nvar a = ArcPointer(T(1))\nl.append(a)\nl.append(a)\nprint(a.count())\nvar last = l.pop()\nprint(a.count(), l[0].count())"], "outcome": "finished", "stdout": ["new 1", "3", "del 1", "2 1"]},
+{"name": "ar_deinit_order", "statements": ["var a = ArcPointer(T(1))\nvar b = ArcPointer(T(2))\nprint(a.count() + b.count())"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "del 2", "2"]},
+{"name": "ar_assign_drop", "statements": ["var a = ArcPointer(T(1))\na = ArcPointer(T(2))\nprint(a[].n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "2", "del 2"]},
+{"name": "ar_assign_shared", "statements": ["var a = ArcPointer(T(1))\nvar b = ArcPointer(T(2))\nb = a\nprint(\"as\")\nprint(b[].n, a.count())"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "as", "1 2", "del 1"]},
+{"name": "arc_dangle_keep", "statements": ["var a = ArcPointer(T(1))\nvar k = a\nref r = a[]\na = ArcPointer(T(2))\nprint(r.n)\nprint(k[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "1", "del 2", "1", "del 1"]},
+{"name": "ar_is", "statements": ["var a = ArcPointer(1)\nvar b = a\nvar c = ArcPointer(1)\nprint(a is b, a is c, a is not c)"], "outcome": "finished", "stdout": ["True False True"]},
+{"name": "ar_eq", "statements": ["var a = ArcPointer(1)\nvar c = ArcPointer(1)\nprint(a == c, a != c)"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "ar_print", "statements": ["var a = ArcPointer(1)\nprint(a, repr(a))"], "outcome": "finished", "stdout": ["1 ArcPointer[SIMD[DType.int, 1]](Int(1))"]},
+{"name": "ar_ref_both", "statements": ["var a = ArcPointer(1)\nvar b = a\nref r = a[]\nb[] = 4\nprint(r)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "arc_list_dangle_same", "statements": ["var a = ArcPointer(List[Int]([1, 2]))\nref r = a[][0]\na[].append(3)\nprint(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'a[\"element\"]'"}
+]}

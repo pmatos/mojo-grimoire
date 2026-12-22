@@ -1,0 +1,4 @@
+{"template": "set17.template", "cases": [
+{"name": "ow_ref_mutpass", "statements": ["def f(mut o: OwnedPointer[Int]):\n    o[] += 1\n\n\ndef main():\n    var o = OwnedPointer(1)\n    ref r = o[]\n    f(o)\n    print(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'o[\"value\"]'"},
+{"name": "ow_rec", "statements": ["struct N(Movable):\n    var v: Int\n    var next: Optional[OwnedPointer[N]]\n\n    def __init__(out self, v: Int):\n        self.v = v\n        self.next = None\n\n    def __deinit__(deinit self):\n        print(\"del\", self.v)\n\n\ndef main():\n    var a = N(1)\n    var b = N(2)\n    a.next = OwnedPointer(b^)\n    print(a.next.value()[].v)"], "outcome": "finished", "stdout": ["2", "del 2", "del 1"]}
+]}

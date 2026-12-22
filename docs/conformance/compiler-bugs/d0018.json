@@ -3,6 +3,12 @@
   "title": "a loop whose last use of a variable stores into one of its fields destroys the whole variable at the end of each iteration",
   "ruled": "2026-12-10",
   "decision_log": "D-0018",
+  "suite_programs": [
+    "ownership/assign_field_loop_return",
+    "ownership/assign_field_loop_stored_again_after",
+    "ownership/assign_field_loop_stored_again_after_twice",
+    "ownership/assign_field_loop_unused_after"
+  ],
   "reference": {
     "release": "1.3.0.dev2026111905",
     "commit": "a549e6a6"
