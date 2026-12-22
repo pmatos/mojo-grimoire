@@ -63,7 +63,6 @@
 {"name": "syntax_prose_ex_comp_trail", "statements": ["def main():\n    print(len([i for i in range(3),]))"], "line": 2, "diagnostic": "expected ']' in list comprehension"},
 {"name": "syntax_prose_ex_comp_noelse", "statements": ["def main():\n    print(len([i if i > 1 for i in range(3)]))"], "line": 2, "diagnostic": "expected 'else' clause in ternary; add 'else' and the false branch"},
 {"name": "syntax_prose_ex_comp_paren", "statements": ["def main():\n    print(len((i for i in range(3))))"], "line": 2, "diagnostic": "expected ')' in parenthesized expression"},
-{"name": "syntax_prose_ex_paren_nl_tern", "statements": ["def main():\n    var a = (1\n    if True\n    else 2)\n    print(a)"], "excused": "#1600", "line": 2, "diagnostic": "expected ')' in parenthesized expression"},
 {"name": "syntax_prose_pr_tern_nest_mid", "statements": ["def main():\n    print(1 if True if False else False else 2)"], "line": 2, "diagnostic": "expected 'else' clause in ternary; add 'else' and the false branch"},
 {"name": "syntax_prose_pr_ne2", "statements": ["def main():\n    print(1 <> 2)"], "line": 2, "diagnostic": "expected ')' in call argument list"},
 {"name": "syntax_prose_pr_eq3", "statements": ["def main():\n    print(1 === 2)"], "line": 2, "diagnostic": "unexpected token in expression"},

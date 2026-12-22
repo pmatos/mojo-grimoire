@@ -47,6 +47,7 @@
 {"name": "ex_paren_nl_dot_paren", "statements": ["def main():\n    print((\"a\"\n    .upper()))"], "outcome": "finished", "stdout": ["A"]},
 {"name": "ex_paren_nl_call_same", "statements": ["def main():\n    print(abs\n    (1))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ex_paren_nl_first", "statements": ["def main():\n    print(\n    1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ex_paren_nl_tern", "statements": ["def main():\n    var a = (1\n    if True\n    else 2)\n    print(a)"], "outcome": "rejected", "diagnostic": "expected ')' in parenthesized expression"},
 {"name": "ex_paren_nl_tern_call", "statements": ["def main():\n    print(1\n    if True\n    else 2)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ex_paren_nl_tuple", "statements": ["def main():\n    var t = (1\n    , 2\n    )\n    print(len(t))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "ex_paren_nl_comment", "statements": ["def main():\n    print(1 # c\n      # d\n    , 2)"], "outcome": "finished", "stdout": ["1 2"]},
