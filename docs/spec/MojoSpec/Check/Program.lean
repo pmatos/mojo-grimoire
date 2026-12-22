@@ -174,7 +174,7 @@ MojoGrimoire.Check.checkBody 10485835026286329959
 
 MojoGrimoire.Check.resolvesBefore 13340860017679736020
 
-MojoGrimoire.Check.resolvedBefore 4147344531325861235
+MojoGrimoire.Check.resolvedBefore 9258654798839184621
 
 MojoGrimoire.Check.checkFun 4143690342407913917
 
@@ -186,7 +186,7 @@ MojoGrimoire.Check.operatorArity 10672225867324391013
 
 MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
-MojoGrimoire.Check.memberCheck 1992614517977393412
+MojoGrimoire.Check.memberCheck 7107798929975600126
 
 MojoGrimoire.Check.checkStruct 3981504722792493765
 

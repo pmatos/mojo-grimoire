@@ -12,17 +12,16 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The struct named `s`. For a construction, the second overload name
-selects the fieldwise initializer beside an explicit one (#1405). Retain
-the declared struct name and expose only the selected initializer. A
-source identifier cannot contain `$`. -/
+/-- The struct named `s`. For a construction, an overload name selects one
+of several initializers (`StructDecl.variant`, #1405). Retain the declared
+struct name and expose only the selected initializer. A source identifier
+cannot contain `$`. -/
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
-  if s.endsWith "$1" then do
-    let base := baseName s
-    let sd ← prog.structs.find? (·.name == base)
-    guard (sd.fieldwiseInit && sd.init.isSome)
-    return { sd with init := none }
-  else prog.structs.find? (·.name == s)
+  match prog.structs.find? (·.name == s) with
+  | some sd => some sd
+  | none => do
+    let k ← overloadIndex s
+    (← prog.structs.find? (·.name == baseName s)).variant k
 
 /-- A handler always receives the built-in error, even in a program
 with its own declaration named `Error`. -/

@@ -1,14 +1,7 @@
 {
   "note": "Probes of tests/sweep/optional/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "optional/a_param_struct_conv": 1332,
-    "optional/a_return_ternary": 1332,
-    "optional/a_ternary_none": 1332,
-    "optional/a_ternary_optionals": 1332,
-    "optional/a_ternary_untyped": 1332,
-    "optional/a_ternary_var": 1332,
     "optional/b_in_list": 1332,
-    "optional/b_ternary": 1332,
     "optional/c_iter": 1332,
     "optional/c_iter_T": 1332,
     "optional/c_iter_empty": 1332,

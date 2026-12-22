@@ -58,11 +58,10 @@ body of its optional destructor, `__deinit__(deinit self)` or its older
 name `__del__(deinit self)`, its other methods, the `__init__`s it
 declares before the last, `replacedInits`, and the destructor
 declarations, which `replacedInits` holds too, after the initializers.
-The model calls none of those initializers: two are overloads, outside the
-subset (#417), or a pair the compiler rejects (#419). The checks of the
-initializers read them, such as the check that one repeats the initializer
-that `@fieldwise_init` synthesizes (#449), and construction reads whether
-there are any (`earlierInits`, #1405).
+A construction runs those initializers under names that inference gives them
+among the methods (`StructDecl.variant`, #417). The checks of the
+initializers read them here, such as the check that one repeats the
+initializer that `@fieldwise_init` synthesizes (#449).
 `registerPassable` holds when it declares `TrivialRegisterPassable`: Mojo
 then uses its values by value, as it does an `Int`'s (#217).
 `conformances` holds the traits the struct declares, in the order written,
@@ -80,7 +79,10 @@ its methods all those its bounds require, inherit or default, every one
 `required`, so that it stands for any type that meets the bounds and has
 only what they promise. `statics` names the methods declared
 `@staticmethod`, which take no receiver: a call names them through the
-struct, `S.m(...)`, or through a type parameter. -/
+struct, `S.m(...)`, or through a type parameter. `implicitInits` gives the
+initializers declared `@implicit`, which a conversion calls, by their
+positions among the written ones, and the position after them for the one
+that `@fieldwise_init("implicit")` synthesizes. -/
 structure StructDecl where
   name : Name
   fields : List (Name × Ty)
@@ -96,6 +98,7 @@ structure StructDecl where
   required : List Name := []
   archetype : Bool := false
   statics : List Name := []
+  implicitInits : List Nat := []
   deriving BEq
 
 /-- The destructor declarations of the struct, `__deinit__` and its older
@@ -112,9 +115,14 @@ program can name a method so, and only copies and moves call them
 def copyInitName : Name := "__init__ copy"
 @[inherit_doc copyInitName] def moveInitName : Name := "__init__ move"
 
-/-- Whether `f` names an initializer: `__init__`, or a copy or a move
-initializer (`copyInitName`). -/
-def initName (f : Name) : Bool := f == "__init__" || f == copyInitName || f == moveInitName
+/-- Whether `f` names an initializer: `__init__`, one of several under its
+internal name (`StructDecl.variant`), or a copy or a move initializer
+(`copyInitName`). -/
+def initName (f : Name) : Bool := baseName f == "__init__" || f == copyInitName || f == moveInitName
+
+/-- Whether `f` is the internal name of an `__init__` before the last one of
+its struct. -/
+def replacedInitName (f : Name) : Bool := f != "__init__" && baseName f == "__init__"
 
 /-- The struct's own copy initializer, if it declares one (`copyInitName`). -/
 def StructDecl.copyInit (sd : StructDecl) : Option FunDecl :=
@@ -128,6 +136,20 @@ def StructDecl.moveInit (sd : StructDecl) : Option FunDecl :=
 keeps in `replacedInits` without its destructor declarations. -/
 def StructDecl.earlierInits (sd : StructDecl) : List FunDecl :=
   sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__"
+
+/-- The struct as a construction by its `k`-th overload name sees it, with
+that one initializer. The last `__init__` keeps the bare name. The ones
+before it come first, in their order, each a method under the overload name
+of `__init__` that has its number (`MojoGrimoire.Parse.renameInits`), and
+then the one that `@fieldwise_init` synthesizes beside a written one
+(#1405). -/
+def StructDecl.variant (sd : StructDecl) (k : Nat) : Option StructDecl :=
+  match sd.methods.find? fun fd => initName fd.name && fd.name == overloadName "__init__" k with
+  | some fd => some { sd with init := some fd }
+  | none =>
+    if k == sd.earlierInits.length + 1 && sd.fieldwiseInit && sd.init.isSome then
+      some { sd with init := none }
+    else none
 
 /-- A member of a struct, where its declaration stands in the source: its
 `i`-th field, its `__init__`, its `__deinit__`, or its `i`-th other

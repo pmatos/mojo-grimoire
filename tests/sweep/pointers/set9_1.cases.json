@@ -1,0 +1,7 @@
+{"template": "set9.template", "cases": [
+{"name": "va_arg_ptr_two_fields", "statements": ["var b = B(1)\nrp2(Pointer(to=b.x), Pointer(to=b.y))"], "outcome": "finished", "stdout": ["new 1", "new 2", "rp2 1 2", "del 1", "del 2"]},
+{"name": "va_arg_two", "statements": ["var t = T(1)\nvar p = Pointer(to=t)\nrp2(p, p)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'p' argument and passed mutably to 'q' argument in 'rp2' call"},
+{"name": "va_arg_two_elems", "statements": ["var xs: List[T] = [T(1), T(2)]\nrp2(Pointer(to=xs[0]), Pointer(to=xs[1]))"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'p' argument and passed mutably to 'q' argument in 'rp2' call"},
+{"name": "va_arg_two_arr", "statements": ["var xs: Array[T, 2] = [T(1), T(2)]\nrp2(Pointer(to=xs[0]), Pointer(to=xs[1]))"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'p' argument and passed mutably to 'q' argument in 'rp2' call"},
+{"name": "lt_18", "statements": ["var a = T(1)\nvar b = T(2)\nvar p = Pointer(to=a)\nvar q = Pointer(to=b)\nrp2(p, q)\nprint(\"x\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "rp2 1 2", "del 2", "del 1", "x"]}
+]}

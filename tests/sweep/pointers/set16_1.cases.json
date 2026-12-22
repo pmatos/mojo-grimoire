@@ -1,0 +1,5 @@
+{"template": "set16.template", "cases": [
+{"name": "mv_field", "statements": ["var b = B(1)\nvar p = Pointer(to=b.x)\nva(b.x^)\nprint(p == p)\nb.x = T(3)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'b.x' cannot be consumed, because 'b' is used later"},
+{"name": "mv_field_deref", "statements": ["var b = B(1)\nvar p = Pointer(to=b.x)\nva(b.x^)\nprint(p[].n)\nb.x = T(3)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'b.x.n'"},
+{"name": "mv_field_whole", "statements": ["var b = B(1)\nvar p = Pointer(to=b)\nva(b.x^)\nprint(p == p)\nb.x = T(3)"], "outcome": "rejected", "class": "partiallyDestroyed", "diagnostic": "value 'b.x' cannot be consumed, because 'b' is used later"}
+]}

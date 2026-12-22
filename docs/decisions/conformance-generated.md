@@ -16,7 +16,9 @@ of the generator gives most seeds another program, so a program worth
 keeping is kept as text. It has two generators. `MojoGrimoireGen.Scalar` generates the scalar fragment:
 `Int` and `Bool` variables, the operators, `print`, `if` and `else`, and
 `while`, in one `main` (#294, #500). `MojoGrimoireGen.Full` generates the
-whole subset (#501): up to three structs, each `@fieldwise_init` or with an
+whole subset (#501): one or two traits, with required, default and static
+methods, the second of which may inherit the first; up to three structs,
+which may conform to one and to `Writable`, each `@fieldwise_init` or with an
 `__init__` of its own, copied implicitly, explicitly or not at all, with a
 `__deinit__` that prints and getters and setters; the integer types of
 every width, `Float64`, `Float32`, `Float16` and `BFloat16` (#1793), of
@@ -28,7 +30,9 @@ program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
 and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
 `except`, `else` and `finally`, and functions, getters, setters and a
-`main` declared `raises`; up to four functions, which
+`main` declared `raises`; up to four functions, some with one or two type
+parameters bounded by those traits and by `Copyable`, `Writable`,
+`Movable` and `Deinitable`, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
 `ref` parameter; `ref` bindings, transfers `x^`, declarations without a
@@ -73,6 +77,14 @@ defined:
   out because the model is behind on them, and a `finally` holds no other
   one, since the compiler crashes on some
   ([a compiler bug](../conformance/compiler-bugs/issue-1593-nested-finally.json));
+- a value of a type parameter is only moved, copied, printed and passed on,
+  as its bound allows, and only the methods of its bound are called. The
+  module `MojoGrimoireGen.Full.Traits` names what is left out because the
+  model is behind on it;
+- a test of an `if` that reads no variable is one of `Int`s and `Bool`s,
+  and the left side of `and` and `or` reads one if the right side does,
+  since the compiler takes for dead code what a constant rules out, and the
+  model does not always (`u_const_*` in `tests/sweep/destruction/`);
 - `Bool(x)` of a number is left out, since the model rejects it beside a
   `Bool` literal in `and` and `or` (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
@@ -191,7 +203,7 @@ way, by its outcome, its output or its class, takes its place, until none
 does or 400 builds are spent. The shrunk program is then built at `-O0`,
 and a disagreement that is gone there is reported as a compiler bug (#242).
 A shrunk program whose text, without comments and blank lines, is that of
-a suite program that `known.json` or `compiler-bugs.json` names is listed
+a suite program that `known.json` or a record of `compiler-bugs/` names is listed
 with its entry and not reported again. Every other disagreement is written
 to `DIR` (`differ-out` by default): the program, the shrunk one, and how
 they disagree. `scripts/test_conformance_differ.py` tests the command

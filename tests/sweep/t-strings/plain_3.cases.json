@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "tx_paren_tuple", "statements": ["print(t\"{(1, 2)}\")"], "outcome": "finished", "stdout": ["(1, 2)"]},
+{"name": "tx_print_brace", "statements": ["print(t\"{{{1}}}\", t\"{{\", t\"}}\", t\"{{}}\", t\"}}{{\")"], "outcome": "finished", "stdout": ["{1} { } {} }{"]},
+{"name": "tx_rawbrace", "statements": ["print(rt\"\\{1}\\\\\", rt\"{{\\n}}\")"], "outcome": "finished", "stdout": ["\\1\\\\ {\\n}"]},
+{"name": "tx_set_in", "statements": ["print(t\"{len({1: 2, 3: 4})}\")"], "outcome": "finished", "stdout": ["2"]},
+{"name": "tx_slice_in", "statements": ["var s: String = \"abcdef\"\nprint(t\"{s[byte=1:3]} {s[byte=1:3] + \":\"}\")"], "outcome": "finished", "stdout": ["bc bc:"]},
+{"name": "tx_ternary", "statements": ["var n = 3\nprint(t\"a{n}\" if n > 2 else t\"b{n}\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]' is not compatible with value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]'"},
+{"name": "tx_ternary_in", "statements": ["var n = 3\nprint(t\"{\"yes\" if n > 2 else \"no\"} {t\"a{n}\" if n > 5 else t\"b\"}\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]' is not compatible with value of type 'TString[ImmUntrackedOrigin, origin_of(__call_result_tmp__)]'"},
+{"name": "tx_ternary_in2", "statements": ["var n = 3\nprint(t\"{\"yes\" if n > 2 else \"no\"}\")"], "outcome": "finished", "stdout": ["yes"]},
+{"name": "tx_ternary_same", "statements": ["var n = 3\nprint(t\"a{n}\" if n > 2 else t\"a{n}\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]' is not compatible with value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]'"},
+{"name": "tx_ternary_str", "statements": ["var n = 3\nprint(t\"a{n}\" if n > 2 else \"b\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'TString[origin_of(n), origin_of(__call_result_tmp__)]' is not compatible with value of type 'StringLiteral[\"b\"]'"},
+{"name": "tx_tuple", "statements": ["var x = 1\nvar l = (t\"a{x}\", 2)\nprint(l)"], "outcome": "finished", "stdout": ["(a1, 2)"]},
+{"name": "tx_unicode", "statements": ["var x = 1\nprint(t\"é€😀{x}\\u20ac\\U0001f600\")"], "outcome": "finished", "stdout": ["é€😀1€😀"]},
+{"name": "tx_walrus", "statements": ["print(t\"{(x := 3)}\")"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'x'"},
+{"name": "tx_xfer_in", "statements": ["var s: String = \"a\"\nvar m = t\"{s^}\"\nprint(m)"], "outcome": "finished", "stdout": ["a"]},
+{"name": "tx_xfer_in2", "statements": ["var s: String = \"a\"\nvar m = t\"{s^}\"\nprint(s)"], "outcome": "finished", "stdout": ["a"]},
+{"name": "ty_1", "statements": ["var s: String = \"a\"\nprint(s^)\nprint(s)"], "outcome": "finished", "stdout": ["a", "a"]},
+{"name": "ty_15", "statements": ["var x: Int\nprint(t\"{x}\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "ty_17", "statements": ["var t = (1, String(\"a\"))\nvar m = t\"{t[0]} {t[1]}\"\nt[1] = \"b\"\nprint(m)"], "outcome": "finished", "stdout": ["1 b"]},
+{"name": "ty_18", "statements": ["var a: Array[Int, 2] = [1, 2]\nvar m = t\"{a[0]}\"\na = [3, 4]\nprint(m)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ty_19", "statements": ["var s: String = \"ab\"\nvar m = t\"{s[byte=0:1]} {s}\"\nprint(m)\ns += \"c\"\nprint(s)"], "outcome": "finished", "stdout": ["a ab", "abc"]},
+{"name": "ty_2", "statements": ["var s: String = \"a\"\nvar m = t\"{s^}\"\ns = \"b\"\nprint(m, s)"], "outcome": "finished", "stdout": ["b b"]}
+]}

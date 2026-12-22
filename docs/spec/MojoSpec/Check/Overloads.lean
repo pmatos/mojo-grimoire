@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.literalConverted MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickOverload MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -38,6 +38,7 @@ litFit   \mathsf{litFit}
 constant \mathsf{constant}
 integer  \mathsf{integer}
 wraps    \mathsf{wraps}
+initializes \mathsf{initializes}
 ```
 
 
@@ -117,7 +118,7 @@ step, but not for a `mut` parameter.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 8432752786399850783
+MojoGrimoire.Check.ResArg 13563003286193197847
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
@@ -125,7 +126,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 8561048611319123423
+MojoGrimoire.Check.argConversions 15432931019843090492
 
 MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
 
@@ -133,7 +134,7 @@ MojoGrimoire.Check.argMismatches 4421857004262336456
 
 MojoGrimoire.Check.boundCount 9017663991479258847
 
-MojoGrimoire.Check.scoreArgs 5924214358579462978
+MojoGrimoire.Check.scoreArgs 13902450623233049594
 
 MojoGrimoire.Check.candidateScore 7812356021619129107
 
@@ -147,7 +148,7 @@ MojoGrimoire.Check.funCandidates 949083168506961551
 
 MojoGrimoire.Check.methodCandidates 2953165741419270058
 
-MojoGrimoire.Check.ResArg.literalConverted 6956172228793719893
+MojoGrimoire.Check.ResArg.madeTemporary 4117137745471182538
 
-MojoGrimoire.Check.convertedMismatches 5858962685568401605
+MojoGrimoire.Check.convertedMismatches 15293151570702939832
 ```

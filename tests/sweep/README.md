@@ -105,6 +105,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `operand-order/`: the probes of the first feature taken through the rule
   loop (#1582), the order of an operation's operands. Its README states
   the rule that explains them.
+- `chains/`, `loop-else/` and `small-forms/`: the probes of #1819, chained
+  comparisons with `is`; `else` on loops and places as loop targets; and
+  types without their parameters, decorators, docstrings, `assert` and
+  `x := e`. Each README states a part of the rule that explains them, and
+  each `behind.json` lists the probes on which the model is behind.
 - `destruction/`: the probes of the feature of #1592, when a value is
   destroyed, with the examples of the single-program issues closed into it
   on 2026-12-17. Its README states the rule that explains them.
@@ -146,8 +151,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on
   which the model is behind.
-- `names/`: the feature of #1597, with the examples of the single-program
-  issues closed into it on 2026-12-17.
+- `names/`, `names-order/` and `names-values/`: the probes of the feature of
+  #1597, name resolution, with the examples of the single-program issues
+  closed into it on 2026-12-17: scopes and lookup, the order in which
+  declarations are checked, and a type, function or module used as a value.
+  Each README states a part of the rule that explains them, and each
+  `behind.json` lists the probes on which the model is behind.
 - `literal-types/`: the feature of #1598, the type a literal takes, with
   the examples of the single-program issues closed into it on 2026-12-17.
   Its README states the rule that explains them, and its own `behind.json`
@@ -161,6 +170,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.
+- `pointers/`, `origins/` and `allocations/`: the probes of #1822, pointers
+  and origins: `Pointer` as a place and a value; the origins in its type and
+  in signatures, and what converts; and pointers from an address, `alloc`,
+  `OwnedPointer` and `ArcPointer`. Each README states its part of the rule,
+  starting with that of `pointers/`, and each `behind.json` lists the probes
+  on which the model is behind.
 - `members-places/`: the probes of the feature of #1599, members of values
   that are not places, parts of a struct's subscript, members named on the
   struct and `out` parameters, with the examples of the single-program
@@ -169,6 +184,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   model is behind.
 - `struct-subscripts/`: the probes of the same feature about a struct with
   `__getitem__` and `__setitem__`, with a `behind.json` of their own.
+- `modules/`, `modules-order/` and `modules-flow/`: the probes of #1817,
+  programs of several files, the second holding those on when an imported
+  file's declarations are checked, the third those on variables without a
+  value and missing returns. The README of `modules/` states the rule that
+  explains them and how to read a program of several files, and each
+  `behind.json` lists the probes on which the model is behind.
 - `views/` and `view-types/`: the probes of #1225, slices that give a view,
   a `Span`, the second holding those on conversions, members and slices of
   other values. The README of `views/` states the rule that explains them,
@@ -177,6 +198,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   issues closed into it on 2026-12-17.
 - `string-members/`: the members of a stored String, opened by the review
   of #238's storage part.
+- `string-methods/`, `string-spans/`, `t-strings/` and `characters/`: the
+  probes of #1820, text methods and subscripts, views of a String, t-strings,
+  and characters with the numbers read from text. Each README states a part
+  of the rule that explains them, and each `behind.json` lists the probes on
+  which the model is behind.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.

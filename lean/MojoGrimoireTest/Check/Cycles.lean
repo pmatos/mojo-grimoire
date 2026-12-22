@@ -10,7 +10,7 @@ namespace MojoGrimoireTest.Check.Cycles
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- `@fieldwise_init struct S: var f₁: t₁; …`, a struct of the fields `fs`. -/
-private def fw (n : Name) (fs : List (Name × Ty)) : StructDecl := ⟨n, fs, .none, true, none, none, [], [], false, [], false, [], false, []⟩
+private def fw (n : Name) (fs : List (Name × Ty)) : StructDecl := ⟨n, fs, .none, true, none, none, [], [], false, [], false, [], false, [], []⟩
 
 /-- A program of the structs `ss` and an empty `main`. -/
 private def structsProgram (ss : List StructDecl) : Program :=

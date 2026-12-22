@@ -1,0 +1,4 @@
+{"template": "values_main.template", "cases": [
+{"name": "x_else_iter_moved2", "statements": ["var xs: List[T] = [T(1), T(2)]\nfor var x in xs^:\n    print(x.n)\n    if x.n == 1:\n        break\nelse:\n    print(\"e\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "1", "del 1", "del 2", "end"]},
+{"name": "t_elem_T", "statements": ["var xs: List[T] = [T(9)]\nvar ys: List[T] = [T(1), T(2)]\nfor xs[0] in ys:\n    print(\"b\", xs[0].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 9", "new 1", "new 2", "del 9", "copy 1", "b 101", "del 101", "copy 2", "b 102", "del 1", "del 2", "del 102", "end"]}
+]}

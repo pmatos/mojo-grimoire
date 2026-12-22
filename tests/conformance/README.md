@@ -57,7 +57,15 @@ file that names it, the sweep's included. After a change to
 [the random statements](../../docs/decisions/conformance-generated.md#random-statements).
 `lean/MojoGrimoireSuite.lean` assembles the same programs for the checks of
 every build. Programs cannot import a shared module instead,
-because the model reads no `import` yet.
+because the model reads one file.
+
+In the sweep, a row may hold a whole program of several files in place of
+statements, as in [`modules/`](../sweep/modules/README.md):
+`{"name": "n", "files": {"main.mojo": "...", "a.mojo": "..."}}`. `entry`
+names the file to run when it is not `main.mojo`, and `record` adds `at`,
+the file and line of the compiler's first error. A cases file of such
+programs has no template. `lean/MojoGrimoireSuite.lean` reads each file as a
+program by itself, because the model reads one file.
 
 Those on which the model is wrong are in
 [`tests/sweep/generated/`](../sweep/README.md).
@@ -76,6 +84,6 @@ program, or the results into its cases file, and lists every diagnostic that no 
 classifies. A new program is recorded before it is committed, so that `check`
 compares it. `record` also builds each program at `-O0`, and refuses to record
 one whose result differs there, unless a ruled compiler bug names it, in
-`known.json` or in `docs/conformance/compiler-bugs.json`; `levels` builds
+`known.json` or in `docs/conformance/compiler-bugs/`; `levels` builds
 every program at each optimization level
 ([conformance.md](../../docs/decisions/conformance.md#optimization-levels)).

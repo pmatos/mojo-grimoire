@@ -15,9 +15,8 @@ open MojoSpecSite
 declared with that name. In the absence of a declaration, `Error`
 names the built-in error type. A handler receives that built-in type
 even when a declaration hides its name.
-When a struct offers both a written and a fieldwise initializer, the
-second overload name selects the fieldwise one for that construction.
-The struct keeps its declared name.
+When a struct has several initializers, each overload name of the struct
+selects one of them for a construction. The struct keeps its declared name.
 An inferred range type has the fields and copying rules of its own
 library declaration. No source type name selects this declaration.
 :::
@@ -123,7 +122,7 @@ for a repeated parameter, and with `invalidType` otherwise.
 ```pins
 MojoGrimoire.Check.errorTy 15367958385890727234
 
-MojoGrimoire.Check.findStruct 6718750225452813159
+MojoGrimoire.Check.findStruct 5308139813708983450
 
 MojoGrimoire.Check.hiddenTypeError 12641879649255952509
 
@@ -159,7 +158,7 @@ MojoGrimoire.Check.indexErrorType 8252948533456539436
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 17099525752206769825
+MojoGrimoire.Check.nameKind 9427224751735439767
 
 MojoGrimoire.Check.isTraitName 11392165283664824500
 

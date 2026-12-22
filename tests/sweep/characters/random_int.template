@@ -1,0 +1,10 @@
+def num(n: Int, s: String, b: Int):
+    try:
+        print("#", n, atol(s, b))
+    except err:
+        print("#", n, ascii(String(err)))
+
+
+#each
+$body
+#end

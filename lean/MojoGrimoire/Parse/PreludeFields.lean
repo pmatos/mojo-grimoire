@@ -89,6 +89,7 @@ def markPreludeFields (prog : Program) : Program :=
     { prog with
       structs := prog.structs.map fun sd =>
         { sd with init := sd.init.map FunDecl.markListFields,
+                  replacedInits := sd.replacedInits.map FunDecl.markListFields,
                   deinit := sd.deinit.map Stmt.blockMarkListFields,
                   methods := sd.methods.map FunDecl.markListFields }
       funs := prog.funs.map FunDecl.markListFields }

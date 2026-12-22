@@ -17,17 +17,16 @@ their number and say why. The human ruled out spec decisions on
 2026-11-19 (ADR-2026-11-15-1907). A ruling is provisional until the human has
 discussed it with Modular.
 
-Every compiler bug that the human rules on is also listed in
-[compiler-bugs.json](compiler-bugs.json), whose entry, one file per
-bug in [compiler-bugs/](compiler-bugs/README.md), holds a minimal reproducer and
-the state of its upstream report, so that it can be confirmed later on a
+Every compiler bug that the human rules on also has a record, one file per
+bug in [compiler-bugs/](compiler-bugs/README.md), which holds a minimal
+reproducer and the state of its upstream report, so that it can be confirmed later on a
 newer compiler. A likely bug that the human ruled a draft only has an
 entry there too, and none here. Upstream reports are filed only by the human
 ([conformance.md](../decisions/conformance.md#upstream-reports)).
 
 Each entry below is its heading, `### D-NNNN: <title>`, which
-`scripts/conformance.py` looks for when `known.json` or
-`compiler-bugs.json` cites the entry, and a short summary that links its
+`scripts/conformance.py` looks for when `known.json` or a record of
+`compiler-bugs/` cites the entry, and a short summary that links its
 page, `decision-log-dNNNN.md`. The page holds the entry's fields and its
 detail, so that this file stays within the file-size budget
 (ADR-2026-11-15-1901) however many entries it lists (#853).

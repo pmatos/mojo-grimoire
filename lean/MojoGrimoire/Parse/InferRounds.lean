@@ -1,0 +1,55 @@
+import MojoGrimoire.Parse.TupleTypes
+import MojoGrimoire.Core.Conditional
+
+/-!
+The declarations that only inference finds a program to need.
+
+Some types of tuples are those of the program's tuple literals (#1332), and
+a conditional whose arms are places of one type is a call of the function
+that returns a reference to one of them (#1753). Inference finds both, so it
+runs again once they are declared, until it finds no other.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The function named `f` that returns a reference to one of two places, if
+it is one (`pickName`): `def f(c: Bool, ref a: T, ref b: T) -> ref [a, b] T`,
+which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. -/
+def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
+  let (fixed, s) ← pickArg? f
+  let t ← if prog.structs.any (·.name == s) then some (.struct s)
+    else (← appliedArguments prog (tupleName [s])).head?
+  let conv : Conv := if fixed then .read else .ref
+  let give (x : Name) : List Stmt := [.ret (some (.place (.var x)))]
+  pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
+    [.ifElse (.place (.var "c")) (give "a") (give "b")], some ["a", "b"], false⟩
+
+/-- The program `prog` with the function named `f` declared after its other
+declarations, if it returns a reference to one of two places (`pickDecl?`). -/
+def declarePick (prog : Program) (f : Name) : Program :=
+  if prog.funs.any (·.name == f) then prog else
+  match pickDecl? prog f with
+  | none => prog
+  | some fd => { prog with
+      funs := prog.funs ++ [fd]
+      order := if prog.order.isEmpty then [] else prog.order ++ [.func prog.funs.length] }
+
+/-- The rounds of inference that find the declarations that a program needs
+at most (`inferRounds`). -/
+def roundLimit : Nat := 64
+
+/-- The program `prog` with the types of tuples and the choices of places
+that it uses declared, and what `infer` makes of it. Each round declares
+what the one before it found, up to `fuel` of them. -/
+def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program × Program
+  | 0 => (prog, infer prog)
+  | fuel + 1 =>
+    let q := infer prog
+    let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
+    let next := (programCallNames q).foldl declarePick next
+    if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, q)
+    else inferRounds infer next fuel
+
+end MojoGrimoire.Parse

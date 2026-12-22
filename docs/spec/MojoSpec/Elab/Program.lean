@@ -41,7 +41,7 @@ in a function.
 :::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
 *Definition: programs.* A program is made explicit function by function:
 every function, initializer, method and destructor, each function's last
-copies into owning destinations made moves (`elabMoved`). The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
+copies into owning destinations made moves (`elabMoved`). The initializers that a struct declares before its last are among its methods, under names of their own (`renameInits`).
 :::
 
 ```pins
@@ -49,7 +49,7 @@ MojoGrimoire.Elab.elabDeinit 16731260776384528464
 
 MojoGrimoire.Elab.elabMoved 4843174841869625812
 
-MojoGrimoire.Elab.elabStruct 17398588349709979197
+MojoGrimoire.Elab.elabStruct 10140900756006174262
 
 MojoGrimoire.Elab.elabProgram 2169563548541147484
 ```

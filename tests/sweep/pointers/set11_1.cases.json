@@ -1,0 +1,3 @@
+{"template": "set11.template", "cases": [
+{"name": "va_arg_wr_imm", "statements": ["def f(x: Int):\n    wpi(Pointer(to=x))\n\n\ndef main():\n    f(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wpi': value passed to 'p' cannot be converted from 'Pointer[Int, origin_of(anonymous*)]' to 'Pointer[Int, p.origin]'"}
+]}

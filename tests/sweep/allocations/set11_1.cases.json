@@ -1,0 +1,5 @@
+{"template": "set11.template", "cases": [
+{"name": "al_field_fw", "statements": ["@fieldwise_init\nstruct S:\n    var a: Allocation[Int]\n\n    def __deinit__(deinit self):\n        dealloc(self.a^)\n        print(\"freed\")\n\n\ndef main():\n    var s = S(alloc[Int]({length = 1}))\n    print(len(s.a))"], "outcome": "finished", "stdout": ["freed", "1"]},
+{"name": "al_param", "statements": ["def f(var a: Allocation[Int]):\n    dealloc(a^)\n    print(\"freed\")\n\n\ndef main():\n    f(alloc[Int]({length = 1}))"], "outcome": "finished", "stdout": ["freed"]},
+{"name": "al_ret", "statements": ["def f(n: Int) -> Allocation[Int]:\n    var a = alloc[Int]({length = n})\n    a.unsafe_ptr().unsafe_write(n)\n    return a^\n\n\ndef main():\n    var a = f(3)\n    print(a.unsafe_ptr()[])\n    dealloc(a^)"], "outcome": "finished", "stdout": ["3"]}
+]}

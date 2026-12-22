@@ -1,0 +1,38 @@
+{
+  "issue": 1592,
+  "title": "the compiler segfaults when a tuple field of a field is assigned on one path and the outer field is assigned later",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "@fieldwise_init\nstruct B(Copyable):\n    var t: Tuple[Int]\n\n\n@fieldwise_init\nstruct C(Copyable):\n    var b: B\n\n\ndef main():\n    var c = C(B((1,)))\n    if c.b.t[0] > 0:\n        c.b.t = (1,)\n    c.b = B((1,))\n    print(c.b.t[0])\n",
+  "compiler": "dies with a segmentation fault (exit status 139) at -O0, -O1 and the default level when an `if` assigns `c.b.t`, a tuple in a field of a field, and `c.b` is assigned after the `if` with no read of `c.b.t` in between; with a `List`, `Optional` or `String` in place of the tuple it rejects the program: \"field 'c.b.t' destroyed out of the middle of a value, preventing the overall value from being destroyed\"",
+  "fixed": "builds the program, which prints 1, or rejects it with a message as for a `List`",
+  "model": "accepts the program and prints 1; the probe is not recorded, since the compiler gives no result, and no generated program assigns a tuple in a field of a field",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] The compiler segfaults when a tuple field of a field is assigned under an `if` and the outer field is assigned later\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when an `if` assigns a tuple that is a field of a field, and the outer field is assigned whole after the `if`.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct B(Copyable):\n    var t: Tuple[Int]\n\n\n@fieldwise_init\nstruct C(Copyable):\n    var b: B\n\n\ndef main():\n    var c = C(B((1,)))\n    if c.b.t[0] > 0:\n        c.b.t = (1,)\n    c.b = B((1,))\n    print(c.b.t[0])\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O0` and `-O1` as at the default level.\n\n### Further observations\n\n- With `List[Int]`, `Optional[Int]` or `String` in place of `Tuple[Int]`, the compiler does not crash but rejects the program, for example with `error: field 'c.b.t' destroyed out of the middle of a value, preventing the overall value from being destroyed`. The crash may be in the making of this message for a tuple. With `Int` the program builds.\n- `print(c.b.t[0])` inside the `if`, after the assignment, does not help. The same `print` between the `if` and the assignment to `c.b` makes the program build.\n- The program also builds when the assignment to `c.b.t` is not under an `if`, when its condition is the constant `True`, and when `t` is a field of the variable itself.\n\n### Expected behavior\n\nThe program builds and prints `1`. If the assignment has to be rejected, the compiler reports an error.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+  },
+  "notes": [
+    "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",
+    "2026-12-22: found by a program that the widened generator made (#1793), and reduced from it by hand. Appendix A already has the rejection that the other types get, under #800; the crash is new."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, at -O0, -O1 and the default level; no newer nightly was run"
+  }
+}

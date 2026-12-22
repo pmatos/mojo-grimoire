@@ -1,0 +1,4 @@
+{"template": "calls_top.template", "cases": [
+{"name": "y_generic", "statements": ["def f1[X: Comparable & ImplicitlyCopyable](a: X, b: X, c: X) -> Bool:\n    return a < b < c\ndef main():\n    print(f1(1, 2, 3), f1(\"a\", \"c\", \"b\"))"], "outcome": "rejected", "class": "missingExplicitDestruction", "diagnostic": "'(expression temporary)' abandoned without being explicitly destroyed: unhandled explicitly destroyed type 'Comparable'"},
+{"name": "y_generic_nocopy", "statements": ["def f1[X: Comparable](a: X, b: X, c: X) -> Bool:\n    return a < b < c\ndef main():\n    print(f1(1, 2, 3))"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'X' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}

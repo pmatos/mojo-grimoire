@@ -1,0 +1,17 @@
+{"template": "set16.template", "cases": [
+{"name": "ow_copy", "statements": ["var o = OwnedPointer(1)\nvar q = o"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'OwnedPointer[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "ow_copy_meth", "statements": ["var o = OwnedPointer(1)\nvar q = o.copy()"], "outcome": "rejected", "class": "notCopyable", "diagnostic": "'OwnedPointer[Int]' value has no attribute 'copy'"},
+{"name": "ow_ref_assign", "statements": ["var o = OwnedPointer(1)\nref r = o[]\no = OwnedPointer(2)\nprint(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'o[\"value\"]'"},
+{"name": "ow_ref_store", "statements": ["var o = OwnedPointer(1)\nref r = o[]\no[] = 2\nprint(r)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ow_print", "statements": ["var o = OwnedPointer(3)\nprint(o, repr(o))"], "outcome": "finished", "stdout": ["3 OwnedPointer[SIMD[DType.int, 1]](Int(3))"]},
+{"name": "ow_eq", "statements": ["var o = OwnedPointer(3)\nprint(o == o)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'OwnedPointer[Int]' does not implement the '__eq__' method"},
+{"name": "ow_none", "statements": ["var o: Optional[OwnedPointer[Int]] = None\nprint(o is None)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ow_type", "statements": ["var o: OwnedPointer[Int] = 3"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'OwnedPointer[Int]'"},
+{"name": "ow_type2", "statements": ["var o: OwnedPointer[Float64] = OwnedPointer(3)\nprint(o[])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'OwnedPointer[Int]' value to 'OwnedPointer[Float64]'"},
+{"name": "ow_type3", "statements": ["var o = OwnedPointer[Float64](3)\nprint(o[])"], "outcome": "finished", "stdout": ["3.0"]},
+{"name": "ow_lit", "statements": ["var o = OwnedPointer(\"ab\")\no[] += \"c\"\nprint(o[])"], "outcome": "finished", "stdout": ["abc"]},
+{"name": "ow_list", "statements": ["var l = List[OwnedPointer[Int]]()\nl.append(OwnedPointer(1))\nl.append(OwnedPointer(2))\nl[0][] = 5\nprint(l[0][], l[1][], len(l))"], "outcome": "finished", "stdout": ["5 2 2"]},
+{"name": "ow_swap", "statements": ["var a = OwnedPointer(1)\nvar b = OwnedPointer(2)\nswap(a, b)\nprint(a[], b[])\nswap(a[], b[])\nprint(a[], b[])"], "outcome": "finished", "stdout": ["2 1", "1 2"]},
+{"name": "ow_init_list", "statements": ["var xs: List[Int] = [1, 2]\nvar o = OwnedPointer(xs)\nprint(o[], xs)"], "outcome": "finished", "stdout": ["[1, 2] [1, 2]"]},
+{"name": "ow_init_listx", "statements": ["var xs: List[Int] = [1, 2]\nvar o = OwnedPointer(xs^)\no[].append(4)\nprint(o[], len(o[]), o[][0])"], "outcome": "finished", "stdout": ["[1, 2, 4] 3 1"]}
+]}
