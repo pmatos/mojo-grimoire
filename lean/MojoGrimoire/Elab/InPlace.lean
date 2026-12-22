@@ -13,6 +13,8 @@ is so unless the operation reads by reference a place that overlaps the old
 value, or a place that holds it, which keeps it alive to the store; then
 the old value dies when the new one is stored. So it does when the
 operation is declared `raises`: if it raises, the old value stays.
+A value copied from the reference that a call returns is built there once the
+call is done, and the old value dies between the two.
 `MojoGrimoire.Elab.Elaborate` adds the drop to the assignment's value.
 -/
 
@@ -26,6 +28,13 @@ def addPre (e : Expr) (p : Place) : Expr :=
   match e with
   | .withDrops x pre early post => .withDrops x (outerOnly (pre ++ [p])) early post
   | e => .withDrops e [p] [] []
+
+/-- The operation `e`, which destroys the value in the place `p` too once it
+is done, the last of what dies then. -/
+def addPost (e : Expr) (p : Place) : Expr :=
+  match e with
+  | .withDrops x pre early post => .withDrops x pre early (post ++ [p])
+  | e => .withDrops e [] [] [p]
 
 /-- The places the operand `e` reads by reference, with whether it is
 passed by value `m`: the place of a place operand, expanded through the
@@ -69,6 +78,15 @@ def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
       if sig.origin.isNone && needsDrop sig.result then some (byRefPlaces ctx sig args) else none
     | none => none
 
+/-- The places that the reference which the call `e` returns points into, when
+an assignment copies a value from it that needs destruction, and `none` for
+any other expression. -/
+def copiedReferent (ctx : Ctx) (e : Expr) : Option (List Place) := do
+  let (sig, _) ← refCallee ctx.prog ctx.env e
+  if sig.origin.isSome && needsDrop sig.result then
+    some ((refPlaces ctx.prog ctx.sl ctx.env e).map (·.place))
+  else none
+
 /-- Whether the operation `e`, a call, a method or an initializer, is
 declared `raises`, a callee the program does not declare among them. -/
 def opRaises (prog : Program) (env : TyEnv) : Expr → Bool
@@ -89,6 +107,13 @@ def replacePlaces (ctx : Ctx) (p : Place) : Option (List Place) :=
   | .var x => (ctx.sl.binds.lookup x).map (·.map (·.place))
   | p => if splitPlace.indexed p then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
 
+/-- Whether the old value in the place `p` dies before `e` builds the new one
+there from the places `qs`: `e` cannot raise, and no place that `p` replaces
+overlaps one of `qs`. -/
+def diesFirst (ctx : Ctx) (p : Place) (e : Expr) (qs : List Place) : Bool :=
+  (replacePlaces ctx p).any fun bs =>
+    !opRaises ctx.prog ctx.env e && qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q)
+
 /-- The elaboration `e'` of the value `e` of an assignment to the place `p`.
 When `e` builds a dropped value in place, as a call, a method, an
 initializer or a copy does, the compiler builds that value in the place
@@ -98,15 +123,13 @@ reads are read, before it runs, the last of what dies then (#251, #444,
 overlap, or one that holds it: then the old value dies when the new value
 is stored, as it does when `e` builds nothing in place (`apartPlaces`), and
 when the operation may raise (`opRaises`): the old value then outlives it,
-and stays when it raises. -/
+and stays when it raises. When `e` returns a reference, the value is copied
+from there once the call is done, and the old value dies between the two
+(`copiedReferent`). -/
 def buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) : Expr :=
-  match buildPlaces ctx e with
-  | some qs =>
-    match replacePlaces ctx p with
-    | some bs =>
-      if !opRaises ctx.prog ctx.env e && qs.all fun q => bs.all (apartPlaces ctx.prog ctx.env · q)
-      then addPre e' p else e'
-    | none => e'
-  | none => e'
+  match buildPlaces ctx e, copiedReferent ctx e with
+  | some qs, _ => if diesFirst ctx p e qs then addPre e' p else e'
+  | none, some qs => if diesFirst ctx p e qs then addPost e' p else e'
+  | none, none => e'
 
 end MojoGrimoire.Elab

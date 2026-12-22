@@ -60,15 +60,16 @@ element out of the list into the loop's variable.
 library's, of a list or of a sequence runs as such; the comparison of a
 struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
-that die before the call.
+that die before the call. What the call made is released when the method
+returns, and when it raises.
 :::
 
 ```pins
-MojoGrimoire.Interp.Evaluators 10431099066447921268
+MojoGrimoire.Interp.Evaluators 13943641692117090341
 
-MojoGrimoire.Interp.Evaluators.outOfFuel 13522456875723248104
+MojoGrimoire.Interp.Evaluators.outOfFuel 4616403214312468867
 
-MojoGrimoire.Interp.runInit 14109654591772043686
+MojoGrimoire.Interp.runInit 10577044342954434473
 
 MojoGrimoire.Interp.copyValue 10881176514318134974
 
@@ -90,5 +91,5 @@ MojoGrimoire.Interp.movedFrom 17141646776460342441
 
 MojoGrimoire.Interp.fieldsMoved 17992471802188603177
 
-MojoGrimoire.Interp.methodCallWith 6704509803706477813
+MojoGrimoire.Interp.methodCallWith 478884141835676644
 ```

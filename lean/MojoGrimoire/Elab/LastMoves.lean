@@ -171,10 +171,15 @@ def unmovePlace : Place → Place
   | .var x => .var x
 
 /-- The expression `e` with each move in it read as the transfer it is:
-`movedOf x` is `x^`, its variable dying as it moves. A variable that dies at
+`movedOf x` is `x^`, its variable dying as it moves, and a receiver that moves
+into its call is `x^` too (`takenReceiver`). A variable that dies at
 a copy among the operands of an operation dies once they are all read. -/
 def unmoveExpr : Expr → Expr
-  | .withDrops (.withDrops (.place p) [] [] _) [] [] [] => .place (unmovePlace p)
+  | .withDrops (.withDrops e [] [] (_ :: _)) [] [] (_ :: _) => unmoveExpr e
+  | .withDrops (.method (.var x) m es) (.transferred (.var y) :: pre) early post =>
+    let op := .method (if x == y then .transferred (.var x) else .var x) m (unmoveExprs es)
+    if (pre ++ early ++ post).isEmpty then dyingOnce op (deathsAmong es)
+    else dropsAround (dyingOnce op (deathsAmong es)) (deathsAmong es) pre early post
   | .withDrops e pre early post =>
     match (Expr.withDrops e pre early post).movedVar?, pre, post with
     | some x, _, _ => .transfer (.var x)
