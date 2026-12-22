@@ -216,10 +216,10 @@ The messages of names used as values are in
 ## Status
 
 Steps 1 to 3 of the loop are done; the model step is not started. Of the
-667 probes here the model agrees with 233. The others are in this folder's
+667 probes here the model agrees with 324. The others are in this folder's
 `behind.json`, but for `i1514`, which is in
 [the sweep's](../behind.json). Most of them stop at a form that the model
-does not read yet: a `comptime` declaration, a trait with a member, an
-import, or a member of a call's result. The 34 that it reads and gets
+does not read yet: a `comptime` declaration, a trait with a member or an
+import. The 39 that it reads and gets
 wrong are mostly a program's own `Int`, `std` or `Movable`, traits that
 need themselves, generic parameters of a function, and typed `except`.
