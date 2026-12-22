@@ -179,7 +179,6 @@
     "view-types/sl_slice_value_arr": 1225,
     "view-types/sl_slice_value_ty": 1225,
     "view-types/sl_store": 1225,
-    "view-types/sl_ternary_bound": 1225,
-    "view-types/sl_tuple": 1225
+    "view-types/sl_ternary_bound": 1225
   }
 }

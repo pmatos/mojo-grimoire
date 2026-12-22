@@ -221,6 +221,6 @@ copy and `M` can only move.
 
 Steps 1 to 3 of the loop are done: 809 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model does not have `Span` yet: it agrees on 14 of
+each result. The model does not have `Span` yet: it agrees on 15 of
 them, and the others are in the two folders' `behind.json` under #1225. Step
 4 is the model's change.
