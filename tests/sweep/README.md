@@ -105,6 +105,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `operand-order/`: the probes of the first feature taken through the rule
   loop (#1582), the order of an operation's operands. Its README states
   the rule that explains them.
+- `chains/`, `loop-else/` and `small-forms/`: the probes of #1819, chained
+  comparisons with `is`; `else` on loops and places as loop targets; and
+  types without their parameters, decorators, docstrings, `assert` and
+  `x := e`. Each README states a part of the rule that explains them, and
+  each `behind.json` lists the probes on which the model is behind.
 - `destruction/`: the probes of the feature of #1592, when a value is
   destroyed, with the examples of the single-program issues closed into it
   on 2026-12-17. Its README states the rule that explains them.
@@ -140,11 +145,6 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on
   which the model is behind.
-- `chains/`, `loop-else/` and `small-forms/`: the probes of #1819, chained
-  comparisons with `is`; `else` on loops and places as loop targets; and
-  types without their parameters, decorators, docstrings, `assert` and
-  `x := e`. Each README states a part of the rule that explains them, and
-  each `behind.json` lists the probes on which the model is behind.
 - `names/`: the feature of #1597, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `literal-types/`: the feature of #1598, the type a literal takes, with
