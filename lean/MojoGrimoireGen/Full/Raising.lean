@@ -20,11 +20,14 @@ such an assignment, but not the program once elaborated
 More shapes on which the model is behind the compiler are left out
 (`tests/sweep/raising/`):
 
-- a block of a `try` assigns a struct or tuple from outside it whole
+- a block of a `try` assigns a struct or tuple from outside it whole, or
+  such a part of one
   (`try_declared_outside`, `try_set_outside`, `try_assign_after_raise`,
-  `a_S_handler_assigns`, `try_else_assign`);
+  `a_S_handler_assigns`, `try_else_assign`, `try_part_assign`);
 - a variable whose end shows is used by the handler, but not after the
-  statement (`try_kept_for_handler`);
+  statement (`try_kept_for_handler`, `try_else_after_inner`);
+- a function that may raise assigns a struct or tuple that it takes as
+  `mut` whole, or such a part of one (`g_mut_assign.mojo.held`);
 - the result of a call that may raise is never read (`a_unread_result`);
 - a `raise` stands in a loop that its `try` encloses (`try_raise_in_loop`);
 - a body that holds a loop ends with a `raise` under no `if`
@@ -90,11 +93,7 @@ a `finally` runs on the way of the error: the model rejects the program
 gives way to one of the checksum, since a `raise` that always runs makes
 what follows it dead, and nothing checks dead code. -/
 def raiseStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
-  newStatement
-  let drawn ← genE env .bool sh.exprDepth
-  let c := if (← get).busy.isEmpty then
-      .binary .eq (.binary .mod (.place acc) (.int 3)) (.int 0) else drawn
-  newStatement
+  let c ← testOf env sh (always := true)
   let pre := (← get).vars
   let ss ← (List.range (← lift (below 3))).mapM fun _ => simpleStmt env sh
   let post := (← get).vars

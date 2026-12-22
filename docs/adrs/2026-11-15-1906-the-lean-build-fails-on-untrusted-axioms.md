@@ -26,7 +26,8 @@ Tier: direction; area: lean-model
   check's own module holds its success line. The area page lists each
   rule.
 - The lakefile is trusted configuration, which review guards (the human,
-  2026-12-04, #537; #548 lists what a change to it can open).
+  2026-12-04, #537). The area page lists what a change to it can open
+  (#548).
 - `scripts/build-lean.sh` then runs `leanchecker --fresh` on the check's
   module, which replays every declaration it imports into a fresh kernel,
   so a declaration that the kernel never checked fails the build (the

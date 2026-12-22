@@ -123,7 +123,7 @@ comparison defaults are available when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
-:::readable MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.outsideValueTransfer MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferStmt) (pin := MojoGrimoire.Parse.Stmt.blockTypedOutside) (pin := MojoGrimoire.Parse.inferSimpleStmt)
+:::readable MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.outsideValueTransfer MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.Stmt.blockTypedOutside) (pin := MojoGrimoire.Parse.inferSimpleStmt)
 *Rule: a field of a call that gives a value.* A field, element or method
 can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
@@ -162,19 +162,17 @@ MojoGrimoire.Parse.TyEnv.rangeArgOutside 17753911304516521385
 
 MojoGrimoire.Parse.rangeMemberOutside 11866424189011891957
 
-MojoGrimoire.Parse.inferStmt 14011551156720261602
-
 MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
 
 MojoGrimoire.Parse.typedOutsideSubset 12380484450357298697
 
-MojoGrimoire.Parse.Declared.typedOutside 8113637835146770328
+MojoGrimoire.Parse.Declared.typedOutside 9351190888652866307
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 12676648154351022523
 
-MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
+MojoGrimoire.Parse.Stmt.typedOutside 1749245273669497076
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
@@ -188,7 +186,7 @@ MojoGrimoire.Parse.Place.typedOutside 5891792217736778597
 
 MojoGrimoire.Parse.TypedScope.memberOutside 8970389689298960530
 
-MojoGrimoire.Parse.TypedScope 9703588380887879933
+MojoGrimoire.Parse.TypedScope 15954265077330702221
 
 MojoGrimoire.Parse.TypedScope.assigned 16710534946488827133
 
@@ -218,7 +216,7 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 
 MojoGrimoire.Parse.inferExpr 27935350486262957
 
-MojoGrimoire.Parse.inferSimpleStmt 3546390662150656784
+MojoGrimoire.Parse.inferSimpleStmt 2211978720288325894
 
 MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
 

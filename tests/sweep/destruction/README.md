@@ -217,7 +217,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 426 of the 445 probes. Step 4 of the loop models the rule
+model agrees on 429 of the 447 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -232,7 +232,7 @@ the field that holds it (rule 5). The change that
 added tuples (#1332) made the old element die before the copy initializer
 of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
 that added unpacking made the owner of a copied part die at that copy
-(rule 3, `s_*`). It is behind on 19:
+(rule 3, `s_*`). It is behind on 18:
 
 - A variable that a call initializes and that is never used: it dies
   before the temporaries of its declaration (`u_call_temp`, `u_call_two`,
@@ -241,6 +241,13 @@ that added unpacking made the owner of a copied part die at that copy
 - `u_const_and_or`: the right side of `and` or `or` whose left side is a
   constant that decides the value. The compiler takes it for dead code, so
   that it keeps no value alive; the model counts its reads (#1793).
+- `u_const_if_typed`: an `if` whose test compares constants of a number
+  type besides `Int`. The compiler decides it before the program runs, as
+  one of `Int`s, and takes the branch for dead code. It does not decide a
+  test of `Float64`s or of tuples (#1793).
+- `u_discard_ref`: `_ = f(v, w)`, where `f` returns a reference into `v`.
+  The compiler destroys `w` first, whatever the order of the declarations,
+  as for `print(f(v, w))`; the model destroys the later one first (#1793).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
@@ -248,13 +255,12 @@ that added unpacking made the owner of a copied part die at that copy
   whole after its last use. And `i1141_1`, a store into a value moved
   whole, which the model accepts and the compiler rejects as
   `partiallyDestroyed`.
-- Constructs the model does not read yet, 12 probes: the conditional
+- A construct the model does not read yet, 9 probes: the conditional
   expression `a if c else b` (`d_*_cond_*`, `e_ternary`,
-  `e_ternarycall`, `t_ternary`, 9 probes) and a field or method of a call's result
-  (`t_field`, `t_fieldadd`, `t_method`).
+  `e_ternarycall`, `t_ternary`).
 
-Next: the rest of step 4, the cases above but the constructs the model
-does not read, which need the parser.
+Next: the rest of step 4, the cases above but the construct the model
+does not read, which needs the parser.
 
 ## Folded issues
 

@@ -57,14 +57,56 @@ structure Features where
   numbers : List NumTy := []
   tuples : Bool := false
   raising : Bool := false
+  traits : Bool := false
   deriving Repr
+
+/-- What a method of a trait does with its receiver: reads it, changes it,
+or has none, when it is static. -/
+inductive Receiver where
+  | read
+  | mutable
+  | static
+  deriving BEq, Repr
+
+/-- A method of a trait: its name, what it does with its receiver, the
+type of its one other parameter, `d`, its result, whether it may raise,
+and whether the trait gives it a body. -/
+structure MInfo where
+  name : Name
+  receiver : Receiver
+  arg : Ty
+  result : Ty
+  raises : Bool
+  default : Bool
+
+/-- A trait the program declares: its name, its methods, the inherited ones
+first, and the traits that a type which conforms to it meets, itself
+among them. -/
+structure TInfo where
+  name : Name
+  methods : List MInfo
+  met : List Name
+
+/-- What a type parameter's bound gives: a trait of the program, how its
+values are copied, whether `print` writes them, and whether they may be
+moved and destroyed, `owned`. -/
+structure Bound where
+  trait : Option Name
+  copying : Copying
+  writable : Bool
+  owned : Bool
 
 /-- A struct the program declares: its fields, how it is copied, whether it
 is `@fieldwise_init` (otherwise it declares `__init__`), whether it has a
 `__deinit__`, its getters `g(self) -> T`, and its setters
 `s(mut self, d: T)`, each with the field of the number type `T` that it
 adds `d` to. `checks` and `puts` are the getters and setters that may
-raise. -/
+raise. `methods` are the methods it has from the trait it conforms to,
+those that `impls` declares and those that are the trait's defaults,
+`traits` the traits of the program that it meets, and `conformances` the
+traits it names beside that of its `copying`. An `archetype` stands for a
+type parameter in a body, or for a trait in its defaults, and has no
+fields; one that is not `owned` is neither moved nor destroyed. -/
 structure SInfo where
   name : Name
   fields : List (Name × Ty)
@@ -75,23 +117,35 @@ structure SInfo where
   setters : List (Name × Name × Ty) := []
   checks : List (Name × Name × Ty) := []
   puts : List (Name × Name × Ty) := []
+  methods : List MInfo := []
+  impls : List FunDecl := []
+  traits : List Name := []
+  conformances : List Name := []
+  writable : Bool := false
+  owned : Bool := true
+  archetype : Bool := false
 
 /-- A function the program declares: its name, parameters, result and
-origin, and whether it is declared `raises`. -/
+origin, and whether it is declared `raises`. A generic one has a bound for
+each type parameter, which the parameters and the result name as a struct;
+`typeArgs` are the structs for them in an instance (`Env.instances`). -/
 structure FInfo where
   name : Name
   params : List Param
   result : Ty
   origin : Option (List Name) := none
   raises : Bool := false
+  bounds : List (Name × Bound) := []
+  typeArgs : List Name := []
 
 /-- What the declarations so far give: the structs, the functions that a
-later function may call, the tuple types that the program uses, and its
-features. -/
+later function may call, the tuple types that the program uses, its
+traits, and its features. -/
 structure Env where
   structs : List SInfo := []
   tuples : List Ty := []
   funs : List FInfo := []
+  traits : List TInfo := []
   features : Features := {}
 
 /-- More than how deep the types of the program nest: a struct may hold a
@@ -145,6 +199,25 @@ def Env.copying (env : Env) (t : Ty) : Copying :=
   match elemTys? t with
   | some ts => (ts.map env.partCopying).foldl meetCopying .implicit
   | none => env.partCopying t
+
+/-- Whether `t` is a type parameter, or a trait in its defaults. -/
+def Env.isArchetype (env : Env) : Ty → Bool
+  | .struct s => (env.struct? s).any (·.archetype)
+  | _ => false
+
+/-- Whether the struct or type parameter `si` meets the bound `b`. -/
+def SInfo.meets (si : SInfo) (b : Bound) : Bool :=
+  b.trait.all si.traits.contains && meetCopying b.copying si.copying == b.copying &&
+    (!b.writable || si.writable) && (!b.owned || si.owned)
+
+/-- The function `fi` for each choice of structs, or type parameters in
+scope, that meet its bounds; itself alone when it is not generic. -/
+def Env.instances (env : Env) (fi : FInfo) : List FInfo :=
+  fi.bounds.foldl (init := [fi]) fun fis (x, b) => fis.flatMap fun fi =>
+    (env.structs.filter (·.meets b)).map fun si =>
+      let put (t : Ty) : Ty := if t == .struct x then .struct si.name else t
+      { fi with params := fi.params.map fun p => { p with ty := put p.ty }, result := put fi.result,
+                typeArgs := fi.typeArgs ++ [si.name] }
 
 /-- A variable in scope and its ownership state. -/
 structure Var where

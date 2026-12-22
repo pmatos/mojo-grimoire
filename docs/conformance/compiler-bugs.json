@@ -471,6 +471,34 @@
     },
     {
       "decision_log": null,
+      "issue": 1597,
+      "title": "a local comptime takes the value of a later comptime of the same name, unless something uses it in between",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-comptime-order.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1597,
+      "title": "an unused comptime inside a nested block is never checked: comptime A = nope is accepted",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-unused-comptime.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1597,
+      "title": "the compiler crashes on `except Optional:`, a generic type that has an implicit initializer, with no arguments",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-except-generic.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1597,
+      "title": "the compiler segfaults when a program declares its own trait Deinitable, if the file's name sorts before std",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1597-own-deinitable.json"
+    },
+    {
+      "decision_log": null,
       "issue": 1593,
       "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
@@ -478,31 +506,10 @@
     },
     {
       "decision_log": null,
-      "issue": 1821,
-      "title": "break, continue or return out of a try whose finally can raise segfaults the compiler inside an outer try",
+      "issue": 1592,
+      "title": "the compiler segfaults when a tuple field of a field is assigned on one path and the outer field is assigned later",
       "suite_programs": [],
-      "entry": "compiler-bugs/issue-1821-finally-exit-crash.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 1821,
-      "title": "an __exit__ that takes its error as ref e or *e segfaults the compiler in a function that raises",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-1821-exit-ref-crash.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 1821,
-      "title": "an __exit__ for errors is silently ignored when two of them take different types or its bound is Writable",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-1821-exit-overload-ignored.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 1821,
-      "title": "input() returns a String that is not valid UTF-8, and iterating over it reads past its end",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-1821-input-utf8.json"
+      "entry": "compiler-bugs/issue-1592-nested-tuple.json"
     }
   ]
 }

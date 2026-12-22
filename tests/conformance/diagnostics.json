@@ -134,7 +134,11 @@
       "class": "ambiguousCall"
     },
     {
-      "pattern": "^cannot access (instance field|method) '.*' directly; did you mean 'self\\.'\\?$",
+      "pattern": "^cannot access (instance field|method|comptime) '.*' directly; did you mean '[Ss]elf\\.'\\?$",
+      "class": "unknownVariable"
+    },
+    {
+      "pattern": "^unqualified access to struct parameter '.*'; use 'Self\\..*' instead$",
       "class": "unknownVariable"
     },
     {

@@ -45,7 +45,7 @@ def genStmt (env : Env) (sh : Shape) : Nat → GC (List Stmt)
       (6, pure (simpleStmt env sh)),
       (2, pure (ifStmt env sh n)),
       (loops, pure (whileStmt env sh n)),
-      (if env.features.raising then 3 else 0, pure (tryStmt env sh n)),
+      (if env.features.raising && !env.structs.any (·.archetype) then 3 else 0, pure (tryStmt env sh n)),
       (if mayRaise (← get) then 2 else 0, pure (raiseStmt env sh)),
       (1, pure (deferredStmt env sh n))] (pure (simpleStmt env sh)))
     g
@@ -53,9 +53,7 @@ termination_by n => (n, 0, 0)
 
 /-- `if c:` with a block, and an `else` block or none. -/
 def ifStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
-  newStatement
-  let c ← genE env .bool sh.exprDepth
-  newStatement
+  let c ← testOf env sh
   let pre := (← get).vars
   let (yes, vy) ← inBlock (genBlock env sh n)
   if ← lift (chance 1 2) then
@@ -98,8 +96,7 @@ def deferredStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   newStatement
   let t ← lift (pick (varTypes env) .int)
   let x ← declareFresh "u" t false
-  let c ← genE env .bool sh.exprDepth
-  newStatement
+  let c ← testOf env sh
   let pre := (← get).vars
   let branch : GC (List Stmt) := do
     let ss ← genBlock env sh n
@@ -121,9 +118,10 @@ termination_by (n, 3, 0)
 ends with a `raise` under an `if` half of the time, and whenever it holds a
 loop. No block of the statement gives a struct or tuple variable from
 outside it another value whole, and the handler moves none. What the
-handler uses of these is read after the statement when their end shows, so
-that no value lives on for the handler alone. No `try` in a
-`finally` has a `finally` of its own, on which the compiler crashes. -/
+handler uses of these the `else` does not move, and it is read after the
+statement when its end shows, so that no value lives on for the handler
+alone. No `try` in a `finally` has a `finally` of its own, on which the
+compiler crashes. -/
 def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   newStatement
   let c ← get
@@ -140,19 +138,19 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   -- What follows raises to where the whole statement does.
   let normal := restrict pre vb
   modify fun c' => { c' with raiseDepth := c.raiseDepth, vars := normal }
+  let caught := (interrupted pre [vb]).map fun v => { v with stays := v.stays || hasParts v.ty }
+  let (handler, vh) ← if catches then
+      modify fun c' => { c' with vars := caught }
+      let e ← if ← lift (chance 2 3) then some <$> lift (fresh "e") else pure none
+      let (ss, vh) ← inBlock (genBlock env sh n)
+      pure (caughtStmts e ++ ss, vh)
+    else pure ([], caught)
+  let handles (v : Var) := hasParts v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
+  modify fun c' => { c' with vars := normal.map fun v => { v with stays := v.stays || handles v } }
   let (other, vo) ← if hasElse then inBlock (genBlock env sh n) else pure ([], normal)
   let normal := restrict normal vo
-  let mut after := normal
-  let mut ends := [vb, vo]
-  let mut handler := []
-  if catches then
-    let caught := (interrupted pre [vb]).map fun v => { v with stays := v.stays || hasParts v.ty }
-    modify fun c' => { c' with vars := caught }
-    let e ← if ← lift (chance 2 3) then some <$> lift (fresh "e") else pure none
-    let (ss, vh) ← inBlock (genBlock env sh n)
-    handler := caughtStmts e ++ ss
-    after := merge normal (restrict caught vh)
-    ends := vh :: ends
+  let mut after := if catches then merge normal (restrict caught vh) else normal
+  let ends := if catches then [vh, vb, vo] else [vb, vo]
   let mut last := []
   if hasFinally then
     let start := (interrupted pre ends).map ({ · with pinned := true })
@@ -166,8 +164,7 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       { v with kept := w.kept, stays := w.stays, moved, reset }
     | none => v
   modify fun c' => { c' with raiseDepth := c.raiseDepth, inFinally := c.inFinally, guarded := c.guarded, vars := after }
-  let used := after.filter fun v => env.features.deinits && hasParts v.ty && v.init &&
-    MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
+  let used := after.filter fun v => env.features.deinits && v.init && handles v
   pure (tryCatch body (if catches then some handler else none) other last :: used.reverse.flatMap (printPart env))
 termination_by (n, 3, 0)
 

@@ -69,7 +69,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The types of the variables in scope, innermost first, the variables
 that may not change: loop counters, `read` and `ref` parameters, and `ref` bindings that
-may not change what they point to, and the structs that the declarations
+may not change what they point to, the `read` parameters among them, and the structs that the declarations
 resolve in their order (`MojoGrimoire.Check.resolvedInOrder`), found once
 for the program (#880). -/
 structure TyEnv where
@@ -78,6 +78,7 @@ structure TyEnv where
   resolved : List Name
   localRefs : List Name := []
   counters : List Name := []
+  readParams : List Name := []
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
