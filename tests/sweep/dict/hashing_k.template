@@ -1,0 +1,12 @@
+from std.hash import Hasher
+struct K(Hashable):
+    var n: Int
+    def __init__(out self, n: Int): self.n = n
+    def __hash__[H: Hasher](self, mut hasher: H):
+        print("hash", self.n)
+        (self.n % 10).__hash__(hasher)
+
+
+#each
+$body
+#end

@@ -29,13 +29,15 @@ implicit: it is `None` as the argument of `List` or `Array`, where the
 parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with `raises` when it may raise, and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
-read as a type (`literalTy`) is the literal. -/
+read as a type (`literalTy`) is the literal, and the type of the hashers
+(`hasherName`) the parameter's type `Some[Hasher]`. -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
   | .noneType | .unknown => "None"
+  | .struct "Hasher[]" => "Some[Hasher]"
   | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"

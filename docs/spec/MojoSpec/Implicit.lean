@@ -5,6 +5,9 @@ import MojoSpec.Parse.Dispatch
 import MojoSpec.Parse.BuiltinNames
 import MojoSpec.Parse.TupleTypes
 import MojoSpec.Parse.OptionalTypes
+import MojoSpec.Parse.Library
+import MojoSpec.Parse.HashTypes
+import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
@@ -14,6 +17,7 @@ import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.OptionalValues
+import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.String
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Binary
@@ -55,6 +59,12 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.OptionalTypes "The members of optional values" MojoSpec.Parse.OptionalTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
@@ -72,6 +82,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TupleValues "Tuple values" MojoSpec.Parse.TupleValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 

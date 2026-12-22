@@ -24,7 +24,8 @@ Pass the receiver first. Borrow a transfer used by a read operation.
 A quoted literal receiver calls the literal's own method, except for
 a slice, which is the String's, and an operator on a literal calls its
 own operator method. The copy of a literal is a literal of
-the same text (`receiverCall`, `StringOp.literalResult`). For `startswith` and `endswith` supply the missing byte bounds. With
+the same text (`receiverCall`, `StringOp.literalResult`). The `__hash__`
+of a String takes it into the hasher given. For `startswith` and `endswith` supply the missing byte bounds. With
 only the affix, use `0` and `-1`. With the start present, use `-1`
 for the end. For a padding method with only a width, supply a space as
 the fill. Any other argument count is checked as written.
@@ -76,9 +77,9 @@ MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 
 MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
-MojoGrimoire.Parse.receiverCall 4467968715538772698
+MojoGrimoire.Parse.receiverCall 14836613401402546773
 
-MojoGrimoire.Parse.textTy 10292235057820110693
+MojoGrimoire.Parse.textTy 17877160816813405963
 
 MojoGrimoire.Parse.justifyFill 16239890885667885474
 

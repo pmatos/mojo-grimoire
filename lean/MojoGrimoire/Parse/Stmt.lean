@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.FunDecl
+import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
 
 /-!
@@ -257,7 +258,10 @@ def decls : Nat → Program → P Program
   | 0, _ => fail "a program too long"
   | n + 1, prog => do
     match ← peek with
-    | none => pure { prog with defaults := (← get).defaults }
+    | none =>
+      let st ← get
+      let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
+      pure { prog with defaults := st.defaults }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next
@@ -281,6 +285,7 @@ def decls : Nat → Program → P Program
       let _ ← next
       let fd ← funDecl none n
       decls n (addFun prog fd (← get).typeParams)
+    | some (.ident "from") => importLine n; decls n prog
     | _ => fail "expected a struct or a function"
 
 /-- Parses the text of a `.mojo` file, before inference, and gives each
@@ -298,7 +303,7 @@ def parseLines (source : String) :
   if let some e := firstFileError lexed then throw e
   let toks := lexed.tokens
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [] }
+    { toks, lines := [], bodies := [], imports := importsOf toks }
   if let some layout := lexed.layoutError then
     if let .error e := parsed then
       if e.line < layout.line then throw e

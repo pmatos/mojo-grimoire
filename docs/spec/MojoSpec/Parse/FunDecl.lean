@@ -85,7 +85,7 @@ is `@staticmethod` before a free function, as an unknown decorator there.
 ```pins
 MojoGrimoire.Parse.conv 4740833896655282638
 
-MojoGrimoire.Parse.params 10865225892129906272
+MojoGrimoire.Parse.params 13072575457131674072
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
@@ -93,7 +93,7 @@ MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 8146167763216842038
+MojoGrimoire.Parse.funDecl 1636061915987069330
 
 MojoGrimoire.Parse.staticDecorator 2358548296609347510
 

@@ -45,7 +45,8 @@ the program has the methods it takes after its own. They are not members
 written in its body: a default is checked once, where its trait stands,
 with the trait as the type of `self`, and runs on every struct that takes
 it. A static default stays static. Each struct that declares `Writable`
-then has its writers (`withWriters`).
+then has its writers (`withWriters`), and each that declares `Hashable` its
+`__hash__` (`withHash`).
 :::
 
 ```pins
@@ -67,5 +68,5 @@ MojoGrimoire.Parse.inheritedCopying 15017684713270693338
 
 MojoGrimoire.Parse.StructDecl.withTraitMethods 7900633340565581498
 
-MojoGrimoire.Parse.supplyTraitMethods 14249587994535495290
+MojoGrimoire.Parse.supplyTraitMethods 14685862780979373805
 ```

@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
+import MojoGrimoire.Check.HashCalls
 
 /-!
 What the checker looks up in a program: the signature of each call and method call
@@ -113,6 +114,7 @@ method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
+  if let some sig := hashSig f then pure sig else
   if f == tupleCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
@@ -143,7 +145,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
         else memberCallError prog s m)
-    | none => throw ((instanceError prog f).getD (.unknownVariable f))
+    | none => if f == "hash" then pure hashFunSig else throw ((instanceError prog f).getD (.unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds

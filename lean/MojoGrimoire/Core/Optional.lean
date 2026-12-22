@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Syntax
 
 /-!
@@ -25,8 +26,9 @@ def isOptionalTy : Ty → Bool
   | _ => false
 
 /-- Whether `s` names a type of the prelude applied to its arguments that
-the program declares as a struct: one of tuples or of optional values. -/
-def isAppliedName (s : Name) : Bool := isTupleName s || isOptionalName s
+the program declares as a struct: one of tuples, of optional values or of
+hashers. -/
+def isAppliedName (s : Name) : Bool := isTupleName s || isOptionalName s || isLibraryName s
 
 /-- Whether `t` is a type of tuples or of optional values. -/
 def isAppliedTy (t : Ty) : Bool := isTupleTy t || isOptionalTy t

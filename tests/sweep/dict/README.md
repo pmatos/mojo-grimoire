@@ -205,6 +205,28 @@ table instead (point 8), and a dictionary literal copies each pair twice.
       What can raise in a function that cannot is `raisingCall`
       (`ra_noraise_*`).
 
+11. **`hash` and `Hashable`.** `hash(x)` reads one value whose type
+    conforms to `Hashable` and gives a `UInt64` (`hs_type2`). Another type
+    is `typeMismatch` (`hs_none`, `hs_no_trait`, `hs_list_bad`), another
+    number of arguments `arityMismatch` (`hs_two`, `hs_zero`).
+    - A struct says what is hashed in `__hash__(self, mut hasher: H)`, with
+      `H: Hasher` or `Some[Hasher]`, by `x.__hash__(hasher)` for each part
+      (`hs_call_twice`, `hs_pass_on`). A string or integer literal has no
+      `__hash__` (`hs_lit_hash`, `hs_int_lit_hash`), and `hasher.update`
+      takes bytes only (`hs_update_int`).
+    - A struct without one gives its fields in order (`hs_derive_*`). A
+      field without a hash is an error only when a value is hashed
+      (`hs_derive_bad_unused`, `hs_nested_unhashable`).
+12. **Imports.** `Hasher` and `Set` are known only where the file imports
+    them, `from std.hash import Hasher`, on any line among its
+    declarations (`im_last`, `im_no_import`). Names of the prelude may be
+    imported too (`im_list`, `im_hash`). A declaration of an imported name
+    is `duplicate` (`im_and_struct`, `im_fn_named`); a variable may have it
+    (`im_var_named`).
+    - `(a, b,)`, `import a as b`, `import *`, `import std.hash` and an
+      import in a function work as in Python (`im_paren`, `im_as_used`,
+      `im_wild`, `im_mod`, `im_in_main`).
+
 ## Tested by prediction
 
 - **Ownership.** A generator wrote random functions of 9 statements over
@@ -234,6 +256,7 @@ converts to, so the error names the type of a value.
 - `x_*`, `ro_*`: references, and dictionaries that cannot change; `er_*`:
   which error comes first; `t_*`: the table and the hash; `r_*`: random
   functions.
+- `hs_*`: `hash` and `__hash__`; `im_*`: imports.
 
 Not recorded, since each is a syntax error with no class by design:
 `{1: 2, 3}`, `{1, 2: 3}`, `{**a}`, `{*a}`, `{1:}`, `{:1}`, `{1,,2}`,
@@ -253,5 +276,7 @@ draft report for #177:
 
 ## Status
 
-The model has no dictionaries yet: `behind.json` lists every probe here on
-which it is behind. Next is step 4, the model.
+The model has the hash, the table, `hash(x)`, `Hashable` and the imports of
+the names that it has; it has no dictionaries yet. `behind.json` lists every
+probe here on which it is behind. Next is the type `Dict` in step 4, the
+model.

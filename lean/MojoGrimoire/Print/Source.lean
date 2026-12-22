@@ -251,8 +251,14 @@ def structLines (sd : StructDecl) (ms : List Member)
   let body := ms.flatMap (memberLines sd generics defaults)
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The text of a program, its declarations in the order of
-`Program.declOrder`, a blank line between two, and a line break at the
+/-- The import that the program `prog` needs: that of `Hasher`, when one of
+its functions or methods takes a hasher. -/
+def importLines (prog : Program) : List String :=
+  let funs := prog.funs ++ prog.structs.flatMap (·.methods)
+  if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []
+
+/-- The text of a program: its import, if it needs one, and its declarations
+in the order of `Program.declOrder`, a blank line between two, and a line break at the
 end. The type parameters of a generic function go with the first function
 of its name. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
@@ -261,7 +267,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
       funLines 0 fd (if prog.funs.findIdx (·.name == fd.name) == i then (prog.generics.lookup fd.name).getD [] else [])
         ((prog.defaults.lookup fd.name).getD [])
     | .struct i ms => prog.structs[i]?.map (structLines · ms prog.generics prog.defaults)
-  "\n\n".intercalate (decls.map ("\n".intercalate ·)) ++ "\n"
+  "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 mutual
 /-- Whether a place holds no construct that only elaboration inserts. -/

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Overloads
 
 /-!
@@ -41,11 +42,13 @@ named `arrayGetName`, stays a call, whose index the compiler passes by reference
 type expected, as its parameter takes any `Indexer`, which no list
 literal converts to. A getter's index of another integer type is converted (`intIndex`).
 The same holds for `concat` and `extend` except for a list literal,
-which its parameter types. Any other call stays as it is. Each call infers
+which its parameter types. A call that takes a value into a hasher is one of
+`hashingCall`. Any other call stays as it is. Each call infers
 its arguments once, so nested calls take time linear in their depth. -/
 def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
     (pt : Option Ty) (p : Place) (m : Name) (res : Option Ty) (raw : List Expr)
     (args : Thunk (List Expr)) : Expr × Option Ty :=
+  if let some r := hashingCall prog (placeValue p, pt) m typed then r else
   let call := fun (as : List Expr) => (Expr.method p m as, res)
   match pt, m, concatLength m with
   | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _ => match args.get with

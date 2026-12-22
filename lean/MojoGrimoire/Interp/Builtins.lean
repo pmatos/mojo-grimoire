@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.String
+import MojoGrimoire.Interp.HashCalls
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
@@ -55,6 +56,33 @@ def numInPlaceResult (op : BinOp) (prepare : EvalM (List Pending))
   finish ps (pure .none) args
   pure (.value .none)
 
+/-- The call that takes a value into a hasher (#1770): both are loaded, the
+hasher `mut` first, the values last used are released, and the hasher is
+changed in its place. -/
+def hashIntoResult (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
+    (drop : EvalM Unit) (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
+  let ps ← prepare
+  let args ← load ps
+  let [hasher, value] := args | stuck "a hash without a value"
+  let some r := hasher.cell | stuck "a hasher without a location"
+  let some v := hashInto (← readRef r) (← value.read) | stuck "a hash of another value"
+  drop
+  writeRef r v
+  finish ps (pure .none) args
+  pure (.value .none)
+
+/-- A call that `result` gives the value of from those of its arguments
+(#1770), which are read before the values last used are released. -/
+def readingResult (result : List Value → Option Value) (prepare : EvalM (List Pending))
+    (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
+    (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
+  let ps ← prepare
+  let args ← load ps
+  let some v := result (← args.mapM (·.read)) | stuck "a call on values that it does not take"
+  drop
+  finish ps (pure v) args
+  pure (.value v)
+
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
@@ -67,6 +95,9 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     return ← stringResult fuel op (prepare op.signature.params args) load drop cleanup
   if let (some (_, op, _), some sig) := (Check.numInPlaceOp f, Check.numInPlaceSig f) then
     return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
+  if let some sig := Check.hashSig f then
+    return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
+      else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release

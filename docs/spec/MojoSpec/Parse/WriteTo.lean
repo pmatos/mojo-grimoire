@@ -11,22 +11,24 @@ The readable blocks of the section that renders `MojoGrimoire.Parse.WriteTo`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Writer parameters: readable blocks" =>
+#doc (Manual) "Writer and hasher parameters" =>
 
 :::moduleDocs
 :::
 
 A function may take a `Writer`, which in the subset is a `String`.
 
-:::readable MojoGrimoire.Parse.writerMark MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
-*Definition: `Writer` parameters.* A parameter's type may be `Some[K]`, a
+:::readable MojoGrimoire.Parse.writerMark MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
+*Definition: `Writer` and `Hasher` parameters.* A parameter's type may be `Some[K]`, a
 value of some type that conforms to the trait `K`. The subset has
-`Some[Writer]` only: any other trait there is a syntax error. Since
+`Some[Writer]` and `Some[Hasher]` only: any other trait there is a syntax error. Since
 `String` is the only type of the subset that conforms to `Writer`, a
 parameter of type `Some[Writer]` is a `String` parameter. So is one whose
 type is a type parameter bounded by `Writer` alone, as in
 `def write_to[W: Writer](self, mut w: W)`, and that type parameter is no
 longer one of the function's: a function with no other is not generic.
+In the same way a parameter with the trait `Hasher` is a hasher, in a file
+that imports that name.
 :::
 
 :::readable MojoGrimoire.Parse.Place.mentions MojoGrimoire.Parse.Expr.misuses MojoGrimoire.Parse.Expr.listMisuses MojoGrimoire.Parse.Stmt.misuses MojoGrimoire.Parse.Stmt.blockMisuses MojoGrimoire.Parse.outsideWriter MojoGrimoire.Parse.writerMisused
@@ -41,9 +43,9 @@ the subset.
 ```pins
 MojoGrimoire.Parse.writerMark 9914280805592708842
 
-MojoGrimoire.Parse.someType 7078566873046816437
+MojoGrimoire.Parse.someType 18089263273792634004
 
-MojoGrimoire.Parse.writerParams 11050205654049306320
+MojoGrimoire.Parse.writerParams 1285858800678228946
 
 MojoGrimoire.Parse.Place.mentions 15031803300846804126
 
@@ -58,4 +60,6 @@ MojoGrimoire.Parse.Stmt.blockMisuses 9313338529871839097
 MojoGrimoire.Parse.outsideWriter 13903572570554178970
 
 MojoGrimoire.Parse.writerMisused 7549643443049071936
+
+MojoGrimoire.Parse.hasherTy 12564179454943608011
 ```

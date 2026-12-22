@@ -36,4 +36,7 @@ be unrecognized.
 - Keyword arguments and default values of parameters
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
-- Modules and packages: `import` and `from … import`.
+- Modules and packages. Of `import`, only the lines `from std.hash import …`
+  and `from std.collections import …` for the names that the specification
+  has, among the declarations of the file
+  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
