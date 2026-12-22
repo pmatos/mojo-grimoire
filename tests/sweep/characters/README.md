@@ -107,7 +107,8 @@ These programs are left out of the probes.
   `modular/modular#7860`.
 - `s.as_bytes()[0] = 88` stores into the bytes that `s` shares. It changes
   every copy of a long text, and when `s` still holds a literal it does
-  nothing at -O3 and crashes at -O0.
+  nothing at -O3 and crashes at -O0. The draft of a report is in
+  [issue-1820-as-bytes-store.json](../../../docs/conformance/compiler-bugs/issue-1820-as-bytes-store.json).
 - `Float64("+-1")` is -1. Modular fixed it after the reference version.
 
 ## How it was checked
