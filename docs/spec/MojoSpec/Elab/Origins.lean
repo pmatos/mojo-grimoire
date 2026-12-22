@@ -38,7 +38,8 @@ body that validation accepts gives.
 :::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee
 *Definition: callees.* The destruction of values follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the
-type of $`p`, and so the signature of the method a call names. A call's signature, that of a function, of a
+type of $`p` and a value that a temporary holds the type of the call or
+copy that makes it, and so the signature of the method a call names. A call's signature, that of a function, of a
 struct's construction or of a method, comes with its arguments, the
 receiver of a method first.
 :::
@@ -86,7 +87,9 @@ themselves.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
-*Definition: places that are apart.* Two places are apart when they start
+*Definition: places that are apart.* A place starts from its variable, a
+member of a value that a call returns from the temporary that holds it.
+Two places are apart when they start
 from different variables, or when a field name tells them apart at the same
 depth. The steps from the variable down to a place, each index marked only
 by the kind of container it subscripts, decide (`placeSteps`,
@@ -140,7 +143,7 @@ the result keeps the slots it can denote alive.
 ```pins
 MojoGrimoire.Elab.TyEnv 8803222123172763763
 
-MojoGrimoire.Elab.placeTyOf 5404941838449857316
+MojoGrimoire.Elab.placeTyOf 1908420951297515125
 
 MojoGrimoire.Elab.refCallee 15971580936341360951
 
@@ -158,7 +161,7 @@ MojoGrimoire.Elab.refPlaces 10313519617200718243
 
 MojoGrimoire.Elab.originPlaces 1501224657417449659
 
-MojoGrimoire.Elab.rootOf 11309250586572055590
+MojoGrimoire.Elab.rootOf 8800362755606713279
 
 MojoGrimoire.Elab.placeSteps 775907280397521916
 

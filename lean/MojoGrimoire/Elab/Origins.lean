@@ -34,12 +34,16 @@ open MojoGrimoire.Core MojoGrimoire.Check
 abbrev TyEnv := List (Name × Ty)
 
 mutual
-/-- The type of the place `p`, if the variables `env` give it one. -/
+/-- The type of the place `p`, if the variables `env` give it one. A value
+that a call returns or a copy makes, held in a hidden variable, has the type
+of what makes it, before that variable is declared (#1599). -/
 def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (placeTyOf prog env p).bind fun t => (fieldOf prog t f).toOption
   | .index p _ => (placeTyOf prog env p).bind fun t => (indexedOf t).toOption
   | .transferred p => placeTyOf prog env p
+  | .deref _ (.copy p) | .deref _ (.temp _ (.copy p)) => placeTyOf prog env p
+  | .deref _ (.temp x e) => env.lookup x <|> (refCallee prog env e).map (·.1.result)
   | .deref _ e => (refCallee prog env e).map (·.1.result)
 
 /-- The signature of what the expression `e` calls, with its arguments, the
@@ -167,9 +171,10 @@ def originPlaces (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
   | _, _ => []
 end
 
-/-- The variable a place starts from. -/
+/-- The variable a place starts from: the hidden one that holds a call's
+value for a member of it. -/
 def rootOf : Place → Name
-  | .var x | .deref x _ => x
+  | .var x | .deref _ (.temp x _) | .deref x _ => x
   | .field p _ | .index p _ | .transferred p => rootOf p
 
 /-- The steps from the variable that `p` starts from down to `p`, from the

@@ -117,10 +117,11 @@ private def exhausted : Program :=
   | .ok p => run p 10000 == .finished ["2"]
   | _ => false
 
--- A field of a call returning a value remains outside the subset (#206).
+-- A field of a call returning a value is a place in the temporary that
+-- holds it (#1599).
 #guard match parseSubset ("@fieldwise_init\nstruct Token(Movable):\n    var n: Int\n" ++
     program ["for i in range(Token(2).n): print(i)"]) with
-  | .error (.outside o) => o.message == "a field, element or method of a call that returns a value"
+  | .ok p => run p 10000 == .finished ["0", "1"]
   | _ => false
 
 end MojoGrimoireTest.Parse.ForRange

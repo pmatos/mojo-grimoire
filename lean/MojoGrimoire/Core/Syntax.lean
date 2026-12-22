@@ -234,13 +234,21 @@ moves into the call's `self`. Only elaboration writes it, where the call is
 the last use of `x`. -/
 def takenReceiver (x : Name) : Place := .transferred (.var x)
 
+/-- Whether the place `p` is the whole of the hidden variable `x` that holds
+the value a call returns. -/
+def Place.heldIn (p : Place) (x : Name) : Bool :=
+  match p with
+  | .var y | .deref _ (.temp y _) => x == y
+  | _ => false
+
 /-- The variable that the call of a method `e`, which destroys the places
 `pre` once its operands are read, moves into its `self` (`takenReceiver`),
-the call with `x^` as its receiver, and what is left of `pre`. -/
+the call with `x^` as its receiver, and what is left of `pre`. The receiver
+may be the hidden variable that holds a value (`Place.heldIn`). -/
 def Expr.takenReceiver? (e : Expr) (pre : List Place) : Option (Expr × List Place) :=
   match e, pre with
-  | .method (.var x) m es, .transferred (.var y) :: ds =>
-    if x == y then some (.method (.transferred (.var x)) m es, ds) else none
+  | .method p m es, .transferred (.var y) :: ds =>
+    if p.heldIn y then some (.method (.transferred p) m es, ds) else none
   | _, _ => none
 
 /-- The expression `e`, but a variable moved out at its last use

@@ -45,11 +45,12 @@ with no argument it is an empty list, and with more than one it is
 $`p.m(e^*)` resolves its arguments (`resolveMethodArgs`) and takes its
 signature from `calledMethodSig`: when the receiver's type has no method
 $`m` but a field $`m`, it is a call of that field, rejected once its
-arguments are typed.
+arguments are typed. A receiver that is the whole value a call returns,
+which no reference gives, is held for the method's `self` (`methodCall`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkMethodCall 17879929531638749959
+MojoGrimoire.Check.checkMethodCall 1995512406096264002
 
 MojoGrimoire.Check.builtinCall 4222186443831630338
 

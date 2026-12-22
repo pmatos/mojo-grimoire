@@ -69,8 +69,9 @@ private def rejectsImmutable (body : List String) : Bool :=
 #guard (read ["ref r = same(p).a", "var q = p^", "print(r)"]).toOption.any fun prog =>
   run prog 100000 matches .rejected ⟨"main", .uninitializedUse _⟩
 #guard rejects ["print(same(p, 1).a)"] (.arityMismatch "same" 1 2)
--- A call that returns a value has no location to read (#206).
-#guard outside ["print(mk().a)"]
+-- A call that returns a value is held in a temporary whose members are
+-- places (#1599).
+#guard prints ["print(mk().a)"] ["1"]
 #guard outside ["print(len(p.l).b)"]
 -- An undeclared function is its own error before the access needs a
 -- place, as in #1135 (#1595; probe error-order/deref_unknown_callee).

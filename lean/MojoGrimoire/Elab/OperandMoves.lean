@@ -90,16 +90,19 @@ structure Passing where
   only : Name → Bool
   held : Name → Bool := fun _ => false
 
-/-- Whether the receiver `q` of a call of the method `m` with the arguments
-`es`, which destroys `dying` once its operands are read, moves into the
-call's `self`: it is a variable, and it moves there as an argument would that
-comes before `es` (`movesTo`). -/
+/-- The variable whose value moves into the `self` of a call of the method
+`m` on the receiver `q` with the arguments `es`, which destroys `dying` once
+its operands are read: a variable that moves there as an argument would
+that comes before `es` (`movesTo`), or the hidden variable that holds the
+value of a call, which a `self` that owns it takes whole (#1599). -/
 def takesReceiver (prog : Program) (env : TyEnv) (dying : List Place) (q : Place) (m : Name)
-    (es : List Expr) : Bool :=
+    (es : List Expr) : Option Name :=
   match q, methodSigOn prog env q m es.length with
   | .var x, some { self := some self, params, .. } =>
-    movesTo prog env (copiedOnly prog env params es) dying self es x
-  | _, _ => false
+    if movesTo prog env (copiedOnly prog env params es) dying self es x then some x else none
+  | .deref _ (.temp x _), some { self := some self, .. } =>
+    if owns self && dying.contains (.var x) then some x else none
+  | _, _ => none
 
 /-- The deaths of an operation with the operands `args`, which destroys `pre`
 once they are read. A death never goes before one that comes first and that
@@ -157,7 +160,8 @@ mutual
 its last copies into owning destinations turned into moves, and each variable
 that a copy reads last dying there (`Passing.settle`), and what is left of
 `pre`. The variables `gone` die earlier, in an operation around `e`. The
-calls that locate a reference are left as they are. An expression that is
+calls that locate a reference are left as they are, but not a call whose
+value a hidden variable holds (`movePlace`). An expression that is
 marked with no drops keeps its mark. -/
 def moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) : Expr → Expr × List Place
   | .withDrops op dead early post =>
@@ -172,9 +176,9 @@ def moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) : Expr → Exp
     let p := passing prog env (.method q m es)
     let d := p.deaths prog env es pre
     let taken := takesReceiver prog env d.dying q m es
-    let gone' := if taken then q :: d.gone else d.gone
-    (.method q m (p.settle prog env d (moveOps prog env (gone ++ gone') es)),
-      (if taken then [.transferred q] else []) ++ pre.filter (!gone'.contains ·))
+    let gone' := match taken with | some x => .var x :: d.gone | none => d.gone
+    (.method (movePlace prog env gone q) m (p.settle prog env d (moveOps prog env (gone ++ gone') es)),
+      (taken.map takenReceiver).toList ++ pre.filter (!gone'.contains ·))
   | .callValue t c es =>
     let p := passing prog env (.callValue t c es)
     let d := p.deaths prog env es pre
@@ -190,12 +194,24 @@ def moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) : Expr → Exp
   | .unary op a => (.unary op (moveOp prog env gone [] a).1, pre)
   | .binary op a b => (.binary op (moveOp prog env gone [] a).1 (moveOp prog env gone [] b).1, pre)
   | .temp x a => (.temp x (moveOp prog env gone [] a).1, pre)
+  | .place q => (.place (movePlace prog env gone q), pre)
+  | .transfer q => (.transfer (movePlace prog env gone q), pre)
+  | .copy q => (.copy (movePlace prog env gone q), pre)
   | e => (e, pre)
 
 /-- The operands `es`, each as `moveOp` gives it. -/
 def moveOps (prog : Program) (env : TyEnv) (gone : List Place) : List Expr → List Expr
   | [] => []
   | e :: es => (moveOp prog env gone [] e).1 :: moveOps prog env gone es
+
+/-- The place `q`, with the call whose value a hidden variable at its root
+holds as `moveOp` gives it (#1599). -/
+def movePlace (prog : Program) (env : TyEnv) (gone : List Place) : Place → Place
+  | .deref k (.temp x a) => .deref k (.temp x (moveOp prog env gone [] a).1)
+  | .field q f => .field (movePlace prog env gone q) f
+  | .index q i => .index (movePlace prog env gone q) i
+  | .transferred q => .transferred (movePlace prog env gone q)
+  | q => q
 end
 
 /-- The expression `e` with its last copies turned into moves (`moveOp`). -/
@@ -238,7 +254,8 @@ theorem stripExpr_moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) 
     split <;> simp only [stripExpr, stripExpr_withDropsOf, stripExpr_moveOp prog env gone _ op]
   | .call f es => simp only [moveOp, stripExpr, stripExprs_settle, stripExprs_moveOps prog env _ es]
   | .method p m es =>
-    simp only [moveOp, stripExpr, stripExprs_settle, stripExprs_moveOps prog env _ es]
+    simp only [moveOp, stripExpr, stripExprs_settle, stripExprs_moveOps prog env _ es,
+      stripPlace_movePlace prog env gone p]
   | .callValue t c es =>
     simp only [moveOp, stripExpr, stripExprs_settle, stripExprs_moveOps prog env _ es,
       stripExpr_moveOp prog env gone _ c]
@@ -248,15 +265,33 @@ theorem stripExpr_moveOp (prog : Program) (env : TyEnv) (gone pre : List Place) 
   | .binary op a b =>
     simp only [moveOp, stripExpr, stripExpr_moveOp prog env gone _ a, stripExpr_moveOp prog env gone _ b]
   | .temp x a => simp only [moveOp, stripExpr, stripExpr_moveOp prog env gone _ a]
-  | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .funRef _ => rfl
+  | .place q => simp only [moveOp, stripExpr, stripPlace_movePlace prog env gone q]
+  | .transfer q => simp only [moveOp, stripExpr, stripPlace_movePlace prog env gone q]
+  | .copy q => simp only [moveOp, stripExpr, stripPlace_movePlace prog env gone q]
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => simp [moveOp]
 
 /-- So do the operands (`moveOps`). -/
 theorem stripExprs_moveOps (prog : Program) (env : TyEnv) (gone : List Place) (es : List Expr) :
     stripExprs (moveOps prog env gone es) = stripExprs es := by
   match es with
-  | [] => rfl
+  | [] => simp [moveOps]
   | e :: es =>
     simp only [moveOps, stripExprs, stripExpr_moveOp prog env gone _ e, stripExprs_moveOps prog env gone es]
+
+/-- So does a place (`movePlace`). -/
+theorem stripPlace_movePlace (prog : Program) (env : TyEnv) (gone : List Place) (q : Place) :
+    stripPlace (movePlace prog env gone q) = stripPlace q := by
+  match q with
+  | .deref k (.temp x a) => simp only [movePlace, stripPlace, stripExpr, stripExpr_moveOp prog env gone _ a]
+  | .field q f => simp only [movePlace, stripPlace, stripPlace_movePlace prog env gone q]
+  | .index q i => simp only [movePlace, stripPlace, stripPlace_movePlace prog env gone q]
+  | .transferred q => simp only [movePlace, stripPlace, stripPlace_movePlace prog env gone q]
+  | .var _ => simp [movePlace]
+  | .deref _ (.int _) | .deref _ (.num _) | .deref _ (.bool _) | .deref _ (.str _)
+  | .deref _ (.place _) | .deref _ (.transfer _) | .deref _ (.copy _) | .deref _ (.call ..)
+  | .deref _ (.method ..) | .deref _ (.unary ..) | .deref _ (.binary ..) | .deref _ (.list ..)
+  | .deref _ (.listInit ..) | .deref _ (.withDrops ..) | .deref _ (.funRef _)
+  | .deref _ (.callValue ..) => simp [movePlace]
 end
 
 /-- So does every expression (`moveExpr`). -/
