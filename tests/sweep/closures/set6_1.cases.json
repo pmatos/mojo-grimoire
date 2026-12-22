@@ -1,0 +1,11 @@
+{"template": "set6.template", "cases": [
+{"name": "mk_nocopy", "statements": ["var x = M(1)\ndef f() {var x}:\n    usem(x)\nf()"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "cc_nocopy", "statements": ["var x = M(1)\ndef f() {var x^}:\n    usem(x)\nvar g = f\nf()\ng()"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'def() -> None' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "cc_nocopy_last_use", "statements": ["var x = M(1)\ndef f() {var x^}:\n    usem(x)\nvar g = f\ng()\nprint(\"end\")"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'def() -> None' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "us_y18", "statements": ["var a = M(1)\ndef f() {imm a}:\n    usem(a)\nvar g = f\ng()\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 1", "del 1", "end"]},
+{"name": "df_29", "statements": ["var x = M(1)\ndef f() {var}:\n    usem(x)\nf()"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "df_30", "statements": ["var x = M(1)\ndef f() {var^}:\n    usem(x)\nf()"], "outcome": "finished", "stdout": ["new 1", "use 1", "del 1"]},
+{"name": "dt_disc_M", "statements": ["var x = M(1)\n_ = x^\nusem(x)"], "outcome": "finished", "stdout": ["new 1", "use 1", "del 1"]},
+{"name": "dt_disc_f_M", "statements": ["var x = M(1)\ndef f() {var x^}:\n    usem(x)\n_ = f^\nf()"], "outcome": "finished", "stdout": ["new 1", "use 1", "del 1"]},
+{"name": "dt_copy_f_M", "statements": ["var x = M(1)\ndef f() {imm x}:\n    usem(x)\nvar g = f\ng()\nf()"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 1", "del 1"]}
+]}

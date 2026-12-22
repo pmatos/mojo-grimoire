@@ -1,0 +1,38 @@
+{
+  "issue": 937,
+  "title": "a closure whose result is a reference to a ref parameter or an imm capture fails to build",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var x = 1\n    var y = 2\n\n    def f(ref t: Int) {imm x} -> ref[t] Int:\n        print(x)\n        return t\n\n    print(f(y))\n",
+  "compiler": "passes the checker, then fails: 'hlcf.return' op operand #0 has type '!kgen.none' but expected '!kgen.pointer<scalar<index>>'",
+  "fixed": "accepts it, and prints 1 and 2",
+  "model": "has no closures yet; the probes leave the case out (tests/sweep/closures/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A closure with captures that returns `ref[t]` of its `ref` parameter fails with an internal `hlcf.return` error\n\n### Bug description\n\nA nested function that returns a reference to its `ref` parameter builds when it captures nothing, and fails with an internal error when it has a capture list.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 1\n    var y = 2\n\n    def f(ref t: Int) {imm x} -> ref[t] Int:\n        print(x)\n        return t\n\n    print(f(y))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `1` and `2`. Without the capture list, and with a literal in place of `x`, it builds and gives the expected result.\n\n### Actual behavior\n\n`error: 'hlcf.return' op operand #0 has type '!kgen.none' but expected '!kgen.pointer<scalar<index>>'`, with the note `see current operation: \"hlcf.return\"(%1) : (!kgen.none) -> ()`.\n\n- It fails with every capture convention: `imm`, `mut`, `ref` and `var`.\n- A closure that returns a reference to an `imm` capture, `def f() {imm x} -> ref[x] Int: return x`, fails in the same way, while `{mut x}` and `{ref x}` build and work.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Only a web search for a duplicate was made from the cloud, not a search of the tracker itself. "
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the closure probes of #937.",
+    "2026-12-22: the variants in the draft were run on the pin."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the program builds without the capture list"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the internal error; no newer nightly was run"
+  }
+}

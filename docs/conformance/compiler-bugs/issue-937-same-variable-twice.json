@@ -1,0 +1,38 @@
+{
+  "issue": 937,
+  "title": "a closure that copies a variable and captures a closure that refers to it is rejected in generated code",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var x = 5\n\n    def f() {imm x}:\n        print(x)\n\n    def g() {imm f, var x}:\n        f()\n        print(x)\n\n    g()\n",
+  "compiler": "rejects it at `def main`: 'no matching function in initialization', with notes about the closure's generated initializers",
+  "fixed": "accepts it, and prints 5 twice, as it does when the copy has another name",
+  "model": "has no closures yet; the probes leave the case out (tests/sweep/closures/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Valid closure rejected with \"no matching function in initialization\" when it copies `x` and captures a closure that refers to `x`\n\n### Bug description\n\n`f` captures `x` by reference. `g` captures `f` and its own copy of `x`. The compiler rejects `g` with an error located at `def main`, about an initializer that it generated itself.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 5\n\n    def f() {imm x}:\n        print(x)\n\n    def g() {imm f, var x}:\n        f()\n        print(x)\n\n    g()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `5` twice. It does when the copy is made under another name (`var z = x`, then `{imm f, var z}`), and when `g` captures `x` by `imm`.\n\n### Actual behavior\n\n`error: no matching function in initialization`, with the notes `candidate not viable: missing required argument: 'copy'` and `candidate not viable: missing required argument: 'move'`, the second on a generated `def __init__(out self, *, deinit move: Self)`.\n\nThe same happens with the captures in the other order, with `f` capturing `x` by `mut`, with `{var f, var x}` and with `{imm f, var x^}`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Only a web search for a duplicate was made from the cloud, not a search of the tracker itself. "
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the closure probes of #937.",
+    "2026-12-22: the variants in the draft were run on the pin; those that build print 5 twice at all four levels."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the same program builds under another name"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the rejection; no newer nightly was run"
+  }
+}

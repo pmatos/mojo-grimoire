@@ -1,0 +1,7 @@
+{"template": "set26.template", "cases": [
+{"name": "vm_T_imm_x", "statements": ["var x = T(1)\ndef f() {imm x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_T_mut_x", "statements": ["var x = T(1)\ndef f() {mut x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_T_ref_x", "statements": ["var x = T(1)\ndef f() {ref x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_T_var_x", "statements": ["var x = T(1)\ndef f() {var x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_T_var_xX", "statements": ["var x = T(1)\ndef f() {var x^}:\n    eat(x)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"}
+]}

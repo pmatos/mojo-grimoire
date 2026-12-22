@@ -1,0 +1,10 @@
+{"template": "set8.template", "cases": [
+{"name": "cv_Int_m_r", "statements": ["var x = 5\ndef f(t: Int) {imm x}:\n    print(t, x)\nwmInt(f)"], "outcome": "finished", "stdout": ["1 5"]},
+{"name": "cv_Int_m_r_thin", "statements": ["var x = 5\ndef f(t: Int):\n    print(t)\nwmInt(f)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "cv_Int_m_m", "statements": ["var x = 5\ndef f(mut t: Int) {imm x}:\n    print(t, x)\nwmInt(f)"], "outcome": "finished", "stdout": ["1 5"]},
+{"name": "cv_Int_m_m_thin", "statements": ["var x = 5\ndef f(mut t: Int):\n    print(t)\nwmInt(f)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "cv_Int_m_v", "statements": ["var x = 5\ndef f(var t: Int) {imm x}:\n    print(t, x)\nwmInt(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmInt': value passed to 'f' cannot be converted from 'def(var t: Int) -> None' to 'F', argument type 'def(var t: Int) -> None' does not conform to trait 'def(mut Int) -> None'"},
+{"name": "cv_Int_m_v_thin", "statements": ["var x = 5\ndef f(var t: Int):\n    print(t)\nwmInt(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmInt': value passed to 'f' cannot be converted from 'def f(var t: Int) thin -> None' to 'F'"},
+{"name": "cv_Int_m_f", "statements": ["var x = 5\ndef f(ref t: Int) {imm x}:\n    print(t, x)\nwmInt(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmInt': value passed to 'f' cannot be converted from 'def(ref[_] t: Int) -> None' to 'F', argument type 'def(ref[_] t: Int) -> None' does not conform to trait 'def(mut Int) -> None'"},
+{"name": "cv_Int_m_f_thin", "statements": ["var x = 5\ndef f(ref t: Int):\n    print(t)\nwmInt(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'wmInt': value passed to 'f' cannot be converted from 'def f(ref[_] t: Int) thin -> None' to 'F'"}
+]}

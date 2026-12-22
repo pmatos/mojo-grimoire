@@ -1,0 +1,13 @@
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def b() raises -> Int:
+    raise Error("b")
+
+
+def main():
+#each
+    $body
+#end

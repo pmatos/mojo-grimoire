@@ -1,0 +1,10 @@
+{"template": "set19.template", "cases": [
+{"name": "vt_copyable_arg", "statements": ["var l = List[Int](length=2, fill=3)\ndef f() {var l^}:\n    print(len(l))\napv(f)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'def() -> None' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "vt_copyable_arg_move", "statements": ["var l = List[Int](length=2, fill=3)\ndef f() {var l^}:\n    print(len(l))\napv(f^)"], "outcome": "finished", "stdout": ["apv", "2", "vpa"]},
+{"name": "vt_int_used_after_move", "statements": ["var n = 1\nvar m = 2\ndef f() {var n, var m}:\n    print(n, m)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "1 2", "vpa", "1 2"]},
+{"name": "vt_imm_used_after_move", "statements": ["var n = 1\ndef f() {imm n}:\n    print(n)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "1", "vpa", "1"]},
+{"name": "vt_none_used_after_move", "statements": ["def f() {imm}:\n    print(\"f\")\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "f", "vpa", "f"]},
+{"name": "vt_string_used_after_move", "statements": ["var s = String(\"a\")\ndef f() {var s}:\n    print(s)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_closure_int", "statements": ["var x = 1\ndef f() {imm x}:\n    print(x)\ndef g() {var f}:\n    f()\napv(g^)\ng()"], "outcome": "finished", "stdout": ["apv", "1", "vpa", "1"]},
+{"name": "vm_closure_imm_int", "statements": ["var x = 1\ndef f() {imm x}:\n    print(x)\ndef g() {imm f}:\n    f()\napv(g^)\ng()"], "outcome": "finished", "stdout": ["apv", "1", "vpa", "1"]}
+]}

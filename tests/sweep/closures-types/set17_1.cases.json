@@ -1,0 +1,7 @@
+{"template": "set17.template", "cases": [
+{"name": "lam_infer_var", "statements": ["var x = T(3)\nprint(api1(lambda (a) {var x}: a * x.n))"], "outcome": "finished", "stdout": ["new 3", "copy 3", "del 3", "del 103", "206"]},
+{"name": "lam_infer_cap", "statements": ["var x = 3\nprint(api1(lambda a: a * x))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "lam_infer_cap_paren", "statements": ["var x = 3\nprint(api1(lambda (a) {imm}: a * x))"], "outcome": "finished", "stdout": ["6"]},
+{"name": "lam_infer_bad", "statements": ["var x = 3\nprint(api1(lambda (a): \"s\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"s\"]' value to 'Int'"},
+{"name": "lam_infer_few", "statements": ["var x = 3\nprint(api1(lambda: x))"], "outcome": "rejected", "diagnostic": "invalid call to 'api1': value passed to 'f' cannot be converted from lambda expression to 'F', expected 1 argument, found 0"}
+]}
