@@ -72,9 +72,23 @@ structure Group where
   text : String
   members : Array Source
 
-/-- The programs that the cases file `file` lists. -/
-def casesGroup (file : System.FilePath) : IO Group := do
+/-- The files of the programs of several files that `data` lists (#1817),
+the content of the cases file `file`. The model reads one file, so each is
+checked as a program by itself. -/
+def filesGroups (file : System.FilePath) (data : Json) : Except String (Array Group) := do
+  let listed ← (← (← data.get "cases").array).mapM fun c => do
+    let name ← (← c.get "name").text
+    (← (← c.get "files").entries).mapM fun (path, content) => do
+      let text ← content.text
+      pure { text, members := #[{ name := s!"{file}: {name}/{path}", text }] : Group }
+  pure listed.flatten
+
+/-- The programs that the cases file `file` lists: one group for those that
+share their setup, and one for each file of those of several files. -/
+def casesGroups (file : System.FilePath) : IO (Array Group) := do
   let data ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
+  if (data.get "template").toOption.isNone then
+    return ← IO.ofExcept ((filesGroups file data).mapError (s!"{file}: {·}"))
   let name ← IO.ofExcept (data.get "template" >>= Json.text)
   let template ← IO.FS.readFile (file.parent.getD "." / name)
   let lines := (template.dropEnd 1).toString.splitOn "\n"
@@ -92,16 +106,16 @@ def casesGroup (file : System.FilePath) : IO Group := do
         text := program statements
         rejected := outcome == some "rejected" }
     pure (statements, source)
-  pure { text := program (listed.flatMap (·.1)), members := listed.map (·.2) }
+  pure #[{ text := program (listed.flatMap (·.1)), members := listed.map (·.2) }]
 
 /-- Every program under `tests`: the `.mojo` files, then those that share
-their setup. -/
+their setup and the files of those of several files. -/
 def groups (tests : System.FilePath) : IO (Array Group) := do
   let files ← (← mojoFiles tests).mapM fun f => do
     let text ← IO.FS.readFile f
     pure { text, members := #[{ name := f.toString, text }] : Group }
   let cases := (← tests.walkDir).filter (·.toString.endsWith ".cases.json")
-  pure (files ++ (← (cases.qsort (·.toString < ·.toString)).mapM casesGroup))
+  pure (files ++ (← (cases.qsort (·.toString < ·.toString)).flatMapM casesGroups))
 
 /-- `f` of each element of `xs`, computed on every core. -/
 def parallelMap {α β : Type} (f : α → β) (xs : Array α) : Array β :=
