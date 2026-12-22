@@ -31,6 +31,7 @@ PROGRAMS = {
     "rejected": "def main():\n    REJECT\n",
     "fails": "# PRINT before\n# FAIL\n",
     "crashes": "# CRASH -O0\n# PRINT x\n",
+    "contraction": "# LEVEL contract=off apart\n",
     "levels": "# LEVEL -O0 only at O0\n# PRINT always\n",
 }
 

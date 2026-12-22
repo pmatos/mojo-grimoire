@@ -29,14 +29,14 @@ A range of floating-point numbers stores its three arguments as they are,
 with `idx` at zero.
 :::
 
-:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.IntKind.rangeIndex) (pin := MojoGrimoire.Core.IntBounds.position) (pin := MojoGrimoire.Core.FloatRange.index?)
+:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.IntKind.rangeIndex) (pin := MojoGrimoire.Core.IntBounds.position) (pin := MojoGrimoire.Core.FloatRange.index)
 *An indexed value.* For index `i`, the result is `i`, `start + i`
 or `start + i * step`, respectively. Between integers the
 arithmetic wraps to the type of the elements: with `Int8` elements,
-`range(Int8(100), Int8(120))[50]` is −106. A result between floating-point
-numbers that rounding once would change (`FloatRange.index?`) is outside the
-subset. This calculation is independent of `curr` and `idx`. It
-also applies to a negative index or one beyond the last element.
+`range(Int8(100), Int8(120))[50]` is −106. Between floating-point numbers
+the product rounds before the sum (`FloatRange.index`). This calculation is
+independent of `curr` and `idx`. It also applies to a negative index or one
+beyond the last element.
 :::
 
 :::readable MojoGrimoire.Interp.rangeLength (pin := MojoGrimoire.Core.IntRange.length) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided)
@@ -125,7 +125,7 @@ MojoGrimoire.Interp.Value.fromIterable 2975901259462712022
 
 MojoGrimoire.Interp.rangeValue 16168133613578514630
 
-MojoGrimoire.Interp.rangeIndex 1931744393943509296
+MojoGrimoire.Interp.rangeIndex 16519665671774490749
 
 MojoGrimoire.Interp.rangeCall 3638308517258886915
 
@@ -165,8 +165,6 @@ MojoGrimoire.Interp.rangeOf 10984104177170985929
 
 MojoGrimoire.Interp.integerValue 1554346705940606214
 
-MojoGrimoire.Core.FloatRange.index? 6526695990449584939
-
 MojoGrimoire.Interp.writeIdx 18003548105328976140
 
 MojoGrimoire.Interp.floatRangeHasNext 862178625486403873
@@ -178,4 +176,6 @@ MojoGrimoire.Core.FloatRange.element 1355933606220402694
 MojoGrimoire.Interp.RangeState 12603291138682910143
 
 MojoGrimoire.Interp.rangeState 12520462331852613158
+
+MojoGrimoire.Core.FloatRange.index 1184228382793674138
 ```

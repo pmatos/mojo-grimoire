@@ -24,6 +24,7 @@ from pathlib import Path
 from conformance import compare, model_result
 from conformance_compiler import (
     ERROR_LINE,
+    FP_MODE,
     LEVELS,
     Result,
     classify,
@@ -133,7 +134,7 @@ def run_on_compiler(
         program.write_text(source)
         try:
             build = _run(
-                [mojo, "build", *flags, str(program), "-o", str(binary)],
+                [mojo, "build", *FP_MODE, *flags, str(program), "-o", str(binary)],
                 tmp,
                 limits.build,
                 limits,

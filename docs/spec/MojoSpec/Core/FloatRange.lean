@@ -33,11 +33,11 @@ errors of rounding do not add up. The last element of
 `range(1.0, 0.0, -0.3)` is 0.10000000000000003.
 :::
 
-:::readable MojoGrimoire.Core.FloatRange.index?
+:::readable MojoGrimoire.Core.FloatRange.index
 *Definition: a subscript.* The subscript `r[i]` rounds the product
-$`i s` and then the sum. In `Float32` and `Float64` an implementation may
-round only once, as for an element. When the two results differ, the
-subscript has no value here.
+$`i s` and then the sum, so it can differ from the element at $`i` in the
+last digit: `range(0.1, 90.0, 0.1)[5]` is 0.6, and a loop over the same range
+gives 0.6000000000000001.
 :::
 
 ```pins
@@ -57,5 +57,5 @@ MojoGrimoire.Core.ScalarFloat.ofIntLiteral 12938653265497734222
 
 MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
 
-MojoGrimoire.Core.FloatRange.index? 6526695990449584939
+MojoGrimoire.Core.FloatRange.index 1184228382793674138
 ```

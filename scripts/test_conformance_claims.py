@@ -171,8 +171,9 @@ class Compare(unittest.TestCase):
         """A compiler that reads the program after the edit."""
         path = self.root / name
         path.write_text(
-            f'#!/bin/sh\nsed "{edit}" "$2" > "$2.mojo"\n'
-            f'exec python3 "{HERE / "fake_mojo.py"}" build "$2.mojo" -o "$4"\n'
+            "#!/bin/sh\nwhile [ $# -gt 3 ]; do shift; done\n"
+            f'sed "{edit}" "$1" > "$1.mojo"\n'
+            f'exec python3 "{HERE / "fake_mojo.py"}" build "$1.mojo" -o "$3"\n'
         )
         path.chmod(0o755)
         return str(path)
