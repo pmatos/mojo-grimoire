@@ -189,7 +189,7 @@ returns a reference to its argument.
   in a method that takes `deinit self`.
 - `t_*`: temporaries, the results of calls, used once.
 - `u_*`: the temporaries of a call whose result is never used, or used
-  later.
+  later, and a read in dead code.
 - `j_*`: `var`, `mut` and borrowed parameters, and the values a function
   returns.
 - `k_*`: references, which keep what they refer to alive.
@@ -217,7 +217,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 426 of the 444 probes. Step 4 of the loop models the rule
+model agrees on 426 of the 445 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -232,12 +232,15 @@ the field that holds it (rule 5). The change that
 added tuples (#1332) made the old element die before the copy initializer
 of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
 that added unpacking made the owner of a copied part die at that copy
-(rule 3, `s_*`). It is behind on 18:
+(rule 3, `s_*`). It is behind on 19:
 
 - A variable that a call initializes and that is never used: it dies
   before the temporaries of its declaration (`u_call_temp`, `u_call_two`,
   `u_method_temp`), and the model destroys them first. Found by a
   generated program (#1793).
+- `u_const_and_or`: the right side of `and` or `or` whose left side is a
+  constant that decides the value. The compiler takes it for dead code, so
+  that it keeps no value alive; the model counts its reads (#1793).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
