@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Expr
+import MojoGrimoire.Core.Conditional
 
 /-!
 The checking of references: what a `ref` binding or a returned reference may
@@ -196,6 +197,7 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     checkIndices prog p
     let _ ← readOuterIndexBase prog p
     let t ← locatePlace prog p
+    if isCondValue p && registerValue prog t then throw (CheckError.escapingReference fn)
     let (t, origins, m) ← refOfPlace prog fn p t expected
     pure (t, origins, m || (← valueRooted prog p))
   | .funRef f => do
