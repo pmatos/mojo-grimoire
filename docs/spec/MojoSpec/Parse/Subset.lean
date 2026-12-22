@@ -26,7 +26,7 @@ These constructs are outside the subset today.
 - reversal or a private count of a range, an annotation naming the
   overloaded `range` on a range initializer or parameter, a call of
   `bounds` or a bare method name used as a value on a range.
-- a `for` over anything other than a range, a list or a list iterator.
+- a `for` over anything other than a range, a list, an array or a list iterator.
 - some uses of a function of the program as a value: its name with `^`,
   a subscript, a field or a method, and the value of a function that has
   an overload, a `ref` parameter or a reference result (`thinValue`). Its

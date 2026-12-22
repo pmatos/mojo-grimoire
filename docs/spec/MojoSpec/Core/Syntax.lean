@@ -193,6 +193,19 @@ made. Only the destruction of values writes it, where a copy into a
 destination that owns it would be the last use of $`x`.
 :::
 
+:::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
+*Definition: a copy that is not made.* A declaration or an assignment that
+copies a value into a variable that dies at once is written `unmadeOf y e`.
+What $`e` reads to find the value still runs, and the variable $`y` is left
+with no value.
+:::
+
+:::readable MojoGrimoire.Core.dyingAfter MojoGrimoire.Core.Expr.dyingAfter?
+*Definition: a copy that ends its source.* `dyingAfter p ds`, an operand of
+an operation, is a copy of the place $`p` made in its turn, right after which
+the places `ds` die. Only the destruction of values writes it.
+:::
+
 :::readable MojoGrimoire.Core.forHeader MojoGrimoire.Core.rangeMore MojoGrimoire.Core.rangeNext
 *The cursor of a range loop.* A `for` header carries an iterable.
 The loop saves a private copy of that range, tests for another
@@ -314,4 +327,14 @@ MojoGrimoire.Core.LoopBinding.keyword 5564525673318610060
 MojoGrimoire.Core.LoopBinding.bind 11010901452178884148
 
 MojoGrimoire.Core.inPlaceOperator 12707545562986700499
+
+MojoGrimoire.Core.unmadeOf 6699207313377747462
+
+MojoGrimoire.Core.Expr.unmade? 12812531608205280013
+
+MojoGrimoire.Core.Stmt.unmade? 9030425128232937245
+
+MojoGrimoire.Core.dyingAfter 17723207034609325550
+
+MojoGrimoire.Core.Expr.dyingAfter? 16681627495506277955
 ```

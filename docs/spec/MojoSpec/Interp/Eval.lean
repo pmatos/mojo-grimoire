@@ -219,7 +219,7 @@ uses the same loading order and fills its hidden slot then. A literal
   a value, such a call's result is read where a place would be. A call gives what it returns, a
   reference or a value, and any other expression its value.
 - *Statements.* A declaration puts its value, or the blank of its type
-  when it has none, at a new location the function owns (`declareWith`).
+  for none or one nothing reads, at a new location it owns (`declareWith`).
   The typed discard $`\_ : t = e` runs as $`\_ = e`, a
   literal built in its turn as for a declaration, and $`\_ : t` runs
   nothing; neither binds $`\_` (`discardDeclWith`). An assignment evaluates the indices of its place,
@@ -271,7 +271,7 @@ MojoGrimoire.Interp.rangeCall 3638308517258886915
 
 MojoGrimoire.Interp.builtinResult 8606421991260179253
 
-MojoGrimoire.Interp.destroy 1733498151755193586
+MojoGrimoire.Interp.destroy 6941377872400432551
 
 MojoGrimoire.Interp.runBody 18341437650491860049
 
@@ -285,9 +285,9 @@ MojoGrimoire.Interp.evalResult 6766298523986222384
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 17273800285610495361
+MojoGrimoire.Interp.evalOperand 2552487997445105945
 
-MojoGrimoire.Interp.loadOperand 656566132912853640
+MojoGrimoire.Interp.loadOperand 10765216107687199468
 
 MojoGrimoire.Interp.loadGetter 8987323519955374800
 
@@ -307,7 +307,7 @@ MojoGrimoire.Interp.evalListArg 17453919976538913537
 
 MojoGrimoire.Interp.evalRef 14094966801435392324
 
-MojoGrimoire.Interp.execStmt 3035992355826761829
+MojoGrimoire.Interp.execStmt 11230722651136309875
 
 MojoGrimoire.Interp.evalReturn 13754401406419248940
 
@@ -329,7 +329,7 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.writingResult 8209375874553733772
+MojoGrimoire.Interp.writingResult 4021927022087822922
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 

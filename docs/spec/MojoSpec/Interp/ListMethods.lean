@@ -92,7 +92,8 @@ list of `Int`s the scalar overload appends its argument as one element.
 A borrowed list iterator keeps the location of the list. Traversal
 snapshots the length and visits one element location per step, starting
 at the front for `__iter__()` or the back for `__reversed__()`. An
-iterator made by `xs^.__iter__()` takes the storage of `xs`. Each
+iterator made by `xs^.__iter__()` takes the storage of `xs`. A loop over
+an array has an iterator of the same kinds. Each
 step removes the first element and gives ownership to the loop body.
 `capacity()` gives the number of allocated slots. A call of `reserve(n)`
 raises that number to `n` if larger. It changes neither the elements nor
@@ -167,7 +168,7 @@ MojoGrimoire.Interp.listCall 18138884382762087985
 
 MojoGrimoire.Interp.elementsEqual 15799245292007793105
 
-MojoGrimoire.Interp.listMethodRun 8050750032771157482
+MojoGrimoire.Interp.listMethodRun 15681750043466314434
 
 MojoGrimoire.Interp.listArgs 17111831035070185338
 
@@ -179,9 +180,9 @@ MojoGrimoire.Interp.listOperand 897120824597936152
 
 MojoGrimoire.Interp.sideOfResult 17535532512616529216
 
-MojoGrimoire.Interp.loadResult 3212973903983154541
+MojoGrimoire.Interp.loadResult 2470304971596419533
 
-MojoGrimoire.Interp.listArgRank 14782251242079651185
+MojoGrimoire.Interp.listArgRank 11237182710641767342
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 

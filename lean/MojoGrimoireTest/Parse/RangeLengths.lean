@@ -25,9 +25,9 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard prints ["var which = range(2)", "var xs = [range(3), range(7)]",
   "print(xs[next(which)].__len__(), len(xs[next(which)]))", "print(len(which))"]
   ["3 7", "0"] (raises := true)
--- The inferred array can be indexed in a range loop. A loop directly
--- over an array still stops at the loop header, before either length.
-#guard outside ["var rs = [range(3), range(6)]", "for x in rs: print(len(x), x.__len__())"] 2
+-- The inferred array can be indexed in a range loop, or looped over.
+#guard prints ["var rs = [range(3), range(6)]", "for x in rs: print(len(x), x.__len__())"]
+  ["3 3", "6 6"]
 #guard prints ["var rs = [range(3), range(6)]", "for i in range(len(rs)):",
   "    print(len(rs[i]), rs[i].__len__())"]
   ["3 3", "6 6"]

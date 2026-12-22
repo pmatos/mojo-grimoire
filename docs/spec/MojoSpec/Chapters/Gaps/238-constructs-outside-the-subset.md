@@ -12,9 +12,8 @@ def main():
 
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list or a list iterator ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
-  A loop directly over an array, even one containing ranges, remains
-  outside the subset ([#1545](https://github.com/pmatos/mojo-grimoire/issues/1545)).
+  a list, an array or a list iterator
+  ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)).

@@ -238,7 +238,7 @@ range, `for var` over a list, and `for ref` over a list the loop borrows,
 a place or a reference result. -/
 def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
     (t : Ty) : Bool :=
-  b == .plain || (rangeType? t).isSome || t matches .list _ &&
+  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. &&
     (b == .var || source matches .place _ || env.refResult prog source)
 
 /-- The receiver of `e` when it is a call of the getter of a struct that

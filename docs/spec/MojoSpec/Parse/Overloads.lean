@@ -99,8 +99,9 @@ and a transfer selects the synthesized one.
 
 :::readable MojoGrimoire.Parse.TyEnv.coveredBinding
 *Definition: the loops a binding covers.* `for var` and `for ref` are in
-the subset over a range, `for var` over a list, and `for ref` over a list
-that the loop borrows, a place or a reference that a call returns.
+the subset over a range, `for var` over a list or an array, and `for ref`
+over a list or an array that the loop borrows, a place or a reference that a
+call returns.
 :::
 
 :::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
@@ -199,5 +200,5 @@ MojoGrimoire.Parse.elementMethod 7376749279166592936
 
 MojoGrimoire.Parse.TyEnv.elementCall 15668000754307233645
 
-MojoGrimoire.Parse.TyEnv.coveredBinding 18078832276322591046
+MojoGrimoire.Parse.TyEnv.coveredBinding 4401261288359979779
 ```

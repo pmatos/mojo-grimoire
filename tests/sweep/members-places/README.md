@@ -222,7 +222,7 @@ The probes of points 4 and 5, `k_*`, `p_*` but for `p_noget*`, `w_*`,
 
 Steps 1 to 3 of the loop are done: every probe is recorded, at both of the
 suite's compiler settings, and the rule explains each result. The model
-agrees with 85 of the 580 probes here, and with 25 of the 116 in
+agrees with 86 of the 580 probes here, and with 25 of the 116 in
 struct-subscripts. The others are in the `behind.json` of their folder, or
 in `../behind.json` for the examples of four folded issues. On 396 of them
 the model stops at a field, element or method of a call that returns a

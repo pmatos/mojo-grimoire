@@ -34,15 +34,15 @@ private def bindsWrapped : Stmt → Bool
   | .refDecl _ e | .ret (some e) => wrapped e
   | _ => false
 
-/-- The source passes `checkSource`, the body of `f` in its elaboration
-satisfies `shape`, and the elaboration passes `checkElaborated`. -/
+/-- The source passes `checkSource`, the body of `f` in its elaboration,
+as `checkElaborated` reads it (`unmoveProgram`), satisfies `shape`, and the elaboration passes `checkElaborated`. -/
 private def rechecksWith (f : Name) (shape : List Stmt → Bool) (src : String) : Bool :=
   match parse src with
   | .error _ => false
   | .ok p => match SourceProgram.ofCore? p with
     | none => false
     | some s => (checkSource s).toOption.any fun ir =>
-      (ir.core.funs.find? (·.name == f)).any (fun fd => shape fd.body) && (checkElaborated ir).isOk
+      ((unmoveProgram ir.core).funs.find? (·.name == f)).any (fun fd => shape fd.body) && (checkElaborated ir).isOk
 
 /-- `rechecksWith`, where the body of `f` binds or returns a wrapped call
 (`wrapped`) when `wraps` holds, and otherwise does not. -/

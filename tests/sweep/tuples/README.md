@@ -106,7 +106,9 @@ an element of a list does, and unpacking has rules of its own.
 6. **Unpacking.** `var a, b = e` declares each name and `a, b = e`
    assigns to places; `(a, b)`, nested patterns, `_`, and
    `var a, b: Tuple[A, B] = e` work too (`c_new_*`, `c_set_*`), as does
-   `for a, b in xs` (`c_for*`).
+   `for a, b in xs` (`c_for*`). A comma may follow the last name
+   (`a_trailing_target`), except in a `for` without parentheses:
+   `for a, b, in xs` is a syntax error.
    - **Errors.** With `var`, another count is `invalidType` ("cannot
      declare 'a' without a contextual type from its initializer",
      `c_new_fewer`, `c_new_more`, `c_for_wrong`), and a value that is not
@@ -151,8 +153,20 @@ an element of a list does, and unpacking has rules of its own.
      `u_discard_*`).
    - `for a, b in xs` binds references to the two elements: nothing is
      copied and neither can change, even with `ref` (`u_for`,
-     `c_for_mut`, `u_for_ref`). `for var a, b in xs` copies them, and
-     `for a, b in xs^` moves them out (`u_for_var`, `u_for_move_M`).
+     `c_for_mut`, `u_for_ref`). So does `for a, b in xs^`, whose names
+     refer into the element that the loop then owns: neither can be
+     assigned (`immutablePlace`, `y_move_set`) or moved out
+     (`transferFromElement`, `y_move_take`), and the element dies whole
+     after the last use of either (`y_move_order`, `y_move_one`).
+     `for var a, b in xs` copies the elements, but not one that nothing
+     reads (`u_for_var`, `y_array_var`), and `for var a, b in xs^` moves
+     them out, each to die on its own (`y_var_order`, `y_var_take`,
+     `y_var_set`). A loop over an array is the same (`y_array_*`).
+     `ref a, b = e` also binds references (`c_ref_place`, `c_ref_value`).
+   - **A nested literal of places** is built with the operands around it,
+     once every call among them is done, while one that holds a value is
+     built in its turn: in `f(a[0], (b[0], c[0]))` the copy of `a[0]`
+     comes first, and in `f(a[0], (b[0], mk()))` last (`z_*`).
 7. **Operations.** `len`; `==`, `!=`, `<`, `<=`, `>` and `>=`, element by
    element from the first, between tuples of one type (`g_eq*`, `g_lt*`,
    `typeMismatch` otherwise); `in`, which looks at the elements of the
@@ -187,6 +201,8 @@ nor moved.
 - `g_*`: operations and functions; `h_*`: two arguments, references.
 - `u_*`: unpacking values with owners; `v_*`: what is never read;
   `w_*`: literals of places; `r_mix_*`: random programs.
+- `y_*`: loops that unpack a transferred list, and arrays; `z_*`: nested
+  literals among operands whose sources die there.
 - `x_*`: small programs that mix the rules without unpacking, written with
   the first change to the model.
 
@@ -196,20 +212,27 @@ a name never declared, `a, b = (1, 2)`
 
 ## Status
 
-The model has tuple types, literals, elements, comparisons and printing.
-It agrees on 294 of the 522 probes, all but the ones that `behind.json`
-lists. The rest, by cause:
+The model has tuple types, literals, elements, comparisons, printing and
+unpacking. It agrees on 491 of the 543 probes, all but the ones that
+`behind.json` lists, and on 2,200 more random functions without
+`Optional`, whose output the rules here predict. The rest, by cause:
 
-- Unpacking, rule 6: most of `c_*`, `u_*`, `v_*` and `w_*`, `f_unpack_*`,
-  and the programs of `r_mix_*`, which all unpack.
 - `Optional` as an element or in a program of tuples (`a_typed_optional*`,
-  `b_store_optional`).
+  `b_store_optional`, `c_new_optional`, `r_mix_*`), and literals that take
+  their types from the place they fill where that needs a conversion
+  (`a_*_ctx`, `c_new_typed_float`).
+- A nested literal of places, which the model builds in its turn, as a
+  call (`z_nested*`, `z_arg`, `z_args_call`, `z_list_call`).
+- The names of `ref a, b = t`, which the model lets change (`c_new_ref`),
+  and errors of a pattern or a loop with a class of their own
+  (`c_set_call_target`, `c_set_literal_target`, `c_for_tuple`,
+  `c_for_enumerate`).
 - The operations `in`, `is`, `.reverse()` and `.concat(u)` (`g_in*`,
   `g_hash_is`, `g_reverse`, `g_concat`), an index that calls a function
   while the program is compiled (`b_call`), and `t[]` and `t[0, 1]`
   (`b_none_index`, `b_two`).
-- Conditional expressions (`a_cond*`, `b_cond_index`) and elements of a
-  call's result (#1599: `b_call_result`, `b_lit`, `e_print_lit`,
-  `f_print_index_calls`).
+- Conditional expressions (`a_cond*`, `b_cond_index`, `w_ternary`) and
+  elements of a call's result (#1599: `b_call_result`, `b_lit`,
+  `e_print_lit`, `f_print_index_calls`, `w_index_lit`).
 
-Next: unpacking.
+Next: `Optional`.
