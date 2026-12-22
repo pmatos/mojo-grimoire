@@ -68,14 +68,14 @@ lifetimes.
      functions of one type fit a conditional expression, and not a list
      (`th_ternary`, `th_list`). A generic function with one type parameter
      for two closures needs the same `def` (`ge_same_bound`).
-   - `def(A) -> R` without `thin` is a **trait**: it stands as a bound, `[F:
-     def(A) -> R]`, with others, `& Copyable`, and not as the type of a
-     variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`).
+   - `def(A) -> R` without `thin` is a **trait**: it stands as a bound,
+     `[F: def(A) -> R]`, with others, `& Copyable`, and not as the type of
+     a variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`).
      A closure, a plain function and a struct that declares it conform, and
      a struct that only has the right `__call__` does not (`ge_struct_*`,
      `pa_p6`, `pa_p8`).
-   - A function conforms when it has as many parameters, defaults not
-     counted out, the same result type with no conversion, and the same
+   - A function conforms when it has as many parameters, those with a
+     default included, the same result type with no conversion, and the same
      parameter types; names do not matter. It may leave out a `raises` of
      the bound, not add one. A read parameter fits where the bound has
      `mut` or `var`; otherwise the conventions must be the same, and a

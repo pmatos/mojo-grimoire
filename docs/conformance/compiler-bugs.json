@@ -301,6 +301,41 @@
       "entry": "compiler-bugs/issue-1416.json"
     },
     {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure that changes a value it captured by var reads freed memory when optimized",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-changed-capture.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure can return a reference to its own var capture, typed as a reference to the outer variable",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-reference-to-capture.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure that copies a variable and captures a closure that refers to it is rejected in generated code",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-same-variable-twice.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "the compiler segfaults when a nested def with captures overloads a nested def without",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-overload-crash.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure whose result is a reference to a ref parameter or an imm capture fails to build",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-reference-result.json"
+    },
+    {
       "decision_log": "D-0033",
       "issue": 1589,
       "title": "a part of a reference that a call returns is taken to be the part of the same name in its origin",
@@ -357,38 +392,10 @@
     },
     {
       "decision_log": null,
-      "issue": 937,
-      "title": "a closure that changes a value it captured by var reads freed memory when optimized",
+      "issue": 1740,
+      "title": "a keyword argument that names an already filled parameter goes into **kwargs with no error",
       "suite_programs": [],
-      "entry": "compiler-bugs/issue-937-changed-capture.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 937,
-      "title": "a closure can return a reference to its own var capture, typed as a reference to the outer variable",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-937-reference-to-capture.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 937,
-      "title": "a closure that copies a variable and captures a closure that refers to it is rejected in generated code",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-937-same-variable-twice.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 937,
-      "title": "the compiler segfaults when a nested def with captures overloads a nested def without",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-937-overload-crash.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 937,
-      "title": "a closure whose result is a reference to a ref parameter or an imm capture fails to build",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-937-reference-result.json"
+      "entry": "compiler-bugs/issue-1740.json"
     }
   ]
 }
