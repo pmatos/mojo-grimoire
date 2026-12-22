@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.copiesFrom MojoGrimoire.Elab.withoutDrop MojoGrimoire.Elab.unmadeCopy
+:::readable MojoGrimoire.Elab.withoutDrop MojoGrimoire.Elab.unmadeCopy
 *Rule: a copy that is not made.* A declaration or an assignment copies its
 value into a whole variable when the value is a place, a call that returns a
 reference, or the element that a loop over a borrowed list or array visits.
@@ -26,8 +26,6 @@ written.
 :::
 
 ```pins
-
-MojoGrimoire.Elab.copiesFrom 16341777469537587153
 
 MojoGrimoire.Elab.withoutDrop 16142949244374434156
 

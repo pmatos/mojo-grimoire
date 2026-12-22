@@ -240,16 +240,13 @@ structure Var where
 
 /-- The context of a statement: the variables in scope, the latest first,
 the loops around it, and what the statement has read and locked so far.
-`raiseDepth` is the number of loops around the innermost `try` body or
-function that takes the error of what raises here, if it may, and
-`inFinally` holds in the block of a `finally`, and `guarded` where what
-raises may run one on its way. -/
+`raises` holds where an error has somewhere to go, a handler or the end of
+a function that raises, and `inFinally` in the block of a `finally`. -/
 structure Ctx where
   vars : List Var := []
   depth : Nat := 0
-  raiseDepth : Option Nat := none
+  raises : Bool := false
   inFinally : Bool := false
-  guarded : Bool := false
   busy : List Name := []
   locked : List Name := []
   deriving Repr

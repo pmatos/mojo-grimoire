@@ -69,8 +69,13 @@ theorem stripStmt_source (s : Stmt) (h : s.sourceSyntax = true) : stripStmt s = 
   | .ret _ =>
     simp [Stmt.sourceSyntax] at h
     simp [stripStmt, mapOption_eq_self_of_all _ h stripExpr_source]
+  | .ifElse c .. =>
+    simp [Stmt.sourceSyntax] at h
+    have way : wayOf c = none := by
+      cases c <;> first | rfl | (simp [Expr.sourceSyntax] at h)
+    simp [stripStmt, stripExpr_source, stripBlock_source, *]
   | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _
-    | .ifElse .. | .whileLoop .. =>
+    | .whileLoop .. =>
     simp [Stmt.sourceSyntax] at h
     simp [stripStmt, stripPlace_source, stripExpr_source, stripExprs_source, stripBlock_source,
       *]
@@ -162,6 +167,8 @@ theorem unmade_source (s : Stmt) (h : s.sourceSyntax = true) : s.unmade? = none 
     simp [unmade_source_expr _ h.2]
   · simp [Stmt.sourceSyntax] at h
     simp [unmade_source_expr _ h.2]
+  · simp [Stmt.sourceSyntax] at h
+    simp [unmade_source_expr _ h]
   · rfl
 
 mutual

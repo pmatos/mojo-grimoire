@@ -29,48 +29,47 @@ concatenations of such lists have the same members, and the parts that
 such lists of dying slots hold are the same.
 :::
 
-:::readable MojoGrimoire.Elab.contains_union_nil MojoGrimoire.Elab.simple_plain MojoGrimoire.Elab.stmtSum MojoGrimoire.Elab.raiseJumps MojoGrimoire.Elab.expr_mem MojoGrimoire.Elab.stmtSum_mem MojoGrimoire.Elab.LiveTree MojoGrimoire.Elab.LiveTree.hasExit MojoGrimoire.Elab.LiveTree.hasRaise MojoGrimoire.Elab.branchSum MojoGrimoire.Elab.LiveTree.apply MojoGrimoire.Elab.blockSum MojoGrimoire.Elab.LiveTree.sum MojoGrimoire.Elab.errInputs MojoGrimoire.Elab.destSum MojoGrimoire.Elab.armInputs MojoGrimoire.Elab.treeStmt MojoGrimoire.Elab.treeBlock
-*Definition.* An ordinary statement has a summary of its own. A jump
-selects the destination of `break` or `continue`. An `if` has the trees of
-its branches and records whether either branch can take such an exit.
-When neither can, the two branches share a single continuation. Their
+:::readable MojoGrimoire.Elab.contains_union_nil MojoGrimoire.Elab.simple_plain MojoGrimoire.Elab.stmtSum MojoGrimoire.Elab.expr_mem MojoGrimoire.Elab.stmtSum_mem MojoGrimoire.Elab.jumpsOut MojoGrimoire.Elab.retSum MojoGrimoire.Elab.retSum_mem MojoGrimoire.Elab.NodeSum MojoGrimoire.Elab.NodeSum.at MojoGrimoire.Elab.LiveTree MojoGrimoire.Elab.closing MojoGrimoire.Elab.LiveTree.apply MojoGrimoire.Elab.blockSum MojoGrimoire.Elab.armInputs MojoGrimoire.Elab.treeStmt MojoGrimoire.Elab.treeBlock
+*Definition.* An ordinary statement has a summary of its own. A `break`, a
+`continue`, and a `raise` or a `return` that a handler or a cleanup takes
+have a summary over the slots live where they go. An `if` has the trees of
+its branches and records the ways out that read a destination around it.
+When there is none, the two branches share a single continuation, and their
 combined summary, in which a branch that cannot run reads as the other
 (`runArms`), composes once with that of the following block.
 
 A `raise` whose error goes out of the function has the constant summary of
-the slots it uses and the kept slots. One in the protected body of a `try`
-or a `finally` jumps: its summary reads the slots where its error goes from
-a third destination. The `if` of a `try` supplies those live at the start
-of the handler and those live after the statement. The `if` of a `finally`
-supplies those live at the start of the cleanup when the error goes on
-after it: the kept slots, the destination around it, or the slots live
-after the statement. An `if` records whether its first branch holds such
-a jump only when that branch is no protected body, since the body's jumps
-end at its own `if`, or is the body of a `finally` whose error jumps on.
+the slots it uses and the kept slots, and a `return` that no cleanup takes
+likewise.
 
-A loop has the tree of its body and a summary with both exit destinations
-bound. Only the slots live after the loop remain to be supplied. A block
+A loop has the tree of its body and a summary in which `break` and
+`continue` have their destinations. The other ways out of its body still
+read theirs. A block
 composes its statements from the end back to the start, each in the
 scope that precedes it.
 :::
 
-:::readable MojoGrimoire.Elab.treeStmt_hasExit MojoGrimoire.Elab.treeBlock_hasExit
-*Theorem.* A tree records exactly the exits that need the enclosing
-loop.
+:::readable MojoGrimoire.Elab.WaySums MojoGrimoire.Elab.WaySums.at MojoGrimoire.Elab.WaySums.of MojoGrimoire.Elab.WaySums.of_at MojoGrimoire.Elab.wayInput MojoGrimoire.Elab.armSums
+*Definition: where the ways out of a body go.* In the body of a `try`, an
+error goes to the slots live where the handler starts and those live after
+the statement. In the body of a `finally`, each way goes to the summary of
+the cleanup, applied to where that way goes on to: a `return` out of the
+function to the kept slots and the value that it returns, an error to its
+own destination, a `break` or a `continue` to that of the loop. Each summary
+is found once, when it is first needed.
+:::
+
+:::readable MojoGrimoire.Elab.LiveTree.leaves MojoGrimoire.Elab.LiveTree.leaves_node MojoGrimoire.Elab.wayPasses MojoGrimoire.Elab.armWays MojoGrimoire.Elab.armWays_contains MojoGrimoire.Elab.loopWays MojoGrimoire.Elab.loopWays_contains MojoGrimoire.Elab.Way.mem_all
+*Definition: the destinations that a tree reads.* A tree records the ways
+out that need a destination from around it. A loop supplies those of its
+own `break` and `continue`, a handler that of the errors of its body, and a
+cleanup every destination of its body, but then goes on to those around it.
 :::
 
 ```pins
-MojoGrimoire.Elab.destSum 2801554652468127092
-
-MojoGrimoire.Elab.errInputs 5831153590552660352
-
-MojoGrimoire.Elab.armInputs 3632765584164624157
-
-MojoGrimoire.Elab.LiveTree.hasRaise 15263529321924246064
+MojoGrimoire.Elab.armInputs 6665963025496875297
 
 MojoGrimoire.Elab.expr_mem 616384810271298254
-
-MojoGrimoire.Elab.raiseJumps 2512392489885355444
 
 MojoGrimoire.Elab.SameMembers 589619739847340154
 
@@ -92,27 +91,57 @@ MojoGrimoire.Elab.contains_union_nil 9118684941878999312
 
 MojoGrimoire.Elab.simple_plain 17479741149981403784
 
-MojoGrimoire.Elab.stmtSum 1898410773264765255
+MojoGrimoire.Elab.stmtSum 13161256132305897247
 
-MojoGrimoire.Elab.LiveTree 14590024300965806004
-
-MojoGrimoire.Elab.LiveTree.sum 8975971554245368186
+MojoGrimoire.Elab.LiveTree 4628938125306568035
 
 MojoGrimoire.Elab.blockSum 11954741977170542145
 
-MojoGrimoire.Elab.treeStmt 7215218826624264723
+MojoGrimoire.Elab.treeStmt 2171998682983183803
 
 MojoGrimoire.Elab.treeBlock 610661586618543000
 
-MojoGrimoire.Elab.stmtSum_mem 3974801190903418235
+MojoGrimoire.Elab.stmtSum_mem 1935574092928534455
 
-MojoGrimoire.Elab.LiveTree.hasExit 7406587485024019026
+MojoGrimoire.Elab.LiveTree.apply 18213993835380404054
 
-MojoGrimoire.Elab.branchSum 4928159424783773305
+MojoGrimoire.Elab.jumpsOut 4060193985955917380
 
-MojoGrimoire.Elab.LiveTree.apply 16358818221379436391
+MojoGrimoire.Elab.retSum 3853281456885767249
 
-MojoGrimoire.Elab.treeStmt_hasExit 968848571176404540
+MojoGrimoire.Elab.retSum_mem 12168945414920514398
 
-MojoGrimoire.Elab.treeBlock_hasExit 5570419290235583919
+MojoGrimoire.Elab.NodeSum 9687681071630477321
+
+MojoGrimoire.Elab.NodeSum.at 7976882233323372761
+
+MojoGrimoire.Elab.closing 10899547698000919011
+
+MojoGrimoire.Elab.WaySums 7837030010374372055
+
+MojoGrimoire.Elab.WaySums.at 4197871438201878705
+
+MojoGrimoire.Elab.WaySums.of 9467827770043735873
+
+MojoGrimoire.Elab.WaySums.of_at 12422602168854639406
+
+MojoGrimoire.Elab.wayInput 9544846352372080655
+
+MojoGrimoire.Elab.armSums 14939952172727587959
+
+MojoGrimoire.Elab.LiveTree.leaves 5148335778457156165
+
+MojoGrimoire.Elab.LiveTree.leaves_node 16745617663713822706
+
+MojoGrimoire.Elab.wayPasses 10587136045228803242
+
+MojoGrimoire.Elab.armWays 10241123828940537099
+
+MojoGrimoire.Elab.armWays_contains 714394537717684862
+
+MojoGrimoire.Elab.loopWays 13870560593138863034
+
+MojoGrimoire.Elab.loopWays_contains 3516704469508983981
+
+MojoGrimoire.Elab.Way.mem_all 6926396504773845771
 ```

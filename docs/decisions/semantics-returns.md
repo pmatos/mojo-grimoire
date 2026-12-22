@@ -53,3 +53,18 @@ handler propagates the active error. String literals can supply messages
 directly or through `Error`. The two-block forms use private heads
 `$try`, `$success` and `$finally`, so ordinary scope and shadowing rules
 apply to each suite. See the recordings under `tests/conformance/errors/`.
+
+A `finally` runs on every way out of its `try`: the normal end, an error, a
+`return`, a `break` and a `continue` (#1460). Each way has its own state and
+its own destructions in the cleanup, as if the cleanup were written once at
+the end of each. So the explicit form of a program holds one copy of the
+cleanup for each way that the body can take, and the flow checks visit the
+cleanup once for each. The value of a `return` is made first and waits: the
+cleanup counts among the later uses of the variable that the `return` names,
+and a cleanup that leaves another way destroys the waiting value. The rule
+and its probes are in
+[tests/sweep/finally](../../tests/sweep/finally/README.md).
+
+Rejected: one cleanup shared by all the ways, with drops that run only when
+an error reached it. A `return` and the normal end then need different drops
+in the same place too, and a value moved on one way was taken as moved on all.

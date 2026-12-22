@@ -85,7 +85,7 @@ def getterOf (env : Env) (t : Ty) : GC (Option Expr) := do
   if !env.features.methods then return none
   let c ← get
   let options := env.structs.flatMap fun si =>
-    ((si.getters ++ if c.raiseDepth.isSome then si.checks else []).filter (·.2.2 == t)).flatMap fun (g, _, _) =>
+    ((si.getters ++ if c.raises then si.checks else []).filter (·.2.2 == t)).flatMap fun (g, _, _) =>
       (readablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, g)
   let some (p, v, g) ← choose? options | pure none
   markBusy v.name

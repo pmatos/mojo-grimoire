@@ -1,0 +1,316 @@
+import MojoGrimoire.Elab.ExitElaboration
+import MojoGrimoire.Elab.Elaborate
+import MojoGrimoire.Elab.ElaborateCongr
+
+/-!
+What completing a statement with blocks depends on. The slots live after it
+and where its ways out go may be listed in any order: an `if`, the copies of
+a cleanup and the value of a `return` come out the same (`elabIfWith_same`,
+`elabReturn_same`). `MojoGrimoire.Elab.ElaborateTree` needs this, since the
+summaries of liveness find the same slots as `liveStmt` in another order.
+-/
+
+namespace MojoGrimoire.Elab
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- A loop and the drops after it depend on the members of the sets of slots they drop. -/
+theorem loop_out_congr {c : Expr} {D D' E E' : List Place} {Y : List Stmt} (o : List Place)
+    (f g : Place → Bool) (h1 : SameMembers D D') (h2 : SameMembers E E') :
+    Stmt.whileLoop c (drops o D f ++ Y) :: drops o E g = Stmt.whileLoop c (drops o D' f ++ Y) :: drops o E' g := by
+  rw [drops_congr o h1, drops_congr o h2]
+
+/-- Lists chosen alike from lists with the same members have the same members. -/
+theorem SameMembers.ite {p : Prop} [Decidable p] {a a' b b' : List Place} (ha : SameMembers a a')
+    (hb : SameMembers b b') : SameMembers (if p then a else b) (if p then a' else b') := by
+  split <;> assumption
+
+/-- The arms that an `if` reads from arms with the same members have the same members. -/
+theorem SameMembers.runArms_fst (r : Bool × Bool) {y y' n n' : List Place} (hy : SameMembers y y')
+    (hn : SameMembers n n') : SameMembers (runArms r y n).1 (runArms r y' n').1 := by
+  simp only [runArms]; split <;> assumption
+
+/-- The arms that an `if` reads from arms with the same members have the same members. -/
+theorem SameMembers.runArms_snd (r : Bool × Bool) {y y' n n' : List Place} (hy : SameMembers y y')
+    (hn : SameMembers n n') : SameMembers (runArms r y n).2 (runArms r y' n').2 := by
+  simp only [runArms]; split <;> assumption
+
+/-- Closes a goal that two lists built alike from lists with the same members have the same
+members. -/
+macro "same_members" : tactic => `(tactic| repeat (with_reducible first
+  | assumption
+  | exact SameMembers.refl _
+  | apply SameMembers.union
+  | apply SameMembers.diff
+  | apply SameMembers.append
+  | apply SameMembers.heldBy
+  | apply SameMembers.filter
+  | apply SameMembers.ite
+  | apply SameMembers.runArms_fst
+  | apply SameMembers.runArms_snd))
+
+/-- Two sets of destinations have the same slots at each way out. -/
+def AlikeExits (x y : Exits) : Prop := ∀ w, SameMembers (x.at w) (y.at w)
+
+/-- The two sets of destinations have the same slots at each way out. -/
+def SameExits (sl : Slots) (x : Exits) : Prop := AlikeExits sl.exits x
+
+theorem SameExits.atLoop {sl : Slots} {x : Exits} (h : SameExits sl x)
+    {a a' c c' : List Place} (ha : SameMembers a a') (hc : SameMembers c c') :
+    SameExits (sl.atLoop a c) (({sl with exits := x} : Slots).atLoop a' c').exits := by
+  rintro (⟨_ | _⟩ | _ | _)
+  · exact ha
+  · exact hc
+  · exact h .raised
+  · exact h .returned
+
+theorem withExits_atLoop (ctx : Ctx) (x : Exits) (a a' c c' : List Place) :
+    Ctx.withExits {ctx with sl := ctx.sl.atLoop a c} ((ctx.withExits x).sl.atLoop a' c').exits =
+    {ctx.withExits x with sl := (ctx.withExits x).sl.atLoop a' c'} := rfl
+
+theorem SameExits.noArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr) :
+    SameExits (sl.noArm c) x := by
+  unfold Slots.noArm; split <;> exact h
+
+theorem SameExits.yesArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr)
+    {y z : Exits} (hd : AlikeExits y z) :
+    SameExits (sl.yesArm c y) (({sl with exits := x} : Slots).yesArm c z).exits := by
+  unfold Slots.yesArm; split
+  · exact hd
+  · split
+    · rintro (⟨_ | _⟩ | _ | _)
+      · exact h (.exit .breakLoop)
+      · exact h (.exit .continueLoop)
+      · exact hd .raised
+      · exact h .returned
+    · exact h
+
+theorem withExits_noArm (ctx : Ctx) (x : Exits) (c : Expr) :
+    Ctx.withExits {ctx with sl := ctx.sl.noArm c} x = {ctx.withExits x with sl := (ctx.withExits x).sl.noArm c} := by
+  unfold Slots.noArm Ctx.withExits; split <;> rfl
+
+theorem withExits_yesArm (ctx : Ctx) (x : Exits) (c : Expr) (y z : Exits) :
+    Ctx.withExits {ctx with sl := ctx.sl.yesArm c y} ((ctx.withExits x).sl.yesArm c z).exits =
+      {ctx.withExits x with sl := (ctx.withExits x).sl.yesArm c z} := by
+  unfold Slots.yesArm Ctx.withExits; split
+  · rfl
+  · split <;> rfl
+
+/-- Every destination may list its live slots in another order. -/
+theorem liveStmt_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
+    {x : Exits} (he : SameExits sl x) {A A' : List Place} (h : SameMembers A A') :
+    SameMembers (liveStmt prog sl env s A) (liveStmt prog {sl with exits := x} env s A') := by
+  have hex : ExitInputs {sl with exits := x}
+      (fun w => (treeStmt prog {sl with exits := x} env s).leaves w) (exitSummaries sl) A' := by
+    intro w _ _ d
+    simp only [exitSummaries, LiveSum.ofPlaces_mem, Bool.false_and, Bool.or_false]
+    exact (he w d).symm
+  intro d
+  rw [treeStmt_mem, treeStmt_inputs prog _ env s A' A' _ (fun d => (LiveSum.id_mem A' d).symm) hex,
+    treeStmt_exits prog sl env s x]
+  exact LiveSum.mem_congr _ h d
+
+/-- The summaries of a block find the slots that are live before it when
+every destination may list its slots in another order. -/
+theorem blockSum_exits (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt)
+    {x : Exits} (he : SameExits sl x) {A A' : List Place} (h : SameMembers A A') :
+    SameMembers ((blockSum (treeBlock prog sl env b) (exitSummaries sl)).toList A)
+      (liveBlock prog {sl with exits := x} env b A') := by
+  have hex : ExitInputs {sl with exits := x}
+      (fun w => (treeBlock prog {sl with exits := x} env b).any (·.leaves w)) (exitSummaries sl) A' := by
+    intro w _ _ d
+    simp only [exitSummaries, LiveSum.ofPlaces_mem, Bool.false_and, Bool.or_false]
+    exact (he w d).symm
+  intro d
+  rw [LiveSum.contains_toList, treeBlock_inputs prog _ env b A' A' _ (fun d => (LiveSum.id_mem A' d).symm) hex,
+    treeBlock_exits prog sl env b x]
+  exact LiveSum.mem_congr _ h d
+
+/-- Where a `return` goes keeps the same members for agreeing destinations. -/
+theorem atReturn_same {sl : Slots} {x : Exits} (he : SameExits sl x) (v : Option Expr) :
+    SameMembers (sl.atReturn v) (({sl with exits := x} : Slots).atReturn v) := by
+  have hd : SameMembers sl.retDest ({sl with exits := x} : Slots).retDest := by
+    unfold Slots.retDest
+    split
+    · exact he .returned
+    · exact SameMembers.refl _
+  unfold Slots.atReturn
+  split
+  · exact hd.filter _
+  · exact hd
+
+/-- The value of a `return` depends on which slots are live where it goes,
+not on their order. -/
+theorem elabReturn_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) :
+    elabReturn (ctx.withExits x) = elabReturn ctx := by
+  funext e
+  have hk := fun d => (atReturn_same he (some e) d).symm
+  have keeps : diff (opKeep ctx e) (({ctx.sl with exits := x} : Slots).atReturn (some e)) =
+      diff (opKeep ctx e) (ctx.sl.atReturn (some e)) := SameMembers.diff_right _ hk
+  have reads (l : List Place) : l.any (({ctx.sl with exits := x} : Slots).atReturn (some e)).contains =
+      l.any (ctx.sl.atReturn (some e)).contains := by
+    congr 1; funext d; exact hk d
+  have unread : copyUnread (ctx.withExits x) e = copyUnread ctx e := by
+    have h := he .returned (.var resultName)
+    simp only [Exits.at] at h
+    simp only [copyUnread, resultUnread, withExits_sl, h]
+    rfl
+  have expr := elabExpr_congr (ctx.valueOf e) false e
+    (SameMembers.union (SameMembers.refl (diff (opKeep ctx e) (ctx.sl.atReturn (some e)))) hk)
+  cases e
+  case place p =>
+    simp only [elabReturn, unread, elabPlace_exits, withExits_sl, SameMembers.diff_right _ hk]
+    simp only [show ({ctx.sl with exits := x} : Slots).of p = ctx.sl.of p from rfl, reads]
+    rw [elabPlace_congr ctx p hk]
+    rfl
+  all_goals
+    simp only [elabReturn, unread, valueOf_exits, elabExpr_exits, opKeep_exits, withExits_sl, keeps]
+    rw [expr]
+
+/-- A statement with no nested block emits the same statements when the
+destinations agree. -/
+theorem simple_out_exits (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (s : Stmt)
+    (hs : match s with | .ifElse .. | .whileLoop .. => False | _ => True) (A : List Place) :
+    (elabStmtLive (ctx.withExits x) s A).2 = (elabStmtLive ctx s A).2 := by
+  cases s <;> try exact hs.elim
+  all_goals simp only [elabStmtLive, elabReturn_same ctx he, valueOf_exits, elabExpr_exits, elabAssign_exits,
+    elabPrintArgs_exits, consumedIn_exits, consumedList_exits, partlyMoved_exits, keptSlots_exits,
+    withExits_sl, dying_exits] <;> try rfl
+
+/-- Given two orders of the live slots, a statement without a block
+emits the same explicit statements. -/
+theorem simple_out_congr (ctx : Ctx) (s : Stmt)
+    (hs : match s with | .ifElse .. | .whileLoop .. => False | _ => True)
+    {A A' : List Place} (h : SameMembers A A') :
+    (elabStmtLive ctx s A).2 = (elabStmtLive ctx s A').2 := by
+  cases s <;> try exact hs.elim
+  all_goals simp only [elabStmtLive]
+  case decl _ _ init =>
+    cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr _ _ _ h]) <;>
+      rw [dying_congr _ _ _ h, retained_congr _ _ h]
+  case assign p e => exact elabAssign_congr ctx p e h
+  case refDecl _ e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case expr e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case discard e => rw [elabExpr_congr ctx false e h, dying_congr _ _ _ h, retained_congr _ _ h]
+  case print args => rw [elabPrintArgs_congr ctx args h, dying_congr _ _ _ h, retained_congr _ _ h]
+
+theorem heldBy_exits (sl : Slots) (x : Exits) (d D : List Place) :
+    heldBy {sl with exits := x} d D = heldBy sl d D := rfl
+
+theorem withExits_env (ctx : Ctx) (x : Exits) :
+    (ctx.withExits x).env = ctx.env := rfl
+
+/-- Where an error goes keeps the same members for agreeing destinations. -/
+theorem raiseDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) {A A' : List Place}
+    (h : SameMembers A A') : SameMembers (sl.raiseDest A) (({sl with exits := x} : Slots).raiseDest A') := by
+  unfold Slots.raiseDest
+  split
+  · next hr => simp only [hr]; exact SameMembers.refl _
+  · next hr => simp only [hr]; exact he .raised
+  · next hr => simp only [hr]; exact h
+
+/-- Where a way goes on to from a cleanup keeps the same members for agreeing destinations. -/
+theorem wayDest_same {sl : Slots} {x : Exits} (he : SameExits sl x) {A A' : List Place}
+    (h : SameMembers A A') (w : Way) :
+    SameMembers (sl.wayDest A w) (({sl with exits := x} : Slots).wayDest A' w) := by
+  rcases w with k | _ | _
+  · exact he (.exit k)
+  · exact raiseDest_same he h
+  · simp only [Slots.wayDest]
+    split
+    · exact he .returned
+    · exact SameMembers.refl _
+
+/-- Two elaborations of a block that depend only on which slots are live
+after it, and agree. -/
+def AlikeBlocks (f g : List Place → List Place × List Stmt) : Prop :=
+  ∀ B B', SameMembers B B' → SameMembers (f B).1 (g B').1 ∧ (f B).2 = (g B').2
+
+/-- The ways out of a protected body go to the same slots for agreeing destinations. -/
+theorem armExits_same {sl : Slots} {x : Exits} (he : SameExits sl x) (c : Expr) {A A' : List Place}
+    (h : SameMembers A A') {no no' : List Place → List Place}
+    (hn : ∀ B B', SameMembers B B' → SameMembers (no B) (no' B')) :
+    AlikeExits (sl.armExits c no A) (({sl with exits := x} : Slots).armExits c no' A') := by
+  unfold Slots.armExits
+  split
+  · rintro (⟨_ | _⟩ | _ | _) <;> exact hn _ _ (wayDest_same he h _)
+  · split
+    · rintro (⟨_ | _⟩ | _ | _)
+      · exact he (.exit .breakLoop)
+      · exact he (.exit .continueLoop)
+      · exact SameMembers.union (hn _ _ h) h
+      · exact he .returned
+    · exact he
+
+/-- An `if` completes alike for agreeing blocks and destinations. -/
+theorem elabIfWith_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (c : Expr) (run : Bool × Bool)
+    (ways : List Way) {A A' : List Place} (h : SameMembers A A')
+    {yl yl' : Exits → List Place → List Place} {nl nl' : List Place → List Place}
+    {yes yes' : Exits → List Place → List Place × List Stmt} {no no' : List Place → List Place × List Stmt}
+    (hyl : ∀ y z, AlikeExits y z → ∀ B B', SameMembers B B' → SameMembers (yl y B) (yl' z B'))
+    (hnl : ∀ B B', SameMembers B B' → SameMembers (nl B) (nl' B'))
+    (hy : ∀ y z, AlikeExits y z → AlikeBlocks (yes y) (yes' z)) (hn : AlikeBlocks no no') :
+    SameMembers (elabIfWith ctx c run ways A yl nl yes no).1
+        (elabIfWith (ctx.withExits x) c run ways A' yl' nl' yes' no').1 ∧
+      (elabIfWith ctx c run ways A yl nl yes no).2 =
+        (elabIfWith (ctx.withExits x) c run ways A' yl' nl' yes' no').2 := by
+  have hx := armExits_same he c h hnl
+  obtain ⟨hn1, hn2⟩ := hn _ _ h
+  have hfirst : AlikeBlocks (firstArm c yl yes (ctx.sl.armExits c nl A))
+      (firstArm c yl' yes' ((ctx.withExits x).sl.armExits c nl' A')) := by
+    intro B B' hB
+    simp only [firstArm]
+    split
+    · exact ⟨hyl _ _ hx _ _ hB, rfl⟩
+    · exact hy _ _ hx _ _ hB
+  obtain ⟨hy1, hy2⟩ := hfirst _ _ h
+  have hr := hx .raised
+  simp only [Exits.at] at hr
+  have hf2 := (hy _ _ hx _ _ (SameMembers.union hn1 hr)).2
+  have hg2 := (hy _ _ hx _ _ (SameMembers.ite (p := run.2 = true) hr h)).2
+  have hb := SameMembers.union (SameMembers.runArms_fst run hy1 hn1) (SameMembers.runArms_snd run hy1 hn1)
+  have ways_same (live live' : List Place) (hl : SameMembers live live') (w : Way) :
+      atWay ctx (ctx.sl.armExits c nl A) live w =
+        atWay (ctx.withExits x) ((ctx.withExits x).sl.armExits c nl' A') live' w := by
+    rcases w with k | _ | _
+    · rfl
+    · exact drops_congr _ (SameMembers.diff hl hr) _
+    · exact drops_congr _ (SameMembers.diff (SameMembers.refl _) (hx .returned)) _
+  have cleanup (live live' : List Place) (hl : SameMembers live live') :
+      elabCleanup ctx ways (ctx.sl.armExits c nl A) live A (no A) no =
+        elabCleanup (ctx.withExits x) ways ((ctx.withExits x).sl.armExits c nl' A') live' A'
+          (no' A') no' := by
+    unfold elabCleanup
+    congr 1
+    · refine List.map_congr_left fun w _ => ?_
+      rw [ways_same live live' hl w, (hn _ _ (wayDest_same he h w)).2]
+      rfl
+    · rw [hn2, show ctx.owned = (ctx.withExits x).owned from rfl,
+        drops_congr (ctx.withExits x).owned (SameMembers.diff hr hn1)]
+      rfl
+  refine ⟨?_, ?_⟩
+  · simp only [elabIfWith, withExits_sl, uses_exits, heldBy_exits] at hy1 hn1 ⊢
+    same_members
+  · simp only [elabIfWith]
+    split
+    · next hf =>
+      simp only [elabExpr_exits, withExits_sl, uses_exits] at hf2 cleanup hr ⊢
+      rw [elabExpr_congr ctx true c hb, hf2, spareFor_congr hr]
+      congr 2
+      exact cleanup _ _ (SameMembers.union (SameMembers.refl _) hb)
+    · next hf =>
+      simp only [elabExpr_exits, withExits_sl, withExits_prog, uses_exits, moves_exits, consumedIn_exits,
+        heldBy_exits] at hg2 hy1 hy2 hb ⊢
+      rw [elabExpr_congr ctx true c hb, hy2, hn2]
+      split
+      · rw [hg2, tryEarly_congr ctx.prog ctx.owned (SameMembers.diff hn1 h)]
+        congr 1
+        · congr 2
+          apply drops_congr
+          same_members
+        · apply drops_congr
+          same_members
+          exact fun _ => rfl
+      · congr 3 <;> apply drops_congr <;> same_members
+
+end MojoGrimoire.Elab

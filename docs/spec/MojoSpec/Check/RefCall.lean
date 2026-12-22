@@ -50,7 +50,7 @@ MojoGrimoire.Check.testMisfit 2913310776258542672
 
 MojoGrimoire.Check.refCall 5575131827540951984
 
-MojoGrimoire.Check.checkDeref 4950467619582938977
+MojoGrimoire.Check.checkDeref 17405119785079521541
 
 MojoGrimoire.Check.searchReceiver 13258069187323990337
 

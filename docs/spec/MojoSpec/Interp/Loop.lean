@@ -51,7 +51,8 @@ the destruction of values puts their ends.
 *Leaving a protected scope.* When a return or an error skips the end
 of the block, destroy its remaining owned values. Preserve the outer
 variables for the next clause. A mark separates the parameters of a body
-from its locals. The parameters die first, the newest first, then what
+from its locals. The value of a pending `return` dies first, then the
+parameters, the newest first, then what
 the statement made for an operation that never ran, and then the
 locals, the newest first by where they are declared, whatever the order in
 which they were given their values. When the error comes from the callee
@@ -65,7 +66,7 @@ names, in a function that returns a reference, and otherwise with the
 value of $`e`; a bare `return` leaves it with no value.
 :::
 
-:::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
+:::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
 *Handling errors.* A `try` runs its body first. On an error it skips
 the rest of that body and transfers control to `except`, binding the
 error if the clause names it. On normal completion it runs `else`, if
@@ -73,10 +74,12 @@ present. An error in either clause propagates outward. Effects before
 the error, including output, remain visible.
 
 A `finally` suite runs once when control leaves, including on a return,
-loop exit or error. The destructions that start it run only when an
-error reached it: they end the values that the error, going on after
-the suite, no longer needs. If it completes normally, the pending transfer
-resumes. If it transfers control itself, that transfer takes precedence.
+loop exit or error, and destroys what dies on the way that control took.
+The value of a `return` is made before the suite runs and waits for it: a
+change that the suite makes to the variable that the `return` named leaves
+the value as it was. If it completes normally, the pending transfer
+resumes. If it transfers control itself, that transfer takes precedence, and the
+value that waited is destroyed.
 An exhausted evaluation budget, a failed bounds check or a request
 outside the subset bypasses these clauses.
 :::
@@ -88,7 +91,7 @@ MojoGrimoire.Interp.leadingDrops 11003293521278677510
 
 MojoGrimoire.Interp.topCall 8868718706306831899
 
-MojoGrimoire.Interp.unwindOrder 169842659895593131
+MojoGrimoire.Interp.unwindOrder 701821301844676659
 
 MojoGrimoire.Interp.frameMark 5296716421579806943
 
@@ -102,11 +105,11 @@ MojoGrimoire.Interp.unwindStep 16005867474848299273
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
-MojoGrimoire.Interp.runBranches 16120924958817290133
+MojoGrimoire.Interp.runBranches 12334210407722104019
 
 MojoGrimoire.Interp.runHandler 340762239806645397
 
-MojoGrimoire.Interp.runFinally 13052923349155671325
+MojoGrimoire.Interp.runFinally 14018717988658131840
 
 MojoGrimoire.Interp.iterate 13729767280888000017
 
@@ -131,4 +134,8 @@ MojoGrimoire.Interp.writeIdx 18003548105328976140
 MojoGrimoire.Interp.floatRangeHasNext 862178625486403873
 
 MojoGrimoire.Core.FloatRange.element 1355933606220402694
+
+MojoGrimoire.Interp.Signal.way? 12749210832130034026
+
+MojoGrimoire.Interp.holdingResult 13335066315663407200
 ```

@@ -35,6 +35,7 @@ import MojoSpec.Core.Hash
 import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
+import MojoSpec.Core.Way
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Operators
 import MojoSpec.Parse.Continuation
@@ -147,6 +148,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Way "Ways out of a body" MojoSpec.Core.Way (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 1)}
 

@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "try",
+    "copy 1",
+    "fin",
+    "read 1",
+    "got 11",
+    "del 11",
+    "arg 1",
+    "del 1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

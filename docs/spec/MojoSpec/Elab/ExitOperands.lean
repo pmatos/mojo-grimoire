@@ -38,29 +38,29 @@ arguments of a subscript read late and what one passed `mut` reads.
 :::
 
 ```pins
-MojoGrimoire.Elab.indexMoves_exits 8763956639456509431
+MojoGrimoire.Elab.indexMoves_exits 7141453030904644747
 
-MojoGrimoire.Elab.moves_exits 14770349635464965399
+MojoGrimoire.Elab.moves_exits 5981967926630607848
 
-MojoGrimoire.Elab.movesList_exits 14784907980551021810
+MojoGrimoire.Elab.movesList_exits 6969059636859522016
 
-MojoGrimoire.Elab.movesStmt_exits 17558849160293443947
+MojoGrimoire.Elab.movesStmt_exits 13001758590478416426
 
-MojoGrimoire.Elab.dying_exits 2811054240014294301
+MojoGrimoire.Elab.dying_exits 1894744508431518108
 
-MojoGrimoire.Elab.mustWrite_exits 17714542824041991515
+MojoGrimoire.Elab.mustWrite_exits 6847386384900885303
 
-MojoGrimoire.Elab.mustWriteBlock_exits 4138744027803971405
+MojoGrimoire.Elab.mustWriteBlock_exits 13912742551357080861
 
-MojoGrimoire.Elab.Ctx.withExits 13963145984743379968
+MojoGrimoire.Elab.Ctx.withExits 139549903930914872
 
-MojoGrimoire.Elab.withExits_sl 5999857163846254461
+MojoGrimoire.Elab.withExits_sl 14264330903606041457
 
 MojoGrimoire.Elab.withExits_prog 12401831574830711625
 
-MojoGrimoire.Elab.placeSlots_exits 3690186078861833717
+MojoGrimoire.Elab.placeSlots_exits 17720487250134426621
 
-MojoGrimoire.Elab.transferredArgs_exits 6070269999227073538
+MojoGrimoire.Elab.transferredArgs_exits 4520664124725094664
 
 MojoGrimoire.Elab.consumedIn_exits 2384613397899046263
 
@@ -98,17 +98,17 @@ MojoGrimoire.Elab.lateUses_exits 16946595504506636028
 
 MojoGrimoire.Elab.getterKeeps_exits 43301417635194292
 
-MojoGrimoire.Elab.slots_exits 6099931139538440031
+MojoGrimoire.Elab.slots_exits 14183664228276604930
 
-MojoGrimoire.Elab.argSlots_exits 529488575287499107
+MojoGrimoire.Elab.argSlots_exits 3585933514779443060
 
 MojoGrimoire.Elab.mutHeld_exits 11410244157064045206
 
-MojoGrimoire.Elab.rereads_exits 14655211820225094610
+MojoGrimoire.Elab.rereads_exits 11133684868170468581
 
-MojoGrimoire.Elab.rereadIndices_exits 10063544590481152776
+MojoGrimoire.Elab.rereadIndices_exits 11238540596524119595
 
-MojoGrimoire.Elab.rereadsList_exits 12537494257942239353
+MojoGrimoire.Elab.rereadsList_exits 10149186649701466768
 
 MojoGrimoire.Elab.backReads_exits 17899474761267594423
 

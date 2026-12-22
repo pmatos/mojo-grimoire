@@ -254,7 +254,7 @@ reads every program under `tests/`, would fail on it. It becomes a
   for a function. Found while modelling [Optional](../optional/README.md)
   (#1332), and fixed there: the model never destroyed it.
 - Found on 2026-12-22 by rewriting the probes at random; the model is
-  behind on all four:
+  behind on all but `try_raise_in_loop`:
   - `try_declared_outside`: a variable declared before a `try` and set in
     its body dies on the way to the handler. The model destroys it after
     the handler.
@@ -262,8 +262,8 @@ reads every program under `tests/`, would fail on it. It becomes a
     after the last call that can raise, also when a loop follows that call
     in the body. The model destroys it after the loop.
   - `try_raise_in_loop`: a value read after a loop dies at the start of a
-    branch in the loop that always raises. The model destroys it at the
-    `raise`.
+    branch in the loop that always raises. Fixed with the ways through a
+    [`finally`](../finally/README.md) (#1460).
   - `raise_destructor_calls`: a `var` parameter dies before a temporary
     when a later argument raises, as in `raise_var_param_first`. The model
     has the other order when `__deinit__` calls a function.
@@ -303,11 +303,11 @@ reads every program under `tests/`, would fail on it. It becomes a
     `try_assign_after_raise`, and the caller's next read gets stuck.
   - `f_moved_then_raise`: a `try` body moves a variable under an `if` and
     then raises there, a `finally` runs on the way, and the code after the
-    `try` uses the variable. The model takes it for moved.
-  - `f_finally_assign.mojo.held` and `f_finally_part_assign.mojo.held`: a
-    `finally` assigns a variable, or a field of one, that the `try` body
-    read last. The run agrees with the compiler, but the elaborated program
-    is rejected as `uninitializedUse`.
+    `try` uses the variable. Fixed with the ways through a `finally` (#1460).
+  - `f_finally_assign` and `f_finally_part_assign`: a `finally` assigns a
+    variable, or a field of one, that the `try` body read last. The
+    elaborated program was rejected as `uninitializedUse`. Fixed with the
+    ways through a `finally` (#1460).
 
 ## Programs left out
 

@@ -93,17 +93,18 @@ private def take : FunDecl :=
 
 
 -- Callbacks supply only traversal; completion owns edge policy.
-#guard elabIfWith ctx (.bool true) (true, true) []
-    (fun _ _ => ([x], [.pass])) (fun _ => ([y], [.pass])) ==
+#guard elabIfWith ctx (.bool true) (true, true) [] []
+    (fun _ _ => []) (fun _ => []) (fun _ _ => ([x], [.pass])) (fun _ => ([y], [.pass])) ==
   ([x, y], [.ifElse (.bool true) [.dropIfPresent y, .pass] [.dropIfPresent x, .pass]])
 
 private def guarded (name : Name) : Bool :=
-  elabIfWith ctx (.call name []) (true, true) [z]
+  let normal := [.print [.place z]]
+  elabIfWith ctx (.call name []) (true, true) [.returned] [z] (fun _ after => union [x] after) (fun after => union [y] after)
       (fun _ after => (union [x] after, [.print (after.map .place)]))
       (fun after => (union [y] after, [.print (after.map .place)])) ==
     ([x, z, y], [.ifElse (.call name []) [.print [.place y, .place z]]
-      ((if name == "$success" then [] else [.dropIfPresent x]) ++
-        (if name == "$finally" then [.dropIfPresent z] else []) ++ [.print [.place z]])] ++
+      (if name == "$finally" then [.ifElse (Way.head .returned) [.print []] normal]
+        else (if name == "$success" then [] else [.dropIfPresent x]) ++ normal)] ++
       if name == "$try" then [.dropIfPresent y, .dropIfPresent x] else [])
 
 #guard guarded "$try"
@@ -113,7 +114,7 @@ private def guarded (name : Name) : Bool :=
 -- The loop supplies its own exit destinations and continuation to the
 -- traversal, rather than inheriting the surrounding loop's destinations.
 #guard elabLoopWith { ctx with sl := { sl with exits := { brk := [z], cont := [z] } } }
-    (.bool true) [.loopExit .continueLoop] [x, y] [y]
+    (.bool true) [x, y] [y]
     (fun loopCtx head => (head,
       [.print (loopCtx.sl.exits.brk.map .place), .print (loopCtx.sl.exits.cont.map .place)])) ==
   ([x, y], [.whileLoop (.bool true) [.print [.place y], .print [.place x, .place y]],
@@ -121,7 +122,7 @@ private def guarded (name : Name) : Bool :=
 
 -- Test temporaries are excluded from the continuation given to the body.
 #guard elabLoopWith { ctx with owned := [x] }
-    (.temp (tempName 0) (.bool true)) [.loopExit .continueLoop] [t0, x] []
+    (.temp (tempName 0) (.bool true)) [t0, x] []
     (fun _ head => (head, [.print (head.map .place)])) ==
   ([t0, x], [.whileLoop (.temp (tempName 0) (.bool true)) [.print [.place x]],
     .dropIfPresent x])

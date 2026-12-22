@@ -154,9 +154,4 @@ theorem elabPrintArgs_exits (args : List Expr) (after : List Place) :
   simp only [elabPrintArgs, elabPrintOps_exits, placeUses_exits, keeps]
   rfl
 
-theorem elabReturn_exits : elabReturn (ctx.withExits x) = elabReturn ctx := by
-  funext e
-  simp only [elabReturn, elabPlace_exits, valueOf_exits, elabExpr_exits, opKeep_exits]
-  rfl
-
 end MojoGrimoire.Elab

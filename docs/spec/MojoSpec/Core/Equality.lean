@@ -39,6 +39,10 @@ equality above and their blocks statement by statement.
 The code’s Boolean comparisons of places, expressions and their lists return true exactly when the corresponding trees are equal in Lean. In particular, membership tests on destruction targets compare the index expressions embedded in places as well as root names and field paths.
 :::
 
+:::readable MojoGrimoire.Core.Expr.beqOption_refl MojoGrimoire.Core.Stmt.beq_refl MojoGrimoire.Core.Stmt.beqList_refl
+Every optional expression, statement and block equals itself.
+:::
+
 ```pins
 MojoGrimoire.Core.Place.beq 8323955167868267116
 
@@ -67,4 +71,10 @@ MojoGrimoire.Core.Expr.beq_iff 2848800321194784202
 MojoGrimoire.Core.Place.beqList_iff 3167734256414613952
 
 MojoGrimoire.Core.Expr.beqList_iff 9948526903133307454
+
+MojoGrimoire.Core.Expr.beqOption_refl 17032441297583644070
+
+MojoGrimoire.Core.Stmt.beq_refl 10563077206738575650
+
+MojoGrimoire.Core.Stmt.beqList_refl 3973394043459664717
 ```

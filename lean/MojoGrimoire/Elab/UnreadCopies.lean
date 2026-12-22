@@ -22,16 +22,6 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the value `e` of a declaration or an assignment is copied from
-where it is: a place, a call that returns a reference, or the element that a
-`for` over a borrowed container visits. -/
-def copiesFrom (prog : Program) (env : TyEnv) : Expr → Bool
-  | .place _ => true
-  | .withDrops e pre early post => (Expr.withDrops e pre early post).movedVar?.isNone && copiesFrom prog env e
-  | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
-  | .method p m es => m == "$element" || (methodSigOn prog env p m es.length).any (·.origin.isSome)
-  | _ => false
-
 /-- The statements `rest` without the destruction of the variable `y`, if it
 is among the destructions that they start with. -/
 def withoutDrop (y : Name) : List Stmt → Option (List Stmt)

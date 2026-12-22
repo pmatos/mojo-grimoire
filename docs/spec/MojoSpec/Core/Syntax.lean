@@ -201,7 +201,13 @@ $`x` (`Place.heldIn`).
 *Definition: a copy that is not made.* A declaration or an assignment that
 copies a value into a variable that dies at once is written `unmadeOf y e`.
 What $`e` reads to find the value still runs, and the variable $`y` is left
-with no value.
+with no value. So is a `return` whose value no caller reads, since a cleanup
+on its way always leaves another way.
+:::
+
+:::readable MojoGrimoire.Core.resultName
+The value of a `return` waits in a hidden variable, `$result`, while the
+cleanups on its way out of the function run.
 :::
 
 :::readable MojoGrimoire.Core.dyingAfter MojoGrimoire.Core.Expr.dyingAfter?
@@ -339,7 +345,7 @@ MojoGrimoire.Core.unmadeOf 6699207313377747462
 
 MojoGrimoire.Core.Expr.unmade? 12812531608205280013
 
-MojoGrimoire.Core.Stmt.unmade? 9030425128232937245
+MojoGrimoire.Core.Stmt.unmade? 4164488415636221321
 
 MojoGrimoire.Core.dyingAfter 16136547219483571404
 
@@ -348,4 +354,6 @@ MojoGrimoire.Core.Expr.dyingAfter? 12114723334419258906
 MojoGrimoire.Core.takenReceiver 16416675919327801821
 
 MojoGrimoire.Core.Expr.takenReceiver? 2371428892621251381
+
+MojoGrimoire.Core.resultName 18229700242914446116
 ```

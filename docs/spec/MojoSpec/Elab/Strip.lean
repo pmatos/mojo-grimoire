@@ -37,12 +37,17 @@ it replaced by $`e`, at every depth.
 *Definition: erasing drops.* A statement or block with every `drop` and
 `dropIfPresent` in it removed, and every declaration of a hidden variable (`isTempName`), inside
 branches and loop bodies too, and the drops and temporaries erased from
-its expressions.
+its expressions. The copies of a cleanup that agree once erased become one
+(`eraseCopy`).
 :::
 
 :::readable MojoGrimoire.Elab.stripFun MojoGrimoire.Elab.stripStruct MojoGrimoire.Elab.stripProgram
 *Definition: erasing the drops of a program.* Every body of the program,
 with its drops erased. The initializers that a struct declares before its last are among its methods, under names of their own (`renameInits`).
+:::
+
+:::readable MojoGrimoire.Elab.stripBlock_wayCopies
+Copies of a cleanup that all erase to one block erase to that block, once.
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_skipEntry
@@ -119,7 +124,7 @@ MojoGrimoire.Elab.stripExpr 7260168864519526470
 
 MojoGrimoire.Elab.stripExprs 2697620207272560440
 
-MojoGrimoire.Elab.stripStmt 9673672759820667125
+MojoGrimoire.Elab.stripStmt 3525715093259679254
 
 MojoGrimoire.Elab.stripBlock 4552548916396914129
 
@@ -178,4 +183,6 @@ MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
 MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
 
 MojoGrimoire.Elab.stripBlock_tryEarly 16468015263668021738
+
+MojoGrimoire.Elab.stripBlock_wayCopies 11264974393443538444
 ```

@@ -131,7 +131,7 @@ history. The changes since a mark are exactly the suffix after that many
 changes in chronological order. There are none since the current mark.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withFlag MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral MojoGrimoire.Check.intSingle? MojoGrimoire.Check.builtInTurn MojoGrimoire.Check.withSlotted
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.Clause MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withFlag MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral MojoGrimoire.Check.intSingle? MojoGrimoire.Check.builtInTurn MojoGrimoire.Check.withSlotted
 Reachable paths must meet ownership rules. A literal condition may rule out a path, and a return ends one. Unreachable statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -148,9 +148,10 @@ point can be reached; after a `return`, a `break` or a `continue` it
 cannot. Inside a loop's body, it holds how many variables are in scope
 outside the body, and what the body's `break` statements and its
 `continue` statements leave so far, joined (`LoopEdge`), which a state
-restored to an earlier one keeps. It holds the same for the error edges
-to the clause of each `try` and `finally` around the point, and marks an
-operation whose error edge has not left yet. It holds the set of
+restored to an earlier one keeps. It holds the same for the errors
+and the `return` statements that leave the body of each `try` and `finally`
+around the point (`Clause`), marks an operation whose error edge has not
+left yet, and says for which way out a cleanup is checked. It holds the set of
 references bound with `ref` that are invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
 (`Phase`): each phase skips the checks of the others (`flowCheck` and
@@ -266,7 +267,7 @@ error edge that it leaves by once its moves are done.
 :::
 
 ```pins
-MojoGrimoire.Check.checkRaises 18314332909213406935
+MojoGrimoire.Check.checkRaises 16470040422400260613
 
 MojoGrimoire.Check.Access 8977502636847598518
 
@@ -290,13 +291,9 @@ MojoGrimoire.Check.Path 16333908921507718297
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
-MojoGrimoire.Check.Phase 14542947424897948214
-
-MojoGrimoire.Check.State 18316145516780247614
+MojoGrimoire.Check.State 14285394777167759058
 
 MojoGrimoire.Check.CheckM 15563031731104366237
-
-MojoGrimoire.Check.Stage 14398618284612693422
 
 MojoGrimoire.Check.flowCheckAt 8171801820631419100
 
@@ -306,17 +303,15 @@ MojoGrimoire.Check.flowThrowAt 12109994946986274208
 
 MojoGrimoire.Check.flowThrow 8185863004467649543
 
-MojoGrimoire.Check.InstEvent 6456791325905002468
+MojoGrimoire.Check.restoreKeeping 4204021140697588997
 
-MojoGrimoire.Check.restoreKeeping 12691540449404662485
-
-MojoGrimoire.Check.inTypePhase 15066922881786349003
+MojoGrimoire.Check.inTypePhase 8742810707185365604
 
 MojoGrimoire.Check.instCheck 14984109936511308217
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 2042654675149187718
+MojoGrimoire.Check.instRecord 12910933974148540176
 
 MojoGrimoire.Check.splitPlace 4690467946111396069
 
@@ -354,15 +349,17 @@ MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 8533988577170793583
 
-MojoGrimoire.Check.withStanding 9906960704132639855
+MojoGrimoire.Check.withStanding 3526584405955407686
 
 MojoGrimoire.Check.standingLiteral 4829543275810090643
 
 MojoGrimoire.Check.builtInTurn 5979042982931615828
 
-MojoGrimoire.Check.withSlotted 9736892710527478247
+MojoGrimoire.Check.withSlotted 1554267351114951452
 
 MojoGrimoire.Check.withFlag 17905623246248246767
 
 MojoGrimoire.Check.intSingle? 1368206717730866418
+
+MojoGrimoire.Check.Clause 17531590165100990954
 ```

@@ -15,6 +15,7 @@ import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
 import MojoSpec.Check.GenericIndex
 import MojoSpec.Check.Printable
+import MojoSpec.Check.Phase
 import MojoSpec.Check.State
 import MojoSpec.Check.Places
 import MojoSpec.Check.Loc
@@ -64,6 +65,7 @@ import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
 import MojoSpec.Check.ErrorEdge
+import MojoSpec.Check.Cleanup
 import MojoSpec.Check.Target
 import MojoSpec.Check.LocationProbe
 import MojoSpec.Check.CallPlan
@@ -124,6 +126,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
 {includeReadable "." MojoGrimoire.Check.ByteLength "The bytes of a list's elements" MojoSpec.Check.ByteLength (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
@@ -218,7 +222,9 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.ErrorEdge "Error edges" MojoSpec.Check.ErrorEdge (level := 1)}
+{includeReadable "." MojoGrimoire.Check.ErrorEdge "Edges of errors and returns" MojoSpec.Check.ErrorEdge (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Cleanup "Cleanups" MojoSpec.Check.Cleanup (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
