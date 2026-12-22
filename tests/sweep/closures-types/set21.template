@@ -1,0 +1,8 @@
+def rz() raises:
+    raise Error("rz")
+
+
+def main() raises:
+#each
+    $body
+#end

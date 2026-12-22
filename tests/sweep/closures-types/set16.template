@@ -1,0 +1,12 @@
+def apf(f: def(Int) thin -> Int) -> Int:
+    return f(1)
+
+
+def inc1(n: Int) -> Int:
+    return n + 1
+
+
+def main():
+#each
+    $body
+#end

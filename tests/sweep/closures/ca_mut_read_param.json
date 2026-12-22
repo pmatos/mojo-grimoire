@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "register passible value 'a' can not be captured by 'mut'. Do you mean 'imm'?"
+}

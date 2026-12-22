@@ -129,6 +129,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   expressions, the second holding most of those on the type of the result.
   The README of `ternary/` states the rule that explains them, and each
   `behind.json` lists the probes on which the model is behind.
+- `closures/` and `closures-types/`: the probes of #937, closures and
+  nested functions, the second holding those on their forms, names and
+  types. The README of `closures/` states the rule that explains them, and
+  each `behind.json` lists the probes on which the model is behind.
 - `dict/`, `set/` and `in-operator/`: the probes of #1770, dictionaries,
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on

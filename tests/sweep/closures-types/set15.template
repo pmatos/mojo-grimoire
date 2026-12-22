@@ -1,0 +1,8 @@
+def api[F: def() -> Int](f: F) -> Int:
+    return f()
+
+
+def main():
+#each
+    $body
+#end

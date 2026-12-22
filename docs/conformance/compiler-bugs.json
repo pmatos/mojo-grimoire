@@ -295,6 +295,41 @@
     },
     {
       "decision_log": null,
+      "issue": 937,
+      "title": "a closure that changes a value it captured by var reads freed memory when optimized",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-changed-capture.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure can return a reference to its own var capture, typed as a reference to the outer variable",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-reference-to-capture.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure that copies a variable and captures a closure that refers to it is rejected in generated code",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-same-variable-twice.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "the compiler segfaults when a nested def with captures overloads a nested def without",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-overload-crash.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 937,
+      "title": "a closure whose result is a reference to a ref parameter or an imm capture fails to build",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-937-reference-result.json"
+    },
+    {
+      "decision_log": null,
       "issue": 1416,
       "title": "mojo build segfaults, or reports a false uninitialized error, on structs that nest to about a billion fields",
       "suite_programs": [],

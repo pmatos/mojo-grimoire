@@ -1,0 +1,230 @@
+# Feature: closures and nested functions
+
+A feature of the rule loop (#937)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
+It covers a `def` inside a function, a `lambda`, and above all what a
+closure does with the variables it captures: by copy, by move or by
+reference. This folder holds captures, uses and lifetimes, the points 3 to
+8 below. [closures-types](../closures-types/README.md) holds the forms,
+the names, the types and the order of errors, the points 1, 2, 9, 10
+and 11. The feature combines with settled rules: copies and moves
+([transfers](../transfers/README.md), #1594), deaths
+([destruction](../destruction/README.md), #1592), the steps of an
+operation ([operand-order](../operand-order/README.md), #1582) and raising
+([raising](../raising/README.md), #1593).
+
+## Rule
+
+This rule explains the recorded result of every probe in the two folders
+(steps 1 to 3 of the loop). The hypothesis was that a closure is a struct
+with one field for each captured variable, made where its `def` is
+written. The probes kept that, and add how the fields are filled, what
+the references keep alive, and that a call passes each variable it refers
+to.
+
+1. **Two kinds of nested `def`.** With no capture list, or with `{}`, it
+   is a plain function, which cannot use a local variable of the function
+   around it. With a capture list, even one that captures nothing, it is
+   a **closure**: a value, held in a variable of the `def`'s name.
+2. **The capture list** names variables with a convention, and may give
+   one default for the others that the body uses. `imm x`, or `x` alone,
+   and `mut x` refer to the variable; `ref x` is `mut x` when `x` can be
+   changed here and `imm x` when not; `var x` copies it; `var x^`, or `x^`
+   alone, moves it.
+3. **The value.** A closure has one field for each captured variable: the
+   listed ones first, in the order of the list, used or not
+   (`ca_listed_unused`, `ca_imm_unused`), then those the default captures,
+   in the order of their first use in the body, wherever the default
+   stands in the list (`mk_default_then_listed`, `mk_listed_then_default`,
+   `mk_order_of_use`, `df_1` to `df_5`). A default captures only what the
+   body uses, a use inside an inner closure or in code that does not run
+   included (`df_unused`, `df_6`, `df_7`, `df_9`, `df_12`). The fields die
+   in their order (`mk_order_of_list`, `mk_two`).
+4. **Making it** happens when the `def` is reached, each time
+   (`us_x21`, `us_loop_copy`):
+   - Each `var x`, in order, is passed as to a `var` parameter, by the
+     transfers rule: the variable itself when this is its last use, else a
+     copy. A type that cannot be copied so is `implicitCopy`, last use or
+     not (`mk_nocopy`, `df_29`).
+   - Then each field is made, in order: for `var x` by a **copy** of what
+     was passed, and for `var x^` by a **move** of the variable, which
+     runs its move initializer once. So `var x` copies once at the last
+     use of `x`, and twice before it (`mk_copy_last_use`,
+     `mk_copy_used_later`, `mk_default_copy`, `mk_move`,
+     `mk_move_and_copy`).
+   - Then what was passed dies, the last first (`mk_copy_t`,
+     `us_y24`, `us_y25`).
+   - A closure that is never used is made all the same, and dies at once,
+     before what was passed (`mk_never_called*`).
+   - Every captured variable must have a value here, one captured by
+     `mut` that the body only sets included, or it is `uninitializedUse`
+     (`ini_uninit*`, `ini_mut_uninit`, `ini_moved*`, `ini_late`). One that
+     the default does not capture need not (`ini_default_unused`).
+     `var x^` leaves `x` without a value, and it can be set again
+     (`mk_moved_then_set`, `mk_default_move_used`, `ini_cap_move_*`).
+5. **References keep the variable alive.** A captured reference is to the
+   variable, not to its value now: the body sees later changes, and the
+   function sees the body's (`us_change_seen`, `us_mut_seen`, `us_ref_seen`,
+   `us_assigned_while_captured`, `va_*`). Any use of the closure, a call, a
+   copy, passing it, or its capture by another, is a use of each variable it
+   refers to, directly or through a closure it captures. So such a variable
+   dies after the last use of the closure, with the others used there
+   (`us_y13`, `dt_read_after`, `ne_*`), and moving it away before is
+   `uninitializedUse` at the later use (`us_moved_while_captured`, `us_x17`,
+   `va_*_move*` but for `va_var_*`). A bare use given to an owner copies as
+   long as the closure is used later (`us_x15`, `us_x16`). A variable
+   captured by `var` is not used by the closure's later uses, and may die,
+   move or change on its own (`us_x18`, `us_y25`, `va_var_*`).
+6. **A call passes the variables.** `f(a)` behaves as a call of a function
+   with one more argument for each variable that `f` refers to, a read one
+   for `imm` and a `mut` one for `mut`:
+   - Exclusivity holds between them and the arguments written. The same
+     variable, or a part of it, given to a `mut` parameter while `f`
+     captures it, or read by reference while `f` captures it `mut`, is
+     `argumentExclusivity`; two reads are fine. A closure that captured the
+     variable by `var` has its own (`ax_T_*`, `ax_M_*`, `ax_field_*`,
+     `ax_mut_closure_self`), and all this holds in the body of another
+     closure too (`r_69`). An `Int` given to a read parameter is a value and
+     conflicts with nothing (`ax_I_*`, `ax_field_mut_int`). A `var`
+     parameter gets a copy, which is made first (`us_y6`, `us_y8`), while
+     giving it `x^` conflicts (`ax_mv_*`, `ax_move_while_captured`).
+   - Two closures passed to one call conflict in the same way: both `mut`,
+     or one `mut` and one `imm`, on one variable, the same closure twice
+     included (`ax_two_*`, `us_x2` to `us_x4`). A closure that captures
+     two closures does not (`ax_nested_two*`).
+   - A call of a closure that captures a list by `mut` may change it, so a
+     reference to an element, made before, is invalid after it:
+     `invalidatedReference`. So it is through a copy of the closure, another
+     closure, a parameter or a field that holds it (`iv_*`). Such a
+     reference captured by a closure is used by each use of it
+     (`iv_elem_captured*`).
+   - The result may be stored in the captured variable, or in a part of it
+     (`ax_result_*`, `us_x13`, `us_x14`).
+   - The variables are read when the body runs, so in `x.n + f()` the
+     order of operands decides, as for any call with an effect
+     (`us_reads_late`, `us_order_of_operands`).
+   - A closure that raises needs a handler as any call does, and its
+     captures keep to the raising rule (`rai_*`, `us_x23`, `us_x24`).
+     An error in the body belongs to the body (`rai_body_nohandler`).
+7. **In the body**, a variable captured `imm` is a place that can only be
+   read: changing it is `immutablePlace` (`bo_imm_*`, `bo_default_imm_*`,
+   `ca_imm_assign`). One captured `mut` is a place that can be changed,
+   through a reference too (`bo_mut_assign`, `bo_ref_ref`), and one captured
+   `var` is a part of the closure, which outlives the call. None is the
+   body's own: a bare use given to an owner always copies, at each call
+   (`bo_var_copy*`, `bo_var_copied_each_call`, `bo_imm_copy*`, `us_x26`),
+   and `^` cannot take it away (`bo_*_move_out`, `us_x27`). The result may
+   be a reference to a variable captured `mut` or `ref` (`rr_*`).
+8. **The closure as a value** follows the settled rules for a struct with
+   those fields:
+   - `var g = f` copies each field when `f` is used later, and hands `f`
+     over at its last use (`cc_copy*`, `us_y17`, `df_13`). `f^` moves each
+     field (`cc_move*`). A copy of a reference refers to the same variable
+     (`cc_imm_copy`, `cc_mut_copy`, `cc_ref_copy`).
+   - It can be copied implicitly when each of its `var` fields can, else
+     a copy is `implicitCopy` (`cc_nocopy*`, `dt_copy_f_M`). It has no
+     `copy` method, `notCopyable` (`cc_dot_copy*`).
+   - It can be put in a list, a tuple, an `Optional`, a struct
+     (`st_*`), and captured, by any convention, by another closure
+     (`ne_*`). A closure of references that is copied into another still
+     refers to the variables.
+   - A field captured by `var` can be named from outside, `f.x`
+     (`bo_field_from_outside`). For a reference it gives the reference
+     itself, which has no members (`bo_field_of_ref`).
+   - It is **trivial** when all the variables it captures, by whatever
+     convention, are of trivial types (`Int`, `Bool`, `Float64`, plain
+     functions, a struct declared `TrivialRegisterPassable`, or a trivial
+     closure), or when it captures nothing. `f^` does not end a trivial
+     one, as for an `Int`. A reference to a `T` or a `String` is enough to
+     make it not trivial (`dt_mv_f_*`, and `vm_*`, `vt_*_used_after_move`
+     in the other folder).
+   - `_ = f^` is a use of `f`, and does not end it, as with any variable
+     (`dt_disc_*`, `dt_discard`; a point for the transfers rule).
+9. **The forms and the scope of the name**, 10. **the types** and 11.
+   **the order of errors** are in
+   [closures-types](../closures-types/README.md).
+
+## Left out
+
+Programs that meet a likely compiler bug are not recorded. Each has a
+record with a draft report, listed on #177:
+
+- A body that changes a variable captured by `var`
+  ([record](../../../docs/conformance/compiler-bugs/issue-937-changed-capture.json)).
+  Called twice, such a closure can read memory it has freed, and its
+  result differs between optimization levels. Whether the change should
+  last to the next call or be rejected, as it is in a struct whose
+  `__call__(self)` changes a field, is for Modular
+  to say: ruled on 2026-12-22 to leave it open until then.
+- A closure that returns a reference to its own `var` capture, as `ref[x]`
+  ([record](../../../docs/conformance/compiler-bugs/issue-937-reference-to-capture.json)):
+  accepted, though the closure dies first.
+- A result that is a reference to a `ref` parameter or to an `imm` capture
+  ([record](../../../docs/conformance/compiler-bugs/issue-937-reference-result.json)):
+  an internal error.
+- A closure that copies `x` and captures another that refers to `x`
+  ([record](../../../docs/conformance/compiler-bugs/issue-937-same-variable-twice.json)):
+  rejected in generated code, and accepted when the copy has another name.
+- A `def` with captures that overloads a plain nested one
+  ([record](../../../docs/conformance/compiler-bugs/issue-937-overload-crash.json)):
+  the compiler crashes.
+
+## Tested by prediction
+
+A generator wrote random functions of 5 to 11 statements: nested functions
+with explicit and default captures of every kind, closures that capture
+closures, copies and moves of variables and closures, calls direct and
+through generic functions, assignments, loops, branches and early
+returns, over a type that prints its copies and its death. A predictor
+applied points 3 to 8 and the settled rules to give every printed line.
+Its misses taught where what was passed dies, which conventions `ref`
+stands for, and that `_ = f^` is only a use. `r_*` are 100 functions
+written after that, and recorded here. It was wrong on one: in `r_69` a
+closure passes a variable it captures to another closure that captures the
+same one by `mut`, which point 6 rejects and the predictor did not look
+for. After that change, 384 new functions out of 384 agreed.
+
+A second generator broke the rule once in each program: a move while the
+closure is still used, two conflicting arguments, a change of an `imm`
+capture, an invalidated reference, and so on. The compiler rejected 352 of
+360. Six of the other eight are valid by the rule, which the generator had
+misread, and two change a `var` capture, the case left out above.
+
+Points 1, 2 and 9 to 11, and raising, were tested by hand-written probes
+only.
+
+## Probes
+
+Most probes share their declarations: `NAME.cases.json` lists the body of
+`main` of each, and `NAME.template` the rest. `T` prints when it is copied
+(a copy adds 100 to its number) and destroyed, `V` also when it is moved (a
+move adds 1000), `M` can only be moved, and `P` holds two of `T`.
+
+- `mk_*`: making a closure; `ca_*`, `df_*`: listed and default captures;
+  `ini_*`: values and moves of the variables.
+- `us_*`: uses, later changes and lifetimes; `va_CONV_WHAT`: the function
+  does `WHAT` to `x` between two calls of a closure that captures it by
+  `CONV` (`assign`, `bump`, `copy`, `ref`, or a move: `move`, `movevar`,
+  `xset` a move and a new value); `bo_*`: what a body may do with a
+  variable.
+- `ax_TY_CONV_PARAM`: `f(x)` where `f` captures `x`; `TY` is `I` (`Int`),
+  `M` or `T`. `ax_two_*`: two closures in one call; `iv_*`: references
+  into a captured collection.
+- `ne_X__CAPS`: `g` captures `f` (and `x` or `y`) as `CAPS` says, where
+  `f` captures `x` as `X` says.
+- `cc_*`, `dt_*`, `st_*`: the closure copied, moved, discarded, stored;
+  `rr_*`: a reference as the result; `rai_*`: raising.
+- `r_*`: the random functions.
+
+## Status
+
+Steps 1 to 3 of the loop are done: all 980 probes of the two folders are
+recorded, at both of the suite's compiler settings, and the rule explains
+each result. The model has no capture lists and no `def` types without
+`thin`, and reads 976 of them as syntax errors. They are in the
+`behind.json` of their folder. The four that agree use no closure:
+`dt_disc_*` on a variable, and `th_arg_name`.
+
+Step 4 is the model's change. It needs a class, or a ruling, for each
+error listed in [closures-types](../closures-types/README.md), and leaves
+out a body that changes a `var` capture, as ruled above.

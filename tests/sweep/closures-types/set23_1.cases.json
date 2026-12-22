@@ -1,0 +1,7 @@
+{"template": "set23.template", "cases": [
+{"name": "vm_Triv_imm_x", "statements": ["var x = Triv(1)\ndef f() {imm x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Triv_mut_x", "statements": ["var x = Triv(1)\ndef f() {mut x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Triv_ref_x", "statements": ["var x = Triv(1)\ndef f() {ref x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Triv_var_x", "statements": ["var x = Triv(1)\ndef f() {var x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Triv_var_xX", "statements": ["var x = Triv(1)\ndef f() {var x^}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]}
+]}

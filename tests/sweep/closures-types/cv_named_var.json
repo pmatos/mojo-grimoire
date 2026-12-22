@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'ap': value passed to 'f' cannot be converted from 'def(var b: T) -> None' to 'F', argument type 'def(var b: T) -> None' does not conform to trait 'def(T) -> None'"
+}
