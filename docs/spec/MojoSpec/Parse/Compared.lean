@@ -119,7 +119,8 @@ literal counts as a `String`. A quoted literal has its own type. A list
 literal, a call of
 a name that a variable hides, and a call the program does not declare,
 apart from `String` and its methods, `len`, `range`, `iter` and `next`, have none. A range's form follows the
-number of arguments. The first bound determines the scalar type.
+number of arguments. The first bound determines the scalar type, any
+number type or $`\mathsf{Bool}`.
 From these, a literal fits the type of the operand
 it is compared with or not, as validation decides it
 (`MojoGrimoire.Check.literalFits`), when the comparison converts a
@@ -201,7 +202,7 @@ MojoGrimoire.Check.declaredResult 15085948307730834526
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.rangeElement 16262551230917062557
+MojoGrimoire.Parse.rangeElement 16031489167054526639
 
 MojoGrimoire.Parse.TyEnv.indexCall 7081538199065499662
 

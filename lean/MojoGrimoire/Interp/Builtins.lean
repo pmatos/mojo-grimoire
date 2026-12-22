@@ -83,7 +83,7 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
   | "range", args => do
     let vs ← load (← prepare (Check.rangeParams args.length) args)
     release
-    pure (.value (rangeValue (RangeType.ofArity args.length .int).form (← rangeBounds vs)))
+    .value <$> rangeOf (RangeType.ofArity args.length .int).form (← vs.mapM rangeArg)
   | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] =>
     finish (← rangeStep env x (f == rangeNext))
   | _, _ => stuck s!"unknown function {f}"

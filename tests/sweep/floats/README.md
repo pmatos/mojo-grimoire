@@ -92,8 +92,19 @@ past a format's largest value becomes.
    `k_ternary_var`). `&`, `|`, `^`, `~` and shifts of a float, `**` of two
    float types and a float range with no step are `violatedConstraint`
    (`m_f64_bitand`, `m_f64_invert`, `m_f64_shift`, `m_pow_f32_f64`,
-   `r_float_nostep`, `r_float_end`); with a step, a float range counts up
-   (`r_float_step`).
+   `r_float_nostep`, `r_float_end`).
+
+   With a step, a range of `Float64`, `Float32`, `Float16` or `BFloat16`
+   has `ceil((end - start) / step)` elements, with both operations rounded
+   to the type, and none for a zero step (`r_float_step`, `r_count`). Each
+   element is `start + i * step`, rounded once (`r_fused`). The bounds have
+   one type, as for integers (`r_step_int_first`, `r_two_types`). `next`
+   leaves `start` alone and counts in `idx`, and `len` is 0 (`r_live`). A
+   subscript rounds the product and then the sum. For `Float64` and
+   `Float32` bounds known only at run time the default build rounds once
+   and `-O0` twice, so a result that this changes is outside the subset.
+   An FP8 range, and a `List` from a float range, are
+   `violatedConstraint` (`r_fp8`, `r_list`).
 
 7. **Conversions.** No value converts implicitly to another float type or
    from an integer type (`m_ann_*`, `m_arg_*`, `l_var_type_f32`). Written
@@ -129,11 +140,10 @@ past a format's largest value becomes.
 
 ## The model
 
-The model agrees with 155 of the 169 probes. This folder's own
-`behind.json` lists the other 14 under #1028, which wait on:
+The model agrees with 165 of the 176 probes. This folder's own
+`behind.json` lists the other 11 under #1028, which wait on:
 
-- a range over floats (`r_float_end`, `r_float_nostep`, `r_float_step`),
-  which the model rejects, and `min` (`s_f4_min`), which it lacks;
+- `min` of the four-bit format (`s_f4_min`), which it lacks;
 - conditional expressions (`k_ternary`, `k_ternary_var`);
 - the two spellings that are syntax errors (`l_form_bare_e`,
   `l_form_hex`): the model leaves them outside the subset;
@@ -161,7 +171,8 @@ from the default build's; they are kept in the project files under
   gives infinity or NaN.
 - `Float8_e8m0fnu` from a decimal literal, printed (D-0029).
 - A float converted to an integer type out of its range, or NaN (the
-  ruling of 2026-12-16).
+  ruling of 2026-12-16). A range over floats with that many elements is
+  one.
 
 ## Probes
 

@@ -97,7 +97,8 @@ where `len = zz` is `immutablePlace`. An augmented assignment,
 
 :::readable MojoGrimoire.Check.rangeParams
 *Definition: the parameters of `range`.* The standard library's `range`
-called with $`n` arguments takes that many `Int`s, read: `end`; `start`
+called with $`n` arguments takes that many numbers of the type of the
+range's elements, read: `end`; `start`
 and `end`; or `start`, `end` and `step`. With no argument it has one, and
 with more than three it has three, so that a wrong number of arguments is
 rejected against them.
@@ -126,5 +127,5 @@ MojoGrimoire.Check.preludeOverloaded 11641034388329349266
 
 MojoGrimoire.Check.preludeDynamic 16537114536942710878
 
-MojoGrimoire.Check.rangeParams 13639151940936900013
+MojoGrimoire.Check.rangeParams 12928518972267560427
 ```

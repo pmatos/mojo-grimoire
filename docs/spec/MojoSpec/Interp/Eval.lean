@@ -86,7 +86,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   search supplies fresh storage for its integer result. A field or a
   sequence element selects part of that location. A sequence index
   must fit the length, and the sole lane of an `Int` shares its location.
-  A range subscript computes an integer. A read or copy uses that value.
+  A range subscript computes a number. A read or copy uses that value.
   Where a reference is required it points to a temporary.
   $`p\,\hat{}` names the reference of $`p`.
 - *Expressions.* Literals are values, a quoted literal the String of its
@@ -263,13 +263,13 @@ that same place after a later assignment initializes it.
 ```pins
 MojoGrimoire.Interp.lenOf 11038914366313407296
 
-MojoGrimoire.Interp.rangeLength 1222275615731334814
+MojoGrimoire.Interp.rangeLength 8375009348674040309
 
-MojoGrimoire.Interp.advanceRange 7705946447595254629
+MojoGrimoire.Interp.advanceRange 14828517527612880232
 
-MojoGrimoire.Interp.rangeCall 704532188847856122
+MojoGrimoire.Interp.rangeCall 3638308517258886915
 
-MojoGrimoire.Interp.builtinResult 14463696579818571623
+MojoGrimoire.Interp.builtinResult 13732616200941415772
 
 MojoGrimoire.Interp.destroy 1733498151755193586
 

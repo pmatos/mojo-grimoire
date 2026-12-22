@@ -185,7 +185,8 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
 
 /-- The type of a range element follows the first bound, through open
 literals. A Boolean range has this type before its numeric constraint
-is checked at instantiation (#1029). -/
+is checked at instantiation (#1029). A literal of a float first gives a
+`Float64`. -/
 def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
   | .list .unknown es :: _ | .list .int es :: _ => rangeElement prog env es
   | e :: _ => Id.run do
@@ -193,7 +194,7 @@ def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
     -- can give a Boolean and need their usual result type.
     if let .call f _ := e then
       if builtinRange prog f then return .int
-    return if env.leafTy prog e == some .bool then .bool else .int
+    return ((env.leafTy prog e).filter fun t => t == .bool || t.isNum).getD .int
   | [] => .int
 end
 

@@ -282,7 +282,7 @@ def callParams (prog : Program) (f : Name) : List Param :=
 
 /-- Whether each argument of a call of `f` is passed by value, when it is a
 place, as its parameters say (`callParams`). `len`, which has none, takes
-its list by reference. The standard library's `range` reads its `Int`s by
+its list by reference. The standard library's `range` reads its bounds by
 value. -/
 def callModes (prog : Program) (f : Name) : List Bool :=
   (callParams prog f).map (passedByValue prog)

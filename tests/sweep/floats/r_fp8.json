@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: Only FP8->F64, FP8->F32, FP8->F16, and FP8->BF16 castings are implemented. float8_e4m3fn->int"
+}

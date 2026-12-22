@@ -252,8 +252,8 @@ a String has the same requirement before $`e` is typed. An explicit call
 
 :::readable MojoGrimoire.Check.afterMethod
 *Definition: what follows a method call.* A call of a struct's method
-instantiates its body. A named range constructor has the same numeric
-constraint as `range`. It rejects Boolean elements at instantiation.
+instantiates its body. A named range constructor has the same
+constraint on its elements as `range`, found at instantiation.
 An assignment to a slice, plain or augmented, names
 a place that may not change, and is `immutablePlace`.
 :::
@@ -269,9 +269,9 @@ MojoGrimoire.Check.iterationResult 8210781129244449919
 
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.operandTy.rangeElem 12599117146709854965
+MojoGrimoire.Check.operandTy.rangeElem 11168695006195229558
 
-MojoGrimoire.Check.afterMethod 4428367276012957573
+MojoGrimoire.Check.afterMethod 16650066109394698455
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
@@ -301,7 +301,7 @@ MojoGrimoire.Check.lenMisfit 9635601119644291279
 
 MojoGrimoire.Check.lenCall 11642759631787255279
 
-MojoGrimoire.Check.methodCall 3143995771191764390
+MojoGrimoire.Check.methodCall 8236224849645812561
 
 MojoGrimoire.Check.operatorArity 10672225867324391013
 

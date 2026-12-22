@@ -39,7 +39,8 @@ index read at run time (`runtimeIndex`, #912). An array's `unsafe_get`,
 named `arrayGetName`, stays a call, whose index the compiler passes by reference
 (`MojoGrimoire.Check.arrayMethod`), with its arguments inferred with no
 type expected, as its parameter takes any `Indexer`, which no list
-literal converts to. The same holds for `concat` and `extend` except for a list literal,
+literal converts to. A getter's index of another integer type is converted (`intIndex`).
+The same holds for `concat` and `extend` except for a list literal,
 which its parameter types. Any other call stays as it is. Each call infers
 its arguments once, so nested calls take time linear in their depth. -/
 def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
@@ -48,7 +49,9 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
   let call := fun (as : List Expr) => (Expr.method p m as, res)
   match pt, m, concatLength m with
   | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _ => match args.get with
-    | [i] => (.place (.index p (if pt matches some (.array ..) then runtimeIndex i else i)), res)
+    | [i] =>
+      let i := intIndex .int (i, (typed.get.head?).bind (·.2))
+      (.place (.index p (if pt matches some (.array ..) then runtimeIndex i else i)), res)
     | as => call as
   | some (.list _), "unsafe_get", _ => match args.get with
     | [i] =>
@@ -65,7 +68,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     else
       let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
       if m == "index" then (env.indexCall prog p es, res) else call es
-  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (·.1)) else call args.get
+  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (intIndex .int)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the
 arguments `args`, inferred as `typed`: a call of an array's `concat` whose

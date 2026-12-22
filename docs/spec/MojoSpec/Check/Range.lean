@@ -20,9 +20,11 @@ A list construction and a `for` loop take the same one, two or three
 arguments of `range`. Their types are resolved before any are read.
 
 :::readable MojoGrimoire.Check.typeLiteral MojoGrimoire.Check.typeRangeArgs
-*Typing the arguments of `range`.* The integer form takes `Int`
-arguments. An open literal also fits when every element that is not
-itself a literal has type `Int`, at every depth. In the first argument
+*Typing the arguments of `range`.* Each argument has the type of the
+first, which is the type of the range's elements. A literal of a number
+has taken that type by then, or is an `Int` or a `Float64` when it comes
+first. An open literal also fits when every element that is not
+itself a literal has that type, at every depth. In the first argument
 neither the literal itself nor the first element at any depth may be
 empty. The length of a literal that fits is checked at instantiation.
 :::
@@ -79,11 +81,12 @@ computed by `r[0]` cannot change. Once the argument matches, `next`
 requires permission to raise, even if the result is discarded.
 :::
 
-:::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor (pin := MojoGrimoire.Check.settleOperands)
+:::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor (pin := MojoGrimoire.Check.settleOperands) (pin := MojoGrimoire.Core.RangeType.supported) (pin := MojoGrimoire.Check.operandTy.rangeElem)
 *Using a range.* A missing or fourth argument or a set of arguments
 that fits neither form gives `noMatchingInit`, after every argument
-has been typed. A list requires an integer range and element type
-`Int`. Its own misfit gives `noMatchingInit` for `List[T](…)`, or
+has been typed. For instance, `range(Int8(1), Int16(4))` and
+`range(1, Int8(4))` fit no form, and `range(Int8(1), 4)` is a range of
+`Int8`. A list requires a range of its own element type. Its own misfit gives `noMatchingInit` for `List[T](…)`, or
 `noMatchingMethod` for an explicit `xs.__init__(…)`.
 
 Reading starts from the state before typing. Each earlier location
@@ -93,9 +96,10 @@ In that case the reference to the element is invalid. Uninitialized or
 invalidated uses come before instantiation errors. A constant index
 outside an array or an integer comes before a literal of the wrong
 length, which gives `noMatchingInit`. Where their order depends on
-optimization, the order with the index first is used. A Boolean range that reaches instantiation fails its numeric
-constraint, giving `violatedConstraint`.
-For example, `range(True)` reaches that constraint in a loop but
+optimization, the order with the index first is used. A range of elements
+that its form does not support (`RangeType.supported`) fails a
+constraint at instantiation, giving `violatedConstraint`. So does
+`range(2.0)`, which has no step. For example, `range(True)` reaches that constraint in a loop but
 `List[Int](range(True))` fails to match a list initializer first.
 A negative constant index of a list fails as a call.
 
@@ -103,7 +107,7 @@ A cursor test reads the snapshot. Advancing also requires the cursor
 to be mutable and gives the range's element type. A Boolean range binds
 a Boolean when typing the body. For example, `var n: Int = i` in
 `for i in range(True):` gives `typeMismatch` even in an uncalled
-function, where the numeric constraint has yet to apply.
+function, where the constraint has yet to apply.
 :::
 
 ```pins
@@ -137,9 +141,9 @@ MojoGrimoire.Check.resolveMethodArgs 6118713600593402581
 
 MojoGrimoire.Check.boolForm 497810322697419117
 
-MojoGrimoire.Check.typeLiteral 13759214999957566550
+MojoGrimoire.Check.typeLiteral 8834189227302888641
 
-MojoGrimoire.Check.typeRangeArgs 5446629675208553319
+MojoGrimoire.Check.typeRangeArgs 5135520021602761256
 
 MojoGrimoire.Check.readRangeArgs 17052412039550085392
 
@@ -147,11 +151,15 @@ MojoGrimoire.Check.boolRange 16948071452579497453
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 3476842760348430280
+MojoGrimoire.Check.checkRange 12429432342075602962
 
-MojoGrimoire.Check.checkCursor 5160356858230210434
+MojoGrimoire.Check.checkCursor 15137457057448443975
 
 MojoGrimoire.Check.requireMutableArg 2657344518700875863
 
 MojoGrimoire.Check.settleOperands 994267892300395126
+
+MojoGrimoire.Core.RangeType.supported 2304999795171505983
+
+MojoGrimoire.Check.operandTy.rangeElem 11168695006195229558
 ```

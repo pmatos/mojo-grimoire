@@ -270,7 +270,7 @@ MojoGrimoire.Check.heldLeft 10969033569746708415
 
 MojoGrimoire.Check.readsSelf 16689398987689446513
 
-MojoGrimoire.Check.boolInitSite 16484674487356554342
+MojoGrimoire.Check.boolInitSite 16200039389552488209
 
 MojoGrimoire.Check.literalInit 2889724054593848437
 

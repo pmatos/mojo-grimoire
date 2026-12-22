@@ -160,7 +160,7 @@ as builtins, rather than every immutable prelude target.
 standard library's `range` when $`f` is `range` and the program declares
 no struct and no function of that name; validation also needs
 that no variable in scope has it. It then takes one, two or three
-$`\mathsf{Int}`s, each `read`: the end; the start and the end; or the
+numbers, each `read`: the end; the start and the end; or the
 start, the end and the step. Called with no argument it is given one
 parameter, and with more than three, three; validation rejects a wrong
 number of arguments itself.
@@ -302,7 +302,7 @@ MojoGrimoire.Check.builtinName 1574437146624738062
 
 MojoGrimoire.Check.builtinRange 3852222911445177486
 
-MojoGrimoire.Check.rangeParams 13639151940936900013
+MojoGrimoire.Check.rangeParams 12928518972267560427
 
 MojoGrimoire.Check.copyingOf 13772169931583622724
 
