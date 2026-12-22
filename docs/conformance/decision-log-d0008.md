@@ -114,9 +114,11 @@ that list.
 
 For either explicit spelling the model counts from the live fields
 with mathematical integers. The two suite programs give lengths
-3, 2, 1, 0 and `M`, `M - 1`, respectively. The same rule requires
-255, 65535 and 4294967295 for both forms of the narrower examples
-when their element types become available (#1331).
+3, 2, 1, 0 and `M`, `M - 1`, respectively. The same rule gives
+255, 65535 and 4294967295 for both forms of the narrower examples,
+and the exact count for the wider types (#1331). The tests in
+`lean/MojoGrimoireTest/Parse/TypedRanges.lean` check them, with the list
+of the 255 `Int8`s.
 
 ## Classification
 

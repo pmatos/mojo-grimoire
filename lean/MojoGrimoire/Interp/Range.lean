@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.FloatRange
 import MojoGrimoire.Interp.Args
 
 /-!
@@ -10,29 +11,57 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core
 
-/-- An integer argument of a range constructor or method, loaded after
-the argument expressions have run. -/
-def rangeInt : Arg → EvalM Int
-  | .value v => asInt v
-  | .temp r | .tempWith r _ _ => do asInt (← readRef r)
-  | .place _ => stuck "range reads its Ints by value"
+/-- An argument of a range constructor or method, loaded after the
+argument expressions have run. -/
+def rangeArg : Arg → EvalM Value
+  | .value v => pure v
+  | .temp r | .tempWith r _ _ => readRef r
+  | .place _ => stuck "range reads its numbers by value"
 
-/-- The bounds of a call of `range`. -/
-def rangeBounds (args : List Arg) : EvalM IntRange := do
-  let some r := IntRange.ofArgs (← args.mapM rangeInt) | stuck "wrong number of bounds"
-  pure r
+/-- The integer that a value of an integer type is. -/
+def asInteger : Value → EvalM Int
+  | .num (.int x) => pure x.toInt
+  | v => asInt v
 
-/-- Construct the value of the selected overload. Only construction
+/-- The floating-point number that a value is. -/
+def asFloat : Value → EvalM ScalarFloat
+  | .num (.float x) => pure x
+  | _ => stuck "expected a floating-point number"
+
+/-- Construct the value of the selected overload, whose integers have the
+kind `k`. Only construction
 clamps the end or replaces a zero stride with an empty progression. -/
-def rangeValue (form : RangeForm) (r : IntRange) (idx : Int := 0) : Value :=
-  let t := RangeType.mk form .int
+def rangeValue (form : RangeForm) (r : IntRange) (idx : Int := 0) (k : IntKind := .int) : Value :=
+  let t := RangeType.mk form (.num (.int k))
   let values := match form with
     | .zero => [0, max 0 r.stop]
     | .sequential => [r.start, max r.start r.stop]
-    | .strided => if r.step == 0 then [0, 0, 1, idx] else [r.start, r.stop, r.step, idx]
-  .struct t.name (t.fields.zipWith (fun field n => (field.1, .int n)) values)
+    | .strided => if r.step == 0 then [0, 0, 1] else [r.start, r.stop, r.step]
+  .struct t.name <| (t.fields.zipWith (fun field n => (field.1, integerValue k n)) values) ++
+    (if form == .strided then [("idx", .int idx)] else [])
 
-/-- Read one live range as a progression. A unit-step cursor stops on
+/-- The value of a call of `range` with these bounds, whose type is that of
+the first. A range of floating-point numbers keeps its bounds and its step
+as they are given, even a step of zero (#1028). -/
+def rangeOf (form : RangeForm) (bounds : List Value) (idx : Int := 0) : EvalM Value := do
+  match bounds with
+  | [.num (.float a), b, s] =>
+    let t := RangeType.mk .strided (.num (.float a.format))
+    pure (.struct t.name [("start", .num (.float a)), ("end", b), ("step", s), ("idx", .int idx)])
+  | _ =>
+    let some r := IntRange.ofArgs (← bounds.mapM asInteger) | stuck "wrong number of bounds"
+    let kind := match bounds with
+      | .num (.int x) :: _ => x.kind
+      | _ => .int
+    pure (rangeValue form r idx kind)
+
+/-- A live range, of integers or of floating-point numbers. The latter has
+the position of its next element, and never moves its start. -/
+inductive RangeState where
+  | integers (progression : RangeProgression)
+  | floats (range : FloatRange) (position : Int)
+
+/-- Read one live range of integers as a progression. A unit-step cursor stops on
 equality. If a field write put the end behind the position, lift the
 end by one modulus for the count, then wrap the emitted integers
 (D-0032). A strided range instead uses ordered bounds and a nonzero
@@ -40,63 +69,90 @@ end by one modulus for the count, then wrap the emitted integers
 def rangeProgression (t : RangeType) (fs : List (Name × Value)) : EvalM RangeProgression := do
   match t.form, fs with
   | .zero, [("curr", a), ("end", b)] | .sequential, [("start", a), ("end", b)] =>
-    let start ← asInt a
-    let stop ← asInt b
-    return .finite (IntRange.unit .int start stop)
+    let start ← asInteger a
+    let stop ← asInteger b
+    return .finite (IntRange.unit t.kind start stop)
   | .strided, [("start", a), ("end", b), ("step", s), ("idx", i)] =>
-    let start ← asInt a
+    let start ← asInteger a
     if (← asInt i) != 0 then return .finite ⟨start, start, 1⟩
-    let stop ← asInt b
-    let step ← asInt s
-    return .strided .int start stop step
+    let stop ← asInteger b
+    let step ← asInteger s
+    return .strided t.kind start stop step
   | _, _ => stuck "invalid range fields"
+
+/-- Read one live range. -/
+def rangeState (t : RangeType) (fs : List (Name × Value)) : EvalM RangeState := do
+  let .num (.float _) := t.elem | .integers <$> rangeProgression t fs
+  let [("start", a), ("end", b), ("step", s), ("idx", i)] := fs | stuck "invalid range fields"
+  return .floats ⟨← asFloat a, ← asFloat b, ← asFloat s⟩ (← asInt i)
+
+/-- Whether a range of floating-point numbers has an element at the
+position `i`. A count that no `Int` holds has no result that is the same in
+every build. -/
+def floatRangeHasNext (r : FloatRange) (i : Int) : EvalM Bool := do
+  let some n := r.count?.filter IntKind.int.bounds.fits
+    | throw (.outside "a range of floating-point numbers whose length no Int holds")
+  pure (i < n)
 
 /-- Both length spellings count from the live position in mathematical
 integers (D-0008). A step written to zero reports zero even when a step
-would repeat. Only an explicit query above Int.MAX remains outside the
-subset pending the separate ruling on #239. -/
+would repeat, and a range of floating-point numbers always does. Only an
+explicit query above Int.MAX remains outside the subset (#239). -/
 def rangeLength (t : RangeType) (fs : List (Name × Value)) : EvalM Value := do
-  let .finite r ← rangeProgression t fs | return .int 0
+  let .integers (.finite r) ← rangeState t fs | return .int 0
   let n := r.length
   unless IntKind.int.bounds.fits n do throw (.outside "a range length above Int.MAX")
   pure (.int n)
 
 /-- Read the live fields of an explicit range or a loop's private copy. -/
-def readCursor (slot : Ref) : EvalM (RangeForm × RangeProgression) := do
+def readCursor (slot : Ref) : EvalM (RangeType × RangeState) := do
   let .struct s fs ← readRef slot | stuck "invalid range cursor"
   let some t := rangeType? (.struct s) | stuck "expected a range"
-  pure (t.form, ← rangeProgression t fs)
+  pure (t, ← rangeState t fs)
 
 /-- Write the position, preserving every other field. -/
-def writePosition (slot : Ref) (form : RangeForm) (pos : Int) : EvalM Unit := do
-  let head := if form == .zero then "curr" else "start"
-  writeRef ⟨slot.loc, slot.path ++ [.field head]⟩ (.int pos)
+def writePosition (slot : Ref) (t : RangeType) (pos : Int) : EvalM Unit := do
+  let head := if t.form == .zero then "curr" else "start"
+  writeRef ⟨slot.loc, slot.path ++ [.field head]⟩ (integerValue t.kind pos)
+
+/-- Write the field `idx` of a strided range. -/
+def writeIdx (slot : Ref) (i : Int) : EvalM Unit :=
+  writeRef ⟨slot.loc, slot.path ++ [.field "idx"]⟩ (.int i)
 
 /-- Take a single element from the caller's range. Even the last step
 adds the full stride, so a strided cursor can pass the end. Only a
-strided cursor sets an exhaustion flag when the sum wraps. -/
+strided cursor sets an exhaustion flag when the sum wraps. A range of
+floating-point numbers counts its elements in that field instead. -/
 def advanceRange (slot : Ref) : EvalM Value := do
-  let (form, progression) ← readCursor slot
-  match progression with
-  | .repeating value => pure (.int value)
-  | .finite r =>
-    let some (next, setIdx) := r.advance? .int (.live form) | throw (.raised "StopIteration")
-    writePosition slot form next
-    if setIdx then
-      writeRef ⟨slot.loc, slot.path ++ [.field "idx"]⟩ (.int 1)
-    pure (.int r.start)
+  let (t, state) ← readCursor slot
+  match state with
+  | .integers (.repeating value) => pure (integerValue t.kind value)
+  | .integers (.finite r) =>
+    let some (next, setIdx) := r.advance? t.kind (.live t.form) | throw (.raised "StopIteration")
+    writePosition slot t next
+    if setIdx then writeIdx slot 1
+    pure (integerValue t.kind r.start)
+  | .floats r i =>
+    unless ← floatRangeHasNext r i do throw (.raised "StopIteration")
+    writeIdx slot (wrap (i + 1))
+    pure (.num (.float (r.element i)))
 
 /-- Indexing starts at zero in the one-argument form, regardless of
-the cursor. The index is already an `Int`, the element type here.
+the cursor, and an index of `Int` wraps to the element type.
 In the other forms it uses the start and the stride, even
 when the exhaustion flag is set. The index need not lie within the
 remaining length (#239). -/
 def rangeIndex (t : RangeType) (fs : List (Name × Value)) (i : Int) : EvalM Value := do
   match t.form, fs with
-  | .zero, _ => pure (.int i)
-  | .sequential, ("start", a) :: _ => pure (.int (IntKind.int.rangeIndex i (← asInt a)))
+  | .zero, _ => pure (integerValue t.kind i)
+  | .sequential, ("start", a) :: _ =>
+    pure (integerValue t.kind (t.kind.rangeIndex i (← asInteger a)))
+  | .strided, ("start", .num (.float a)) :: ("end", b) :: ("step", s) :: _ =>
+    let some x := FloatRange.index? ⟨a, ← asFloat b, ← asFloat s⟩ i
+      | throw (.outside "a subscript of a range that rounding once and rounding twice give differently")
+    pure (.num (.float x))
   | .strided, ("start", a) :: _ :: ("step", s) :: _ =>
-    pure (.int (IntKind.int.rangeIndex i (← asInt a) (some (← asInt s))))
+    pure (integerValue t.kind (t.kind.rangeIndex i (← asInteger a) (some (← asInteger s))))
   | _, _ => stuck "invalid range fields"
 
 /-- A named range constructor, iterator, step, length, getter or destructor. Calling
@@ -107,8 +163,8 @@ def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
   let some sig := Check.rangeMethod t m args.length | stuck s!"unknown range method {m}"
   match m, ← load sig.params args with
   | "__init__", [a, b, s, idx] =>
-    pure (rangeValue t.form (← rangeBounds [a, b, s]) (← rangeInt idx))
-  | "__init__", vs => pure (rangeValue t.form (← rangeBounds vs))
+    rangeOf t.form [← rangeArg a, ← rangeArg b, ← rangeArg s] (← asInt (← rangeArg idx))
+  | "__init__", vs => rangeOf t.form (← vs.mapM rangeArg)
   | "__iter__", [] => readRef r
   | "__next__", [] => advanceRange r
   | "__deinit__", [] => pure .none
@@ -117,7 +173,7 @@ def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
     rangeLength t fs
   | "__getitem__", [i] =>
     let .struct _ fs ← readRef r | stuck "expected a range"
-    rangeIndex t fs (← rangeInt i)
+    rangeIndex t fs (← asInt (← rangeArg i))
   | _, _ => stuck s!"bad range method call {m}"
 
 /-- Build a list from one iterable, allocating for its length. A list
@@ -128,7 +184,7 @@ def listSource (fuel : Nat) (read : Expr → EvalM Value) (e : Expr) : EvalM Val
   if let .struct s fs := v then
     if let some t := rangeType? (.struct s) then
       let .finite r ← rangeProgression t fs | fail .outOfFuel
-      return ← rangeList fuel r
+      return ← rangeList fuel r t.kind
   if let .listIter source size reverse := v then
     let .list es _ ← readRef source | fail .indexOutOfBounds
     let length := es.length

@@ -334,9 +334,9 @@ def emptyStruct (prog : Program) (fuel : Nat) (sd : StructDecl) : EvalM Value :=
 wrapping each element of the list. The fuel bounds the list's length,
 as it bounds the depth of evaluation. Check it before building any part
 of the list, even when the length is too large for any machine. -/
-def rangeList (fuel : Nat) (r : IntRange) : EvalM Value := do
+def rangeList (fuel : Nat) (r : IntRange) (k : IntKind := .int) : EvalM Value := do
   let n := r.length
   if fuel < n then fail .outOfFuel
-  pure (.list (r.foldr .int (fun x es => Value.int x :: es) []) n)
+  pure (.list (r.foldr k (fun x es => integerValue k x :: es) []) n)
 
 end MojoGrimoire.Interp

@@ -19,15 +19,17 @@ pins their fingerprint; the build fails when the Lean changes under it.
 How a loop runs: its test, an iteration of its body, and where a `break`
 or a `continue` in the body goes.
 
-:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntBounds.position)
+:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntBounds.position) (pin := MojoGrimoire.Interp.rangeState) (pin := MojoGrimoire.Interp.writeIdx) (pin := MojoGrimoire.Interp.floatRangeHasNext) (pin := MojoGrimoire.Core.FloatRange.element)
 *Taking an element of a range.* The cursor is a copy of the range
 as it was when the loop began. The test succeeds when the remaining range
 has a first element. The next iteration takes that element, then sets
 the position to the second element if there is one, or the stop otherwise.
-The stored position wraps to `Int`. With no explicit stride a step can
-take the cursor from `Int.MAX` to `Int.MIN`. An explicit stride stops
+The stored position wraps to the type of the elements. With no explicit
+stride a step can take the cursor of `Int`s from `Int.MAX` to `Int.MIN`. An explicit stride stops
 the cursor at the end if the step would pass it. A descending range
-whose step was set to zero repeats its first element. By the time the body
+whose step was set to zero repeats its first element. A range of
+floating-point numbers counts the elements taken in the field `idx`, and
+the test compares that with their number. By the time the body
 starts, the cursor has advanced, so a `continue` skips no further
 element and changing an alias of the counter leaves the sequence intact.
 Taking a missing element raises `indexOutOfBounds`. A `for` loop always
@@ -90,11 +92,11 @@ MojoGrimoire.Interp.unwindOrder 169842659895593131
 
 MojoGrimoire.Interp.frameMark 5296716421579806943
 
-MojoGrimoire.Interp.writePosition 10984158372297333679
+MojoGrimoire.Interp.writePosition 5553105517048079350
 
-MojoGrimoire.Interp.readCursor 426095161095804256
+MojoGrimoire.Interp.readCursor 15066375981545954022
 
-MojoGrimoire.Interp.rangeProgression 14123367396329351154
+MojoGrimoire.Interp.rangeProgression 14453243320177275772
 
 MojoGrimoire.Interp.unwindStep 16005867474848299273
 
@@ -110,7 +112,7 @@ MojoGrimoire.Interp.iterate 13729767280888000017
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
-MojoGrimoire.Interp.rangeStep 10830706772456834444
+MojoGrimoire.Interp.rangeStep 8098325096590294639
 
 MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
 
@@ -121,4 +123,12 @@ MojoGrimoire.Core.IntRange.unit 16159984945676703313
 MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
 
 MojoGrimoire.Core.IntBounds.position 13748053019653927803
+
+MojoGrimoire.Interp.rangeState 12520462331852613158
+
+MojoGrimoire.Interp.writeIdx 18003548105328976140
+
+MojoGrimoire.Interp.floatRangeHasNext 862178625486403873
+
+MojoGrimoire.Core.FloatRange.element 1355933606220402694
 ```

@@ -17,44 +17,45 @@ open MojoGrimoire.Core
 
 /-- Types the elements `es` of an open literal that is an argument of
 `range`, and gives whether every element that is not a literal, at any
-depth, is an `Int`, typed by `typeArg`, and whether its first element, at
-any depth, is an empty literal: such a literal fits no form of `range`
-(#121). -/
-def typeLiteral {r : List Expr} (typeArg : Below Expr Ty r) :
+depth, has the type `elem`, typed by `typeArg`, and whether its first
+element, at any depth, is an empty literal: such a literal fits no form of
+`range` (#121). -/
+def typeLiteral {r : List Expr} (elem : Ty) (typeArg : Below Expr Ty r) :
     (es : List Expr) → sizeOf es ≤ sizeOf r → CheckM (Bool × Bool)
   | [], _ => pure (true, true)
   | e :: es, h => do
     let (ints, empty) ← match e, h with
       | .list .unknown es', h | .list .int es'@([]), h | .list .int es'@(_ :: _ :: _), h =>
-        typeLiteral typeArg es' (by below_bound h)
-      | e, h => do pure ((← typeArg e (by below_bound h)) == .int, false)
-    let (ints', _) ← typeLiteral typeArg es (by below_bound h)
+        typeLiteral elem typeArg es' (by below_bound h)
+      | e, h => do pure ((← typeArg e (by below_bound h)) == elem, false)
+    let (ints', _) ← typeLiteral elem typeArg es (by below_bound h)
     pure (ints && ints', empty)
   termination_by es => sizeOf es
 
 /-- Types the arguments of the standard library's `range`, each in the
 type phase (`inTypePhase`), and gives whether one fits no form
-of `range`, and whether one is an open literal of `Int`s, which the
-compiler takes for an `Int` and rejects only when it instantiates the call
+of `range`, whose first argument has the type `elem`, and whether one is an
+open literal of values of `elem`, which the
+compiler takes for one of them and rejects only when it instantiates the call
 (#121). An error of typing is thrown, in any argument; a literal is typed
 by `typeLiteral`, and any other argument by `typeArg`. A literal whose first
 element, at any depth, is an empty literal fits no form as the `first`
-argument, and is such a literal of `Int`s after it. -/
-def typeRangeArgs {r : List Expr} (typeArg : Below Expr Ty r) (first : Bool) :
+argument, and is such a literal after it. -/
+def typeRangeArgs {r : List Expr} (elem : Ty) (typeArg : Below Expr Ty r) (first : Bool) :
     (as : List Expr) → sizeOf as ≤ sizeOf r → CheckM (Bool × Bool)
   | [], _ => pure (false, false)
   | a :: as, h => do
     let (misfit, literal) ← inTypePhase (match a, h with
       | .list .unknown es, h | .list .int es@([]), h | .list .int es@(_ :: _ :: _), h => do
-        let (ints, empty) ← typeLiteral typeArg es (by below_bound h)
+        let (ints, empty) ← typeLiteral elem typeArg es (by below_bound h)
         pure (if ints && !(first && empty) then (false, true) else (true, false))
-      | a, h => do pure ((← typeArg a (by below_bound h)) != .int, false))
-    let (misfit', literal') ← typeRangeArgs typeArg false as (by below_bound h)
+      | a, h => do pure ((← typeArg a (by below_bound h)) != elem, false))
+    let (misfit', literal') ← typeRangeArgs elem typeArg false as (by below_bound h)
     pure (misfit || misfit', literal || literal')
   termination_by as => sizeOf as
 
 /-- Reads the arguments `as` of `range`, typed by `typeRangeArgs`, in
-order, as `Int`s passed to `read` parameters, and an open literal's
+order, as numbers passed to `read` parameters, and an open literal's
 elements in turn: a place once `checkIndices` has checked its indices, and
 any other argument by `check`. An error of the instantiation phase is
 recorded (`lateErrors`), and the arguments and elements after it still
@@ -111,19 +112,23 @@ inductive RangeUse where
   | list (elem : Ty) (misfit : CheckError)
   | value
 
-/-- Type every argument before resolving the range, then read the
+/-- Type every argument before resolving the range, whose elements have the
+type `elem` that its first argument gives, then read the
 arguments once, keeping the places of earlier arguments live until the
-last, and check the steps of its late getters (`settleOperands`). A list rejects a range of `Bool`s before instantiation. For other
-uses the numeric constraint waits until after flow and constant-index checks.
+last, and check the steps of its late getters (`settleOperands`). A list
+rejects a range of another type before instantiation. For other
+uses the constraint on the elements (`RangeType.supported`) waits until after flow and constant-index checks.
 An integer literal of the wrong length also fails at instantiation. -/
 def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
     (indices : Below Place Unit args) (typeArg check : Below Expr Ty args) : CheckM Ty := do
-  let result (elem : Ty) := (RangeType.ofArity args.length elem).ty
+  let first ← operandTy.rangeElem prog args
+  let elem := if first == .bool then .int else first
+  let result (elem : Ty) := RangeType.ofArity args.length elem
   let bad := CheckError.noMatchingInit (match use with
     | .list u _ => .list u
-    | .value => result .int)
+    | .value => (result .int).ty)
   let s ← get
-  let (misfit, literal) ← typeRangeArgs typeArg true args (Nat.le_refl _)
+  let (misfit, literal) ← typeRangeArgs elem typeArg true args (Nat.le_refl _)
   set s
   unless rangeArity args.length do throw bad
   if misfit && (use matches .list _ (.noMatchingInit _)) then throw bad
@@ -131,15 +136,16 @@ def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
   set s
   if misfit && !boolean then throw bad
   if let .list u misfit := use then
-    if u != .int || boolean then throw misfit
+    if u != elem || boolean then throw misfit
+  let t := result (if boolean then .bool else elem)
   operation (readRangeArgs prog indices check args (Nat.le_refl _)) fun r => do
     recheckLocs prog r.reads
-    settleOperands prog (.arguments (rangeParams args.length) false) args
+    settleOperands prog (.arguments (rangeParams args.length elem) false) args
     instCheck do
       if let some err := r.index then throw err
       if literal || r.literal then throw bad
-      if boolean then throw (CheckError.violatedConstraint .bool "range")
-    pure (result (if boolean then .bool else .int))
+      if !t.supported then throw (CheckError.violatedConstraint t.elem "range")
+    pure t.ty
 
 /-- Resolve a method call with the given arguments, whether the result
 is used as a value or a reference. A slice cannot supply a range's
@@ -190,13 +196,13 @@ def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : Chec
     finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
 
 /-- A cursor test reads the snapshot. Advancing also requires a mutable
-slot and has the element type of the range. Require the numeric constraint
+slot and has the element type of the range. Require the constraint on it
 here too for hand-built core expressions with no range constructor. -/
 def checkCursor (prog : Program) (x : Name) (advance : Bool) : CheckM Ty := do
   let t ← readPlace prog (.var x)
   let some r := rangeType? t | throw (CheckError.missingMethod t "__iter__")
   if advance then requireMutable (.var x)
-  if r.elem == .bool then instThrow (.violatedConstraint .bool "range")
+  unless r.supported do instThrow (.violatedConstraint r.elem "range")
   pure (if advance then r.elem else .bool)
 
 end MojoGrimoire.Check

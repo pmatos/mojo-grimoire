@@ -189,7 +189,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim
-        (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)
+        (if builtinRange prog f && !hidden then
+          rangeParams args.length (rangeElement prog env (typed.get.map (·.1))) else []) (·.params)
       let args' := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))

@@ -220,8 +220,8 @@ Two other errors concern how much of a value has been initialized.
   literal exponent requires a floating point SIMD type”, “an integer
   cannot be raised to a floating point power; …” and “a floating-point
   range requires an explicit step; …”. The human ruled them on
-  2026-12-16 (#1028, #1331); their probes are in `tests/sweep/floats/`
-  and `tests/sweep/integers/`.
+  2026-12-16 (#1028, #1331). So do the notes on a float index, on a `List`
+  from a float range and on an FP8 range's length.
 - The errors of the template of a literal's `format`, each a note on a
   failed function instantiation (“constraint failed: Index 2 not in
   \*args”, a single curly brace left unclosed, mixed indexing, a missing

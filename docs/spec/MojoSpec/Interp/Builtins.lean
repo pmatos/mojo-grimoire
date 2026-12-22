@@ -58,7 +58,7 @@ leaving it restores the surrounding one.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 7705946447595254629
+MojoGrimoire.Interp.advanceRange 14828517527612880232
 
 MojoGrimoire.Interp.errorMessage 9744382614697472009
 
@@ -66,13 +66,13 @@ MojoGrimoire.Interp.caughtError 14109755243697053505
 
 MojoGrimoire.Interp.lenOf 11038914366313407296
 
-MojoGrimoire.Interp.rangeLength 1222275615731334814
+MojoGrimoire.Interp.rangeLength 8375009348674040309
 
 MojoGrimoire.Interp.writingResult 11033326270588268481
 
 MojoGrimoire.Interp.printStmt 3856514541802018189
 
-MojoGrimoire.Interp.builtinResult 14463696579818571623
+MojoGrimoire.Interp.builtinResult 13732616200941415772
 
 MojoGrimoire.Interp.numInPlaceResult 16244200806953221864
 ```

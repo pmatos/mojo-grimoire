@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert '_ZeroStartingRange[.int8]' value to '_ZeroStartingRange'"
+}

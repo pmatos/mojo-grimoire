@@ -23,16 +23,25 @@ together determine the type of the result. For instance, assigning
 `typeMismatch`. Both values contain the integers 0, 1 and 2.
 :::
 
-:::readable MojoGrimoire.Core.RangeType.baseName MojoGrimoire.Core.RangeType.name MojoGrimoire.Core.RangeType.ty MojoGrimoire.Core.rangeType? MojoGrimoire.Core.rangeNames
+:::readable MojoGrimoire.Core.RangeType.baseName MojoGrimoire.Core.RangeType.name MojoGrimoire.Core.RangeType.ty MojoGrimoire.Core.rangeType? MojoGrimoire.Core.rangeNames (pin := MojoGrimoire.Core.NumTy.key) (pin := MojoGrimoire.Core.NumTy.all)
 *Type names.* The library types are named `_ZeroStartingRange`,
 `_SequentialRange` and `_StridedRange`. These names in a diagnostic
-omit the type parameter. A program may declare its own struct with
+omit the type parameter, the type of the elements, which still keeps
+the types apart: a range of `Int8` cannot be assigned to a variable that
+holds a range of `Int`. A program may declare its own struct with
 the same spelling. Its instances have a distinct type.
 :::
 
+:::readable MojoGrimoire.Core.RangeType.supported MojoGrimoire.Core.RangeType.kind (pin := MojoGrimoire.Core.FloatFormat.width)
+*The elements.* The three forms take the integers of any type. A range
+of `Float64`, `Float32`, `Float16` or `BFloat16` needs an explicit step.
+No other type has a range: not `Bool`, the boolean scalar, a
+floating-point type of eight bits or a special format.
+:::
+
 :::readable MojoGrimoire.Core.RangeType.fields MojoGrimoire.Core.RangeType.decl
-*Fields and ownership.* An integer range has the following fields
-of type `Int`.
+*Fields and ownership.* A range has the following fields. They have the
+type of the elements, but `idx` is always an `Int`.
 
 - `range(b)` has `curr` and `end`.
 - `range(a, b)` has `start` and `end`.
@@ -47,7 +56,7 @@ position of `r`.
 :::
 
 ```pins
-MojoGrimoire.Core.rangeNames 2814423636294162597
+MojoGrimoire.Core.rangeNames 6164604934055581775
 
 MojoGrimoire.Core.rangeArity 6833633543913826082
 
@@ -59,7 +68,7 @@ MojoGrimoire.Core.RangeType.ofArity 10996257933899033771
 
 MojoGrimoire.Core.RangeType.baseName 18175364564109832340
 
-MojoGrimoire.Core.RangeType.name 14864901660195950464
+MojoGrimoire.Core.RangeType.name 16452786615975280337
 
 MojoGrimoire.Core.RangeType.ty 16345863162689985722
 
@@ -68,4 +77,14 @@ MojoGrimoire.Core.rangeType? 2135441034079603848
 MojoGrimoire.Core.RangeType.fields 11731967754577768742
 
 MojoGrimoire.Core.RangeType.decl 6282633220969729902
+
+MojoGrimoire.Core.NumTy.key 11442577814080452820
+
+MojoGrimoire.Core.NumTy.all 8485929203339710149
+
+MojoGrimoire.Core.RangeType.supported 2304999795171505983
+
+MojoGrimoire.Core.RangeType.kind 4938424273981543304
+
+MojoGrimoire.Core.FloatFormat.width 16526526262152846207
 ```

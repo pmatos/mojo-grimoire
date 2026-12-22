@@ -116,16 +116,30 @@ run-time result is not the same at `-O0` and at the default level.
     (`b_boolscalar`, `m_boolscalar_and`). Negation is
     `violatedConstraint` (`m_boolscalar_neg`).
 
-12. **In other constructs.** A range over a typed integer yields that type
-    and wraps as it steps (`r_u8_wrap`, `r_i8_loop`, `r_u64`); a literal
-    bound takes the other bound's type (`r_mixed`), and two types are
-    `noMatchingInit` (`r_mixed_types`). Fields, defaults, `mut`
+12. **Ranges.** The first bound's type is the type of the range's elements
+    (`r_u8_wrap`, `r_i8_loop`, `r_u64`, `r_wide`), and a later literal
+    takes it, wrapping (`r_mixed`, `r_first_bound`). A literal that comes
+    first is an `Int`, so a typed bound after it is `noMatchingInit`, as
+    any two types are (`r_literal_first`, `r_mixed_types`). A loop never
+    steps past the end, in either direction, and a zero step gives nothing
+    (`r_step`); `next` adds the whole step, and a sum that wraps ends the
+    range and sets `idx` (`r_live`). A subscript takes an index of any
+    integer type and wraps its result to the element type (`r_index`), and
+    a float index is `violatedConstraint` (`r_index_float`). `List[T]` is
+    built from a range of `T` alone (`r_list`, `r_list_other`), and ranges
+    of two types do not mix (`r_assign`). A list literal of one element is
+    a bound (`r_literal_list`), and a longer one `noMatchingInit`
+    (`r_literal_list2`). The length is exact by D-0008: the compiler's
+    wraps in the type, as −1 for `range(Int8(-128), Int8(127))`, so no
+    probe holds that.
+
+13. **In other constructs.** Fields, defaults, `mut`
     parameters, list elements, `try` and the order of evaluation keep the
     rules above (`k_*`). In a conditional expression a literal arm takes
     the other arm's type, and two types are `typeMismatch`
     (`k_ternary`, `k_ternary_mixed`).
 
-13. **The prelude names.** Each type, `Byte` and `DType` work as an
+14. **The prelude names.** Each type, `Byte` and `DType` work as an
     annotation and as `List`'s element type (`n_use_*`): these are the
     numeric names of the error-classes folder's prelude probes
     (`pre_Int8_ann`, `pre_Int8_list`, …). A variable named `Byte` hides the
@@ -133,11 +147,9 @@ run-time result is not the same at `-O0` and at the default level.
 
 ## The model
 
-The model agrees with 299 of the 309 probes. This folder's own
-`behind.json` lists the other 10 under #1331, which wait on:
+The model agrees with 315 of the 321 probes. This folder's own
+`behind.json` lists the other 6 under #1331, which wait on:
 
-- a range over a sized integer (`r_i8_loop`, `r_mixed`, `r_u64`,
-  `r_u8_wrap`), which the model rejects;
 - other features: conditional expressions (`k_ternary`,
   `k_ternary_mixed`), `DType` as a value (`n_use_DType`) and the keyword
   argument of `p_string`;

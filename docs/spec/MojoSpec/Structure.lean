@@ -10,6 +10,7 @@ import MojoSpec.Core.Float
 import MojoSpec.Core.FloatRound
 import MojoSpec.Core.FloatNumeric
 import MojoSpec.Core.FloatOps
+import MojoSpec.Core.FloatRange
 import MojoSpec.Core.FloatPowerInt
 import MojoSpec.Core.FloatPowerLog
 import MojoSpec.Core.FloatPowerExp
@@ -107,6 +108,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Range "Integer ranges" MojoSpec.Core.Range (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatRange "Floating-point ranges" MojoSpec.Core.FloatRange (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.RangeType "Range types" MojoSpec.Core.RangeType (level := 1)}
 

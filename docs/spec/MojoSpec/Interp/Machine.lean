@@ -174,10 +174,10 @@ that its fields can be assigned one by one. The `self` of `__init__` starts as t
 whose fields are the blanks of their types.
 :::
 
-:::readable MojoGrimoire.Interp.rangeList (pin := MojoGrimoire.Core.IntRange.foldr) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntKind.bounds)
+:::readable MojoGrimoire.Interp.rangeList (pin := MojoGrimoire.Core.IntRange.foldr) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Interp.integerValue)
 *Definition: a range's list.* The list holds the elements of the range
-in order, one value wrapped to `Int` for each position starting at zero.
-An integer from $`-2^{63}` through $`2^{63}-1` fits in `Int` unchanged.
+in order, one value wrapped to the integer type of the elements for each
+position starting at zero. For example, an integer from $`-2^{63}` through $`2^{63}-1` fits in `Int` unchanged.
 When both bounds fit, every element between them fits as well.
 The fuel $`f` left at the call bounds the list's length. A range of
 more than $`f` elements stops the run with `outOfFuel` before the
@@ -257,7 +257,7 @@ MojoGrimoire.Interp.blankOf 12655409957457939298
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 
-MojoGrimoire.Interp.rangeList 1198824301903802754
+MojoGrimoire.Interp.rangeList 6684426866000571728
 
 MojoGrimoire.Check.indexedOf 8438167673047722948
 
@@ -266,4 +266,6 @@ MojoGrimoire.Core.IntRange.foldr 5779595200346373441
 MojoGrimoire.Core.IntBounds.fits 6990494559881874258
 
 MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+
+MojoGrimoire.Interp.integerValue 1554346705940606214
 ```
