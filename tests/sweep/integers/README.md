@@ -147,8 +147,8 @@ run-time result is not the same at `-O0` and at the default level.
 
 ## The model
 
-The model agrees with 315 of the 321 probes. This folder's own
-`behind.json` lists the other 6 under #1331, which wait on:
+The model agrees with 315 of the 322 probes. This folder's own
+`behind.json` lists the other 7 under #1331, which wait on:
 
 - other features: conditional expressions (`k_ternary`,
   `k_ternary_mixed`), `DType` as a value (`n_use_DType`) and the keyword
@@ -156,6 +156,8 @@ The model agrees with 315 of the 321 probes. This folder's own
 - a variable named `Byte`, which hides the type in a later annotation as
   any other name of a type does (`n_local_Byte`), and which the model
   ignores there;
+- the type of the index into an `Int`: `k[i]` with an `Int64` index is
+  `typeMismatch` (`k_int_index_Int64`), and the model accepts it;
 - `1 << n` with a count past the width (`m_lit_base_shift`), which is
   outside the subset by the ruling in part 2.
 

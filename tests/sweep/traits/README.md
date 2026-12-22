@@ -284,7 +284,7 @@ struct that conforms to `Writable`:
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong: 9 of the 266 recorded probes, each under the issue that
+gets wrong: 9 of the 267 recorded probes, each under the issue that
 covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
@@ -307,7 +307,8 @@ default (points 2 to 5 of "Printing a struct"). Left behind are:
 - the default values the subset leaves out: a call or a string literal
   (`d_default_evaluated_once`, `d_default_string`) and a trait's
   (`d_default_trait_and_struct`), under #1689;
-- `g_user_trait_on_int` (`Int(3)` as an argument), under #978.
+- a statement before the `...` of a trait's method, which is then a body
+  that lacks its `return` (`c_statement_before_ellipsis`), under #1600.
 
 ## Diagnostics
 
