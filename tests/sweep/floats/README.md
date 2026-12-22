@@ -168,10 +168,12 @@ from the default build's; they are kept in the project files under
   in the backend. The question asked on #1028 on 2026-12-14 (model them as
   on constants) has no ruling of its own; the model leaves them outside
   the subset when it evaluates them, as the ruling of 2026-12-20 has it
-  for settings that disagree.
+  for settings that disagree. The draft report is
+  [issue-1028-float8-compare.json](../../../docs/conformance/compiler-bugs/issue-1028-float8-compare.json).
 - FP8 arithmetic past the largest finite value at run time (`o_arith_T`,
   `p_special_T` of the FP8 formats): `-O0` saturates, the default build
-  gives infinity or NaN.
+  gives infinity or NaN. The draft report is
+  [issue-1028-float8-overflow.json](../../../docs/conformance/compiler-bugs/issue-1028-float8-overflow.json).
 - `Float8_e8m0fnu` from a decimal literal, printed (D-0029).
 - A float converted to an integer type out of its range, or NaN (the
   ruling of 2026-12-16). A range over floats with that many elements is
