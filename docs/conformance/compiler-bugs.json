@@ -496,6 +496,13 @@
       "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1593-nested-finally.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1592,
+      "title": "the compiler segfaults when a tuple field of a field is assigned on one path and the outer field is assigned later",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1592-nested-tuple.json"
     }
   ]
 }

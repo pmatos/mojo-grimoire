@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidSelf",
+  "diagnostic": "'self' argument must have type 'Self'; use a 'where' clause to constrain the 'Self' type instead"
+}
