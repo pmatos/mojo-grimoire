@@ -33,10 +33,11 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.argumentTy
-*Rule: a tuple literal as an argument.* An argument that is a tuple literal
+*Rule: an argument without an expected type.* An argument that is a tuple literal
 is made before it is passed, so its elements take the types that they have
 on their own. A parameter of the type `Tuple[Int, Float64]` rejects
-`(1, 2)`.
+`(1, 2)`. An argument that is a conditional is typed without the parameter's
+type too: its arms decide its type (see conditional expressions).
 :::
 
 :::readable MojoGrimoire.Parse.typeElement
@@ -73,7 +74,7 @@ MojoGrimoire.Parse.fitsElement 8145770712874559948
 
 MojoGrimoire.Parse.eagerValue 18277581857789319271
 
-MojoGrimoire.Parse.argumentTy 13055242383240902035
+MojoGrimoire.Parse.argumentTy 15014378108141729737
 
 MojoGrimoire.Parse.typeElement 2177878174575938952
 

@@ -1,0 +1,97 @@
+import VersoManual
+import MojoGrimoire.Parse.ConditionalTypes
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The type of a conditional expression" =>
+
+:::moduleDocs
+:::
+
+A conditional expression has one type, whichever arm its condition chooses.
+
+:::readable MojoGrimoire.Parse.ArmTy MojoGrimoire.Parse.ArmTy.ty MojoGrimoire.Parse.armTy?
+*Definition: what an arm brings.* An arm is a literal of an integer, of a
+floating-point number or of a string, with its value, a list literal with the type of its
+first element, or a value of a type. A literal alone has its default type,
+such as `Int` for `1`.
+:::
+
+:::readable MojoGrimoire.Parse.ArmTy.converts
+*Definition: an arm that converts to the other.* An integer literal converts
+to every number type and to a floating-point literal, which converts to an
+integer literal in turn. A list literal converts to a list whose elements
+have the type of its own, and to an array of as many. A value converts to
+another type as it does in a call. Each converts to the `Optional` of what
+it is, and `None` to every `Optional`.
+:::
+
+:::readable MojoGrimoire.Parse.mergedTy MojoGrimoire.Parse.ArmTy.alike MojoGrimoire.Parse.armExpected
+*Rule: the type of a conditional.* Two arms that bring the same have the
+type of either. Two literals bring the same when their values are equal, so
+`1 if c else 1` is an `Int`. When exactly one arm converts
+to the other, the conditional has the type of the other. When both or
+neither do, and a type is expected to which both convert, it has that type,
+as in `var o: Optional[Int] = 1 if c else None` and in
+`var x: Float64 = 1 if c else 2`. Otherwise two literals of one kind have
+their default type, so `1 if c else 2` alone is an `Int`, and any other
+conditional is a `typeMismatch`, so `1 if c else 2.5` alone has no type. A list literal
+in an arm takes the type expected of the conditional; no other arm is
+expected to have one.
+
+The conditional then converts to the type expected of it as any value of its
+type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
+`Int` does not convert to a `Float64`.
+:::
+
+:::readable MojoGrimoire.Parse.truthTest
+*Definition: the test of a condition.* The condition of a conditional is
+tested as that of an `if` is: a value that is no `Bool` gives the result of
+its `__bool__`, and one whose type has no such method is a `missingMethod`.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.namesStorage MojoGrimoire.Parse.TyEnv.picked
+*Rule: a conditional that is a reference.* An arm names storage when it is a
+variable, a parameter, or a field of one of them at any depth. An element, a
+`ref` binding, the variable of a `for`, the result of a call and a `read`
+parameter whose value is passed in registers do not count. When both arms
+name storage of one type, the conditional is a reference to the arm that the
+condition chooses. So `(x if c else y) = v` assigns to `x` or to `y`, and
+reading the conditional copies neither. One of the two arms may be a
+transfer. It then moves nothing, and the place cannot change through the
+conditional. With two transfers the conditional is a value.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.conditional
+*Definition: reading a conditional.* Its three parts are read in the order
+condition, first arm, second arm, and the first one without a type gives the
+error. Where the rule above makes it a reference it is the choice between
+the two places. Elsewhere it stays a conditional, with the type of its arms.
+:::
+
+```pins
+
+MojoGrimoire.Parse.ArmTy 7722033421151984872
+
+MojoGrimoire.Parse.ArmTy.ty 16826181207515659480
+
+MojoGrimoire.Parse.armTy? 13655939686035018332
+
+MojoGrimoire.Parse.ArmTy.converts 2769786693022616598
+
+MojoGrimoire.Parse.mergedTy 5583455858586078383
+
+MojoGrimoire.Parse.ArmTy.alike 1960186791315214430
+
+MojoGrimoire.Parse.armExpected 13704326061185429610
+
+MojoGrimoire.Parse.truthTest 15862090472202434637
+
+MojoGrimoire.Parse.TyEnv.namesStorage 10744392840060066991
+
+MojoGrimoire.Parse.TyEnv.picked 15635142416260738708
+
+MojoGrimoire.Parse.TyEnv.conditional 8479286784528348164
+```

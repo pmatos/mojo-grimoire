@@ -21,6 +21,7 @@ import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.String
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Binary
+import MojoSpec.Parse.ConditionalTypes
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
@@ -28,6 +29,10 @@ import MojoSpec.Parse.RefValues
 import MojoSpec.Parse.Loops
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.InferUnpack
+import MojoSpec.Parse.InferLine
+import MojoSpec.Parse.Conditionals
+import MojoSpec.Parse.ConditionalStmts
+import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.WriteTargets
 
@@ -91,6 +96,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Binary "Choosing a binary operation" MojoSpec.Parse.Binary (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.ConditionalTypes "The type of a conditional expression" MojoSpec.Parse.ConditionalTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
@@ -104,5 +111,13 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ConditionalStmts "Statements with conditional expressions" MojoSpec.Parse.ConditionalStmts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InferRounds "Declarations that a body needs" MojoSpec.Parse.InferRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}

@@ -1,10 +1,10 @@
 import MojoGrimoire.Parse.PreludeFields
-import MojoGrimoire.Parse.InferUnpack
+import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
-import MojoGrimoire.Parse.TupleTypes
+import MojoGrimoire.Parse.InferRounds
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -23,32 +23,17 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Resolve a destination in its own scope, then expand a write into a
-read, late through a setter (`lateStore`), and a write. Each saved index
-sees the preceding bindings. -/
-def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) := do
-  let (bindings, store, late) ← bindTarget prog env s
-  let (rev, final) := (bindings ++ [store]).foldl (init := ([], env)) fun (ss, scope) st =>
-    let (st', scope') := inferSimpleStmt prog result scope st
-    (st' :: ss, scope')
-  return ((rev.modifyHead late).reverse, final)
+/-- The loop whose condition `test` comes after the statements `first`, which
+run before each round, and whose body is `body`. -/
+def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
+  if first.isEmpty then .whileLoop test body
+  else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
-mutual
-/-- Infer the statement and any nested blocks in the enclosing scope. -/
-def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
-    Stmt → Stmt × TyEnv
-  | .ifElse c a b =>
-    (.ifElse (inferCond prog env c) (inferBlock prog result out env a)
-      (inferBlock prog result out env b), env)
-  | .whileLoop c body =>
-    (.whileLoop (inferCond prog env c) (inferBlock prog result out env body), env)
-  | s => inferSimpleStmt prog result env s
-
-/-- Infers inside the statements of a block, in order. In a function whose
-`out` parameter `out` is the result, `return e` initializes it with `e`,
-which the model reads as the assignment to it and then a bare `return`; a
-`return` of its bare source name is left for validation to reject,
-even if a declaration in that block shadows it. A `for`, whichever its
+/-- Infers inside the statements of a block, in order, each simple one as
+`BodyScope.inferSimple` says. What the condition of an `if` or the iterable
+of a `for` makes for its conditionals comes before the statement
+(`BodyScope.lowerHead`, #1753), and what the condition of a loop makes comes
+before each round. A `for`, whichever its
 binding (`LoopBinding`), snapshots its
 bounds in a fresh cursor before the first test. Every iteration advances
 the cursor before the user body, so a `continue` reaches the next value.
@@ -57,41 +42,33 @@ successive loops distinct (#1029). -/
 def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     List Stmt → List Stmt
   | [] => []
-  | s@(.whileLoop (.call f [source]) (.decl x _ none :: body)) :: rest =>
-    match loopBinding? f with
-    | some b =>
-      let (source, t) := inferExpr prog env .unknown source
-      let t := t.getD .unknown
-      let (x, b) := if isUnpacked x then env.loopTuple prog x source t b else (x, b)
-      let loop := env.forLoop prog x source t (env.refResult prog source) b
-      let wrong := if isUnpacked x then loopMisfit prog loop.inner x body else []
-      loop.setup ++ (.whileLoop loop.more
-        (loop.next ++ wrong ++ inferBlock prog result out loop.inner body) ::
-        inferBlock prog result out loop.outer rest)
-    | none =>
-      match inferUnpack prog result env s rest <|> bindTargets prog result env s with
-      | some (here, env') => here ++ inferBlock prog result out env' rest
-      | none =>
-        let (s', env') := inferStmt prog result out env s
-        s' :: inferBlock prog result out env' rest
-  | .ret (some e) :: rest =>
-    match out with
-    | some r =>
-      let e' := standing prog result e (inferExpr prog env result e).1
-      let namesOut := match e with
-        | .place (.var x) => bindsSourceName r x
-        | _ => false
-      if namesOut then .ret (some e') :: inferBlock prog result out env rest
-      else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
-    | none => .ret (some (standing prog result e (inferExpr prog env result e).1)) ::
+  | .whileLoop c body :: rest =>
+    let plain := fun (_ : Unit) =>
+      let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env c
+      testedLoop first (inferCond prog inner c) (inferBlock prog result out inner body) ::
         inferBlock prog result out env rest
+    match c, body with
+    | .call f [source], .decl x _ none :: body' =>
+      match loopBinding? f with
+      | some b =>
+        let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env source
+        let (source, t) := inferExpr prog env .unknown source
+        let t := t.getD .unknown
+        let (x, b) := if isUnpacked x then env.loopTuple prog x source t b else (x, b)
+        let loop := env.forLoop prog x source t (env.refResult prog source) b
+        let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
+        first ++ loop.setup ++ (.whileLoop loop.more
+          (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
+          inferBlock prog result out loop.outer rest)
+      | none => plain ()
+    | _, _ => plain ()
+  | .ifElse c a b :: rest =>
+    let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env c
+    first ++ .ifElse (inferCond prog env c) (inferBlock prog result out env a)
+      (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
-    match inferUnpack prog result env s rest <|> bindTargets prog result env s with
-    | some (here, env') => here ++ inferBlock prog result out env' rest
-    | none =>
-      let (s', env') := inferStmt prog result out env s
-      s' :: inferBlock prog result out env' rest
-end
+    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env s rest
+    here ++ inferBlock prog result out env rest
 
 mutual
 /-- The statement `s` of a function that returns a reference, but with each
@@ -120,7 +97,8 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved })
+    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved
+      readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns
@@ -158,9 +136,9 @@ def inferDeclared (prog : Program) : Program :=
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
-inference makes of it (`inferDeclared`, `inferTuples`, #1332). -/
+inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
-  inferTuples inferDeclared (writtenTuples prog) tupleRounds
+  inferRounds inferDeclared (writtenTuples prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`). -/
 def inferProgram (prog : Program) : Program := (inferWithTuples prog).2
