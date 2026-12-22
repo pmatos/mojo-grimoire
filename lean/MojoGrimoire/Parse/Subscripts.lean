@@ -1,0 +1,190 @@
+import MojoGrimoire.Parse.Keywords
+
+/-!
+The binding of the indices of a subscript to the parameters of the getter
+and the setter (#1740).
+
+`s[j=1, i=2]` binds its indices to `__getitem__` as a call does, except that
+a positional one may follow a keyword. `s[i=2] = v` binds them to
+`__getitem__` first, if the struct has one, and then to `__setitem__`, whose
+last parameter takes `v`, keyword-only or not: an index of its name is an
+error. `s[i=2] op= v` binds them to both too.
+
+A subscript whose one index fills the one parameter of a getter that takes
+it by position is a place like any other. Any other is a call of the
+method.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Why the indices of the names `names` do not bind to the only getter or
+setter of `cs`, whose last parameter takes the value of an assignment when
+`sets`; none when they bind or there are several. -/
+def misboundIndices (cs : List Callee) (names : List (Option Name)) (sets : Bool) :
+    Option Misbinding :=
+  match cs with
+  | [c] =>
+    let ps := c.params.map (·.2)
+    let value := if sets then ps.getLast?.map (·.name) else none
+    if let some x := value.filter (names.contains <| some ·) then some (.unexpected x) else
+    match bindArgs ps (names ++ (value.map some).toList) with
+    | .error why => some why
+    | .ok _ => none
+  | _ => none
+
+/-- Whether the only getter or setter of `cs` takes one index, and by
+position too. -/
+def oneIndex (cs : List Callee) (sets : Bool) : Bool :=
+  match cs with
+  | [c] => match c.params.map (·.2), sets with
+    | [i], false | [i, _], true => i.kind != .keyword
+    | _, _ => false
+  | _ => false
+
+/-- The getters or the setters, by the name `m`, of a struct `s`, without
+the receiver among their parameters. -/
+def indexCallees (prog : Program) (s m : Name) : List Callee :=
+  (methodCallees prog s m).map fun c => { c with params := c.params.drop 1 }
+
+/-- The subscript of a value of the type `t` of the standard library, with the
+indices `args`: the one index, or the callee that stands for the reason why
+they do not bind; none when the model does not cover it or `t` is another
+type. -/
+def libraryIndex (t : Ty) (args : List Expr) : Option (Except Name Expr) :=
+  let (names, values) := (args.map splitKeyword).unzip
+  match names, values with
+  | [none], [e] => some (.ok e)
+  | _, _ => match bindLibrary (libraryGetter t) "__getitem__" names values fun _ => false with
+    -- The model reads no byte of a String.
+    | some ("__getitem__", [e]) => if t matches .string | .str _ then none else some (.ok e)
+    | some (f, _) => some (.error f)
+    | none => none
+
+/-- The place that the subscript of `q` with the indices `args` is, whose
+own calls are bound: of the one index `args` gives, when the getter or the
+standard library takes one, or nothing takes any; and otherwise of all of
+them (`indices`). An index that does not bind names the reason. -/
+def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Place :=
+  let (names, values) := (args.map splitKeyword).unzip
+  let kept := Place.index q (indices args)
+  match (inferPlace prog env q).ty, values with
+  | some t, values =>
+    if !(libraryGetter t).isEmpty then match libraryIndex t args with
+      | some (.ok e) => .index q e
+      | some (.error f) => .index q (.call f values)
+      | none => kept
+    else match t, values with
+    | .struct s, values =>
+      let cs := indexCallees prog s "__getitem__"
+      match misboundIndices cs names false, values with
+      | some why, _ => .index q (.call (misboundCallee why) values)
+      | none, [e] => if oneIndex cs false || cs.isEmpty then .index q e else kept
+      | none, e :: _ => if cs.isEmpty then .index q e else kept
+      | none, [] => kept
+    | _, [e] => if names == [none] then .index q e else kept
+    | _, _ => kept
+  | none, e :: _ => match q with
+    -- The brackets of a function hold its type arguments.
+    | .var f => if (findFun prog f).isSome || (prog.generics.lookup f).isSome then kept
+        else .index q e
+    | q => .index q e
+  | _, _ => kept
+
+/-- The call of `f`, which stands for the reason why the indices `values` do
+not bind to the getter of the place `q`. -/
+def misfitIndices (q : Place) (f : Name) (values : List Expr) : Expr :=
+  if (misbinding? f).isSome then .call f values else .method q f values
+
+/-- The value of the place `p`, whose own calls are bound: a call of the
+getter when the subscript does not have the one index that the getter takes
+by position. It is read as any other subscript is, late when the struct has
+a setter. -/
+def readIndices (prog : Program) (env : TyEnv) (p : Place) : Expr :=
+  match p with
+  | .index q (.call f vs) =>
+    if isNoMatchName f && markedBaseName f == "__getitem__" then misfitIndices q f vs else
+    match indices? (.call f vs), (inferPlace prog env q).ty with
+    | some args, some (.struct s) => match bindMethod prog env q "__getitem__" args with
+      | .method q g vs => match boundName? g with
+        | some g => .call (boundCallee (methodCallee s g)) (.place q :: vs)
+        | none => if g == "__getitem__" then .call (methodCallee s g) (.place q :: vs)
+          else .method q g vs
+      | e@(.call g _) =>
+        -- The model reads no subscript late whose arguments have turns.
+        let late := !(calleeTurns ((boundName? g).getD g)).1.isEmpty &&
+          !(methodCallees prog s "__setitem__").isEmpty
+        if late then .place p else e
+      | e => e
+    | _, _ => .place p
+  | p => .place p
+
+/-- The call that stands for the reason why the indices `values`, with the
+names `names`, do not bind to one of the getters `gets` or, once the assigned
+value `e` is known, to one of the setters `sets`; none when they bind. -/
+def misfit? (gets sets : List Callee) (names : List (Option Name)) (values : List Expr)
+    (e : Expr) : Option Expr :=
+  match misboundIndices gets names false, misboundIndices sets names true with
+  | some why, _ => some (.call (misboundCallee why) values)
+  | none, some why => some (.call (misboundCallee why) (values ++ [e]))
+  | none, none => none
+
+/-- The assignment of `e` to the subscript of `q` with the indices `args`,
+all of whose own calls are bound. -/
+def storeIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) (e : Expr) : Stmt :=
+  let (names, values) := (args.map splitKeyword).unzip
+  match (inferPlace prog env q).ty with
+  | some t =>
+    if !(libraryGetter t).isEmpty then match libraryIndex t args with
+      | some (.error f) => .expr (misfitIndices q f values)
+      | _ => .assign (bindIndices prog env q args) e
+    else match t with
+    | .struct s =>
+      let (gets, sets) := (indexCallees prog s "__getitem__", indexCallees prog s "__setitem__")
+      if gets.isEmpty then .assign (.index q (values.headD e)) e else
+      match misfit? gets sets names values e, sets, values with
+      | some call, _, _ => .expr call
+      | none, [c], values =>
+        if values.length == 1 && oneIndex gets false && oneIndex sets true then
+          .assign (.index q (values.headD e)) e else
+        let value := (c.params.getLast?.map (·.2.name)).getD ""
+        .expr (bindMethod prog env q "__setitem__" (args ++ [keywordArg value e]))
+      | none, [], i :: _ =>
+        -- With no setter, only a reference that the getter returns is assigned to.
+        if gets.all (·.cand.fd.origin.isNone) then .assign (.index q i) e
+        else .assign (bindIndices prog env q args) e
+      | none, _, _ => .assign (bindIndices prog env q args) e
+    | _ => .assign (bindIndices prog env q args) e
+  | none => .assign (bindIndices prog env q args) e
+
+/-- The augmented assignment, by the operator `op` and its callee `f`, of `e`
+to the subscript of `q` with the indices `args`, all of whose own calls are
+bound. With several indices, none of which may do anything but give a value,
+it stores what the operator gives for the value that the getter gives, which
+must be a number. -/
+def augmentIndices (prog : Program) (env : TyEnv) (f : Name) (op : BinOp) (q : Place)
+    (args : List Expr) (e : Expr) : Stmt :=
+  let (names, values) := (args.map splitKeyword).unzip
+  let place := bindIndices prog env q args
+  let augmented (p : Place) : Stmt := .expr (.call f [.place p, e])
+  match (inferPlace prog env q).ty with
+  | some t =>
+    if !(libraryGetter t).isEmpty then match libraryIndex t args with
+      | some (.error f) => .expr (misfitIndices q f values)
+      | _ => augmented place
+    else match t with
+    | .struct s =>
+      match misfit? (indexCallees prog s "__getitem__") (indexCallees prog s "__setitem__")
+          names values e with
+      | some call => .expr call
+      | none =>
+        let old := readIndices prog env place
+        let number := (inferExpr prog env .unknown old).2.any (·.isNum)
+        if old matches .call .. && number && values.all (env.early prog · != .effect) then
+          storeIndices prog env q args (.binary op old e)
+        else augmented place
+    | _ => augmented place
+  | none => augmented place
+
+end MojoGrimoire.Parse

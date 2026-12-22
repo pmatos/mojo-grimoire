@@ -82,6 +82,12 @@ parameter, a field or an element, is `valueAsType`, whether the element is
 read or assigned.
 :::
 
+:::readable MojoGrimoire.Check.checkLayout MojoGrimoire.Check.finishText
+*Rule: the types of `sep` and `end`.* `print` takes a String or a string literal
+for each, and `String` a string literal alone, so no form of `String` matches a
+String there. `sep` is checked before `end`, and both after the values.
+:::
+
 ```pins
 MojoGrimoire.Check.checkInvocation 10493565166584101520
 
@@ -89,7 +95,7 @@ MojoGrimoire.Check.callOrder 4692337122464703614
 
 MojoGrimoire.Check.writableArg 1434994593095433792
 
-MojoGrimoire.Check.checkWriting 5288776525427225696
+MojoGrimoire.Check.checkWriting 10837808588829634124
 
 MojoGrimoire.Check.printable 394578785866903474
 
@@ -101,7 +107,7 @@ MojoGrimoire.Check.sliceMisfit 12968181433114937604
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 4872356027435944504
+MojoGrimoire.Check.rejectStringMethod 15220486007307028754
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
@@ -112,4 +118,8 @@ MojoGrimoire.Check.literalResult 9785807011537525851
 MojoGrimoire.Check.checkWriters 277892264906505188
 
 MojoGrimoire.Check.tupleIndexError 6619270326617843082
+
+MojoGrimoire.Check.checkLayout 1419058114081047902
+
+MojoGrimoire.Check.finishText 2622910652301819878
 ```

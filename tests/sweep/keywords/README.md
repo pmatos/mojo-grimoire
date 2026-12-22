@@ -130,7 +130,14 @@ later step takes them in the order of the parameters.
    (`rc_set_*`): an index that names that parameter is an error with a
    message of its own (`rc_set_kwonly_index2`, `br_set_value_plus`). `op=`
    evaluates the index once, in the order of the text, and binds it to the
-   getter first, then to the setter (`rc_set_kw_order`, `br_aug_*`).
+   getter first, then to the setter (`rc_set_kw_order`, `br_aug_*`). With
+   several indices, by keyword or not, the getter runs as late as it does
+   with one (`sb_two`, `sb_two_args`; #191), and a struct with no getter
+   has no subscript to assign to (`sb_only_store`). An assignment reports,
+   in this order: no getter, the getter that does not bind, the assigned
+   value, the setter that does not bind (`sb_only_named_store`,
+   `sb_two_few_first`, `sb_two_value`). The one index of a number or a
+   `range` is named `idx` (`sb_int_name`, `sb_range_name`).
 
 10. **Brackets.** Compile-time parameters take keywords by rule 1, in a
     call `f[m=1, n=2](…)` and in a struct's type (`br_param_*`,
@@ -150,12 +157,12 @@ still be positional-only. `lb_*` and `pr_*` hold the calls.
 | Callee | Parameters |
 |---|---|
 | `print` | `*values`, then `sep`, `end`, `flush`; `sep` and `end` take a String or a literal and are arguments like any other (`pr_order`, `lb_print_*`) |
-| `len`, `abs`, `reversed`, `Int`, `Bool`, `Error` | `value` |
+| `len`, `abs`, `reversed`, `Int`, `Bool`, `Error` | `value`; `len`, `Int`, `Bool` and `Error` have several forms, so any other keyword matches none (`ln_*_unknown`) |
 | `range` | `end`; `start, end`; `start, end, step` |
 | `divmod` | `numerator, denominator` |
 | `List[T]` | `capacity`; `*, length, fill`; `*, copy`; `*, move` |
 | `Array[T, n]` | `fill`; `*, copy`; `*, move` |
-| `String` | `*values, sep, end`, with no `value` (`lb_string_value`) |
+| `String` | `*values, sep, end`, with no `value` (`lb_string_value`); `sep` and `end` take a literal, not a String (`ln_text_*`) |
 | list `count`, `index`, `try_index` | `value` |
 | list `pop`; `extend`; `reserve`; `shrink` | `i`; `other`, `elements` or `value`; `capacity`; `new_length` |
 | list `resize` | `length, fill`; `unsafe_uninit_length` |
@@ -167,8 +174,8 @@ still be positional-only. `lb_*` and `pr_*` hold the calls.
 | string `strip`, `lstrip`, `rstrip` | `chars` |
 | string `ascii_rjust`, `ascii_ljust`, `ascii_center` | `width, fillchar` |
 | string `resize` | `length`; `unsafe_uninit_length` |
-| string `__add__`, `__iadd__`, `__radd__`; `__mul__` | `other`; `n` |
-| string `__eq__`; `__ne__`; `__lt__` | `rhs` for a String, `other` for a literal; `other`; `rhs` |
+| string `__add__`, `__iadd__`, `__radd__`; `__mul__` | `other`, but `rhs` for a literal's `__add__` (`ln_literal_*`); `n` |
+| string `__eq__`; `__ne__`; `__lt__` and the other orders | `rhs` for a String, `other` for a literal; `other`; `rhs`. A literal's `__eq__` and `__ne__` take `rhs` alone |
 | operators of `Int` and `Bool` | `rhs`; `value` for the reflected ones; `exp` for `__pow__`, `base` for `__rpow__` |
 
 These take no keyword, though the message names their parameters
@@ -209,14 +216,20 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 516 of the 618 probes. This folder's own `behind.json`
+The model agrees with 717 of the 779 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
-- a keyword in a call of the standard library (`lb_*`, `pr_*`), whose
-  parameters the model does not name yet, and `../string-members/*_kw`;
-- a keyword in a subscript (`rc_get_*`, `rc_set_*`) or in the brackets of a
-  generic function or struct (`br_*`, `gi_*`, `gn_*`);
+- members and functions of the standard library that it lacks (`lb_*`), a
+  `flush` that is no literal, and arguments of the library with effects out
+  of the order of its parameters (`ln_resize_swap`);
+- `s[i, j] op= v` with an index that has an effect (`rc_set_kw_order`,
+  `sb_two_aug_calls`), and a member or an element of `s[i, j]`
+  (`mx_lib_n1`);
+- a setter called by its name, with its value before its index, when the
+  getter gives another type than the setter takes (`mx_lib_s1`);
+- a keyword in the brackets of a generic function or struct (`br_*`, `gi_*`,
+  `gn_*`);
 - a function value whose function has default values or keyword-only
   parameters, and a function type with `*` (`fv_*`);
 - a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
@@ -227,6 +240,7 @@ a syntax error, by cause:
 
 `br_f_param_toomany` and `lb_array_init` differ for a reason that needs no
 keyword: too many brackets on a generic function, and `Array[T, n](fill)`.
+`ln_end_none` differs too: `end=None` is `notPrintable` in the model.
 
 ## Left out
 
@@ -257,7 +271,9 @@ keyword: too many brackets on a generic function, and `Array[T, n](fill)`.
   receivers, operators and subscripts, `br_` brackets, `lb_` and `pr_` the
   library, `nm_` names and `ex_` other constructs.
 - `mx_`: keywords with conditionals and `@implicit` (`mixed.cases.json`,
-  `conversions.cases.json`), and initializers that only a keyword tells
+  `conversions.cases.json`), also in calls of the library and in subscripts
+  (`mx_lib_`, `mixed_library.cases.json`) and with views (`mx_view_`, and
+  `vk_` for the names of their methods, `views.cases.json`), and initializers that only a keyword tells
   apart (`initializers.cases.json`).
 
 The rule was also checked, without recording, on 6,600 generated calls of

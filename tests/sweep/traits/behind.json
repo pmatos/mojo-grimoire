@@ -8,8 +8,6 @@
     "traits/d_default_trait_and_struct": 1689,
     "traits/g_implicit_movable": 1600,
     "traits/r_static_through_value": 781,
-    "traits/r_static_through_variable": 781,
-    "traits/w_print_end": 1600,
-    "traits/w_print_sep": 1600
+    "traits/r_static_through_variable": 781
   }
 }

@@ -271,9 +271,9 @@ def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) :
   writeRef r v.blank
   destroy v
 
-/-- Prints a line. -/
-def emit (line : String) : EvalM Unit :=
-  modify fun m => { m with output := m.output.push line }
+/-- Prints the text `text`. -/
+def emit (text : String) : EvalM Unit :=
+  modify fun m => { m with output := m.output.push text }
 
 mutual
 /-- The static type of the place `p` of the variables `env`, from the

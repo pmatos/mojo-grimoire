@@ -32,6 +32,7 @@ import MojoSpec.Core.StringAffix
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
+import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.HashTable
@@ -40,6 +41,7 @@ import MojoSpec.Core.Equality
 import MojoSpec.Core.Way
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Operators
+import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.Continuation
 import MojoSpec.Parse.ArgNames
 import MojoSpec.Parse.Expr
@@ -65,6 +67,7 @@ import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.OutsideKeywords
+import MojoSpec.Parse.LibraryKeywords
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
@@ -76,7 +79,10 @@ import MojoSpec.Parse.Generics
 import MojoSpec.Parse.DefaultValues
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.BoundCalls
+import MojoSpec.Parse.Callees
 import MojoSpec.Parse.Keywords
+import MojoSpec.Parse.Subscripts
+import MojoSpec.Parse.BindCalls
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -159,6 +165,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.TextLayout "Separator and end of written text" MojoSpec.Core.TextLayout (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Layout "Byte layout" MojoSpec.Core.Layout (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
@@ -174,6 +182,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Operators "Operators and scalar types" MojoSpec.Parse.Operators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CollectionArguments "Variables named List or Array" MojoSpec.Parse.CollectionArguments (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
 
@@ -209,6 +219,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.LibraryKeywords "Keywords in calls of the standard library" MojoSpec.Parse.LibraryKeywords (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Members and calls that the types find" MojoSpec.Parse.SubsetTyped (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
@@ -231,7 +243,13 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.BoundCalls "The types of bound calls" MojoSpec.Parse.BoundCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Callees "Declarations a call may run" MojoSpec.Parse.Callees (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Keywords "Calls with arguments given by keyword" MojoSpec.Parse.Keywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ImportForms "The forms of an import" MojoSpec.Parse.ImportForms (level := 1)}
 

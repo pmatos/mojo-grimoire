@@ -1,0 +1,61 @@
+import MojoGrimoire.Check.LibraryNames
+import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Core.Types
+
+/-!
+The binding of the arguments of a call of the standard library that gives
+one by keyword (#1740): the call passes them by position, in the order of
+the parameters (`MojoGrimoire.Check.libraryFunction`), or names the reason
+why they do not bind.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The arguments that fill the first parameters, by the place of each in
+the text (`bindArgs`); none when a parameter that is left out stands before
+one that is given, as the model passes no value for it. -/
+def leading (filled : List (Option Nat)) : Option (List Nat) :=
+  let given := filled.takeWhile (·.isSome)
+  if (filled.drop given.length).any (·.isSome) then none else some (given.filterMap id)
+
+/-- The callee and the arguments of a call of `f`, whose overloads have the
+parameters `cs`, with the values `values` given by the names `names`. `turned`
+says whether the order of the text differs from that of the parameters in
+what the call does, which the model does not follow here. It gives none for
+that call and for one whose parameters the model does not name. -/
+def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name))
+    (values : List Expr) (turned : List Nat → Bool) : Option (Name × List Expr) :=
+  let found := cs.filterMap fun ps => (bindArgs ps names).toOption
+  if names.contains (some uninitLength) then none else
+  match cs, found with
+  | [], _ => none
+  | _, filled :: _ => do
+    let order ← leading filled
+    guard (!turned order)
+    some (f, order.filterMap (values[·]?))
+  | [ps], [] => match bindArgs ps names with
+    | .error why => some (misboundCallee why, values)
+    | .ok _ => none
+  -- No form of `range` takes four arguments.
+  | _, [] => some (if f == "range" then (f, values ++ List.replicate 4 (.bool false))
+      else (noMatchName f, values))
+
+/-- The callee and the arguments of a call of `print` or `String`, `f`, whose
+arguments `values` are given by the names `names`: the arguments in the order
+of the text, after the layout that says which are `sep` and `end`. A
+literal `flush` changes nothing that a program sees, and any other is
+outside the subset, which none stands for. -/
+def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
+    Option (Name × List Expr) := do
+  guard (f == "print" || f == "String")
+  let known := if f == "print" then ["sep", "end", "flush"] else ["sep", "end"]
+  if let some x := names.findSome? fun n => n.filter (!known.contains ·) then
+    return (if f == "print" then misboundCallee (.unexpected x) else noMatchName f, values)
+  let given := (names.zip values).filter fun (n, e) => !(n == some "flush" && e matches .bool _)
+  guard (given.all (·.1 != some "flush"))
+  let place (x : Name) := given.findIdx? (·.1 == some x)
+  pure (f, TextLayout.mark ⟨place "sep", place "end"⟩ :: given.map (·.2))
+
+end MojoGrimoire.Parse

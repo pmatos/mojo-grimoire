@@ -37,15 +37,9 @@
     "string-members/bound_s_punctuation_upper": 238,
     "string-members/bound_s_ref_count_size": 238,
     "string-members/bound_s_ref_count_size_upper": 238,
-    "string-members/count_bad_kw": 1740,
-    "string-members/count_kw": 1740,
     "string-members/find_call": 238,
     "string-members/join_own_element": 238,
-    "string-members/just_bad_kw": 1740,
     "string-members/just_copy_fill": 238,
-    "string-members/just_kw": 1740,
-    "string-members/repeat_bad_kw": 1740,
-    "string-members/repeat_kw": 1740,
     "string-members/strip_call": 238
   }
 }
