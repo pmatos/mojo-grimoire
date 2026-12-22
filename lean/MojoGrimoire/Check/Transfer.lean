@@ -30,11 +30,11 @@ def requireImplicitCopy (prog : Program) (t : Ty) : CheckM Unit := do
 /-- Gives the type `t` of a value that `.copy()` copies explicitly, when it
 can be copied: a list or an array whose element type cannot be copied is
 `violatedConstraint`, and a struct that cannot be copied has no `.copy()`,
-`notCopyable`. -/
+`uncopyable`. -/
 def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
   if copyingOf prog t == .none then
     (if t matches .list _ | .array .. then throw (CheckError.violatedConstraint t "copy")
-     else throw (CheckError.notCopyable t))
+     else throw (uncopyable t))
   else pure t
 
 /-- Runs `check`; when it reports an implicit copy, or a rejected cycle

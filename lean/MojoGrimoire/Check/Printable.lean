@@ -29,31 +29,45 @@ to a `String`, as `print` writes it: its own `write_to` if it fits
 program's has a `$`. -/
 def writeMethod : Name := "$write_to"
 
-/-- Whether the prelude can write a value of type `t` as an element of a
-list or an array: a number but one of the four-bit format, whose
-conversion for it is not there (#1028). The value of a type parameter bound by `Writable` is
-written as its type writes it (#1333). -/
-def printableElem (prog : Program) : Ty → Bool
-  | .num t => t != .special .e2m1fn
-  | .bool | .string | .str _ => true
-  | .struct s => Ty.struct s == errorTy prog || (isArchetype prog s && conformsTo prog (.struct s) "Writable")
-  | .list t | .array t _ => printableElem prog t
-  | _ => false
-
-/-- Whether a value of type `t` can be written, `fuel` structs deep: as an
-element (`printableElem`), or a value of a struct that declares
-`Writable`, if it writes itself or every field of it can be written. -/
+/-- Whether a value of type `t` can be written, `fuel` structs deep: a
+number but one of the four-bit format, whose conversion for it is not
+there (#1028), a `Bool`, a text, an error, a list or an array whose
+elements can be written, or a value of a struct that declares `Writable`,
+if it writes itself or every field of it can be written. The value of a
+type parameter bound by `Writable` is written as its type writes it
+(#1333). -/
 def printableIn (prog : Program) : Nat → Ty → Bool
-  | 0, _ => false
-  | n + 1, t => printableElem prog t || match t with
-    | .struct s => conformsTo prog t "Writable" && (findStruct prog s).any fun sd =>
-      writesItself sd || sd.fields.all (printableIn prog n ·.2)
-    | _ => false
+  | _, .num t => t != .special .e2m1fn
+  | _, .bool | _, .string | _, .str _ => true
+  | n, .list t | n, .array t _ => printableIn prog n t
+  | n, .struct s =>
+    Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable" &&
+      (isArchetype prog s || match n with
+        | 0 => false
+        | n + 1 => (findStruct prog s).any fun sd =>
+          writesItself sd || sd.fields.all (printableIn prog n ·.2))
+  | _, _ => false
+  termination_by n t => (n, sizeOf t)
 
 /-- Whether the prelude can write a value of type `t` as text
 (`printableIn`). -/
 def printable (prog : Program) (t : Ty) : Bool :=
   printableIn prog (prog.structs.length + 1) t
+
+/-- Whether the writer of a value of type `t` cannot be instantiated: a list
+is written by a loop over it, which needs elements that can be copied. An
+array needs no copies. -/
+def writesUncopyable (prog : Program) : Ty → Bool
+  | .list t => copyingOf prog t == .none || writesUncopyable prog t
+  | .array t _ => writesUncopyable prog t
+  | _ => false
+
+/-- The structs whose writer (`writeMethod`) writing a value of type `t`
+calls: its own, or that of its elements. -/
+def writtenStructs (prog : Program) : Ty → List Name
+  | .list t | .array t _ => writtenStructs prog t
+  | .struct s => if (findStruct prog s).any fun sd => (findMethod sd writeMethod).isSome then [s] else []
+  | _ => []
 
 /-- An empty literal still without an element type in an argument of
 `print` leaves its parameter pack unresolved (#1158). A literal expected

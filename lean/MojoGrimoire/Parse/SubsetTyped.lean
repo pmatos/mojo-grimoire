@@ -333,7 +333,7 @@ def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
-  let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
+  let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, out, env) := FunDecl.inferStart resolved fd
   let env := { env with invalidRange := some invalidRangeResult }
   match Stmt.blockTypedOutside ⟨prog, result, out⟩ env 0 fd.body with
@@ -347,7 +347,8 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
-  let prog := supplyComparisons (supplyTraitMethods (renameOverloads (unshadow (resolveSelf (markHidden raw)))))
+  let prog := supplyComparisons (supplyTraitMethods (renameOverloads
+    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 

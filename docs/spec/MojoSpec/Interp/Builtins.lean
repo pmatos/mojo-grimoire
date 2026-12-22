@@ -68,11 +68,11 @@ MojoGrimoire.Interp.lenOf 11038914366313407296
 
 MojoGrimoire.Interp.rangeLength 8375009348674040309
 
-MojoGrimoire.Interp.writingResult 11033326270588268481
+MojoGrimoire.Interp.writingResult 8209375874553733772
 
-MojoGrimoire.Interp.printStmt 3856514541802018189
+MojoGrimoire.Interp.printStmt 14138328979877622737
 
-MojoGrimoire.Interp.builtinResult 13732616200941415772
+MojoGrimoire.Interp.builtinResult 8606421991260179253
 
 MojoGrimoire.Interp.numInPlaceResult 16244200806953221864
 ```

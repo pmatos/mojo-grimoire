@@ -117,6 +117,23 @@ def lineEnd : P Bool := do
     expectNewline
     pure false
 
+/-- Reads the expressions after the first one of a tuple written without
+parentheses, `e₁, …, eₙ`, where a comma may follow the last. -/
+def exprsRest : Nat → P (List Expr)
+  | 0 => fail "a tuple too long"
+  | n + 1 => do
+    unless ← acceptSym "," do return []
+    if (← peek).all (· matches .newline | .sym ";") then return []
+    let e ← expr n
+    pure (e :: (← exprsRest n))
+
+/-- Reads the value of a declaration, an assignment or a `return`: an
+expression, or a tuple written without parentheses (#1332). -/
+def exprs (fuel : Nat) : P Expr := do
+  let e ← expr fuel
+  if ← atSym "," then return .call tupleCall (e :: (← exprsRest fuel))
+  return e
+
 mutual
 /-- Reads a simple statement, one that holds no block. A call written to,
 `f(x) = e` or `f(x) += e`, names the location that it returns (#1010). -/
@@ -139,11 +156,11 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       let args ← if bare then pure [] else do pure [← expr n]
       pure (.expr (.call "$raise" args))
     else if ← acceptKw "return" then
-      if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
+      if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← exprs n)))
     else if ← acceptKw "var" then
       let x ← declName
       let t ← if ← acceptSym ":" then pure (some (← annotation n)) else pure none
-      let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
+      let init ← if ← acceptSym "=" then pure (some (← exprs n)) else pure none
       match x, t, init with
       | "_", none, some e => pure (.discard e)
       | _, t, init => pure (.decl x (t.getD .unknown) init)
@@ -166,7 +183,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
           -- A call that returns a reference is a place to write (#1010).
           if (e matches .call .. | .method ..) && (← atSym "=") then
             expectSym "="
-            return .assign (← callPlace e) (← expr n)
+            return .assign (← callPlace e) (← exprs n)
           if e matches .call .. | .method .. then
             if let some op ← acceptOp augOps then
               return .expr (.call (augCallee op) [.place (← callPlace e), ← expr n])
@@ -178,7 +195,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
             let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
             pure (.decl "_" t init)
           else if ← acceptSym "=" then
-            let e ← expr n
+            let e ← exprs n
             pure (if lhs == .var "_" then .discard e else .assign lhs e)
           else match ← acceptOp augOps with
             | some op => pure (.expr (.call (augCallee op) [.place lhs, ← expr n]))

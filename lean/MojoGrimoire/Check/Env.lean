@@ -1,11 +1,10 @@
-import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
 
 /-!
-What the checker looks up in a program: its structs and functions, the
-fields and methods of a struct, the signature of each call and method call
+What the checker looks up in a program: the signature of each call and method call
 (from those of `MojoGrimoire.Check.MethodSignature`), and how the values of
 a type are copied and destroyed. Inference, the
 checker and elaboration all read the signatures of calls here.
@@ -25,87 +24,6 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
   t.byValue || match t with
     | .struct s => (dataStruct prog s).any (·.registerPassable)
     | _ => false
-
-/-- The function named `f`, if the program declares one. -/
-def findFun (prog : Program) (f : Name) : Option FunDecl :=
-  prog.funs.find? (·.name == f)
-
-/-- The type of the field `f` of the struct `sd`, if it has one. -/
-def fieldTy (sd : StructDecl) (f : Name) : Option Ty :=
-  (sd.fields.find? (·.1 == f)).map (·.2)
-
-/-- The method named `m` of the struct `sd`, if it has one. -/
-def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
-  sd.methods.find? (·.name == m)
-
-/-- The members that the struct `sd` has without declaring them: those that
-every struct has, and those that its traits give. -/
-def implicitMembers (sd : StructDecl) : List Name :=
-  ["__init__", "__deinit__", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable"] ++
-  (if sd.copying != .none then ["copy", "__unsafe_is_trivially_copyable"] else []) ++
-  sd.conformances.flatMap fun
-    | "Equatable" => ["__eq__", "__ne__"]
-    | "Comparable" => ["__eq__", "__ne__", "__le__", "__gt__", "__ge__"]
-    | "KeyElement" => ["__eq__", "__ne__", "__hash__"]
-    | "Hashable" => ["__hash__"]
-    | "Identifiable" => ["__isnot__"]
-    | "Writable" => ["write_to", "write_repr_to"]
-    | "Writer" => ["write"]
-    | _ => []
-
-/-- Whether the struct `sd` has a member named `m`: a field, a method, under
-any of its overloads' names, or an implicit member. `__del__`, the
-destructor's older name, is never one, declared or not (#1037). -/
-def hasMember (sd : StructDecl) (m : Name) : Bool :=
-  (fieldTy sd m).isSome || (m != "__del__" && sd.methods.any (baseName ·.name == m)) ||
-    (implicitMembers sd).contains m
-
-/-- The error of the member `m`, used on the name of the struct `s`, which
-lacks it: `notCopyable` for `copy`, and otherwise `unknownAttribute`. -/
-def lackedMember (s m : Name) : CheckError :=
-  if m == "copy" then .notCopyable (.struct s) else .unknownAttribute s m
-
-/-- The error of a call of `m` on the name of the struct `s`, which declares
-no such method: `unknownVariable` for a field, whose use without an instance
-the compiler reports without a class here, `lackedMember` for a member that
-`s` lacks, and `unknownAttribute` for an implicit one. -/
-def memberCallError (prog : Program) (s m : Name) : CheckError :=
-  match findStruct prog s with
-  | some sd =>
-    if (fieldTy sd m).isSome then .unknownVariable s
-    else if hasMember sd m then .unknownAttribute s m
-    else lackedMember s m
-  | none => .unknownAttribute s m
-
-/-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or
-a method `__del__`, the destructor's older name, which the pin takes as one
-when it resolves the struct. The
-destructor that the flow and instantiation phases call, and `__del__`
-itself, are #364's. -/
-def declaresDestructor (sd : StructDecl) : Bool :=
-  sd.deinit.isSome || (findMethod sd "__del__").isSome
-
-
-/-- Whether the initializer `fd` of the struct `sd`, which is
-`@fieldwise_init`, repeats the initializer that the compiler synthesizes,
-which the compiler rejects: "'S' has an explicitly declared fieldwise
-initializer" (#449). It takes `out self`, then one parameter per field, of
-the field's type, in the order of the fields, whatever their names, and
-returns nothing, and each of those parameters is `imm` or `var`, in any mix.
-Any other initializer is an overload of the synthesized one, one with
-`mut` parameters too, on which the pin crashes when every field is an
-`Int`, a `Bool` or `None` (D-0016). -/
-def repeatsFieldwise (sd : StructDecl) (fd : FunDecl) : Bool :=
-  match fd.params with
-  | ⟨.out, "self", .struct s⟩ :: ps =>
-    s == sd.name && fd.result == .noneType && ps.map (·.ty) == sd.fields.map (·.2) &&
-      ps.all fun p => p.conv == .read || p.conv == .owned
-  | _ => false
-
-/-- Whether the struct `sd` is `@fieldwise_init` and one of its
-initializers repeats the synthesized one (`repeatsFieldwise`). -/
-def repeatedFieldwise (sd : StructDecl) : Bool :=
-  sd.fieldwiseInit && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -178,7 +96,9 @@ that the program lacks is its `instanceError`, and any other undeclared
 function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
 `checkExprAs` handles them separately. The in-place operators of numbers
-have their own signature (`numInPlaceSig`).
+have their own signature (`numInPlaceSig`), and so has the value of an
+element that is `None` (`noneCall`). A tuple literal that still has no type,
+since an element has none, is `noMatchingInit`.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), as is `p *= e` on a String or a literal
@@ -190,6 +110,8 @@ method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
+  if f == tupleCall then throw (.noMatchingInit .unknown) else
+  if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
@@ -255,7 +177,7 @@ arguments: one of a list's or an array's methods, or a method of a
 struct, whose first input takes the receiver. Copyable data types have `copy`
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
-be copied has no `copy`, which the compiler reports as `notCopyable`
+be copied has no `copy`, which the compiler reports as `uncopyable`
 (#410). On a list whose elements cannot be copied, `resize` with a
 fill value, `extend` from a span and a strided slice give `noMatchingMethod`. All require
 `Copyable` (#910, #907, #1225). The other methods that a type lacks, and `copy` on
@@ -287,7 +209,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
-      if copyingOf prog t == .none then throw (.notCopyable t)
+      if copyingOf prog t == .none then throw (uncopyable t)
       pure (copySig t)
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)

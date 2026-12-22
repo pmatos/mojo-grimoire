@@ -94,4 +94,23 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
     some (binaryResult op ta))
 
+/-- The unary operator `op` on the inferred operand `a'` of type `ta`: a
+call of the method of a struct that declares it, `not` on what its
+`__bool__` gives, and otherwise the operation (`foldUnary`). -/
+def unaryCall (prog : Program) (op : UnOp) : Expr × Option Ty → Expr × Option Ty
+  | (a', ta) =>
+    match declaredMethod prog ta (unaryMethod op), op with
+    | some (s, fd), .neg | some (s, fd), .pos | some (s, fd), .invert =>
+      (.call (methodCallee s (unaryMethod op)) [a'], some fd.result)
+    | some (s, fd), .not =>
+      let test := .call (methodCallee s "__bool__") [a']
+      if fd.result == .bool then (.unary .not test, some .bool)
+      else (.unary .invert test,
+        match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)
+    | _, .invert => foldUnary op (borrowedTransfer a') ta
+    | _, .not =>
+      let test := if ta.any builtinTested then borrowedTransfer a' else a'
+      (.unary .not (((literalTruth? a').map .bool).getD test), some .bool)
+    | _, _ => foldUnary op a' ta
+
 end MojoGrimoire.Parse

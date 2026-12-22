@@ -39,7 +39,8 @@ no rejected cycle when it is copied (`copyCycle`), and such a cycle is
 rejected at the struct on it, before the declarations that follow. Copying it explicitly,
 $`p.\mathsf{copy}()`, needs a copyable type (`requireCopyable`): a list
 or an array whose element type cannot be copied is `violatedConstraint`,
-and a struct that cannot be copied is `notCopyable`. A check that reports an implicit
+so is a tuple with such an element, and a struct that cannot be copied is
+`notCopyable`. A check that reports an implicit
 copy, or a rejected cycle that a copy finds, is run again without copies
 (`copyLast`), and another error that it
 finds comes first: Mojo reports a copy once the types fit.
@@ -98,7 +99,7 @@ MojoGrimoire.Check.transferPlace 1690593287825964560
 
 MojoGrimoire.Check.usePlace 173479358898358411
 
-MojoGrimoire.Check.requireCopyable 15151404648475664701
+MojoGrimoire.Check.requireCopyable 5435550350904699790
 
 MojoGrimoire.Check.subscriptTransfer 3229887081498228486
 ```

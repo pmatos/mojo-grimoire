@@ -1,0 +1,67 @@
+import MojoGrimoire.Core.Types
+
+/-!
+The types of tuples (#1332).
+
+`Tuple[A, B]` is a type for each list of element types. Its values are
+those of a struct named by the text of the type, with a field for each
+element, named by the element's index: `t[0]` is the field `0` of `t`.
+Every such type that a program uses is declared beside the program's own
+structs. No name of a program holds a bracket, and none starts with a
+digit, so neither the types nor their fields meet a name of the program's.
+
+A type is written `Tuple[...]` before its arguments are known to be types,
+so it stands as an applied type first (`appliedTy`), whose arguments are
+read, renamed and hidden as those of any other type.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- The name that marks the application of the generic type `g`
+(`appliedTy`), which no program can write. -/
+def appliedMark (g : Name) : Name := "$" ++ g ++ "[]"
+
+/-- What the tuple of types `(A, B)` is read as applied, where a type is
+expected: it is a value, and never a type. -/
+def tupleOfTypes : Name := ""
+
+/-- The generic type `g` of the prelude applied to `args`, as a program
+writes it, before the arguments are found to be types. -/
+def appliedTy (g : Name) (args : List Ty) : Ty :=
+  .fn (.ofList (args.map (none, .read, ·))) (.struct (appliedMark g)) false
+
+/-- The generic type whose application `r` marks, if any (`appliedMark`). -/
+def appliedGeneric? : Ty → Option Name
+  | .struct s => if s.startsWith "$" && s.endsWith "[]" then some ((s.drop 1).dropEnd 2).toString else none
+  | _ => none
+
+/-- The name of the type of tuples whose elements have the types written
+`args`: `Tuple[Int, Bool]`. -/
+def tupleName (args : List String) : Name := "Tuple[" ++ ", ".intercalate args ++ "]"
+
+/-- The callee of the tuple literal `(e₁, …, eₙ)`, whose arguments are its
+elements, until the types of the elements give its type. -/
+def tupleCall : Name := "$tuple"
+
+/-- The callee whose call, with no arguments, is the value of an element
+of a tuple that a program writes as `None`. -/
+def noneCall : Name := "$none"
+
+/-- Whether `s` names a type of tuples (`tupleName`), and not a method of
+one, `Tuple[Int].__len__`. -/
+def isTupleName (s : Name) : Bool := s.startsWith "Tuple[" && s.endsWith "]"
+
+/-- Whether `t` is a type of tuples (`tupleName`). -/
+def isTupleTy : Ty → Bool
+  | .struct s => isTupleName s
+  | _ => false
+
+/-- The index that the field `f` of a tuple stands for: `t[1]` is the field
+`1`, and `t[-1]`, which no tuple has, the field `-1`. -/
+def tupleIndex? (f : Name) : Option Int :=
+  if f.startsWith "-" || (f.toList.head?.any Char.isDigit) then f.toInt? else none
+
+/-- Whether the field `f` is an element of a tuple. -/
+def isElementField (f : Name) : Bool := (tupleIndex? f).isSome
+
+end MojoGrimoire.Core

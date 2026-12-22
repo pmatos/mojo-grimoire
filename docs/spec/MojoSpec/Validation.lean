@@ -5,6 +5,7 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.IntInPlace
+import MojoSpec.Check.Members
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
@@ -105,6 +106,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 

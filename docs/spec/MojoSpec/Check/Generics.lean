@@ -29,10 +29,11 @@ that two functions' parameters of one name stay apart. A function named as an in
 function of the program is one.
 :::
 
-:::readable MojoGrimoire.Check.decodeInstance
+:::readable MojoGrimoire.Check.decodeInstance MojoGrimoire.Check.splitTypeArgs
 *Definition: the type arguments of an instance.* An instance is named by
 its function and its type arguments, `g[S, Int]`, written in a call or
-inferred.
+inferred. An argument can hold brackets and commas of its own, as in
+`g[Tuple[S, Int]]`.
 :::
 
 :::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
@@ -68,9 +69,10 @@ type (its error); or when it does not meet a bound of its parameter
 (`typeMismatch`).
 :::
 
-:::readable MojoGrimoire.Check.Ty.substStructs MojoGrimoire.Check.FnParams.substStructs
+:::readable MojoGrimoire.Check.Ty.substStructs MojoGrimoire.Check.FnParams.substStructs MojoGrimoire.Check.renameTypes
 *Definition: archetypes replaced by types.* Replacing archetypes by types,
-everywhere in a type, gives the types of an instance.
+everywhere in a type, the elements of a tuple included, gives the types of
+an instance.
 :::
 
 :::readable MojoGrimoire.Check.genericDecl MojoGrimoire.Check.genericParams MojoGrimoire.Check.genericMethod
@@ -79,11 +81,11 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
-:::readable MojoGrimoire.Check.genericCall
+:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes?
 *Rule: the instance a call runs.* A call of a generic function or method with as
 many arguments as parameters binds each type parameter to the type of the
-first argument whose parameter has that type; an integer literal is an
-`Int`. When every one is bound to a type that meets its bounds, the call
+first argument whose parameter has that type, or holds it as the type of an
+element of a tuple; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
 runs that instance, with its parameters and its result at those types.
 When one is left unbound, the call names an instance that cannot exist
 (`arityMismatch`). Otherwise the call stays a call of the generic function
@@ -96,7 +98,7 @@ MojoGrimoire.Check.archetypeName 14738434327452392206
 
 MojoGrimoire.Check.archetypesOf 12826379849024368574
 
-MojoGrimoire.Check.decodeInstance 301424845156053508
+MojoGrimoire.Check.decodeInstance 915461815183357207
 
 MojoGrimoire.Check.boundNames 5524143952752980335
 
@@ -118,11 +120,11 @@ MojoGrimoire.Check.instanceError 867065534494376130
 
 MojoGrimoire.Check.instanceError.firstError 2191248726185288358
 
-MojoGrimoire.Check.Ty.substStructs 17889913644796909494
+MojoGrimoire.Check.Ty.substStructs 11155748272883396636
 
 MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
 
-MojoGrimoire.Check.genericCall 6574339804075327846
+MojoGrimoire.Check.genericCall 12956638304108025289
 
 MojoGrimoire.Check.isInstance 12077907807421223820
 
@@ -133,4 +135,12 @@ MojoGrimoire.Check.genericDecl 5939428714303864811
 MojoGrimoire.Check.genericParams 17360456301879574961
 
 MojoGrimoire.Check.genericMethod 1413533560762453150
+
+MojoGrimoire.Check.splitTypeArgs 11233978245815415146
+
+MojoGrimoire.Check.renameTypes 16910664029275753009
+
+MojoGrimoire.Check.bindTypes 15601227961512142288
+
+MojoGrimoire.Check.tupleTypes? 11738870378591472631
 ```

@@ -77,6 +77,7 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     release
     if f == "$raise" then throw (.raised msg)
     pure (.value (.error msg))
+  | "$none", _ => finish .none
   | "len", [a] => finish (← lenOf (read a))
   | "iter", [a] => finish (← read a)
   | "next", [a] => finish (← advanceRange (← reference a))
@@ -104,7 +105,7 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
     drop
     finish (pure .none) []
     return .value .none
-  let (parts, temps) ← writtenParts operand load args call
+  let (parts, temps) ← writtenParts operand load args call (twice := f == "String")
   let v ← if f == "String" then pure (.string (String.join parts))
     else do emit (" ".intercalate parts); pure Value.none
   destroyWritten call temps

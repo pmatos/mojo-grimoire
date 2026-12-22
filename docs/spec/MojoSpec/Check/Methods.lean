@@ -91,7 +91,9 @@ that gives an `Int`, the index in `s[f(s)]` is an integer.
 
 :::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
 *Rule: a method that a type lacks.* A value whose type is known and lacks
-the method $`m` gives `missingMethod` of that type and $`m`. A unary
+the method $`m` gives `missingMethod` of that type and $`m`. Every type of
+tuples has the comparisons, but they require that each element has them, and
+give `violatedConstraint` otherwise. A unary
 operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
@@ -258,7 +260,18 @@ An assignment to a slice, plain or augmented, names
 a place that may not change, and is `immutablePlace`.
 :::
 
+:::readable MojoGrimoire.Check.rejectSliceReceiver
+*Rule: a slice of a value that takes none.* A value whose type has no
+getter for a slice is rejected once the parts of the slice are typed. An
+array has other getters, so the error is `noMatchingMethod` of
+`__getitem__`, and a tuple takes an integer, so the error is
+`typeMismatch`. Any other value takes no slice, and the error is
+`notAList`.
+:::
+
 ```pins
+MojoGrimoire.Check.rejectSliceReceiver 3610875014145953907
+
 MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
@@ -279,7 +292,7 @@ MojoGrimoire.Check.operandTy.formTy 16091124524978477457
 
 MojoGrimoire.Check.operandTy.sameTy 17581391626098775612
 
-MojoGrimoire.Check.lacks 14648264172538743248
+MojoGrimoire.Check.lacks 9165118788855733721
 
 MojoGrimoire.Check.missingGetter 1308907409206179198
 

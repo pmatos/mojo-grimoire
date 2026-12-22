@@ -202,7 +202,7 @@ result in place may end the old target through the reference being assigned. -/
 def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option Place := none) :
     CheckM Unit := do
   if pre.isEmpty then return
-  let inPlace := if e matches .call .. | .method .. | .copy .. then target else none
+  let inPlace := if e matches .call .. | .method .. | .copy .. | .place .. then target else none
   let _ ← endDrops prog pre .noneType inPlace
   let mut replaced := []
   if let some p := inPlace then
@@ -214,7 +214,7 @@ def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option
   | .method p m args =>
     if let .ok sig := methodSig prog (← placeTy prog p) m args.length then
       readBorrowingArgs prog sig.allParams (.place p :: args) replaced
-  | .copy p => readBorrowingArgs prog [⟨.read, "source", (← placeTy prog p)⟩] [.place p] replaced
+  | .copy p | .place p => readBorrowingArgs prog [⟨.read, "source", (← placeTy prog p)⟩] [.place p] replaced
   | _ => pure ()
 
 /-- Releases the places of a wrapped literal once its elements are read. -/

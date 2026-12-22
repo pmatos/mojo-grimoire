@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.RefValues
+import MojoGrimoire.Parse.TupleTypes
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -111,6 +112,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .decl x t init =>
     let t := env.collectionType prog false t
     let init' := init.map fun raw => (raw, inferExpr prog env t raw)
+    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) then .unknown else t
     let t' := if t == .unknown then
         ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
     match init' with
@@ -338,13 +340,21 @@ resolve in their order are found once for the program (#880). A program
 with generic functions has the instances its calls name declared too
 (`inferInstances`, #1333). The transfers that a call borrows become
 borrowed places (`borrowProgram`, #1594). -/
-def inferProgram (prog : Program) : Program :=
+def inferDeclared (prog : Program) : Program :=
   let renamed := supplyComparisons (supplyTraitMethods (renameOverloads prog))
   let infer := fun (p : Program) =>
     let resolved := resolvedInOrder p
     borrowProgram
       { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
+
+/-- The program `prog` with the types of its tuples declared, and what
+inference makes of it (`inferDeclared`, `inferTuples`, #1332). -/
+def inferWithTuples (prog : Program) : Program × Program :=
+  inferTuples inferDeclared (writtenTuples prog) tupleRounds
+
+/-- Infers inside every declaration of a program (`inferWithTuples`). -/
+def inferProgram (prog : Program) : Program := (inferWithTuples prog).2
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`) and

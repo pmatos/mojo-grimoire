@@ -1,0 +1,90 @@
+import VersoManual
+import MojoGrimoire.Parse.TupleValues
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Tuple values" =>
+
+:::moduleDocs
+:::
+
+How a tuple literal gets its type, and which place an index into a tuple
+is.
+
+:::readable MojoGrimoire.Parse.tupleLiteral MojoGrimoire.Parse.fitsElement
+*Rule: the type of a tuple literal.* Where a type of tuples of as many
+elements is expected, each element takes the type of its place, as if
+assigned to a variable of that type. So
+`var t: Tuple[Float64, List[Int]] = (1, [2])` makes a `Float64` and a
+list. An element that is a subscript read late is then read in its turn.
+Everywhere else, and where an element does not fit its place, each
+element keeps the type that it has on its own, and these types make the
+type of the tuple: `(1, "a")` is a `Tuple[Int, String]`. An element with no
+type leaves the literal without one.
+:::
+
+:::readable MojoGrimoire.Parse.eagerValue
+*Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
+read as it is evaluated, before the getters of the subscripts read late
+in $`i`, as Mojo does: a subscript read late there is a call of
+its getter as a method.
+:::
+
+:::readable MojoGrimoire.Parse.argumentTy
+*Rule: a tuple literal as an argument.* An argument that is a tuple literal
+is made before it is passed, so its elements take the types that they have
+on their own. A parameter of the type `Tuple[Int, Float64]` rejects
+`(1, 2)`.
+:::
+
+:::readable MojoGrimoire.Parse.noneElement MojoGrimoire.Parse.typeElement
+*Rule: `None` and types as elements.* `None` is an element of the type of
+`None`. The name of a type is no value: a literal that holds one fits no
+initializer of a tuple.
+:::
+
+:::readable MojoGrimoire.Parse.tupleCreation MojoGrimoire.Parse.defaultElement
+*Rule: a construction.* `Tuple[A, B](x, y)` gives $`x` and $`y` the types
+$`A` and $`B`. `Tuple[A, B]()` gives each element the value that its type
+has by default: zero, `False`, an empty string or list, or what the
+initializer of a struct makes with no arguments. It is rejected when some
+element's type has no default.
+:::
+
+:::readable MojoGrimoire.Parse.tupleConversion
+*Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
+the type of $`t`. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
+no type is expected.
+:::
+
+:::readable MojoGrimoire.Parse.tupleElement
+*Rule: an index into a tuple.* In $`t[K]` the index is an `Int` known before
+the program runs: a literal or arithmetic on literals. The element is then
+a place of the type at position $`K`. An index that reads a variable, a
+parameter, a field or an element is no such value, even when all elements
+have one type.
+:::
+
+```pins
+MojoGrimoire.Parse.tupleLiteral 16281726167295339952
+
+MojoGrimoire.Parse.fitsElement 8145770712874559948
+
+MojoGrimoire.Parse.eagerValue 18277581857789319271
+
+MojoGrimoire.Parse.argumentTy 13055242383240902035
+
+MojoGrimoire.Parse.noneElement 11165816554461847234
+
+MojoGrimoire.Parse.typeElement 4285029452210906315
+
+MojoGrimoire.Parse.tupleCreation 11031385542221080005
+
+MojoGrimoire.Parse.defaultElement 15073115459616136654
+
+MojoGrimoire.Parse.tupleConversion 14108411278921320886
+
+MojoGrimoire.Parse.tupleElement 17610292867546615134
+```
