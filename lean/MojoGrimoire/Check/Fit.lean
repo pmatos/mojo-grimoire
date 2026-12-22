@@ -65,9 +65,11 @@ open MojoGrimoire.Core
 function or a method by the error itself, an initializer of the type `t`
 by `noMatchingInit t`, whatever the misfit, and the method or operator
 `m` with several overloads by `noMatchingMethod` with the original
-name of `m` (#88, #907), unless conversion fails after selection (#1415). -/
+name of `m` (#88, #907), unless conversion fails after selection (#1415).
+The subscript of a range is reported as a call. -/
 inductive Fit where
   | call
+  | index
   | init (t : Ty)
   | overload (m : Name)
 
@@ -102,12 +104,17 @@ def extendConversion (m : Name) (expected actual : Ty) : Bool :=
 
 /-- The error that a call of fit `fit` reports for the misfit `e`. -/
 def Fit.misfit : Fit → CheckError → CheckError
-  | .call, e => e
+  | .call, e | .index, e => e
   | .init (.struct s), _ => .noMatchingInit (.struct (baseName s))
   | .init t, _ => .noMatchingInit t
   | .overload m, .typeMismatch t u =>
     if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)
   | .overload m, _ => .noMatchingMethod (listMethodName m)
+
+/-- The fit of a call of the method `m` on a value of the type `t`. -/
+def callFit (t : Ty) (m : Name) : Fit :=
+  if overloaded t m then .overload (getterName m)
+  else if m == "__getitem__" && (rangeType? t).isSome then .index else .call
 
 /-- The misfit of a call of `callee` of fit `fit` with `m` arguments to
 `n` parameters, when they differ. -/
@@ -126,12 +133,12 @@ def lateFnConversion (expected actual : Ty) : Bool :=
   !fnConverts actual expected && nameConverts actual expected
 
 /-- Whether an argument of the type `actual` is an index, where an `Int` is
-expected, of a list or an array, but a number of no integer type. The
+expected, of a list, an array or a range, but a number of no integer type. The
 compiler takes a number of any type there, and finds that this one is no
 index once it builds the function (#1028). -/
 def numberIndex (fit : Fit) (expected actual : Ty) : Bool :=
   expected == .int && actual.isNum && !(actual matches .num (.int _)) &&
-    fit matches .overload "__getitem__" | .overload "__setitem__"
+    fit matches .index | .overload "__getitem__" | .overload "__setitem__"
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`converts`), by the error that `fit`
@@ -261,11 +268,13 @@ def literalElem (prog : Program) (fit : Fit) (t : Ty) (n : Nat) : CheckM Ty := d
 
 /-- Rejects unless a value of the type `t` is a source that `List[u](e)`
 copies, through the initializer of `List` from any iterable: a list or an
-array of `u`, which can be copied (#103), or a range of `Int`s when
-`u` is `Int` (#239). Anything else fits no
+array of `u`, which can be copied (#103), or a range of `u` (#239),
+which only the instantiation rejects when its elements are no integers. Anything else fits no
 initializer of `List[u]`. -/
 def iterableFits (prog : Program) (u t : Ty) (misfit : CheckError) : CheckM Unit := do
-  if u == .int && (rangeType? t).any (·.elem == .int) then return
+  if (rangeType? t).any (·.elem == u) then
+    if u matches .num (.int _) then return
+    return ← instThrow (.violatedConstraint u "List")
   if let .listIter elem k := t then
     if k != .consuming && elem == u && copyingOf prog u != .none then return
   unless (elemOf t).toOption == some u && copyingOf prog t != .none do

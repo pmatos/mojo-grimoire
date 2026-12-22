@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: cannot index using a floating point type"
+}

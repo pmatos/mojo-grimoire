@@ -71,6 +71,24 @@ the proof of the scalar fragment has to settle when the proofs return
 (ADR-2026-12-13-1321). The fragment itself keeps its operators: the new ones
 are not in it.
 
+## Ranges
+
+The type of a range's elements is part of its internal name
+(`RangeType.name`), so ranges over two types never mix
+([stored ranges](semantics-list-ranges.md#stored-ranges)). The first bound
+gives the type, and inference expects it of the later ones, which is how
+their literals take it. A floating-point range is stored as written and
+counts its elements in `idx`. Lengths are exact, by
+[D-0008](../conformance/decision-log.md#d-0008-a-range-whose-start-and-end-lie-263-apart-aborts-provisional),
+whatever the width.
+
+Two results over floats are `outside`. A range whose number of elements no
+`Int` holds crashes in the default build and is empty at `-O0`. A subscript
+`r[i]` of a `Float64` or `Float32` range rounds the product with the step
+where the bounds are constants of the function and not where they are
+parameters, in both builds. The interpreter cannot tell the two apart, so it
+gives the result only when they agree (`FloatRange.index?`).
+
 ## Names
 
 A struct or a function of the program named `Int8` takes the name from the

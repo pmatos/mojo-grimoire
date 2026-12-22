@@ -17,10 +17,11 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg)
+:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg) (pin := MojoGrimoire.Parse.intIndex)
 *Definition: sequence calls.* A range's `__getitem__` and an array's
 `unsafe_get` take a generic index. Each argument keeps the type
-inferred without an expected type. A list's `index` accepts a
+inferred without an expected type, but a number of another integer type
+converts to $`\mathsf{Int}`, as in a subscript. A list's `index` accepts a
 stop of type `None`. A literal `None` supplies the default. An expression
 of that type runs for its effects before the search.
 A call
@@ -63,11 +64,13 @@ records which of its parts have the type `None` (`sliceName`).
 ```pins
 MojoGrimoire.Parse.unwrapIntLiteral 13963350129683607593
 
-MojoGrimoire.Parse.listSubscript 16952664059210013532
+MojoGrimoire.Parse.listSubscript 7580687902641560388
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
 MojoGrimoire.Parse.sequenceMethodName 10191219352504789425
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
+
+MojoGrimoire.Parse.intIndex 12685366533641499952
 ```

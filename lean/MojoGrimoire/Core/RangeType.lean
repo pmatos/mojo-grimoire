@@ -18,7 +18,8 @@ inductive RangeForm where
   | strided
   deriving DecidableEq, Repr
 
-/-- The form and scalar type together determine the identity of a range. -/
+/-- The form and scalar type together determine the identity of a range.
+The scalar is a number type or `Bool`. -/
 structure RangeType where
   form : RangeForm
   elem : Ty
@@ -32,6 +33,21 @@ has no result, but inference still needs a candidate while typing it. -/
 def RangeType.ofArity (n : Nat) (elem : Ty) : RangeType :=
   ⟨match n with | 1 => .zero | 2 => .sequential | _ => .strided, elem⟩
 
+/-- Whether a range of this form has elements of this type. An integer
+type has every form, and a floating-point type wider than a byte needs an
+explicit step (#1331, #1028). `Bool` and the other scalars have none. -/
+def RangeType.supported (r : RangeType) : Bool :=
+  match r.elem with
+  | .num (.int _) => true
+  | .num (.float f) => r.form == .strided && 8 < f.width
+  | _ => false
+
+/-- The kind of the elements of a range of integers. -/
+def RangeType.kind (r : RangeType) : IntKind :=
+  match r.elem with
+  | .num (.int k) => k
+  | _ => .int
+
 /-- The name shown without type parameters in diagnostics. -/
 def RangeType.baseName (r : RangeType) : Name :=
   match r.form with
@@ -42,16 +58,16 @@ def RangeType.baseName (r : RangeType) : Name :=
 /-- The three names are private to the library. In particular,
 `_ZeroStartingRange` in a program is an unrelated identifier. -/
 def RangeType.name (r : RangeType) : Name :=
-  r.baseName ++ (if r.elem == .bool then "$Bool" else "$Int")
+  r.baseName ++ "$" ++ (match r.elem with | .num t => t.key | _ => "Bool")
 
 /-- The corresponding nominal type. -/
 def RangeType.ty (r : RangeType) : Ty := .struct r.name
 
-/-- The private names for the three forms and the two scalar types
-distinguished while typing the bounds. -/
+/-- The private names for the three forms and the scalar types
+distinguished while typing the bounds. Those of `Int` come first. -/
 def rangeNames : List (Name × RangeType) :=
-  [RangeForm.zero, .sequential, .strided].flatMap fun k =>
-    [Ty.int, .bool].map fun t =>
+  (Ty.int :: .bool :: (NumTy.all.erase (.int .int)).map .num).flatMap fun t =>
+    [RangeForm.zero, .sequential, .strided].map fun k =>
       let r := RangeType.mk k t
       (r.name, r)
 

@@ -121,9 +121,10 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 `[[True], []]`, and `[]` when it is empty. An error prints its message.
 :::
 
-:::readable MojoGrimoire.Interp.Value.ofNumber MojoGrimoire.Interp.Value.number?
+:::readable MojoGrimoire.Interp.Value.ofNumber MojoGrimoire.Interp.integerValue MojoGrimoire.Interp.Value.number?
 *Definition: numbers and values.* The value of a number of type
-$`\mathsf{Int}` is $`\mathsf{int}\ n`, and that of any other type $`n_t`.
+$`\mathsf{Int}` is $`\mathsf{int}\ n`, and that of any other type $`n_t`. An integer
+taken as a value of an integer type wraps to it first (`integerValue`).
 Conversely each of these values is a number, and so is an integer literal
 expression, which is wrapped to an $`\mathsf{Int}`. No other value is.
 :::
@@ -172,4 +173,6 @@ MojoGrimoire.Interp.Value.show 1480919008395859874
 MojoGrimoire.Interp.Value.ofNumber 14827725512045526196
 
 MojoGrimoire.Interp.Value.number? 64345789011003782
+
+MojoGrimoire.Interp.integerValue 1554346705940606214
 ```

@@ -58,7 +58,7 @@ which fails as a call. Between
 a literal and a constant index into an array Mojo's order depends
 on the optimization level and is left undefined, and the constant index
 is reported first, `-O3`'s order. A range is a value in its own right.
-A stored integer range fits `List[Int]` too. A quoted literal fits
+A stored range of an integer type `T` fits `List[T]` too. A quoted literal fits
 where a `String` is expected, and fits no other type.
 
 :::readable MojoGrimoire.Check.arityMisfit
@@ -66,7 +66,7 @@ where a `String` is expected, and fits no other type.
 of parameters, the call reports the mismatch according to its fit.
 :::
 
-:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.numberIndex MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound MojoGrimoire.Check.literalOnly MojoGrimoire.Check.staticArg
+:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.callFit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.numberIndex MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound MojoGrimoire.Check.literalOnly MojoGrimoire.Check.staticArg
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
@@ -95,7 +95,7 @@ fit, since it does not convert to a place. A parameter that takes only
 a literal, the fill of a padding method or the argument of a literal's
 `__add__` called by name, gives `typeMismatch` for any argument whose
 type is not a literal's (`literalOnly`, `staticArg`). A number of no
-integer type as the index of a list or an array is `violatedConstraint`,
+integer type as the index of a list, an array or a range is `violatedConstraint`,
 found at instantiation (`numberIndex`).
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
@@ -158,7 +158,9 @@ $`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
 *Rule: a source of $`\mathsf{List}[u](e)`.* The one argument of
 $`\mathsf{List}[u](e)` fits the initializer of `List` from any iterable
 when its type is a list, a borrowed list iterator or an array of $`u`, and $`u` can be copied,
-explicitly or implicitly. A range of `Int` also fits when $`u` is `Int`.
+explicitly or implicitly. A range whose elements have the type $`u` also fits when that is an
+integer type. When it is a floating-point type, the range is chosen but
+fails a constraint, `violatedConstraint`, at instantiation.
 Any other type fits no initializer, and is the
 error given for that: `noMatchingInit` $`\mathsf{List}[u]` in the
 construction, and `noMatchingMethod` in an explicit initialization
@@ -267,7 +269,7 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.Fit 12533026167032967115
+MojoGrimoire.Check.Fit 11003472406119733517
 
 MojoGrimoire.Check.extendShape 15386090718510733391
 
@@ -275,7 +277,7 @@ MojoGrimoire.Check.extendParams 12369261621322624667
 
 MojoGrimoire.Check.extendConversion 6687738883287137305
 
-MojoGrimoire.Check.Fit.misfit 5456905318271465104
+MojoGrimoire.Check.Fit.misfit 7386087707510057582
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
@@ -287,7 +289,7 @@ MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 17970526877612056090
 
-MojoGrimoire.Check.iterableFits 18045526385641013181
+MojoGrimoire.Check.iterableFits 1464918234457486496
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
@@ -307,7 +309,7 @@ MojoGrimoire.Check.RangeArgs.append 4917043270720500079
 
 MojoGrimoire.Check.wrongIntLiteral 8315793700421292500
 
-MojoGrimoire.Check.rejectIntLiteral 11889160655193902226
+MojoGrimoire.Check.rejectIntLiteral 2165477937587702717
 
 MojoGrimoire.Check.expectBound 11521396089772970675
 
@@ -337,5 +339,7 @@ MojoGrimoire.Check.staticArg 16769383557264459480
 
 MojoGrimoire.Check.literalOnly 12931282516716757630
 
-MojoGrimoire.Check.numberIndex 15084848756327202720
+MojoGrimoire.Check.numberIndex 9557368629435253196
+
+MojoGrimoire.Check.callFit 10890198704829448026
 ```

@@ -68,7 +68,7 @@ a conversion has the type that it names.
 :::
 
 :::readable MojoGrimoire.Parse.intIndex
-*Rule: indices.* An index into a list, an array or a number may be of any
+*Rule: indices.* An index into a list, an array, a range or a number may be of any
 integer type, and converts to $`\mathsf{Int}`.
 :::
 
@@ -97,7 +97,7 @@ MojoGrimoire.Parse.foldUnary 288115166621961438
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Parse.intIndex 15228231358530814551
+MojoGrimoire.Parse.intIndex 12685366533641499952
 
 MojoGrimoire.Parse.numberCallee? 17556078145968708453
 

@@ -285,15 +285,15 @@ literal loads the getters of its elements here. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
   if let .list t _ := i then rejectHiddenIndex prog t
   let m := "__getitem__"
-  let many := base.any (overloaded · m)
-  if many || (base.bind rangeType?).isSome then
-    let fit := if many then Fit.overload m else .call
+  let fit := base.elim .call (callFit · m)
+  unless fit matches .call do
     if i matches .place _ | .list .. | .str _ then
       listIndexOrder base (literalArgs prog i false) do
         let _ ← checkArg prog fit m ⟨.read, "idx", .int⟩ .value i
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
-  else do expect .int (← checkExprAs prog false i)
+    return
+  expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
 
 /-- Rejects `p^` when the value in `p` has no origin of its own

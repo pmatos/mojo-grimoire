@@ -10,12 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A range stores a few integers. A loop or list construction takes a
-snapshot of those integers. Constructing the range alone visits no element.
+A range stores a few numbers. A loop or list construction takes a
+snapshot of those numbers. Constructing the range alone visits no element.
 
-:::readable MojoGrimoire.Interp.rangeInt MojoGrimoire.Interp.rangeBounds MojoGrimoire.Interp.rangeValue
+:::readable MojoGrimoire.Interp.rangeArg MojoGrimoire.Interp.asInteger MojoGrimoire.Interp.asFloat MojoGrimoire.Interp.rangeValue MojoGrimoire.Interp.rangeOf (pin := MojoGrimoire.Interp.integerValue)
 *Construction.* Evaluate the bounds from left to right, then read
-their values as `Int` arguments.
+their values. They all have one type, that of the elements. For integers:
 
 - `range(b)` sets `curr` to zero and `end` to the greater of zero and
   `b`.
@@ -24,12 +24,18 @@ their values as `Int` arguments.
 - `range(a, b, s)` sets `start`, `end` and `step` to `a`, `b` and `s`,
   except that a zero step gives the empty range with fields 0, 0
   and 1. The exhaustion flag `idx` starts at zero.
+
+A range of floating-point numbers stores its three arguments as they are,
+with `idx` at zero.
 :::
 
-:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.IntKind.rangeIndex) (pin := MojoGrimoire.Core.IntBounds.position)
+:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.IntKind.rangeIndex) (pin := MojoGrimoire.Core.IntBounds.position) (pin := MojoGrimoire.Core.FloatRange.index?)
 *An indexed value.* For index `i`, the result is `i`, `start + i`
-or `start + i * step`, respectively. The arithmetic wraps as for
-`Int`. This calculation is independent of `curr` and `idx`. It
+or `start + i * step`, respectively. Between integers the
+arithmetic wraps to the type of the elements: with `Int8` elements,
+`range(Int8(100), Int8(120))[50]` is −106. A result between floating-point
+numbers that depends on the bounds being constants is outside the
+subset. This calculation is independent of `curr` and `idx`. It
 also applies to a negative index or one beyond the last element.
 :::
 
@@ -40,10 +46,11 @@ the excluded end, wrapping at the signed limit if needed. A strided
 range gives zero if exhausted, at the end or pointing away from it.
 Otherwise divide the distance by the magnitude of the stride and round
 up. A stride set to zero gives zero even when taking another element
-would repeat the current value.
+would repeat the current value. A range of floating-point numbers has
+length zero, whatever elements it has.
 
 The count is exact when it fits in `Int`, even when the subtraction
-would overflow. No traversal is needed. A request above `Int.MAX` is
+would overflow the type of the elements. No traversal is needed. A request above `Int.MAX` is
 outside the subset. A later count after taking an element can fit
 even if the original range was larger.
 :::
@@ -58,7 +65,7 @@ the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
 :::
 
-:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
+:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition MojoGrimoire.Interp.writeIdx MojoGrimoire.Interp.floatRangeHasNext (pin := MojoGrimoire.Core.FloatRange.count?) (pin := MojoGrimoire.Core.FloatRange.element) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
 *Taking one element.* Both `next(r)` and `r.__next__()` raise
 `StopIteration` if the range is empty, leaving the fields unchanged.
 The position is `curr` in the one-argument form and `start` in the
@@ -69,27 +76,35 @@ available before the end in the direction of the step. The call adds `step` to
 `start` for the strided form. For example, the last element of
 `range(7, 0, -4)` is 3. Taking it leaves `start` equal to −1.
 
-If the sum crosses an `Int` limit, the stored sum wraps. Only the
+If the sum crosses a limit of the type of the elements, the stored sum wraps. Only the
 strided form sets `idx` to one. It stays empty until a
 write clears that flag. A subsequent call reads the current fields
 again, so changing the bounds of a range with a clear flag can
 make another element available.
+
+A range of floating-point numbers instead takes the element at the
+position `idx` and adds one to `idx`, so `start` never changes. An element
+is available while `idx` is less than the number of elements that the
+current fields give. A number of elements above `Int.MAX`, or none, is
+outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntRange.foldr)
-*Traversal.* Every field of a stored range holds an `Int`.
-After construction a field write can put the end behind the current
-position. For a range without an explicit stride, add $`2^{64}` to
-such an end when forming the progression. Count up by one to the
-excluded end and wrap each value to `Int`. Thus a position of
+:::readable MojoGrimoire.Interp.RangeState MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.rangeState MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntRange.foldr)
+*Traversal.* A stored range holds either integers of one type or
+floating-point numbers of one type. Take the integers first. After construction a field write can put the end behind the current
+position. For a range without an explicit stride, add $`2^w` to
+such an end when forming the progression, where $`w` is the width of the
+type. Count up by one to the
+excluded end and wrap each value to the type. Thus in `Int` a position of
 `Int.MAX` and an end of `Int.MIN + 1` give two elements in order,
 `Int.MAX` and `Int.MIN` (Appendix A).
 
 A strided range is empty if `idx` is
 nonzero. Otherwise it advances from `start` by `step`. Writing zero
 to `step` after construction repeats the first element when `start`
-is greater than `end` and gives no elements otherwise.
-`List[Int](r)` and `xs.__init__(r)` collect all the elements in
+is greater than `end`, or less than it in an unsigned type, and gives no
+elements otherwise.
+`List[T](r)`, for a range of the integer type `T`, and `xs.__init__(r)` collect all the elements in
 order. A repetition with no end exhausts the execution budget.
 For a finite source the new list has one slot per element, including
 when the source is itself a list with spare capacity. A borrowed
@@ -98,33 +113,29 @@ their current values in the direction of traversal.
 :::
 
 ```pins
-MojoGrimoire.Interp.writePosition 10984158372297333679
+MojoGrimoire.Interp.writePosition 5553105517048079350
 
-MojoGrimoire.Interp.readCursor 426095161095804256
+MojoGrimoire.Interp.readCursor 15066375981545954022
 
-MojoGrimoire.Interp.advanceRange 7705946447595254629
+MojoGrimoire.Interp.advanceRange 14828517527612880232
 
-MojoGrimoire.Interp.rangeList 1198824301903802754
+MojoGrimoire.Interp.rangeList 6684426866000571728
 
 MojoGrimoire.Interp.Value.fromIterable 2975901259462712022
 
-MojoGrimoire.Interp.rangeInt 6644778676226450927
+MojoGrimoire.Interp.rangeValue 16168133613578514630
 
-MojoGrimoire.Interp.rangeBounds 587671940273447201
+MojoGrimoire.Interp.rangeIndex 6530520222659049926
 
-MojoGrimoire.Interp.rangeValue 3459769997387821243
+MojoGrimoire.Interp.rangeCall 3638308517258886915
 
-MojoGrimoire.Interp.rangeIndex 14762616361542515595
-
-MojoGrimoire.Interp.rangeCall 704532188847856122
-
-MojoGrimoire.Interp.rangeLength 1222275615731334814
+MojoGrimoire.Interp.rangeLength 8375009348674040309
 
 MojoGrimoire.Core.IntRange.length 674827993674443275
 
-MojoGrimoire.Interp.rangeProgression 14123367396329351154
+MojoGrimoire.Interp.rangeProgression 14453243320177275772
 
-MojoGrimoire.Interp.listSource 5674638242688947503
+MojoGrimoire.Interp.listSource 61511920282689704
 
 MojoGrimoire.Core.IntKind.rangeIndex 14060903424140411381
 
@@ -143,4 +154,28 @@ MojoGrimoire.Core.IntBounds.position 13748053019653927803
 MojoGrimoire.Core.IntKind.bounds 17871543328869035876
 
 MojoGrimoire.Core.IntBounds.fits 6990494559881874258
+
+MojoGrimoire.Interp.rangeArg 9926029209898601166
+
+MojoGrimoire.Interp.asInteger 16437520111389522374
+
+MojoGrimoire.Interp.asFloat 213380450266257808
+
+MojoGrimoire.Interp.rangeOf 10984104177170985929
+
+MojoGrimoire.Interp.integerValue 1554346705940606214
+
+MojoGrimoire.Core.FloatRange.index? 6526695990449584939
+
+MojoGrimoire.Interp.writeIdx 18003548105328976140
+
+MojoGrimoire.Interp.floatRangeHasNext 862178625486403873
+
+MojoGrimoire.Core.FloatRange.count? 3135077885267773662
+
+MojoGrimoire.Core.FloatRange.element 1355933606220402694
+
+MojoGrimoire.Interp.RangeState 12603291138682910143
+
+MojoGrimoire.Interp.rangeState 12520462331852613158
 ```

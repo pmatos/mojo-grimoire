@@ -17,14 +17,19 @@ made a descending stride zero, in which case every step gives the same
 element. No step depends on the number of iterations still affordable. -/
 def rangeStep (env : Env) (x : Name) (advance : Bool) : EvalM Value := do
   let slot ← lookupVar env x
-  let (form, progression) ← readCursor slot
-  match progression with
-  | .repeating value => pure (if advance then .int value else .bool true)
-  | .finite r =>
+  let (t, state) ← readCursor slot
+  match state with
+  | .integers (.repeating value) =>
+    pure (if advance then integerValue t.kind value else .bool true)
+  | .integers (.finite r) =>
     unless advance do return .bool r.hasNext
-    let some (next, _) := r.advance? .int .loop | fail .indexOutOfBounds
-    writePosition slot form next
-    pure (.int r.start)
+    let some (next, _) := r.advance? t.kind .loop | fail .indexOutOfBounds
+    writePosition slot t next
+    pure (integerValue t.kind r.start)
+  | .floats r i =>
+    unless advance do return .bool (← floatRangeHasNext r i)
+    writeIdx slot (i + 1)
+    pure (.num (.float (r.element i)))
 
 /-- Runs `act`, an iteration of a loop's body, and says whether the loop
 goes on to its next test: it does when the body ends or a `continue`

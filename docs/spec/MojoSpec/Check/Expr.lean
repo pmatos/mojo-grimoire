@@ -210,7 +210,8 @@ Every index in a place is checked first, and must be an $`\mathsf{Int}`:
 an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
 `noMatchingMethod` (`checkIndex`). For an $`\mathsf{Int}` or a
-range a wrong index type gives `typeMismatch`. For a list, array or
+range a wrong index type gives `typeMismatch`, but a floating-point index
+of a range `violatedConstraint` (`callFit`). For a list, array or
 range, a place, a list literal or a quoted literal is checked by
 `checkArg`. A list literal used to index a list or range has its misfit reported
 before its elements' copies (`listIndexOrder`). Any other argument is
@@ -313,13 +314,13 @@ MojoGrimoire.Check.lenFirst 3184043151273120837
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 1502606577891801342
+MojoGrimoire.Check.checkArg 11386386555466469434
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
 MojoGrimoire.Check.indicesOf 16055509282884754082
 
-MojoGrimoire.Check.checkIndex 11725238583460375015
+MojoGrimoire.Check.checkIndex 13784261418091577928
 
 MojoGrimoire.Check.requireOwnOrigin 2103366807724619719
 

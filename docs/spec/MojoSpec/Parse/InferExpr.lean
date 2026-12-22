@@ -184,14 +184,13 @@ literal, or one whose first element is, has no type, and stays open.
 In `String` and `print` used as a value, a nested literal takes the
 same type as in a `print` statement (`TyEnv.printArg`).
 A call of `range`, when the program declares no
-function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
-`rangeParams`. The number of bounds and the scalar type determine the
-range type. A range or range method called with the wrong number of
+function or struct `range`, expects of each argument the type of the first
+bound, by `rangeParams`: a literal after it takes that type. That type and the
+number of bounds determine the range type (`RangeType.ofArity`). A range or range method called with the wrong number of
 arguments supplies no result type. The library's `iter` preserves the range type.
 Its `next` gives the scalar type. Both infer the operand with no type
-expected. A range subscript calls the getter without converting
-the index to `Int` in advance, so a list literal cannot satisfy its
-index parameter. The transfer `r[i]^` also evaluates the getter.
+expected. So does a range subscript its index, which cannot be a list
+literal (`intIndex`). The transfer `r[i]^` also evaluates the getter.
 Both expressions give a reference parameter a read-only value.
 A call of a name that a variable in scope hides
 follows no signature and has no type, so that validation rejects it, unless the variable has function type or its struct declares `__call__`. A method call
@@ -327,5 +326,5 @@ MojoGrimoire.Parse.stringReceiver 14682996496478040610
 
 MojoGrimoire.Parse.getterSubscript 3598003809824362838
 
-MojoGrimoire.Parse.inferOwn 4671688309836713943
+MojoGrimoire.Parse.inferOwn 6171538764718956784
 ```

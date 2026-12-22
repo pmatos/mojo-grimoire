@@ -108,6 +108,10 @@ def Value.ofNumber : Number → Value
   | .int ⟨.int, bits⟩ => .int bits.toInt
   | x => .num x
 
+/-- The integer `n` of the kind `k` as a value. -/
+@[inline] def integerValue (k : IntKind) (n : Int) : Value :=
+  if k == .int then .int n else .num (.int (.ofInt k n))
+
 /-- The number that a value is, a literal narrowed to an `Int`. -/
 def Value.number? : Value → Option Number
   | .num x => some x

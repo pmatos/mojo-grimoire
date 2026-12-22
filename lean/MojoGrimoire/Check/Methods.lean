@@ -109,7 +109,7 @@ where
       if let .call f _ := e then
         if builtinRange prog f then return .int
       let first ← argumentTy e
-      pure (if first == some .bool then .bool else .int)
+      pure (first.filter (fun t => t == .bool || t.isNum) |>.getD .int)
     | [] => pure .int
   /-- Whether the form of each of `es` gives the type `u`, a literal
   `String` (`textual`). -/
@@ -238,7 +238,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
-  let fit := if overloaded t m then Fit.overload (getterName m) else .call
+  let fit := callFit t m
   let consumed := consumedReceiver self.conv p
   let isRange := (rangeType? t).isSome
   let reads := receiverEvaluated p m || !isRange
@@ -344,8 +344,8 @@ requires the same numeric type as `range`. An assignment to a slice
 (#1225) names a place that may not change. -/
 def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :=
   if (storeOf m).isSome then throw (.immutablePlace p)
-  else if m == "__init__" && (rangeType? t).any (·.elem == .bool) then
-    instThrow (.violatedConstraint .bool "range")
+  else if let some r := (rangeType? t).filter fun r => m == "__init__" && !r.supported then
+    instThrow (.violatedConstraint r.elem "range")
   else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
 
 end MojoGrimoire.Check

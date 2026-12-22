@@ -9,7 +9,7 @@ register-passable structs (#239). A range is a value regardless of how
 it is used. Constructing it visits no elements. Both the default build
 and `-O0` of the pin agree on the following observations.
 
-| Call | Integer fields after construction |
+| Call | Fields after construction, for integers |
 | --- | --- |
 | `range(b)` | `curr = 0`, `end = max(0, b)` |
 | `range(a, b)` | `start = a`, `end = max(a, b)` |

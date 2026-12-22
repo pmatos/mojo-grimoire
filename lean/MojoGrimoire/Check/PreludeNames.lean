@@ -165,13 +165,13 @@ def valueFirstPreludeNames : List Name :=
   ["None", "__is_run_in_comptime_interpreter"]
 
 /-- The parameters of the standard library's `range` called with `n`
-arguments, each an `Int` taken `read`: `end`; `start` and `end`; or
+arguments, each a value of the type `elem` taken `read`: `end`; `start` and `end`; or
 `start`, `end` and `step`. With no argument it has one, and with more than
 three it has three; the checker rejects a wrong number of arguments. -/
-def rangeParams (n : Nat) : List Param :=
+def rangeParams (n : Nat) (elem : Ty := .int) : List Param :=
   (match n with
     | 0 | 1 => ["end"]
     | 2 => ["start", "end"]
-    | _ => ["start", "end", "step"]).map (⟨.read, ·, .int⟩)
+    | _ => ["start", "end", "step"]).map (⟨.read, ·, elem⟩)
 
 end MojoGrimoire.Check
