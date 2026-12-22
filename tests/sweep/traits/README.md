@@ -284,7 +284,7 @@ struct that conforms to `Writable`:
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong: 8 of the 266 recorded probes, each under the issue that
+gets wrong: 10 of the 269 recorded probes, each under the issue that
 covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
@@ -301,7 +301,11 @@ A `Writer` parameter is a `String` (the subset's only `Writer`), and
 default (points 2 to 5 of "Printing a struct"). Left behind are:
 
 - `w_print_sep` and `w_print_end` (`print`'s `sep` and `end`), under
-  #1600, and `w_call_directly` (a method of a call's value), under #1599;
+  #1600;
+- three found by generated programs (#1793), under #1600: a struct meets
+  `Movable` and `Deinitable` without naming them (`g_implicit_movable`), a
+  default calls `Self.st(3)` (`a_default_self_static`), and `self: K` in a
+  requirement is `invalidSelf` (`a_self_typed_trait`);
 - the static method called through a value (`r_static_through_*`),
   under #781;
 - the default values the subset leaves out: a call or a string literal
