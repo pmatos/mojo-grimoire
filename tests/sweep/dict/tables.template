@@ -1,0 +1,34 @@
+struct QQ(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print(self.n)
+
+
+struct CQ(Copyable, Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print(self.n)
+
+
+struct KP(Copyable, Movable, Hashable, Equatable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print(self.n)
+
+
+def main() raises:
+#each
+    $body
+#end

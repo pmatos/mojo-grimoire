@@ -1,0 +1,47 @@
+from std.hash import Hasher
+
+
+struct KE(ImplicitlyCopyable, Hashable, Equatable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, other: Self) -> Bool:
+        print("eq", self.n, other.n)
+        return self.n % 10 == other.n % 10
+
+    def __hash__[H: Hasher](self, mut hasher: H):
+        print("hash", self.n)
+        (self.n % 10).__hash__(hasher)
+
+
+struct KC(ImplicitlyCopyable, Hashable, Equatable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, other: Self) -> Bool:
+        print("eq", self.n, other.n)
+        return self.n == other.n
+
+    def __hash__[H: Hasher](self, mut hasher: H):
+        (self.n * 0).__hash__(hasher)
+
+
+struct V(Movable, Copyable, Equatable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __eq__(self, other: Self) -> Bool:
+        print("veq", self.n, other.n)
+        return self.n == other.n
+
+
+def main() raises:
+#each
+    $body
+#end
