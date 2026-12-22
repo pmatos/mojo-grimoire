@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "so_array", "statements": ["var xs: Array[Int, 5] = [5, 1, 4, 2, 3]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 2, 3, 4, 5]"]},
+{"name": "so_bool", "statements": ["var xs: List[Bool] = [True, False, True]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[False, True, True]"]},
+{"name": "so_cmpint", "statements": ["var xs = [3, 1, 2]\nsort(xs, 1)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_desc_neg", "statements": ["var xs: List[Int] = [3, 1, 2]\nsort(xs)\nfor x in reversed(xs): print(x)"], "outcome": "finished", "stdout": ["3", "2", "1"]},
+{"name": "so_dict_items", "statements": ["var d = {\"b\": 2, \"a\": 1}\nvar ks = List(d.keys())\nsort(ks)\nprint(ks)"], "outcome": "finished", "stdout": ["[a, b]"]},
+{"name": "so_dictkeys2", "statements": ["var d = {\"b\": 2, \"a\": 1}\nvar ks = [k for k in d.keys()]\nsort(ks)\nprint(ks)"], "outcome": "finished", "stdout": ["[a, b]"]},
+{"name": "so_elem", "statements": ["var xs: List[List[Int]] = [[3, 1, 2], [9, 8]]\nsort(xs[1])\nprint(xs)"], "outcome": "finished", "stdout": ["[[3, 1, 2], [8, 9]]"]},
+{"name": "so_empty", "statements": ["var xs = List[Int]()\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[]"]},
+{"name": "so_float", "statements": ["var xs: List[Float64] = [2.5, -1.0, 0.0, 1e10]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[-1.0, 0.0, 2.5, 10000000000.0]"]},
+{"name": "so_floats", "statements": ["var z = 0.0\nvar xs: List[Float64] = [0.5, z, -z, -0.5]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[-0.5, 0.0, -0.0, 0.5]"]},
+{"name": "so_int", "statements": ["var xs = [3, 1, 2]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 2, 3]"]},
+{"name": "so_int_2", "statements": ["var x = 3\nsort(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_ints", "statements": ["var xs: List[UInt8] = [200, 3, 255, 0]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[0, 3, 200, 255]"]},
+{"name": "so_lambda", "statements": ["var xs = [3, 1, 2]\nsort(xs, lambda (a: Int, b: Int) -> Bool: a > b)\nprint(xs)"], "outcome": "finished", "stdout": ["[3, 2, 1]"]},
+{"name": "so_list", "statements": ["var xs: List[Int] = [3, 1, 2, -5, 3]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[-5, 1, 2, 3, 3]"]},
+{"name": "so_lists", "statements": ["var xs: List[List[Int]] = [[2, 1], [1, 5], [1]]\nsort(xs)\nprint(xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_lit", "statements": ["sort([3, 1])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_loop", "statements": ["for xs in [[3, 1], [2, 1]]:\n    var ys = xs.copy()\n    sort(ys)\n    print(ys)"], "outcome": "finished", "stdout": ["[1, 3]", "[1, 2]"]},
+{"name": "so_method", "statements": ["var xs: List[Int] = [3, 1, 2]\nxs.sort()"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'List[Int]' value has no attribute 'sort'"},
+{"name": "so_nan", "statements": ["var n = Float64(\"nan\")\nvar xs: List[Float64] = [2.5, n, -1.0, 0.0, n, 1.0]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[2.5, nan, -1.0, 0.0, nan, 1.0]"]},
+{"name": "so_none", "statements": ["sort()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"}
+]}

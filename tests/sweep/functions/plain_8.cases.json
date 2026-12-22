@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "rd_i8", "statements": ["var a: Int8 = 127\nprint(round(a, -1), round(a, -2), round(a, -3))"], "outcome": "finished", "stdout": ["120 100 -112"]},
+{"name": "rd_inf", "statements": ["print(round(Float64(\"inf\")), round(Float64(\"nan\")), round(Float64(\"inf\"), 2))"], "outcome": "finished", "stdout": ["inf nan inf"]},
+{"name": "rd_int", "statements": ["print(round(3), round(-3), round(2.5), round(3.5), round(-2.5), round(2.4), round(-0.4))"], "outcome": "finished", "stdout": ["3 -3 2.0 4.0 -2.0 2.0 -0.0"]},
+{"name": "rd_int_digits", "statements": ["print(round(1234, -2), round(1250, -2), round(1350, -2), round(5, 1))"], "outcome": "finished", "stdout": ["1200 1200 1300 5"]},
+{"name": "rd_int_var", "statements": ["var a = 1250\nprint(round(a), round(a, -2), round(-a, -2), round(a, 0), round(a, 3), round(a, -30))"], "outcome": "finished", "stdout": ["1250 1200 -1300 1250 1250 0"]},
+{"name": "rd_kw", "statements": ["print(round(2.5, ndigits=0), round(number=2.5))"], "outcome": "finished", "stdout": ["2.0 2.0"]},
+{"name": "rd_kw2", "statements": ["print(round(2.5, n=0))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'round'"},
+{"name": "rd_str", "statements": ["print(round(\"a\"))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'round'"},
+{"name": "rd_toint", "statements": ["var i: Int = round(2.5)\nprint(i)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Float64' value to 'Int'"},
+{"name": "rd_type", "statements": ["var i = round(2.5)\nvar f: Float64 = i\nprint(f)"], "outcome": "finished", "stdout": ["2.0"]},
+{"name": "rd_u8", "statements": ["var a: UInt8 = 255\nprint(round(a, -1), round(a, -2))"], "outcome": "finished", "stdout": ["250 200"]},
+{"name": "rp", "statements": ["print(repr(1), repr(\"a\"), repr(1.5), repr(True))"], "outcome": "finished", "stdout": ["Int(1) 'a' Float64(1.5) True"]},
+{"name": "rp2", "statements": ["var s: String = \"a\\n'b\"\nprint(repr(s), repr([1, 2]), repr((1, \"x\")))"], "outcome": "finished", "stdout": ["'a\\n\\'b' Array[SIMD[DType.int, 1], 2]([Int(1), Int(2)]) Tuple[SIMD[DType.int, 1], String](Int(1), 'x')"]},
+{"name": "rp3", "statements": ["var xs: List[String] = [\"a\", \"b\"]\nprint(repr(xs), xs, repr(xs[0]))\nvar o: Optional[Int] = 3\nprint(repr(o), repr(Int8(3)), repr(Float32(1.5)))"], "outcome": "finished", "stdout": ["List[String](['a', 'b']) [a, b] 'a'", "Optional[SIMD[DType.int, 1]](Int(3)) Int8(3) Float32(1.5)"]},
+{"name": "sum", "statements": ["var xs = [3, 1, 2]\nprint(sum(xs))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'sum'"},
+{"name": "sw_elem_consts", "statements": ["var xs = [[1], [2], [3]]\nswap(xs[0], xs[2])\nprint(xs)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'lhs' argument and passed mutably to 'rhs' argument in 'swap' call"},
+{"name": "sw_elems", "statements": ["var xs = [1, 2, 3]\nswap(xs[0], xs[2])\nprint(xs)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'lhs' argument and passed mutably to 'rhs' argument in 'swap' call"},
+{"name": "sw_int", "statements": ["var a = 1\nvar b = 2\nswap(a, b)\nprint(a, b)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "sw_int_lit", "statements": ["swap(1, 2)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'swap': value passed to mutable argument 'lhs' must be mutable"},
+{"name": "sw_kw", "statements": ["var a = 1\nvar b = 2\nswap(lhs=a, rhs=b)\nprint(a, b)\nswap(rhs=a, x=b)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'swap': missing required argument: 'lhs'"},
+{"name": "sw_lit", "statements": ["var a = 1\nswap(a, 2)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'swap': value passed to mutable argument 'rhs' must be mutable"}
+]}

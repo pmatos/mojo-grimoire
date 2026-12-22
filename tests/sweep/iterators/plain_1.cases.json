@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "dl_dict", "statements": ["for i, x in enumerate({\"a long key that lives on the heap 1\": 2}): print(i, x)"], "outcome": "finished", "stdout": ["0 a long key that lives on the heap 1"]},
+{"name": "dl_set", "statements": ["for i, x in enumerate({1, 2}): print(i, x)"], "outcome": "finished", "stdout": ["0 1", "1 2"]},
+{"name": "en_append", "statements": ["var xs: List[Int] = [7, 8]\nfor i, x in enumerate(xs):\n    if i == 0: xs.append(9)\nprint(xs)"], "outcome": "finished", "stdout": ["[7, 8, 9]"]},
+{"name": "en_array", "statements": ["var xs = [7, 8]\nfor i, x in enumerate(xs): print(i, x)"], "outcome": "finished", "stdout": ["0 7", "1 8"]},
+{"name": "en_assign", "statements": ["var xs: List[Int] = [1, 2]\nvar a: Tuple[Int, Int] = (0, 0)\nfor a in enumerate(xs): pass\nprint(a)"], "outcome": "finished", "stdout": ["(0, 0)"]},
+{"name": "en_bare", "statements": ["var xs: List[Int] = [1, 2]\nvar z = enumerate(xs)\nprint(z)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type '_Enumerate[_ListIter[Int, origin_of(xs)]]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "en_basic", "statements": ["var xs: List[String] = [\"a\", \"b\"]\nfor i, x in enumerate(xs): print(i, x)"], "outcome": "finished", "stdout": ["0 a", "1 b"]},
+{"name": "en_break", "statements": ["var xs: List[Int] = [7, 8, 9]\nfor i, x in enumerate(xs):\n    if i == 1: break\n    print(i, x)\nelse:\n    print(\"no\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["0 7", "end"]},
+{"name": "en_dict", "statements": ["var d = {\"a\": 1, \"b\": 2}\nfor i, k in enumerate(d): print(i, k)"], "outcome": "finished", "stdout": ["0 a", "1 b"]},
+{"name": "en_disc", "statements": ["var xs: List[Int] = [7]\nfor i, _ in enumerate(xs): print(i)\nfor _, x in enumerate(xs): print(x)"], "outcome": "finished", "stdout": ["0", "7"]},
+{"name": "en_else", "statements": ["var xs: List[Int] = [7]\nfor i, x in enumerate(xs): print(i, x)\nelse: print(\"else\")"], "outcome": "finished", "stdout": ["0 7", "else"]},
+{"name": "en_empty", "statements": ["var xs = List[Int]()\nfor i, x in enumerate(xs): print(i, x)\nelse: print(\"else\")"], "outcome": "finished", "stdout": ["else"]},
+{"name": "en_idx", "statements": ["var xs: List[Int] = [1, 2]\nprint(enumerate(xs)[0])"], "outcome": "rejected", "class": "notAList", "diagnostic": "'_Enumerate[_ListIter[Int, origin_of(xs)]]' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods"},
+{"name": "en_int", "statements": ["for i, k in enumerate(5): print(i, k)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'enumerate'"},
+{"name": "en_kwbad", "statements": ["var xs: List[Int] = [1, 2]\nfor i, x in enumerate(xs, begin=1): print(i, x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'enumerate'"},
+{"name": "en_kwiter", "statements": ["var xs: List[Int] = [1, 2]\nfor i, x in enumerate(iterable=xs): print(i, x)"], "outcome": "finished", "stdout": ["0 1", "1 2"]},
+{"name": "en_len", "statements": ["var xs: List[Int] = [7, 8]\nprint(len(enumerate(xs)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'len'"},
+{"name": "en_list", "statements": ["var xs: List[Int] = [7, 8]\nvar ys = List(enumerate(xs))\nprint(len(ys))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "en_lit", "statements": ["for i, x in enumerate([7, 8]): print(i, x)"], "outcome": "finished", "stdout": ["0 7", "1 8"]},
+{"name": "en_loopout", "statements": ["var xs: List[Int] = [1, 2]\nvar i = 9\nfor i, x in enumerate(xs): pass\nprint(i)"], "outcome": "finished", "stdout": ["9"]},
+{"name": "en_mutloop", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor i, x in enumerate(xs):\n    xs[i] = x * 10\nprint(xs)"], "outcome": "finished", "stdout": ["[10, 20, 30]"]}
+]}

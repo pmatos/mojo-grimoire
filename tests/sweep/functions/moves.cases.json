@@ -1,0 +1,10 @@
+{"template": "moves.template", "cases": [
+{"name": "an_order", "statements": ["print(any([flag(False), flag(True), flag(True)]))"], "outcome": "finished", "stdout": ["flag False", "flag True", "flag True", "True"]},
+{"name": "mn_MV", "statements": ["var a = MV(1)\nvar b = MV(2)\nvar r = max(a, b)\nprint(\"got\", r.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 1", "lt 101 2", "copy 101", "del 101", "del 2", "del 1", "got 201", "del 201"]},
+{"name": "mn_MV3", "statements": ["var r = max(MV(1), MV(5), MV(3))\nprint(\"got\", r.n)"], "outcome": "finished", "stdout": ["new 1", "new 5", "new 3", "copy 1", "lt 101 5", "lt 101 3", "copy 101", "del 101", "del 3", "del 5", "del 1", "got 201", "del 201"]},
+{"name": "sw_MV", "statements": ["var a = MV(1)\nvar b = MV(2)\nswap(a, b)\nprint(\"end\", a.n, b.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "move 1", "move 2", "move 1", "end 2 1", "del 1", "del 2"]},
+{"name": "sw_list_elem", "statements": ["var xs = lmv(3)\nvar ys = lmv(2)\nswap(xs[0], ys[1])\nprint(\"end\", xs[0].n, ys[1].n)"], "outcome": "finished", "stdout": ["new 0", "move 0", "new 0", "move 0", "new 0", "move 0", "--", "new 0", "move 0", "new 1", "move 1", "--", "move 0", "move 1", "move 0", "end 1 0", "del 0", "del 0", "del 1", "del 0", "del 0"]},
+{"name": "zmmin2", "statements": ["var a = MV(2)\nvar b = MV(1)\nvar r = min(a, b)\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 2", "new 1", "copy 2", "lt 1 102", "del 102", "copy 1", "copy 101", "del 101", "del 201", "del 1", "del 2", "body"]},
+{"name": "zmminmv", "statements": ["var r = min(MV(1), MV(2), MV(3))\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "copy 1", "lt 2 101", "del 101", "copy 2", "lt 3 102", "del 102", "copy 3", "copy 103", "del 103", "del 203", "del 3", "del 2", "del 1", "body"]},
+{"name": "zmswapl", "statements": ["var a = lm(1, 2)\nvar b = lm(3, 4)\nswap(a, b)\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "new 2", "move 2", "--", "new 3", "move 3", "new 4", "move 4", "--", "del 1", "del 2", "del 3", "del 4", "body"]}
+]}

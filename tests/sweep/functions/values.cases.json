@@ -1,0 +1,6 @@
+{"template": "values.template", "cases": [
+{"name": "mn_kwT", "statements": ["var a = Q(1, 1)\nprint(min(x=a).id)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "mn_member", "statements": ["var a = Q(1, 7)\nvar b = Q(2, 8)\nprint(max(a, b).id, min(a, b).id)"], "outcome": "finished", "stdout": ["8 7"]},
+{"name": "mn_st_int", "statements": ["print(max(Q(1), 2).n)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "rp4", "statements": ["print(repr(Q(1, 2)))"], "outcome": "finished", "stdout": ["Q(n=Int(1), id=Int(2))"]}
+]}

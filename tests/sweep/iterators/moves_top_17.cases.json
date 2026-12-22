@@ -1,0 +1,4 @@
+{"template": "moves_top.template", "cases": [
+{"name": "ufMV43_O", "statements": ["def ff(a: MV, b: MV, c: MV, d: MV):\n    print(\"B\")\n\n\ndef ff(var a: MV, var b: MV, var c: MV, var d: MV):\n    print(\"O\")\n\n\ndef main() raises:\n    var v0 = MV(1)\n    var v1 = MV(2)\n    var v2 = MV(3)\n    var v3 = MV(4)\n    ff(v0^, v1^, v2^, v3)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'MV' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "ufMV44_O", "statements": ["def ff(a: MV, b: MV, c: MV, d: MV):\n    print(\"B\")\n\n\ndef ff(var a: MV, var b: MV, var c: MV, var d: MV):\n    print(\"O\")\n\n\ndef main() raises:\n    var v0 = MV(1)\n    var v1 = MV(2)\n    var v2 = MV(3)\n    var v3 = MV(4)\n    ff(v0^, v1^, v2^, v3^)"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "new 4", "del 4", "del 3", "del 2", "del 1", "O"]}
+]}

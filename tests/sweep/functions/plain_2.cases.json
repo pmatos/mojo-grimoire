@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "an_l5", "statements": ["print(any(Int8(0)), all(Float64(2)))"], "outcome": "finished", "stdout": ["False True"]},
+{"name": "an_l6", "statements": ["print(any([True, False]), all([1, 0]), any([0.0, 1.5]))"], "outcome": "finished", "stdout": ["True False True"]},
+{"name": "an_l7", "statements": ["print(any([]))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "an_l8", "statements": ["print(any([\"\", \"a\"]))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "an_l9", "statements": ["print(all({1, 0}), any({0: 1}))"], "outcome": "finished", "stdout": ["False False"]},
+{"name": "an_list", "statements": ["var xs: List[Bool] = [False, True]\nprint(any(xs), all(xs))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_lit", "statements": ["print(any([False, True]), all([True, True]), any([False]), all([1, 0]))"], "outcome": "finished", "stdout": ["True True False False"]},
+{"name": "an_llist", "statements": ["var o: List[List[Int]] = [[], [1]]\nprint(any(o), all(o))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_map", "statements": ["var xs: List[Int] = [0, 1]\nprint(any(map(xs, lambda (x: Int) -> Bool: x > 0)))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "an_none", "statements": ["print(any())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "an_nonprint", "statements": ["var o: List[Optional[Int]] = [None, 3]\nprint(any(o), all(o))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_range", "statements": ["print(any(range(3)), all(range(3)), any(range(0)), all(range(1, 3)))"], "outcome": "finished", "stdout": ["True False False True"]},
+{"name": "an_set", "statements": ["var xs = {0, 2}\nprint(any(xs), all(xs))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_simd", "statements": ["print(any(True), all(3), any(0))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "an_str", "statements": ["var xs: List[String] = [\"\", \"a\"]\nprint(any(xs), all(xs))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_strs", "statements": ["print(any(\"abc\"))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "an_tuple", "statements": ["print(any((True, False)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "an_two", "statements": ["print(any(True, False))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'any'"},
+{"name": "an_type", "statements": ["var r: Bool = any([True])\nif all([True, r]): print(\"yes\")"], "outcome": "finished", "stdout": ["yes"]},
+{"name": "an_xfer", "statements": ["var xs: List[Bool] = [True, False]\nprint(any(xs^))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "dm_bool", "statements": ["print(divmod(True, True))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'divmod': value passed to 'numerator' cannot be converted from 'Bool' to 'T', argument type 'Bool' does not conform to trait 'DivModable'"}
+]}
