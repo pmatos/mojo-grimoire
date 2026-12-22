@@ -3,17 +3,19 @@ import MojoGrimoire.Check.Folded
 import MojoGrimoire.Check.Operators
 
 /-!
-The types that integer literals take, and the values of the expressions
-made of them (#1331, #1598).
+The types that the literals of numbers take, and the values of the
+expressions made of them (#1331, #1028, #1598).
 
-An operation on integer literals is exact, and gives a literal again: the
-program holds its value (`foldBinary`). A literal takes the type of a
-number expected of it, and its value is then wrapped to that type
-(`given`): the type that an annotation, a parameter, a result or an
-element has, or that the other operand of an operator has
-(`balanced`). Only a power leaves a literal the type `Int` beside a typed
-operand, on either side. The elements of a literal that no type is
-expected of take the type of the first that is a number with one
+An operation on literals is exact, and gives a literal again: the program
+holds its value (`foldBinary`). The quotient of two integer literals is a
+float literal. A literal takes the type of a number expected of it, and
+its value is then wrapped or rounded to that type (`given`): the type that
+an annotation, a parameter, a result or an element has, or that the other
+operand of an operator has (`balanced`). A power leaves an integer literal
+the type `Int` beside a typed operand, on either side. A float literal
+given a type that is no floating-point one, even with a whole value, is a
+conversion that the checker rejects. The elements of a literal that no
+type is expected of take the type of the first that is a number with one
 (`mergedElems`). A `Bool` converts to the boolean scalar in the same
 places, and no other value converts to a number type.
 -/
@@ -22,60 +24,114 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The exact number that the expression `e` is, when it is a literal of
+one, an integer's or a float's. -/
+def literalNumber? : Expr → Option FloatNumber
+  | .int n => some (.finite n)
+  | .num (.literal x) => some x
+  | _ => none
+
+/-- The truth value of the expression `e`, a literal of a number tested by a
+condition or by `not`: its exact value is not zero. -/
+def literalTruth? (e : Expr) : Option Bool := (literalNumber? e).map (·.toBool)
+
 /-- The inferred expression `r`, with its type, where the type `exp` is
-expected: an integer literal becomes a number of that type, and a `Bool` a
-boolean scalar. A literal stays one where an `Int` is expected. -/
+expected: a literal of a number becomes a number of that type, and a
+`Bool` a boolean scalar. An integer literal stays one where an `Int` is
+expected. A float literal has no value of an integer type or of the
+boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   match exp, r with
+  | .num t, (e@(.num (.literal x)), _) =>
+    (((Number.ofLiteral? t x).map .num).getD (.unary (.cast t) e), some exp)
   | .int, _ => r
   | .num t, (.int n, _) => (.num (.ofInt t n), some exp)
   | .num .bool, (.bool b, _) => (.num (.bool b), some exp)
   | .num .bool, (e, some .bool) => (.unary (.cast .bool) e, some exp)
   | _, _ => r
 
+/-- The type of a float literal that nothing gives another. -/
+def float64 : Ty := .num (.float .float64)
+
+/-- The operands of the power `a ** b`: a base that is a float literal is a
+`Float64`, and an exponent that is one takes the type of a floating-point
+base. -/
+def powerOperands (a b : Expr × Option Ty) : (Expr × Option Ty) × (Expr × Option Ty) :=
+  let a := if a.1 matches .num (.literal _) then given float64 a else a
+  let toBase := (b.1 matches .num (.literal _)) && a.2.any (· matches .num (.float _))
+  (a, if toBase then given (a.2.getD .unknown) b else b)
+
 /-- The operands of the operator `op`, where a literal beside a number
-takes the number's type (`given`), but for a power, and a `Bool` beside a
-boolean scalar its type, but under `and` and `or`. -/
+takes the number's type (`given`), but for a power (`powerOperands`), and
+a `Bool` beside a boolean scalar its type, but under `and` and `or`. Two
+literals stay as they are, but an integer literal on the left of a
+comparison, `//` or `%` with a float literal expects an `Int`, and the
+operators on the bits of two literals, one of them a float's, take two
+`Float64`s: both are errors. -/
 def balanced (op : BinOp) (a b : Expr × Option Ty) :
     (Expr × Option Ty) × (Expr × Option Ty) :=
-  if op == .pow then (a, b) else
-  match a, b with
-  | (.int _, _), (.int _, _) => (a, b)
-  | _, (.int _, _) => (a, given (a.2.getD .unknown) b)
-  | (.int _, _), _ => (given (b.2.getD .unknown) a, b)
-  | _, _ =>
+  if op == .pow then powerOperands a b else
+  match literalNumber? a.1, literalNumber? b.1 with
+  | some _, some _ =>
+    if (a.1 matches .int _) && (b.1 matches .int _) then (a, b)
+    else if (a.1 matches .int _) && (compares op || op == .floorDiv || op == .mod) then
+      (a, given .int b)
+    else if computes op && op.floatOp?.isNone then (given float64 a, given float64 b)
+    else (a, b)
+  | none, some _ => (a, given (a.2.getD .unknown) b)
+  | some _, none => (given (b.2.getD .unknown) a, b)
+  | none, none =>
     if op == .and || op == .or then (a, b)
     else (given (b.2.getD .unknown) a, given (a.2.getD .unknown) b)
 
 /-- The elements of a literal that no type is expected of, where the
-integer literals take the type of the first number among them that has
+literals of numbers take the type of the first number among them that has
 one. -/
 def mergedElems (es : List (Expr × Option Ty)) : List (Expr × Option Ty) :=
-  match es.findSome? fun (e, t) => t.filter fun t => t.isNum && !(e matches .int _) with
+  match es.findSome? fun (e, t) => t.filter fun t => t.isNum && (literalNumber? e).isNone with
   | some t => es.map (given t)
   | none => es
 
 /-- The value of the operator `op` on the integer literals `x` and `y`, if
 it is one: an integer, or the truth of a comparison of two that an `Int`
 does not both hold. Two that it holds stay an operation, which the checker
-sees as the constant test it is. An operation that gives a float, or
-that has no result here, is left as it is. -/
-def foldBinary (op : BinOp) (x y : Int) : Option (Expr × Option Ty) :=
+sees as the constant test it is. A quotient, and a power with a negative
+exponent, are float literals. An operation that has no result here is left
+as it is. -/
+def foldIntegers (op : BinOp) (x y : Int) : Option (Expr × Option Ty) :=
+  let quotient (x y : Int) := some (.num (.literal (FloatOp.div.evalLiteral (.finite x) (.finite y))), some float64)
   if compares op then
     if wrap x == x && wrap y == y then none
     else some (.bool (comparison op x y), some .bool)
+  else if op == .div then quotient x y
   else match op.intOp?.map (IntOp.evalLiteral · x y literalBits) with
     | some (.value n) => some (.int n, some .int)
+    | some .needsFloat => match IntOp.pow.evalLiteral x (-y) literalBits with
+      | .value n => quotient 1 n
+      | _ => none
     | _ => none
 
+/-- The value of the operator `op` on the expressions `a` and `b`, if both
+are literals of numbers: that of two integers (`foldIntegers`), or a
+float literal, or the truth of a comparison. The value of a power of float
+literals is found when the program runs. -/
+def foldBinary (op : BinOp) (a b : Expr) : Option (Expr × Option Ty) := do
+  if let (.int x, .int y) := (a, b) then return ← foldIntegers op x y
+  let x ← literalNumber? a
+  let y ← literalNumber? b
+  if let some c := op.floatCmp? then return (.bool (c.eval x y), some .bool)
+  return (.num (.literal ((← op.floatOp?).evalLiteral x y)), some float64)
+
 /-- The operation `op` on the inferred `a`, whose type is `t`: a literal's
-is a literal. The two signs and `~` keep the type of a number, and only `~`
-that of a `Bool`. -/
+is a literal, but `+` makes a float literal a `Float64`. The two signs and
+`~` keep the type of a number, and only `~` that of a `Bool`. -/
 def foldUnary (op : UnOp) (a : Expr) (t : Option Ty) : Expr × Option Ty :=
   match op, a with
   | .neg, .int k => (.int (-k), some .int)
   | .pos, .int k => (.int k, some .int)
   | .invert, .int k => (.int (-(k + 1)), some .int)
+  | .neg, .num (.literal x) => (.num (.literal x.neg), t)
+  | .pos, .num (.literal x) => (.num (.float x.literalPlus), t)
   | .neg, _ | .pos, _ => (.unary op a, some ((t.filter (·.isNum)).getD .int))
   | .invert, _ => (.unary op a, t)
   | .cast u, _ => (.unary op a, some (.num u))
@@ -92,17 +148,27 @@ def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
 /-- The number type that a call of `f` converts to, by a name of the
 prelude or by the parameters of `SIMD`. -/
 def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
-  if f.contains '[' then
-    (NumTy.bool :: IntKind.all.map .int).find? (·.simdName == f)
+  if f.contains '[' then NumTy.all.find? (·.simdName == f)
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
 
 /-- The bound that the member `m` of the number type `t` is: its least
-value for `MIN` and `min`, and its greatest for `MAX` and `max`. -/
-def numberBound (t : NumTy) (m : Name) : Option Number :=
-  let greatest := m == "MAX" || m == "max"
-  if !greatest && m != "MIN" && m != "min" then none else
+value for `MIN` and `min`, and its greatest for `MAX` and `max`, which are
+the infinities of a floating-point type. The bounds among the finite
+numbers have names of their own. The bounds that a type constrains away,
+the infinities of a format without them and every bound of a special
+format, stand as an operation that the type lacks by the same kind of
+constraint (`MojoGrimoire.Check.unaryConstraint`). -/
+def numberBound (t : NumTy) (m : Name) : Option Expr := do
+  let finite := ["MIN_FINITE", "min_finite", "MAX_FINITE", "max_finite"].contains m
+  let greatest := ["MAX", "max", "MAX_FINITE", "max_finite"].contains m
+  guard (finite || greatest || m == "MIN" || m == "min")
   match t with
-  | .bool => some (.bool greatest)
-  | .int k => some (.ofInt t (if greatest then k.bounds.upper - 1 else k.bounds.lower))
+  | .bool => return .num (.bool greatest)
+  | .int k => return .num (.ofInt t (if greatest then k.bounds.upper - 1 else k.bounds.lower))
+  | .float f =>
+    if finite || f.hasInfinity then
+      return .num (.float (f.pack (!greatest) (if finite then f.maxFinite else f.topExponent)))
+    return .unary .invert (.num (.ofInt t 0))
+  | .special _ => return .unary .invert (.num (.ofInt t 0))
 
 end MojoGrimoire.Parse

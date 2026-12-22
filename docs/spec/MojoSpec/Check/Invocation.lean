@@ -82,11 +82,11 @@ MojoGrimoire.Check.finishPrint 6341958214304622851
 
 MojoGrimoire.Check.checkSubscriptType 8510968848550091553
 
-MojoGrimoire.Check.sliceMisfit 8054345992153516780
+MojoGrimoire.Check.sliceMisfit 12968181433114937604
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 7414535763683367201
+MojoGrimoire.Check.rejectStringMethod 9889850152749476082
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 

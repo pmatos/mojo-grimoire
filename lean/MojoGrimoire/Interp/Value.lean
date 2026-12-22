@@ -217,7 +217,7 @@ def Value.show : Value → String
   | .string text | .error text => text
   | .int n => toString n
   | .intLit n => toString (wrap n)
-  | .num x => x.show
+  | .num x => x.show?.getD "<value>"
   | .bool true => "True"
   | .bool false => "False"
   | .list es _ => "[" ++ ", ".intercalate (es.map Value.show) ++ "]"

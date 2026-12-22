@@ -101,7 +101,7 @@ MojoGrimoire.Parse.TyEnv.canPass 1343145914710584574
 
 MojoGrimoire.Check.nameConverts 13321803173816771379
 
-MojoGrimoire.Check.rightParam 14733281914060707668
+MojoGrimoire.Check.rightParam 13346750587532084257
 
 MojoGrimoire.Check.Fit.misfit 5456905318271465104
 

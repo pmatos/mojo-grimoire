@@ -125,13 +125,24 @@ past a format's largest value becomes.
 
 10. **The prelude names.** Each floating type works as an annotation and
     as `List`'s element type (`n_use_T`): these are the float names of the
-    error-classes folder's prelude probes that the model is behind on.
+    error-classes folder's prelude probes.
 
 ## The model
 
-The model reads no float literal yet (a syntax error, outside the
-subset), so it agrees with none of the 169 probes. This folder's own
-`behind.json` lists all of them under #1028.
+The model agrees with 155 of the 169 probes. This folder's own
+`behind.json` lists the other 14 under #1028, which wait on:
+
+- a range over floats (`r_float_end`, `r_float_nostep`, `r_float_step`),
+  which the model rejects, and `min` (`s_f4_min`), which it lacks;
+- conditional expressions (`k_ternary`, `k_ternary_var`);
+- the two spellings that are syntax errors (`l_form_bare_e`,
+  `l_form_hex`): the model leaves them outside the subset;
+- the powers of the four FP8 formats (`a_pow_T`) where rounding once and
+  rounding through a wider type differ, which the model leaves outside the
+  subset when the running program computes them (D-0027);
+- `n_use_Float8_e8m0fnu`, whose decimal literal the compiler reads as
+  another number from one run to the next (D-0029), and
+  `n_use_Float4_e2m1fn`, a conversion that its backend lacks.
 
 ## The programs left out
 
@@ -142,7 +153,9 @@ from the default build's; they are kept in the project files under
 - FP8 comparisons, `//` and `%` on run-time values (`a_cmp_T`, `a_div_T`
   of the four FP8 formats): the default build runs them and `-O0` fails
   in the backend. The question asked on #1028 on 2026-12-14 (model them as
-  on constants) has no ruling of its own.
+  on constants) has no ruling of its own; the model leaves them outside
+  the subset when it evaluates them, as the ruling of 2026-12-20 has it
+  for settings that disagree.
 - FP8 arithmetic past the largest finite value at run time (`o_arith_T`,
   `p_special_T` of the FP8 formats): `-O0` saturates, the default build
   gives infinity or NaN.

@@ -8,14 +8,19 @@ distinct results of the powers that saturate in every build.
 
 - Date: 2026-12-16
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Program: [below](#programs). No suite program yet. The source form is
-  still a syntax error. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
+- Program: [below](#programs), checked as source by
+  [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
+  program, since the result depends on the build. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
   check the four formats and the direct and widened controls.
 - Compiler: the fourth power of the maximum and the reciprocal of
   positive zero give the maximum at `-O0` and NaN or infinity at the
   default level.
 - Model: direct integer powers agree with the explicit products and
   division. The loop controls and the local seventeenth power saturate.
+  A program's power is one or the other by what the compiler knows of its
+  operands, which the model does not follow: a power of run-time values on
+  which the two calculations differ is outside the subset (exit 3) when it
+  is evaluated, and any other has their common result.
 - Classification: compiler bug, [ruled by the human](https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7761128911)
   on 2026-12-16 (#1028), provisional.
 - Decision and rationale: use the results of repeated multiplication

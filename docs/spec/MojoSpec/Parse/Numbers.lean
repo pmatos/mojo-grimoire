@@ -5,40 +5,65 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "The types of integer literals" =>
+#doc (Manual) "The types of number literals" =>
 
 :::moduleDocs
 :::
 
-An integer literal has an exact value and no type of its own until something
-expects one.
+A literal of a number has an exact value and no type of its own until
+something expects one.
+
+:::readable MojoGrimoire.Parse.literalNumber? MojoGrimoire.Parse.literalTruth? (pin := MojoGrimoire.Core.FloatNumber.toBool)
+*Definition: the value of a literal.* The value of an integer literal is an
+integer, and that of a floating-point literal a rational number, an
+infinity or a NaN. As a condition, a literal is true unless its value is
+zero.
+:::
 
 :::readable MojoGrimoire.Parse.given (pin := MojoGrimoire.Core.Number.ofInt)
 *Rule: a literal where a type is expected.* Where a number type is expected,
-an integer literal becomes a number of that type, its value wrapped. Where a
+an integer literal becomes a number of that type, its value wrapped to an
+integer type and rounded to a floating-point one. A floating-point literal
+takes a floating-point type in the same way. Where an integer type or a
+boolean scalar is expected, even `2.0` is `violatedConstraint`. Where a
 boolean scalar is expected, a $`\mathsf{Bool}` converts to one. Nothing else
 converts by being expected.
 :::
 
-:::readable MojoGrimoire.Parse.balanced
+:::readable MojoGrimoire.Parse.balanced MojoGrimoire.Parse.float64 (pin := MojoGrimoire.Parse.given)
 *Rule: a literal beside a number.* A literal operand takes the type of the
-other operand, on either side of the operator. In a power neither operand
-takes the other's type: a literal base or exponent is an $`\mathsf{Int}`.
+other operand, on either side of the operator, but for a power.
 A $`\mathsf{Bool}` beside a boolean scalar converts to one, except under
 `and` and `or`.
+
+Two literals keep their exact values, and an integer literal counts as a
+floating-point one beside one. But an integer literal on the left of a
+comparison, `//` or `%` with a floating-point literal on the right is
+`violatedConstraint`, so `1.5 > 1` is true and `1 < 1.5` is rejected. The
+operators on bits take no floating-point literal.
+:::
+
+:::readable MojoGrimoire.Parse.powerOperands
+*Rule: the operands of a power.* In a power of an integer base neither
+operand takes the other's type: an integer literal as base or exponent is an
+$`\mathsf{Int}`. A floating-point literal is a `Float64` as the base, and as
+the exponent takes the type of a floating-point base.
 :::
 
 :::readable MojoGrimoire.Parse.mergedElems
 *Rule: the elements of a literal.* In a list literal with no
-expected type, the integer literals take the type of the first element that
-is a number with a type. So `[1, Int8(2), 3]` has elements of type `Int8`.
+expected type, the literals of numbers take the type of the first element
+that is a number with a type. So `[1, Int8(2), 3]` has elements of type `Int8`.
 :::
 
-:::readable MojoGrimoire.Parse.foldBinary MojoGrimoire.Parse.foldUnary (pin := MojoGrimoire.Core.IntOp.evalLiteral)
+:::readable MojoGrimoire.Parse.foldIntegers MojoGrimoire.Parse.foldBinary MojoGrimoire.Parse.foldUnary (pin := MojoGrimoire.Core.IntOp.evalLiteral) (pin := MojoGrimoire.Core.FloatOp.evalLiteral) (pin := MojoGrimoire.Core.FloatCmp.eval)
 *Rule: operations on literals.* An operation on integer literals gives the
-literal of its exact value. A comparison of two literals gives a
+literal of its exact value, and so does one with a floating-point literal:
+`0.1 + 0.2` is exactly $`3/10`. A power of a floating-point literal is that
+of `Float64`s. A comparison of two literals gives a
 $`\mathsf{Bool}`, also when they are too large for $`\mathsf{Int}`.
-The signs and `~` keep the type of a number, `~` keeps $`\mathsf{Bool}`, and
+A `-` before a literal keeps it one, and a `+` before a floating-point one
+gives a `Float64`. The signs and `~` keep the type of a number, `~` keeps $`\mathsf{Bool}`, and
 a conversion has the type that it names.
 :::
 
@@ -47,33 +72,54 @@ a conversion has the type that it names.
 integer type, and converts to $`\mathsf{Int}`.
 :::
 
-:::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound (pin := MojoGrimoire.Core.IntKind.bounds)
+:::readable MojoGrimoire.Parse.numberCallee? MojoGrimoire.Parse.numberBound (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Core.FloatFormat.maxFinite)
 *Definition: number types as names.* A name denotes a number type where the
 program has not taken the name for a struct or a function. `T.MIN` and
 `T.MAX`, also spelled `T.min` and `T.max`, are the least and the greatest
-value of the type.
+value of the type. Those of a floating-point type are its infinities, and
+a format without infinities has none (`violatedConstraint`).
+`T.MIN_FINITE` and `T.MAX_FINITE`, also in lower case, are the least and
+the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 7575991211783494108
+MojoGrimoire.Parse.given 13328416584566155034
 
-MojoGrimoire.Core.Number.ofInt 6157384724372863235
+MojoGrimoire.Core.Number.ofInt 864531371149240249
 
-MojoGrimoire.Parse.balanced 11797861772217964589
+MojoGrimoire.Parse.balanced 14985940362272793777
 
-MojoGrimoire.Parse.mergedElems 14553759942466304164
+MojoGrimoire.Parse.mergedElems 14382063529450411845
 
-MojoGrimoire.Parse.foldBinary 10749121549763312932
+MojoGrimoire.Parse.foldBinary 11244603895747161401
 
-MojoGrimoire.Parse.foldUnary 6386733884738220857
+MojoGrimoire.Parse.foldUnary 288115166621961438
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Parse.intIndex 6914047422694891815
+MojoGrimoire.Parse.intIndex 15228231358530814551
 
-MojoGrimoire.Parse.numberCallee? 1582441762930283827
+MojoGrimoire.Parse.numberCallee? 17556078145968708453
 
-MojoGrimoire.Parse.numberBound 5637607138212448892
+MojoGrimoire.Parse.numberBound 18182399455066696346
 
 MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+
+MojoGrimoire.Parse.literalNumber? 5128328026176834383
+
+MojoGrimoire.Parse.literalTruth? 10112852268296571585
+
+MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
+
+MojoGrimoire.Parse.float64 11244939439303880045
+
+MojoGrimoire.Parse.powerOperands 18412091936647620208
+
+MojoGrimoire.Parse.foldIntegers 17667317871947105986
+
+MojoGrimoire.Core.FloatOp.evalLiteral 4908392795877858380
+
+MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+
+MojoGrimoire.Core.FloatFormat.maxFinite 2484597818601327209
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Types
+import MojoGrimoire.Parse.Decimal
 
 /-!
 The lexer: from the text of a `.mojo` file to a list of tokens.
@@ -23,16 +24,16 @@ is.
 
 namespace MojoGrimoire.Parse
 
-/-- A token: a name or keyword, an integer literal, a string literal, a
-symbol, a decimal point, a `;` that starts a line with its indentation,
+/-- A token: a name or keyword, an integer literal, a float literal, a
+string literal, a symbol, a `;` that starts a line with its indentation,
 the end of a logical line, or a change of indentation, an `indent` with
 the new indentation. -/
 inductive Tok where
   | ident (name : String)
   | int (value : Nat)
+  | float (value : Decimal)
   | str (value : String)
   | sym (s : String)
-  | decimalPoint
   | lineSemi (col : Nat)
   | newline
   | indent (col : Nat)
@@ -115,30 +116,20 @@ where
       if inBase base c then digits base (base * value + digitValue c) rest
       else (value, c :: rest)
 
-/-- Keep the decimal point distinct from the symbol for a member.
-In a fractional part or signed exponent (#1028) the digits have no
-integer prefix or leading-zero check. The parts stay separate. -/
-def decimalSuffix (line : Nat) (cs : List Char) : List Token × List Char :=
-  let part (ds : List Char) : List Token × List Char :=
-    if ds.head?.any Char.isDigit then
-      let (value, rest) := scanInteger.digits 10 0 ds
-      ([⟨.int value, line⟩], rest)
-    else ([], ds)
-  let (fraction, rest) :=
-    match cs with
-    | '.' :: ds =>
-      let (ts, rest) := part ds
-      (⟨.decimalPoint, line⟩ :: ts, rest)
-    | _ => ([], cs)
-  match rest with
-  | e :: sign :: ds =>
-    if (e == 'e' || e == 'E') && (sign == '-' || sign == '+') && ds.head?.any Char.isDigit then
-      let (ts, after) := part ds
-      let marker : Token := ⟨.ident (String.singleton e), line⟩
-      let op : Token := ⟨.sym (String.singleton sign), line⟩
-      (fraction ++ marker :: op :: ts, after)
-    else (fraction, rest)
-  | _ => (fraction, rest)
+/-- Read the number whose first character is `c`, a digit, or a `.` before a
+digit: an integer, or a float literal when a point or an exponent follows
+its digits (`scanDecimal`, #1028). -/
+def scanNumber (line : Nat) (c : Char) (cs : List Char) : Except SyntaxError (Tok × List Char) := do
+  let decimal (whole : Option Nat) (rest : List Char) :=
+    (scanDecimal whole rest).mapError (SyntaxError.mk line)
+  if c == '.' then
+    match ← decimal none (c :: cs) with
+    | some (d, rest) => return (.float d, rest)
+    | none => return (.sym ".", cs)
+  let (value, rest) ← scanInteger line c cs
+  match ← decimal (some value) rest with
+  | some (d, rest) => return (.float d, rest)
+  | none => return (.int value, rest)
 
 /-- Read up to the given number of octal or hex digits. Return their
 value, their count and the characters after them. -/
@@ -236,17 +227,11 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
     let next (t : Tok) (rest : List Char) (depth' : Nat) := do
       let (toks, d, pending) ← lexChars line fuel rest depth' none
       pure (⟨t, line⟩ :: toks, d, pending)
-    let numberTail (tail : List Char) := do
-      let (parts, rest) := decimalSuffix line tail
-      let (toks, d, pending) ← lexChars line fuel rest depth none
-      pure (parts ++ toks, d, pending)
     if c == ' ' || c == '\t' || c == '\r' then lexChars line fuel cs depth none
     else if c == '#' then pure ([], depth, none)
-    else if c.isDigit then do
-      let (value, rest) ← scanInteger line c cs
-      let (toks, d, pending) ← numberTail rest
-      pure (⟨.int value, line⟩ :: toks, d, pending)
-    else if c == '.' && cs.head?.any Char.isDigit then numberTail (c :: cs)
+    else if c.isDigit || c == '.' && cs.head?.any Char.isDigit then do
+      let (t, rest) ← scanNumber line c cs
+      next t rest depth
     else if isNameStart c then
       let name := (c :: cs).takeWhile isNameChar
       next (.ident (String.ofList name)) ((c :: cs).dropWhile isNameChar) depth

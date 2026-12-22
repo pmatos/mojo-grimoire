@@ -53,6 +53,12 @@ def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
     | none => pure none
   | _ => pure none
 
+/-- The float literal `d` as an expression: its exact number. -/
+def floatLiteral (d : Decimal) : P Expr :=
+  match d.value? with
+  | some q => pure (.num (.literal (.finite q)))
+  | none => fail "a float literal with an exponent of that size"
+
 /-- Whether `x` is a type whose parameters name a number type:
 `Scalar[DType.int8]` or `SIMD[DType.int8, 1]`. -/
 def isSimdName (x : Name) : Bool := x == "Scalar" || x == "SIMD"

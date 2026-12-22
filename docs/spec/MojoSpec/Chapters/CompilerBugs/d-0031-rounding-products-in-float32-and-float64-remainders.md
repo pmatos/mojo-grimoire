@@ -15,6 +15,4 @@ default, starting with `-5.551115123125783e-17`. Changing both types to
 The specified remainder rounds the product of the truncated quotient
 and divisor before subtraction. That product equals `x` here, so all
 three results are `0.0`. This also avoids adding a negative divisor to
-a spurious nonzero difference when the signs differ. The numerical
-rule is defined separately from the source program, whose floating
-literal is still a [gap](https://github.com/pmatos/mojo-grimoire/issues/1028).
+a spurious nonzero difference when the signs differ.

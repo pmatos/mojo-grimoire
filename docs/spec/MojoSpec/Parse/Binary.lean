@@ -60,7 +60,7 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 14492278896620100418
+MojoGrimoire.Parse.TyEnv.binary 11383076271945006885
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 

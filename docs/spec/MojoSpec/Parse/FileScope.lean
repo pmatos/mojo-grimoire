@@ -59,17 +59,17 @@ syntax error.
 :::
 
 ```pins
-MojoGrimoire.Parse.bareLine 4936115164230467824
+MojoGrimoire.Parse.bareLine 6167949144787141093
 
-MojoGrimoire.Parse.indentedNext 13846252382426725383
+MojoGrimoire.Parse.indentedNext 8992572772926255498
 
 MojoGrimoire.Parse.nameError 14061384905994714120
 
-MojoGrimoire.Parse.fileLineError 2349177361028223084
+MojoGrimoire.Parse.fileLineError 2072287562252760595
 
-MojoGrimoire.Parse.fileScopeError 8618853639772654148
+MojoGrimoire.Parse.fileScopeError 4552036807019263544
 
-MojoGrimoire.Parse.fileScopeError.go 17456015591092199730
+MojoGrimoire.Parse.fileScopeError.go 15854888727238484782
 
 MojoGrimoire.Parse.firstFileError 9210953894324252574
 ```

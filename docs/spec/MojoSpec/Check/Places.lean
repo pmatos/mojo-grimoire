@@ -152,7 +152,7 @@ MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
 MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
 
-MojoGrimoire.Check.iteratorSources 6089163730421850775
+MojoGrimoire.Check.iteratorSources 10566148800646025148
 
 MojoGrimoire.Check.iteratorArray 8646908472103808651
 

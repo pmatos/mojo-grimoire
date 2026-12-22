@@ -51,4 +51,15 @@ def scanDecimal (whole : Option Nat) (cs : List Char) :
     return finish exponent after
   | _ => return if point then finish 0 rest else none
 
+/-- The most decimal places, on either side of the point, that the model
+gives the exact value of a float literal. -/
+def decimalPlaces : Nat := 2 ^ 17
+
+/-- The exact value of the decimal, unless its exponent is outside
+`decimalPlaces`. -/
+def Decimal.value? (d : Decimal) : Option Rat :=
+  if d.coefficient == 0 then some 0
+  else if d.exponent.natAbs > decimalPlaces then none
+  else some (mkRat (d.coefficient * 10 ^ d.exponent.toNat) (10 ^ (-d.exponent).toNat))
+
 end MojoGrimoire.Parse

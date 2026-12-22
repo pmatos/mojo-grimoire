@@ -13,8 +13,8 @@ open MojoSpecSite
 Which types `print` and `String` can write, nested lists and arrays included.
 
 :::readable MojoGrimoire.Check.printableElem MojoGrimoire.Check.printableIn MojoGrimoire.Check.printable
-*Definition: printable types.* A value that `print` or `String` can write is an
-$`\mathsf{Int}`, a $`\mathsf{Bool}`, a `String`, an `Error`, the value of a type
+*Definition: printable types.* A value that `print` or `String` can write is a
+number but a `Float4_e2m1fn`, a $`\mathsf{Bool}`, a `String`, an `Error`, the value of a type
 parameter bound by `Writable`, or a list or an array of values that
 `print` can write, nested ones included. A quoted literal is written as
 its text. A user declaration named `Error` does not acquire the built-in
@@ -50,11 +50,11 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.unresolvedPrint 3198218545215372826
+MojoGrimoire.Check.unresolvedPrint 14522428701039557181
 
 MojoGrimoire.Check.printable 394578785866903474
 
-MojoGrimoire.Check.printableElem 4018085342505895083
+MojoGrimoire.Check.printableElem 915412011132501538
 
 MojoGrimoire.Check.printableIn 9577533581480094265
 

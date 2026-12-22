@@ -215,6 +215,12 @@ give $`0` for a zero divisor, as Mojo defines them. Constant indices and
 execution use the same functions.
 :::
 
+:::readable MojoGrimoire.Core.BinOp.floatOp? MojoGrimoire.Core.BinOp.floatCmp?
+*Definition: operators of floating-point numbers.* The operators `+`, `-`,
+`*`, `/`, `//` and `%` are the operations of floating-point arithmetic, and
+the six comparisons its comparisons. A power has rules of its own.
+:::
+
 :::readable MojoGrimoire.Core.BinOp.isBitwise MojoGrimoire.Core.BinOp.intOp?
 *Definition: operators of integers.* The bitwise operators are `&`, `|` and
 `^`. Every operator that computes but `/` is one of the operations of
@@ -297,7 +303,7 @@ MojoGrimoire.Core.FnParams.hidden 4229773870785304809
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 3611907685011499624
+MojoGrimoire.Core.Ty.reprTerm 9115622453688068781
 
 MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
 
@@ -326,4 +332,8 @@ MojoGrimoire.Core.UnOp.isArithmetic 15142464663989865945
 MojoGrimoire.Core.BinOp.isBitwise 16074498993666203113
 
 MojoGrimoire.Core.BinOp.intOp? 10575123921828548143
+
+MojoGrimoire.Core.BinOp.floatOp? 3094251701226419904
+
+MojoGrimoire.Core.BinOp.floatCmp? 9413500850461204401
 ```

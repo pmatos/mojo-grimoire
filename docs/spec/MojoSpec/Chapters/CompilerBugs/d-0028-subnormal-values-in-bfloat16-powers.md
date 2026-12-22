@@ -20,5 +20,4 @@ def main():
 
 The first result is `inf` at `-O0` and `nan` at the default level.
 The negative subnormal is less than zero, so the specified power
-gives NaN. Both give `1.0` second. These are numerical
-rules. The source forms are still a [gap](https://github.com/pmatos/mojo-grimoire/issues/1028).
+gives NaN. Both give `1.0` second.

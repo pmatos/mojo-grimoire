@@ -125,7 +125,7 @@ test, the copy that a `var self` takes before a result that is no `Bool`,
 is `testOperand`'s. -/
 def leftLacks (prog : Program) (op : BinOp) (a : Expr) : CheckM (Option CheckError) := do
   unless op == .and || op == .or do return none
-  if intLiteral a || (boolTest a).isSome then return none
+  if numLiteral a || (boolTest a).isSome then return none
   pure (lacks prog "__bool__" (← lackingTy prog (operandTy prog) a))
 
 /-- Checks the test of the left operand `a` of `and` or `or`, of type `ta`,
@@ -182,6 +182,7 @@ def checkedBinaryTy (prog : Program) (op : BinOp) (a b : Expr) (ta tb : Ty) (ka 
   unless op == .and || op == .or do
     recheckPlaces prog [a, b] [ka, kb]
     let t ← lift (methodBinaryTy prog op ta tb)
+    (binaryConstraint op ta tb).forM instThrow
     recheckLiterals prog [a, b] [ka, kb]
     return t
   if let some (s, e) := boolTest b then testOperand prog s e false none

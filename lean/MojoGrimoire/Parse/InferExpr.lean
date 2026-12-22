@@ -270,7 +270,9 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       else (.unary .invert test,
         match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)
     | _, .invert => foldUnary op (borrowedTransfer a') ta
-    | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
+    | _, .not =>
+      let test := if ta.any builtinTested then borrowedTransfer a' else a'
+      (.unary .not (((literalTruth? a').map .bool).getD test), some .bool)
     | _, _ => foldUnary op a' ta
   | .binary op a b =>
     env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)

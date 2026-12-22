@@ -71,7 +71,7 @@ to live any longer.
 ```pins
 MojoGrimoire.Elab.plainRank 15994849921614783511
 
-MojoGrimoire.Elab.loadRank 1835819447041258180
+MojoGrimoire.Elab.loadRank 2945623538105210169
 
 MojoGrimoire.Elab.loadUses 2639045827608664344
 

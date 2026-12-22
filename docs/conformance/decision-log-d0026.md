@@ -8,8 +8,9 @@ used for a fractional power. The last bit can change the printed result.
 
 - Date: 2026-12-16
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Program: [below](#programs). No suite program yet. The source form is
-  still a syntax error. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
+- Program: [below](#programs), checked as source by
+  [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
+  program, since the result depends on the build. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
   check the stored inputs and the default floating power.
 - Compiler: the first result is `1.6158266967816315` at `-O0` and
   `1.6158266967816313` at the default level.

@@ -60,13 +60,13 @@ The negative index in `bs[-1] >= [[3]]` comes too late to displace
 :::
 
 ```pins
-MojoGrimoire.Check.initializerLit 7402942259795702372
+MojoGrimoire.Check.initializerLit 755759207292764841
 
-MojoGrimoire.Check.initializesBool 6129502919163642550
+MojoGrimoire.Check.initializesBool 13719856394823642070
 
 MojoGrimoire.Check.boolArguments 1772073563236519833
 
-MojoGrimoire.Check.boolInputs 2944150255854720158
+MojoGrimoire.Check.boolInputs 3456985261444075278
 
 MojoGrimoire.Check.boolConversion 12702639154901201830
 

@@ -30,10 +30,12 @@ program's has a `$`. -/
 def writeMethod : Name := "$write_to"
 
 /-- Whether the prelude can write a value of type `t` as an element of a
-list or an array. The value of a type parameter bound by `Writable` is
+list or an array: a number but one of the four-bit format, whose
+conversion for it is not there (#1028). The value of a type parameter bound by `Writable` is
 written as its type writes it (#1333). -/
 def printableElem (prog : Program) : Ty → Bool
-  | .num _ | .bool | .string | .str _ => true
+  | .num t => t != .special .e2m1fn
+  | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (isArchetype prog s && conformsTo prog (.struct s) "Writable")
   | .list t | .array t _ => printableElem prog t
   | _ => false

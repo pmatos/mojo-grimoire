@@ -171,7 +171,7 @@ MojoGrimoire.Check.lateLocs 7453557427882051724
 
 MojoGrimoire.Check.locsOf 11630131341737458085
 
-MojoGrimoire.Check.nestedLocs 16369382419415200070
+MojoGrimoire.Check.nestedLocs 1228525746181997116
 
 MojoGrimoire.Check.literalLocs 853252648758569167
 

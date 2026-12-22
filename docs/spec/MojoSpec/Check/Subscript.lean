@@ -116,7 +116,7 @@ MojoGrimoire.Check.checkSetter 6057393134079262281
 
 MojoGrimoire.Check.setterLiteral 9584666965536516886
 
-MojoGrimoire.Check.recheckByRef 11359051901347995553
+MojoGrimoire.Check.recheckByRef 5745029491338672669
 
 MojoGrimoire.Check.intElemIndices 15925354259887598596
 

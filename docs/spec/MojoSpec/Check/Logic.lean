@@ -72,7 +72,7 @@ converts the left operand of `and` or `or` with `__bool__` before it
 looks at the right one. Once the left operand's own expression is
 typed, a type that lacks `__bool__`, found from its form (`leftLacks`,
 `lackingTy`), is `missingMethod`, whatever the right operand holds, an
-unknown name included; an integer literal is left to checking, and so
+unknown name included; a literal of a number is left to checking, and so
 is a call of `__bool__` that inference made, whose test `testOperand`
 checks: its `var self` copy comes before a result that is no
 $`\mathsf{Bool}`, a struct included. Once the
@@ -102,7 +102,8 @@ test's other checks keep their place.
 Once both operands are checked (`checkedBinaryTy`), the places among them
 that are read late are checked again, but for `and` and `or`, whose
 operands are read when tested; the operation then has the type that its
-operands' types give, and only then is what a literal operand reads late
+operands' types give, unless the type lacks the operator
+(`binaryConstraint`), and only then is what a literal operand reads late
 checked again (`recheckLiterals`), since Mojo reports a
 misfit of the types first. The test of a struct operand on the right of
 `and` or `or` is checked there, and then a test of an $`\mathsf{Int}`
@@ -121,7 +122,7 @@ MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
 MojoGrimoire.Check.sameTest 16931877146623553485
 
-MojoGrimoire.Check.leftLacks 9022551581657462585
+MojoGrimoire.Check.leftLacks 18096378880273283404
 
 MojoGrimoire.Check.leftTest 14924387902919616841
 
@@ -131,5 +132,5 @@ MojoGrimoire.Check.copiedValue 70865169301970691
 
 MojoGrimoire.Check.leftConvention 13170294916118498508
 
-MojoGrimoire.Check.checkedBinaryTy 1790938024629420361
+MojoGrimoire.Check.checkedBinaryTy 5438109829163546852
 ```

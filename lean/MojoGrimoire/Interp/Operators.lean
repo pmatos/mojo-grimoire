@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.FloatOperators
 import MojoGrimoire.Check.Operators
 
 /-!
@@ -21,25 +21,29 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- The order of two values that an array or a list may hold and compare:
+/-- The order of two values that an array or a list may hold and compare,
+where `unordered` stands for that of a NaN beside a number:
 numbers of one type by value, `Bool`s with `False` first, and Strings, arrays and lists
 lexicographically, as the comparisons of `Array` and `List` order them
 (#166, #185); `none` for any other pair. -/
-def Value.order : Value → Value → Option Ordering
+def Value.order (unordered : Ordering) : Value → Value → Option Ordering
   | .int x, .int y => some (compare x y)
-  | .num x, .num y => if x.ty == y.ty then some (compare x.toInt y.toInt) else Option.none
+  | .num x, .num y => if x.ty != y.ty then Option.none else
+    match x, y with
+    | .int x, .int y => some (compare x.toInt y.toInt)
+    | x, y => (x.value.order? y.value).getD unordered
   | .bool x, .bool y => some (compare x.toNat y.toNat)
   | .string x, .string y => some (compare x y)
-  | .list xs _, .list ys _ => Value.orderList xs ys
+  | .list xs _, .list ys _ => Value.orderList unordered xs ys
   | _, _ => Option.none
 
 /-- The lexicographic order of two lists of values (`Value.order`). -/
-def Value.orderList : List Value → List Value → Option Ordering
+def Value.orderList (unordered : Ordering) : List Value → List Value → Option Ordering
   | [], [] => some .eq
   | [], _ :: _ => some .lt
   | _ :: _, [] => some .gt
-  | x :: xs, y :: ys => match Value.order x y with
-    | some .eq => Value.orderList xs ys
+  | x :: xs, y :: ys => match Value.order unordered x y with
+    | some .eq => Value.orderList unordered xs ys
     | o => o
 end
 
@@ -86,7 +90,8 @@ def intBinary (op : BinOp) (x y : Int) (constant : Unit → Bool) : EvalM Value 
   | _, _ => do pure (.int (← scalarBinary op (.ofInt .int x) (.ofInt .int y) constant).toInt)
 
 /-- The result of the operator `op`, but `/`, on two integer literals,
-exact. -/
+exact. Those that give a float literal are computed as the program is
+read. -/
 def literalBinary (op : BinOp) (x y : Int) : EvalM Value :=
   match op.intOp?.map (IntOp.evalLiteral · x y literalBits) with
   | some (.value n) => pure (.intLit n)
@@ -111,20 +116,27 @@ def computed (op : BinOp) (a b : Value) (constant : Unit → Bool) : EvalM Value
     | some x, some y => intBinary op x y constant
     | _, _ => match a.number?, b.number? with
       | some (.int x), some (.int y) => do pure (.ofNumber (.int (← scalarBinary op x y constant)))
+      | some x, some y => .ofNumber <$> floatBinary op x y constant
       | _, _ => stuck "operands of the wrong type"
 
 /-- The result of the arithmetic or comparison operator `op` on numbers
-(`computed`), of a comparison of two `Bool`s, `False` first (#185), or of
+(`computed`), of a comparison of two floating-point numbers
+(`floatCompare`) or of two `Bool`s, `False` first (#185), or of
 a comparison of two Strings, arrays or lists, in their order
-(`Value.order`). `and` and `or` are evaluated elsewhere, since they
+(`Value.order`), where a NaN differs from every element, but comes neither
+before nor after one. `and` and `or` are evaluated elsewhere, since they
 short-circuit. -/
 def binary (op : BinOp) (a b : Value) (constant : Unit → Bool := fun _ => false) : EvalM Value :=
   if computes op then computed op a b constant else
+  let floats := match a, b with
+    | .num x, .num y => if x.ty.isFloat && x.ty == y.ty then some (x, y) else none
+    | _, _ => Option.none
+  if let some (x, y) := floats then Value.bool <$> floatCompare op x y constant else
   let order := match a, b with
     | .intLit x, .intLit y => some (compare x y)
     | _, _ => match a.toInt, b.toInt with
       | some x, some y => some (compare x y)
-      | _, _ => Value.order a b
+      | _, _ => Value.order (if op matches .eq | .ne then .gt else .eq) a b
   match order.bind (ordered op) with
   | some r => pure (.bool r)
   | none => stuck "operands of the wrong type"
@@ -155,6 +167,8 @@ def unary (op : UnOp) (a : Value) : EvalM Value :=
   | .neg, .int x => pure (.int (wrap (-x)))
   | .neg, .num (.int x) => pure (.num (.int x.neg))
   | .pos, .intLit _ | .pos, .int _ | .pos, .num (.int _) => pure a
+  | .neg, .num x => .num <$> floatSign x true
+  | .pos, .num x => .num <$> floatSign x false
   | .not, a => do pure (.bool !(← asTruth a))
   | .truth, a => do pure (.bool (← asTruth a))
   | .invert, .int x => pure (.int (wrap (-(x + 1))))
@@ -162,10 +176,9 @@ def unary (op : UnOp) (a : Value) : EvalM Value :=
   | .invert, .num (.int x) => pure (.num (.int x.invert))
   | .invert, .num (.bool b) => pure (.num (.bool (!b)))
   | .invert, .bool b => pure (.bool (!b))
-  | .cast t, .intLit x => pure (.ofNumber (.ofInt t x))
-  | .cast t, .bool b => pure (.ofNumber (.ofInt t b.toNat))
+  | .cast t, .bool b => .ofNumber <$> castNumber (.bool b) t
   | .cast t, a => match a.number? with
-    | some x => pure (.ofNumber (x.cast t))
+    | some x => .ofNumber <$> castNumber x t
     | none => stuck "a conversion of a value that is no number"
   | _, _ => stuck "operand of the wrong type"
 

@@ -79,9 +79,9 @@ The literal that a subscript assignment assigns is built as it is evaluated. Onc
 :::
 
 ```pins
-MojoGrimoire.Check.getterOperand 17824851008742172590
+MojoGrimoire.Check.getterOperand 15645563096920029128
 
-MojoGrimoire.Check.literalOperand 15691146881800783451
+MojoGrimoire.Check.literalOperand 17777943947486937857
 
 MojoGrimoire.Check.LoadOrder 13533596954942619402
 

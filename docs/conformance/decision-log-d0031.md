@@ -9,8 +9,9 @@ the other values observed in the same loop.
 
 - Date: 2026-12-16
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Program: [The remainder alone](#the-remainder-alone). No suite program
-  yet. These floating literals still give a syntax error (exit 3).
+- Program: [The remainder alone](#the-remainder-alone), checked as source
+  by [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
+  program, since the result depends on the build.
 - Compiler: the first remainder was `-5.551115123125783e-17` by default
   and `0.0` at `-O0`.
 - Model: `FloatOp.mod.evalStored?` rounds the product before subtraction

@@ -66,28 +66,30 @@ private def rejectsInOrder (lineWithEarlier : Nat) (s : String) : Bool :=
     "0x1.2", "0o7.5", "0b1.copy()", "0xff.copy()", "0b1e2", "0o4E2", "0x1j"].all
   (rejectsInOrder 2)
 
+private def decimal (coefficient : Nat) (exponent : Int) : Tok :=
+  .float { coefficient, exponent }
+
 -- A dot immediately after a prefixed number leaves its base letter on
 -- the first line. Reading it as a member can shift the error to the next.
 #guard ["0xff.copy\n    ()", "0b11.\n    copy()", "0o7.\n    5"].all
   (rejectsInOrder 2)
 #guard tokens "0xff.01 0b1e2 0o4E2 0x1j"
-  [.int 0, .ident "xff", .decimalPoint, .int 1, .int 0, .ident "b1e2",
+  [.int 0, .ident "xff", decimal 1 (-2), .int 0, .ident "b1e2",
    .int 0, .ident "o4E2", .int 0, .ident "x1j"]
 
 -- A dot attached to a decimal number is a decimal point. A space
 -- or a closing parenthesis leaves the dot for member access (#206).
-#guard ["1_2.copy\n    ()", "1_2.\n    copy()", "00_0.\n    copy()", "1_2.\n    5",
-    "123.copy\n    ()", "0.\n    copy()", "123.\n    5"].all (rejectsInOrder 2)
+#guard ["1_2.copy\n    ()", "1_2.copy()", "00_0.copy()", "1_2. 5",
+    "123.copy\n    ()", "0.copy()", "123. 5"].all (rejectsInOrder 2)
 #guard tokens "1_2 .copy() (0xff).copy()"
   [.int 12, .sym ".", .ident "copy", .sym "(", .sym ")",
    .sym "(", .int 255, .sym ")", .sym ".", .ident "copy", .sym "(", .sym ")"]
 #guard ["1_2 .\n    5", "(1_2).\n    5", "0xff .\n    5", "name.\n    5"].all (rejectsInOrder 2)
 
--- Fraction and exponent digits are not standalone integers. Preserve
--- the separate parts and the earlier declaration's error (#1028).
+-- Fraction and exponent digits belong to one float literal, and are no
+-- integers with a leading zero (#1028).
 #guard tokens ".01 1e-01 1.E+02"
-  [.decimalPoint, .int 1, .int 1, .ident "e", .sym "-", .int 1,
-   .int 1, .decimalPoint, .ident "E", .sym "+", .int 2]
+  [decimal 1 (-2), decimal 1 (-1), decimal 1 2]
 #guard [".01", "1.01", "0xff.01", ".0x", "1e-01", "1e+01", "1.01e+02", "1.e-01",
     "1_2E-01", ".01_2e+01", "1E+0x"].all
   fun s => syntaxAt (earlier ++ mainWith s) 2
@@ -97,7 +99,7 @@ private def rejectsInOrder (lineWithEarlier : Nat) (s : String) : Bool :=
 -- Consume each complete ellipsis before deciding whether the next
 -- digit is part of a fraction or starts an integer.
 #guard tokens "...0xff ....01"
-  [.sym ".", .sym ".", .sym ".", .int 255, .sym ".", .sym ".", .sym ".", .decimalPoint, .int 1]
+  [.sym ".", .sym ".", .sym ".", .int 255, .sym ".", .sym ".", .sym ".", decimal 1 (-2)]
 #guard ["...01", "...0x", "...0b2", "......01", "1....01", "0xff...0x"].all
   fun s => syntaxAt (earlier ++ mainWith s) 5
 #guard ["..01", "....01", "1...01", "0xff....0x"].all

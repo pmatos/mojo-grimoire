@@ -163,7 +163,7 @@ MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
 MojoGrimoire.Parse.savesIndices 13936332004685097193
 
-MojoGrimoire.Parse.intIndices 12819486286780843029
+MojoGrimoire.Parse.intIndices 6910705071143703804
 
 MojoGrimoire.Parse.placeRunsCall 7507280383140762262
 
