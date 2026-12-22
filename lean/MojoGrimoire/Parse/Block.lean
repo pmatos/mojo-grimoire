@@ -287,7 +287,7 @@ def exprTail (fuel : Nat) (e : Expr) : P Expr :=
     let e ← if let some f ← acceptIs then pure (.call f [e, ← arith n binaryLevels]) else match ← acceptOp compOps with
       | some op => pure (.binary op e (← arith n binaryLevels))
       | none => pure e
-    orRest n (← andRest n e)
+    condRest n (← orRest n (← andRest n e))
 
 /-- Reads simple statements that `;` separates, an optional `;` after
 them and the end of their line, and records where each after the first

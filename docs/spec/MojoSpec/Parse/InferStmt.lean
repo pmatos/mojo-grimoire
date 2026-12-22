@@ -136,11 +136,11 @@ MojoGrimoire.Parse.writtenSetter 3307611467696787948
 
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
-MojoGrimoire.Parse.inferCond 1916471872781551724
+MojoGrimoire.Parse.inferCond 17430192831635677114
 
 MojoGrimoire.Parse.inferTarget 1028432288107266444
 
-MojoGrimoire.Parse.inferSimpleStmt 3546390662150656784
+MojoGrimoire.Parse.inferSimpleStmt 2211978720288325894
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 

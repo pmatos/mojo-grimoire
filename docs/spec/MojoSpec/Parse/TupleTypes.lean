@@ -43,13 +43,11 @@ value `None`. A trait is no type of an element.
 `Optional[T]` names a type of optional values in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples MojoGrimoire.Parse.inferTuples MojoGrimoire.Parse.tupleRounds
+:::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
 *Definition: the types of tuples of a program.* A program declares every
 type of tuples that it writes and that its literals have, the types of the
-elements before the type that holds them. The type of a literal can depend
-on that of another, through a variable or the result of a function, so
-the types are found in rounds until no new one appears. A program whose
-literals need more than 64 rounds is outside this definition.
+elements before the type that holds them. The section on the declarations
+that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds.
 :::
 
@@ -81,10 +79,6 @@ MojoGrimoire.Parse.programTuples 3260158167624253786
 MojoGrimoire.Parse.declareTuple 400001836171023774
 
 MojoGrimoire.Parse.writtenTuples 11715758475339219366
-
-MojoGrimoire.Parse.inferTuples 3778317627834588082
-
-MojoGrimoire.Parse.tupleRounds 343848799940353595
 
 MojoGrimoire.Parse.tuplePart 5166647348705338942
 

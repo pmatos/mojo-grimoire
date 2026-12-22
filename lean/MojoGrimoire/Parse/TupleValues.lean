@@ -98,9 +98,10 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   else none
 
 /-- The type expected of the argument `a` passed to the parameter `prm`: a
-tuple literal is made before it is passed, so nothing is expected of it. -/
+tuple literal is made before it is passed, so nothing is expected of it, nor
+of a conditional (#1753). -/
 def argumentTy (prm : Param) (a : Expr) : Ty :=
-  if a matches .call "$tuple" _ then .unknown else prm.ty
+  if a matches .call "$tuple" _ | .call "$if" _ then .unknown else prm.ty
 
 /-- `p[i]` where `p` has the type `t`, if that is a type of tuples and the
 index, as `infer` gives it, is an integer known when the program is
