@@ -35,6 +35,7 @@
   },
   "notes": [
     "2026-12-11: the probes v01 to v17 of #930's triage, re-run on the pin at both levels; the page, docs/conformance/decision-log-d0024.md, lists each. No suite program holds them: the model rejects them all as a syntax error, which the suite does not compare.",
-    "2026-12-11: a deeper line that starts with `;` after a one-line `if` (v17) is not skipped: the pin joins it to the `if`'s block and prints `1`, `2`, `3`; that is #906's question, not this entry's."
+    "2026-12-11: a deeper line that starts with `;` after a one-line `if` (v17) is not skipped: the pin joins it to the `if`'s block and prints `1`, `2`, `3`; that is #906's question, not this entry's.",
+    "2026-12-22: the same loss follows a one-line `comptime if`, `try`, `except` and nested `def`, and takes the rest of the body's own line too, as in `if a < b: sum = a b` (#1600). issue-1600-dropped-text.json has a draft that covers all of it and could be filed in place of this one."
   ]
 }
