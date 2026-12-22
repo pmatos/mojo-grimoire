@@ -67,13 +67,13 @@ MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
 MojoGrimoire.Check.checkGetterLoad 7736020973672795376
 
-MojoGrimoire.Check.checkGetterLoads 14994285204718916891
+MojoGrimoire.Check.checkGetterLoads 1748839063086650306
 
 MojoGrimoire.Check.finishGetterLoads 12905018576028303015
 
 MojoGrimoire.Check.loadLiteral 16765531391820185605
 
-MojoGrimoire.Check.finishCallWith 17657198071019590270
+MojoGrimoire.Check.finishCallWith 8005649624971358734
 
 MojoGrimoire.Check.finishCall 1802330982146611825
 

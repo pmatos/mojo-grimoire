@@ -79,7 +79,7 @@ MojoGrimoire.Parse.ArmTy.ty 16826181207515659480
 
 MojoGrimoire.Parse.armTy? 13655939686035018332
 
-MojoGrimoire.Parse.ArmTy.converts 16050556371607096897
+MojoGrimoire.Parse.ArmTy.converts 17176087760947217077
 
 MojoGrimoire.Parse.mergedTy 5583455858586078383
 

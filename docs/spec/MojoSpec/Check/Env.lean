@@ -43,7 +43,8 @@ the elements of a list literal of that type. A function type's name is
 $`f`, or, when $`f` is a method callee $`S.m`, the method $`m` of the
 struct $`S` as a function, its receiver its first argument; a reflected
 callee $`{\sim}S.m` swaps its first two inputs. The operands evaluate
-from left to right, with the right one bound to `self`. An `out` result
+from left to right, with the right one bound to `self`. A callee with turns
+sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
@@ -246,13 +247,13 @@ MojoGrimoire.Check.typeName 9353255088449738543
 
 MojoGrimoire.Check.asCallee 1025663493490606582
 
-MojoGrimoire.Check.findCallee 3746906990843329930
+MojoGrimoire.Check.findCallee 7780148369087444773
 
-MojoGrimoire.Check.lateGetter 15992948972525267864
+MojoGrimoire.Check.lateGetter 1953889125103530822
 
-MojoGrimoire.Check.callSig 17776624692607389476
+MojoGrimoire.Check.callSig 5047541891991269778
 
-MojoGrimoire.Check.methodSig 4638713344617947213
+MojoGrimoire.Check.methodSig 6493323098488351645
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 

@@ -171,7 +171,7 @@ MojoGrimoire.Check.methodResolution 4610985746920235862
 
 MojoGrimoire.Check.funResolution 1209621102047436614
 
-MojoGrimoire.Check.calleeResolution 11558308626256371288
+MojoGrimoire.Check.calleeResolution 11135203292454645404
 
 MojoGrimoire.Check.resolvedEarly 18343617273515696394
 

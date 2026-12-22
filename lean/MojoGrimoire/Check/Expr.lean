@@ -16,9 +16,9 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 mutual
-/-- The type of the expression `e`. Only `print` accepts a string literal. A call that returns a reference
-gives the value it points to, copied implicitly, unless `asRef` holds: then
-the reference itself is bound, by `ref`, and a place is read. -/
+/-- The type of the expression `e`. Only `print` accepts a string literal. A
+reference that a call returns gives the value it points to, copied implicitly,
+unless `asRef` holds: then `ref` binds it, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     (target : Option Place := none) (scalarArg := false) (project : Signature → Signature := id) : CheckM Ty :=
   match e with
@@ -43,7 +43,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     | .ok sig =>
       let sig ← literalResult prog f sig args
       checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
-        (fun fit => checkArgs prog fit f .call sig.params args sig.params.length args.length)
+        (fun fit => do
+          misfitsInTurn f sig.params <| args.attach.map fun ⟨a, _⟩ p => do
+            unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)
+          checkArgs prog fit f .call sig.params args sig.params.length args.length)
         (finishCall prog asRef late f (project sig) args)
     | .error err =>
       let builtin := builtinCall prog f args err (typeArgs prog args) (ownArgs prog args)
@@ -165,8 +168,8 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
   | e :: es => do let _ ← typeArg prog e; typeArgs prog es
   termination_by es => (sizeOf es, 2)
 
-/-- Types the own expressions of the arguments `es` of a call, as the
-compiler does before it matches them with the parameters (#89): a literal
+/-- Types the own expressions of the arguments `es` of a call, before they
+are matched with the parameters (#89): a literal
 by its elements, any other by `typeArg`, without the releases (#38).
 Those of a literal that initializes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := false) :
@@ -254,9 +257,8 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
-list, array or range is an argument of `__getitem__`. Only the first
-two overload it (`overloaded`). Elaboration names a temporary origin argument in
-an index and destroys it there, as the compiler does (#377). A list or range
+list, array or range is an argument of `__getitem__`. Elaboration names and
+destroys a temporary origin argument there (#377). A list or range
 index's misfit comes first (`listIndexOrder`). An index is read at once, so a
 literal loads the getters of its elements here. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do

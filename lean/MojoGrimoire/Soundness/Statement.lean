@@ -114,7 +114,7 @@ def scalarFun (fd : FunDecl) : Bool :=
 struct has the name `f`, and no struct has the name `S` when `f` is the
 callee `S.m` of a method (`calleeMethod`). -/
 def structFree (prog : Program) (f : Name) : Bool :=
-  (findStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone
+  (calleeStruct prog f).isNone && (calleeMethod f).all fun (s, _, _) => (findStruct prog s).isNone
 
 mutual
 /-- Whether every call that the scalar grammar admits in the expression
@@ -176,7 +176,7 @@ theorem scalarFun_parts {fd : FunDecl} (h : scalarFun fd = true) :
 /-- With no structs, every call runs no code of a struct. -/
 theorem structFree_nil {prog : Program} (noStructs : prog.structs = []) (f : Name) :
     structFree prog f = true := by
-  simp [structFree, findStruct, noStructs]
+  simp [structFree, calleeStruct, findStruct, noStructs]
 
 mutual
 /-- With no structs, every call of an expression runs no code of a struct. -/
@@ -226,7 +226,7 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
-    ∃ order raises, p = ⟨[], [⟨"main", [], .noneType, [], none, raises⟩], order, [], []⟩) := by
+    ∃ order raises, p = ⟨[], [⟨"main", [], .noneType, [], none, raises⟩], order, [], [], []⟩) := by
   intro prog mem _ fuel
   obtain ⟨order, raises, h⟩ := mem
   subst prog

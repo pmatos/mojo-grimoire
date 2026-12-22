@@ -1,0 +1,31 @@
+import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Turns
+
+/-!
+The uses of arguments given by keyword, and of the markers of parameters,
+that are outside the subset (#1740).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- An argument given by keyword to a function of the standard library, whose
+parameters the model does not name (#1740). -/
+def outsideKeyword (x : Name) : String := s!"the keyword argument `{x}` of a standard library call"
+
+/-- A call of a function value whose arguments, given by keyword, are
+evaluated in another order than that of the parameters (`turnedCallee`,
+#1740), when `value` says that `f` names one. -/
+def turnsOutside (value : Bool) (f : Name) : Option String :=
+  if !value || (calleeTurns f).1.isEmpty then none else
+    some "keyword arguments of a function value with an effect, out of the order of the parameters"
+
+/-- The use as a value of the function `f`, when it has default values or
+keyword-only parameters, which a function type does not hold yet (#1740). -/
+def functionValueOutside (prog : Program) (f : Name) : Option String :=
+  if (prog.defaults.lookup f).any (!·.isEmpty) || (prog.markers.lookup f).any (·.star.isSome) then
+    some "a function with default values or keyword-only parameters, used as a value"
+  else none
+
+end MojoGrimoire.Parse

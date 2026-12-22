@@ -58,7 +58,8 @@ of these classes, each with the names or types it concerns:
   (`negativeIndex`) or, into an array or an $`\mathsf{Int}`, past its last element
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a call with the wrong number of
-  arguments (`arityMismatch`), and an initialization of a type whose
+  arguments (`arityMismatch`), an argument given by a keyword that fills
+  no parameter (`unexpectedKeyword`), and an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
   misfit, since Mojo reports them alike): a construction with
   wrong arguments, a literal that does not fit the list or array it
@@ -129,7 +130,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 1874302981679388611
+MojoGrimoire.Check.CheckError 7384237428325905027
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

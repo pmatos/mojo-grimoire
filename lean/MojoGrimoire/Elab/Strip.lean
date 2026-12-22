@@ -195,7 +195,7 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
   | e :: rest =>
     simp only [elabOps]
     split <;> (try split) <;> (try split) <;> (try split) <;> (try cases backs.headD none) <;>
-      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest (afterRest order after _)]
+      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest]
 termination_by structural es
 
 /-- Elaborating an operand read late, a subscript or a literal, only

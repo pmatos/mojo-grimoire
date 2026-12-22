@@ -175,7 +175,7 @@ is a value behind a subscript, not a place of its own.
 These messages match no pattern of
 `tests/conformance/diagnostics.json`, so their probes record no class.
 Each states a condition of a library function that the program breaks, so
-the class `violatedConstraint` fits all but the last two. The step that
+the class `violatedConstraint` fits all but the last. The step that
 models vectors proposes it.
 
 | Message | Probes |
@@ -195,7 +195,6 @@ models vectors proposes it.
 | `shift must be greater than or equal to 0 and less than equal to the length` | `s_shift5` |
 | `size of the mask must match the output SIMD size` | `s_shuffle_few` |
 | `invalid index in the shuffle operation` | `s_shuffle_neg` |
-| `unexpected keyword parameter 'size'` | `c_kwsize` |
 | `invalid call to '__getitem__'`, for a slice | `l_slice` |
 
 ## The model

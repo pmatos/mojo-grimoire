@@ -16,18 +16,24 @@ open MojoGrimoire.Core
 order. The late getters among the arguments wait for the call
 (`slotted`). The String conversion to `Int` may raise, even on a known input,
 and so may a String's `format`, though a literal's does not.
-Like any other call, it checks its arguments first. -/
+Like any other call, it checks its arguments first. The own errors of
+arguments that have turns come before any misfit, as they are written
+(`misfitsInTurn`). -/
 def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (typing : CheckM Unit) (locations : CheckM (List PassedLoc))
     (check : Fit → CheckM (List (List Place × Nat)))
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
-  let fit := if (findStruct prog f).isSome then Fit.init (.struct f)
+  let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
     else if literalOperatorCall f && op.any (·.overloaded) then .overload f
     else if (op matches some (.compare .eq) | some (.compare .ne)) && !stringLiteralCall f then
       .overload f
     else .call
   let locs ← locations
+  if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
+    let s ← get
+    typing
+    set s
   callOrder typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
     fun marks => do

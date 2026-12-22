@@ -54,23 +54,24 @@ def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
 
 /-- The initializer that converts a value of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes
-the value. -/
-def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param) := do
+the value and the default values of the others. -/
+def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param × List Expr) := do
   let .struct s := t | none
   let sd ← findStruct prog s
   guard (!sd.implicitInits.isEmpty)
   let u := if u matches .str _ then .string else u
-  let (c, _) ← (initCandidates prog sd).zipIdx.find? fun (c, i) =>
+  let (c, i) ← (initCandidates prog sd).zipIdx.find? fun (c, i) =>
     sd.implicitInits.contains i && c.fd.params.head?.any (·.ty == u)
-  pure (c.name, ← c.fd.params.head?)
+  pure (c.name, ← c.fd.params.head?,
+    defaultValues prog (overloadName (s ++ ".__init__") i) c.fd.params.tail)
 
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
 transfer that its parameter does not take. -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
-  let (name, prm) ← implicitInit? prog (← r.2) t
+  let (name, prm, rest) ← implicitInit? prog (← r.2) t
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e
-  pure (.call name (e :: defaultArgs prog (name ++ ".__init__") 1), some t)
+  pure (.call name (e :: rest), some t)
 
 end MojoGrimoire.Parse

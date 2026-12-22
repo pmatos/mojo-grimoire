@@ -35,21 +35,39 @@ def conv : P (Option Conv) := do
     pure c?
   | _, _ => pure none
 
+/-- Reads the marker `/` or `*` that stands where a parameter may start, if
+one does, and the comma after it, and records it (`PState.paramMarkers`,
+#1740). The parameters before `/` are positional-only, and those after `*`
+keyword-only, so `/` comes after a parameter and `*` before one, each at
+most once and `/` first. -/
+def marker : P Unit := do
+  let { paramMarkers := m, paramCount := k, .. } ← get
+  if (← atSym "/") && ((← peek2) == some (.sym ",") || (← peek2) == some (.sym ")")) then
+    if m.slash.isSome then fail "cannot have two '/' markers"
+    if m.star.isSome then fail "cannot specify '/' marker after '*' marker"
+    if k == 0 then fail "'/' marker cannot be used at the start of the argument list"
+    let _ ← next
+    let _ ← acceptSym ","
+    modify fun s => { s with paramMarkers := { m with slash := some k } }
+  if (← atSym "*") && ((← peek2) == some (.sym ",") || (← peek2) == some (.sym ")")) then
+    if m.star.isSome then fail "cannot have two '*' markers"
+    let _ ← next
+    unless ← acceptSym "," do fail "'*' marker is not allowed at end of argument list"
+    if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
+    modify fun s => { s with paramMarkers := { s.paramMarkers with star := some k } }
+
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
 named `self` still needs a type. An initializer keeps its `out self`. A
 parameter passed `imm` or `var` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
-default has one. In an initializer, `*,` makes the parameters after it
-keyword-only (`PState.keywordOnly`). -/
+default has one, but for the keyword-only ones after `*` (`marker`). -/
 def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
   | 0, _ => fail "too many parameters"
   | n + 1, first => do
+    marker
+    if (← atSym "/") || (← atSym "*") then marker
     if ← acceptSym ")" then return []
-    if init && (← peek) == some (.sym "*") && (← peek2) == some (.sym ",") then
-      let _ ← next
-      let _ ← next
-      modify fun s => { s with keywordOnly := true }
     let c := (← conv).getD .read
     let x ← nonDiscardName
     let receiver := first && !init && c != .out
@@ -69,8 +87,9 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
       unless c == .read || c == .owned do fail "only `imm` and `var` parameters may have defaults"
       let e ← expr n
       modify fun s => { s with paramDefaults := s.paramDefaults ++ [(x, e)] }
-    else unless (← get).paramDefaults.isEmpty do
+    else unless (← get).paramDefaults.isEmpty || (← get).paramMarkers.star.isSome || c == .out do
       fail "required positional argument follows optional positional argument"
+    modify fun s => { s with paramCount := s.paramCount + 1 }
     if ← acceptSym "," then
       pure (p :: (← withLocals [x] (params selfTy init n (first && c == .out))))
     else
@@ -106,28 +125,27 @@ def typeParams : Nat → P (List (Name × List Name))
       pure [(t, bs)]
 
 /-- The name of an initializer whose parameters after `out self` are
-keyword-only, `ps`: the copy initializer, `*, copy: Self`, or the move
-initializer, `*, deinit move: Self` (`copyInitName`, #1594). Any other
-keyword-only parameter is a syntax error. -/
-def keywordInit (selfTy : Option Ty) (ps : List Param) : P Name :=
-  match selfTy, ps with
-  | some t, [⟨.out, "self", _⟩, ⟨.read, "copy", u⟩] =>
-    if u == t || u == .struct "Self" then pure copyInitName else bad
-  | some t, [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] =>
-    if u == t || u == .struct "Self" then pure moveInitName else bad
-  | _, _ => bad
-where bad := fail "expected a name"
+keyword-only, `ps`: `copyInitName` for the copy initializer, `*, copy: Self`,
+`moveInitName` for the move initializer, `*, deinit move: Self` (#1594), and
+`__init__` for any other. -/
+def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
+  let own (u : Ty) := selfTy == some u || u == .struct "Self"
+  match ps with
+  | [⟨.out, "self", _⟩, ⟨.read, "copy", u⟩] => if own u then copyInitName else "__init__"
+  | [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] => if own u then moveInitName else "__init__"
+  | _ => "__init__"
 
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`. A function or a method may take type parameters, which it
 leaves in the parser's state (`PState.typeParams`), and the default
-values of its parameters go to `PState.defaults`, under its name, or
-`S.m` for a method. -/
+values and the markers of its parameters go to `PState.defaults` and
+`PState.markers`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s =>
-    { s with lines := [], nextRef := 0, typeParams := [], paramDefaults := [], keywordOnly := false }
+    { s with lines := [], nextRef := 0, typeParams := [], paramDefaults := [], paramCount := 0,
+             paramMarkers := {} }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   if ← acceptSym "[" then
@@ -137,7 +155,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let ps ← params selfTy (f == "__init__") fuel true
   let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
-  let f ← if (← get).keywordOnly then keywordInit selfTy ps else pure f
+  let m := (← get).paramMarkers
+  let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (·.name)
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
@@ -169,12 +188,15 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let owner := match selfTy with
     | some (.struct s) => some s
     | _ => none
-  let d : Declared := ⟨owner, line, fd, raises⟩
+  let d : Declared := ⟨owner, line, fd, raises, m⟩
+  let earlier := (← get).declared.countP fun d => d.owner == owner && d.decl.name == f
+  let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }
   let ds := (← get).paramDefaults
-  unless ds.isEmpty do
-    modify fun s => { s with defaults := s.defaults ++ [(owner.elim f (· ++ "." ++ f), ds)] }
+  unless ds.isEmpty do modify fun s => { s with defaults := s.defaults ++ [(key, ds)] }
+  unless m == {} || f == copyInitName || f == moveInitName do
+    modify fun s => { s with markers := s.markers ++ [(key, m)] }
   pure fd
 
 /-- The decorators of a method: `@staticmethod`, whose method takes no

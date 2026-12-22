@@ -54,15 +54,15 @@ def lateDrops (backs : Bool) (post : List Place) : List Place × List Place :=
 temporaries made by the call, in reverse order of creation, and then `late`,
 the places that die once a call that writes back is done, before its
 write-backs (`writeBacks`, #1582). The first explicit argument has index `k`
-in the full argument list. -/
+in the full argument list, and those from it have the `turns`. -/
 def finishCall (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit)
-    (early late : List Place) (discard : Bool) (hid : List (List Place))
+    (early late : List Place) (discard : Bool) (hid : List (List Place)) (turns : List Nat)
     (k : Nat) (ps : List Pending) (res : EvalM Value) (args : List Arg) : EvalM Unit := do
   drop early
   if discard then destroy (← res)
-  dropMade destroy (drop [·]) args (madeBy k hid ps)
+  dropMade destroy (drop [·]) args (madeBy k hid ps turns)
   drop late
-  writeBacks destroy args
+  writeBacks destroy (inTurn (turnsAfter k turns) args)
 
 /-- What the normal end of the call `e` destroys (`finishCall`), destroyed
 in the same order when its callee raises instead, after the callee's own
@@ -71,10 +71,10 @@ the temporaries the call made, the last made first, and then `late`.
 Nothing is written back. The machine records that `e` raised, so that the
 values that die right after its statement die next (`unwindStep`). -/
 def finishRaised (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit)
-    (e : Expr) (early late : List Place) (hid : List (List Place)) (k : Nat) (ps : List Pending)
+    (e : Expr) (early late : List Place) (hid : List (List Place)) (turns : List Nat) (k : Nat) (ps : List Pending)
     (args : List Arg) : EvalM Unit := do
   drop early
-  dropMade destroy (drop [·]) args (madeBy k hid ps)
+  dropMade destroy (drop [·]) args (madeBy k hid ps turns)
   drop late
   modify ({ · with raisedAt := some e })
 
@@ -82,7 +82,22 @@ def finishRaised (destroy : Value → EvalM Unit) (drop : List Place → EvalM U
 raises (`finishRaised`), where the places `due` die after `late`. -/
 def callEnds (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit) (e : Expr)
     (early late due : List Place) (discard : Bool) (hid : List (List Place)) :=
-  (finishCall destroy drop early late discard hid, finishRaised destroy drop e early (late ++ due) hid)
+  let turns := match e with | .call f _ => (calleeTurns f).1 | _ => []
+  (finishCall destroy drop early late discard hid turns,
+    finishRaised destroy drop e early (late ++ due) hid turns)
+
+/-- Calls the function `fd` that `f` names with the arguments `as`, in the
+order of the text, of which `k` precede those that have turns: `call` takes
+the parameters and the arguments in the order of the declaration, so that
+the callee binds and destroys them so, and `fin` and `raised` end the call
+with those of the text. -/
+def callTurned (call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) →
+      (List Arg → EvalM Unit) → EvalM Result) (f : Name) (k : Nat) (fd : FunDecl) (as : List Arg)
+    (fin : Result → List Arg → EvalM Unit) (raised : List Arg → EvalM Unit) : EvalM Result :=
+  match turnsAfter k (calleeTurns f).1 with
+  | [] => call fd as fin raised
+  | ts => call { fd with params := inTurn ts fd.params } (inTurn ts as) (fun r _ => fin r as)
+      fun _ => raised as
 
 /-- Conditional cleanup of the value at `r`: nothing when it holds nothing,
 and the fields it holds, in order, when it is a struct partly built, as an

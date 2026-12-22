@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Turns
 
 /-!
 The places, expressions and statements of the core calculus.
@@ -349,24 +349,32 @@ def methodCallee (s m : Name) (reflected : Bool := false) : Name :=
   (if reflected then "~" else "") ++ s ++ "." ++ m
 
 /-- The struct and the method that the callee `f` names, and whether it is
-reflected, when it is a `methodCallee`. -/
+reflected, when it is a `methodCallee`, whatever its arguments' turns
+(`turnedCallee`). -/
 def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
+  let f := calleeName f
   let (reflected, g) := if f.startsWith "~" then (true, (f.drop 1).toString) else (false, f)
   match g.splitOn "." with
   | [s, m] => some (s, m, reflected)
   | _ => none
 
 /-- Whether the callee `f` is the setter that `q[i] = e` calls. A call of it
-that a program writes stays a method call. A name that does not end so is
-told apart without splitting it. -/
+that a program writes stays a method call, and so does one whose arguments
+have turns. A name that does not end so is told apart without splitting it. -/
 def setterCallee (f : Name) : Bool :=
-  f.endsWith ".__setitem__" &&
+  f.endsWith ".__setitem__" && (calleeTurns f).1.isEmpty &&
     (calleeMethod f).any fun (_, m, reflected) => m == "__setitem__" && !reflected
 
 /-- Whether the callee `f` is the reflected method that an operator calls on
 its right operand. -/
 def reflectedCallee (f : Name) : Bool :=
   (calleeMethod f).any (·.2.2)
+
+/-- The turns of the operands of a call of `f`: those of its arguments
+(`calleeTurns`), or of the operands of a reflected operator, whose method
+takes the right one first; none when each stands in its parameter's place. -/
+def operandTurns (f : Name) : List Nat :=
+  if reflectedCallee f then [1, 0] else (calleeTurns f).1
 
 /-- The in-place operator methods, including those whose operator syntax
 is outside the subset (#200). -/

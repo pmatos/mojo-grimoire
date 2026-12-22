@@ -32,7 +32,7 @@ transfer given to it: a read or a `ref` parameter, and a field of a
 def callBorrows (prog : Program) (f : Name) : List Bool :=
   match callSig prog f with
   | .ok sig =>
-    let fieldwise := (findStruct prog f).any fun sd => sd.init.isNone && sd.fieldwiseInit
+    let fieldwise := (calleeStruct prog f).any fun sd => sd.init.isNone && sd.fieldwiseInit
     sig.params.map fun prm =>
       prm.conv == .read || prm.conv == .ref || fieldwise && borrowedField prog prm.ty
   | .error _ => []

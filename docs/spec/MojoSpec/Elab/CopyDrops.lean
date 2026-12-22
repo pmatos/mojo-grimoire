@@ -88,7 +88,7 @@ A method taking its receiver by value may copy it first. A call may
 copy arguments into `var` parameters, or into those struct fields of a
 `@fieldwise_init` construction that `MojoGrimoire.Check.copiedField`
 selects. Consider these copies in operand order,
-from the right for a reflected operator,
+or by their turns when they have some,
 counting each source at its last copy. The next late getter releases
 the originals in that order. In `f(x[0], y, z[0])` a last copy of `y`
 therefore ends its lifetime between the two getters. A literal releases
@@ -127,9 +127,9 @@ MojoGrimoire.Elab.loadsGetter 13067595370635446004
 
 MojoGrimoire.Elab.beforeFirst 10320865365379553799
 
-MojoGrimoire.Elab.copyInputs 7961399315337001998
+MojoGrimoire.Elab.copyInputs 11608363323786762260
 
-MojoGrimoire.Elab.copyGroups 8085397639872713568
+MojoGrimoire.Elab.copyGroups 14025199060329985089
 
 MojoGrimoire.Elab.copyDrops 13993459398244343941
 
@@ -143,7 +143,7 @@ MojoGrimoire.Elab.pendingLoads 13749648567866045362
 
 MojoGrimoire.Elab.copiesFirst 18388228776897432818
 
-MojoGrimoire.Elab.releasesCopies 11245960952312394267
+MojoGrimoire.Elab.releasesCopies 864894580410083795
 
 MojoGrimoire.Elab.operandLoads 2534054070401517657
 

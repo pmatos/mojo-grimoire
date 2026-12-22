@@ -10,16 +10,16 @@
 {"name": "bn_p_1", "statements": ["p(1, y=11, a=True)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'p': missing required argument: 'b'"},
 {"name": "bn_p_3", "statements": ["p(1, y=11)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'p': missing required argument: 'b'"},
 {"name": "bn_p_5", "statements": ["p(y=11, z=12)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'p': missing required argument: 'a'"},
-{"name": "bn_p_6", "statements": ["p(1, 2, z=11, a=12)"], "outcome": "rejected", "diagnostic": "invalid call to 'p': unexpected keyword argument 'z'"},
+{"name": "bn_p_6", "statements": ["p(1, 2, z=11, a=12)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'p': unexpected keyword argument 'z'"},
 {"name": "bn_p_7", "statements": ["p(y=11)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'p': missing required argument: 'a'"},
 {"name": "bn_p_8", "statements": ["p(b=11, a=True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'p': value passed to 'a' cannot be converted from 'Bool' to 'Int'"},
 {"name": "bn_p_9", "statements": ["p(1, z=11, y=12)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'p': missing required argument: 'b'"},
 {"name": "bn_d_0", "statements": ["d(y=11, b=12, c=13)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'd': missing required argument: 'a'"},
 {"name": "bn_d_2", "statements": ["d(1, 2, 3, 4, z=11, c=12, a=13)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'd': unexpected argument"},
-{"name": "bn_d_3", "statements": ["d(a=11, z=12, c=13)"], "outcome": "rejected", "diagnostic": "invalid call to 'd': unexpected keyword argument 'z'"},
+{"name": "bn_d_3", "statements": ["d(a=11, z=12, c=13)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'd': unexpected keyword argument 'z'"},
 {"name": "bn_d_4", "statements": ["d(z=11, c=12)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'd': missing required argument: 'a'"},
 {"name": "bn_d_5", "statements": ["d(1, 2, True, 4, c=11)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'd': unexpected argument"},
-{"name": "bn_d_6", "statements": ["d(1, 2, z=11)"], "outcome": "rejected", "diagnostic": "invalid call to 'd': unexpected keyword argument 'z'"},
-{"name": "bn_d_7", "statements": ["d(1, y=11)"], "outcome": "rejected", "diagnostic": "invalid call to 'd': unexpected keyword argument 'y'"},
-{"name": "bn_d_10", "statements": ["d(1, 2, b=11)"], "outcome": "rejected", "diagnostic": "invalid call to 'd': unexpected keyword argument 'b'"}
+{"name": "bn_d_6", "statements": ["d(1, 2, z=11)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'd': unexpected keyword argument 'z'"},
+{"name": "bn_d_7", "statements": ["d(1, y=11)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'd': unexpected keyword argument 'y'"},
+{"name": "bn_d_10", "statements": ["d(1, 2, b=11)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'd': unexpected keyword argument 'b'"}
 ]}

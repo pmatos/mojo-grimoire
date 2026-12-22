@@ -67,8 +67,8 @@ where the getter of `s` takes its index `ref`, the getter of `m` in the
 index runs in its turn, before that of the first operand, which runs when
 the operands are loaded, so `m` lives until then. The literal that a subscript assignment assigns is made
 explicit as such a value is, while what the index reads lives
-(`assigned`). The right operand of a reflected operator is read before
-what the left one reads late (`afterRest`). A `var` argument
+(`assigned`). An operand whose turn comes first is read before what those
+of later turns read late (`OperandOrder.live`). A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late is read only
@@ -157,7 +157,7 @@ on each path without traversing that operand again.
 ```pins
 MojoGrimoire.Elab.elabExpr 7664585417759304502
 
-MojoGrimoire.Elab.elabOps 8676738284844637371
+MojoGrimoire.Elab.elabOps 15872396432417946721
 
 MojoGrimoire.Elab.elabLate 16360709671639422054
 

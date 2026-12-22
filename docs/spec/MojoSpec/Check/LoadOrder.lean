@@ -24,9 +24,12 @@ operation changes it through the reference, and no setter stores it back.
 A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct or a String. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
 :::
 
-:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.isReflected MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.stepAt MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
+:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.turns MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.stepAt MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
 A call first loads the deferred getters, builds the literals and copies the values passed to `var` parameters, in argument
-order. A fieldwise construction copies the operands of some of its struct fields so (`copiedField`). The other operands follow. A reflected operator loads its right operand first in each of these steps. So `show([g.n], w[g.n])` builds its
+order. A fieldwise construction copies the operands of some of its struct fields so (`copiedField`). The other operands follow. Operands that have turns are loaded by them in each of these steps
+(`LoadOrder.turns`): a reflected operator loads its right operand first, and
+a call whose arguments are given by keyword loads them in the order of its
+parameters. So `show([g.n], w[g.n])` builds its
 literal before it calls the getter of `w`. A one-element literal of `Int`
 is loaded as its element is, and retains its getter as any literal does.
 When a call borrows it through a named temporary, that cell is filled at
@@ -83,21 +86,19 @@ MojoGrimoire.Check.getterOperand 15645563096920029128
 
 MojoGrimoire.Check.literalOperand 17777943947486937857
 
-MojoGrimoire.Check.LoadOrder 13533596954942619402
+MojoGrimoire.Check.LoadOrder 10518303427843308888
 
-MojoGrimoire.Check.LoadOrder.param 13194433254438571194
+MojoGrimoire.Check.LoadOrder.param 14114471326857441737
 
-MojoGrimoire.Check.LoadOrder.rank 583251511695151433
+MojoGrimoire.Check.LoadOrder.rank 8163065857787679031
 
-MojoGrimoire.Check.callLoadOrder 6389167221859545472
+MojoGrimoire.Check.callLoadOrder 16037163109124737568
 
 MojoGrimoire.Check.binaryLoadOrder 16589715385694453771
 
 MojoGrimoire.Check.pendingArgs 14719086994462742153
 
-MojoGrimoire.Check.LoadOrder.isReflected 12617881622679968093
-
-MojoGrimoire.Check.LoadOrder.steps 10080312230002779511
+MojoGrimoire.Check.LoadOrder.steps 3565277946933176274
 
 MojoGrimoire.Check.LoadOrder.step 1516064556074222461
 
@@ -107,7 +108,7 @@ MojoGrimoire.Check.refElement 8032019108262869139
 
 MojoGrimoire.Check.getterCall 2814939343657690333
 
-MojoGrimoire.Check.LoadOrder.stepAt 4339531752633340229
+MojoGrimoire.Check.LoadOrder.stepAt 9928434212951651591
 
 MojoGrimoire.Check.loadsBack 8785662107685425074
 
@@ -142,4 +143,6 @@ MojoGrimoire.Check.builtShape 15869632602531180581
 MojoGrimoire.Check.builtTurn 92686289606211501
 
 MojoGrimoire.Check.builtTurn_eq 16143639477156305640
+
+MojoGrimoire.Check.LoadOrder.turns 10555990090392293756
 ```

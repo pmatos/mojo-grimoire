@@ -62,8 +62,9 @@ private def moveInit : List String :=
 #guard runLines (withT moveInit ["var x = T(1)", "var y = x", "print(y.n)"]) ==
   some (.finished ["del 1", "1", "del 1"])
 
--- Other keyword-only parameters are outside the subset: a syntax error.
+-- Another keyword-only parameter makes an initializer like any other
+-- (#1740).
 #guard runLines (withT ["def __init__(out self, *, other: Self):", "    self.n = other.n"]
-    ["print(1)"]) == none
+    ["print(1)"]) == some (.finished ["1"])
 
 end MojoGrimoireTest.Interp.OwnInits

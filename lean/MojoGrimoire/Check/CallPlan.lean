@@ -20,15 +20,29 @@ structure Node (prog : Program) (e : Expr) where
 
 abbrev Marks := List (List Place × Nat)
 
+def argMisfit (prog : Program) (fit : Fit) (f : Name) (a : Expr) (p : Param) : CheckM Unit := do
+  unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)
+
+theorem map_argMisfit (prog : Program) (fit : Fit) (f : Name) (args : List Expr) :
+    (args.attach.map fun ⟨a, _⟩ p => do
+      unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)) =
+      args.map (argMisfit prog fit f) := by
+  conv => rhs; rw [← List.attach_map_subtype_val args, List.map_map]
+  apply List.map_congr_left
+  rintro ⟨a, _⟩ _
+  cases a <;> rfl
+
 structure Args (prog : Program) (es : List Expr) where
   origins : Bool → List Name → List Param → CheckM Result
   changed : List Param → CheckM (List Place)
   locs : List Param → CheckM (List PassedLoc)
   run : Fit → Name → List Param → Nat → Nat → CheckM Marks
+  misfits : Fit → Name → List (Param → CheckM Unit)
   origins_eq : ∀ b os ps, origins b os ps = originsOf prog b os ps es passedMutable
   changed_eq : ∀ ps, changed ps = changedArgs prog ps es
   locs_eq : ∀ ps, locs ps = locationArgs prog ps es
   run_eq : ∀ fit f ps n m, run fit f ps n m = checkArgs prog fit f .call ps es n m
+  misfits_eq : ∀ fit f, misfits fit f = es.map (argMisfit prog fit f)
 
 variable {prog : Program} {e : Expr} {args : List Expr}
 
@@ -126,6 +140,9 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         let l ← p.pass fit f prm obtained (argRest .call (misfitRest (ownArgs prog args) next))
         let l ← argLocs prog obtained e l
         pure (l :: (← next))
+    misfits := fun fit f => (match (generalizing := false) e with
+      | .withDrops .. => fun _ => pure ()
+      | _ => fun prm => discard (p.pass fit f prm .call none)) :: tail.misfits fit f
     origins_eq := by
       intro b os ps
       cases ps <;> simp only [originsOf,tail.origins_eq,p.loc_eq] <;> rfl
@@ -143,7 +160,11 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
       cases ps <;> simp only [locationArgs,tail.locs_eq,p.normal] <;> rfl
     run_eq := by
       intro fit f ps n m
-      cases ps <;> simp only [checkArgs,tail.run_eq,p.pass_eq] <;> rfl }
+      cases ps <;> simp only [checkArgs,tail.run_eq,p.pass_eq] <;> rfl
+    misfits_eq := by
+      intro fit f
+      simp only [tail.misfits_eq, p.pass_eq, List.map_cons]
+      cases e <;> rfl }
 
 
 def Args.finish (a : Args prog args) (asRef late : Bool) (callee : Name) (sig : Signature)
@@ -167,7 +188,9 @@ def Args.call (a : Args prog args) (f : Name) (r l : Bool) (target : Option Plac
     rejectCalledVar prog f (typeArgs prog args)
     let sig ← literalResult prog f sig args
     checkInvocation prog f sig args.length (ownArgs prog args) (a.locs sig.params)
-      (fun fit => a.run fit f sig.params sig.params.length args.length)
+      (fun fit => do
+        misfitsInTurn f sig.params (a.misfits fit f)
+        a.run fit f sig.params sig.params.length args.length)
       (fun ks => a.finish r l f (project sig) ks)
 
 theorem Args.call_eq (a : Args prog args) (f : Name) (r l : Bool) (t : Option Place) (sc : Bool)
@@ -178,7 +201,7 @@ theorem Args.call_eq (a : Args prog args) (f : Name) (r l : Bool) (t : Option Pl
   · rfl
   · next sig h =>
     unfold checkExprAs
-    simp only [a.locs_eq,a.run_eq,a.finish_eq,h]
+    simp only [a.locs_eq,a.run_eq,a.misfits_eq,← map_argMisfit,a.finish_eq,h]
     rfl
 
 def Args.loc (a : Args prog args) (f : Name) (b : Bool) : CheckM Result := do
@@ -238,8 +261,8 @@ def prepare (prog : Program) (s : State) : (e : Expr) → Node prog e
 def prepareArgs (prog : Program) (s : State) : (es : List Expr) → Args prog es
   | [] => ⟨fun b os ps => originsOf prog b os ps [] passedMutable,
       fun ps => changedArgs prog ps [], fun ps => locationArgs prog ps [],
-      fun fit f ps => checkArgs prog fit f .call ps [],
-      fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ _ _ _ => rfl⟩
+      fun fit f ps => checkArgs prog fit f .call ps [], fun _ _ => [],
+      fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ _ _ _ => rfl, fun _ _ => rfl⟩
   | e :: es => (prepare prog s e).cons (prepareArgs prog s es)
 end
 

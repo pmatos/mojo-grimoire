@@ -82,7 +82,7 @@ Lists, `List[T]`, follow the rules of
   ([conformance-classes-init.md](conformance-classes-init.md#initializations-that-fit-no-initializer)).
 - For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
 - `List[T](capacity=n)` stays a syntax error: the model does not read
-  keyword arguments.
+  the keyword arguments of `List` (#1740).
 - `len` gives the length of a list or array, the
   [remaining length of a range](semantics-list-ranges.md#remaining-length)
   or 1 for an `Int`, a SIMD vector of width 1. `len` of a `Bool`, `None` or

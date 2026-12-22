@@ -190,11 +190,11 @@ MojoGrimoire.Interp.Pending.rank 3440121680037615258
 
 MojoGrimoire.Interp.fieldRank 9172634002903865936
 
-MojoGrimoire.Interp.loadFirst 7215901749399444801
+MojoGrimoire.Interp.loadFirst 12255257110855402746
 
 MojoGrimoire.Interp.Operand.literalRank 13761868757246876116
 
-MojoGrimoire.Interp.literalValues 16851141311943941744
+MojoGrimoire.Interp.literalValues 17656671166210793600
 
 MojoGrimoire.Interp.literalValue 18109538120776277915
 
@@ -202,7 +202,7 @@ MojoGrimoire.Interp.lateTemp 11055755197823039104
 
 MojoGrimoire.Interp.standingOperand 14785776722284769168
 
-MojoGrimoire.Interp.loadPair 6591408100551231308
+MojoGrimoire.Interp.loadPair 17647685906683081209
 
 MojoGrimoire.Interp.assignedOperand 5250674995682874849
 

@@ -31,7 +31,9 @@ Testing and advancing both read the cursor. The test gives `Bool`, and
 advancing gives the element type (`checkCursor`).
 A call of an overloaded name that no declaration fits is
 `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
-two declarations fit equally well is `ambiguousCall`, once its arguments
+two declarations fit equally well is `ambiguousCall`, and one whose
+arguments do not bind to the parameters of its only declaration is
+`arityMismatch` or `unexpectedKeyword`, each once its arguments
 are typed, so that an argument's own error comes first.
 Any other undeclared name may be a method of a string, and is otherwise
 `unknownVariable`.
@@ -52,6 +54,6 @@ which no reference gives, is held for the method's `self` (`methodCall`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 1995512406096264002
 
-MojoGrimoire.Check.builtinCall 4222186443831630338
+MojoGrimoire.Check.builtinCall 7047352007801916978
 
 ```

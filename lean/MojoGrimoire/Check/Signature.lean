@@ -197,9 +197,9 @@ operator or a subscript calls
 (`methodResolution`). A struct's initializer is resolved with its struct,
 and a name of no declaration resolves nothing. -/
 def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except CheckError Unit :=
-  if (findStruct prog f).isSome then pure () else
+  if (calleeStruct prog f).isSome then pure () else
   match calleeMethod f with
-  | none => (namedFuns prog f).forM (funResolution prog resolved)
+  | none => (namedFuns prog (calleeName f)).forM (funResolution prog resolved)
   | some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
     | some fd => methodResolution prog resolved s fd
     | none => pure ()

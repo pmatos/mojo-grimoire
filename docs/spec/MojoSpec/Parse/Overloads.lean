@@ -146,7 +146,7 @@ the setter, or is the reference that a getter with no setter returns.
 ```pins
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
-MojoGrimoire.Parse.Declared.distinct 196119042476892869
+MojoGrimoire.Parse.Declared.distinct 18402743745784137300
 
 MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
 
@@ -154,13 +154,13 @@ MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
 
 MojoGrimoire.Parse.Declared.repeatsFieldwise 986001783760983339
 
-MojoGrimoire.Parse.overloads 14757549361142457184
+MojoGrimoire.Parse.overloads 15658929210929128188
 
 MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
 MojoGrimoire.Parse.resolvedName 3672947997491762376
 
-MojoGrimoire.Parse.supportedOverloads 1436090298834957254
+MojoGrimoire.Parse.supportedOverloads 16574262095360902905
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
@@ -170,9 +170,9 @@ MojoGrimoire.Parse.overloadGroups 7425645932809345239
 
 MojoGrimoire.Parse.renameDecls 1166936180641707990
 
-MojoGrimoire.Parse.renameOverloads 7716898790076597541
+MojoGrimoire.Parse.renameOverloads 15166286817742536553
 
-MojoGrimoire.Parse.callCandidates 5767709542488795316
+MojoGrimoire.Parse.callCandidates 8200228796364231477
 
 MojoGrimoire.Parse.untypedList 15638051525969570892
 
@@ -184,7 +184,7 @@ MojoGrimoire.Parse.constantArg 17596087116880193402
 
 MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
-MojoGrimoire.Parse.TyEnv.resArg 16391362157766683851
+MojoGrimoire.Parse.TyEnv.resArg 8986930639906634871
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 6311444312783757318
 

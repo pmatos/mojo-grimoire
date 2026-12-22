@@ -161,7 +161,7 @@ MojoGrimoire.Check.extendParams 12369261621322624667
 
 MojoGrimoire.Check.extendConversion 6687738883287137305
 
-MojoGrimoire.Check.Fit.misfit 7386087707510057582
+MojoGrimoire.Check.Fit.misfit 11410134148340529417
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 

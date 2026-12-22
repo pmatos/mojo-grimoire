@@ -26,7 +26,7 @@ same explicit form.
 releases, depend only on which slots are live once it is done.
 :::
 
-:::readable MojoGrimoire.Elab.afterRest_congr MojoGrimoire.Elab.elabExpr_congr MojoGrimoire.Elab.elabOps_congr MojoGrimoire.Elab.elabLate_congr MojoGrimoire.Elab.elabWrapped_congr MojoGrimoire.Elab.elabPlaceSum_congr MojoGrimoire.Elab.elabPlace_congr
+:::readable MojoGrimoire.Elab.live_congr MojoGrimoire.Elab.elabExpr_congr MojoGrimoire.Elab.elabOps_congr MojoGrimoire.Elab.elabLate_congr MojoGrimoire.Elab.elabWrapped_congr MojoGrimoire.Elab.elabPlaceSum_congr MojoGrimoire.Elab.elabPlace_congr
 *Theorem: expressions.* The explicit form of an expression, of operands,
 of an operand read late and of a place depends only on which slots are
 live once they are evaluated, and on which are held while they are.
@@ -72,7 +72,7 @@ MojoGrimoire.Elab.indexEarlyOf_congr 4323235911568841452
 
 MojoGrimoire.Elab.elabPlaceSum_congr 2403613690252671603
 
-MojoGrimoire.Elab.afterRest_congr 15137143558951968758
-
 MojoGrimoire.Elab.elabWrapped_congr 1122145718544930294
+
+MojoGrimoire.Elab.live_congr 2299087333132909221
 ```

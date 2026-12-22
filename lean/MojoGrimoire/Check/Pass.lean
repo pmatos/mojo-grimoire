@@ -147,8 +147,9 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
 `f`, the `__init__` that a construction `f` calls, or the method that
 `f` names (`methodCallee`). -/
 def calleeBody (prog : Program) (f : Name) : Option Name :=
+  let f := calleeName f
   if (findFun prog f).isSome then some f
-  else if let some sd := findStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
+  else if let some sd := calleeStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
   else (calleeMethod f).map fun (s, m, _) => methodCallee s m
 
 /-- Records the call of the body `f` instantiates (`calleeBody`), in the

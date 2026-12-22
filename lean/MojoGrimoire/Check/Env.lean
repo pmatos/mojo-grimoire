@@ -60,7 +60,8 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
   match findFun prog f, calleeMethod f with
   | some fd, _ => some fd
   | none, some (s, m, reflected) =>
-    ((findStruct prog s).bind (findMethod · m)).map (asCallee · reflected)
+    ((findStruct prog s).bind (findMethod · m)).map fun fd =>
+      turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
 
 /-- Whether a call of `f` is a subscript `p[i]` that Mojo reads late: a
@@ -68,10 +69,11 @@ call of the `__getitem__` of a struct that also declares `__setitem__`,
 whose subscript is a place of its own, read, as a place operand is, once
 every operand of its operation is evaluated, when the getter is called.
 With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191). A name that does not end in
-`.__getitem__` is told apart without splitting it. -/
+in order, as any other call is (#191), and as a call whose arguments have
+turns is (`turnedCallee`). A name that does not end in `.__getitem__` is told
+apart without splitting it. -/
 def lateGetter (prog : Program) (f : Name) : Bool :=
-  f.endsWith ".__getitem__" && match calleeMethod f with
+  f.endsWith ".__getitem__" && (calleeTurns f).1.isEmpty && match calleeMethod f with
   | some (s, "__getitem__", false) =>
     (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
   | _ => false
@@ -119,8 +121,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
+  if let some why := misbinding? f then throw why.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
-  match findStruct prog f, findCallee prog f with
+  match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
     | none =>
@@ -195,6 +198,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else throw (.unknownAttribute (typeName t) m)
+  if let some why := misbinding? m then throw why.error else
   match t with
   | .listIter u k => match iteratorMethod u k m with
     | some sig => pure sig

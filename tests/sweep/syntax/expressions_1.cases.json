@@ -18,7 +18,7 @@
 {"name": "ex_call_dstar", "statements": ["def main():\n    var l = (1, 2)\n    print(**l)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'print': unexpected argument"},
 {"name": "ex_call_space", "statements": ["def main():\n    print (1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ex_call_tuple", "statements": ["def main():\n    print((1, 2)[0])"], "outcome": "finished", "stdout": ["1"]},
-{"name": "ex_call_assign_expr", "statements": ["def main():\n    var a = 1\n    print(a = 2)"], "outcome": "rejected", "diagnostic": "invalid call to 'print': unexpected keyword argument 'a'"},
+{"name": "ex_call_assign_expr", "statements": ["def main():\n    var a = 1\n    print(a = 2)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'print': unexpected keyword argument 'a'"},
 {"name": "ex_tuple_empty", "statements": ["def main():\n    var t = ()\n    print(len(t))"], "outcome": "finished", "stdout": ["0"]},
 {"name": "ex_tuple_one", "statements": ["def main():\n    var t = (1,)\n    print(len(t))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "ex_tuple_bare", "statements": ["def main():\n    var t = 1, 2\n    print(len(t))"], "outcome": "finished", "stdout": ["2"]},

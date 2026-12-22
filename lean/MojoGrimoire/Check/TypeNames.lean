@@ -23,6 +23,17 @@ def findStruct (prog : Program) (s : Name) : Option StructDecl :=
     let k ← overloadIndex s
     (← prog.structs.find? (·.name == baseName s)).variant k
 
+/-- The struct that the callee `f` constructs, if it names one. A
+construction whose arguments have turns (`calleeTurns`) sees the parameters
+of the initializer, or the fields that a fieldwise one takes, in the order
+of the arguments (#1740). -/
+def calleeStruct (prog : Program) (f : Name) : Option StructDecl :=
+  if !f.startsWith "#" then findStruct prog f else
+    let (ts, g) := calleeTurns f
+    (findStruct prog g).map fun sd => match sd.init with
+      | some fd => { sd with init := some { fd with params := inText (turnsAfter 1 ts) fd.params } }
+      | none => { sd with fields := inText ts sd.fields }
+
 /-- A handler always receives the built-in error, even in a program
 with its own declaration named `Error`. -/
 def errorTy (prog : Program) : Ty :=

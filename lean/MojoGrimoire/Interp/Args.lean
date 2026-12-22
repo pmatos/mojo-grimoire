@@ -37,11 +37,13 @@ def fillOrder (ps : List Place) : List Place :=
 `k`th are the pending arguments `ps`, and in each of which `hid` fills the
 hidden variables it gives: for each argument, those hidden variables, then
 the temporary it is evaluated into; then the temporaries of the subscripts
-read late among them, which are read once every argument is evaluated. -/
-def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) : List Made :=
+read late among them, which are read once every argument is evaluated, by
+their `turns`. -/
+def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) (turns : List Nat := []) :
+    List Made :=
   (List.range (max hid.length ps.length)).flatMap (fun j =>
     (hid[j]?.getD []).map .hidden ++ if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
-  (ps.zipIdx k).filterMap fun (p, i) => if p matches .temp _ | .literal _ none then some (.arg i) else none
+  (inTurn turns (ps.zipIdx k)).filterMap fun (p, i) => if p matches .temp _ | .literal _ none then some (.arg i) else none
 
 /-- Destroys, the last made first, as the compiler does (#199), what a call
 made (`made`): the temporaries among its arguments `args` with `destroy`,

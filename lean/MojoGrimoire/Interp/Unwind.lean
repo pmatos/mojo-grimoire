@@ -50,9 +50,9 @@ with `dropLoaded`, then what the evaluation of the others made, from the last
 one, with `dropPending`, a staged one as its getter left it. -/
 def loadOrRelease {α β : Type} (rank : α → Nat) (load : α → EvalM β)
     (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit) (xs : List α)
-    (reflected := false) (stage : α → EvalM (Option α) := fun _ => pure none) :
+    (turns : List Nat := []) (stage : α → EvalM (Option α) := fun _ => pure none) :
     EvalM (List β) := do
-  let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
+  let order := inTurn turns xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
   let mut staged : Array (Option α) := xs.toArray.map fun _ => none
   let mut made : List (α × β) := []
@@ -140,15 +140,15 @@ what the call has made if a getter raises, the getter of a subscript read
 late passed `mut` included. `call` calls the getter of an argument that is
 read, not copied, in the first round (`loadFirst`). -/
 def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
-    (ps : List Pending) (reflected := false)
+    (ps : List Pending) (turns : List Nat := [])
     (call : GetterCall) : EvalM (List Arg) :=
   let stage := fun
     | Pending.load o => do pure ((← stageWith call o).map .load)
     | _ => pure none
   if ps.any fun p => p.rank == 1 || p matches .mutLate .. then
     loadOrRelease Pending.rank load (fun _ => dropArg destroy) (dropPendingArg destroy) ps
-      reflected stage
-  else loadFirst Pending.rank load ps reflected stage
+      turns stage
+  else loadFirst Pending.rank load ps turns stage
 
 /-- Evaluates `es` in order with `operand`. If one raises, what those
 before it made dies, the last operand first, the elements of a literal in
@@ -164,19 +164,20 @@ where
       go rest (o :: made)
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
-them by field rank. Narrow the values as they enter the struct. A getter
+them by field rank, and by their `turns`, in whose order `sd` has its fields
+(`calleeStruct`). Narrow the values as they enter the struct. A getter
 whose field takes no copy is called with `call`, as a call's is. -/
 def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
     (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
-    (call : GetterCall) : EvalM Value := do
+    (call : GetterCall) (turns : List Nat) : EvalM Value := do
   let os ← operandsReleasing operand args
   let trivial := (← get).trivial
   let ranked := os.zipWith (fun o (_, t) =>
     (o, fieldRank prog trivial o t, Check.copiedField prog trivial t)) sd.fields
   let vs ← loadOrRelease (·.2.1) (load ·.1) (fun _ => destroy)
-    (fun x => (searchTemps x.1).reverse.forM destroy) ranked
+    (fun x => (searchTemps x.1).reverse.forM destroy) ranked turns
     (stage := fun x => do
       if x.2.2 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false)))
-  pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
+  pure (.struct sd.name (inTurn turns (sd.fields.zip vs) |>.map fun ((x, _), v) => (x, v.narrow)))
 
 end MojoGrimoire.Interp
