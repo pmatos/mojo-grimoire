@@ -146,7 +146,9 @@ The model agrees with 109 of the 144 probes. This folder's own
 `2.5 if c else n`, with `n` an `Int` and `c` a variable that is false, is
 not recorded: the default build runs it and `-O0` rejects the arm
 `2.5` given `Int`. It is kept in the project files under
-`numbers/left-out/literal-types/`.
+`numbers/left-out/literal-types/`. It is D-0014's shape, a constraint in code that
+a variable makes dead, and is case 5 of
+[its draft](../../../docs/conformance/compiler-bugs/d0014.json).
 
 ## Folded issues
 

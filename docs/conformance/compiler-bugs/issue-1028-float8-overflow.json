@@ -1,0 +1,39 @@
+{
+  "issue": 1028,
+  "title": "Float8 run-time overflow saturates at -O0 and -O1 and gives inf or NaN by default",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show(x: Float8_e4m3fn):\n    print(x + x, x * x, -x - x)\n\n\ndef main():\n    show(448.0)\n",
+  "compiler": "prints `448.0 448.0 -448.0` at -O0 and -O1 and `nan nan nan` at the default level and -O3; the other Float8 types alike (Float8_e5m2 gives `inf`); the same operations on a list element in a loop saturate at every level",
+  "fixed": "gives one result at every level, whether the operand is an argument or a list element. The human has not ruled which",
+  "model": "has no Float8 values yet; the probes o_arith_* and p_special_* of the Float8 types are not recorded, and the model leaves run-time Float8 overflow outside the subset when it evaluates it (tests/sweep/floats/README.md, \"The programs left out\")",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Float8 arithmetic past the largest finite value saturates at -O0 and -O1 and gives infinity or NaN at the default level, when the operands are function arguments\n\n### Bug description\n\nFor the four `Float8` types, `+`, `*` and `-` on function arguments whose exact result is past the largest finite value saturate to that value at `-O0` and `-O1`. At the default level and `-O3` the same program gives infinity (`Float8_e5m2`) or NaN (the other three types). With the operand read from a list in a loop, every level saturates.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef show(x: Float8_e4m3fn):\n    print(x + x, x * x, -x - x)\n\n\ndef main():\n    show(448.0)\n```\n\n```sh\nmojo build -O0 repro.mojo -o repro0 && ./repro0\nmojo build -O1 repro.mojo -o repro1 && ./repro1\nmojo build repro.mojo -o repro && ./repro\n```\n\n### Actual behavior\n\n`-O0` and `-O1` print `448.0 448.0 -448.0`. The default level and `-O3` print `nan nan nan`.\n\n### Further observations\n\n```mojo\ndef show[T: DType](x: Scalar[T]):\n    print(x + x, x * x, -x - x)\n\n\ndef main():\n    show(Float8_e4m3fn(448))\n    show(Float8_e4m3fnuz(240))\n    show(Float8_e5m2(57344))\n    show(Float8_e5m2fnuz(57344))\n    var xs = [Float8_e4m3fn(448)]\n    for i in range(len(xs)):\n        var y = xs[i]\n        print(y + y, y * y, -y - y)\n```\n\n| Line | `-O0`, `-O1` | default, `-O3` |\n| --- | --- | --- |\n| `Float8_e4m3fn` | `448.0 448.0 -448.0` | `nan nan nan` |\n| `Float8_e4m3fnuz` | `240.0 240.0 -240.0` | `nan nan nan` |\n| `Float8_e5m2` | `57344.0 57344.0 -57344.0` | `inf inf -inf` |\n| `Float8_e5m2fnuz` | `57344.0 57344.0 -57344.0` | `nan nan nan` |\n| list element in a loop | `448.0 448.0 -448.0` | `448.0 448.0 -448.0` |\n\nDivision by zero behaves the same way: with `Float8_e5m2` arguments `a = 1.0` and `b = 0.0`, `print(a / b, -a / b)` prints `57344.0 -57344.0` at `-O0` and `-O1`, and `inf -inf` at the default level and `-O3`. All results are the same with `--fp-mode contract=off`.\n\n### Expected behavior\n\nOne result at every optimization level, and the same result whether the operand is an argument or a list element. Narrowing a larger float to a `Float8` type at run time saturates at every level, so either every line saturates, or every line gives infinity or NaN.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+  },
+  "notes": [
+    "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",
+    "2026-12-22: every program here was rebuilt with `--fp-mode contract=off` at -O0 and at the default level: the results are the same as without the flag, so none of it is floating-point contraction.",
+    "2026-12-22: found by the float probes of #1028 (left-out programs o_arith_Float8_* and p_special_Float8_* in the project files under numbers/left-out/floats/). D-0027 is the same family for local `**`: there the local power saturates only at -O0, while the explicit local products give NaN or infinity at every level and list elements saturate at every level; here the products of function arguments change with the level too. The human may want to file both together."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, at -O0, -O1, -O3 and the default level; no newer nightly was run"
+  }
+}

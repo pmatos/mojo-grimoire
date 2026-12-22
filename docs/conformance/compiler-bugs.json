@@ -375,6 +375,34 @@
       "title": "a keyword argument that names an already filled parameter goes into **kwargs with no error",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1740.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1331,
+      "title": "integer MIN // -1, MIN % -1 and / by zero change with the optimization level",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1331-division.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1331,
+      "title": "Bool scalar * fails with an internal pop.mul error, and builds from constants above -O0",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1331-bool-product.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1028,
+      "title": "Float8 comparisons, // and % on run-time values fail to build at -O0 and -O1",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1028-float8-compare.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1028,
+      "title": "Float8 run-time overflow saturates at -O0 and -O1 and gives inf or NaN by default",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1028-float8-overflow.json"
     }
   ]
 }
