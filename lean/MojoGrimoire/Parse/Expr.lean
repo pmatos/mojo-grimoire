@@ -3,9 +3,11 @@ import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
+import MojoGrimoire.Parse.Continuation
+import MojoGrimoire.Core.Conditional
 
 /-!
-The parsing of expressions, with Mojo's precedence, loosest first: `or`,
+The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
 `and`, `not`, comparisons, `|`, `^`, `&`, shifts, `+` and `-`, `*`, `/`, `//`
 and `%`, unary `-`, `+` and `~`, `**` (`MojoGrimoire.Parse.binaryLevels`), and
 then the postfix forms of a primary expression.
@@ -182,8 +184,17 @@ def expr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    let a ← andExpr n
-    orRest n a
+    condRest n (← orRest n (← andExpr n))
+
+/-- Reads the rest of the conditional `a if c else b` (#1753). -/
+def condRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    unless ← acceptTernaryIf do return a
+    let c ← orRest n (← andExpr n)
+    expectTernaryElse
+    pure (.call condCall [c, a, ← expr n])
 
 /-- Reads the rest of a chain of `or`. -/
 def orRest (fuel : Nat) (a : Expr) : P Expr :=

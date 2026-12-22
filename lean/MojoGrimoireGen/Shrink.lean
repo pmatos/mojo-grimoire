@@ -31,13 +31,15 @@ def genFuel : Nat := 2000
 /-- The outcome that the model predicts for a program as the parser reads
 it, before inference, when the program is a defined one: its printed text
 reads back as itself, validation accepts it, and its run finishes, or fails
-with an index out of bounds, within `genFuel`. A run that gets stuck, runs
+with an index out of bounds or an error that leaves `main`, within
+`genFuel`. A run that gets stuck, runs
 out of fuel or is rejected is no defined program. -/
 def defined (raw : Program) : Option Outcome :=
   match run (inferRaw raw) genFuel with
   | .finished out => if raw.roundTrips then some (.finished out) else none
   | .failed .indexOutOfBounds out =>
     if raw.roundTrips then some (.failed .indexOutOfBounds out) else none
+  | .failed (.raised m) out => if raw.roundTrips then some (.failed (.raised m) out) else none
   | _ => none
 
 mutual

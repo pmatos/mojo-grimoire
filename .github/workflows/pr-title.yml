@@ -1,5 +1,10 @@
 # The PR title becomes the squash commit on main, so it must be a Conventional
 # Commit header. Uses the same commit-msg hook that checks local commits.
+#
+# Skipped on Mergify's queue draft PRs, whose titles never reach main. Mergify
+# edits a draft's body about every 30 seconds, and each edit started a run.
+# The ruleset accepts a skipped check there; the queue_conditions of
+# .mergify.yml still need this check to succeed on the PR itself.
 name: PR title
 
 on:
@@ -12,6 +17,7 @@ permissions:
 jobs:
   pr-title:
     name: PR title
+    if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

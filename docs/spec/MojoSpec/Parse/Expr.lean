@@ -16,8 +16,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-The syntax of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `|`, `^`, `&`, the shifts, `+` and `-`, `*`, `/`,
+The syntax of expressions, with Mojo's precedence, loosest first:
+`if` … `else`, `or`, `and`, `not`, comparisons, `|`, `^`, `&`, the shifts, `+` and `-`, `*`, `/`,
 `//` and `%`, unary `-`, `+` and `~`, `**`,
 and then the postfix forms of a primary expression.
 
@@ -109,11 +109,12 @@ A type as an index, the pair in `Array[T, n]`, and the callee in
 still applies to the result of that subscript.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
-e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
+e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
+ & \mid & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e~\mathsf{is}~e \mid e~\mathsf{is}~\mathsf{not}~e \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
@@ -129,7 +130,8 @@ p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 
 The rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
-operators of those levels associate to the left; a
+operators of those levels associate to the left, and a conditional to
+the right: `a if c else b if d else e` is `a if c else (b if d else e)`. A
 comparison, `is` and `is not` among them, is not chained, and `not` takes a comparison or another `not`.
 Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
 takes a postfix chain on its left and a unary expression on its right.
@@ -180,7 +182,7 @@ MojoGrimoire.Parse.startsOperand 1738853244409358206
 
 MojoGrimoire.Parse.stringRest 10019801285335302835
 
-MojoGrimoire.Parse.expr 8344607956152728764
+MojoGrimoire.Parse.expr 8308104295422629246
 
 MojoGrimoire.Parse.orRest 13108786146660171436
 
@@ -233,4 +235,6 @@ MojoGrimoire.Parse.arithRest 12598633898049143815
 MojoGrimoire.Parse.powRest 16024551625575913438
 
 MojoGrimoire.Parse.binaryLevels 5740250444058543272
+
+MojoGrimoire.Parse.condRest 5483287896634000520
 ```

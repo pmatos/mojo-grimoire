@@ -51,15 +51,11 @@ def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × O
 
 /-- Infers inside the condition `c` of an `if` or a loop, which tests a
 struct that declares `__bool__` with it, or an `Int` or a list, and
-borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
+borrows a transfer of an `Int` or a list (`truthTest`, #187, #361). A struct
 condition is the call that the compiler makes, so a `deinit self` takes
-a copy or a transfer as any call does. A type without `__bool__` gets
-the same `truth` test too. Its missing method is reported after typing
-the operand and before reading it (`unaryMisfit`, #195). -/
+a copy or a transfer as any call does. -/
 def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
-  let (c', t) := inferExpr prog env .unknown c
-  if (lacks prog "__bool__" t).isSome then .unary .truth c'
-  else toBool prog c' t
+  truthTest prog (inferExpr prog env .unknown c)
 
 /-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
 call `q.__setitem__(i, v)`: only `q[i] = v` types `v` against what the
