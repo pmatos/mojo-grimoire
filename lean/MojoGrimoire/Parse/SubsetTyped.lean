@@ -44,7 +44,7 @@ The walk follows the subset's (`MojoGrimoire.Parse.Stmt.blockOutside`),
 statement by statement in the order of the file, each before the
 statements it holds, and reports the line where the statement starts. It
 infers each statement as inference does, from the types of the variables
-declared before it (`MojoGrimoire.Parse.inferStmt`), and looks at what
+declared before it (`MojoGrimoire.Parse.inferSimpleStmt`), and looks at what
 inference makes of it: the type of a member's receiver, and the method
 that an operator calls.
 -/
@@ -55,12 +55,11 @@ open MojoGrimoire.Core
 open MojoGrimoire.Check (callSig findStruct methodSig)
 
 /-- What the typed walk of one body needs: the program as inference reads
-it and the type it expects of a returned value and its `out` result
+it and the type it expects of a returned value
 (`FunDecl.inferStart`). -/
 structure TypedScope where
   prog : Program
   result : Ty
-  out : Option Name
 
 /-- A member outside the subset. This includes compile-time members,
 uses of a range that depend on another feature, members
@@ -308,7 +307,7 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
-    let (st', env') := inferStmt sc.prog sc.result sc.out env st
+    let (st', env') := inferSimpleStmt sc.prog sc.result env st
     foundTyped k (Stmt.ownTypedOutside sc env st')
     pure (k + 1, env')
 
@@ -348,9 +347,9 @@ def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     : Option (Nat × TypedExclusion) :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
-  let (result, out, env) := FunDecl.inferStart resolved fd
+  let (result, _, env) := FunDecl.inferStart resolved fd
   let env := { env with invalidRange := some invalidRangeResult }
-  match Stmt.blockTypedOutside ⟨prog, result, out⟩ env 0 fd.body with
+  match Stmt.blockTypedOutside ⟨prog, result⟩ env 0 fd.body with
   | .error (k, reason) => some (lines.getD k 0, reason)
   | .ok _ => none
 

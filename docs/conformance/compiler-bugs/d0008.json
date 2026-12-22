@@ -3,6 +3,10 @@
   "title": "Range distance overflow gives incorrect lengths and can abort list construction",
   "ruled": "2026-11-19",
   "decision_log": "D-0008",
+  "suite_programs": [
+    "ranges/length_after_step",
+    "ranges/length_wide"
+  ],
   "reference": {
     "release": "1.3.0.dev2026111905",
     "commit": "a549e6a6"

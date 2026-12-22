@@ -191,7 +191,7 @@ way, by its outcome, its output or its class, takes its place, until none
 does or 400 builds are spent. The shrunk program is then built at `-O0`,
 and a disagreement that is gone there is reported as a compiler bug (#242).
 A shrunk program whose text, without comments and blank lines, is that of
-a suite program that `known.json` or `compiler-bugs.json` names is listed
+a suite program that `known.json` or a record of `compiler-bugs/` names is listed
 with its entry and not reported again. Every other disagreement is written
 to `DIR` (`differ-out` by default): the program, the shrunk one, and how
 they disagree. `scripts/test_conformance_differ.py` tests the command

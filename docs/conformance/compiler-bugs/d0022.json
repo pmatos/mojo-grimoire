@@ -3,6 +3,13 @@
   "title": "a field of a value that dies field by field, read only through a sub-field in a while loop, is destroyed before the loop",
   "ruled": "2026-12-10",
   "decision_log": "D-0022",
+  "suite_programs": [
+    "structs/deinit_field_read_in_loop",
+    "structs/deinit_field_inner_read_in_loop",
+    "structs/deinit_field_read_in_loop_test",
+    "structs/deinit_field_list_read_in_loop",
+    "structs/deinit_method_field_read_in_loop"
+  ],
   "reference": {
     "release": "1.3.0.dev2026111905",
     "commit": "a549e6a6"
