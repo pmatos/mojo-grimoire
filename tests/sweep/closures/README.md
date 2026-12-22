@@ -72,9 +72,9 @@ to.
    (`us_y13`, `dt_read_after`, `ne_*`), and moving it away before is
    `uninitializedUse` at the later use (`us_moved_while_captured`, `us_x17`,
    `va_*_move*` but for `va_var_*`). A bare use given to an owner copies as
-   long as the closure is used later (`us_x15`, `us_x16`). A variable captured by `var` is not
-   used by the closure's later uses, and may die, move or change on its own
-   (`us_x18`, `us_y25`, `va_var_*`).
+   long as the closure is used later (`us_x15`, `us_x16`). A variable
+   captured by `var` is not used by the closure's later uses, and may die,
+   move or change on its own (`us_x18`, `us_y25`, `va_var_*`).
 6. **A call passes the variables.** `f(a)` behaves as a call of a function
    with one more argument for each variable that `f` refers to, a read one
    for `imm` and a `mut` one for `mut`:
