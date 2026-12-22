@@ -1,5 +1,6 @@
 """Tests of scripts/conformance_cases.py, and of how the recorder reads the
-failure of a negative integer power (#1331); test_conformance.py runs them."""
+failures that name the library's source (#1331, #1332); test_conformance.py
+runs them."""
 
 import io
 import json
@@ -18,10 +19,16 @@ from conformance import (
     recorded,
 )
 from conformance_cases import assemble, dumps, expand, store
-from conformance_compiler import NEGATIVE_POWER, Result, failed_output
+from conformance_compiler import (
+    EMPTY_TAKE,
+    NEGATIVE_POWER,
+    Result,
+    failed_output,
+)
 
 PROGRAM = Path("/x/a.mojo")
-LINE = f"ABORT: Mojo/stdlib/std/simd.mojo:4117:18: {NEGATIVE_POWER}"
+POWER = f"ABORT: Mojo/stdlib/std/simd.mojo:4117:18: {NEGATIVE_POWER}"
+TAKE = f"ABORT: Mojo/stdlib/std/collections/optional.mojo:791:18: {EMPTY_TAKE}"
 
 TEMPLATE = """\
 #each
@@ -137,27 +144,41 @@ class Cases(unittest.TestCase):
             )
 
 
-class NegativePower(unittest.TestCase):
+class LibraryFailure(unittest.TestCase):
+    def test_the_message_of_an_empty_take(self):
+        self.assertEqual(
+            EMPTY_TAKE,
+            "`Optional.take()` called on empty `Optional`. Consider using "
+            "`if optional:` to check whether the `Optional` is empty before "
+            "calling `.take()`, or use `.or_else()` to provide a default value.",
+        )
+
     def test_the_last_line_is_the_reason_and_not_output(self):
-        for prior in ((), ("before",), (LINE,)):
-            with self.subTest(prior=prior):
-                text = "\n".join((*prior, LINE)) + "\n"
-                self.assertEqual(failed_output(text, PROGRAM), (prior, NEGATIVE_POWER))
+        for line, reason in ((POWER, NEGATIVE_POWER), (TAKE, EMPTY_TAKE)):
+            for prior in ((), ("before",), (line,)):
+                with self.subTest(line=line, prior=prior):
+                    text = "\n".join((*prior, line)) + "\n"
+                    self.assertEqual(failed_output(text, PROGRAM), (prior, reason))
 
     def test_similar_text_is_ordinary_output(self):
-        for text in (
-            LINE + "\nafter",
-            "before " + LINE,
-            LINE + "!",
-            LINE.replace("ABORT:", "ERROR:"),
-            LINE.replace("Mojo/stdlib/std/simd.mojo", "/x/a.mojo"),
-            LINE.replace("4117", "0"),
-            LINE.replace("negative", "large"),
+        for line, source, number, word in (
+            (POWER, "Mojo/stdlib/std/simd.mojo", "4117", "negative"),
+            (TAKE, "Mojo/stdlib/std/collections/optional.mojo", "791", "empty"),
         ):
-            with self.subTest(text=text):
-                self.assertEqual(
-                    failed_output(text, PROGRAM), (tuple(text.splitlines()), None)
-                )
+            for text in (
+                line + "\nafter",
+                "before " + line,
+                line + "!",
+                line.replace("ABORT:", "ERROR:"),
+                line.replace(source, "/x/a.mojo"),
+                line.replace(source, "Mojo/stdlib/std/../a.mojo"),
+                line.replace(number, "0"),
+                line.replace(word, "large"),
+            ):
+                with self.subTest(text=text):
+                    self.assertEqual(
+                        failed_output(text, PROGRAM), (tuple(text.splitlines()), None)
+                    )
 
 
 if __name__ == "__main__":

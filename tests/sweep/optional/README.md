@@ -84,7 +84,7 @@ precise which values become one without being asked.
    - `o.take()` moves the value out and leaves `o` empty (`c_take*`). It
      needs a variable that can change (`c_take_readonly`,
      `c_take_result`). On an empty one the program fails as `value()`
-     does.
+     does, with the message for its own name (`c_take_empty*`).
    - `o.or_else(d)` gives the value or `d`. It takes both by value: `d`
      is always evaluated, `o` is copied when it is used later and moved
      when not or with `o^`, and the one not chosen dies in the call
@@ -117,15 +117,6 @@ precise which values become one without being asked.
 
 The random programs of [tuples](../tuples/README.md#tested-by-prediction)
 test rules 2, 4, 5 and 6 with tuples.
-
-## Not recorded
-
-`take()` on an empty `Optional` ends the program as `value()` does, with
-the same message for its own name, printed on standard output as a line
-that starts with `ABORT:`. The human's ruling of 2026-12-16 on #1332 lets
-the runner read that line as the reason of the failure for `value()`
-only, so the two probes of it would record it as a line the program
-printed. They wait for a ruling on `take()`.
 
 ## Probes
 
