@@ -57,7 +57,15 @@ file that names it, the sweep's included. After a change to
 [the random statements](../../docs/decisions/conformance-generated.md#random-statements).
 `lean/MojoGrimoireSuite.lean` assembles the same programs for the checks of
 every build. Programs cannot import a shared module instead,
-because the model reads no `import` yet.
+because the model reads one file.
+
+In the sweep, a row may hold a whole program of several files in place of
+statements, as in [`modules/`](../sweep/modules/README.md):
+`{"name": "n", "files": {"main.mojo": "...", "a.mojo": "..."}}`. `entry`
+names the file to run when it is not `main.mojo`, and `record` adds `at`,
+the file and line of the compiler's first error. A cases file of such
+programs has no template. `lean/MojoGrimoireSuite.lean` reads each file as a
+program by itself, because the model reads one file.
 
 Those on which the model is wrong are in
 [`tests/sweep/generated/`](../sweep/README.md).
