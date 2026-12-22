@@ -291,6 +291,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let p := if refSubscript prog env p
       then getterCalls prog env (toString env.vars.length) p else p
     let (x, e) ← targetCall p
+    guard (env.refResult prog e)
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
   | .expr (.call f [.place p, rhs]) => do
     let (_, op) ← augOps.find? (·.1 == f)
@@ -301,6 +302,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       else if let some (s, t) := through
       then (fun q => .assign q (.binary op (.place q) rhs), inPlaceThrough prog env s t op rhs)
       else (fun q => .expr (.call f [.place q, rhs]), id)
+    if (p.refCalls []).head?.any (!env.refResult prog ·.2) then none
     let key := match (p.refCalls []).head? with
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
