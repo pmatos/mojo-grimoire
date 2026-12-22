@@ -34,7 +34,8 @@ exit. The probes kept that and added two things: a manager with no
      exits (`ep_place_later`, `ep_elem_change`, `ep_place_mut`, `m_ref_change`).
      It dies after its last use, which may be that `__exit__`
      (`place_last`, `place`). A body that moves it away must put a value
-     back (`ep_place_moved_in`, `mgr_moved_in`, `mgr_moved_in_back`).
+     back (`mgr_moved_in`, `mgr_moved_in_back`); `_ = c^` moves nothing
+     (`ep_place_moved_in`).
    - `with A as x, B as y:` is `with A as x:` around `with B as y:`. So `B`
      may use `x` (`second_uses`, `two_dep`), the exits run last to first
      (`two`), and an error in making, entering or leaving `B` is one in the
@@ -65,7 +66,7 @@ exit. The probes kept that and added two things: a manager with no
      `__exit__` has run.
    - **Without one**, it is the other way round. The manager dies right
      after `__enter__`, unless the value refers into it (`t_ref_noexit`,
-     `refF_no_*`), and the **value** is kept until the block is left,
+     `refF_no_anon`), and the **value** is kept until the block is left,
      named or not, on every way out (`own`, `own_noas`, `raise_own`,
      `p_brk_noexit`, `rT_no_*`). So it is still in use at the end of the
      block, and moving it away is `uninitializedUse` (`ret_x_noexit`,
