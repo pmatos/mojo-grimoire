@@ -165,18 +165,18 @@ table instead (point 8), and a dictionary literal copies each pair twice.
      in the order of the old slots.
    - `clear()` and `take_items()` keep the size (`t_dense`,
      `t_takeloop_order`). A dictionary literal, and `capacity=n`, start
-     with slots enough for their pairs (`t_capctor`); a set literal starts
-     with 16.
+     with the fewest slots of which their pairs take up at most 7/8, and
+     at least 16 (`t_capctor`, `t_capacity`); a set literal starts with 16.
 9. **The hash.** With `lo` and `hi` the halves of a 128-bit product,
    `fold(a, b) = lo(a·b) ^ hi(a·b)` on 64-bit numbers, all sums and
    products modulo 2⁶⁴. The state starts as `P0`, takes each part of the
    value in turn, and gives `fold(b, P1)` rotated left by `b mod 64`
-   (`t_misc`, `t_fltd`, and `t_strs` of the set folder).
+   (`t_misc`, `t_fltd`, `t_hash_*`, and `t_strs` of the set folder).
    - An integer, a `Bool` or a float of up to 64 bits, as its bits without
      sign extension: `b = fold(b ^ x, M)`.
    - Two words at once: `b = rotl((b + P1) ^ fold(x ^ P2, y ^ P3), 23)`.
-     A 128-bit integer is its low and high word; one of 256 bits its high
-     half, then its low half.
+     A 128-bit integer is its low and high word; one of 256 bits its low
+     half, then its high half (`t_hash_wide`).
    - A string of `n` bytes: `b = (b + n)·M`, then pairs of words: for
      more than 16 bytes the last 16, then each block of 16 from the start;
      for 9 to 16 the first 8 and the last 8; for 4 to 8 the first 4 and
@@ -214,7 +214,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
   to the rule, all 450 of 450 new functions agree. `r_*` are 15 functions
   written after that.
 - **The table.** 126 of 126 new random sequences of up to 100 stores and
-  pops agree with point 8 on the order of the deaths at the end.
+  pops agree with point 8 on the order of the deaths at the end. So do 120
+  of 120 with every operation that may add a pair, `popitem`, `clear` and
+  `copy` among them; `t_mixed_*` are four of their kind.
 
 ## Probes
 
