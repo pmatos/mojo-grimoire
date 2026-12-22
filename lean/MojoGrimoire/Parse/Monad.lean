@@ -66,6 +66,11 @@ structure PState where
   /-- Whether the parameters of the initializer being read hold `*`, which
 makes the ones after it keyword-only. -/
   keywordOnly : Bool := false
+  /-- The names that the file imports. -/
+  imports : List Name := []
+  /-- Whether the text being read is the library's own (#1770), which may
+  apply the generic types that no program can name. -/
+  library : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

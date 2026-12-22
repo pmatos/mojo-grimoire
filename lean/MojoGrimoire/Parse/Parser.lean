@@ -130,6 +130,11 @@ def fnEffects : P Bool := do
 (`appliedTy`), beside `List` and `Array`. -/
 def appliedGenerics : List Name := ["Tuple", "Optional"]
 
+/-- Whether `s` is such a type where the parser stands: also one of
+`libraryGenerics` in the library's own text. -/
+def appliesHere (s : Name) : P Bool := do
+  pure (appliedGenerics.contains s || ((← get).library && libraryGenerics.contains s))
+
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
 def namedType : Name → Ty
@@ -176,7 +181,7 @@ def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
       expectSym "]"
       pure (.array (typeArgument t) n)
     | s =>
-      if appliedGenerics.contains s then
+      if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
       pure (namedType s)

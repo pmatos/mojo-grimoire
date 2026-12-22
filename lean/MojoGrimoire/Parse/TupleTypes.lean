@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Parse.OptionalTypes
+import MojoGrimoire.Parse.LibraryTypes
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -70,7 +71,7 @@ def namesTuples (prog : Program) : Program :=
 elements of a tuple, read from the text of the name as from a program's. -/
 def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let toks ← (lex s).toOption
-  let read := (ty (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [] }
+  let read := (ty (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [], library := true }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome
   -- `None` is a value where a program writes a type, and the type of an
@@ -134,7 +135,8 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
       (if writes then [tupleWriter s n] else []) ++ (if equal then tupleEquality s n else []) ++
       (if order then tupleOrder s n else [])
     conformances := ["Movable", "Deinitable", "Sized"] ++ (if writes then ["Writable"] else []) ++
-      (if order then ["Comparable"] else if equal then ["Equatable"] else []) }
+      (if order then ["Comparable"] else if equal then ["Equatable"] else []) ++
+      (if ts.all (hashable prog) then ["Hashable"] else []) }
 
 /-- The program `prog` with the tuples or the optional values named `s`
 declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
@@ -143,12 +145,15 @@ def declareTuple : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
     if prog.structs.any (·.name == s) then prog else
-    match appliedArguments prog s with
+    match if s == hasherName then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>
-      let inner := (ts.flatMap Ty.structNames).filter isAppliedName
+      let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
-      let sd := if isOptionalName s then optionalDecl prog s (ts.headD .unknown) else tupleDecl prog s ts
+      let sd := if isOptionalName s then
+          let sd := optionalDecl prog s (ts.headD .unknown)
+          if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
+        else (libraryDecl prog s ts).getD (tupleDecl prog s ts)
       { prog with
         structs := prog.structs ++ [sd]
         order := if prog.order.isEmpty then [] else
@@ -160,7 +165,10 @@ def programTuples (prog : Program) : List Name :=
   let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
-  ((declared ++ programCallNames prog).filter isAppliedName).eraseDups
+  -- A static call `T.m(…)` names the type `T`.
+  let called := (programCallNames prog).map fun f =>
+    if f.contains '$' then (calleeMethod f).elim f (·.1) else f
+  ((declared ++ called).filter isAppliedName).eraseDups
 
 /-- The rounds of inference that find the types of tuples of a program at
 most (`inferTuples`). -/

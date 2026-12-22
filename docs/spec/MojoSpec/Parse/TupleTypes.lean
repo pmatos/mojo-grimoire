@@ -18,7 +18,7 @@ element, made in order. Its values are copied implicitly when those of
 every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
 tuple can always be moved. `__len__` gives the number of elements. A tuple
-is written, compared for equality and ordered when all of its elements
+is written, compared for equality, ordered and hashed when all of its elements
 are.
 :::
 
@@ -54,7 +54,7 @@ The types of optional values are declared with them, in the same rounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 4625350119914852594
+MojoGrimoire.Parse.tupleDecl 17687857375809240856
 
 MojoGrimoire.Parse.ordered 16435418126249678299
 
@@ -74,11 +74,11 @@ MojoGrimoire.Parse.FunDecl.withTuples 11801892300891834010
 
 MojoGrimoire.Parse.namesTuples 1317214513197846227
 
-MojoGrimoire.Parse.appliedArguments 9744415627521440890
+MojoGrimoire.Parse.appliedArguments 13413898722397975651
 
-MojoGrimoire.Parse.programTuples 10841262722876783797
+MojoGrimoire.Parse.programTuples 3260158167624253786
 
-MojoGrimoire.Parse.declareTuple 5353038632547667023
+MojoGrimoire.Parse.declareTuple 400001836171023774
 
 MojoGrimoire.Parse.writtenTuples 11715758475339219366
 
