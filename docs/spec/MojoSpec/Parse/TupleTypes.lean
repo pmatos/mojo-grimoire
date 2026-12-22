@@ -41,7 +41,9 @@ each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
 `Optional[T]` names a type of optional values in the same way. Either may be
-the type of the elements of a list, an array or a view.
+the type of the elements of a list, an array or a view. `Dict[K, V]` names
+one of dictionaries. A $`K` that cannot be the type of a key (`keyTy`) is a
+`typeMismatch` wherever the type is written.
 :::
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
@@ -66,7 +68,7 @@ MojoGrimoire.Parse.tupleWriter 13609191442104421123
 
 MojoGrimoire.Parse.elementTy 11966968524797059748
 
-MojoGrimoire.Parse.Ty.withTuples 1774917531859567845
+MojoGrimoire.Parse.Ty.withTuples 14355011599263483782
 
 MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
 

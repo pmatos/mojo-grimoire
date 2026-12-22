@@ -90,7 +90,7 @@ length is left to the setter call, after its receiver.
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
 signature and then the setter's, either error coming first, then checks
 the types of
-the getter call `q[i]`, which is never made, so its implicit copies, the
+the getter call `q[i]`, which is never made, so that it raises, its implicit copies, the
 rejected cycles that copying its arguments or result finds and the errors
 of a later pass do not count, though a cycle inside the receiver or an
 index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
@@ -112,7 +112,7 @@ MojoGrimoire.Check.rejectSetterOnly 4033949157877148924
 
 MojoGrimoire.Check.assignGetter 3877941361168462791
 
-MojoGrimoire.Check.checkSetter 7320324750325180519
+MojoGrimoire.Check.checkSetter 1566075820206088690
 
 MojoGrimoire.Check.setterLiteral 9584666965536516886
 

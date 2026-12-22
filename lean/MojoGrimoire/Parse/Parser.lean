@@ -137,12 +137,17 @@ def fnEffects : P Bool := do
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional"]
+def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
+
+/-- Those that a file names only once it imports them. -/
+def importedGenerics : List Name := ["DictEntry"]
 
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
-  pure (appliedGenerics.contains s || ((← get).library && libraryGenerics.contains s))
+  let st ← get
+  pure (appliedGenerics.contains s || (importedGenerics.contains s && st.imports.contains s) ||
+    (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/

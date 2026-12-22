@@ -56,7 +56,7 @@ element's type has no default.
 :::readable MojoGrimoire.Parse.tupleConversion
 *Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
 the type of $`t`. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
-no type is expected.
+no type is expected. `len(d)` of a dictionary is its `__len__`.
 :::
 
 :::readable MojoGrimoire.Parse.tupleElement
@@ -82,7 +82,7 @@ MojoGrimoire.Parse.tupleCreation 2883013910470789857
 
 MojoGrimoire.Parse.defaultElement 15073115459616136654
 
-MojoGrimoire.Parse.tupleConversion 14108411278921320886
+MojoGrimoire.Parse.tupleConversion 8480581112904560336
 
 MojoGrimoire.Parse.tupleElement 17610292867546615134
 ```

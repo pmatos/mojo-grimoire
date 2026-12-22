@@ -20,8 +20,9 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 An import stands among the declarations of a file. It may name `Hasher`,
-`Hashable` and `hash` of the module `std.hash`, and `List` and `Optional` of
-`std.collections`. `std.hash.hash`, `std.hash.hasher` and
+`Hashable` and `hash` of the module `std.hash`, `Dict`, `List` and `Optional` of
+`std.collections`, and `DictEntry` of `std.collections.dict`.
+`std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.
@@ -29,7 +30,7 @@ imports have more forms and rules of their own.
 
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher` is known only in a file that imports it.
+file, also before the line that imports it. `Hasher` and `DictEntry` are known only in a file that imports them.
 The other names above are known in every file.
 :::
 
@@ -46,7 +47,7 @@ MojoGrimoire.Parse.importedNames 6366692924322694098
 
 MojoGrimoire.Parse.importLine 5688877583974848938
 
-MojoGrimoire.Parse.importable 7612928408955667494
+MojoGrimoire.Parse.importable 12097231122318711035
 
 MojoGrimoire.Parse.importsOf 16672813011601266822
 

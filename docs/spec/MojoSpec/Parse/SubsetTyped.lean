@@ -64,31 +64,29 @@ parameters and reports the first construct at the line of its statement.
 ```pins
 MojoGrimoire.Parse.TypedScope.assigned 12050247232186545477
 
-MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
-
-MojoGrimoire.Parse.inOperatorResult 18000618306425068110
-
-MojoGrimoire.Parse.writeOutside 2565729493743626847
-
-MojoGrimoire.Parse.Stmt.ownTypedOutside 9249970050537409731
-
-MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
-
-MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
-
-MojoGrimoire.Parse.TypedExclusion 15640661830058350060
-
-MojoGrimoire.Parse.foundTyped 5648563845792448933
-
-MojoGrimoire.Parse.Stmt.typedOutside 9490811688170886419
-
-MojoGrimoire.Parse.Stmt.blockTypedOutside 9041826919692432196
+MojoGrimoire.Parse.TyEnv.iterationType 3326835129212818938
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.iterationType 3326835129212818938
+MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
+
+MojoGrimoire.Parse.TypedExclusion 15640661830058350060
+
+MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
+
+MojoGrimoire.Parse.typedOutsideSubset 12380484450357298697
+
+MojoGrimoire.Parse.Declared.typedOutside 9351190888652866307
+
+MojoGrimoire.Parse.Stmt.blockTypedOutside 9041826919692432196
+
+MojoGrimoire.Parse.Stmt.typedOutside 9490811688170886419
+
+MojoGrimoire.Parse.foundTyped 5648563845792448933
+
+MojoGrimoire.Parse.Stmt.ownTypedOutside 9249970050537409731
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
@@ -96,7 +94,9 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 
 MojoGrimoire.Parse.inferExpr 11528688358669361952
 
-MojoGrimoire.Parse.Declared.typedOutside 9351190888652866307
+MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
 
-MojoGrimoire.Parse.typedOutsideSubset 12380484450357298697
+MojoGrimoire.Parse.inOperatorResult 18000618306425068110
+
+MojoGrimoire.Parse.writeOutside 2565729493743626847
 ```

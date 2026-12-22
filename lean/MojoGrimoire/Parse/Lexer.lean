@@ -66,7 +66,7 @@ structure Lexed where
 /-- The symbols, longest first, so that `->` is read before `-`. -/
 def symbols : List String :=
   ["**=", "//=", "<<=", ">>=", "->", "**", "//", "<<", ">>", "==", "!=", "<=", ">=", "+=", "-=",
-   "*=", "/=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", ",", ":", ";", ".", "=", "+", "-", "~",
+   "*=", "/=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "=", "+", "-", "~",
    "*", "/", "%", "<", ">", "^", "@", "&", "|"]
 
 /-- Whether `c` may start a name. -/
@@ -245,8 +245,8 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
       match symbols.find? fun s => (c :: cs).take s.length == s.toList with
       | some s =>
         let depth' :=
-          if s == "(" || s == "[" then depth + 1
-          else if s == ")" || s == "]" then depth - 1
+          if ["(", "[", "{"].contains s then depth + 1
+          else if [")", "]", "}"].contains s then depth - 1
           else depth
         next (.sym s) ((c :: cs).drop s.length) depth'
       | none => throw ⟨line, s!"unexpected character {c}"⟩

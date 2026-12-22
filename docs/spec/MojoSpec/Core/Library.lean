@@ -10,12 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
-*Definition: the types of hashers.* Two kinds of types serve only the hash
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
+*Definition: the types of dictionaries and of hashers.* `Dict[K, V]` is the
+type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
+two arguments (`libraryArity`). Two more kinds of types serve only the hash
 of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one. The other, for a type $`T`, holds the two
-functions that hash a $`T`. The name of each is a text with brackets, as
-for a type of tuples.
+functions that hash a $`T`. The name of each of these types is a text with
+brackets, as for a type of tuples.
 :::
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
@@ -34,9 +36,9 @@ MojoGrimoire.Core.appliedName 11131257750672118347
 
 MojoGrimoire.Core.genericOf? 17768018540401446580
 
-MojoGrimoire.Core.libraryGenerics 13846801828712649778
+MojoGrimoire.Core.libraryGenerics 14956113076159579513
 
-MojoGrimoire.Core.isLibraryName 6190556955548152750
+MojoGrimoire.Core.isLibraryName 13325245890570764502
 
 MojoGrimoire.Core.hasherName 4948858142422557284
 
@@ -47,4 +49,6 @@ MojoGrimoire.Core.libraryFunctions 16066975084622520040
 MojoGrimoire.Core.libraryFunction? 7864966323429331930
 
 MojoGrimoire.Core.libraryHelpers 13093619823157364531
+
+MojoGrimoire.Core.libraryArity 4755354099750692536
 ```

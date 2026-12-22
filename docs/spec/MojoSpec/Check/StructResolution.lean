@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot (pin := MojoGrimoire.Check.isIndexInvalid) (pin := MojoGrimoire.Check.indexInvalidType)
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.argumentStructs MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot (pin := MojoGrimoire.Check.isIndexInvalid) (pin := MojoGrimoire.Check.indexInvalidType)
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -47,7 +47,9 @@ can require a method. If an unnamed parameter follows a named one
 in that method's signature, the lookup gives `invalidType` for the
 offending type at this point. A field that wraps a struct in two
 or more lists or arrays, in any combination, resolves that struct
-as part of its type, before the next field's type. For example, the
+as part of its type, before the next field's type, and so does one whose
+type is a tuple, an `Optional` or a `Dict` with a struct among its arguments
+(`argumentStructs`). For example, the
 element struct of a field of type `List[Array[S, 2]]` is resolved
 before the element struct of an earlier `Array[T, 2]` field.
 
@@ -123,15 +125,15 @@ MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
 
 MojoGrimoire.Check.PendingStruct 6802589160569996315
 
-MojoGrimoire.Check.fieldwiseCycle 9131895895273410552
+MojoGrimoire.Check.fieldwiseCycle 9733385760608195603
 
-MojoGrimoire.Check.resolveStruct 11135199833320474731
+MojoGrimoire.Check.resolveStruct 7285996243202930899
 
 MojoGrimoire.Check.resolveRoot 1518442268437831661
 
 MojoGrimoire.Check.waitingStruct 9746108384427962622
 
-MojoGrimoire.Check.checkFieldTypes 10288085196458865597
+MojoGrimoire.Check.checkFieldTypes 2784017034580109809
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
@@ -144,4 +146,6 @@ MojoGrimoire.Check.checkParamNames 18284218095339045385
 MojoGrimoire.Check.isIndexInvalid 2146698668021203842
 
 MojoGrimoire.Check.indexInvalidType 2693912164791479362
+
+MojoGrimoire.Check.argumentStructs 17205182207591674832
 ```

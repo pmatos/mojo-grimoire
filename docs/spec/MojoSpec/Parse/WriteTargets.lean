@@ -37,6 +37,8 @@ the getter's call returns before the value is evaluated: in
 So is one under a field or an element of the destination
 (`refSubscript`): `h[p(0)].n = p(7)` and `l[p(0)][p(1)] = p(7)` call
 `p(0)` and the getter before the rest of the destination and the value.
+There the getter supplies the reference even where the struct declares a
+setter: `d[k].n = v` changes the value in the dictionary.
 
 A range has no setter, so its index keeps the getter's type requirements
 even when a reference call occurs in the destination. For example, a singleton
@@ -74,7 +76,7 @@ value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
 two calls.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -151,7 +153,7 @@ what $`e` reads before the setter reads the index.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 17985697267814337744
+MojoGrimoire.Parse.bindTarget 14800946210143505177
 
 MojoGrimoire.Parse.saveDestination 10851487444123663211
 
@@ -171,7 +173,7 @@ MojoGrimoire.Parse.inElement 1936799710345090909
 
 MojoGrimoire.Parse.indexStays 12117195425764795022
 
-MojoGrimoire.Parse.getsReference 13622856785225628886
+MojoGrimoire.Parse.getsReference 9848347605311532071
 
 MojoGrimoire.Parse.variableIndex 2466029777160263937
 
@@ -208,4 +210,10 @@ MojoGrimoire.Parse.eagerElems 12279486269065679902
 MojoGrimoire.Parse.eagerList 13010251532357893166
 
 MojoGrimoire.Parse.standing 5312825306517356407
+
+MojoGrimoire.Parse.setsSubscript 1548695961509612144
+
+MojoGrimoire.Parse.writtenCalls 16746978681725270734
+
+MojoGrimoire.Parse.writesThrough 3121110332777124156
 ```

@@ -8,6 +8,7 @@ import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
+import MojoSpec.Core.Dict
 import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Number
@@ -125,6 +126,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Conditional "Names for conditional expressions" MojoSpec.Core.Conditional (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
 

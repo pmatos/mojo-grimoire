@@ -70,6 +70,20 @@ structure Resolution where
   started : List Name
   queue : List (List Name)
 
+/-- The structs among the arguments of a type of tuples, optional values or
+dictionaries, `t`, under any number of lists and arrays, and among those of
+the arguments that are such types. Whether a value of `t` can be copied or
+moved depends on them, so what names `t` resolves them (#1597). The fuel is
+one more than the program's structs, since each such type holds smaller ones. -/
+def argumentStructs (prog : Program) : Nat → Ty → List Name
+  | 0, _ => []
+  | fuel + 1, t => match elemBase t with
+    | .struct s => if !isAppliedName s then [] else
+      ((findStruct prog s).elim [] (·.fields)).flatMap fun (_, u) => match elemBase u with
+        | .struct v => if isAppliedName v then argumentStructs prog fuel u else [v]
+        | _ => []
+    | _ => []
+
 /-- Checks that each field of the struct `sd` has a declarable type, in
 order, each first for parameter order, then from left to right
 (`checkTyNames`): the conformances of the
@@ -77,7 +91,8 @@ structs it names, its unknown names and its repeated parameter names, in
 the order they are written, and then any other type that no field may
 have (#1394), but the type of `None` for an element of a tuple, a trait among them: "struct fields do not support trait
 types" (#1333). Resolve a struct under two or more lists or arrays here,
-before the next field, with the current chain of waiting structs (#1406). -/
+before the next field, with the current chain of waiting structs (#1406),
+and so the structs of `argumentStructs`. -/
 def checkFieldTypes (prog : Program) (sd : StructDecl)
     (resolve : Resolution → Name → Except Rejection Resolution) (initial : Resolution) :
     Except Rejection Resolution := do
@@ -89,6 +104,9 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
     if nestedContainer t then
       if let some v := containerStruct t then
+        r ← resolve r v
+    unless isAppliedName sd.name do
+      for v in argumentStructs prog (prog.structs.length + 1) t do
         r ← resolve r v
   pure r
 

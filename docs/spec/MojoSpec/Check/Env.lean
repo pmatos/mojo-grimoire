@@ -65,7 +65,7 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a tuple literal whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -78,9 +78,9 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, and the hidden functions of numbers those of
-`numberSig`. A call that does not fit a function of the prelude with one
-declaration has the signature of `unfitSig`.
+the signatures of `hashSig`, those on a table the ones of `tableSig`, and the
+hidden functions of numbers those of `numberSig`. A call that does not fit a
+function of the prelude with one declaration has the signature of `unfitSig`.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -254,9 +254,9 @@ MojoGrimoire.Check.findCallee 7780148369087444773
 
 MojoGrimoire.Check.lateGetter 1953889125103530822
 
-MojoGrimoire.Check.callSig 11743437596454789759
+MojoGrimoire.Check.callSig 8310774165332989742
 
-MojoGrimoire.Check.methodSig 11548822019838699946
+MojoGrimoire.Check.methodSig 8340941101375861242
 
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574

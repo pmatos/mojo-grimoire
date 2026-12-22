@@ -59,7 +59,7 @@ and the program is outside the subset.
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
 expression when it is an number or a string literal, one of the symbols
-`+`, `-`, `~`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
+`+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
 keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
@@ -95,7 +95,7 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -111,6 +111,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
+ & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
@@ -156,7 +157,8 @@ With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
-just `7`, and `()` is the empty tuple. A comma may follow the last element.
+just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary.
+A comma may follow the last element or pair.
 `Span(e)` makes a view of the list, the array or the view $`e`.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
@@ -173,7 +175,7 @@ MojoGrimoire.Parse.Term.toExpr 1602069643214963306
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 1738853244409358206
+MojoGrimoire.Parse.startsOperand 14216414723956441523
 
 MojoGrimoire.Parse.stringRest 10019801285335302835
 
@@ -193,8 +195,7 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 3018486611693813392
 
-MojoGrimoire.Parse.primary 5842738856503990214
-
+MojoGrimoire.Parse.primary 4099287348608648144
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -225,4 +226,6 @@ MojoGrimoire.Parse.argList 2992028964282919891
 MojoGrimoire.Parse.condRest 5483287896634000520
 
 MojoGrimoire.Parse.appliedCallee 15622765133390387381
+
+MojoGrimoire.Parse.braces 13123797034770284239
 ```

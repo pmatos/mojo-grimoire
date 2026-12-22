@@ -21,7 +21,7 @@ declaration by first occurrence of each name, and each method's with its
 struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
-:::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+:::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveArguments MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a free function's signature resolves the structs it names.* First check
 parameter order in all function types of the signature. The parameters then resolve
 in their order, and then the result. A list or an array of a struct, under
@@ -29,7 +29,9 @@ any number of lists and arrays, resolves that struct's declaration at the
 function's place, as a field does (`resolveStruct`). A `mut`, `var` or
 `ref` parameter resolves it only through a list or an array of lists or
 arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
-List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
+List[List[Pair]]` resolves `Pair`. A struct among the arguments of a type of
+tuples, optional values or dictionaries is resolved too, unless the parameter
+is `mut` or `ref`. A parameter of the struct's own type
 resolves nothing of its declaration, and neither does a type in the body.
 But every struct that a parameter's type or the result names, itself or
 as its elements and under any convention, has its conformances checked
@@ -154,9 +156,9 @@ MojoGrimoire.Check.resolveReached 16121004526835501959
 
 MojoGrimoire.Check.resolveConformances 2958343842664375834
 
-MojoGrimoire.Check.resolveParams 2087275070777312758
+MojoGrimoire.Check.resolveParams 16773065493197008691
 
-MojoGrimoire.Check.resolveSignature 3248677517326580715
+MojoGrimoire.Check.resolveSignature 13793455756299034887
 
 MojoGrimoire.Check.checkOrigin 3105576092997947731
 
@@ -197,4 +199,6 @@ MojoGrimoire.Check.inferredOperatorArity 15906790980712143704
 MojoGrimoire.Check.malformedRepeat 9456314396589147337
 
 MojoGrimoire.Check.namedLookupOperators 16100857725655172875
+
+MojoGrimoire.Check.resolveArguments 5915387414218864104
 ```

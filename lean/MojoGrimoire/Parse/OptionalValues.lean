@@ -36,6 +36,24 @@ def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option T
   | [_] => (holding t u ((infer u).map Prod.fst), some t)
   | es => (.call (typeName t) (es.map Prod.fst), some t)
 
+/-- The parameters of the initializer of `t`, when it is a type of
+dictionaries, of their pairs or of sets that the program declares. -/
+def libraryInit (prog : Program) (t : Ty) : Option (List Param) :=
+  match t with
+  | .struct s => if isLibraryName s then (callSig prog s).toOption.map (·.params) else none
+  | _ => none
+
+/-- The value that `T(e₁, …, eₙ)` makes when `t` is a type of tuples, of
+optional values or of the library (`libraryInit`). Its arguments are
+inferred with the types that they are expected to have by `typed`, or for
+parameters by `passed`. -/
+def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → List (Expr × Option Ty))
+    (passed : List Param → List Expr) : Option (Expr × Option Ty) :=
+  if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
+  if let some u := heldTy? prog t then
+    some (optionalCreation t u n fun u => typed (List.replicate n u))
+  else (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
+
 /-- The variable declared with the bare type `Optional` from the inferred
 `r`: it holds a value of the type that `r` has, unless that is optional. -/
 def bareOptional (r : Expr × Option Ty) : Expr × Option Ty :=

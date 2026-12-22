@@ -276,7 +276,7 @@ draft report for #177:
 
 ## Status
 
-The model has the hash, the table, `hash(x)`, `Hashable` and the imports of
-the names that it has; it has no dictionaries yet. `behind.json` lists every
-probe here on which it is behind. Next is the type `Dict` in step 4, the
-model.
+The model has `Dict` with its literals and its methods, `hash(x)`,
+`Hashable` and the imports of the names that it has. `behind.json` lists
+every probe here on which it is behind. Next in step 4 are the loops, then
+sets and `in`.

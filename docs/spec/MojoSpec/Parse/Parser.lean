@@ -50,7 +50,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.importedGenerics
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -58,6 +58,7 @@ $$`\begin{array}{lcl}
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
+ & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
@@ -146,9 +147,9 @@ MojoGrimoire.Parse.fnEffects 11281004091498224776
 MojoGrimoire.Parse.typeArgs 9390011043050911691
 
 
-MojoGrimoire.Parse.appliedGenerics 10322195547544613556
+MojoGrimoire.Parse.appliedGenerics 377501753953877943
 
-MojoGrimoire.Parse.appliesHere 1785821161174863323
+MojoGrimoire.Parse.appliesHere 1495971226980817380
 
 MojoGrimoire.Parse.heldType 4792731945680402919
 
@@ -161,5 +162,7 @@ MojoGrimoire.Parse.originPath 15535796996129065677
 MojoGrimoire.Parse.originPlaces 17863842972883319846
 
 MojoGrimoire.Parse.viewOrigin 9200309691427056101
+
+MojoGrimoire.Parse.importedGenerics 1826368144857877117
 
 ```
