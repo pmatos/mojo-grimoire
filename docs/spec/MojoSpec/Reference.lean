@@ -41,6 +41,12 @@ and the specification is checked again against the compiler of that
 version.
 :::
 
+Each floating-point operation rounds its own result: `a * b + c` rounds the
+product and then the sum. The compiler does so when it is given
+`--fp-mode contract=off`. By default its optimizer may merge a product and a
+sum into one operation that rounds once, and the last digit can then differ
+from the result described here.
+
 ```pins
 MojoGrimoire.MojoVersion 6034071841426746647
 

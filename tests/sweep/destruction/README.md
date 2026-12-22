@@ -32,7 +32,8 @@ and added the order of several deaths at one point and the assignments.
      places, `x.n if c else y.n`, is such a reference into either arm: it
      keeps both alive until it is read, and both die then (`e_ternary`,
      `d_*_cond_*`). Arms that are calls make values, and follow rule 2
-     (`e_ternarycall`, `t_ternary`).
+     (`e_ternarycall`, `t_ternary`). Which conditionals are references is
+     the rule of [ternary](../ternary/README.md) (#1753).
    - in a loop, a use in the body counts on every iteration, so a value
      from outside that the body uses dies where the loop exits, by any
      way out (`e_loop_outer`, `e_loop_first`, `e_loop_breakuse`).

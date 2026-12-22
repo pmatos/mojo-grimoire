@@ -34,13 +34,11 @@ def FloatRange.element (r : FloatRange) (i : Int) : ScalarFloat :=
   let f := r.start.format
   .round f (((ScalarFloat.ofIntLiteral f i).value.mul r.step.value).add r.start.value)
 
-/-- The result of the subscript `i`, whose product rounds before the sum.
-In the formats of more than 16 bits an optimized build can round once
-instead, as `element` does, so there is no result when the two differ. -/
-def FloatRange.index? (r : FloatRange) (i : Int) : Option ScalarFloat :=
+/-- The result of the subscript `i`. Unlike in `element`, the product
+rounds before the sum. -/
+def FloatRange.index (r : FloatRange) (i : Int) : ScalarFloat :=
   let f := r.start.format
   let product := ScalarFloat.round f ((ScalarFloat.ofIntLiteral f i).value.mul r.step.value)
-  let x := ScalarFloat.round f (product.value.add r.start.value)
-  if f.width == 16 || x == r.element i then some x else none
+  .round f (product.value.add r.start.value)
 
 end MojoGrimoire.Core
