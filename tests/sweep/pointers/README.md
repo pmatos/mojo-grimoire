@@ -1,0 +1,181 @@
+# Feature: pointers and origins
+
+A feature of the rule loop (#1822)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): the
+type `Pointer[T, origin]`, what may be done through it, and how long its
+target lives. The two folders beside this one hold the rest of the feature:
+[origins](../origins/README.md), the types that a pointer may have and
+convert to, and explicit origins in signatures; and
+[allocations](../allocations/README.md), pointers made from an address,
+`alloc`, `OwnedPointer` and `ArcPointer`. It combines with settled rules: the
+steps of an operation ([operand-order](../operand-order/README.md), #1582),
+copies and moves ([transfers](../transfers/README.md), #1594), deaths
+([destruction](../destruction/README.md), #1592), and slices that give a view
+([views](../views/README.md), #1225).
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder. The
+hypothesis was that `Pointer(to=place)` is a `ref` binding that can also be
+kept as a value. The 149 `pl_*` programs were each run twice, with
+`ref r = PLACE` and with `var r = Pointer(to=PLACE)` and `r[]` for `r`: 139
+pairs agree, one differs only in the column of a message, and nine show the
+four differences of rule 2.
+
+1. **A pointer is a `ref` in a value.** `Pointer(to=place)` has the origin of
+   the place, and `p[]` is a place: it is read, assigned, changed with `+=`,
+   passed `mut`, bound with `ref`, copied from, and its fields and elements
+   are places too (`va_basic`, `pl_*`). It cannot be moved out:
+   `transferFromElement`. Everything below about when the target is valid,
+   alive or aliased is the settled rule of a `ref` with that origin.
+2. **Where it differs from a `ref`.**
+   - `Pointer(to=5)` and `Pointer(to=num(3))` work, where `ref` is
+     `escapingReference` (`pl_literal`, `pl_call_ret_val`).
+   - A pointer to a temporary, a literal or the variable of a plain
+     `for i in range(n)` only reads its target: a change is
+     `immutablePlace` (`pl_call_ret_T`, `pl_for_range_mut`, `tmp_*`,
+     `rng5`). With `for var i` it can change it (`rng3`), and so it can
+     through a temporary `ArcPointer` (`tmp_arc`).
+   - Making a pointer uses its target, so the target must be initialized,
+     and whole: otherwise `uninitializedUse` (`pl_uninit_target*`,
+     `pl_init_self_whole`), or `partiallyDestroyed` after a field was moved
+     out (`pl_moved_field_use`).
+3. **A pointer is a small value.** It copies implicitly, copies no target,
+   and has no destructor; `p^` leaves `p` usable (`va_cp*`).
+   - `p = q` makes `p` point elsewhere, and writes nothing to the target.
+     The type of `q` must convert to the type of `p`, by the rule of
+     [origins](../origins/README.md): `p = Pointer(to=b)` after
+     `var p = Pointer(to=a)` is `typeMismatch` (`va_re_*`).
+   - `p == q` and `<` compare addresses (`va_eq`, `va_lt`); `Int(p)` is the
+     address. There is no `is`, no `==` with `None`, and `p.n` does not reach
+     into the target (`va_is`, `va_eq_none`, `va_elem_field`).
+   - `p.unsafe_offset(i)[]`, `p[unsafe_offset=i]`, `p[i]` and `(p + i)[]` are
+     the element `i` places further; `i` may be any integer type
+     (`ad_offset_idx`, `ad_plain_idx`, `ad_plus`). `q - p` is the distance.
+     There is no `+=` (`ad_iadd`).
+   - A pointer to a pointer, and pointers in a list, a tuple, an `Optional`
+     or a struct, follow the same rule, with the origins in the type of the
+     container (`lt_21` to `lt_27`, `si_struct_keep`, `lj_struct`).
+4. **What keeps a target alive.** A use of a pointer is a use of every value
+   in its origin (`lt_*`). For `Pointer(to=a) if c else Pointer(to=b)`, or a
+   pointer declared with `origin_of(a, b)`, that is both, whichever it points
+   to. In detail:
+   - Making a pointer uses the target only. A pointer that is never used
+     again dies where it was made or assigned, and *that* uses its whole
+     declared origin (`lt_w_*`, `lt_asg_*`).
+   - `p[]` as a borrowed argument, a store or a change of the target uses
+     the origin until the operation is done; `p[].n` read as a number,
+     `p == q`, and a copy of `p` use it when they are read, in the order of
+     the operands (`lt_17`, `lt_42`).
+   - Values whose last use is the same step die in the settled order: the
+     last declared first.
+5. **Stores.** `p[] = T(2)` destroys the old target first and then makes the
+   new value (`lt_3`). A number that the new value takes from the target is
+   read before that (`lt_16`).
+   - `p[] = q[]` copies (`lt_10` to `lt_14`). When the origins of `p` and `q` may overlap, the copy
+     is made first, then what only `q` refers to dies if this is its last
+     use, then the old target. When they do not, the old target dies, the
+     copy is made, and the owners die last. `b = p[]` for a variable `b` is
+     the same, and makes no copy when nothing uses `b` later, unless `b` is
+     in the origin of `p`.
+   - `p[] = a`, for a variable `a` at its last use, moves.
+   - An assignment to the *variable*, `a = T(2)`, is not a use of its old
+     value, which dies after its own last use, while `p` stays valid and sees
+     the new value (`lt_1`, `lt_4`, `lt_5`).
+6. **When a pointer stops being valid.** As for a `ref`: a change of a list
+   makes the pointers to its elements invalid, `xs.unsafe_ptr()` included,
+   and the assignment of a variable, a field or an array does not.
+   - Any use of an invalid pointer is `invalidatedReference`, also one that
+     does not touch the target: a copy, `==`, `Int(p)`, `_ = p`,
+     `p.unsafe_offset(1)`, `p.as_imm()` (`lt_45` to `lt_53`).
+   - An assignment makes `p` valid again, not its copies
+     (`va_re_elem_inval*`).
+   - Once the target was moved away, a use that reads or writes it, passes
+     the pointer to a call, or takes `Int(p)`, is `uninitializedUse`; a copy,
+     `==`, `_ = p`, `ref r = p[]` and `p.unsafe_offset(0)` are
+     `partiallyDestroyed`. For a pointer into a list that was moved, all are
+     `uninitializedUse` (`mv_*`). A new value in the variable ends this
+     (`lt_6`).
+7. **Aliasing in one call.** A pointer argument is an access of its origin: a
+   changing one when the parameter's type lets it change the target, or its
+   type does not say, even if the callee never does; a reading one for
+   `Pointer[mut=False, T, _]`, `ImmPointer[T, _]`, or after `.as_imm()`. Two
+   accesses that may overlap, one of them changing, are
+   `argumentExclusivity` (`va_arg_*`, `ex_*`). So `f(p, p)`, `print(p, p)`,
+   `(p, p)`, `f(p, t)` with `p` a pointer to `t`, and pointers to two elements
+   of one list or array are rejected; pointers to two fields are not.
+   - `[Pointer(to=a), Pointer(to=b)]` is rejected as well: both elements get
+     the origin of both (`lt_24`, `lt_28`).
+   - A number read before the call, `p[].n` or an `Int` parameter, is no
+     access, nor is `==` (`ex_twoderef`, `ex_deref_and_ptr_num`, `ex_varg`).
+   - A pointer with no tracked origin conflicts with nothing (`ad_two*`,
+     `ex_meth_unt`).
+8. **Order.** `p[]` is read late, as a place is: `two(p[], g(p))` prints the
+   value that `g` stored (`ex_call_in_arg`). In `g(p)[] = num(2)` the call
+   that gives the pointer runs first, then the value (`ex_ord`), and
+   `p[unsafe_offset=i()] = v()` runs `i` before `v` (`ex_ord_idx`).
+9. **Two errors.** Types and mutability are checked in the order of the text,
+   then uninitialized and invalid values over the whole body
+   (`ms_two_errs*`).
+
+## Not recorded
+
+- `if p:` is rejected with a message that has no class yet: "Pointer is
+  non-null by design, so Bool(ptr) is not meaningful".
+- Programs that print an address, or read past the end of what a pointer
+  points into. The second is undefined.
+- **A likely compiler bug.** When nothing in a loop, or after it, uses a
+  pointer except to give it a new value, as in
+  `for _ in range(2): p = p.unsafe_offset(1)`, the target is destroyed before
+  the loop, again at the end of each iteration, and again after it. The
+  program frees memory twice. The record is
+  [issue-1822-pointer-loop.json](../../../docs/conformance/compiler-bugs/issue-1822-pointer-loop.json).
+  In the same way a loop that only copies or compares a pointer does not keep
+  its target alive, although the same statement outside a loop does; that
+  alone has no bad effect. When the target is read in the loop or after it,
+  the rule holds (`lt_loop_*`).
+- Programs that show the known bugs D-0018 and D-0022: a loop whose last use
+  of a variable stores into one of its fields, or only reads a field's field.
+
+## Tested by prediction
+
+A script writes random functions of 6 to 11 statements over two variables, a
+struct with two fields, a list, an `OwnedPointer`, a `read` and a `mut`
+parameter, with pointers to them, to fields and to elements, unions,
+declared origins, pointers from an address, copies, stores, moves, calls,
+appends, branches and loops. It applies rules 1 to 7, the rule of
+conversions and the settled ones to give every printed line or the class of
+the first error.
+
+- It was corrected several times, up to a round of 320 functions with one
+  wrong. After the last correction it gave every line of 560 new functions,
+  each run on both values of its condition.
+- It gave the error of 192 new functions with an error: 96 of any kind, and 96
+  with a use of an invalid or moved target.
+
+The `r_*` probes are 150 functions of a later seed that are accepted, `rb_*`
+are 45 with an error of any kind, and `rf_*` are 45 with a use of an invalid
+or moved target. Rules 2, 8 and 9 rest on the hand-written probes. The
+scripts are in the project files under `pointers/`.
+
+## Probes
+
+`NAME.cases.json` lists the body of each probe, and `NAME.template` the
+declarations they share. `T` prints when it is made, copied (a copy adds 100
+to its number) and destroyed; `C` needs an explicit copy and `M` can only
+move.
+
+- `va_`: the pointer as a value, its type and its operators.
+- `pl_`: the programs that were compared with a `ref`.
+- `lt_`: lifetimes and invalidation; `mv_`: after the target moved.
+- `ex_`: aliasing and order; `tmp_`, `rng`: pointers to temporaries and loop
+  variables.
+- `r_`, `rb_`, `rf_`: random functions.
+
+## Status
+
+Steps 1 to 3 of the loop are done: 1,086 probes in the three folders are
+recorded at both of the suite's compiler settings, and the rule explains each
+result. The model has no `Pointer` yet: it agrees on nine of them, and the
+others are in the folders' `behind.json` under #1822. Step 4 is the model's
+change.

@@ -1,0 +1,3 @@
+{"template": "set10.template", "cases": [
+{"name": "al_ann", "statements": ["var a: Allocation[Int] = alloc[Int]({length = 1})\ndealloc(a^)"], "outcome": "finished"}
+]}

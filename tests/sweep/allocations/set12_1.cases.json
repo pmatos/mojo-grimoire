@@ -1,0 +1,14 @@
+{"template": "set12.template", "cases": [
+{"name": "ow_basic", "statements": ["var o = OwnedPointer(T(1))\no[].n = 4\nprint(o[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "4", "del 4", "end"]},
+{"name": "ow_store", "statements": ["var o = OwnedPointer(T(1))\no[] = T(2)\nprint(o[].n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "2", "del 2"]},
+{"name": "ow_lvar", "statements": ["var t = T(1)\nvar o = OwnedPointer(t)\nprint(\"made\")\nprint(o[].n)"], "outcome": "finished", "stdout": ["new 1", "made", "1", "del 1"]},
+{"name": "ow_lvar_used", "statements": ["var t = T(1)\nvar o = OwnedPointer(t)\nprint(\"made\", t.n)\nprint(o[].n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "made 1", "del 1", "101", "del 101"]},
+{"name": "ow_copyctor", "statements": ["var o = OwnedPointer(T(1))\nvar q = OwnedPointer(other=o)\nprint(o[].n, q[].n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "1 101", "del 101", "del 1"]},
+{"name": "ow_ptr", "statements": ["var o = OwnedPointer(T(1))\nvar p = o.ptr()\np[].n = 3\nprint(p[].n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "3", "del 3", "end"]},
+{"name": "ow_ptr_ty", "statements": ["var o = OwnedPointer(T(1))\nvar p = o.ptr()\nvar z: Int = p"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[T, origin_of(o[\"value\"])]' value to 'Int'"},
+{"name": "ow_ref", "statements": ["var o = OwnedPointer(T(1))\nref r = o[]\nr.n = 5\nprint(\"a\")\nprint(r.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "a", "5", "del 5", "end"]},
+{"name": "ow_ref_move", "statements": ["var o = OwnedPointer(T(1))\nref r = o[]\nvar q = o^\nprint(r.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'o'"},
+{"name": "ow_moveout", "statements": ["var o = OwnedPointer(T(1))\nvar t = o[]^"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not designate a value with an origin"},
+{"name": "ow_print_T", "statements": ["var o = OwnedPointer(T(3))\nprint(o)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'OwnedPointer[T]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "ow_init_T_temp", "statements": ["var o = OwnedPointer(T(1))\nprint(o[].n)"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]}
+]}

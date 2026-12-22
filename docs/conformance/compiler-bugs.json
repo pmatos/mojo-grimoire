@@ -468,6 +468,20 @@
       "title": "Float8 run-time overflow saturates at -O0 and -O1 and gives inf or NaN by default",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1028-float8-overflow.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1822,
+      "title": "a reference to the value of an ArcPointer stays valid after the ArcPointer is assigned or passed mut, and reads freed memory",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1822-arc-reference.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1822,
+      "title": "a loop whose only use of a pointer is to give it a new value destroys the pointer's target at the end of every iteration",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1822-pointer-loop.json"
     }
   ]
 }
