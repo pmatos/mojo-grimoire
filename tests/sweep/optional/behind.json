@@ -155,6 +155,8 @@
     "optional/c_take_M": 1332,
     "optional/c_take_T": 1332,
     "optional/c_take_discard": 1332,
+    "optional/c_take_empty": 1332,
+    "optional/c_take_empty_M": 1332,
     "optional/c_take_in_call": 1332,
     "optional/c_take_loop": 1332,
     "optional/c_take_order": 1332,
