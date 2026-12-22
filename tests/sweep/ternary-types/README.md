@@ -7,4 +7,6 @@ rule, the names of the probes and the state of the model are described there.
 - `tw_A_B`: the type of a conditional with arms of kinds A and B when nothing
   is expected.
 - `te_E_A_B`: the same arms stored in a variable of type E.
+- `lt_*`: two literals of one kind, equal or not, where a type is expected
+  and where none is.
 - `tr_SEED_N`: random nestings of these.
