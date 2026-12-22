@@ -275,21 +275,10 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     let r ← match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
-      | some sd, _, _, _ => do
-        match sd.init with
-        | some fd => do
-          let self ← alloc (← emptyStruct prog n sd)
-          let ps ← evalArgs prog n env fd.params.tail args
-          let as := .place self :: (← loadArgs prog n env ps)
-          dropAll prog n env pre
-          let _ ← callFun prog n (initReturns fd) as (fun _ as => fin 1 ps (take self) as) (raised 1 ps)
-          pure (.value (← if discard then pure .none else readRef self))
-        | none => do
-          let v ← fieldwiseValue prog sd ev ld (destroy prog n) args get
-          let moves := fieldsMoved prog n (evaluators prog n env) v
-          dropAll prog n env pre
-          fin 0 [] moves []
-          pure (.value (← if discard then pure v else moves))
+      | some sd, _, _, _ =>
+        constructWith prog n (evaluators prog n env) sd args (emptyStruct prog n sd) (dropAll prog n env pre)
+          (evalArgs prog n env) (loadArgs prog n env) (callFun prog n · · · ·) ev ld (destroy prog n) get
+          fin raised discard
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args [] f
         let as ← loadArgs prog n env ps (reflectedCallee f)
@@ -373,12 +362,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
 def evalReturn (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match e with
-    | .place (.var x) => do
-      let some b := env.lookup x | stuck s!"unknown variable {x}"
-      let evs := evaluators prog n env
-      pure (.value (← if b.owned then do moved prog n evs (← take b.ref) else do copied prog n evs (← readRef b.ref)))
-    | e => do pure (.value (← movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true)))
+  | n + 1 => nested 1 <| returnedValue prog n (evaluators prog n env) env e (evalExpr prog n env e true)
 
 /-- Runs `while c: body` until `c` fails (`loopTest`). -/
 def execWhile (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (c : Expr)

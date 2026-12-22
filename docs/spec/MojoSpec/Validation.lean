@@ -21,6 +21,7 @@ import MojoSpec.Check.Loc
 import MojoSpec.Check.GenericLocs
 import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Check.Fit
+import MojoSpec.Check.LiteralFit
 import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
@@ -55,6 +56,7 @@ import MojoSpec.Check.ListInit
 import MojoSpec.Check.LiteralConvert
 import MojoSpec.Check.RefCall
 import MojoSpec.Check.Expr
+import MojoSpec.Check.CallArms
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
@@ -137,6 +139,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Fit "Arguments that do not fit" MojoSpec.Check.Fit (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.LiteralFit "Literals and list sources that fit" MojoSpec.Check.LiteralFit (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
@@ -200,6 +204,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.RefCall "Calls that supply locations" MojoSpec.Check.RefCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CallArms "Calls of the standard library and methods" MojoSpec.Check.CallArms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PrintDrops "The drops around a printed literal" MojoSpec.Check.PrintDrops (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}

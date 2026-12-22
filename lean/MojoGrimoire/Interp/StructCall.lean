@@ -142,6 +142,48 @@ def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → Eval
   | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev w)))
   | v => pure v
 
+/-- Constructs the struct `sd` with the arguments `args`, Mojo's `S(args)`.
+With an initializer, its `self` is a new blank value (`blank`), passed
+before the arguments, which `prepare` evaluates and `load` reads; `call`
+runs it. A struct with none is built field by field from the arguments,
+each field then moved into place (`fieldsMoved`). The places `pre` die
+(`dropPre`) once the arguments are read, and `fin` and `raised` finish the
+call as it returns or raises (`callEnds`). A `discard`ed result is not read
+back. -/
+def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDecl) (args : List Expr)
+    (blank : EvalM Value) (dropPre : EvalM Unit)
+    (prepare : List Param → List Expr → EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
+    (call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → (List Arg → EvalM Unit) → EvalM Result)
+    (operand : Expr → EvalM Operand) (loadOperand : Operand → EvalM Value) (destroy : Value → EvalM Unit)
+    (getter : GetterCall) (fin : Nat → List Pending → EvalM Value → List Arg → EvalM Unit)
+    (raised : Nat → List Pending → List Arg → EvalM Unit) (discard : Bool) : EvalM Result :=
+  match sd.init with
+  | some fd => do
+    let self ← alloc (← blank)
+    let ps ← prepare fd.params.tail args
+    let as := .place self :: (← load ps)
+    dropPre
+    let _ ← call (initReturns fd) as (fun _ as => fin 1 ps (take self) as) (raised 1 ps)
+    pure (.value (← if discard then pure .none else readRef self))
+  | none => do
+    let v ← fieldwiseValue prog sd operand loadOperand destroy args getter
+    let moves := fieldsMoved prog fuel ev v
+    dropPre
+    fin 0 [] moves []
+    pure (.value (← if discard then pure v else moves))
+
+/-- What `return e` gives in a value-returning function: the value of an
+owned variable `x` moves out of it, that of a borrowed one is copied, and
+any other value, which `value` evaluates, moves from where it was taken
+(`movedFrom`). -/
+def returnedValue (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e : Expr)
+    (value : EvalM Value) : EvalM Result :=
+  match e with
+  | .place (.var x) => do
+    let some b := env.lookup x | stuck s!"unknown variable {x}"
+    pure (.value (← if b.owned then do moved prog fuel ev (← take b.ref) else do copied prog fuel ev (← readRef b.ref)))
+  | e => do pure (.value (← movedFrom prog fuel ev e (← value)))
+
 /-- Calls the method `m` on the place `p` with `args`: a built-in one, one
 of a list or a sequence, the comparison of a struct's fields, or the
 struct's method. `ends` releases what the call made, when it returns and when
