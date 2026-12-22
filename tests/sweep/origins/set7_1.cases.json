@@ -1,0 +1,3 @@
+{"template": "set7.template", "cases": [
+{"name": "un_tern_to_tern", "statements": ["var t = T(1)\nvar u = T(2)\nvar p = Pointer(to=t) if num(1) == 1 else Pointer(to=u)\np = Pointer(to=u)\nprint(p[].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "num 1", "2", "del 2", "del 1"]}
+]}

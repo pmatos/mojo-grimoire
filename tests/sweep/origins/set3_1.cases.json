@@ -1,0 +1,4 @@
+{"template": "set3.template", "cases": [
+{"name": "ty_field", "statements": ["var b = B(1)\nvar p = Pointer(to=b.x.n)\nvar q: Int = p"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[Int, origin_of(b.x.n)]' value to 'Int'"},
+{"name": "un_absorb", "statements": ["var b = B(1)\nvar p: Pointer[T, origin_of(b, b.x)] = Pointer(to=b.x)\nvar z: Int = p"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[T, origin_of(b, b.x)]' value to 'Int'"}
+]}

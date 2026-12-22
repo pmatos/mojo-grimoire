@@ -1,0 +1,11 @@
+{"template": "set5.template", "cases": [
+{"name": "ad_keep", "statements": ["var t = T(1)\nvar p = Pointer[T, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=t)))\nprint(p[].n)\n_ = t\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "1", "del 1", "end"]},
+{"name": "ad_keep_xfer", "statements": ["var t = T(1)\nvar p = Pointer[T, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=t)))\nprint(p[].n)\n_ = t^\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "1", "del 1", "end"]},
+{"name": "ad_store_keep", "statements": ["var t = T(1)\nvar p = Pointer[T, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=t)))\np[] = T(2)\nprint(\"stored\")\nprint(t.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "stored", "2", "del 2", "end"]},
+{"name": "ad_no_keep", "statements": ["var t = T(1)\nvar p = Pointer[T, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=t)))\nprint(\"made\", Int(p) != 0)"], "outcome": "finished", "stdout": ["new 1", "del 1", "made True"]},
+{"name": "ad_cast", "statements": ["var t = T(1)\nvar p = Pointer(to=t).unsafe_origin_cast[MutUntrackedOrigin]()\nprint(p[].n)\n_ = t^"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]},
+{"name": "ad_cast_imm", "statements": ["var t = T(1)\nvar p = Pointer(to=t).unsafe_origin_cast[ImmUntrackedOrigin]()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'unsafe_origin_cast': value passed to 'target_origin' cannot be converted from 'ImmOrigin' to 'MutOrigin'"},
+{"name": "al_write_var", "statements": ["var t = T(1)\nPointer(to=t).unsafe_write(T(2))\nprint(t.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "2", "del 2"]},
+{"name": "ms_two_errs", "statements": ["var a = T(1)\nvar p = Pointer(to=a).as_imm()\np[] = T(3)\nvar q: Pointer[T, MutUntrackedOrigin] = p"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ms_two_errs2", "statements": ["var a = T(1)\nvar p = Pointer(to=a).as_imm()\nvar q: Pointer[T, MutUntrackedOrigin] = p\np[] = T(3)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Pointer[T, origin_of(a)]' value to 'Pointer[T, MutUntrackedOrigin]'"}
+]}

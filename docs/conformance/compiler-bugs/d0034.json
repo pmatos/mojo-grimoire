@@ -3,6 +3,19 @@
   "title": "a reference into an element reached through a returned part stays valid when the list that holds it changes",
   "ruled": "2026-12-15",
   "decision_log": "D-0034",
+  "suite_programs": [
+    "ownership/returned_part_change_holder",
+    "ownership/returned_part_change_sibling",
+    "ownership/returned_part_change_through_part",
+    "ownership/returned_part_change_through_part_other",
+    "ownership/returned_part_mut_same_list",
+    "ownership/returned_part_mut_other_list",
+    "ownership/returned_part_mut_array_element",
+    "ownership/returned_part_change_int_field",
+    "ownership/by_origin_mut_read_other",
+    "ownership/by_origin_mut_read_same",
+    "ownership/by_origin_mut_read_sibling"
+  ],
   "reference": {
     "release": "1.4.0.dev2026121305",
     "commit": "bc7fccf2"

@@ -1,0 +1,5 @@
+{"template": "set20.template", "cases": [
+{"name": "pl_dict", "statements": ["var d = {1: 2, 3: 4}\nvar r = Pointer(to=d[1])\nr[] = 7\nprint(d)"], "outcome": "finished", "stdout": ["{1: 7, 3: 4}"]},
+{"name": "pl_dict_set", "statements": ["var d = {1: 2, 3: 4}\nvar r = Pointer(to=d[1])\nd[5] = 7\nprint(r[])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd[\"value\"]'"},
+{"name": "pl_dict_set_same", "statements": ["var d = {1: 2, 3: 4}\nvar r = Pointer(to=d[1])\nd[1] = 7\nprint(r[])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'd[\"value\"]'"}
+]}
