@@ -200,9 +200,9 @@ Two other errors concern how much of a value has been initialized.
   `__lt__` for `Comparable`, gives `traitConformance` (#194). So does
   `function instantiation failed` with the note that a field prevents
   deriving `Equatable`.
-- The same instantiation error with the exact note
-  “constraint failed: List iteration requires the element to be
-  `Copyable`.” gives `violatedConstraint` (#1178). The period matters.
+- The same instantiation error with the exact note “constraint failed:
+  List iteration requires the element to be `Copyable`.”, or that of
+  `Dict` or `Set`, gives `violatedConstraint` (#1178, #1770).
   The [trait diagnostics](../../docs/decisions/conformance-classes-traits.md)
   describe the full messages and their classifications.
 - In `for i in range(True)`, the pin reports “constraint failed: range
@@ -327,3 +327,5 @@ Two other errors concern how much of a value has been initialized.
   #1596, `(A, B)` as a type gives `valueAsType`, `cannot unpack value of
   type 'T' into N values` `typeMismatch`, and an unexpected or missing
   parameter of a type `arityMismatch`.
+- `Dict` and `Set` (#1770): braces with no type to build give
+  `invalidType`, and an unfit element or key `typeMismatch`.

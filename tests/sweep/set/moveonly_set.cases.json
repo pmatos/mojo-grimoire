@@ -1,0 +1,10 @@
+{"template": "moveonly_set.template", "cases": [
+{"name": "kms_all", "statements": ["var d = Set[KM]()\nd.add(KM(1))\nprint(KM(1) in d, len(d))\nd.remove(KM(1))\nd.discard(KM(1))\nd.add(KM(1))\nprint(d.pop().n)"], "outcome": "finished", "stdout": ["newk 1", "newk 1", "delk 1", "True 1", "newk 1", "delk 1", "delk 1", "newk 1", "delk 1", "newk 1", "1", "delk 1"]},
+{"name": "kms_ctor", "statements": ["var d = Set[KM](KM(1), KM(2))\nprint(len(d))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "kms_eq", "statements": ["var d = Set[KM]()\nprint(d == d)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__eq__': violated constraint"},
+{"name": "kms_for", "statements": ["var d = Set[KM]()\nfor k in d: print(k.n)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Set iteration requires the element type to be `Copyable`."},
+{"name": "kms_forown", "statements": ["var d = Set[KM]()\nd.add(KM(1))\nfor k in d^: print(k.n)"], "outcome": "finished", "stdout": ["newk 1", "1", "delk 1"]},
+{"name": "kms_le", "statements": ["var d = Set[KM]()\nprint(d <= d)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__le__': violated constraint"},
+{"name": "kms_or", "statements": ["var d = Set[KM]()\n_ = d | d"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to '__or__': violated constraint"},
+{"name": "kms_print", "statements": ["var d = Set[KM]()\nprint(d)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'Set[KM]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"}
+]}

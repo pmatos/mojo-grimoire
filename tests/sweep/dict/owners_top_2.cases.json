@@ -1,0 +1,8 @@
+{"template": "owners_top.template", "cases": [
+{"name": "ro_mutarg", "statements": ["def f(d: Dict[Int, T]) raises:\n    chg(d[1])\n\n\ndef main(): pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'Dict[Int, T]'"},
+{"name": "ro_ref", "statements": ["def f(d: Dict[Int, T]) raises:\n    ref r = d[1]\n    r.n = 2\n\n\ndef main(): pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ro_setdefault", "statements": ["def f(d: Dict[Int, T]) raises:\n    _ = d.setdefault(1, T(1))\n\n\ndef main(): pass"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'setdefault': invalid use of mutating method on rvalue of type 'Dict[Int, T]'"},
+{"name": "x_call_get", "statements": ["def g() -> Dict[Int, T]:\n    return {1: T(1)}\n\n\ndef main() raises:\n    print(g()[1].n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 1", "201", "del 201"]},
+{"name": "x_call_get_var", "statements": ["def g() -> Dict[Int, T]:\n    return {1: T(1)}\n\n\ndef main() raises:\n    var x = g()[1]\n    print(x.n)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "del 1", "copy 201", "del 201", "301", "del 301"]},
+{"name": "x_excl_T_mut_read", "statements": ["def g(mut a: T, b: T):\n    a.n += b.n\n\n\ndef main() raises:\n    var d = {1: T(1), 2: T(2)}\n    g(d[1], d[2])\n    print(d[1].n)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed immutably to 'b' argument in 'g' call"}
+]}

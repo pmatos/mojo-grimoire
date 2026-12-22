@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "newk 1",
+    "newk 1",
+    "copyk 1",
+    "delk 1",
+    "delk 101",
+    "delk 1",
+    "True",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
