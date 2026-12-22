@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "arityMismatch",
   "diagnostic": "invalid initialization: missing required argument: 'move'"
 }

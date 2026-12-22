@@ -1,6 +1,6 @@
 {
   "about": [
-    "Compiler bugs that the human has ruled on, with the suite programs each one names (`suite_programs`), which scripts/conformance.py reads. compiler-bugs/README.md explains every field, and compiler-bugs/ holds one entry per bug."
+    "Compiler bugs that the human has ruled on, each with its decision-log id, its title and the suite programs it names, which scripts/conformance.py reads. compiler-bugs/ holds the rest of each entry, and its README.md explains every field."
   ],
   "bugs": [
     {
@@ -389,6 +389,13 @@
         "ownership/span_from_call_iadd_part"
       ],
       "entry": "compiler-bugs/d0035.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1028,
+      "title": "a for loop over a float range with more elements than Int can count ends the program with no error",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1028-float-range.json"
     },
     {
       "decision_log": null,

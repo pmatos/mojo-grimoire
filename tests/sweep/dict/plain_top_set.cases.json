@@ -1,0 +1,5 @@
+{"template": "plain_top_set.template", "cases": [
+{"name": "mg_set_typed_dict", "statements": ["def main():\n    var s: Set[Int] = {1: 2}"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "ow_setctor_dict", "statements": ["def main():\n    var d = {1: 2, 3: 4}\n    var s = Set(d)\n    print(s)"], "outcome": "finished", "stdout": ["{{1: 2, 3: 4}}"]},
+{"name": "ro_ok", "statements": ["def f(s: Dict[Int, Int], ref t: Set[Int], mut u: Set[Int]) raises:\n    print(s[1], 1 in t, len(t), s.get(3), t | u, s == s)\n    u.add(4)\n    u |= t\n\n\ndef main() raises:\n    var u = {3}\n    f({1: 2}, {1}, u)\n    print(u)"], "outcome": "finished", "stdout": ["2 True 1 None {1, 3} True", "{3, 4, 1}"]}
+]}

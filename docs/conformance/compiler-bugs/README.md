@@ -1,28 +1,23 @@
-# Compiler bugs
+# The records of the compiler bugs
 
-This page explains the fields of [compiler-bugs.json](../compiler-bugs.json),
-the list of compiler bugs that the human has ruled on, and of the entries in
-this folder, one file per bug. The list gives each bug's decision-log id (null
-for a bug the human ruled a draft only, see below), the suite programs it
-names (`suite_programs`), which scripts/conformance.py reads, and its entry's
-file. Each entry has a reproducer that was run on the pinned compiler when it
-was added (`reference`). The [decision log](../decision-log.md) holds the
-reasoning.
+[compiler-bugs.json](../compiler-bugs.json) lists the compiler bugs that the
+human has ruled on, each with its decision-log id (null for a bug that the
+human ruled a draft only, see below), its title and the suite programs it
+names (`suite_programs`), which `scripts/conformance.py` reads. The rest of
+each entry is in this folder, one file per entry. Each has a reproducer that
+was run on the pinned compiler when it was added (`reference`). The
+[decision log](../decision-log.md) holds the reasoning.
 
-A ruling is confirmed when the human has discussed the intended semantics with
-Modular's developers; the outcome goes in `confirmation`. If a ruling turns
-out wrong, the human revisits it. `confirmation.status`: pending, confirmed,
-not-a-bug.
-
+- A ruling is confirmed when the human has discussed the intended semantics
+  with Modular's developers; the outcome goes in `confirmation`. If a ruling
+  turns out wrong, the human revisits it. `confirmation.status`: pending,
+  confirmed, not-a-bug.
 - `fixed` states what the fixed compiler does, as the human ruled; the model
   does that.
-
 - `upstream.status`: unfiled, filed, fixed-upstream. Only the human files
   upstream reports.
-
 - `nightly` records the last check of the reproducer on a Mojo nightly, before
   the human meets Modular.
-
 - `upstream.tracking` is #177, the issue that lists the unfiled drafts, while
   a draft of ours is unfiled, a comment on someone else's report included
   (`upstream.target` names that report); otherwise it is the upstream issues
@@ -36,16 +31,13 @@ not-a-bug.
   date given, as the human asked on 2026-12-01: "modular related issues should
   go into the compiler bugs json so I have all the information I need when I
   read it."
-
 - `suite_programs` names the suite programs that show the bug.
   `scripts/conformance.py record` and `levels` excuse a difference between
   optimization levels in them, so a bug that shows only below -O3 is listed
-  here even when known.json cannot list it
-  ([conformance.md](../../decisions/conformance.md#optimization-levels)).
-
+  here even when `known.json` cannot list it
+  ([why](../../decisions/conformance.md#optimization-levels)).
 - `compiler` says what the current pin, the nightly 1.4.0.dev2026121305 since
   D-0025, does with the reproducer; `reference` keeps the pin it was ruled at.
-
 - `notes`, when present, is a list of dated strings about the bug itself, for
   what fits no other field: a warning, a variant that behaves differently, how
   a result was established. It also holds, quoted, the filing instructions and
@@ -55,32 +47,28 @@ not-a-bug.
   from `confirmation.notes` and `upstream.notes`. The human allowed it on
   2026-12-01: "If necessary extend the json schema to be able to include notes
   about the bug."
-
 - `upstream.draft_text`, when present, holds the full text of the upstream
   report's draft, ready to paste, and `upstream.draft` is then null, per the
   human's ruling of 2026-12-01: "the draft should go into the json file we
   keep for possible bugs, not tickets I won't look to anymore." To print a
   draft as markdown:
 
-  ```bash
+  ```sh
   python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['upstream']['draft_text'])" docs/conformance/compiler-bugs/dNNNN.json
   ```
 
 - A bug that the human ruled a draft only, with no decision-log entry, such as
   a hang, has an entry too, with `decision_log` null and no suite programs, in
-  compiler-bugs/issue-NNN.json, named after the issue that found it (the
-  human's ruling of 2026-12-10,
-  [conformance.md](../../decisions/conformance.md#upstream-reports)), or issue-NNN-NAME.json when
-  one issue found several. A filing instruction quoted
+  `issue-NNN.json`, named after the issue that found it, or
+  `issue-NNN-TOPIC.json` when the issue found several
+  ([the human's ruling of 2026-12-10](../../decisions/conformance.md#upstream-reports)). A filing instruction quoted
   in `notes` that sends a link to a per-draft ticket of this project predates
   that ruling: the link goes in `upstream.report`, and #177 is updated.
-
 - `upstream.draft_source`, when present, is the comment on this project's
   issue that `upstream.draft_text` was copied from, word for word, below the
   comment's copy line, or the issue whose body held the draft (as a quote,
   whose markers are removed); it is kept as provenance. The human ruled on
   2026-12-01 that the older drafts move into their entries.
-
 - `upstream.target`, when present, says what the draft is written as: "new
   report" for a new issue on modular/modular, or "comment on <url>" for a
   comment on that existing upstream issue.

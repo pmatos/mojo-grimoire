@@ -115,7 +115,9 @@ lifetimes.
 
 ## Errors with no class yet
 
-The model step needs a class, or a ruling, for each of these.
+The model step needs a class, or a ruling, for each of these. `var x^` of
+a type that cannot move has a class, `arityMismatch`, because the compiler
+reports the move initializer's missing argument (`mk_nomove`).
 
 | Error | The compiler's message | Probe |
 | --- | --- | --- |
@@ -129,7 +131,6 @@ The model step needs a class, or a ruling, for each of these.
 | `mut` of an `Int` read parameter | register passible value 'a' can not be captured by 'mut'. Do you mean 'imm' | `ca_mut_read_param` |
 | `var x^` of what cannot change | Cannot capturex by move because the value is read only | `sc_loop_elem_move` |
 | `var x^` through a reference | cannot consume indirect references to values | `sc_ref_elem_move` |
-| `var x^` of a type that cannot move | invalid initialization: missing required argument: 'move' | `mk_nomove` |
 | `imm x^` or `mut x^` | '^' requires 'var' convention; write 'var x^' to move a capture | `cl_imm_caret` |
 | `read x` | 'read' was removed; use 'imm' | `de_a17` |
 | a function that calls itself | recursive references to nested functions are not supported; define 'f' at file scope | `de_recursive` |
