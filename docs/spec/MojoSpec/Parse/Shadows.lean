@@ -48,7 +48,8 @@ under. A use of $`x` stands under the name of the innermost variable
 $`x` in scope, and under $`x` when none is. Declaring $`x` in the
 innermost block keeps the name of a variable $`x` that block already
 declares; when only an enclosing block declares one, $`x` takes the next
-name $`x\$\mathtt{shadow}k`; otherwise it keeps $`x`.
+name $`x\$\mathtt{shadow}k`; otherwise it keeps $`x`. The hidden
+variable of each tuple that a pattern takes apart is a new one.
 :::
 
 :::readable MojoGrimoire.Parse.Place.unshadow MojoGrimoire.Parse.Expr.unshadow MojoGrimoire.Parse.Expr.listUnshadow
@@ -89,7 +90,7 @@ MojoGrimoire.Parse.Scopes.find? 7311970160491076092
 
 MojoGrimoire.Parse.Scopes.resolve 965818261791001285
 
-MojoGrimoire.Parse.Scopes.declare 2385477107446851849
+MojoGrimoire.Parse.Scopes.declare 11713836773638746814
 
 MojoGrimoire.Parse.Place.unshadow 7292624511161453041
 

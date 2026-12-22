@@ -54,7 +54,7 @@ private def inMain (body : List String) : List String :=
 #guard runLines (inMain ["\"\"\"Docs.\"\"\"", "print(\"a\", (\"b\"), 1)"]) ==
   some (.finished ["a b 1"])
 #guard runLines (inMain ["var s = \"a\""]) == some (.finished [])
-#guard outside (inMain ["for i in [1, 2]: var s = \"a\""]) 7 outsideFor
+#guard outside (inMain ["for i in \"b\": var s = \"a\""]) 7 outsideFor
 #guard outside (inMain ["for i in \"abc\": pass"]) 7 outsideFor
 #guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(reversed(range(1)))"]) 8
   outsideRange

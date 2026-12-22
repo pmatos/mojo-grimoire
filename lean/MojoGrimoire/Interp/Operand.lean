@@ -60,7 +60,9 @@ when the operand is read, as a subscript read late does, destroying the
 values in `pre` once the index is read and those in `early` then `post`
 once the element is; a literal `literal os`,
 whose elements `os` are evaluated but which is built only when the
-operand is read; or a place that a transfer moves, `moved r`. -/
+operand is read; a place that a transfer moves, `moved r`; or a place,
+`last r drops`, whose copy is the last use of `drops`, which die right
+after it (`Core.dyingAfter`). -/
 inductive Operand where
   | loc (r : Ref)
   | val (v : Value)
@@ -68,6 +70,7 @@ inductive Operand where
   | intElem (base : Operand) (index : Operand) (pre early post : List Place)
   | literal (os : List Operand) (drops : List Place)
   | moved (r : Ref)
+  | last (r : Ref) (drops : List Place)
 
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
@@ -98,6 +101,7 @@ def Operand.undropped : Operand → Operand
   | .getter fd args _ _ _ => .getter fd (Pending.undroppedAll args) [] [] []
   | .intElem base i _ _ _ => .intElem base.undropped i.undropped [] [] []
   | .literal os _ => .literal (Operand.undroppedAll os) []
+  | .last r _ => .loc r
   | o => o
 
 /-- The operands `os`, each `Operand.undropped`. -/
@@ -167,7 +171,7 @@ field of `MojoGrimoire.Check.copiedField`, is read: a place is copied as a subsc
 called, `1`, in operand order (#1148), and any other as `Operand.rank`
 says. -/
 def Operand.copyRank : Operand → Nat
-  | .loc _ => 1
+  | .loc _ | .last .. => 1
   | o => o.rank
 
 /-- When the pending argument `p` is read among its call's: a copy into a
@@ -283,9 +287,10 @@ def lateElem (prog : Program) (env : Env) :
   | _ => none
 
 /-- Whether the operand `e` is read late: a subscript whose getter is called
-then (`lateCall`) or an element of an `Int` (`lateElem`). -/
+then (`lateCall`), an element of an `Int` (`lateElem`), or a part copied
+right before the variable that holds it dies (`Core.dyingAfter`). -/
 def lateOperand (prog : Program) (env : Env) (e : Expr) : Bool :=
-  (lateCall prog e).isSome || (lateElem prog env e).isSome
+  e.dyingAfter?.isSome || (lateCall prog e).isSome || (lateElem prog env e).isSome
 
 /-- The hidden variable that elaboration gives a subscript read late, or an
 element of an `Int`, as a temporary origin argument

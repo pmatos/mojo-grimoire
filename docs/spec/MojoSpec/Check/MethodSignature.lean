@@ -142,7 +142,9 @@ the array `ref` and returns a reference into it. Its index may be of any
 `Indexer` type and is passed by reference and immutably, so it may not
 alias a mutably passed array. `concat`, named with the size $`j` of its
 argument, takes the array and an array of $`j` elements of type $`t`, both
-`deinit`, and gives an array of $`k + j` elements of type $`t`.
+`deinit`, and gives an array of $`k + j` elements of type $`t`. A `for`
+over an array goes through its elements as one over a list does: it borrows
+an array in a place, and takes any other array.
 :::
 
 :::readable MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
@@ -209,7 +211,7 @@ MojoGrimoire.Check.listMethodName 14774910742822825947
 
 MojoGrimoire.Check.listMethod 10688546947887849359
 
-MojoGrimoire.Check.arrayMethod 2401848739853392404
+MojoGrimoire.Check.arrayMethod 7159015359703073277
 
 MojoGrimoire.Check.listInitElem 11680703850057932548
 

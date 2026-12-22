@@ -1,0 +1,107 @@
+import VersoManual
+import MojoGrimoire.Elab.OperandMoves
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Moves and deaths among operands" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Elab.movable
+*Definition: a variable that can move.* A
+variable can move at its last use unless it is a hidden variable, its
+copy is a bit copy of a struct that is not register-passable, or its
+type needs no destruction, where a copy and a move cannot be told
+apart.
+:::
+
+:::readable MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
+*Rule: moves into arguments.* An argument of a call, a method call, a
+call of a function value or a list literal that is a variable itself,
+not a field, an element or a reference, moves when the parameter that
+takes it owns it, a `var` or a `deinit` parameter or an element of the
+literal, the variable dies as the operation reads its operands, and it can
+move. It then no longer dies
+there: the parameter has its value. When the operation takes the variable
+several times, each destination but the last gets a copy, and the last one
+the value: `f(x, x)` copies `x` once. An operation that also borrows the
+variable, or reads a part of it once its operands are evaluated, copies it.
+:::
+
+:::readable MojoGrimoire.Elab.Deaths MojoGrimoire.Elab.Passing MojoGrimoire.Elab.Passing.deaths MojoGrimoire.Elab.Passing.settle MojoGrimoire.Elab.paramsInTurn MojoGrimoire.Elab.passing
+*Rule: the deaths of an operation.* Of the variables that die once the
+operands of an operation are read, those that move do not die there, and those
+that a copy reads last die at that copy. The deaths keep their order: one
+that belongs to a copy does not come before another that waits for all the
+operands. The operands of a reflected operator are read from the right, so
+none of its copies ends a variable. In the initializer that `@fieldwise_init`
+gives, only the fields that a copy fills in turn do, and the others are read
+together once every operand is evaluated.
+:::
+
+:::readable MojoGrimoire.Elab.moveOp MojoGrimoire.Elab.moveOps MojoGrimoire.Elab.moveExpr MojoGrimoire.Elab.moveExprs
+*Rule: moves in an expression.* Every operation of an expression moves its
+arguments, and ends its variables, as the rules above say, the outer
+operations first: a variable that dies in an operand of an operation dies
+earlier when a copy of that operation is the last to read it. The calls that
+locate a reference are left as they are.
+:::
+
+:::readable MojoGrimoire.Elab.stripExpr_moveArg MojoGrimoire.Elab.stripExprs_moveArgs MojoGrimoire.Elab.stripExprs_settle MojoGrimoire.Elab.stripExpr_moveOp MojoGrimoire.Elab.stripExprs_moveOps MojoGrimoire.Elab.stripExpr_moveExpr MojoGrimoire.Elab.stripExprs_moveExprs
+*Theorem: moves add only drops.* Erasing the drops of an expression with its
+moves gives what erasing those of the expression gives.
+:::
+
+```pins
+
+MojoGrimoire.Elab.movable 2852958196972210936
+
+MojoGrimoire.Elab.copiedOnly 16776326258185867917
+
+MojoGrimoire.Elab.movesTo 1417516732838495920
+
+MojoGrimoire.Elab.moveArg 18441802658306334332
+
+MojoGrimoire.Elab.movedArg 12662026676156184789
+
+MojoGrimoire.Elab.moveArgs 15737185054775285964
+
+MojoGrimoire.Elab.movedArgs 4827821707817393004
+
+MojoGrimoire.Elab.Deaths 10812144182719452807
+
+MojoGrimoire.Elab.Passing 14509934628403515166
+
+MojoGrimoire.Elab.Passing.deaths 1819726987875782194
+
+MojoGrimoire.Elab.Passing.settle 10021405062395757770
+
+MojoGrimoire.Elab.paramsInTurn 15808235166837337628
+
+MojoGrimoire.Elab.passing 9191356744836321814
+
+MojoGrimoire.Elab.moveOp 13299446456023480259
+
+MojoGrimoire.Elab.moveOps 16333390856314997017
+
+MojoGrimoire.Elab.moveExpr 6644226544176930803
+
+MojoGrimoire.Elab.moveExprs 3795215540740008974
+
+MojoGrimoire.Elab.stripExpr_moveArg 11785769769899515611
+
+MojoGrimoire.Elab.stripExprs_moveArgs 522846373883651173
+
+MojoGrimoire.Elab.stripExprs_settle 7806753451177650512
+
+MojoGrimoire.Elab.stripExpr_moveOp 18400749105501791238
+
+MojoGrimoire.Elab.stripExprs_moveOps 993535806346829434
+
+MojoGrimoire.Elab.stripExpr_moveExpr 6829063915364837886
+
+MojoGrimoire.Elab.stripExprs_moveExprs 17158287676302487833
+```

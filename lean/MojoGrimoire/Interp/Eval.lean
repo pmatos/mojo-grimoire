@@ -12,8 +12,7 @@ The big-step evaluation of elaborated programs.
 A method callee `S.m` takes its receiver first (#191); `and`/`or`
 give the deciding operand, and `not`/`truth` destroy a temporary once
 tested (`testedResult`, #187). Evaluation order and fuel:
-`docs/decisions/semantics-interpreter.md`.
-
+`semantics-interpreter.md`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -21,20 +20,20 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Destroys the live value `v`, charging depth as it descends. -/
+/-- Destroys `v`, or what is left of a tuple. -/
 def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => if v.empty then stuck "destroying an uninitialized value" else nested 3 do
     match v with
     | .struct s fs => do
-      unless v.initialized do stuck s!"destroying a partly built {s}"
+      unless v.initialized || isTupleName s do stuck s!"destroying a partly built {s}"
       let some sd := dataStruct prog s | stuck s!"unknown struct {s}"
       match sd.deinit with
       | some body => do
         let r ← alloc v
         let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false⟩)] body
-      | none => fs.forM fun (_, w) => destroy prog n w
+      | none => fs.forM fun (_, w) => unless w.empty do destroy prog n w
     | .list es _ => es.forM (destroy prog n)
     | _ => pure ()
 
@@ -59,15 +58,15 @@ def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   | n + 1 => nested 1 <| env.reverse.forM fun (_, b) => do
     if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
-/-- What `p` gives: a location, or the computed element of a range. -/
+/-- What `p` gives: a location, or a range's computed element. -/
 def placeResult (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <|
     placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
 
-/-- The reference that `p` names, its index checked (#127). Only
-a reference consumer needs a cell for a computed element. -/
+/-- The reference that `p` names, its index checked (#127). A computed
+element gets a cell. -/
 def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -159,14 +158,15 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
         pure (.getter fd (← evalArgs prog n env fd.params args [] f) pre early post)
-      | none => match e with
+      | none =>
+        let literal es drops := do
+          let os ← operandsReleasing (evalOperand prog n env · standing) es
+          standingOperand standing (loadOperand prog n env) (.literal os drops)
+        match e with
         | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
-        | .list _ es => do
-          standingOperand standing (loadOperand prog n env)
-            (.literal (← operandsReleasing (evalOperand prog n env · standing) es) [])
-        | .withDrops (.list _ es) pre early post => do
-          standingOperand standing (loadOperand prog n env)
-            (.literal (← operandsReleasing (evalOperand prog n env · standing) es) (pre ++ early ++ post))
+        | .withDrops (.withDrops (.place p) [] [] ds) [] [] [] => do pure (.last (← placeRef prog n env p) ds)
+        | .list _ es => literal es []
+        | .withDrops (.list _ es) pre early post => literal es (pre ++ early ++ post)
         | e => do pure (.ofResult (← evalResult prog n env e))
 
 /-- The value of operand `o`; a literal is built here, and its element places die here. -/
@@ -176,11 +176,9 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
   | n + 1 => nested 1 <| match o with
     | .loc r => do copied prog n (evaluators prog n env) (← readRef r)
     | .val v => pure v
-    | .literal os drops => do
-      let v ← literalValue (loadOperand prog n env) os
-      dropAll prog n env drops
-      pure v
+    | .literal os drops => literalValue (loadOperand prog n env) os <* dropAll prog n env drops
     | .moved r => take r
+    | .last r drops => loadOperand prog n env (.loc r) <* dropAll prog n env drops
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
     | .intElem b i pre early post => loadElem (loadOperand prog n env) (dropAll prog n env) b i pre early post
@@ -240,8 +238,8 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- The functions of evaluation, with the fuel left, that a method call
-and the copy and move initializers use (`Evaluators`). -/
+/-- The functions of evaluation that a method call and the copy and move
+initializers use (`Evaluators`). -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
@@ -311,8 +309,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     dropAll prog n env due
     pure (if discard && r matches .value _ then .value .none else r)
 
-/-- The value that `len` reads or the iterable that supplies the elements
-of a new list. -/
+/-- What `len` reads, or the iterable whose elements a new list takes. -/
 def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements := true) : EvalM Value :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -321,9 +318,7 @@ def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements :
     | a => do
       match ← evalResult prog n env a with
       | .ref r => readRef r elements
-      | .value v => do
-        destroy prog n v
-        pure v
+      | .value v => do destroy prog n v; pure v
 
 /-- The reference that `e` names for a `ref` binding or an origin `return`. -/
 def evalRef (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Ref :=
@@ -340,7 +335,8 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     EvalM Env :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match s with
+  | n + 1 => nested 1 <| if let some (_, e, s) := s.unmade? then
+      execBlock prog n refs env [.discard e, s] else match s with
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
@@ -365,17 +361,13 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       (loadGetter prog n env)
     | .ifElse c a b => runBranches env (evalExpr prog n env) (execBlock prog n refs) c a b
     | .whileLoop c body => nested 1 do
-      -- This statement spent the first iteration's unit of fuel.
+      -- The first iteration's fuel is spent.
       loopTest env (evalExpr prog n env c) (execBlock prog n refs env body)
         (execWhile prog n refs env c body)
     | .ret value => returnStmt refs (evalRef prog n env) (evalReturn prog n env) value
     | .loopExit k => throw (.exited k)
-    | .dropIfPresent p => do
-      dropPresent (← placeRef prog n env p) (destroy prog n)
-      pure env
-    | .drop p => do
-      dropAll prog n env [p]
-      pure env
+    | .dropIfPresent p => do dropPresent (← placeRef prog n env p) (destroy prog n); pure env
+    | .drop p => do dropAll prog n env [p]; pure env
 
 /-- What `return e` gives in a value-returning function; an owned `x` moves. -/
 def evalReturn (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Result :=
@@ -388,8 +380,7 @@ def evalReturn (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Resu
       pure (.value (← if b.owned then do moved prog n evs (← take b.ref) else do copied prog n evs (← readRef b.ref)))
     | e => do pure (.value (← movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true)))
 
-/-- Runs `while c: body` until `c` fails, each iteration in its own scope
-(`loopTest`). -/
+/-- Runs `while c: body` until `c` fails (`loopTest`). -/
 def execWhile (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (c : Expr)
     (body : List Stmt) : EvalM Env :=
   match fuel with

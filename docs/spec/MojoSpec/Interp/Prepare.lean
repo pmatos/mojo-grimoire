@@ -137,7 +137,7 @@ MojoGrimoire.Interp.prepareArg 10347285846379251389
 
 MojoGrimoire.Interp.intElemAt 12533367272256037442
 
-MojoGrimoire.Interp.intElemArg 14906944740178142480
+MojoGrimoire.Interp.intElemArg 3863421774693294669
 
 MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
 
@@ -159,17 +159,17 @@ MojoGrimoire.Interp.Result.read 5244229365969528984
 
 MojoGrimoire.Interp.loadElem 16306994027414688695
 
-MojoGrimoire.Interp.loadArgWith 18321640151127309788
+MojoGrimoire.Interp.loadArgWith 6071998477865703335
 
-MojoGrimoire.Interp.baseResult 11375430904158694889
+MojoGrimoire.Interp.baseResult 305598634734605351
 
 MojoGrimoire.Interp.intElemBase 3220429259591650875
 
 MojoGrimoire.Interp.storeInto 12785595210009943803
 
-MojoGrimoire.Interp.loadMutLate 8377708785991346899
+MojoGrimoire.Interp.loadMutLate 6403164748498454537
 
-MojoGrimoire.Interp.storeElem 6615844232790906601
+MojoGrimoire.Interp.storeElem 13786891073637485340
 
 MojoGrimoire.Interp.writesBack 12426907771829364558
 

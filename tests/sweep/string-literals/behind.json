@@ -14,7 +14,6 @@
     "string-literals/bound_l_value": 238,
     "string-literals/concat_field_store": 238,
     "string-literals/escape_unknown": 238,
-    "string-literals/for_literals": 238,
     "string-literals/format_writable_struct": 238,
     "string-literals/join_writable_struct": 238,
     "string-literals/lit_find": 238,

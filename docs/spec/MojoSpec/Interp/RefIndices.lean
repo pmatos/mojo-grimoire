@@ -32,9 +32,9 @@ MojoGrimoire.Interp.plainIndex 10261807584501299919
 
 MojoGrimoire.Interp.plainIndices 6450169897866841334
 
-MojoGrimoire.Interp.byRef 9445699286068275862
+MojoGrimoire.Interp.byRef 5336416687477904300
 
 MojoGrimoire.Interp.refIndices 4532349180914789107
 
-MojoGrimoire.Interp.byRefIndices 12379082716027982831
+MojoGrimoire.Interp.byRefIndices 7106435826178818554
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Print.Expr
+import MojoGrimoire.Parse.Unpacking
 
 /-!
 The printer: from a program of the core calculus, as the parser reads it,
@@ -78,6 +79,35 @@ def simpleText : Stmt → String
   | .dropIfPresent p => "pass  # drop if present " ++ placeText p
   | .ifElse .. | .whileLoop .. => "pass"
 
+/-- The text of the pattern that takes apart the hidden variable `h`, among
+the statements `ms` of the whole pattern (`unpackInto`): the names or places
+of its parts, with a comma after a single one, and each nested pattern in
+parentheses, which `fuel` bounds. -/
+def patternText (ms : List Stmt) : Nat → Name → String
+  | 0, _ => ""
+  | fuel + 1, h =>
+    let parts := (partsOf h ms).map fun
+      | .decl x _ _ => if isUnpacked x then "(" ++ patternText ms fuel x ++ ")" else x
+      | .refDecl x _ => x
+      | .assign p _ => placeText p
+      | _ => "_"
+    ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
+
+/-- The text of `var a, b: T = e`, `ref a, b = e` or `a, b = e`, whose
+pattern is the statements `ms`. -/
+def unpackText (ms : List Stmt) (h : Name) (t : Ty) (e : Expr) : String :=
+  let bound := ms.filter fun s => !(match s with | .decl x .. => isUnpacked x | _ => false)
+  (if bound.any (· matches .decl ..) then "var " else if bound.any (· matches .refDecl ..) then "ref " else "") ++
+    patternText ms unpackDepth h ++ (if t == .unknown then "" else ": " ++ tyText t) ++ " = " ++ exprText 0 e
+
+/-- The lines at the depth `d` of the statement `s` of a pattern, before the
+statements `rest`, if it is one: those of the whole pattern stand on the
+line of the tuple that it takes apart, or in the head of a `for`. -/
+def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
+  match s with
+  | .decl "$unpack" t (some e) => some (line d (unpackText (patternSplit rest).1 unpackName t e))
+  | s => (stmtPart? s).map fun _ => []
+
 mutual
 /-- The lines of a statement at the depth `d`. An `else` block that holds
 one `if` alone is written `elif`, as the parser reads it. -/
@@ -101,8 +131,10 @@ def stmtLines (d : Nat) : Stmt → List String
     match loopBinding? f with
     | some b =>
       -- A suite of skipped string literals has no statements, unlike `pass`.
+      let (ms, own) := if isUnpacked x then patternSplit body else ([], body)
+      let x := if isUnpacked x then patternText ms unpackDepth x else x
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
-        (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
+        (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
   | .whileLoop c body => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
@@ -125,7 +157,7 @@ def blockLines (d : Nat) : List Stmt → List String
 /-- The lines of the statements `ss` at the depth `d`. -/
 def stmtsLines (d : Nat) : List Stmt → List String
   | [] => []
-  | s :: rest => stmtLines d s ++ stmtsLines d rest
+  | s :: rest => (patternLines d s rest).getD (stmtLines d s) ++ stmtsLines d rest
 end
 
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,

@@ -228,7 +228,7 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
     writeRef r (.list es.reverse cap)
     pure (.value .none)
   | "$intoIter", [] => do pure (.value (← take r))
-  | "__iter__", [] | "__reversed__", [] => do
+  | "__iter__", [] | "$iterate", [] | "__reversed__", [] => do
     pure (.ref (← alloc (.listIter r es.length (m == "__reversed__"))))
   | "$takeFirst", [] => do
     let v :: vs := es | fail .indexOutOfBounds

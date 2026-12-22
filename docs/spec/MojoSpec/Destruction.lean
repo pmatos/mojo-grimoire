@@ -37,6 +37,9 @@ import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.TryEarly
 import MojoSpec.Elab.Reached
 import MojoSpec.Elab.Elaborate
+import MojoSpec.Elab.UnreadCopies
+import MojoSpec.Elab.SourceDeaths
+import MojoSpec.Elab.OperandMoves
 import MojoSpec.Elab.LastMoves
 import MojoSpec.Elab.Program
 import MojoSpec.Elab.ElaborateLive
@@ -136,6 +139,12 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Reached "Branches that can run" MojoSpec.Elab.Reached (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.SourceDeaths "The death of what is copied" MojoSpec.Elab.SourceDeaths (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.OperandMoves "Moves and deaths among operands" MojoSpec.Elab.OperandMoves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LastMoves "Moves at a last use" MojoSpec.Elab.LastMoves (level := 1)}
 

@@ -64,4 +64,19 @@ def tupleIndex? (f : Name) : Option Int :=
 /-- Whether the field `f` is an element of a tuple. -/
 def isElementField (f : Name) : Bool := (tupleIndex? f).isSome
 
+/-- The hidden variable that stands for the tuple which `var a, b = e`,
+`a, b = e` or `for a, b in xs` takes apart. -/
+def unpackName : Name := "$unpack"
+
+/-- Whether `x` is the hidden variable of a tuple taken apart. -/
+def isUnpacked (x : Name) : Bool := x.startsWith unpackName
+
+/-- The hidden variable of a tuple `x` that is a value of its own, whose
+elements move out of it one by one. -/
+def ownedUnpack (x : Name) : Name := x ++ "^"
+
+/-- Whether `x` is a tuple whose elements move out (`ownedUnpack`). Each
+of them is then a part of its own, as the field of a struct is. -/
+def movesApart (x : Name) : Bool := isUnpacked x && x.endsWith "^"
+
 end MojoGrimoire.Core

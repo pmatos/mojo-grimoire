@@ -71,7 +71,7 @@ private def inMain (body : List String) : List String :=
 -- header comes before a construct that needs no types on its line.
 #guard outside (inMain ["print(f.x)", "print(reversed(range(1)))"]) 7 fValue
 #guard outside (inMain ["print(reversed(range(1)))", "print(f.x)"]) 7 outsideRange
-#guard outside (inMain ["for i in [1, 2]: print(f.x)"]) 7 outsideFor
+#guard outside (inMain ["for i in \"ab\": print(f.x)"]) 7 outsideFor
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
