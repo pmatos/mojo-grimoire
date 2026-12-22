@@ -19,7 +19,7 @@ then built at -O0: a disagreement that is gone there is a compiler bug
 (#242).
 
 A shrunk program whose text is that of a suite program named by a ruled
-compiler bug, in known.json or compiler-bugs.json, is listed with its
+compiler bug, in known.json or compiler-bugs/, is listed with its
 entry, not reported again. Every other disagreement is written to DIR
 (differ-out unless --out says): NAME.mojo, the program, NAME.min.mojo, the
 shrunk one, and NAME.txt, how they disagree. A build that fails with no

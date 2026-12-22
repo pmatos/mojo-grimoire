@@ -3,6 +3,10 @@
   "title": "a deinit self moved out whole on one branch of an if that rejoins is destroyed whole, running __deinit__, on the path that keeps it",
   "ruled": "2026-12-10",
   "decision_log": "D-0023",
+  "suite_programs": [
+    "structs/deinit_method_moved_whole_into_local_on_one_branch",
+    "structs/deinit_method_moved_whole_on_one_branch"
+  ],
   "reference": {
     "release": "1.3.0.dev2026111905",
     "commit": "a549e6a6"

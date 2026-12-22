@@ -3,6 +3,12 @@
   "title": "a field moved out before nested loops that only the inner loop stores again is rejected as consumed while used later",
   "ruled": "2026-12-10",
   "decision_log": "D-0021",
+  "suite_programs": [
+    "ownership/assign_field_moved_before_nested_loops",
+    "ownership/assign_field_moved_before_nested_loops_print",
+    "ownership/assign_field_moved_before_nested_loops_three",
+    "ownership/assign_field_moved_before_nested_loops_unread"
+  ],
   "reference": {
     "release": "1.3.0.dev2026111905",
     "commit": "a549e6a6"

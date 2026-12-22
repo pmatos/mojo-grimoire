@@ -1,0 +1,5 @@
+{"template": "set20.template", "cases": [
+{"name": "ar_two_mut", "statements": ["var a = ArcPointer(T(1))\nvar b = a\nswp(a[], b[])"], "outcome": "finished", "stdout": ["new 1", "swp 1 1", "del 1"]},
+{"name": "ar_two_mut_same", "statements": ["var a = ArcPointer(T(1))\nswp(a[], a[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed mutably to 'b' argument in 'swp' call"},
+{"name": "ad_two_mut", "statements": ["var t = T(1)\nvar p = Pointer[T, MutUntrackedOrigin](unsafe_from_address=Int(Pointer(to=t)))\nswp(p[], p[])\n_ = t"], "outcome": "finished", "stdout": ["new 1", "swp 1 1", "del 1"]}
+]}

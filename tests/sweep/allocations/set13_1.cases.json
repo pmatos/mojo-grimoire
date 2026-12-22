@@ -1,0 +1,5 @@
+{"template": "set13.template", "cases": [
+{"name": "ow_read", "statements": ["def f(o: OwnedPointer[T]):\n    o[].n = 4\n\n\ndef main():\n    f(OwnedPointer(T(1)))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ow_read2", "statements": ["def f(o: OwnedPointer[T]):\n    print(o[].n)\n\n\ndef main():\n    f(OwnedPointer(T(1)))"], "outcome": "finished", "stdout": ["new 1", "1", "del 1"]},
+{"name": "ow_field_die", "statements": ["struct H(Movable):\n    var o: OwnedPointer[T]\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.o = OwnedPointer(T(n))\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"del H\", self.n)\n\n\ndef main():\n    var h = H(1)\n    print(h.o[].n)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "1", "del 1", "del H 1", "end"]}
+]}

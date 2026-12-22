@@ -1,0 +1,15 @@
+{"template": "set1.template", "cases": [
+{"name": "al_new_basic", "statements": ["var a = alloc[Int]({length = 2})\nvar p = a.unsafe_ptr()\np.unsafe_write(7)\np.unsafe_offset(1).unsafe_write(8)\nprint(p[], p.unsafe_offset(1)[], p[unsafe_offset=1], len(a))\ndealloc(a^)"], "outcome": "finished", "stdout": ["7 8 8 2"]},
+{"name": "al_after", "statements": ["var a = alloc[Int]({length = 1})\nvar p = a.unsafe_ptr()\np.unsafe_write(1)\ndealloc(a^)\nprint(p[])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "al_thin", "statements": ["var t = alloc[Int]({length = 2}).into_thin()\nt.unsafe_ptr().unsafe_write(3)\nprint(t.unsafe_ptr()[])\ndealloc(t^.unsafe_with_layout({length = 2}))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "al_copy", "statements": ["var a = alloc[Int]({length = 1})\nvar b = a\ndealloc(a^)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'Allocation[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "al_move", "statements": ["var a = alloc[Int]({length = 1})\nvar b = a^\nb.unsafe_ptr().unsafe_write(1)\nprint(b.unsafe_ptr()[])\ndealloc(b^)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "al_zero", "statements": ["var a = alloc[Int]({length = 0})\nprint(len(a))\ndealloc(a^)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "al_big_loop", "statements": ["var a = alloc[Int]({length = 10})\nvar p = a.unsafe_ptr()\nfor i in range(10):\n    p[unsafe_offset=i] = i\nvar s = 0\nfor i in range(10):\n    s += p.unsafe_offset(i)[]\nprint(s)\ndealloc(a^)"], "outcome": "finished", "stdout": ["45"]},
+{"name": "al_span", "statements": ["var a = alloc[Int]({length = 2})\na.unsafe_ptr().unsafe_write(3)\na.unsafe_ptr().unsafe_offset(1).unsafe_write(4)\nfor x in a.unsafe_span():\n    print(x)\ndealloc(a^)"], "outcome": "finished", "stdout": ["3", "4"]},
+{"name": "al_ptr_then_move", "statements": ["var a = alloc[Int]({length = 1})\nvar p = a.unsafe_ptr()\nvar b = a^\np.unsafe_write(3)\nprint(b.unsafe_ptr()[])\ndealloc(b^)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "al_advance", "statements": ["var a = alloc[Int]({length = 3})\nvar p = a.unsafe_ptr()\nfor i in range(3):\n    p.unsafe_write(i)\n    p = p.unsafe_offset(1)\np = p.unsafe_offset(-3)\nprint(p[], p.unsafe_offset(2)[])\ndealloc(a^)"], "outcome": "finished", "stdout": ["0 2"]},
+{"name": "al_write_plain", "statements": ["var a = alloc[Int]({length = 1})\na.unsafe_ptr().write(3)\nprint(a.unsafe_ptr()[])\ndealloc(a^)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "al_nest", "statements": ["var a = alloc[List[Int]]({length = 1})\nvar p = a.unsafe_ptr()\np.unsafe_write([1, 2])\np[].append(3)\nprint(p[], p[][0])\np.unsafe_deinit_pointee()\ndealloc(a^)"], "outcome": "finished", "stdout": ["[1, 2, 3] 1"]},
+{"name": "al_store_load", "statements": ["var a = alloc[Int]({length = 2})\nvar p = a.unsafe_ptr()\np.unsafe_store(3)\np.unsafe_store(1, 4)\nprint(p.unsafe_load(), p.unsafe_load(1))\ndealloc(a^)"], "outcome": "finished", "stdout": ["3 4"]}
+]}

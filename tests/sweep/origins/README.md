@@ -1,0 +1,119 @@
+# Origins: the types of pointers, and what converts to what
+
+A part of the feature *pointers and origins* (#1822), whose README is in
+[pointers](../pointers/README.md). An *origin* names the values that a pointer
+or a reference may point into, and is a part of its type:
+`Pointer[Int, origin_of(x)]`.
+
+## Rule
+
+1. **The origin of a place** (`ty_*`, read from the message of
+   `var z: Int = p`).
+
+   | Place | Its origin |
+   |---|---|
+   | a variable `x`, or a `ref` to it, or `p[]` with `p` a pointer to it | `x` |
+   | a field, an element of a tuple | `b.x.n`, `t[1]` |
+   | an element of an array `xs` | `xs`, the array itself |
+   | an element of a list, `xs.unsafe_ptr()` | `xs["element"]`: the elements, which are not `xs` |
+   | `o.value()`, `d[k]`, `o[]` with `o` an `OwnedPointer` | `o["value"]`, `d["value"]` |
+   | what an `Allocation` holds | `a["element"]` |
+   | `o[]` with `o` an `ArcPointer` | `o` itself |
+   | `x if c else y`, and pointers to them | both |
+   | a leaked allocation | `MutUntrackedOrigin` |
+
+   Indices are not told apart: `origin_of(xs[0])` is the origin of `xs[1]`
+   too (`va_un_sub_list3`, `si_elem`). A repeated value counts once and the order
+   does not matter; `origin_of(b, b.x)` keeps both (`un_dup`, `un_absorb`,
+   `va_un_order`). `origin_of()` names nothing and is `ImmUntrackedOrigin`
+   (`ad_origin_of_empty`).
+2. **Can it change the target?** A pointer can when the place can be changed
+   where the pointer is made. So it cannot for a `read` parameter or a `ref`
+   parameter with no `mut`, nor when one part of a union cannot
+   (`va_un_tern_mixmut`, `va_un_mixmut_ty`). What an `ArcPointer` holds can be
+   changed even through a `read` parameter. `p.as_imm()`,
+   `Pointer[mut=False, T, o]` and `ImmPointer[T, o]` cannot (`va_imm_*`).
+   The origin of a `ref` parameter is of either kind: inside the function it
+   counts as a third kind, neither changing nor reading.
+3. **Conversion.** A pointer to a `T` with origin S converts without a call to
+   a pointer to a `T` with origin D in exactly two cases:
+   - both are of the same kind (changing, reading, or of the same `ref`
+     parameter), and every value of S is *in* D; or
+   - D only reads, and S and D name exactly the same values.
+
+   So one step may widen the origin or give up changing, not both: with
+   `var p: Pointer[mut=False, T, origin_of(t, u)]`, `p = Pointer(to=t)` fails
+   and `Pointer(to=t).as_imm()` works (`un_mut_asread_loc2`).
+
+   A value is in D when D names it, a struct it is a field of, or the array it
+   is an element of. The elements of a list, the value of an `OwnedPointer`,
+   an `Optional` or a `Dict` are **not** in their owner: `Pointer(to=xs[0])`
+   does not convert to `Pointer[Int, origin_of(xs)]` (`va_un_sub_list`).
+   An untracked origin names no values, so it is in every origin of its kind.
+   Everything is in `MutUnsafeAnyOrigin` and `ImmUnsafeAnyOrigin`, and a
+   pointer with one of them converts to nothing else.
+4. **Which error.** A pointer that does not convert is `typeMismatch` when D
+   can change its target, or when neither S nor D names a value of the
+   program (untracked, any, static). Otherwise the compiler says "invalid
+   call to '\_\_init\_\_': lacking evidence to prove correctness", which has no
+   class yet. As an argument, a pointer that does not fit its parameter is
+   `typeMismatch` (`va_arg_wr_imm`, `si_param_o_mut_bad`).
+   The same rule and errors hold for `var`, `return` and an assignment
+   (`cv_var_*`, `cv_ret_*`, `cv_asg_*`).
+5. **A given origin.** `Pointer[T, origin_of(a, b)](to=a)` and a `ref [a, b]`
+   result may widen and give up changing at once (`un_mut_read_exp`,
+   `si_two_noexp`, `un_ref_tern_ret`). A place that is not in the given origin
+   is `noMatchingInit` for the first (`va_explicit_o_wrong`) and
+   `escapingReference` for the second (`si_local_ref`, `si_elem_ref_asxs`).
+6. **In a signature.**
+   - `Pointer[Int]` with no origin is `arityMismatch`, in an annotation, a
+     parameter and a field (`va_ann_noorigin`, `si_noparam`,
+     `si_struct_noorigin`). `Pointer[Int, _]` and `Pointer` leave it open,
+     for a variable or a parameter (`va_ann_unbound`, `si_bare`); a field
+     must say it, so a struct that holds a pointer takes the origin as its own
+     parameter: `var p: Pointer[Int, Self.o]` (`si_struct_*`).
+   - With `Pointer[Int, _]`, or `[o: Origin]` and `Pointer[Int, o]`, the
+     function takes every pointer and cannot change the target:
+     `immutablePlace` (`si_ptr_w`, `si_param_o_w`). `Pointer[mut=True, Int, _]`,
+     `MutPointer[Int, _]` and `[o: MutOrigin]` take only those that can.
+     `[o: ImmOrigin]` takes both, and only reads (`si_param_o_*`,
+     `si_mutptr`, `si_immptr*`).
+   - The result may name the origin of an argument: `origin_of(a)`,
+     `origin_of(self.n)`, `p.origin`, `o`. What the caller gets has the origin
+     of what it passed, and can change it when that could
+     (`si_ptr_ret*`, `si_self*`, `si_unbound_ptr`).
+   - `ref [o] a: T, ref [o] b: T` needs two arguments of one origin; others
+     are `typeMismatch` (`si_param_reuse*`, `si_ref_other*`).
+   - `origin_of(a)` of a `read` parameter of type `Int` is
+     `escapingReference`: it is passed as a value (`si_ptr_ret_int`). So is
+     `origin_of(3)`. For a `var` parameter the caller gets a pointer to a value
+     that is gone: `uninitializedUse` (`si_ptr_ret_var`).
+   - An undefined name in `origin_of` is `unknownVariable`, and a variable in
+     the place of an origin is `valueAsType` (`si_origin_*`).
+
+## Not recorded
+
+| Program | The compiler's error |
+|---|---|
+| a conversion of rule 3 that fails with a reading or `ref` target, such as returning a pointer to a local or to another parameter (12 programs were tried by hand, about 2,000 in the grid) | invalid call to '\_\_init\_\_': lacking evidence to prove correctness |
+| `Pointer[T, origin_of(T(1))]` | origin in origin specifier must outlive the expression naming it |
+| `Pointer[Int, 3]` | value passed to 'origin' cannot be converted from 'IntLiteral[3]' to 'Origin[mut=$0]', … |
+
+## Tested by prediction
+
+A script applies rules 2 to 4 to every pair of a source and a target: 12
+sources by 26 targets over structs of plain fields, and 40 sources by 34
+targets over fields, lists, nested lists, arrays, `OwnedPointer` and
+`ArcPointer`. The second set was run as a `var`, a `return` and an assignment.
+The rule was corrected on the first set, and then gave the result and the
+error of all 4,080 cases of the second. Its scripts are in the project files
+under `pointers/`.
+
+## Probes
+
+- `ty_`: origins; `si_`: signatures; `un_`: unions and mixes.
+- `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
+  program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
+  are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and
+  `asg`. In the names, `r` is a `read` parameter, `m` and `m2` are `mut`, `p`
+  is `ref`, `um` and `ui` untracked, `am` and `ai` any, and `st` static.

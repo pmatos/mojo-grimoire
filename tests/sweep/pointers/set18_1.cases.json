@@ -1,0 +1,4 @@
+{"template": "set18.template", "cases": [
+{"name": "ex_call_in_arg", "statements": ["def g(p: Pointer[mut=True, Int, _]) -> Int:\n    p[] += 1\n    return p[]\n\n\ndef main():\n    var a = 1\n    var p = Pointer(to=a)\n    two(p[], g(p))\n    two(g(p), p[])\n    two(a, g(p))\n    p[] = g(p) + p[]\n    print(a)"], "outcome": "finished", "stdout": ["two 2 2", "two 3 3", "two 4 4", "10"]},
+{"name": "pl_late2", "statements": ["def bump(mut x: Int) -> Int:\n    x += 1\n    return x\n\n\ndef main():\n    var x = 1\n    var r = Pointer(to=x)\n    two(r[], bump(x))"], "outcome": "finished", "stdout": ["two 2 2"]}
+]}
