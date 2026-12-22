@@ -1,0 +1,4 @@
+{"cases": [
+{"name": "turns_star_nope_struct", "files": {"main.mojo": "from a import S\ndef main():\n    pass\n", "a.mojo": "from nope import *\nstruct S: pass\n"}, "outcome": "rejected", "diagnostic": "unable to locate module 'nope'", "at": "a.mojo:1"},
+{"name": "turns_star_nope_plain", "files": {"main.mojo": "import a\ndef main():\n    print(1)\n    _ = a.S.K\n", "a.mojo": "from nope import *\nstruct S:\n    comptime K = 1\n"}, "outcome": "rejected", "diagnostic": "unable to locate module 'nope'", "at": "a.mojo:1"}
+]}

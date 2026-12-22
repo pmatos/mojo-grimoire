@@ -18,7 +18,7 @@ from conformance import (
     record,
     recorded,
 )
-from conformance_cases import assemble, dumps, expand, store
+from conformance_cases import assemble, dumps, expand, main, store
 from conformance_compiler import (
     EMPTY_TAKE,
     NEGATIVE_POWER,
@@ -142,6 +142,87 @@ class Cases(unittest.TestCase):
                 [name_of(p, root) for p in chosen],
                 [f"{area}/{c['name']}" for c in listed],
             )
+
+
+class SeveralFiles(unittest.TestCase):
+    """Programs of several files (#1817)."""
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.cases = self.root / "area" / "a.cases.json"
+        self.cases.parent.mkdir()
+
+    def write(self, *cases):
+        self.cases.write_text(dumps({"cases": list(cases)}))
+
+    def test_each_program_has_a_directory_of_its_own(self):
+        one = {"main.mojo": "import a\n", "a.mojo": "x\n"}
+        two = {"p/__init__.mojo": "", "p/main.mojo": "y\n"}
+        self.write(
+            {"name": "one", "files": one},
+            {"name": "two", "files": two, "entry": "p/main.mojo"},
+        )
+        found = programs(self.root)
+        self.assertEqual(
+            [name_of(p, self.root) for p in found], ["area/one", "area/two"]
+        )
+        self.assertEqual((found[0].parent / "a.mojo").read_text(), "x\n")
+        self.assertEqual(found[1].read_text(), "y\n")
+        self.assertFalse((found[1].parent / "a.mojo").exists())
+
+    def test_record_keeps_the_files_and_the_place_of_the_error(self):
+        fake = str(Path(__file__).resolve().with_name("fake_mojo.py"))
+        good = {"name": "good", "files": {"main.mojo": 'print("seen")', "a.mojo": ""}}
+        files = {"p/main.mojo": "# REJECT", "p/__init__.mojo": ""}
+        bad = {"name": "bad", "files": files, "entry": "p/main.mojo"}
+        self.write(good, bad)
+        for _ in range(2):
+            with redirect_stdout(io.StringIO()):
+                code = record(["--mojo", fake, str(self.cases)], ruled={})
+            self.assertEqual(code, 0)
+            rows = json.loads(self.cases.read_text())["cases"]
+            self.assertEqual(
+                rows[0], good | {"outcome": "finished", "stdout": ["seen"]}
+            )
+            self.assertEqual({k: rows[1][k] for k in bad}, bad)
+            self.assertEqual(rows[1]["at"], "p/main.mojo:1")
+        self.assertEqual(recorded(programs(self.root)[1]).outcome, "rejected")
+
+    def test_a_malformed_program_is_rejected(self):
+        text = {"main.mojo": ""}
+        for change in (
+            {"files": {}},
+            {"files": {"a.mojo": ""}},
+            {"files": ["main.mojo"]},
+            {"files": text | {"../a.mojo": ""}},
+            {"files": text | {"/a.mojo": ""}},
+            {"files": text | {"a.txt": ""}},
+            {"files": text | {"a.mojo": None}},
+            {"files": text, "entry": "b.mojo"},
+            {"files": text, "statements": ["x"]},
+            {"statements": ["x"]},
+        ):
+            self.write({"name": "n"} | change)
+            with self.subTest(change), self.assertRaisesRegex(ValueError, "a.cases"):
+                programs(self.root)
+        self.cases.with_name("t.template").write_text("$body\n")
+        self.cases.write_text(
+            dumps({"template": "t.template", "cases": [{"name": "n", "files": text}]})
+        )
+        with self.assertRaisesRegex(ValueError, "beside a template"):
+            programs(self.root)
+
+    def test_a_program_is_printed_or_written_to_a_directory(self):
+        self.write({"name": "n", "files": {"main.mojo": "m\n", "a.mojo": "x\n"}})
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main([str(self.cases), "n"]), 0)
+        self.assertEqual(out.getvalue(), "# main.mojo\nm\n\n# a.mojo\nx\n\n")
+        target = self.root / "out"
+        self.assertEqual(main([str(self.cases), "n", str(target)]), 0)
+        self.assertEqual((target / "a.mojo").read_text(), "x\n")
 
 
 class LibraryFailure(unittest.TestCase):
