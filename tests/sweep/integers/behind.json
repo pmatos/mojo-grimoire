@@ -2,8 +2,6 @@
   "note": "Probes of tests/sweep/integers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "integers/k_int_index_Int64": 1331,
-    "integers/k_ternary": 1331,
-    "integers/k_ternary_mixed": 1331,
     "integers/m_lit_base_shift": 1331,
     "integers/n_local_Byte": 1331,
     "integers/n_use_DType": 1331,
