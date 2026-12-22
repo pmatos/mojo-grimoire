@@ -1,0 +1,22 @@
+comptime K: Int = 7
+comptime L = 7
+comptime SL = "abc"
+comptime B: Bool = True
+@fieldwise_init
+struct P(Copyable):
+    comptime k = 3
+    comptime kt = True
+    var x: Int
+@fieldwise_init
+struct PP[n: Int](Copyable):
+    var x: Int
+comptime P7 = PP[7]
+def f[b: Bool, n: Int, T: Copyable & Deinitable]():
+    var x: Int
+#each
+    $body
+#end
+        x = 1
+    print(x)
+def main():
+    print(1)

@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "trait_impl", "statements": ["trait Sh:\n    def area(self) -> Int: ...\nstruct P[n: Int](Copyable, Sh):\n    var a: Int\n    def __init__(out self):\n        self.a = 1\n    def area(self) -> Int:\n        return Self.n\ndef show[T: Sh](x: T):\n    print(x.area())\ndef main():\n    show(P[4]())"], "outcome": "finished", "stdout": ["4"]},
+{"name": "writable", "statements": ["@fieldwise_init\nstruct P[n: Int](Copyable, Writable):\n    var a: Int\ndef main():\n    print(P[4](1))"], "outcome": "finished", "stdout": ["P[4 : SIMD[DType.int, 1]](a=1)"]},
+{"name": "writable_T", "statements": ["@fieldwise_init\nstruct P[T: Copyable & Deinitable & Writable](Copyable, Writable):\n    var a: Self.T\ndef main():\n    print(P(1), P(\"a\"))"], "outcome": "finished", "stdout": ["P[SIMD[DType.int, 1]](a=1) P[String](a=a)"]},
+{"name": "eq", "statements": ["@fieldwise_init\nstruct P[T: Copyable & Deinitable & Equatable](Copyable, Equatable):\n    var a: Self.T\ndef main():\n    print(P(1) == P(1), P(1) != P(1))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "implicit_copy", "statements": ["@fieldwise_init\nstruct P[n: Int](ImplicitlyCopyable):\n    var a: Int\ndef main():\n    var p = P[2](3)\n    var q = p\n    q.a = 4\n    print(p.a, q.a)"], "outcome": "finished", "stdout": ["3 4"]}
+]}

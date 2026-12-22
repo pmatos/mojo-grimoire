@@ -1,0 +1,84 @@
+# Feature: structs with parameters
+
+A feature of the rule loop (#1814)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): a
+struct with a type parameter, `struct Box[T: Copyable & Deinitable]`, or a
+value parameter, `struct Parser[PAR: Bool]`. The rule of the whole feature
+starts in [comptime](../comptime/README.md), and that of parameters is in
+[comptime-params](../comptime-params/README.md). What a trait bound lets the
+code of the struct do with a `T` is the rule of generic functions
+([traits](../traits/README.md), #1333).
+
+## Rule
+
+**A struct with parameters is one ordinary struct for each set of values it
+is used with.** `Box[Int]` behaves as a struct `Box_Int` written out with
+`Int` for `T` would: its copies, moves, deaths, conformances and constants
+are those of the written-out struct. 300 random programs were compared with
+their written-out form, and all behaved alike (`random_*`, 50 of them). The
+points below are what the written-out form does not show.
+
+1. **Declaring.** Inside the struct a parameter is `Self.T` or `Self.n`; the
+   bare name is rejected (`bare_T`, `value_bare`). It has the name of no
+   field (`field_shadow`). A field of type `T` needs a `T` that can be
+   destroyed (`no_deinit`), and a type written without its parameters is no
+   type of a field or of a result (`ann_unbound_in_field`,
+   `ann_result_unbound`, `self_bare`); inside the struct, `Self` is the type
+   with its own parameters.
+2. **The struct is checked once**, used or not, with the parameters
+   standing for unknown values, by the rule of a generic function: only what
+   the bounds promise is allowed (`body_err`, `body_plus`, `T_nocopy`).
+   `Self.k` may be computed from the parameters (`ct_member*`), and a
+   `comptime assert` in a method is tested for each set of values whose
+   method is reached (`ct_member_assert_bad`).
+3. **Naming a type.** `Box[Int]`, `P[3]`, `P[n=3]` and `P[N]` for a constant
+   `N` name one struct each, with the rule of binding of parameters,
+   defaults included (`box`, `value`, `value_const`, `default*`). The error
+   of a wrong value is reported at the value (`wrong_kind`,
+   `wrong_type_ann`, `too_many`, `var_param`, `uncop_type_only`,
+   `box_trp_string`). A struct with no parameters takes no brackets
+   (`plain_subscript`).
+4. **Creating a value.** `Box[Int](3)` gives the parameters, and `Box(3)`
+   infers them from the arguments of the constructor (`fieldwise`,
+   `nested`). `var b: Box = e` takes them from the type of `e` (`no_param`). When an argument does not fit, or a parameter is
+   left without a value, it is `noMatchingInit` (`fieldwise_mix`, `uncop`,
+   `value_missing`). The type of the variable infers nothing, so
+   `var c: Box[UInt8] = Box(3)` is a `Box[Int]`, which does not convert
+   (`ann`).
+5. **Two instances are two types**, with no conversion between them
+   (`ann_mismatch`, `value_distinct_bad`). They are one type when the
+   parameters are the same, by point 12 of
+   [comptime-params](../comptime-params/README.md).
+6. **Using one.** `b.n` reads a parameter as a constant (`param_access`).
+   A parameter of a function may have the type `Box` with no brackets: the
+   function then has the open parameters of `Box` itself, and one copy for
+   each (`fn_over_auto*`). Methods may add parameters of their own
+   (`method_generic`, `param_method_param`). Static methods, traits, lists
+   of instances and instances of instances work as for any struct
+   (`static`, `trait_impl`, `sized`, `in_list`, `list_of`, `nested`).
+7. **Printing** an instance of a struct that is `Writable` with no
+   `write_to` shows its parameters in the type's name, as in
+   `P[4 : SIMD[DType.int, 1]](a=1)` and `P[SIMD[DType.int, 1]](a=1)`
+   (`writable*`).
+
+## Probes
+
+`random_N` are random programs with the generic structs `Box[T]` and
+`Pair[T, U]`, generic functions over them, and constants of a struct type.
+The others are named for what they show.
+
+## Errors with no class yet
+
+`diagnostics.json` has no class for these messages, so the probes record
+none. The model's change needs a class, or a ruling, for each
+([the classes](../../../docs/decisions/conformance-classes.md)).
+
+| Message | Probes |
+|---|---|
+| unqualified access to struct parameter '…'; use '…' instead | `bare_T`, `value_bare` |
+| function instantiation failed: constraint failed: M | `ct_member_assert_bad` |
+| '…' has no free parameters; remove the extra binding | `plain_subscript` |
+
+## Status
+
+As in [comptime](../comptime/README.md#status). This folder holds 112 probes.
