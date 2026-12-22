@@ -310,10 +310,10 @@ Two other errors concern how much of a value has been initialized.
   type 'T'` give `typeMismatch`, for a value of the wrong type in a
   generic's parameter list, as a function's name in `List[f]` (#1389).
   `cannot form a reference to overloaded declaration of 'f'` gives
-  `ambiguousCall`, for an overloaded name where one declaration is
-  needed. `cannot access instance field 'a' directly; did you mean
-  'self.'?` and its `method` form give `unknownVariable`, for a member
-  named without `self.`. `struct fields do not support trait types; …`
+  `ambiguousCall`, for an overloaded name where one is needed. `cannot
+  access instance field 'a' directly`, its `method` and `comptime` forms
+  and `unqualified access to struct parameter` give `unknownVariable`, for
+  a bare member. `struct fields do not support trait types; …`
   gives `invalidType`, and so does `'Array[_, _]' is not concrete, use
   '[]' to bind missing parameters`, a generic type of the prelude written
   as a type without its parameters, as its `'Some' is not a concrete type`
