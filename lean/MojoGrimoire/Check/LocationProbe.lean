@@ -127,7 +127,7 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
       · exact .ret _
     · exact .ret _
   | .withDrops e _ _ _ => by unfold locOfAs; exact location p strict hm e
-  | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
+  | .int _ | .num _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
     | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by unfold locOfAs; exact .ret _
 
 theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}

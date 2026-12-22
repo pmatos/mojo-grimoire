@@ -55,6 +55,7 @@ nearer `0`, or `e` with one operand smaller. -/
 def exprShrinks : Expr → List Expr
   | .int k =>
     if k == 0 then [] else [.int 0] ++ (if k.natAbs > 1 then [.int (k / 2)] else [])
+  | .num _ => []
   | .bool b => if b then [.bool false] else []
   | .str s => if s.isEmpty then [] else [.str ""]
   | .place p => [.int 0, .bool false] ++ (placeShrinks p).map .place

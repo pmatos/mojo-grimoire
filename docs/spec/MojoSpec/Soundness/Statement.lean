@@ -16,7 +16,7 @@ covered by a proof. Acceptance is validation's verdict, and evaluation
 starts from the program with its destruction made explicit.
 
 :::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn
-For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, stop at an out-of-bounds index or propagate an unhandled error. An ownership or type error and an outcome outside the subset are both excluded.
+For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, stop at an out-of-bounds index or a negative exponent or propagate an unhandled error. An ownership or type error and an outcome outside the subset are both excluded.
 :::
 
 :::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run
@@ -24,7 +24,7 @@ On an accepted program, running it as a whole and executing it with its destruct
 :::
 
 :::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarArgs MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain
-The scalar fragment has a single parameterless `main` returning `None`, declared `raises` or not. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and unary and binary operators. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
+The scalar fragment has a single parameterless `main` returning `None`, declared `raises` or not. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and operators: negation, inversion, `not`, the truth test, addition, subtraction, multiplication, floor division, remainder, the comparisons, `and` and `or`. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarCall_args
@@ -52,7 +52,7 @@ The explicit empty main, declared `raises` or not, has a permitted outcome for e
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 16694697733516218758
+MojoGrimoire.Soundness.Allowed 13070732874190490472
 
 MojoGrimoire.Soundness.SoundOn 5001166791791843054
 
@@ -60,11 +60,11 @@ MojoGrimoire.Soundness.run_of_accepted 3561800294624949411
 
 MojoGrimoire.Soundness.SoundOn.run 12093366696089007864
 
-MojoGrimoire.Soundness.scalarExpr 15372816641219846700
+MojoGrimoire.Soundness.scalarExpr 15722162337449200798
 
 MojoGrimoire.Soundness.scalarArgs 10886802607238931087
 
-MojoGrimoire.Soundness.scalarStmt 11607083667184218310
+MojoGrimoire.Soundness.scalarStmt 3740148735092459331
 
 MojoGrimoire.Soundness.scalarBlock 14969999340698996641
 
@@ -80,7 +80,7 @@ MojoGrimoire.Soundness.scalarFun 12491432081278672399
 
 MojoGrimoire.Soundness.structFree 11483733773697222081
 
-MojoGrimoire.Soundness.callsFree 14361841933363498261
+MojoGrimoire.Soundness.callsFree 7855033487554774666
 
 MojoGrimoire.Soundness.callsFreeArgs 7878974847493728144
 

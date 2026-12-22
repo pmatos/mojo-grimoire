@@ -76,15 +76,15 @@ MojoGrimoire.Check.fnParamList 2605452730972320108
 
 MojoGrimoire.Check.fnSig 14189447203454572680
 
-MojoGrimoire.Check.sameShape 7758123329810064903
+MojoGrimoire.Check.sameShape 11174358405749541086
 
-MojoGrimoire.Check.paramsSameShape 13607242870307746943
+MojoGrimoire.Check.paramsSameShape 6148869029540758193
 
 MojoGrimoire.Check.convAccepts 5322290070542143008
 
-MojoGrimoire.Check.fnParamsConvert 2630578860908158597
+MojoGrimoire.Check.fnParamsConvert 12313186037877029693
 
-MojoGrimoire.Check.fnConverts 5342210643162037437
+MojoGrimoire.Check.fnConverts 2289109489082673979
 
 MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
 
@@ -96,11 +96,11 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 953902159027987349
+MojoGrimoire.Check.nameConverts 13321803173816771379
 
-MojoGrimoire.Check.paramsRenamed 16068056014180573038
+MojoGrimoire.Check.paramsRenamed 13628779779319342433
 
-MojoGrimoire.Check.converts 3298217167508027006
+MojoGrimoire.Check.converts 1105829858853559415
 
 MojoGrimoire.Check.implicitlyFits 8717796737403736317
 ```

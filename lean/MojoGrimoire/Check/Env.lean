@@ -109,7 +109,7 @@ def repeatedFieldwise (sd : StructDecl) : Bool :=
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
-  | .int => "Int"
+  | .num t => t.name
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
@@ -177,8 +177,8 @@ wins over a function of the same name. An instance of a generic function
 that the program lacks is its `instanceError`, and any other undeclared
 function `unknownVariable` (#126). The built-in `len`, `print`,
 `range`, `iter`, `next` and `String` have no declared signature either, and
-`checkExprAs` handles them separately. The in-place operators of `Int`
-have their own signature (`intInPlaceSig`).
+`checkExprAs` handles them separately. The in-place operators of numbers
+have their own signature (`numInPlaceSig`).
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), as is `p *= e` on a String or a literal
@@ -189,7 +189,7 @@ that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
-  if (intInPlaceOp f).isSome then pure intInPlaceSig else
+  if let some sig := numInPlaceSig f then pure sig else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
@@ -226,12 +226,12 @@ def declaredResult (prog : Program) (f : Name) : Option Ty :=
   | .ok sig => some sig.result
   | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
 
-/-- How the values of the type `t` can be copied. `Int`, `Bool`, a literal,
+/-- How the values of the type `t` can be copied. A number, `Bool`, a literal,
 `String`, `None` and functions are implicitly copyable, as in Mojo; a list
 or an array only explicitly, with `.copy()`, and only when its elements
 can be copied. -/
 def copyingOf (prog : Program) : Ty → Copying
-  | .int | .bool | .str _ | .string | .noneType | .fn .. => .implicit
+  | .num _ | .bool | .str _ | .string | .noneType | .fn .. => .implicit
   | .listIter _ k => if k == .consuming then .none else .implicit
   | .struct s => (dataStruct prog s).elim (if Ty.struct s == errorTy prog then .implicit else .none) (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
@@ -244,7 +244,7 @@ def fieldEquality : Name := "$fieldEquality"
 /-- Whether the type `t` implements Equatable. Comparable inherits
 Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
-  | .int | .bool | .string => true
+  | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
@@ -264,7 +264,7 @@ overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
   let noMethod : Except CheckError Signature :=
-    if m == "copy" && t matches .list _ | .array .. | .int | .bool | .string then pure (copySig t)
+    if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else throw (.unknownAttribute (typeName t) m)
   match t with
   | .listIter u k => match iteratorMethod u k m with
@@ -323,7 +323,7 @@ def iterationResult (f : Name) (t : Ty) : Option Ty := do
 /-- A scalar or `None` is never an iterator. Other iterables have
 their own rules, such as a list's (#1214). -/
 def iterationMisfit : Ty → Bool
-  | .int | .bool | .noneType => true
+  | .num _ | .bool | .noneType => true
   | _ => false
 
 /-- Whether the program declares no struct and no function named `print`,
@@ -352,14 +352,14 @@ def fieldNames (prog : Program) : Ty → List Name
 
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-`Int`, `Bool`, `String`, a struct of the program, a trait (`isTraitName`,
+a number type, `Bool`, `String`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
 type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
 one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
-  | .int | .bool | .string | .str _ => true
+  | .num _ | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r _ =>

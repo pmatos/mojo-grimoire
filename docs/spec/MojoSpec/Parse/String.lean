@@ -59,35 +59,35 @@ A place or a returned reference keeps its location instead.
 :::
 
 ```pins
-MojoGrimoire.Parse.stringReceiver 12208058626008464052
+MojoGrimoire.Parse.stringReceiver 14682996496478040610
 
-MojoGrimoire.Parse.TyEnv.stringGetter 12687308456802993645
+MojoGrimoire.Parse.TyEnv.stringGetter 8125486753774279292
 
 MojoGrimoire.Parse.affixBounds 110590400012889482
 
 MojoGrimoire.Parse.stringCall 9404992460719185973
 
-MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
+MojoGrimoire.Parse.borrowedTransfer 1544456710207671378
 
 MojoGrimoire.Check.StringOp.signature 6117812456380080479
 
 MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
-MojoGrimoire.Parse.TyEnv.printArg 11838996847053195154
+MojoGrimoire.Parse.TyEnv.printArg 1142116393703073344
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 1014404190685217491
+MojoGrimoire.Parse.TyEnv.stringTemporary 11412122401948625041
 
-MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
+MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
-MojoGrimoire.Parse.receiverCall 2624014390497501787
+MojoGrimoire.Parse.receiverCall 4467968715538772698
 
-MojoGrimoire.Parse.materialized 9305673797429057915
+MojoGrimoire.Parse.materialized 15923802737581457910
 
-MojoGrimoire.Parse.textTy 14246410709161358292
+MojoGrimoire.Parse.textTy 10292235057820110693
 
 MojoGrimoire.Parse.justifyFill 16239890885667885474
 
-MojoGrimoire.Parse.textWriterFits 8557937757425064247
+MojoGrimoire.Parse.textWriterFits 2599058999581049045
 
 MojoGrimoire.Parse.textWriterName 8449215510768682143
 

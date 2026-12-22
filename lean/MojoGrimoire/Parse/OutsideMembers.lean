@@ -1,0 +1,82 @@
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Check.TypeNames
+
+/-!
+The members of the standard library's types that the pinned compiler has
+and the model does not (#911, #977, #1331). A use of one is outside the
+subset, where a name that the type lacks stays an unknown attribute.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+open MojoGrimoire.Check (findStruct)
+
+/-- The members of the standard library's `List` that the pinned compiler
+has and whose types the model does not have yet (#911). The others that
+the model does not run, `__add__`, `__iadd__`, `__mul__`,
+and `__imul__`, take and give types it has, and
+stay unknown attributes until their own issues (#908). -/
+def unmodelledListMembers : List Name :=
+  ["try_index", "__hash__", "write_to", "write_repr_to",
+   "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
+   "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
+   "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
+
+/-- The methods of a number that the pinned compiler has and the model does
+not (#1331): the operators called by name, the conversions, the roundings,
+and those that a SIMD vector has for its lanes. The members that are
+constants are compile-time ones (`compileTimeMember`), and a call of
+`__init__` is left to the checker (#1029). -/
+def unmodelledNumberMembers : List Name :=
+  ["__deinit__", "__len__", "__bool__", "__int__", "__float__", "__hash__",
+   "__ceil__", "__floor__", "__trunc__", "__round__", "__abs__", "__divmod__", "__contains__",
+   "__getitem__", "__setitem__", "__pow__", "__ipow__", "__neg__", "__pos__", "__invert__",
+   "__add__", "__radd__", "__iadd__", "__sub__", "__rsub__", "__isub__",
+   "__mul__", "__rmul__", "__imul__", "__floordiv__", "__rfloordiv__", "__ifloordiv__",
+   "__truediv__", "__rtruediv__", "__itruediv__", "__mod__", "__rmod__", "__imod__", "__rpow__",
+   "__and__", "__rand__", "__iand__", "__or__", "__ror__", "__ior__",
+   "__xor__", "__rxor__", "__ixor__", "__lshift__", "__rlshift__", "__ilshift__",
+   "__rshift__", "__rrshift__", "__irshift__",
+   "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "eq", "ne", "lt", "le", "gt", "ge",
+   "clamp", "fma", "shuffle", "slice", "join", "select", "insert", "split", "value", "cast",
+   "reduce", "reduce_max", "reduce_min", "reduce_add", "reduce_mul", "reduce_and", "reduce_or",
+   "reduce_bit_count", "is_power_of_two", "from_bytes", "as_bytes", "to_bits",
+   "interleave", "deinterleave", "rotate_left", "rotate_right", "shift_left", "shift_right",
+   "write_to", "write_repr_to", "_mlir_value", "_refine"]
+
+/-- The construct outside the subset that a use of the member `m` of a
+number is. -/
+def outsideNumberMember (m : Name) : String := s!"the member `{m}` of a number"
+
+/-- The exclusion of a conversion `T(…)` to a number type of several values,
+which gives a SIMD vector's lanes, or names them (#1331). -/
+def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option String :=
+  if args.length > 1 && (numberCallee? prog f).isSome then
+    some "a number made of several values" else none
+
+/-- The public compile-time members of a value of type `t` (#977).
+A list and an array name their element and iterator types. An ordinary
+struct has the move and destruction flags, but the copy flag requires
+copying. An explicit field or method of the struct keeps its meaning. -/
+def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
+  let copy := m == "__unsafe_is_trivially_copyable"
+  let flag := copy || m == "__unsafe_is_trivially_movable" || m == "__unsafe_is_trivially_deinitable"
+  let scalar := flag || ["MIN", "MAX", "ConversionToPythonErrorType"].contains m
+  match t with
+  | .list _ | .array .. =>
+    flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
+  | .string => flag
+  | .bool => scalar
+  | .num _ => scalar || ["max", "min", "MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
+    "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
+  | .struct s =>
+    if let some r := rangeType? t then
+      flag || ["Element", "IteratorType", "ReversedType", "dtype"].contains m ||
+        (r.form == .strided && m == "forward")
+    else flag && (findStruct prog s).any fun sd =>
+      (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
+        (MojoGrimoire.Check.findMethod sd m).isNone
+  | _ => false
+
+end MojoGrimoire.Parse

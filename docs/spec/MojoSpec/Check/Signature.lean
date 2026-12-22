@@ -106,7 +106,7 @@ their order from the first, with none resolved yet (`resolvedFrom`): the
 two give the same result at every use.
 :::
 
-:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution (pin := MojoGrimoire.Check.inferredOperatorArity) (pin := MojoGrimoire.Check.malformedRepeat)
+:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.namedLookupOperators MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution (pin := MojoGrimoire.Check.inferredOperatorArity) (pin := MojoGrimoire.Check.malformedRepeat)
 *Rule: a signature resolved where a body first uses it.* A body that
 calls a free function, or looks a method up, by name, by an operator or
 by a subscript, resolves the callee's signature there: its error is the
@@ -117,7 +117,8 @@ bodies wait for their own turn. A call by name, of a function or of
 a method that no operator, subscript or value called through its
 `__call__` looks up, resolves it before its arguments are typed. This
 includes `T.__truediv__(t, zz)`, where the operand count of the
-declaration is checked before `zz`. Only the operators that inference
+declaration is checked before `zz`, and the other methods of
+`namedLookupOperators`. The other operators that inference
 calls (`inferredOperatorArity`) have the later resolution below. A
 subscript, and a call by name of a getter or a setter, resolve it once
 the receiver is typed, as `xs[zz][0]` reports `zz`. An operator, a value
@@ -162,9 +163,9 @@ MojoGrimoire.Check.originNames 9984111894939080948
 
 MojoGrimoire.Check.methodSignature 9968498861600120678
 
-MojoGrimoire.Check.operatorArity 11012524014875023961
+MojoGrimoire.Check.operatorArity 10672225867324391013
 
-MojoGrimoire.Check.operatorMisfit 4719928097737715246
+MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
 MojoGrimoire.Check.methodResolution 4610985746920235862
 
@@ -172,13 +173,13 @@ MojoGrimoire.Check.funResolution 1209621102047436614
 
 MojoGrimoire.Check.calleeResolution 11558308626256371288
 
-MojoGrimoire.Check.resolvedEarly 13767017208865608358
+MojoGrimoire.Check.resolvedEarly 18343617273515696394
 
 MojoGrimoire.Check.resolveCallee 9522956877267364383
 
 MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 4241350108818488828
+MojoGrimoire.Check.structMisfit 3050517955502977220
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 
@@ -190,7 +191,9 @@ MojoGrimoire.Check.methodResolution_inOrder 17426086143513272265
 
 MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 
-MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
+MojoGrimoire.Check.inferredOperatorArity 15906790980712143704
 
 MojoGrimoire.Check.malformedRepeat 9456314396589147337
+
+MojoGrimoire.Check.namedLookupOperators 16100857725655172875
 ```

@@ -128,7 +128,8 @@ theorem deadCall_of_core (prog : Program) : (e : Expr) â†’ callCore e = false â†
   | .call .., h | .method .., h => by simp [callCore] at h
   | .funRef _, _ | .callValue .., _ => rfl
   | .withDrops e _ _ _, h => by rw [deadCall]; exact deadCall_of_core prog e h
-  | .int _, _ | .bool _, _ | .str _, _ | .place _, _ | .transfer _, _ | .copy _, _ => rfl
+  | .int _, _ | .num _, _ | .bool _, _ | .str _, _ | .place _, _ | .transfer _, _
+  | .copy _, _ => rfl
   | .unary .., _ | .binary .., _ | .list .., _ | .listInit .., _ | .temp .., _ => rfl
 
 end MojoGrimoire.Check

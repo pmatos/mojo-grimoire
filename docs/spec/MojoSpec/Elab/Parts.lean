@@ -74,7 +74,7 @@ that a first scan of its body leaves.
 ```pins
 MojoGrimoire.Elab.underField 17596869438939597041
 
-MojoGrimoire.Elab.orderPaths 10031287267422424508
+MojoGrimoire.Elab.orderPaths 13234605594366029800
 
 MojoGrimoire.Elab.Scan 12541922720513358550
 
@@ -88,13 +88,13 @@ MojoGrimoire.Elab.holdsAbove 12656187804069382003
 
 MojoGrimoire.Elab.emptyAfterIf 3406841807920345772
 
-MojoGrimoire.Elab.emptyExpr 17139304519831235515
+MojoGrimoire.Elab.emptyExpr 15964096193979305187
 
-MojoGrimoire.Elab.stateStmt 12013227988404631750
+MojoGrimoire.Elab.stateStmt 1145097450072924617
 
 MojoGrimoire.Elab.stateBlock 17038743991708334238
 
-MojoGrimoire.Elab.scanStmt 2630439001957887639
+MojoGrimoire.Elab.scanStmt 17280902774563144479
 
 MojoGrimoire.Elab.startHeld 17103450450922676557
 

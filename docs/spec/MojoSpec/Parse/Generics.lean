@@ -70,7 +70,7 @@ MojoGrimoire.Parse.instanceOf 11577771294190389095
 
 MojoGrimoire.Parse.Place.mapIn 7105792341202715652
 
-MojoGrimoire.Parse.Expr.mapIn 8955671185155120609
+MojoGrimoire.Parse.Expr.mapIn 10923075670215793462
 
 MojoGrimoire.Parse.Expr.listMapIn 7342565312230480599
 
@@ -82,9 +82,9 @@ MojoGrimoire.Parse.FunDecl.mapIn 10489750288332999797
 
 MojoGrimoire.Parse.mapFuns 3342661846807933757
 
-MojoGrimoire.Parse.explicitCall 17980414615344689606
+MojoGrimoire.Parse.explicitCall 5665177731589489722
 
-MojoGrimoire.Parse.renameCall 17168725434170092937
+MojoGrimoire.Parse.renameCall 214411804390361777
 
 MojoGrimoire.Parse.boundMethods 5778757139230194976
 
@@ -96,7 +96,7 @@ MojoGrimoire.Parse.withArchetypes 5752448352754833453
 
 MojoGrimoire.Parse.Place.callNames 16024509301732454107
 
-MojoGrimoire.Parse.Expr.callNames 10527223793671504478
+MojoGrimoire.Parse.Expr.callNames 11482969557774933999
 
 MojoGrimoire.Parse.Expr.listCallNames 16478603380546500631
 

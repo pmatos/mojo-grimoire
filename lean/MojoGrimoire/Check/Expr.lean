@@ -27,6 +27,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     (target : Option Place := none) (scalarArg := false) (project : Signature → Signature := id) : CheckM Ty :=
   match e with
   | .int _ => pure .int
+  | .num x => pure (.num x.ty)
   | .bool _ => pure .bool
   | .str s => pure (.str s)
   | .place p => do checkIndices prog p; usePlace prog asRef p
@@ -100,7 +101,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .unary op a => do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
-    let ta ← checkExprAs prog (op != .neg) a
+    let ta ← checkExprAs prog (!op.isArithmetic) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>

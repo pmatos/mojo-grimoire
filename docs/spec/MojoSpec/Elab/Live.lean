@@ -183,17 +183,17 @@ MojoGrimoire.Elab.diff 9653185907753345644
 
 MojoGrimoire.Elab.indexUses 5711123586935579417
 
-MojoGrimoire.Elab.uses 2972350393307662299
+MojoGrimoire.Elab.uses 1372312171475894936
 
 MojoGrimoire.Elab.usesList 10891754574931790188
 
-MojoGrimoire.Elab.bindUses 9078307339872820154
+MojoGrimoire.Elab.bindUses 15150433857859675046
 
 MojoGrimoire.Elab.directTarget 2668001589800313928
 
 MojoGrimoire.Elab.indexMoves 10037663027574777259
 
-MojoGrimoire.Elab.moves 17046105614824387202
+MojoGrimoire.Elab.moves 14279437426723514860
 
 MojoGrimoire.Elab.movesList 6130378211936987759
 
@@ -205,13 +205,13 @@ MojoGrimoire.Elab.locatedUses 5169913935939359206
 
 MojoGrimoire.Elab.defs 4236102391041927815
 
-MojoGrimoire.Elab.usesStmt 18207923404853549700
+MojoGrimoire.Elab.usesStmt 7507179272934361771
 
-MojoGrimoire.Elab.movesStmt 5822680716326812291
+MojoGrimoire.Elab.movesStmt 6849762561298585125
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
-MojoGrimoire.Elab.needsDrop 11170959026210292946
+MojoGrimoire.Elab.needsDrop 13548740605412502237
 
 MojoGrimoire.Elab.drops 11491408302026872188
 
@@ -243,5 +243,5 @@ MojoGrimoire.Elab.outerOnly_filter_singleton 16821000928041326563
 
 MojoGrimoire.Elab.paramParts 15140909143938414016
 
-MojoGrimoire.Elab.retUses 15301450644027452559
+MojoGrimoire.Elab.retUses 9652094097677453309
 ```

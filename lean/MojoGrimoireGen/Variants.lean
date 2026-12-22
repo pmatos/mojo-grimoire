@@ -65,7 +65,7 @@ def swaps (b : List Stmt) : List (List Stmt) :=
 /-- Whether an expression is worth a temporary: neither a literal nor a
 place. -/
 def compound : Expr → Bool
-  | .int _ | .bool _ | .str _ | .place _ => false
+  | .int _ | .num _ | .bool _ | .str _ | .place _ => false
   | _ => true
 
 /-- The expression `e` and its operands, each with how `e` is made from

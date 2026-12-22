@@ -54,7 +54,7 @@ expects a single index. A slice gives `typeMismatch` there, even
 on the left of an assignment. Its bounds are typed first.
 
 A range, including one inside an array literal, fits no initializer
-of an `Int` or a `Bool`
+of a number or a `Bool`
 called by name. The elements are examined individually even when
 the literal has no common type or has releases attached.
 A typing error in any argument comes before the misfit, which gives
@@ -111,17 +111,17 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.operandTy.formTy 8848446641237346443
+MojoGrimoire.Check.operandTy.formTy 14641728425697336223
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
-MojoGrimoire.Check.iterationMisfit 12904154991161356543
+MojoGrimoire.Check.iterationMisfit 5385020133636520054
 
 MojoGrimoire.Check.checkRaises 18314332909213406935
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Check.checkIteration 12619857558429514774
+MojoGrimoire.Check.checkIteration 16697312391473424349
 
 MojoGrimoire.Check.passIntElem 14818249571147026229
 
@@ -129,29 +129,29 @@ MojoGrimoire.Check.passPlace 10710725025330973808
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
-MojoGrimoire.Check.resolveMethodArgs.containsRange 1889025402111795968
+MojoGrimoire.Check.resolveMethodArgs.containsRange 10511529761344511059
 
-MojoGrimoire.Check.resolveMethodArgs.holdsRange 4661484572940296781
+MojoGrimoire.Check.resolveMethodArgs.holdsRange 9608239090093511454
 
-MojoGrimoire.Check.resolveMethodArgs 330174319530433374
+MojoGrimoire.Check.resolveMethodArgs 6118713600593402581
 
-MojoGrimoire.Check.boolForm 12209205519177669131
+MojoGrimoire.Check.boolForm 9071264928087534474
 
-MojoGrimoire.Check.typeLiteral 16545112587966406760
+MojoGrimoire.Check.typeLiteral 4171477150482944602
 
-MojoGrimoire.Check.typeRangeArgs 16899492668270921326
+MojoGrimoire.Check.typeRangeArgs 13422218013638126797
 
-MojoGrimoire.Check.readRangeArgs 79768400852521509
+MojoGrimoire.Check.readRangeArgs 11287815975610107700
 
-MojoGrimoire.Check.boolRange 16574716483794422324
+MojoGrimoire.Check.boolRange 7846367697244893924
 
 MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 13436604908986117029
+MojoGrimoire.Check.checkRange 16872197664037761828
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
 
-MojoGrimoire.Check.requireMutableArg 7730122465879352033
+MojoGrimoire.Check.requireMutableArg 2657344518700875863
 
 MojoGrimoire.Check.settleOperands 994267892300395126
 ```

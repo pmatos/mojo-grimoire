@@ -41,11 +41,11 @@ list literal cannot become an integer index by saving it in an integer
 variable. An error in that index precedes an error in a following lane
 index. Calls in the assigned value remain in their own operands.
 
-A subscript read late whose element is an `Int` (`lateElement`), such as
+A subscript read late whose element is a number (`lateElement`), such as
 `n[i]` or `s[i]` where the struct of `s` declares `__getitem__` and
 `__setitem__`, is written by its setter. So `p op= e` is
-$`p = p \mathbin{op} e` with the operator of the `Int`: its getter reads the
-element as a literal of one `Int` on the left of the operator is read, after
+$`p = p \mathbin{op} e` with the operator of the number: its getter reads the
+element as a literal of one number on the left of the operator is read, after
 the value, which is typed on its own, as in `x op= e` into an `Int`
 (`lateStore`), and its setter then reads the index again. A value whose
 type has only `__radd__` does not fit that operator. In `s[r[k]] += r[k]`, the getter of `r` in the value runs first,
@@ -61,8 +61,8 @@ struct of `s` declares `__getitem__` and `__setitem__` but the element is
 not one that `lateElement` takes, or declares a getter alone that returns
 a reference that may change, calls the element's in-place operator with
 the getter's call `s[i]` passed `mut`: `+=` or `*=` of a `String`,
-`__iadd__`, `__isub__` or `__imul__` of a struct, which it must declare,
-or `Int`'s, to which the value converts. A getter that returns a mutable
+the in-place method of a struct, which it must declare,
+or a number's (`MojoGrimoire.Check.numInPlace`), to which the value converts. A getter that returns a mutable
 reference, on `ref self` of a mutable base or on `mut self`, gives the
 element, which the operator changes, and no setter runs; a getter that
 returns a value gives a temporary that the setter stores back once the
@@ -81,7 +81,7 @@ even if `f` changes $`i`.
 
 Two kinds of index are never saved (`indexStays`). A constant such as `1` or
 `2 - 1` keeps the check of its value before the program runs. A subscript is
-read late when its base is an `Int`, or a struct that declares both
+read late when its base is a number, or a struct that declares both
 `__getitem__` and `__setitem__` (`lateBase`): its index is an argument of the
 getter that reads the element and of the setter that writes it, which read
 it after the value. A place there, such as `i` in
@@ -105,10 +105,10 @@ reference, the getter runs once, and the rest of the destination follows the
 rules above.
 
 When no index runs a call, none is saved, since evaluating them again has no
-effect of its own. A subscript read late whose element is an `Int` saves
+effect of its own. A subscript read late whose element is a number saves
 its indices too, as its getter gives the type of its element
 (`lateElement`). Nothing is saved either when the destination has no type
-or an index is not an `Int`, since the write is then rejected for that
+or an index is not an integer, since the write is then rejected for that
 error, but a call in the destination that returns a reference is always
 saved, with the computed indices. When the destination is a struct, its
 method, such as `__iadd__`, takes it once.
@@ -155,63 +155,63 @@ what $`e` reads before the setter reads the index.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 18418689288971396482
+MojoGrimoire.Parse.bindTarget 15491714384946437467
 
 MojoGrimoire.Parse.saveDestination 10851487444123663211
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
-MojoGrimoire.Parse.savesIndices 3731019510313048494
+MojoGrimoire.Parse.savesIndices 13936332004685097193
 
-MojoGrimoire.Parse.intIndices 3441015465353571235
+MojoGrimoire.Parse.intIndices 12819486286780843029
 
 MojoGrimoire.Parse.placeRunsCall 7507280383140762262
 
-MojoGrimoire.Parse.exprRunsCall 10868342440304102631
+MojoGrimoire.Parse.exprRunsCall 2082604737024222045
 
 MojoGrimoire.Parse.anyRunsCall 13367656444485889751
 
-MojoGrimoire.Parse.inElement 9587871648524030941
+MojoGrimoire.Parse.inElement 1936799710345090909
 
-MojoGrimoire.Parse.indexStays 6718455909552790587
+MojoGrimoire.Parse.indexStays 12117195425764795022
 
 MojoGrimoire.Parse.getsReference 13622856785225628886
 
-MojoGrimoire.Parse.variableIndex 13763125530212456806
+MojoGrimoire.Parse.variableIndex 2466029777160263937
 
-MojoGrimoire.Parse.getterCalls 6506920266562068052
+MojoGrimoire.Parse.getterCalls 17510206087188034377
 
-MojoGrimoire.Parse.getterCallsIn 16755933445429453457
+MojoGrimoire.Parse.getterCallsIn 1311352755035533318
 
-MojoGrimoire.Parse.lateElement 11610898387660419357
+MojoGrimoire.Parse.lateElement 18085682454692799455
 
-MojoGrimoire.Parse.elementAfterValue 15106976024712614472
+MojoGrimoire.Parse.elementAfterValue 6385288674706487082
 
-MojoGrimoire.Parse.lateStore 16159828767501377501
+MojoGrimoire.Parse.lateStore 14450026129818354245
 
-MojoGrimoire.Parse.lateBase 18081198105379239411
+MojoGrimoire.Parse.lateBase 14092617401572043362
 
-MojoGrimoire.Parse.lateSave 2664556409074611163
+MojoGrimoire.Parse.lateSave 6091394092824248720
 
-MojoGrimoire.Parse.movedKeys 1765935370434226428
+MojoGrimoire.Parse.movedKeys 7636921183064122808
 
-MojoGrimoire.Parse.movedArgs 10301193913146636302
+MojoGrimoire.Parse.movedArgs 4547539914201829715
 
-MojoGrimoire.Parse.movedPlace 4911437076163833239
+MojoGrimoire.Parse.movedPlace 8971087906385092303
 
-MojoGrimoire.Parse.inPlaceStruct 6510883900369593154
+MojoGrimoire.Parse.inPlaceStruct 6468006907568755542
 
-MojoGrimoire.Parse.inPlaceThrough 11079593500387230824
+MojoGrimoire.Parse.inPlaceThrough 6488411995629529832
 
 MojoGrimoire.Parse.refSubscript 8951471228460035224
 
-MojoGrimoire.Parse.eagerValue 16078156071042304583
+MojoGrimoire.Parse.eagerValue 16193793295050926078
 
-MojoGrimoire.Parse.keptLiteral 3115194701495733093
+MojoGrimoire.Parse.keptLiteral 13577774676998704956
 
-MojoGrimoire.Parse.eagerElems 1675798900515978793
+MojoGrimoire.Parse.eagerElems 12279486269065679902
 
-MojoGrimoire.Parse.eagerList 6816369364459151562
+MojoGrimoire.Parse.eagerList 13010251532357893166
 
-MojoGrimoire.Parse.standing 6761066919288675574
+MojoGrimoire.Parse.standing 5312825306517356407
 ```

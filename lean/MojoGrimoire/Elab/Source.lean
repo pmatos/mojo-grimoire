@@ -27,7 +27,7 @@ termination_by structural p
 /-- Erasure preserves every expression occurring in source. -/
 theorem stripExpr_source (e : Expr) (h : e.sourceSyntax = true) : stripExpr e = e := by
   match e with
-  | .int _ | .bool _ | .str _ | .funRef _ => rfl
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => rfl
   | .withDrops .. | .temp .. => simp [Expr.sourceSyntax] at h
   | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .method .. | .call ..
     | .list .. | .listInit .. | .callValue .. =>
@@ -120,7 +120,7 @@ termination_by structural p
 /-- So does it every expression occurring in source, which holds no move. -/
 theorem unmoveExpr_source (e : Expr) (h : e.sourceSyntax = true) : unmoveExpr e = e := by
   match e with
-  | .int _ | .bool _ | .str _ | .funRef _ => rfl
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => rfl
   | .withDrops .. | .temp .. => simp [Expr.sourceSyntax] at h
   | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .method .. | .call ..
     | .list .. | .listInit .. | .callValue .. =>

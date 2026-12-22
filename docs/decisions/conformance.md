@@ -132,6 +132,8 @@ the message without its location. The absolute path must end in the source
 filename, followed by a positive line and column. A cached build can name
 an older directory. The runner cannot distinguish this diagnostic from an
 identical final line printed by a failing program for a same-named file.
+The final `ABORT:` line of a negative integer power (#1331), which names the
+library's source, is read the same way.
 
 The model prints a rejection that belongs to no declaration, such as two
 free functions of one signature, a struct and a function of one name, or a

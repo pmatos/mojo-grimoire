@@ -13,11 +13,11 @@ namespace MojoGrimoire.Interp
 open MojoGrimoire.Core
 
 /-- Read the argument once. A list or array has a stored size,
-an `Int` has one lane and a range has a live remaining count. -/
+a number has one lane and a range has a live remaining count. -/
 def lenOf (eval : EvalM Value) : EvalM Value := do
   match ← eval with
   | .list es _ => pure (.int es.length)
-  | .int _ | .intLit _ => pure (.int 1)
+  | .int _ | .intLit _ | .num _ => pure (.int 1)
   | .struct s fs =>
     let some t := rangeType? (.struct s) | stuck "len of an unsized struct"
     rangeLength t fs
@@ -39,11 +39,11 @@ def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
       | e => do pure (← eval e).show
     pure (String.join parts)
 
-/-- The in-place operator `op` of `Int` (`MojoGrimoire.Check.intInPlace`,
-#1582): its arguments are prepared and loaded, the `Int` it takes `mut`
-first, then the values last used are released, and the `Int`'s cell is
+/-- The in-place operator `op` of a number (`MojoGrimoire.Check.numInPlace`,
+#1582): its arguments are prepared and loaded, the number it takes `mut`
+first, then the values last used are released, and the number's cell is
 changed before `finish` stores any temporary back. -/
-def intInPlaceResult (op : BinOp) (prepare : EvalM (List Pending))
+def numInPlaceResult (op : BinOp) (prepare : EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
@@ -65,8 +65,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   if let some op := Check.stringOp f then
     return ← stringResult fuel op (prepare op.signature.params args) load drop cleanup
-  if let some op := Check.intInPlaceOp f then
-    return ← intInPlaceResult op (prepare Check.intInPlaceSig.params args) load drop cleanup
+  if let (some (_, op, _), some sig) := (Check.numInPlaceOp f, Check.numInPlaceSig f) then
+    return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release

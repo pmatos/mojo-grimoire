@@ -15,8 +15,9 @@ holds and what value those bits represent.
 
 :::readable MojoGrimoire.Core.IntKind MojoGrimoire.Core.IntKind.width MojoGrimoire.Core.IntKind.signed MojoGrimoire.Core.IntKind.name MojoGrimoire.Core.IntKind.all MojoGrimoire.Core.IntKind.ofName?
 The signed types `Int8`, `Int16`, `Int32` and `Int64` have widths
-8, 16, 32 and 64 bits. The corresponding unsigned types are `UInt8`,
-`UInt16`, `UInt32` and `UInt64`. The machine-sized types `Int` and
+8, 16, 32 and 64 bits, and `Int128` and `Int256` have 128 and 256. The
+corresponding unsigned types are `UInt8`, `UInt16`, `UInt32`, `UInt64`,
+`UInt128` and `UInt256`. The machine-sized types `Int` and
 `UInt` are signed and unsigned respectively. Both have 64 bits on the
 reference target. `Int` and `Int64` are distinct types, as are `UInt`
 and `UInt64`.
@@ -72,15 +73,15 @@ overflow and `"922337203685477581 x"` reports only an invalid spelling.
 :::
 
 ```pins
-MojoGrimoire.Core.IntKind 10215777591942633012
+MojoGrimoire.Core.IntKind 12538009696366988942
 
-MojoGrimoire.Core.IntKind.width 10332485980480767677
+MojoGrimoire.Core.IntKind.width 4760916758207829325
 
-MojoGrimoire.Core.IntKind.signed 2635646626629178901
+MojoGrimoire.Core.IntKind.signed 2246795159117466663
 
-MojoGrimoire.Core.IntKind.name 188036502066887636
+MojoGrimoire.Core.IntKind.name 10370645197947081925
 
-MojoGrimoire.Core.IntKind.all 11455684685478193956
+MojoGrimoire.Core.IntKind.all 7983844618841177652
 
 MojoGrimoire.Core.IntKind.ofName? 8990506267327088850
 

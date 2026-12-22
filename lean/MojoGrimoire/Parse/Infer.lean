@@ -167,9 +167,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         | args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
-      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (inferExpr prog env exp i).1
+      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
-      (.assign p' (if qt == some .int then keptLiteral e value else value), env)
+      (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := inferExpr prog env (t.getD .unknown) e
@@ -193,8 +193,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
         (.expr (.call (methodCallee s m) (.place p' :: inferArgs prog env prms [e])), env)
       | _ =>
-        let u := if t == some .int && e matches .list .. then .int else .unknown
-        (.assign p' (.binary op (.place p') (inferExpr prog env u e).1), env)
+        let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
+        let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)
+        (.assign p' (.binary op (.place p') rhs.1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
   | .expr e =>
     let (e', _) := inferExpr prog env .unknown e

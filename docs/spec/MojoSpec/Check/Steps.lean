@@ -135,7 +135,7 @@ before the next statement starts, in a loop's body and a branch too.
 :::
 
 ```pins
-MojoGrimoire.Check.slotChanges 6411260302923978344
+MojoGrimoire.Check.slotChanges 16897189229192883459
 
 MojoGrimoire.Check.slotChangesArgs 9169366065635489799
 
@@ -151,11 +151,11 @@ MojoGrimoire.Check.leafEvents 3128980033399852268
 
 MojoGrimoire.Check.literalEvents 17698406865528779445
 
-MojoGrimoire.Check.elementEvents 14675944070232026362
+MojoGrimoire.Check.elementEvents 4714078222831690111
 
-MojoGrimoire.Check.operandEvents 4944436537478733291
+MojoGrimoire.Check.operandEvents 4165467069103699712
 
-MojoGrimoire.Check.settleSteps 13346716147339874074
+MojoGrimoire.Check.settleSteps 3367917570052089572
 
 MojoGrimoire.Check.claimSlots 13134077768389076203
 
@@ -163,7 +163,7 @@ MojoGrimoire.Check.settleOperands 994267892300395126
 
 MojoGrimoire.Check.recordCall 8826994101037686164
 
-MojoGrimoire.Check.intIndexGetter? 5432439336332407073
+MojoGrimoire.Check.intIndexGetter? 6094908378649954441
 
 MojoGrimoire.Check.argInTurn 10902056769940780489
 
@@ -171,5 +171,5 @@ MojoGrimoire.Check.loadedArgs 10681476913695072551
 
 MojoGrimoire.Check.getterArgParts 1143455365775946616
 
-MojoGrimoire.Check.getterParts 3736421114846063052
+MojoGrimoire.Check.getterParts 1365503806379277952
 ```

@@ -58,7 +58,7 @@ Only which values the `finally` uses matters, not their order.
 ```pins
 MojoGrimoire.Elab.spareFor_congr 14313079684200060745
 
-MojoGrimoire.Elab.spareFor 13719762663683486306
+MojoGrimoire.Elab.spareFor 11328076387074589363
 
 MojoGrimoire.Elab.callRaises 2035188997749940512
 
@@ -66,7 +66,7 @@ MojoGrimoire.Elab.methodRaises 2637108068919096678
 
 MojoGrimoire.Elab.dunderRaises 5259100396324531089
 
-MojoGrimoire.Elab.exprRaises 14769550111562103093
+MojoGrimoire.Elab.exprRaises 15623694576782147366
 
 MojoGrimoire.Elab.exprsRaise 11844617455660431518
 
@@ -76,11 +76,11 @@ MojoGrimoire.Elab.stmtRaises 4409109492360104016
 
 MojoGrimoire.Elab.blockRaises 7318643243632541406
 
-MojoGrimoire.Elab.blockLeaves 3984183891421215368
+MojoGrimoire.Elab.blockLeaves 2707684882736229813
 
 MojoGrimoire.Elab.isDrop 12001245674940805405
 
-MojoGrimoire.Elab.tryEarly 6257403528693966638
+MojoGrimoire.Elab.tryEarly 3944544910175185151
 
 MojoGrimoire.Elab.tryEarly_congr 14572507616626657816
 ```

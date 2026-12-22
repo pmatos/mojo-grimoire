@@ -180,7 +180,7 @@ the origin that receives the write-back. -/
 def requireMutableArg (prog : Program) (p : Place) (fit : Fit)
     (laneType : CheckM Unit := pure ()) : CheckM Unit := do
   let base ← rangeIndexBase prog p
-  if base.all (· == .int) then laneType
+  if base.all (·.isNum) then laneType
   if base.isSome then throw (fit.misfit (.immutablePlace p))
   requireMutable p fit
 
@@ -341,8 +341,8 @@ def checkConstantIndex (prog : Program) (p : Place) (i : Expr) (base : Option Ty
 arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
 def intLiteral : Expr → Bool
   | .int _ => true
-  | .unary .neg a | .unary .invert a => intLiteral a
-  | .binary op a b => op.arith.isSome && intLiteral a && intLiteral b
+  | .unary .neg a | .unary .pos a | .unary .invert a => intLiteral a
+  | .binary op a b => op.intOp?.isSome && intLiteral a && intLiteral b
   | _ => false
 
 /-- The elements of a literal `[e₁, …, eₙ]`, `n ≠ 1`, typed `Int`, as

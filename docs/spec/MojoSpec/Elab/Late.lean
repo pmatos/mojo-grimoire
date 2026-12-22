@@ -73,11 +73,11 @@ counts as a plain place, or as a copy if it fills a `var` parameter.
 ```pins
 MojoGrimoire.Elab.placeSlots 17473477478736085354
 
-MojoGrimoire.Elab.isGetter 13662162145450841634
+MojoGrimoire.Elab.isGetter 10268066841359141729
 
-MojoGrimoire.Elab.lateValue 7692731881699550600
+MojoGrimoire.Elab.lateValue 10646647555457877365
 
-MojoGrimoire.Elab.boundOperand 1886223168644543487
+MojoGrimoire.Elab.boundOperand 12283453168923094962
 
 MojoGrimoire.Elab.refGetter 7505743044698456220
 
@@ -89,5 +89,5 @@ MojoGrimoire.Elab.inLoadOrder 4884237121371073446
 
 MojoGrimoire.Elab.markLate 10533683882745560935
 
-MojoGrimoire.Elab.argSlots 10018626399631977985
+MojoGrimoire.Elab.argSlots 4561191659898616813
 ```

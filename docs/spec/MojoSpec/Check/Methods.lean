@@ -107,7 +107,7 @@ the subscript's receiver is typed, before its index
 *Definition: comparable arrays and lists.* Two arrays compare when their
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
-element type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}`, `String`
+element type conforms to `Equatable`. Numbers, $`\mathsf{Bool}`, `String`
 and arrays of them conform, and lists of them to `Equatable`. Neither
 `None` nor a function type conforms. A list has no order. It lacks
 the methods and does not conform to `Comparable` as an element. Direct
@@ -119,8 +119,8 @@ the rules of other operators.
 *Rule: the misfit of a comparison of arrays or lists.* When one operand of
 a comparison is an array or a list that compares, an operand of another
 type is a type mismatch, as it cannot be converted: the right one when the
-left is such a sequence, and the sequence when the left is an
-$`\mathsf{Int}` or a $`\mathsf{Bool}`. Two sequences of the same type
+left is such a sequence, and the sequence when the left is a
+number or a $`\mathsf{Bool}`. Two sequences of the same type
 whose element type does not conform are `violatedConstraint` of their type
 and the operator's method.
 :::
@@ -139,7 +139,7 @@ the misfit of that literal (`sliceMisfit`), found in the same way.
 
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
 *Rule: a call of `len`.* The built-in `len` takes one list, array, range or
-$`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
+number, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A String or a quoted literal needs an explicit unit. Its length is ambiguous
 between UTF-8 bytes, Unicode scalar values and grapheme clusters, so
 `len` gives `ambiguousStringLength`. Any other type,
@@ -269,13 +269,13 @@ MojoGrimoire.Check.iterationResult 8210781129244449919
 
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.operandTy.rangeElem 92332713337820739
+MojoGrimoire.Check.operandTy.rangeElem 678246293328575046
 
-MojoGrimoire.Check.afterMethod 1361144187837469816
+MojoGrimoire.Check.afterMethod 4428367276012957573
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 8848446641237346443
+MojoGrimoire.Check.operandTy.formTy 14641728425697336223
 
 MojoGrimoire.Check.operandTy.sameTy 17581391626098775612
 
@@ -287,25 +287,25 @@ MojoGrimoire.Check.rejectMissingGetter 1205052998017049754
 
 MojoGrimoire.Check.unaryMisfit 10563125007175787331
 
-MojoGrimoire.Check.seqCompare 3892518995276390010
+MojoGrimoire.Check.seqCompare 3042811189701879470
 
-MojoGrimoire.Check.seqCompare.modelled 17584152736452307794
+MojoGrimoire.Check.seqCompare.modelled 11721756641427936369
 
-MojoGrimoire.Check.seqCompare.conforms 9516442609144321337
+MojoGrimoire.Check.seqCompare.conforms 14737167579891389017
 
-MojoGrimoire.Check.seqMisfit 11246379863837844341
+MojoGrimoire.Check.seqMisfit 3188569542585576544
 
-MojoGrimoire.Check.seqCallMisfit 462575356461561053
+MojoGrimoire.Check.seqCallMisfit 17083394411987800923
 
-MojoGrimoire.Check.lenMisfit 12547697510968782271
+MojoGrimoire.Check.lenMisfit 9635601119644291279
 
-MojoGrimoire.Check.lenCall 17116009174384541677
+MojoGrimoire.Check.lenCall 11642759631787255279
 
-MojoGrimoire.Check.methodCall 6564079244311206376
+MojoGrimoire.Check.methodCall 3143995771191764390
 
-MojoGrimoire.Check.operatorArity 11012524014875023961
+MojoGrimoire.Check.operatorArity 10672225867324391013
 
-MojoGrimoire.Check.operatorMisfit 4719928097737715246
+MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
 MojoGrimoire.Check.typedFirst 12527906039174197249
 
@@ -315,9 +315,9 @@ MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 14675013059962902020
+MojoGrimoire.Check.requireInPlace 14226137122703313525
 
-MojoGrimoire.Check.noAttributes 11434473392230766661
+MojoGrimoire.Check.noAttributes 13278359881491026912
 
 MojoGrimoire.Check.operandTy.formTys 7087221529181940626
 

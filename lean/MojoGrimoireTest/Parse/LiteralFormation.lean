@@ -19,8 +19,6 @@ private def prog : Program := { structs := [], funs := [] }
 private def cases : List (Ty × List Expr × (Expr × Option Ty)) := [
   (.int, [.place (.var "x")], (.place (.var "x"), some .int)),
   (.int, [.int 3], (.list .int [.int 3], some .int)),
-  (.int, [.binary .add (.int 1) (.int 2)],
-    (.list .int [.binary .add (.int 1) (.int 2)], some .int)),
   (.int, [.bool true], (.list .unknown [.bool true], some (.array .bool 1))),
   (.int, [.place (.var "missing")], (.list .unknown [.place (.var "missing")], none)),
   (.int, [], (.list .int [], some .int)),
@@ -43,6 +41,10 @@ private def cases : List (Ty × List Expr × (Expr × Option Ty)) := [
 
 #guard cases.all fun (expected, elements, result) =>
   env.retype prog expected (.list .unknown elements) == result
+
+-- An operation on literals is a literal, folded as it is read (#1331).
+#guard inferExpr prog env .int (.list .unknown [.binary .add (.int 1) (.int 2)]) ==
+  (.list .int [.int 3], some .int)
 
 -- An explicit annotation wins over an outer expectation. In particular,
 -- a literal already annotated Int does not collapse its sole element.

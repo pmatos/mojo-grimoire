@@ -51,7 +51,7 @@ structs `known` whose copies do: an `Int`, a `Bool`, a function value,
 `None`, an array of such values, or one of those structs. A `String` or a
 list copies its allocation. -/
 def bitCopyType (known : List Name) : Ty → Bool
-  | .int | .bool | .fn .. | .noneType => true
+  | .num _ | .bool | .fn .. | .noneType => true
   | .struct s => known.contains s
   | .array t _ => bitCopyType known t
   | _ => false

@@ -60,7 +60,7 @@ theorem checkSimple_expr_transfer (prog : Program) (sig : FunDecl) (p : Place) :
 /-- An expression statement that is neither a place nor `p^` has no setter
 or returned reference to check. It validates just the expression. -/
 theorem checkSimple_plainExpr (prog : Program) (sig : FunDecl) (e : Expr)
-    (plain : e matches .int _ | .bool _ | .unary .. | .binary ..) :
+    (plain : e matches .int _ | .num _ | .bool _ | .unary .. | .binary ..) :
     checkSimple prog sig (.expr e) = (do
       let _ ← checkExprAs prog false e
       pure ()) := by

@@ -159,7 +159,7 @@ MojoGrimoire.Parse.Declared.repeatsFieldwise 986001783760983339
 
 MojoGrimoire.Parse.overloads 14757549361142457184
 
-MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
+MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
 MojoGrimoire.Parse.resolvedName 18350974381995496180
 
@@ -177,27 +177,27 @@ MojoGrimoire.Parse.renameOverloads 7629633770185042987
 
 MojoGrimoire.Parse.callCandidates 9944157725245651464
 
-MojoGrimoire.Parse.untypedList 3189343753130754443
+MojoGrimoire.Parse.untypedList 15638051525969570892
 
-MojoGrimoire.Parse.TyEnv.knownLeaves 6230760001978759072
+MojoGrimoire.Parse.TyEnv.knownLeaves 6886159214892663207
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 15463362106766339008
 
-MojoGrimoire.Parse.constantArg 10166158023542059334
+MojoGrimoire.Parse.constantArg 17596087116880193402
 
-MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
+MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
-MojoGrimoire.Parse.TyEnv.resArg 234692861192922789
+MojoGrimoire.Parse.TyEnv.resArg 15451791136230040778
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 11370286870306919625
+MojoGrimoire.Parse.TyEnv.reusedArgs 3133311678942172233
 
 MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
 
-MojoGrimoire.Parse.TyEnv.setterSubscript 16482729969029531689
+MojoGrimoire.Parse.TyEnv.setterSubscript 888329112386544186
 
-MojoGrimoire.Parse.elementMethod 13949894170679812296
+MojoGrimoire.Parse.elementMethod 7376749279166592936
 
 MojoGrimoire.Parse.TyEnv.elementCall 15668000754307233645
 
-MojoGrimoire.Parse.TyEnv.coveredBinding 16961154516430840723
+MojoGrimoire.Parse.TyEnv.coveredBinding 18078832276322591046
 ```

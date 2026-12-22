@@ -239,7 +239,7 @@ def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
 /-- The `Int` and the index of the place `p` of the variables `env` when
 `p` is an element of an `Int` (#127). -/
 def intElem (prog : Program) (env : Env) : Place → Option (Place × Expr)
-  | .index q i => if placeTy prog env q == some .int then some (q, i) else none
+  | .index q i => if (placeTy prog env q).any (·.isNum) then some (q, i) else none
   | _ => none
 
 /-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not

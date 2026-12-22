@@ -42,14 +42,16 @@ the members of its own type (`literalHasMember`).
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
 *Definition: the method of an operator.* $`a + b` calls `__add__` on
-$`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`
-for $`-`, $`\times`, `//` and `%`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
+$`a`, and likewise `__sub__`, `__mul__`, `__floordiv__`, `__mod__`,
+`__truediv__` and `__pow__` for $`-`, $`\times`, `//`, `%`, `/` and `**`;
+`__and__`, `__or__`, `__xor__`, `__lshift__` and `__rshift__` for `&`, `|`,
+`^`, `<<` and `>>`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
 and $`!=` call `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
 `__ne__`. The reflected method of a binary operator, called on its right
-operand, is `__radd__`, `__rsub__`, `__rmul__`, `__rfloordiv__` and
-`__rmod__` for $`+`, $`-`, $`\times`, `//` and `%`; `__gt__`, `__ge__`,
+operand, has an `r` before the operation, as `__radd__` and `__rlshift__` do; `__gt__`, `__ge__`,
 `__lt__` and `__le__` for $`<`, $`\le`, $`>` and $`\ge`; and `__eq__`
-and `__ne__` for $`==` and $`!=`. Negation calls `__neg__`, and
+and `__ne__` for $`==` and $`!=`. Negation calls `__neg__`, unary `+` calls
+`__pos__`, a conversion the initializer of its type, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}` and $`\mathsf{or}`
 call `__bool__` on each operand.
 :::
@@ -70,38 +72,47 @@ A nonempty literal may reach the initializers of $`\mathsf{Bool}`
 (`boolRhsMisfit`). An empty literal on the left has no type at all.
 :::
 
-:::readable MojoGrimoire.Check.binaryResult
-*Definition: the result of an operator.* An arithmetic operator gives an
-$`\mathsf{Int}`, and every other binary operator a $`\mathsf{Bool}`,
-whatever its operands: inference types an expression by it, but for
-$`\mathsf{and}` and $`\mathsf{or}` on two operands of the same tested type.
+:::readable MojoGrimoire.Check.computes MojoGrimoire.Check.binaryResult
+*Definition: the result of an operator.* An operator computes when it is no
+comparison and neither $`\mathsf{and}` nor $`\mathsf{or}`. Its result has the
+type of its left operand when that is a number, or a $`\mathsf{Bool}` under a
+bitwise operator, and is an $`\mathsf{Int}` otherwise, where the operation is an
+error. Every other operator gives a $`\mathsf{Bool}`. Inference types an
+expression by it, but for $`\mathsf{and}` and $`\mathsf{or}` on two operands of
+the same tested type.
 :::
 
 :::readable MojoGrimoire.Check.testedSame MojoGrimoire.Check.builtinTested MojoGrimoire.Check.testable MojoGrimoire.Check.textual
 *Definition: tested operands.* $`\mathsf{and}` and $`\mathsf{or}` on two
 operands of the same type give the operand that decides, of that type,
-when it is a struct, an $`\mathsf{Int}`, a `String` or a list. A quoted
+when it is a struct, a number, a `String` or a list. A quoted
 literal is tested as the `String` that it becomes when it is chosen
 (`textual`), so two text operands give a `String`.
-The truth tests of an integer, a String and a list depend on whether
-the integer is nonzero, the String contains text or the list contains
+The truth tests of a number, a String and a list depend on whether
+the number is nonzero, the String contains text or the list contains
 elements.
 :::
 
 :::readable MojoGrimoire.Check.decidingTy MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
-*Rule: operators.* Arithmetic takes two $`\mathsf{Int}` and gives an
-$`\mathsf{Int}`; $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
-take two values of the same type, $`\mathsf{Int}` or $`\mathsf{Bool}`,
+*Rule: operators.* Arithmetic, a bitwise operator and a shift take two
+numbers of one type and give a number of it, but the exponent of `**` may
+have any integer type. The bitwise operators also take two
+$`\mathsf{Bool}`s and give one. Two boolean scalars have only the bitwise
+operators, and any other that computes is `violatedConstraint` of that type.
+$`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
+take two values of the same type, a number type or $`\mathsf{Bool}`,
 and give a $`\mathsf{Bool}`; $`\mathsf{and}` and $`\mathsf{or}` give
 the type of two operands of the same tested type (`testedSame`), where
 a quoted literal counts as a `String` (`decidingTy`), and otherwise take
-and give $`\mathsf{Bool}`. Negation takes an
-$`\mathsf{Int}`; $`\mathsf{not}` and $`\mathsf{truth}` take a
-$`\mathsf{Bool}`, an $`\mathsf{Int}`, a `String`, a quoted literal or a
+and give $`\mathsf{Bool}`. The signs take a number and keep its type, but a
+boolean scalar has neither. A conversion takes a number or a
+$`\mathsf{Bool}`, and any other operand is `noMatchingInit` of its type.
+$`\mathsf{not}` and $`\mathsf{truth}` take a
+$`\mathsf{Bool}`, a number, a `String`, a quoted literal or a
 list, and give a $`\mathsf{Bool}` (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
+:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
 *Rule: the operands of an operator method.* Count every parameter except
 an `out` parameter. A wrong count gives `arityMismatch`, even on a method
 that inference never calls.
@@ -121,10 +132,11 @@ Mojo reserves the names in this list for methods, except for
 function named `__pow__` therefore gives `notAMethod` with one, two
 or three operands.
 
-Inference calls only the arithmetic methods for addition, subtraction,
-multiplication, floor division and remainder and their reflected forms,
-the in-place forms of the first three, the six comparisons from
-`__eq__` to `__ge__`, and `__neg__`, `__bool__` and `__invert__`.
+Inference calls the methods of arithmetic, the bitwise operators and the
+shifts, with their reflected and in-place forms, the six comparisons from
+`__eq__` to `__ge__`, and `__neg__`, `__pos__`, `__bool__` and
+`__invert__`. The count of `__pow__` and `__ipow__` is not fixed, so they
+are not among the methods of `inferredOperatorArity`.
 
 After its operand count fits, `__mlir_i1__` requires the result
 `__mlir_type.i1`. No type in the subset is that type. An omitted result,
@@ -146,19 +158,18 @@ already present takes precedence over a later declaration.
 :::
 
 :::readable MojoGrimoire.Check.constInt
-*Definition: constant indices.* An index made only of integer literals,
-negation, inversion, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
+*Definition: constant indices.* An index made only of integer literals and
+numbers written in the program, the signs, inversion, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
 
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
-*Definition: inversion.* An $`\mathsf{Int}` and a
+*Definition: inversion.* A number and a
 $`\mathsf{Bool}` have an $`\mathtt{\_\_invert\_\_}`; a struct has one
 when it declares it (`invertible`). Direct inversion `~x` uses the
 method of `x`. A struct's `not x` uses that of its test result
-(`invertTy`). $`\sim v` of an $`\mathsf{Int}` is an
-$`\mathsf{Int}`, the negation of a $`\mathsf{Bool}` a
+(`invertTy`). $`\sim v` of a number has its type, the negation of a $`\mathsf{Bool}` a
 $`\mathsf{Bool}`, and a struct's `__invert__` its result. A type without
 one is `missingMethod`, a method that takes another number of operands is
 `arityMismatch`. A method with `mut self` needs a mutable receiver.
@@ -166,45 +177,43 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 14710253532040340486
+MojoGrimoire.Check.hasMethod 7609017347981016318
 
-MojoGrimoire.Check.binaryMethod 1928938296895439520
+MojoGrimoire.Check.binaryMethod 5500291078455933964
 
-MojoGrimoire.Check.reflectedMethod 2889999009294061668
+MojoGrimoire.Check.reflectedMethod 16144173623325949075
 
-MojoGrimoire.Check.unaryMethod 354000182392610028
+MojoGrimoire.Check.unaryMethod 15350671177577942741
 
-MojoGrimoire.Check.compares 4667244952484152006
+MojoGrimoire.Check.compares 801022328865465453
 
-MojoGrimoire.Check.boolLiteralMisfit 12889788870872336146
+MojoGrimoire.Check.boolLiteralMisfit 4504364688868228275
 
-MojoGrimoire.Check.binaryResult 7037857992261783058
+MojoGrimoire.Check.binaryResult 1617513343782405464
 
-MojoGrimoire.Check.testedSame 7750292160799278099
+MojoGrimoire.Check.testedSame 7349263070335751253
 
-MojoGrimoire.Check.builtinTested 13317901627013916048
+MojoGrimoire.Check.builtinTested 9682530023343788218
 
 MojoGrimoire.Check.testable 12644706905414962643
 
-MojoGrimoire.Check.binaryTy 8240246145904991981
+MojoGrimoire.Check.binaryTy 3238125586900100173
 
-MojoGrimoire.Check.unaryTy 5400209897731373785
+MojoGrimoire.Check.unaryTy 15305418441583491190
 
-MojoGrimoire.Check.operatorArity 11012524014875023961
+MojoGrimoire.Check.operatorArity 10672225867324391013
 
-MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
+MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
-MojoGrimoire.Check.operatorMisfit 4719928097737715246
+MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
-MojoGrimoire.Check.constInt 16235623766525045990
+MojoGrimoire.Check.constInt 11757475794846622486
 
-MojoGrimoire.Check.invertible 5856204712358519076
+MojoGrimoire.Check.invertible 5204946369806972744
 
-MojoGrimoire.Check.invertTy 7682680124886290868
+MojoGrimoire.Check.invertTy 2342334840211338415
 
-MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
-
-MojoGrimoire.Check.inPlaceOperator 12707545562986700499
+MojoGrimoire.Check.inferredOperatorArity 15906790980712143704
 
 MojoGrimoire.Check.repeatMisfit 5158641432899890082
 
@@ -212,7 +221,9 @@ MojoGrimoire.Check.malformedRepeat 9456314396589147337
 
 MojoGrimoire.Check.StringOp.ofMethod 3190602418538171129
 
-MojoGrimoire.Check.textual 5526573059715558765
+MojoGrimoire.Check.textual 1202598586125583326
 
 MojoGrimoire.Check.decidingTy 3203391483379268277
+
+MojoGrimoire.Check.computes 2034728541663097019
 ```

@@ -24,14 +24,6 @@ with a path to a part of its value, so that a `read`, `mut` or `ref`
 argument and a `ref` binding name the very place they were given, and a
 change through them is a change to that place. Locations are never reused.
 
-`Int` is Mojo's 64-bit signed integer: arithmetic on `Int`s wraps around,
-`//` rounds toward negative infinity and `%` takes the sign of the divisor,
-as in Mojo. Both give 0 for a zero divisor, as Mojo's standard library
-defines them. An expression made only of integer literals keeps its exact
-value and narrows to 64 bits when it becomes an `Int`.
-Two `Bool`s compare with `False` first. Strings compare by their
-text. Arrays and lists compare lexicographically, element by element.
-
 The evaluator (`MojoGrimoire.Interp.Eval`) destroys values as follows.
 A value is destroyed where the destruction of values put a `drop` or a `withDrops`, when
 an assignment replaces it, after its call for a temporary passed to a
@@ -72,7 +64,8 @@ through an alias. The variables in scope are listed innermost first.
 
 :::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal
 *Definition: how evaluation stops.* A run stops early when it runs out of
-fuel, exceeds its call-depth budget, indexes a list out of bounds or
+fuel, exceeds its call-depth budget, indexes a list out of bounds, raises
+an integer to a negative power or
 propagates an error out of `main`. In the last case, `raised` carries
 the error message and the output up to the exit remains visible.
 If evaluation reaches a value outside the subset, `outside` carries
@@ -144,43 +137,6 @@ location the caller passed. A function without one returns what its body
 returns.
 :::
 
-:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered
-*Definition: the order of array and list elements.* $`\mathsf{Int}`s
-are ordered by value, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
-and Strings by their text. The list values that hold arrays and lists
-use lexicographic order. The first elements that differ
-decide, and a list that is a prefix of the other comes first. A
-comparison holds of two values in an order as its operator says: $`<`
-when the first comes first, $`\le` unless it comes after, and $`==`
-when neither comes first.
-:::
-
-:::readable MojoGrimoire.Interp.truthOf MojoGrimoire.Interp.asTruth
-*Definition: truth values.* Under $`\texttt{\_\_bool\_\_}` a $`\mathsf{Bool}`
-is itself. An $`\mathsf{Int}` and an
-integer literal are true when they are nonzero. A String or a list is
-true when it is nonempty. Any other value has no truth value here, and testing it is
-stuck.
-:::
-
-:::readable MojoGrimoire.Interp.binary MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (pin := MojoGrimoire.Core.wrap)
-*Definition: arithmetic.* $`\mathsf{Int}` is 64-bit: an arithmetic operator
-on two $`\mathsf{Int}`s computes its integer function, and the result is
-wrapped into $`[-2^{63}, 2^{63})` (`wrap`). An arithmetic operator on two
-integer literals gives their exact value, as an integer literal; when
-either operand is an $`\mathsf{Int}`, both operands become $`\mathsf{Int}`s
-first, and the result is wrapped.
-A comparison of two integer literals is exact; when either operand is an
-$`\mathsf{Int}`, both become $`\mathsf{Int}`s first. Comparisons give a
-$`\mathsf{Bool}`, and also compare two $`\mathsf{Bool}`s,
-$`\mathsf{False}` first, and two Strings, arrays or lists in their order.
-Negation and inversion $`\sim v = -v - 1` are exact on integer literals
-and wrap on $`\mathsf{Int}`. Inversion of a $`\mathsf{Bool}` negates it.
-`not` negates the truth value of a built-in operand, and $`\mathsf{truth}`
-gives it (`truthOf`). On a struct, `not` inverts what its test gives
-(`invertedValue`). A struct's `__invert__` is a call.
-:::
-
 :::readable MojoGrimoire.Interp.fieldStep
 *Length references.* A reference to a list's `_len` retains whether
 its elements need destruction, including when that reference is passed
@@ -229,9 +185,7 @@ list is built.
 :::
 
 ```pins
-MojoGrimoire.Core.wrap 5192640480932598721
-
-MojoGrimoire.Interp.fieldStep 11473618764891578733
+MojoGrimoire.Interp.fieldStep 11064190104101277375
 
 MojoGrimoire.Interp.missingPart 2376858291912903050
 
@@ -239,7 +193,7 @@ MojoGrimoire.Interp.Binding 17670309255747251872
 
 MojoGrimoire.Interp.Env 1108066116343265789
 
-MojoGrimoire.Interp.RunError 7341900037872861420
+MojoGrimoire.Interp.RunError 8528747309887504325
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
@@ -267,7 +221,7 @@ MojoGrimoire.Interp.inspectRef 5625021147320758108
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
-MojoGrimoire.Interp.readRef 6619592385193934337
+MojoGrimoire.Interp.readRef 13399075674016054581
 
 MojoGrimoire.Interp.writeRef 815267810671260442
 
@@ -277,25 +231,11 @@ MojoGrimoire.Interp.outResult 9426034087132900715
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.Value.order 14566138980201560139
-
-MojoGrimoire.Interp.Value.orderList 12970016925139765584
-
-MojoGrimoire.Interp.ordered 5801649952603190874
-
-MojoGrimoire.Interp.truthOf 11820036289292215472
-
-MojoGrimoire.Interp.asTruth 966796576642970996
-
-MojoGrimoire.Interp.binary 10795548046606183241
-
-MojoGrimoire.Interp.unary 195847731887783590
-
 MojoGrimoire.Interp.placeTy 15136248330832339330
 
-MojoGrimoire.Interp.refTy 15207423427291767498
+MojoGrimoire.Interp.refTy 1113038879984407296
 
-MojoGrimoire.Interp.exprReads 1895061575320736179
+MojoGrimoire.Interp.exprReads 8608096984980165060
 
 MojoGrimoire.Interp.placeReads 10486060659627843530
 
@@ -307,19 +247,17 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 3910774403073451446
+MojoGrimoire.Interp.initBody 13789143717849500988
 
 MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 6324160298180827268
+MojoGrimoire.Interp.blankOf 12655409957457939298
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 
 MojoGrimoire.Interp.rangeList 1198824301903802754
-
-MojoGrimoire.Interp.invertedValue 6420659360499182777
 
 MojoGrimoire.Check.indexedOf 8438167673047722948
 

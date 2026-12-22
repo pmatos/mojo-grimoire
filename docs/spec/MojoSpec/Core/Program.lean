@@ -189,7 +189,7 @@ declares `TrivialRegisterPassable` or `RegisterPassable`.
 :::
 
 :::readable MojoGrimoire.Core.trivialType MojoGrimoire.Core.trivialStructs
-*Trivial destruction.* An integer, a Boolean, a function or `None` needs
+*Trivial destruction.* A number, a Boolean, a function or `None` needs
 no destruction. An array inherits this property from its element type.
 A struct needs no destruction if it has no destructor and each field
 needs none. A String and a list each own their storage. A moved element has already left
@@ -231,7 +231,7 @@ MojoGrimoire.Core.deinitDecl 1544425248407019917
 
 MojoGrimoire.Core.passedInRegisters 11356006267537604992
 
-MojoGrimoire.Core.trivialType 10808159528263848036
+MojoGrimoire.Core.trivialType 6736545171212933533
 
 MojoGrimoire.Core.trivialStructs 5541452789240339145
 
@@ -239,7 +239,7 @@ MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
 
 MojoGrimoire.Core.instanceName 11131257750672118347
 
-MojoGrimoire.Core.typeArgText 719166844281607693
+MojoGrimoire.Core.typeArgText 6619765974043264646
 
 MojoGrimoire.Core.copyInitName 10359633608812003542
 

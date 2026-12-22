@@ -5,26 +5,37 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "The in-place operators of Int" =>
+#doc (Manual) "The in-place operators of numbers" =>
 
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.intInPlace MojoGrimoire.Check.intInPlaceOp MojoGrimoire.Check.intInPlaceSig
-`Int` declares the in-place operators `__iadd__`, `__isub__` and `__imul__`
-of `+=`, `-=` and `*=`. Each takes the `Int` it changes `mut` and the other
-operand as an `Int`, and gives nothing. `s[i] += v` through the getter of a
+:::readable MojoGrimoire.Check.inPlaceMethod MojoGrimoire.Check.inPlaceOps
+*Definition: the method of an in-place operator.* `+=` calls `__iadd__`, and
+likewise each of the other operators that compute has an in-place form,
+whose method has an `i` before the operation: `<<=` calls `__ilshift__`.
+:::
+
+:::readable MojoGrimoire.Check.numInPlace MojoGrimoire.Check.numInPlaceOp MojoGrimoire.Check.numInPlaceSig
+*Definition: in-place operators of numbers.* The in-place operator of a
+number type takes the number it changes `mut` and the other operand, and
+gives nothing. The other operand has the same type, but the exponent of
+`**=` has an integer type of its own. `s[i] += v` through the getter of a
 struct calls the operator with the getter's call as its first operand: a
 getter that returns a mutable reference gives the element itself, which the
 operator changes, and a getter that returns a value gives a temporary that
-the setter stores back. So the value must convert to `Int`: a value that
-only `Int`'s `__radd__` would take does not fit.
+the setter stores back. So the value must convert to the number's type: a
+value that only the `__radd__` of an `Int` would take does not fit.
 :::
 
 ```pins
-MojoGrimoire.Check.intInPlace 5636078330789012972
+MojoGrimoire.Check.inPlaceMethod 13807082549950044066
 
-MojoGrimoire.Check.intInPlaceOp 18360061225736816121
+MojoGrimoire.Check.inPlaceOps 1567864155129124504
 
-MojoGrimoire.Check.intInPlaceSig 16629098421567073013
+MojoGrimoire.Check.numInPlace 10641004277715973103
+
+MojoGrimoire.Check.numInPlaceOp 3195505528862203039
+
+MojoGrimoire.Check.numInPlaceSig 7004944996389086827
 ```

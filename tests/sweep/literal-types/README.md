@@ -125,10 +125,10 @@ itself and `w_var_K` a variable holding it. Their class is always
 
 ## The model
 
-The model agrees with 33 of the 144 probes, among them the array
+The model agrees with 40 of the 144 probes, among them the array
 literal's missing `+`, `append` and truth, the folded `i760` and `i936`,
 and the rejections of rule 5. This folder's own `behind.json` lists the
-other 111 under #1598, `i138` and `i1255` included, which moved there
+other 104 under #1598, `i138` and `i1255` included, which moved there
 from the shared list.
 
 ## Programs left out

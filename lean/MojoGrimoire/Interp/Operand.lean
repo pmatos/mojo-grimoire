@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Operators
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Places
 
@@ -278,7 +278,7 @@ where it stands. -/
 def lateElem (prog : Program) (env : Env) :
     Expr → Option (Place × Expr × List Place × List Place × List Place)
   | .withDrops (.place (.index q i)) pre early post =>
-    if placeTy prog env q == some .int then some (q, i, pre, early, post) else none
+    if (placeTy prog env q).any (·.isNum) then some (q, i, pre, early, post) else none
   | .temp _ e => lateElem prog env e
   | _ => none
 

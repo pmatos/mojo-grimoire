@@ -128,13 +128,26 @@ run-time result is not the same at `-O0` and at the default level.
 13. **The prelude names.** Each type, `Byte` and `DType` work as an
     annotation and as `List`'s element type (`n_use_*`): these are the
     numeric names of the error-classes folder's prelude probes
-    (`pre_Int8_ann`, `pre_Int8_list`, …) that the model is behind on.
+    (`pre_Int8_ann`, `pre_Int8_list`, …). A variable named `Byte` hides the
+    type (`n_local_Byte`).
 
 ## The model
 
-The model has `Int` alone, so it agrees with 12 of the 308 probes, those
-that use `Int`, a literal, or `Bool`'s lack of a lane. This folder's own
-`behind.json` lists the other 296 under #1331.
+The model agrees with 295 of the 309 probes. This folder's own
+`behind.json` lists the other 14 under #1331, which wait on:
+
+- a range over a sized integer (`r_i8_loop`, `r_mixed`, `r_u64`,
+  `r_u8_wrap`), which the model rejects;
+- floating-point types and literals (`l_exact_negpow`, `m_i8_f64`,
+  `m_i8_pow_f32`, `m_i8_pow_float_lit`), #1028;
+- other features: conditional expressions (`k_ternary`,
+  `k_ternary_mixed`), `DType` as a value (`n_use_DType`) and the keyword
+  argument of `p_string`;
+- a variable named `Byte`, which hides the type in a later annotation as
+  any other name of a type does (`n_local_Byte`), and which the model
+  ignores there;
+- `1 << n` with a count past the width (`m_lit_base_shift`), which is
+  outside the subset by the ruling in part 2.
 
 ## The programs left out
 

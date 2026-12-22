@@ -158,6 +158,6 @@ private def readsTraits (text : String) (names : List Name) (copying : Copying)
 -- Only the outer list admits commas and an empty pair of parentheses.
 #guard [",", "Movable,,", "Movable &", "& Movable", "Movable & ()", "()",
   "(Movable,)", "(Movable, Copyable)"].all fun cs => !(parseRaw (structOf [cs])).isOk
-#guard !(parseRaw "def main():\n    print(1 & 2)\n").isOk
+#guard (parseRaw "def main():\n    print(1 & 2)\n").isOk
 
 end MojoGrimoireTest.Check.Conformances

@@ -1,0 +1,75 @@
+import MojoGrimoire.Parse.Monad
+
+/-!
+The operators of the concrete syntax by their level of precedence, and the
+types that a program writes with the parameters of `SIMD` (#1331).
+
+A comparison takes operands of the levels `binaryLevels`, loosest first,
+each of which associates to the left. `**` binds tighter than a unary
+operator on its left and looser than one on its right, and associates to
+the right: `-x ** -2` is `-(x ** (-2))`.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The comparison operators. -/
+def compOps : List (String × BinOp) :=
+  [("<", .lt), ("<=", .le), (">", .gt), (">=", .ge), ("==", .eq), ("!=", .ne)]
+
+/-- The additive operators. -/
+def addOps : List (String × BinOp) := [("+", .add), ("-", .sub)]
+
+/-- The multiplicative operators. -/
+def mulOps : List (String × BinOp) := [("*", .mul), ("//", .floorDiv), ("%", .mod), ("/", .div)]
+
+/-- The operators of one level of precedence. -/
+abbrev OpLevel := List (String × BinOp)
+
+/-- The levels between the comparisons and the unary operators, loosest
+first. -/
+def binaryLevels : List OpLevel :=
+  [[("|", .bitOr)], [("^", .bitXor)], [("&", .bitAnd)],
+   [("<<", .shiftLeft), (">>", .shiftRight)], addOps, mulOps]
+
+/-- The power operator. -/
+def powOps : OpLevel := [("**", .pow)]
+
+/-- The augmented assignment operators. -/
+def augOps : List (String × BinOp) :=
+  ((binaryLevels.flatten ++ powOps).map fun (s, op) => (s ++ "=", op))
+
+/-- The callee of the augmented assignment of the operator `op`, as the
+parser reads it, for inference to replace. -/
+def augCallee (op : BinOp) : Name :=
+  ((augOps.find? (·.2 == op)).map (·.1)).getD "+="
+
+/-- The operator among `ops` that the next token is, read if it is there. -/
+def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
+  match ← peek with
+  | some (.sym s) => match ops.lookup s with
+    | some op => let _ ← next; pure (some op)
+    | none => pure none
+  | _ => pure none
+
+/-- Whether `x` is a type whose parameters name a number type:
+`Scalar[DType.int8]` or `SIMD[DType.int8, 1]`. -/
+def isSimdName (x : Name) : Bool := x == "Scalar" || x == "SIMD"
+
+/-- Reads the parameters after the name `x`, `Scalar` or `SIMD`, and gives the number type of one lane that it names. A type of more lanes, or
+of an element type that the model has no values of, is outside the
+subset. -/
+def simdArguments (x : Name) : P NumTy := do
+  expectSym "["
+  let .ident "DType" ← next | fail s!"a parameter of `{x}` other than `DType.` and a name"
+  expectSym "."
+  let .ident field ← next | fail "expected a name"
+  if x == "SIMD" then
+    expectSym ","
+    let .int 1 ← next | fail "a `SIMD` type of a number of lanes other than 1"
+  expectSym "]"
+  let some t := NumTy.ofDType? field | fail s!"a scalar of `DType.{field}`"
+  pure t
+
+end MojoGrimoire.Parse

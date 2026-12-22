@@ -40,8 +40,8 @@ inferred.
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so. The
 archetype of a type parameter meets its bounds and what they inherit.
-`Int`, `Bool` and `String` meet the prelude's traits they conform to: an
-`Int` is `Writable`, `Equatable` and `Comparable`, for example, and meets
+Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
+`Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
 no trait of the program.
 :::
 
@@ -54,8 +54,8 @@ A concrete type lacks neither.
 :::
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
-*Definition: a type argument.* A type argument is a type's name: `Int`,
-`Bool`, `String`, or a struct's or an archetype's. A literal or a trait
+*Definition: a type argument.* A type argument is a type's name: a number
+type's, `Bool`, `String`, or a struct's or an archetype's. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -106,31 +106,31 @@ MojoGrimoire.Check.boolTraits 6744264376019678950
 
 MojoGrimoire.Check.stringTraits 9239723477084813259
 
-MojoGrimoire.Check.conformsTo 13952802736789406955
+MojoGrimoire.Check.conformsTo 2497229310178664361
 
 MojoGrimoire.Check.isArchetype 5185527277748824065
 
-MojoGrimoire.Check.tyKey 362839887604217073
+MojoGrimoire.Check.tyKey 3870455373107339879
 
-MojoGrimoire.Check.typeArgTy 15248470623406544833
+MojoGrimoire.Check.typeArgTy 239372594408932403
 
 MojoGrimoire.Check.instanceError 867065534494376130
 
 MojoGrimoire.Check.instanceError.firstError 2191248726185288358
 
-MojoGrimoire.Check.Ty.substStructs 14077673215189758464
+MojoGrimoire.Check.Ty.substStructs 17889913644796909494
 
 MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
 
-MojoGrimoire.Check.genericCall 16464683625042610002
+MojoGrimoire.Check.genericCall 6574339804075327846
 
 MojoGrimoire.Check.isInstance 12077907807421223820
 
-MojoGrimoire.Check.lacksBound 4394971035811298111
+MojoGrimoire.Check.lacksBound 17625072972331337023
 
 MojoGrimoire.Check.genericDecl 5939428714303864811
 
 MojoGrimoire.Check.genericParams 17360456301879574961
 
-MojoGrimoire.Check.genericMethod 1584306136386515071
+MojoGrimoire.Check.genericMethod 1413533560762453150
 ```

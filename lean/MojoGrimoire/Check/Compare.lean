@@ -76,9 +76,8 @@ mutual
 literal compared with an array or a list to that operand's type, element
 by element, as a call converts its argument (#166): an array of `n`
 elements of `u` takes `n` elements that each fit `u`, a list of `u` any
-number of them, and an `Int`, whose initializer from a literal takes
-`Int`s (#103), any number of elements that fit `Int`, its length checked
-later (#170). Other operands fit as `implicitlyFits` says, from the type
+number of them, and a number any number of elements that fit it (#103), its
+length checked later (#170). An integer literal fits each number type. Other operands fit as `implicitlyFits` says, from the type
 `leafTy` gives (#238), and so does a literal that has a type, such as `List[u]()` or one
 that inference typed. A literal fits no other type, but one that would
 initialize a `Bool` is left to `MojoGrimoire.Check.boolConversion` (#165),
@@ -91,10 +90,11 @@ def literalFits {m : Type → Type} [Monad m] (leafTy : Expr → m (Option Ty))
   | .list .unknown es => match t with
     | .array u n => if es.length == n then elemsFit leafTy u es else pure (some false)
     | .list u => elemsFit leafTy u es
-    | .int => elemsFit leafTy .int es
+    | .num _ => elemsFit leafTy t es
     | .bool => pure none
     | _ => pure (some false)
   | .list u _ => pure (some (u == t))
+  | .int _ => pure (some t.isNum)
   | e => do pure ((← leafTy e).map (implicitlyFits · t))
 
 /-- Whether each of the elements `es` fits the type `u` (`literalFits`):
@@ -270,7 +270,7 @@ def byRef (prog : Program) (op : BinOp) (e other : Expr) : CheckM Bool := do
 /-- The parameter that the right operand `b` is checked against, before
 #166's conversions: only a list's `other` of `==` and `!=`. -/
 def rightParam (op : BinOp) (a b : Expr) (ta : Ty) : Option (Fit × Param) :=
-  if intLiteral a && op != .and && op != .or then
+  if intLiteral a && op != .and && op != .or && op != .pow then
     some (.overload (binaryMethod op), ⟨.read, "rhs", .int⟩)
   else if (op == .eq || op == .ne) && ta matches .list _ && b matches .list (.list _) _ then
     some (.call, ⟨.read, "other", ta⟩)
@@ -332,7 +332,7 @@ the comparisons of an array or a list take an `other` of its type, to
 which a literal on the right is converted (`convertsTo`). Inference gives
 such a literal that type. -/
 def rightParam (op : BinOp) (a b : Expr) (ta : Ty) : Option (Fit × Param) :=
-  if intLiteral a && op != .and && op != .or then
+  if intLiteral a && op != .and && op != .or && op != .pow then
     some (.overload (binaryMethod op), ⟨.read, "rhs", .int⟩)
   else if convertsTo op ta && literalTy b == some ta then
     some (.call, ⟨.read, "other", ta⟩)

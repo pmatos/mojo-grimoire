@@ -37,6 +37,8 @@ of steps through fields and elements, including the length of a list.
 v
 int     n
 intLit  n
+num     n_t
+
 bool    b
 string  \mathsf{String}(s)
 struct  S\{f_1 = v_1, \dots, f_k = v_k\}
@@ -56,7 +58,7 @@ see updates to the elements. Adding elements does not extend an existing
 traversal. A consuming iterator holds the remaining list itself.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
-one. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
+one. $`n_t` is a number of a type $`t` other than $`\mathsf{Int}`. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
 marks a location, or a field, that holds no value: before its first
 assignment, or after its value was moved out. A location of a struct type
 with fields that holds no value holds its blank instead, as the next
@@ -113,10 +115,17 @@ $`\bot` has no value to read.
 :::
 
 :::readable MojoGrimoire.Interp.Value.show
-*Definition: printing.* `print` writes an $`\mathsf{Int}` in decimal, a
-$`\mathsf{Bool}` as `True` or `False`, a String as its text without quotes, and a list or an array as its
+*Definition: printing.* `print` writes an integer in decimal, a
+$`\mathsf{Bool}` or a boolean scalar as `True` or `False`, a String as its text without quotes, and a list or an array as its
 elements written so, separated by `, ` between brackets: `[1, 2]`,
 `[[True], []]`, and `[]` when it is empty. An error prints its message.
+:::
+
+:::readable MojoGrimoire.Interp.Value.ofNumber MojoGrimoire.Interp.Value.number?
+*Definition: numbers and values.* The value of a number of type
+$`\mathsf{Int}` is $`\mathsf{int}\ n`, and that of any other type $`n_t`.
+Conversely each of these values is a number, and so is an integer literal
+expression, which is wrapped to an $`\mathsf{Int}`. No other value is.
 :::
 
 ```pins
@@ -124,39 +133,43 @@ MojoGrimoire.Interp.Ref 10512971760788017639
 
 MojoGrimoire.Interp.grownCapacity 11059263460611305980
 
-MojoGrimoire.Interp.Value.fromIterable 14058194490248659001
+MojoGrimoire.Interp.Value.fromIterable 2975901259462712022
 
 MojoGrimoire.Interp.Value.packed 658256562591058853
 
-MojoGrimoire.Interp.Value 7662923779262758137
+MojoGrimoire.Interp.Value 17823643115332496351
 
-MojoGrimoire.Interp.Value.narrow 10168356057431437336
+MojoGrimoire.Interp.Value.narrow 4327067610813191214
 
 MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 9765736270420210796
+MojoGrimoire.Interp.Value.toInt 4125934222139258353
 
 MojoGrimoire.Interp.Step 11790838311114371513
 
-MojoGrimoire.Interp.Value.get 8058634058104922921
+MojoGrimoire.Interp.Value.get 1999549741518532026
 
-MojoGrimoire.Interp.Value.set 10888339853646701596
+MojoGrimoire.Interp.Value.set 5887584381177039191
 
-MojoGrimoire.Interp.Value.blank 6822829170817074806
+MojoGrimoire.Interp.Value.blank 13492443844953510093
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 6844494480965822029
+MojoGrimoire.Interp.Value.empty 2145602086958365651
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 8159674337162097959
+MojoGrimoire.Interp.Value.initialized 11062318536573167655
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 8908731192590476917
+MojoGrimoire.Interp.Value.show 7157980258677996681
+
+MojoGrimoire.Interp.Value.ofNumber 6602124727000062282
+
+MojoGrimoire.Interp.Value.number? 64345789011003782
 ```

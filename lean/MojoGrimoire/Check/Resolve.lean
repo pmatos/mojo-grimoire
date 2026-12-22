@@ -30,7 +30,7 @@ def tyStructs : Ty → List Name
   | .struct s => [s]
   | .list t | .listIter t _ | .array t _ => tyStructs t
   | .fn ps r _ => paramsStructs ps ++ tyStructs r
-  | .int | .bool | .str _ | .string | .noneType | .unknown => []
+  | .num _ | .bool | .str _ | .string | .noneType | .unknown => []
 
 /-- The structs that the types of the parameters `ps` of a function type
 name. -/
@@ -51,7 +51,7 @@ def exprNames : Expr → List Name
   | .place p | .transfer p | .copy p => placeNames p
   | .funRef f => [f]
   | .callValue _ c args => exprNames c ++ exprsNames args
-  | .int _ | .bool _ | .str _ => []
+  | .int _ | .num _ | .bool _ | .str _ => []
 
 /-- The names that the expressions `es` call or construct (`exprNames`). -/
 def exprsNames : List Expr → List Name

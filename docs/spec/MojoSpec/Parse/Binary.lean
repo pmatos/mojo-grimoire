@@ -11,7 +11,9 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
-First infer the operands independently. When `and` or `or` returns
+First infer the operands independently. An integer literal beside a number
+then takes the number's type (`balanced`), and an operation on two integer
+literals is computed exactly (`foldBinary`). When `and` or `or` returns
 one of two operands of the same type, it keeps that type, where a quoted
 literal counts as a `String`. Otherwise
 each operand is tested for truth and the result is a `Bool`.
@@ -22,14 +24,17 @@ parameter. A list literal may acquire its expected
 type from either candidate. Check whether each argument can be passed
 by the required convention. A selected call evaluates both operands
 from left to right, including when its receiver is the second operand.
+Some methods, such as `__truediv__`, resolve their signature before their
+operands are typed. When that resolution fails beside an operand with no
+type, the operation is that operand alone, whose own error comes first.
 Comparisons borrow transfers when the method borrows them.
 
 If no declared method applies, addition, repetition with `*` and
 comparisons on a String or a quoted literal use that receiver and borrow
 both operands. The sum of two quoted literals is the literal of their
 joined text, and so is its type. An open list literal on the right of
-`*` repeats the text as an `Int`. An integer operand
-can require a literal on the other side to supply an `Int`. A literal of
+`*` repeats the text as an `Int`. A number
+can require a list literal on the other side to supply a number of its type. A literal of
 one `Int` on the left stays a literal, as Mojo builds it once a getter
 on the right has been called.
 
@@ -55,19 +60,19 @@ to open literals. They keep each other operand as first inferred.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 16083515544589313094
+MojoGrimoire.Parse.TyEnv.binary 14492278896620100418
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
-MojoGrimoire.Check.testedSame 7750292160799278099
+MojoGrimoire.Check.testedSame 7349263070335751253
 
 MojoGrimoire.Parse.stringCall 9404992460719185973
 
-MojoGrimoire.Parse.TyEnv.heldCopy 6206094298005572252
+MojoGrimoire.Parse.TyEnv.heldCopy 9974051659467655572
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.compared 5862981747343959662
+MojoGrimoire.Parse.TyEnv.compared 12156893383368904993
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 ```

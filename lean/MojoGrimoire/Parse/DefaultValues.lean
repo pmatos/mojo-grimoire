@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Check.TypeNames
+import MojoGrimoire.Parse.Numbers
 
 /-!
 Default values of parameters (#1333). A parameter passed `imm` or `var`
@@ -11,7 +12,7 @@ Mojo evaluates a default value once, when it compiles the program, and a
 generic body resolves a call against its bounds, so a trait's default
 value would stand for the struct's in a call through a type parameter.
 The subset keeps the defaults whose value is the same either way: an
-integer literal, maybe negated, for an `Int` parameter, and `True` or
+integer literal, maybe negated, for a number parameter, and `True` or
 `False` for a `Bool` one, of a function, method or initializer of a
 struct that no other declaration of its name overloads. Any other default
 value is outside the subset (`defaultOutside`). The program records each
@@ -43,14 +44,16 @@ def defaultArgs (prog : Program) (key : Name) (n : Nat) : List Expr :=
   match prog.defaults.lookup key, defaultDecl prog key with
   | some ds, some fd =>
     let rest := (fd.params.filter (·.conv != .out)).drop n
-    if rest.isEmpty then [] else (rest.mapM fun p => ds.lookup p.name).getD []
+    if rest.isEmpty then [] else
+      (rest.mapM fun p => (ds.lookup p.name).map fun e => (given p.ty (e, none)).1).getD []
   | _, _ => []
 
 /-- Whether the default value `e` of a parameter of type `t` is one that
-the subset keeps: an integer literal, maybe negated, of an `Int`, or a
+the subset keeps: an integer literal, maybe negated, of a number, or a
 Boolean literal of a `Bool`. -/
 def keptDefault (t : Ty) : Expr → Bool
-  | .int _ | .unary .neg (.int _) => t == .int
+  | .int _ => t.isNum
+  | .unary .neg (.int _) => t == .int
   | .bool _ => t == .bool
   | _ => false
 
@@ -71,7 +74,7 @@ def defaultOutside (raw : Program) (ds : List Declared) : Option Outside :=
     if trait then some ⟨line, "a default value in a trait's method"⟩
     else if decls.length > 1 then some ⟨line, "a default value of an overloaded function"⟩
     else if !kept then
-      some ⟨line, "a default value other than an integer literal of an `Int` or a Boolean literal of a `Bool`, which Mojo evaluates when it compiles the program"⟩
+      some ⟨line, "a default value other than an integer literal of a number or a Boolean literal of a `Bool`, which Mojo evaluates when it compiles the program"⟩
     else none
 
 end MojoGrimoire.Parse

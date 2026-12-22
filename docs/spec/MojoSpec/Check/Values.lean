@@ -83,17 +83,17 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 7065650413709393334
 
-MojoGrimoire.Check.checkPrintArg 10994226246237667627
+MojoGrimoire.Check.checkPrintArg 17428894593200728865
 
 MojoGrimoire.Check.printable 394578785866903474
 
-MojoGrimoire.Check.argOwn 3931781442493440444
+MojoGrimoire.Check.argOwn 2900397035271679088
 
-MojoGrimoire.Check.valueOwn 15268283025866412430
+MojoGrimoire.Check.valueOwn 8458972431141058320
 
-MojoGrimoire.Check.checkInitValue 7797014256498392857
+MojoGrimoire.Check.checkInitValue 10411752151735373611
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.checkReturnValue 310050571444552388
+MojoGrimoire.Check.checkReturnValue 629112952120174109
 ```

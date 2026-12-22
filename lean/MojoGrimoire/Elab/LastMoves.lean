@@ -42,7 +42,7 @@ def exprMentions (x : Name) : Expr → Nat
   | .callValue _ c es => exprMentions x c + exprsMentions x es
   | .unary _ a | .temp _ a | .withDrops a _ _ _ => exprMentions x a
   | .binary _ a b => exprMentions x a + exprMentions x b
-  | .int _ | .bool _ | .str _ | .funRef _ => 0
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => 0
 
 /-- How many times the variable `x` is the root of a place in `es`. -/
 def exprsMentions (x : Name) : List Expr → Nat
@@ -220,7 +220,7 @@ theorem stripExpr_moveExpr (prog : Program) (env : TyEnv) (e : Expr) :
   | .binary op a b =>
     simp only [moveExpr, stripExpr, stripExpr_moveExpr prog env a, stripExpr_moveExpr prog env b]
   | .temp x a => simp only [moveExpr, stripExpr, stripExpr_moveExpr prog env a]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .funRef _ => rfl
+  | .int _ | .num _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .funRef _ => rfl
 
 /-- So do the expressions of a list (`moveExprs`). -/
 theorem stripExprs_moveExprs (prog : Program) (env : TyEnv) (es : List Expr) :
@@ -300,7 +300,7 @@ def unmoveExpr : Expr → Expr
   | .unary op a => .unary op (unmoveExpr a)
   | .binary op a b => .binary op (unmoveExpr a) (unmoveExpr b)
   | .temp x a => .temp x (unmoveExpr a)
-  | e@(.int _) | e@(.bool _) | e@(.str _) | e@(.funRef _) => e
+  | e@(.int _) | e@(.num _) | e@(.bool _) | e@(.str _) | e@(.funRef _) => e
 
 /-- The expressions `es`, each as `unmoveExpr` gives it. -/
 def unmoveExprs : List Expr → List Expr

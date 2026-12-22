@@ -68,7 +68,7 @@ def Expr.misuses (w : Name) : Expr → Bool
   | .callValue _ c args => Expr.misuses w c || Expr.listMisuses false w args
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.misuses w a
   | .binary _ a b => Expr.misuses w a || Expr.misuses w b
-  | .int _ | .bool _ | .str _ | .funRef _ => false
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
 
 /-- Whether the arguments `es` misuse `w` (`Expr.misuses`); with `pass`,
 an argument that is `w` itself passes it on. -/

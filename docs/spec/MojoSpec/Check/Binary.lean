@@ -265,9 +265,10 @@ a rejected cycle that its copy finds gives way to the misfit.
 *Rule: the result of a unary operator.* A method the operand's type
 lacks gives `missingMethod`. This misfit can be found before checking the
 operand (`unaryOperandMisfit`). For operators other than inversion the
-result then follows `unaryTy` (`methodUnaryTy_of_not_invert`).
-Inversion (`UnOp.invert`) gives an $`\mathsf{Int}` on an $`\mathsf{Int}`
-and a $`\mathsf{Bool}` on a $`\mathsf{Bool}`. On a struct, `~x` calls its
+result then follows `unaryTy` (`methodUnaryTy_of_not_invert`). An operand
+that a number type cannot convert is `noMatchingInit` of that type.
+Inversion (`UnOp.invert`) keeps the type of a number and of a
+$`\mathsf{Bool}`. On a struct, `~x` calls its
 `__invert__` with `x` as the receiver. A struct's `not x` applies
 inversion to its `__bool__` result instead, even under releases. A
 `mut self` on this temporary gives `immutablePlace`, and a wrong number
@@ -275,13 +276,13 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 16705692491531867286
+MojoGrimoire.Check.checkLogicTemps 1382618084764524782
 
-MojoGrimoire.Check.checkBinaryTemps 15033594918029833177
+MojoGrimoire.Check.checkBinaryTemps 16020515438952222339
 
-MojoGrimoire.Check.heldLeft 10492955988644501430
+MojoGrimoire.Check.heldLeft 10969033569746708415
 
-MojoGrimoire.Check.readsSelf 11243678353995163141
+MojoGrimoire.Check.readsSelf 16689398987689446513
 
 MojoGrimoire.Check.boolInitSite 16484674487356554342
 
@@ -295,23 +296,23 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.failedOperands 5278832940809472372
+MojoGrimoire.Check.failedOperands 7115749968430366126
 
-MojoGrimoire.Check.literalLeaves 13890158271409558017
+MojoGrimoire.Check.literalLeaves 12154307852771980564
 
 MojoGrimoire.Check.leavesTy 8101885554633938408
 
-MojoGrimoire.Check.checkBinary 2449479844965945798
+MojoGrimoire.Check.checkBinary 7882169871864450605
 
-MojoGrimoire.Check.structMisfit 4241350108818488828
+MojoGrimoire.Check.structMisfit 3050517955502977220
 
-MojoGrimoire.Check.methodUnaryTy 6478928700362987877
+MojoGrimoire.Check.methodUnaryTy 7495857156269472057
 
 MojoGrimoire.Check.convertedConstraint 2210411593374791807
 
 MojoGrimoire.Check.conversionConstraint 14867411479822687685
 
-MojoGrimoire.Check.unaryOperandMisfit 9620977725649584197
+MojoGrimoire.Check.unaryOperandMisfit 7645308662897770089
 
-MojoGrimoire.Check.methodUnaryTy_of_not_invert 8110415850885734035
+MojoGrimoire.Check.methodUnaryTy_of_not_invert 14577667459523151608
 ```

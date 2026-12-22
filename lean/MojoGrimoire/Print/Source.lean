@@ -242,7 +242,7 @@ def placePrintable : Place → Bool
 /-- Whether an expression holds no construct that only elaboration
 inserts, `withDrops` or `temp`. -/
 def exprPrintable : Expr → Bool
-  | .int _ | .bool _ | .str _ => true
+  | .int _ | .num _ | .bool _ | .str _ => true
   | .place p | .transfer p | .copy p => placePrintable p
   | .call _ args | .list _ args | .listInit _ args => argsPrintable args
   | .method p _ args => placePrintable p && argsPrintable args

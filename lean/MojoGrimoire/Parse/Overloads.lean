@@ -219,7 +219,7 @@ end
 literal, or an operator but `and` and `or` on constants, which a `read`
 parameter takes as it is (`MojoGrimoire.Check.ResArg`). -/
 def constantArg : Expr → Bool
-  | .int _ | .bool _ => true
+  | .int _ | .num _ | .bool _ => true
   | .unary _ a => constantArg a
   | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
   | _ => false
@@ -282,7 +282,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
       | none => .value
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
-  ⟨t, form, litFit, constantArg e⟩
+  ⟨t, form, litFit, constantArg e, e matches .int _⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
@@ -292,7 +292,7 @@ call of its getter, as with one declaration (`inferArg`, #1582).
 Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
-  List.zipWith (fun a (e, _) => (e, fun prm => match a, e with
+  List.zipWith (fun a (e, t) => (e, fun prm => match a, e with
     | .list .unknown _, .list .unknown _ =>
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
@@ -302,7 +302,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       else if i matches .list .. | .withDrops .. | .temp .. then none
       else some (.place (.index p j))
     | .list .., _ | .withDrops .., _ | .temp .., _ => none
-    | _, _ => some e)) args typed
+    | _, _ => some (given prm.ty (e, t)).1)) args typed
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of

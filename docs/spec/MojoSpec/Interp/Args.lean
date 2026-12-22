@@ -142,7 +142,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.explicitBuiltinCopy 9645413331662237232
+MojoGrimoire.Interp.explicitBuiltinCopy 5975354101903736763
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
@@ -152,47 +152,47 @@ MojoGrimoire.Interp.dropMade 11178180315815671561
 
 MojoGrimoire.Interp.declareWith 12240146041192731514
 
-MojoGrimoire.Interp.discardWith 4365430262028165106
+MojoGrimoire.Interp.discardWith 7055220406651027652
 
 MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 16404248425125625035
+MojoGrimoire.Interp.asInt 16379212161131102162
 
-MojoGrimoire.Interp.asBool 8388465836745754242
+MojoGrimoire.Interp.asBool 7953946079122247961
 
 MojoGrimoire.Interp.lookupVar 8435818687206724036
 
 MojoGrimoire.Interp.fillTemp 15124896967112799364
 
-MojoGrimoire.Interp.intElem 221867546038141424
+MojoGrimoire.Interp.intElem 1797258790640023273
 
 MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 15415135120976857957
+MojoGrimoire.Interp.listMethodOn 4776660292698757772
 
-MojoGrimoire.Interp.logicWith 2309599588369249826
+MojoGrimoire.Interp.logicWith 12866397711376360037
 
-MojoGrimoire.Interp.tempNumber 10798074635257308341
+MojoGrimoire.Interp.tempNumber 10873864522817454043
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
 
-MojoGrimoire.Interp.readRef 6619592385193934337
+MojoGrimoire.Interp.readRef 13399075674016054581
 
 MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
-MojoGrimoire.Interp.writtenParts 1593798180241201540
+MojoGrimoire.Interp.writtenParts 17663019364355518400
 
 MojoGrimoire.Interp.writerCall 15812139264229774421
 
-MojoGrimoire.Interp.writeValue 6440575677615400379
+MojoGrimoire.Interp.writeValue 4890346103960456773
 
 MojoGrimoire.Interp.destroyerCall 5928579976478970968
 
-MojoGrimoire.Interp.destroyWritten 11559791067694347581
+MojoGrimoire.Interp.destroyWritten 2908803225526298487
 ```

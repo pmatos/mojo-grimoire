@@ -168,7 +168,7 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
   | .listInit _ args => do
     instArgTemps prog args
     args.reverse.forM (instTemporary prog)
-  | .int _ | .bool _ | .str _ => pure ()
+  | .int _ | .num _ | .bool _ | .str _ => pure ()
 
 /-- Temporary arguments destroyed while computing a list of operands. -/
 def instArgTemps (prog : Program) : List Expr → CheckM Unit

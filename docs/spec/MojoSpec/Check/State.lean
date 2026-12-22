@@ -349,17 +349,17 @@ MojoGrimoire.Check.piecesTo 12720132650290453631
 
 MojoGrimoire.Check.LoopEdge 11453451547526001724
 
-MojoGrimoire.Check.mutableBinding 9711192400452154725
+MojoGrimoire.Check.mutableBinding 8533988577170793583
 
 MojoGrimoire.Check.withStanding 9906960704132639855
 
-MojoGrimoire.Check.standingLiteral 12337656160461970539
+MojoGrimoire.Check.standingLiteral 4829543275810090643
 
-MojoGrimoire.Check.builtInTurn 13937217855571957904
+MojoGrimoire.Check.builtInTurn 5979042982931615828
 
 MojoGrimoire.Check.withSlotted 9736892710527478247
 
 MojoGrimoire.Check.withFlag 17905623246248246767
 
-MojoGrimoire.Check.intSingle? 1500945101614797911
+MojoGrimoire.Check.intSingle? 3940894472035346120
 ```

@@ -136,7 +136,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
   | .transfer p => simp only [elabExpr]; rw [elabPlaceSum_congr ctx p h false]
   | .withDrops w pre early post =>
     simp only [elabExpr]; rw [elabWrapped_congr ctx w pre early post h (SameMembers.refl [])]
-  | .int _ | .bool _ | .str _ | .funRef _ => simp only [elabExpr]
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => simp only [elabExpr]
 termination_by structural e
 
 /-- An operand wrapped with drops, the element of an `Int` read late among
@@ -155,7 +155,7 @@ theorem elabWrapped_congr (ctx : Ctx) (w : Expr) (pre early post : List Place) {
     rw [hd.1, hd.2.1, elabLate_congr ctx i (SameMembers.union hd.2.2 (SameMembers.refl _)) hh,
       elabExpr_congr ctx false i hu,
       elabPlaceSum_congr ctx q (SameMembers.union hu (SameMembers.refl _)) false]
-  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _
+  | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _ | .num _
     | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
     | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
     simp only [elabWrapped]
@@ -206,7 +206,7 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 hh (SameMembers.refl []), elabOps_congr ctx es h hh (SameMembers.refl [])]
   | .temp x v => simp only [elabLate]; rw [elabLate_congr ctx v h hh]
   | .withDrops w pre early post => simp only [elabLate]; rw [elabWrapped_congr ctx w pre early post h hh]
-  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
+  | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .num _ | .bool _
     | .str _ | .place _ | .transfer _ | .callValue .. | .funRef _ => simp only [elabLate]
 termination_by structural e
 

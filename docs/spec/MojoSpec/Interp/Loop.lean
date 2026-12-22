@@ -84,7 +84,7 @@ MojoGrimoire.Interp.returnStmt 954742498610653723
 
 MojoGrimoire.Interp.leadingDrops 11003293521278677510
 
-MojoGrimoire.Interp.topCall 883970926350995787
+MojoGrimoire.Interp.topCall 8868718706306831899
 
 MojoGrimoire.Interp.unwindOrder 169842659895593131
 
@@ -92,7 +92,7 @@ MojoGrimoire.Interp.frameMark 5296716421579806943
 
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 6375926315479187441
+MojoGrimoire.Interp.readCursor 426095161095804256
 
 MojoGrimoire.Interp.rangeProgression 14123367396329351154
 
@@ -100,7 +100,7 @@ MojoGrimoire.Interp.unwindStep 16005867474848299273
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
-MojoGrimoire.Interp.runBranches 10971497388979992197
+MojoGrimoire.Interp.runBranches 16120924958817290133
 
 MojoGrimoire.Interp.runHandler 340762239806645397
 

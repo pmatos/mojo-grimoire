@@ -152,9 +152,9 @@ MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
 MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
 
-MojoGrimoire.Check.iteratorSources 932606760870016669
+MojoGrimoire.Check.iteratorSources 6089163730421850775
 
-MojoGrimoire.Check.iteratorArray 2688064114169746798
+MojoGrimoire.Check.iteratorArray 8646908472103808651
 
 MojoGrimoire.Check.findVar 5297501606184221531
 
@@ -164,11 +164,11 @@ MojoGrimoire.Check.setVar 15922280956389122630
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
-MojoGrimoire.Check.elemOf 930883445605770887
+MojoGrimoire.Check.elemOf 292610672133757984
 
 MojoGrimoire.Check.indexedOf 8438167673047722948
 
-MojoGrimoire.Check.fixedLength 8075184518158005818
+MojoGrimoire.Check.fixedLength 10707441170040759243
 
 MojoGrimoire.Check.placeTy 16020275587218843088
 
@@ -182,9 +182,9 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.memberTy 15167950569389316600
+MojoGrimoire.Check.memberTy 4462040832027656671
 
-MojoGrimoire.Check.rejectLackedMember 18317324354543260983
+MojoGrimoire.Check.rejectLackedMember 15481043153060717237
 
 MojoGrimoire.Check.typeField 16089317557444497559
 
@@ -192,23 +192,23 @@ MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 14674283729290665119
+MojoGrimoire.Check.requireReadable 17744188482723716472
 
 MojoGrimoire.Check.typedPrefix 2457486223890529553
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.checkAssign 9718331577551658608
+MojoGrimoire.Check.checkAssign 15118891792654194958
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
-MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
 
-MojoGrimoire.Check.subscriptType 1505037312739417016
+MojoGrimoire.Check.subscriptType 11575161715870603419
 
-MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 
-MojoGrimoire.Check.shapeOf 4823583260912162207
+MojoGrimoire.Check.shapeOf 16764252745777733339
 
 MojoGrimoire.Check.inPlace 11467068653535356658
 

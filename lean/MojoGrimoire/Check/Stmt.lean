@@ -159,7 +159,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     -- receiver. A direct range subscript has no setter at all.
     return ← rejectAfter (do
       checkIndices prog p
-      if base == .int then checkInitValue prog .int e value) (.immutablePlace p)
+      if base.isNum then checkInitValue prog base e value) (.immutablePlace p)
   let k ← mark
   checkIndices prog (← bareIntElemIndices prog p)
   if let .field q m := p then
@@ -195,7 +195,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   checkConstructed prog p e
   requireUnchanged prog p k
   if let .index q _ := p then
-    if (← placeTy prog q) == .int then
+    if (← placeTy prog q).isNum then
       requireUnchanged prog q k
       let is ← intElemIndices prog p
       recheckLocs prog (← is.mapM fun i => do pure ((← lateLocs prog i).filter (!dropCovered i ·), k))

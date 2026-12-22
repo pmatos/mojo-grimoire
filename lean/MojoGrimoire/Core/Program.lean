@@ -232,7 +232,7 @@ def passedInRegisters (sd : StructDecl) : Bool :=
 inherits this property from its elements. A String and a list each own
 their allocation. -/
 def trivialType (trivial : List Name) : Ty → Bool
-  | .int | .bool | .fn .. | .noneType => true
+  | .num _ | .bool | .fn .. | .noneType => true
   | .struct s => trivial.contains s
   | .array t _ => trivialType trivial t
   | _ => false

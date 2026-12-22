@@ -244,7 +244,7 @@ An index into a range has neither an upper nor a lower bound.
 
 :::readable MojoGrimoire.Check.intLiteral
 *Integer literals.* An integer literal, or an expression made only of
-them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
+them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
 have several overloads too.
 :::
 
@@ -271,17 +271,17 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.intLiteral 168840959895092160
+MojoGrimoire.Check.intLiteral 6698361449637950058
 
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.extendShape 7319919693201404687
+MojoGrimoire.Check.extendShape 15386090718510733391
 
-MojoGrimoire.Check.extendParams 1341742852552899136
+MojoGrimoire.Check.extendParams 12369261621322624667
 
-MojoGrimoire.Check.extendConversion 15861166502374501329
+MojoGrimoire.Check.extendConversion 6687738883287137305
 
-MojoGrimoire.Check.Fit.misfit 13876985843150433605
+MojoGrimoire.Check.Fit.misfit 5456905318271465104
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
@@ -291,55 +291,55 @@ MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
 MojoGrimoire.Check.passValue 8752791695123048309
 
-MojoGrimoire.Check.notPlaceError 16668492717418467642
+MojoGrimoire.Check.notPlaceError 17970526877612056090
 
-MojoGrimoire.Check.iterableFits 876783525143839080
+MojoGrimoire.Check.iterableFits 18045526385641013181
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 14034298269430224871
+MojoGrimoire.Check.literalElem 3223351860025815035
 
-MojoGrimoire.Check.emptyFirst 9576481189280226362
+MojoGrimoire.Check.emptyFirst 14604428925874195855
 
-MojoGrimoire.Check.holdsEmpty 1976175165087097038
+MojoGrimoire.Check.holdsEmpty 15237792947987226512
 
 MojoGrimoire.Check.iterableLiteralTy 971489590418814165
 
-MojoGrimoire.Check.callForm 8107723086166867176
+MojoGrimoire.Check.callForm 5828293696070052712
 
 MojoGrimoire.Check.RangeArgs 8402139061568831157
 
 MojoGrimoire.Check.RangeArgs.append 4917043270720500079
 
-MojoGrimoire.Check.wrongIntLiteral 8493998402182362754
+MojoGrimoire.Check.wrongIntLiteral 11901045265702369270
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
-MojoGrimoire.Check.expectBound 17254844543397314727
+MojoGrimoire.Check.expectBound 11521396089772970675
 
 MojoGrimoire.Check.lateFnConversion 14240115337639807620
 
 MojoGrimoire.Check.checkConstantIndex 14322305353298654788
 
-MojoGrimoire.Check.fixedLength 8075184518158005818
+MojoGrimoire.Check.fixedLength 10707441170040759243
 
-MojoGrimoire.Check.rejectHiddenIndex 6436355356811595230
+MojoGrimoire.Check.rejectHiddenIndex 11366079808930132937
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Check.requireMutable 3665794792439843375
 
-MojoGrimoire.Check.requireMutableArg 7730122465879352033
+MojoGrimoire.Check.requireMutableArg 2657344518700875863
 
-MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 
-MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
 
-MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
+MojoGrimoire.Check.rejectHiddenBase 14910366610952585953
 
-MojoGrimoire.Check.typeName 6643147020984015051
+MojoGrimoire.Check.typeName 9353255088449738543
 
-MojoGrimoire.Check.staticArg 14270253069285111869
+MojoGrimoire.Check.staticArg 16769383557264459480
 
 MojoGrimoire.Check.literalOnly 12931282516716757630
 ```

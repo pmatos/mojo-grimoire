@@ -65,9 +65,9 @@ dies field by field. So `self = Pair(1, 2)` in a method that takes
 ```pins
 MojoGrimoire.Elab.firstFields 10297146945040103756
 
-MojoGrimoire.Elab.dyingFields 17665406755832908890
+MojoGrimoire.Elab.dyingFields 14722319195010976912
 
-MojoGrimoire.Elab.dyingParams 3079275396846566528
+MojoGrimoire.Elab.dyingParams 6342759121620964013
 
 MojoGrimoire.Elab.keptParts 9448967027727715138
 
@@ -97,5 +97,5 @@ MojoGrimoire.Elab.mem_ownedSlots 9963969040889955175
 
 MojoGrimoire.Elab.oldWholeDrop 11208261703501094991
 
-MojoGrimoire.Elab.wholeDrops 14814891236189478930
+MojoGrimoire.Elab.wholeDrops 16284808888760649606
 ```

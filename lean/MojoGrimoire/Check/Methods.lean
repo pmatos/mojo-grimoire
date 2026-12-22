@@ -62,6 +62,7 @@ where
   the result of a call through a function value or the builtin print. -/
   formTy (inArgument : Bool) : Expr → CheckM (Option Ty)
     | .int _ => pure (some .int)
+    | .num x => pure (some (.num x.ty))
     | .bool _ => pure (some .bool)
     | .str s => pure (some (.str s))
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
@@ -80,13 +81,17 @@ where
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
     | .unary .invert a => do pure ((← formTy inArgument a).bind fun t => (invertTy prog t).toOption)
-    | .unary op _ => pure (some (if op == .neg then .int else .bool))
+    | .unary .neg a | .unary .pos a => do
+      pure (some (((← formTy inArgument a).filter (· matches .num _)).getD .int))
+    | .unary (.cast t) _ => pure (some (.num t))
+    | .unary _ _ => pure (some .bool)
     | .binary op a b => do
       if op == .and || op == .or then
         let tb ← formTy inArgument b
         if !((tb.map textual).any testedSame) then return some .bool
         pure (decidingTy (← formTy inArgument a) tb <|> some .bool)
-      else pure (some (binaryResult op))
+      else if computes op then pure (some (binaryResult op (← formTy inArgument a)))
+      else pure (some .bool)
     | .list .unknown (e :: es) => do
       let u := (← formTy inArgument e).map textual
       pure (if ← sameTy inArgument u es then u.map (.array · (es.length + 1)) else none)
@@ -126,7 +131,7 @@ def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
 
 /-- Whether the comparison `op` of two arrays, or two lists, of type `t` is
 modelled, and then whether `t`'s element type conforms to the trait that
-`op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. `Int`,
+`op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. Numbers,
 `Bool`, `String` and arrays of them conform, and lists of them for `==` and `!=`;
 `None` and a function type do not. A list has no order: it lacks the methods (`hasMethod`),
 and does not conform as an element. An element type that holds a struct
@@ -140,7 +145,7 @@ where
   modelled (u : Ty) : Bool := compares op && !(elemBase u matches .struct _)
   /-- Whether the element type `u` conforms, when that is modelled. -/
   conforms : Ty → Option Bool
-    | .int | .bool | .string => some true
+    | .num _ | .bool | .string => some true
     | .array u _ => conforms u
     | .list u => if op == .eq || op == .ne then conforms u else some false
     | .noneType | .fn .. => some false
@@ -149,7 +154,7 @@ where
 /-- The error of the comparison `op` of operands of types `ta` and `tb`,
 when one is an array or a list whose comparison is modelled
 (`seqCompare`): a type mismatch when the other is of another type, as the
-compiler cannot convert it, the left one such a sequence, an `Int` or a
+compiler cannot convert it, the left one such a sequence, a number or a
 `Bool`, then `violatedConstraint` when their element type does not
 conform. -/
 def seqMisfit (op : BinOp) : Option Ty → Option Ty → Option CheckError
@@ -158,7 +163,7 @@ def seqMisfit (op : BinOp) : Option Ty → Option Ty → Option CheckError
     | some ok, _ =>
       if ta != tb then some (.typeMismatch ta tb)
       else if ok then none else some (.violatedConstraint ta (binaryMethod op))
-    | none, some _ => if ta == .int || ta == .bool then some (.typeMismatch ta tb) else none
+    | none, some _ => if ta matches .num _ | .bool then some (.typeMismatch ta tb) else none
     | none, none => none
   | _, _ => none
 
@@ -180,13 +185,13 @@ def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckErro
   lacks prog (unaryMethod op) ta
 
 /-- The misfit of the built-in `len` whose one argument has the type `t`.
-A list, an array, a range and an `Int`, a SIMD vector of width 1, fit; a String
+A list, an array, a range and a number, a SIMD vector of width 1, fit; a String
 or a literal requires a choice of length unit. Leave an unknown type to
 checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
   | .string | .str _ => some .ambiguousStringLength
-  | .list _ | .array .. | .int | .unknown => none
+  | .list _ | .array .. | .num _ | .unknown => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
 /-- Runs `check`, and when it fails with an error of the type phase, runs

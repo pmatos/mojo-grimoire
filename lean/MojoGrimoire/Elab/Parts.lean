@@ -93,7 +93,7 @@ def emptyPlace (empty : List (Name × Path)) : Place → List (Name × Path)
 /-- The paths whose value the expression `e` moves away: each `q^` in it,
 its indices included. -/
 def emptyExpr (empty : List (Name × Path)) : Expr → List (Name × Path)
-  | .int _ | .bool _ | .str _ => empty
+  | .int _ | .num _ | .bool _ | .str _ => empty
   | .place p | .copy p => emptyPlace empty p
   | .transfer p =>
     let (x, path) := splitPlace p

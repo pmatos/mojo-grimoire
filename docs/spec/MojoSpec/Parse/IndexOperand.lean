@@ -71,55 +71,55 @@ MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
-MojoGrimoire.Parse.declaredMethod 17857859736496484983
+MojoGrimoire.Parse.declaredMethod 16462348029933545871
 
 MojoGrimoire.Parse.IndexOperand 17369199180871963182
 
 MojoGrimoire.Parse.IndexOperand.receiverTy 11077922165867668564
 
-MojoGrimoire.Parse.namedType 8635920972929320224
+MojoGrimoire.Parse.namedType 11020201862319995994
 
-MojoGrimoire.Parse.Ty.bindBuiltin 11245320358385060231
+MojoGrimoire.Parse.Ty.bindBuiltin 17214075020988527458
 
 MojoGrimoire.Check.typeNameError 17412471109579406270
 
-MojoGrimoire.Check.hasMethod 14710253532040340486
+MojoGrimoire.Check.hasMethod 7609017347981016318
 
-MojoGrimoire.Check.methodUnaryTy 6478928700362987877
+MojoGrimoire.Check.methodUnaryTy 7495857156269472057
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
 MojoGrimoire.Parse.IndexOperand.computed 10767491335448842767
 
-MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
+MojoGrimoire.Parse.TyEnv.indexOperand 17347215470606084642
 
 MojoGrimoire.Parse.TyEnv.indexBinary 14513134355655486451
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
-MojoGrimoire.Parse.TyEnv.canPass 13317343803704573756
+MojoGrimoire.Parse.TyEnv.canPass 1343145914710584574
 
-MojoGrimoire.Check.nameConverts 953902159027987349
+MojoGrimoire.Check.nameConverts 13321803173816771379
 
-MojoGrimoire.Check.rightParam 4835505971228234285
+MojoGrimoire.Check.rightParam 14733281914060707668
 
-MojoGrimoire.Check.Fit.misfit 13876985843150433605
+MojoGrimoire.Check.Fit.misfit 5456905318271465104
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
-MojoGrimoire.Parse.TyEnv.indexArgument 12021399582395818252
+MojoGrimoire.Parse.TyEnv.indexArgument 14237965954656450847
 
-MojoGrimoire.Parse.TyEnv.indexMethod 5619658737537909979
+MojoGrimoire.Parse.TyEnv.indexMethod 14036241374357389954
 
 MojoGrimoire.Check.methodResolution 4610985746920235862
 
-MojoGrimoire.Check.operatorMisfit 4719928097737715246
+MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
-MojoGrimoire.Check.fnConverts 5342210643162037437
+MojoGrimoire.Check.fnConverts 2289109489082673979
 
-MojoGrimoire.Check.sameShape 7758123329810064903
+MojoGrimoire.Check.sameShape 11174358405749541086
 ```

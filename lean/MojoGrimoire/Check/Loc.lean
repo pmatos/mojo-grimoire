@@ -25,7 +25,7 @@ open MojoGrimoire.Core
 /-- A subscript on this type supplies a computed integer to a
 reference parameter, without an origin in the base. -/
 def computedElement (t : Ty) : Bool :=
-  t == .int || (rangeType? t).isSome
+  t.isNum || (rangeType? t).isSome
 
 /-- Whether the outermost index computes an integer temporary. An
 `Int` supplies its single lane (#222), a range its element (#239).

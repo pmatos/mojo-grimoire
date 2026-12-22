@@ -68,6 +68,8 @@ An expression $`e` is one of:
 ```grammar MojoGrimoire.Core.Expr
 e
 int,bool,str  n \mid b \mid s
+num           n_t
+
 place         p
 transfer      p\,\hat{}
 copy          p.\mathsf{copy}()
@@ -83,7 +85,10 @@ funRef        f
 callValue     e(e^*)_t
 ```
 
-Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
+Here $`n` is an integer literal, $`b` a boolean and $`s` a string literal.
+An integer literal is exact and has no type until one is expected of it.
+$`n_t` is the constant $`n` of the number type $`t`, which a literal becomes
+then, or by a conversion such as $`\mathsf{Int8}(5)`.
 
 * $`p` uses a place. Read as a value, it copies the value implicitly, which
   only an implicitly copyable value allows. Passed as an argument to a
@@ -215,7 +220,7 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -227,9 +232,9 @@ that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
 right and passes the right one as the receiver (`reflectedCallee`). No name of a program
 holds `.` or `~`, so no such callee names a function or a struct. The
 setter callee is the one that $`q[i] = e` calls. The
-in-place callees, of `__iadd__`, `__isub__` and `__imul__`, are those
-that $`p \mathrel{+}= e`, $`p \mathrel{-}= e` and $`p \mathrel{\times}= e`
-call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
+in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
+that $`p \mathrel{+}= e`, $`p \mathrel{<<}= e` and the other in-place
+operators call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
 of a struct operand that inference makes for `and`, `or` and `not`. A
 test under the releases that the destruction of values puts around it is
 the same test, and `not` of a test whose `__bool__` does not give a
@@ -246,7 +251,7 @@ have their own lists. Listing a call does not evaluate it.
 ```pins
 MojoGrimoire.Core.Place 3049627717320149117
 
-MojoGrimoire.Core.Expr 15783465051638111328
+MojoGrimoire.Core.Expr 16997033209503428269
 
 MojoGrimoire.Core.Stmt 6024465665840456387
 
@@ -254,7 +259,7 @@ MojoGrimoire.Core.tempName 3102838610598899545
 
 MojoGrimoire.Core.isTempName 15625272700452964888
 
-MojoGrimoire.Core.tempsIn 13293937511186465199
+MojoGrimoire.Core.tempsIn 9044367930526138480
 
 MojoGrimoire.Core.tempsList 1253913538173496302
 
@@ -262,9 +267,9 @@ MojoGrimoire.Core.methodCallee 14960764588044258106
 
 MojoGrimoire.Core.calleeMethod 9592899382467372921
 
-MojoGrimoire.Core.inPlaceCallee 12206941056418080988
+MojoGrimoire.Core.inPlaceCallee 11668075239845913782
 
-MojoGrimoire.Core.boolTest 4460994769174820484
+MojoGrimoire.Core.boolTest 17555683017574174729
 
 MojoGrimoire.Core.LoopExit 16051971981709104493
 
@@ -278,7 +283,7 @@ MojoGrimoire.Core.rangeNext 17799193407722452029
 
 MojoGrimoire.Core.Place.refCalls 10820736284215317099
 
-MojoGrimoire.Core.Expr.refCalls 6548449443555965001
+MojoGrimoire.Core.Expr.refCalls 9509019483480249277
 
 MojoGrimoire.Core.refCallsIn 11408610981142751597
 
@@ -292,7 +297,7 @@ MojoGrimoire.Core.reflectedCallee 13776870662275014099
 
 MojoGrimoire.Core.movedOf 9766389197885133514
 
-MojoGrimoire.Core.Expr.movedVar? 17927287000738460824
+MojoGrimoire.Core.Expr.movedVar? 17474551455499539913
 
 MojoGrimoire.Core.movedVar?_movedOf 5952774366163250559
 
@@ -307,4 +312,6 @@ MojoGrimoire.Core.loopBinding? 2620209191924631251
 MojoGrimoire.Core.LoopBinding.keyword 5564525673318610060
 
 MojoGrimoire.Core.LoopBinding.bind 11010901452178884148
+
+MojoGrimoire.Core.inPlaceOperator 12707545562986700499
 ```

@@ -1,8 +1,6 @@
 {
   "outcome": "failed",
-  "stdout": [
-    "ABORT: Mojo/stdlib/std/simd.mojo:4117:18: an integer cannot be raised to a negative power; use a floating point base, e.g. 'Float64(x) ** n'"
-  ],
+  "stdout": [],
   "class": null,
-  "diagnostic": "#0 0x00007f2c64285c5e llvm::sys::PrintStackTrace(llvm::raw_ostream&, int) (/opt/mojo-ref/venv/lib/python3.13/site-packages/modular/lib/libLLVMSupport.so+0x285c5e)"
+  "diagnostic": "an integer cannot be raised to a negative power; use a floating point base, e.g. 'Float64(x) ** n'"
 }

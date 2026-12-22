@@ -130,6 +130,10 @@ inductive IntLiteralResult where
   | outOfFuel
   deriving DecidableEq, Repr
 
+/-- The most bits of magnitude that the model gives the exact value of a
+literal expression. -/
+def literalBits : Nat := 2 ^ 16
+
 /-- Evaluate two integer literals before any conversion. As for a
 range's length, fuel bounds the size of the result, here in bits of
 magnitude. No particular number of bits is part of the type.

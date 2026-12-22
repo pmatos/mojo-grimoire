@@ -79,9 +79,9 @@ The literal that a subscript assignment assigns is built as it is evaluated. Onc
 :::
 
 ```pins
-MojoGrimoire.Check.getterOperand 4364495681503395073
+MojoGrimoire.Check.getterOperand 17824851008742172590
 
-MojoGrimoire.Check.literalOperand 559086747504972641
+MojoGrimoire.Check.literalOperand 15691146881800783451
 
 MojoGrimoire.Check.LoadOrder 13533596954942619402
 
@@ -91,7 +91,7 @@ MojoGrimoire.Check.LoadOrder.rank 583251511695151433
 
 MojoGrimoire.Check.callLoadOrder 6389167221859545472
 
-MojoGrimoire.Check.binaryLoadOrder 16021577549767902088
+MojoGrimoire.Check.binaryLoadOrder 16589715385694453771
 
 MojoGrimoire.Check.pendingArgs 14719086994462742153
 
@@ -101,7 +101,7 @@ MojoGrimoire.Check.LoadOrder.steps 10080312230002779511
 
 MojoGrimoire.Check.LoadOrder.step 1516064556074222461
 
-MojoGrimoire.Check.copiedField 10626942096214969597
+MojoGrimoire.Check.copiedField 14415203469755067983
 
 MojoGrimoire.Check.refElement 8032019108262869139
 
@@ -109,9 +109,9 @@ MojoGrimoire.Check.getterCall 2814939343657690333
 
 MojoGrimoire.Check.LoadOrder.stepAt 4339531752633340229
 
-MojoGrimoire.Check.loadsBack 3012056538613689915
+MojoGrimoire.Check.loadsBack 8785662107685425074
 
-MojoGrimoire.Check.calleeOf? 17450039441631178517
+MojoGrimoire.Check.calleeOf? 2233011578011187251
 
 MojoGrimoire.Check.takenInTurn 11632578149178081640
 
@@ -119,13 +119,11 @@ MojoGrimoire.Check.withTurn 6764719904137706642
 
 MojoGrimoire.Check.getterParam 6362629146765019878
 
-MojoGrimoire.Check.argCore 11295411878571008849
+MojoGrimoire.Check.argCore 15066222334157177887
 
 MojoGrimoire.Check.ArgTurn 7922268626294258490
 
-MojoGrimoire.Check.argTurn 17797740153514273492
-
-
+MojoGrimoire.Check.argTurn 7948711811072958609
 
 MojoGrimoire.Check.ArgTurn.called 13494312925670421744
 
@@ -139,7 +137,7 @@ MojoGrimoire.Check.refGetter 9269592245647442178
 
 MojoGrimoire.Check.storedGetter 13487352041389888293
 
-MojoGrimoire.Check.builtShape 13888534213334455308
+MojoGrimoire.Check.builtShape 15869632602531180581
 
 MojoGrimoire.Check.builtTurn 92686289606211501
 
