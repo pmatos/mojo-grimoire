@@ -1,0 +1,5 @@
+{"template": "owners_top.template", "cases": [
+{"name": "so_cmp_noncmp", "statements": ["def by_n(a: T, b: T) -> Bool:\n    return a.n > b.n\n\n\ndef main():\n    var xs = lt3(3)\n    sort(xs, by_n)\n    print(xs[0].n, xs[1].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "--", "3 2", "del 3", "del 2", "del 1"]},
+{"name": "so_cmp_varparam", "statements": ["def by_n(var a: T, var b: T) -> Bool:\n    return a.n > b.n\n\n\ndef main():\n    var xs = lt3(2)\n    sort(xs, by_n)\n    print(xs[0].n, xs[1].n)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_generic", "statements": ["def srt[T: Copyable & Comparable](mut xs: List[T]):\n    sort(xs)\n\n\ndef main():\n    var xs: List[Int] = [3, 1]\n    srt(xs)\n    print(xs)"], "outcome": "finished", "stdout": ["[1, 3]"]}
+]}

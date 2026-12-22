@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "rv_set", "statements": ["for k in reversed({1, 2}): print(k)"], "outcome": "finished", "stdout": ["2", "1"]},
+{"name": "rv_str", "statements": ["var s: String = \"ab\"\nfor x in reversed(s): print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "rv_tuple", "statements": ["for x in reversed((1, 2)): print(x)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "rv_zip", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x in reversed(zip(xs, xs)): print(x[0])"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'reversed'"},
+{"name": "zp", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar ys: List[String] = [\"a\", \"b\"]\nfor x, y in zip(xs, ys): print(x, y)"], "outcome": "finished", "stdout": ["1 a", "2 b"]},
+{"name": "zp_dict", "statements": ["var ks: List[String] = [\"a\", \"b\"]\nvar vs: List[Int] = [1, 2]\nvar d = {k: v for k, v in zip(ks, vs)}\nprint(d)"], "outcome": "finished", "stdout": ["{a: 1, b: 2}"]},
+{"name": "zp_enum", "statements": ["var xs: List[Int] = [1, 2]\nvar ys: List[Int] = [3, 4]\nfor i, p in enumerate(zip(xs, ys)): print(i, p[0], p[1])"], "outcome": "finished", "stdout": ["0 1 3", "1 2 4"]},
+{"name": "zp_enum_nested", "statements": ["var xs: List[Int] = [1, 2]\nvar ys: List[Int] = [3, 4]\nfor i, (x, y) in enumerate(zip(xs, ys)): print(i, x, y)"], "outcome": "finished", "stdout": ["0 1 3", "1 2 4"]},
+{"name": "zp_five", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor a, b, c, d, f in zip(xs, xs, xs, xs, xs): print(a, b, c, d, f)"], "outcome": "finished", "stdout": ["1 1 1 1 1", "2 2 2 2 2", "3 3 3 3 3"]},
+{"name": "zp_kw", "statements": ["var xs: List[Int] = [1]\nfor p in zip(a=xs): print(\"x\")"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'zip'"},
+{"name": "zp_lit", "statements": ["for a, b in zip([1, 2], [3, 4]): print(a, b)"], "outcome": "finished", "stdout": ["1 3", "2 4"]},
+{"name": "zp_litplace", "statements": ["var xs: List[Int] = [7, 8, 9]\nfor a, b in zip([1, 2], xs): print(a, b)"], "outcome": "finished", "stdout": ["1 7", "2 8"]},
+{"name": "zp_mut_sum", "statements": ["var xs: List[Int] = [1, 2, 3]\nvar s = 0\nfor x, y in zip(xs, xs): s += x * y\nprint(s)"], "outcome": "finished", "stdout": ["14"]},
+{"name": "zp_mutlists", "statements": ["var xs: List[Int] = [1, 2]\nvar ys: List[Int] = [3, 4]\nfor x, y in zip(xs, ys):\n    ys[1] = 0\n    print(x, y)"], "outcome": "finished", "stdout": ["1 3", "2 0"]},
+{"name": "zp_one", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor p in zip(xs): print(p[0])"], "outcome": "finished", "stdout": ["1", "2", "3"]},
+{"name": "zp_range", "statements": ["var xs: List[Int] = [7, 8, 9]\nfor i, x in zip(range(2), xs): print(i, x)"], "outcome": "finished", "stdout": ["0 7", "1 8"]},
+{"name": "zp_range2", "statements": ["for a, b in zip(range(3), range(5, 9)): print(a, b)"], "outcome": "finished", "stdout": ["0 5", "1 6", "2 7"]},
+{"name": "zp_range_end", "statements": ["var xs: List[Int] = [7, 8, 9]\nfor x, i in zip(xs, range(2)): print(i, x)"], "outcome": "finished", "stdout": ["0 7", "1 8"]},
+{"name": "zp_ref", "statements": ["var xs: List[Int] = [1, 2]\nvar ys: List[Int] = [3, 4]\nfor ref x, y in zip(xs, ys): x += y\nprint(xs)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable for in-place operator destination"},
+{"name": "zp_same", "statements": ["var xs: List[Int] = [1, 2]\nfor x, y in zip(xs, xs): print(x + y)"], "outcome": "finished", "stdout": ["2", "4"]},
+{"name": "zp_slice", "statements": ["var xs: List[Int] = [1, 2, 3]\nfor x, y in zip(xs, xs[1:]): print(x, y)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed immutably to 'iterables' argument and passed mutably to 'iterables' argument in 'zip' call"}
+]}

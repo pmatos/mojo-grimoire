@@ -1,0 +1,3 @@
+{"template": "plain_top.template", "cases": [
+{"name": "ma_floordunder", "statements": ["struct F(ImplicitlyCopyable, Floorable, Absable, Roundable):\n    var n: Int\n    def __init__(out self, n: Int): self.n = n\n    def __floor__(self) -> Self: return Self(self.n - 1)\n    def __abs__(self) -> Self: return Self(self.n * 2)\n    def __round__(self) -> Self: return Self(self.n * 3)\n    def __round__(self, ndigits: Int) -> Self: return Self(self.n * ndigits)\n\n\ndef main():\n    print(abs(F(3)).n, round(F(3)).n, round(F(3), 7).n)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Floorable'; did you mean to import it from 'std.math'? Add 'from std.math import Floorable'"}
+]}

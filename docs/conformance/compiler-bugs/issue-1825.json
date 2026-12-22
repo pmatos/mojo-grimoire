@@ -1,0 +1,38 @@
+{
+  "issue": 1825,
+  "title": "`enumerate`, `zip` and `map` over an owned `Array` destroy its elements before the loop reads them, and the loop reads freed memory",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct R(Copyable, Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        print(\"new\", n)\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"destroyed\", self.n)\n\n\ndef main():\n    var a: List[Int] = [1, 2, 3]\n    var b: List[Int] = [4, 5, 6]\n    for i, x in enumerate([a^, b^]):\n        var y: List[Int] = [7, 8, 9]\n        var z: List[Int] = [10, 11, 12]\n        print(i, x, y, z)\n    for i, r in enumerate([R(1), R(2)]):\n        print(\"body\", i, r.n)\n",
+  "compiler": "accepts the program, which prints `0 [10, 11, 12] [7, 8, 9] [10, 11, 12]` for the first element, `[1, 2, 3]`, and `destroyed 1`, `destroyed 2` twice before the first `body` line, at the default level and with -O0",
+  "fixed": "proposed, not ruled: prints `0 [1, 2, 3] [7, 8, 9] [10, 11, 12]`, and destroys each element once, after its step of the loop",
+  "model": "rejects `enumerate` as `unknownVariable`: it has none of these functions yet (#1825). No program of the suite or the probes shows the bug, since what it prints is undefined",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `enumerate`, `zip` and `map` over an owned `Array` destroy its elements before the loop reads them\n\n### Bug description\n\n`enumerate([a^, b^])` loops over an array that it owns. The elements are destroyed twice before the first step of the loop, and once more after they are used. With elements that own memory, such as `List` or `String`, the loop reads freed memory and prints the values of other variables. `zip`, `map` and `enumerate(xs^)` with `xs` an `Array` do the same. A plain `for x in [a^, b^]`, and the same functions over a `List`, are right.\n\n### Steps to reproduce\n\n```mojo\nstruct R(Copyable, Movable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        print(\"new\", n)\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"destroyed\", self.n)\n\n\ndef main():\n    var a: List[Int] = [1, 2, 3]\n    var b: List[Int] = [4, 5, 6]\n    for i, x in enumerate([a^, b^]):\n        var y: List[Int] = [7, 8, 9]\n        var z: List[Int] = [10, 11, 12]\n        print(i, x, y, z)\n    for i, r in enumerate([R(1), R(2)]):\n        print(\"body\", i, r.n)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n0 [1, 2, 3] [7, 8, 9] [10, 11, 12]\n1 [4, 5, 6] [7, 8, 9] [10, 11, 12]\nnew 1\nnew 2\nbody 0 1\ndestroyed 1\nbody 1 2\ndestroyed 2\n```\n\n### Actual behavior\n\nThe same at the default level and with `-O0`:\n\n```\n0 [10, 11, 12] [7, 8, 9] [10, 11, 12]\n1 [10, 11, 12] [7, 8, 9] [10, 11, 12]\nnew 1\nnew 2\ndestroyed 1\ndestroyed 2\ndestroyed 1\ndestroyed 2\nbody 0 1\ndestroyed 1\nbody 1 2\ndestroyed 2\n```\n\n### Possible cause\n\nThe iterator is moved twice on its way into `enumerate`, and each move destroys the elements once. The move initializer of `_ArrayIterOwned` (`std/collections/array.mojo`) moves the elements out of `move._array` with `unsafe_uninit_move_n`, but nothing marks `move._array` as destroyed, so it is still destroyed when the initializer ends. Its `__deinit__` calls `unsafe_forget_deinit(array^)` for the same reason.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: the code named under the possible cause is unchanged in main at 342bd6a4, and a search of the issues for the array's iterator found no report."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the probes of iterators (#1825). The reproducer ran on the pin, at the default level and with -O0; `zip`, `map` and `enumerate(xs^)` ran too.",
+    "2026-12-22: the number of early deaths of each element is the number of times that the function moves the iterator: two for `enumerate` and `map`, three for `zip`, four for `enumerate(enumerate(…))`. Elements that own no memory, such as `Int`, give the right output, so a program can hide the bug."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

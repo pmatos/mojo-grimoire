@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "cm_strlit_ty", "statements": ["var xs = [\"a\" for _ in range(2)]\nxs.append(\"cd\")\nprint(xs)"], "outcome": "finished", "stdout": ["[a, a, cd]"]},
+{"name": "cm_sum", "statements": ["var t = 0\nfor x in [y * 2 for y in range(4)]: t += x\nprint(t)"], "outcome": "finished", "stdout": ["12"]},
+{"name": "cm_target_elem", "statements": ["var a: List[Int] = [0]\nprint([1 for a[0] in range(3)])"], "outcome": "finished", "stdout": ["[1, 1, 1]"]},
+{"name": "cm_ternary", "statements": ["print([\"a\" if x > 1 else \"b\" for x in range(3)])"], "outcome": "finished", "stdout": ["[b, b, a]"]},
+{"name": "cm_tupelem", "statements": ["var ys = [(x, \"a\") for x in range(2)]\nprint(ys[1][1])"], "outcome": "finished", "stdout": ["a"]},
+{"name": "cm_two", "statements": ["print([(x, y) for x in range(3) for y in range(x)])"], "outcome": "finished", "stdout": ["[(1, 0), (2, 0), (2, 1)]"]},
+{"name": "cm_two_if", "statements": ["print([x * 10 + y for x in range(4) if x % 2 == 1 for y in range(3) if y != x])"], "outcome": "finished", "stdout": ["[10, 12, 30, 31, 32]"]},
+{"name": "cm_twoparen", "statements": ["print([(x) for (x) in (range(3))])"], "outcome": "finished", "stdout": ["[0, 1, 2]"]},
+{"name": "cm_type", "statements": ["var xs = [1, 2, 3]\nvar ys = [x * x for x in xs]\nys.append(5)\nprint(ys)"], "outcome": "finished", "stdout": ["[1, 4, 9, 5]"]},
+{"name": "cm_undecl", "statements": ["print([y for x in range(5)])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'y'"},
+{"name": "cm_undecl2", "statements": ["print([y for x in range(y) for y in range(5)])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'y'"},
+{"name": "cm_under", "statements": ["print([0 for _ in range(4)])"], "outcome": "finished", "stdout": ["[0, 0, 0, 0]"]},
+{"name": "cm_uninit", "statements": ["var k: Int\nprint([k for x in range(3)])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'k'"},
+{"name": "cm_unpack", "statements": ["var ps: List[Tuple[Int, Int]] = [(1, 2), (3, 4)]\nprint([a + b for a, b in ps])"], "outcome": "finished", "stdout": ["[3, 7]"]},
+{"name": "cm_unpack_paren", "statements": ["var ps: List[Tuple[Int, Int]] = [(1, 2), (3, 4)]\nprint([a + b for (a, b) in ps])"], "outcome": "finished", "stdout": ["[3, 7]"]},
+{"name": "cm_walrus", "statements": ["var y = 0\nprint([(y := x * 2) for x in range(3)], y)"], "outcome": "finished", "stdout": ["[0, 2, 4] 4"]},
+{"name": "cm_xfer_list", "statements": ["var xs: List[Int] = [1]\nvar ys = [x for x in xs^]\nprint(xs)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'xs'"},
+{"name": "lk1", "statements": ["var d = {0: i for i in range(2)}\nprint(len(d))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[IntLiteral[0]]'"},
+{"name": "lk10", "statements": ["var d = {(0): i for i in range(2)}\nprint(repr(d))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[IntLiteral[0]]'"},
+{"name": "lk11", "statements": ["var d = {1 + 1: i for i in range(2)}\nprint(repr(d))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[IntLiteral[2]]'"},
+{"name": "lk12", "statements": ["var d = {i: 1.5 for i in range(2)}\nprint(repr(d))"], "outcome": "finished", "stdout": ["Dict[SIMD[DType.int, 1], SIMD[DType.float64, 1]]({Int(0): Float64(1.5), Int(1): Float64(1.5)})"]}
+]}

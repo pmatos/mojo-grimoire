@@ -1,0 +1,4 @@
+{"template": "mixed_top.template", "cases": [
+{"name": "mt_cy_o_p", "statements": ["def idm(t: MV) -> MV:\n    return MV(t.n + 50)\n\n\ndef yes(t: MV) -> Bool:\n    return True\n\n\ndef main() raises:\n    var a = lm(1)\n    var b = lm(2)\n    var c = lm(3)\n    print(\"==\")\n    for p in take(a^, 1):\n        print(\"body\")"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'take': unexpected argument"},
+{"name": "mt_cy_p", "statements": ["def idm(t: MV) -> MV:\n    return MV(t.n + 50)\n\n\ndef yes(t: MV) -> Bool:\n    return True\n\n\ndef main() raises:\n    var a = lm(1)\n    var b = lm(2)\n    var c = lm(3)\n    print(\"==\")\n    for p in take(a, 1):\n        print(\"body\")"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'take': unexpected argument"}
+]}
