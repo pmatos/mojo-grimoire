@@ -308,6 +308,20 @@
       "entry": "compiler-bugs/issue-1753.json"
     },
     {
+      "decision_log": null,
+      "issue": 1770,
+      "title": "a loop variable stays valid when the loop's body changes the collection, and the program reads freed memory",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1770-loop-variable.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1770,
+      "title": "`for ref k in d` gives a mutable reference to a key of a Dict or an element of a Set",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1770-key-reference.json"
+    },
+    {
       "decision_log": "D-0033",
       "issue": 1589,
       "title": "a part of a reference that a call returns is taken to be the part of the same name in its origin",

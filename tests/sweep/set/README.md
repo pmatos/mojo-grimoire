@@ -97,6 +97,9 @@ copied.
 - `so_*`: results of the operations; `ra_*`, `er_*`: raising; `x_*`,
   `ro_*`: a set that cannot change; `loop_*`, `t_*`: loops and the table.
 
+Loops that change the set or its elements are left out as likely compiler
+bugs, as [for a dictionary](../dict/README.md#probes).
+
 ## Status
 
 The model has no sets yet: `behind.json` lists every probe here on which it
