@@ -1,0 +1,11 @@
+{"template": "main.template", "cases": [
+{"name": "c_int_bool", "statements": ["print(SIMD[DType.int32, 2](True, False))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
+{"name": "c_int_bool1", "statements": ["print(SIMD[DType.int32, 2](True))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: must be a scalar; use the `fill` keyword instead for explicit splatting"},
+{"name": "c_kw", "statements": ["print(SIMD[dtype=DType.int32, length=2](1, 2))"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "c_kwsize", "statements": ["print(SIMD[DType.int32, size=2](1, 2))"], "outcome": "rejected", "diagnostic": "unexpected keyword parameter 'size'"},
+{"name": "c_wrap", "statements": ["print(SIMD[DType.int8, 2](300, -129))"], "outcome": "finished", "stdout": ["[44, 127]"]},
+{"name": "c_wrapsplat", "statements": ["print(SIMD[DType.uint8, 2](-1))"], "outcome": "finished", "stdout": ["[255, 255]"]},
+{"name": "c_ffull", "statements": ["print(SIMD[DType.float16, 2](0.1, 65520))"], "outcome": "finished", "stdout": ["[0.099975586, inf]"]},
+{"name": "c_len1", "statements": ["print(SIMD[DType.int32, 1](5))"], "outcome": "finished", "stdout": ["5"]},
+{"name": "c_big", "statements": ["print(SIMD[DType.int8, 64](1))"], "outcome": "finished", "stdout": ["[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]"]}
+]}

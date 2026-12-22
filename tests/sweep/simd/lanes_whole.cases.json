@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "l_immut", "statements": ["def f(v: SIMD[DType.int32, 4]):\n     v[0] = 1\ndef main():\n     f(SIMD[DType.int32, 4](1))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'SIMD[.int32, 4]'"},
+{"name": "l_mutarg", "statements": ["def f(mut v: SIMD[DType.int32, 4]):\n     v[0] = 7\ndef main():\n     var v = SIMD[DType.int32, 4](1)\n     f(v)\n     print(v)"], "outcome": "finished", "stdout": ["[7, 1, 1, 1]"]},
+{"name": "l_lanemut", "statements": ["def f(mut v: Int32):\n     v = 7\ndef main():\n     var v = SIMD[DType.int32, 4](1)\n     f(v[1])\n     print(v)"], "outcome": "finished", "stdout": ["[1, 7, 1, 1]"]}
+]}

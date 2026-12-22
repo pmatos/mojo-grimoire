@@ -1,0 +1,4 @@
+{"template": "raises.template", "cases": [
+{"name": "y_try", "statements": ["try:\n    var v = SIMD[DType.int32, 2](3, 1)\n    v[0] = 7\n    if v[0] == 7:\n        raise Error(\"e\")\nexcept e:\n    print(e)"], "outcome": "finished", "stdout": ["e"]},
+{"name": "y_try_outer", "statements": ["var v = SIMD[DType.int32, 2](3, 1)\ntry:\n    v[1] = 9\n    raise Error(\"x\")\nexcept e:\n    print(e, v)"], "outcome": "finished", "stdout": ["x [3, 9]"]}
+]}
