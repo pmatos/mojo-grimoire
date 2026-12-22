@@ -22,10 +22,8 @@ how the values of a type are copied and destroyed, and which of them
 `print` can write. Inference, validation and the destruction of values all
 read the signatures of calls here.
 
-:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
-*Definition: lookups.* A function name selects the first function of that name.
-A field or method name selects the corresponding member of a struct. A struct declares a destructor if it
-declares `__deinit__` or its older name `__del__`. `fieldOf` gives the type of the field
+:::readable MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
+*Definition: the fields of a value.* `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. A list has one accessible field, the
 `Int` named `_len`. A struct has its declared fields. Any other field
 is an unknown attribute of its type. An unknown struct is
@@ -58,20 +56,6 @@ operation is evaluated, when it calls the getter. With no setter the
 subscript is a value, and the getter is called in order.
 :::
 
-:::readable MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise
-*Definition: a repeat of the fieldwise initializer.* An initializer of a
-`@fieldwise_init` struct $`S` repeats the one that Mojo
-synthesizes when it takes $`\mathsf{out}~\mathsf{self}` of type $`S`,
-then one parameter per field, of the field's type, in the order of the
-fields, whatever their names, and returns nothing, and each of those
-parameters is `imm` or `var`, in any mix. Mojo takes any other initializer
-as an overload of the synthesized one, `mut`, `var` beside `mut` and any
-`ref` included. Appendix A lists the `mut` overloads whose fields are each
-an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None` as a divergence. A struct
-repeats it when it is `@fieldwise_init` and one of its initializers,
-in declaration order, equals it.
-:::
-
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -79,7 +63,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`. Otherwise a call names
+`noMatchingInit`, and so is a tuple literal whose elements give no type.
+Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
 $`K.m(x)`, is `unknownAttribute`: a trait is no value that has
@@ -235,26 +220,6 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 its convention.
 :::
 
-:::readable MojoGrimoire.Check.implicitMembers MojoGrimoire.Check.hasMember
-*Definition: the members of a struct.* A struct has its fields, its
-methods, and members that it does not declare: `__init__`, `__deinit__`,
-`__unsafe_is_trivially_deinitable` and `__unsafe_is_trivially_movable` for every struct; `copy`
-and `__unsafe_is_trivially_copyable` when its values can be copied; `__eq__` and
-`__ne__` with `Equatable`, those and `__le__`, `__gt__` and `__ge__` with
-`Comparable`, those two and `__hash__` with `KeyElement`; `__hash__` with
-`Hashable`; `__isnot__` with `Identifiable`; `write_to` and
-`write_repr_to` with `Writable`; and `write` with `Writer`. `__del__` is
-never a member, even when the struct declares it as its destructor.
-:::
-
-:::readable MojoGrimoire.Check.lackedMember MojoGrimoire.Check.memberCallError
-*Rule: a member used on a struct's name.* A member $`m` that the struct
-$`S` lacks is an unknown attribute of $`S`, and `copy` is `notCopyable`.
-A call of a field, $`S.f(e^*)`, is `unknownVariable` of $`S`, as other
-uses of a field with no value of the struct are. A call of a member that
-$`S` has and does not declare is an unknown attribute.
-:::
-
 ```pins
 MojoGrimoire.Check.rangeMethod 6985041296482454891
 
@@ -268,33 +233,21 @@ MojoGrimoire.Check.builtinIteration 8364736684392711597
 
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.findFun 16270698893180978876
-
-MojoGrimoire.Check.fieldTy 7427886314054582242
-
-MojoGrimoire.Check.findMethod 3480572130732337297
-
-MojoGrimoire.Check.declaresDestructor 17886954654791450062
-
 MojoGrimoire.Check.fieldOf 12577596657454465679
 
 MojoGrimoire.Check.fieldNames 7433143891777129188
 
 MojoGrimoire.Check.typeName 9353255088449738543
 
-MojoGrimoire.Check.asCallee 5897520497693377725
+MojoGrimoire.Check.asCallee 1025663493490606582
 
 MojoGrimoire.Check.findCallee 3746906990843329930
 
 MojoGrimoire.Check.lateGetter 15992948972525267864
 
-MojoGrimoire.Check.repeatsFieldwise 6407085408315789624
+MojoGrimoire.Check.callSig 2259937316821699064
 
-MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
-
-MojoGrimoire.Check.callSig 7249482849464408523
-
-MojoGrimoire.Check.methodSig 2435839708968663261
+MojoGrimoire.Check.methodSig 4638713344617947213
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -325,14 +278,6 @@ MojoGrimoire.Check.fieldEquality 6402555823403147589
 MojoGrimoire.Check.operatorNoMatch 14113842280271243426
 
 MojoGrimoire.Check.failedOperator 5481739824526496766
-
-MojoGrimoire.Check.implicitMembers 2982419655766321168
-
-MojoGrimoire.Check.hasMember 16817580416946421624
-
-MojoGrimoire.Check.lackedMember 7853473889590277913
-
-MojoGrimoire.Check.memberCallError 5741964707538953742
 
 MojoGrimoire.Check.validParams 13586021599146582437
 

@@ -29,7 +29,8 @@ checked by `checkExprAs`, not as a reference, and has the type it gives.
 
 :::readable MojoGrimoire.Check.checkPrintArg (pin := MojoGrimoire.Check.printable)
 *Rule: printing.* `print` takes string literals and writable values
-(`printable`), including stored Strings. Other values give `notPrintable`.
+(`printable`), including stored Strings, and instantiates their writers
+(`checkWriters`). Other values give `notPrintable`.
 After checking its indices it reads a place by reference, so a list can
 be printed from a `read` parameter or a reference. It checks every other
 argument as an expression. A call returning a reference supplies the
@@ -83,7 +84,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 7065650413709393334
 
-MojoGrimoire.Check.checkPrintArg 4794895580454518060
+MojoGrimoire.Check.checkPrintArg 7228653134292657979
 
 MojoGrimoire.Check.printable 394578785866903474
 

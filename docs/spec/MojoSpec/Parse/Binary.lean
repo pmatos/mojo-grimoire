@@ -59,6 +59,13 @@ The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 :::
 
+:::readable MojoGrimoire.Parse.unaryCall
+*Definition: unary operators.* `-x`, `+x` and `~x` on a struct that declares
+the method of the operator are calls of that method. `not x` inverts what
+the `__bool__` of a struct gives. On any other operand the operator is the
+one of numbers and Booleans, and `not` borrows a transfer.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.binary 11383076271945006885
 
@@ -75,4 +82,6 @@ MojoGrimoire.Parse.converts 522835092726115506
 MojoGrimoire.Parse.TyEnv.compared 12156893383368904993
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
+
+MojoGrimoire.Parse.unaryCall 6886653940652242602
 ```

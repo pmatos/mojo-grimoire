@@ -139,7 +139,7 @@ own read, and the outstanding ones where the wrapper holds them. -/
 theorem mem_exprDrops_indexWrap (q : Place) (early : List Place) (i : Expr) (due : List Place)
     (defer : Bool) : q ∈ exprDrops (indexWrap early i due defer) ↔
       q ∈ exprDrops i ∨ q ∈ early ∨ q ∈ (if !defer && early.isEmpty then due else []) := by
-  have wrapped : exprDrops (withDropsOf i early [] []) = exprDrops i ++ early := by
+  have wrapped : exprDrops (withDropsOf i [] early []) = exprDrops i ++ early := by
     unfold withDropsOf
     split <;> simp_all [exprDrops]
   cases defer <;> cases early <;> cases due <;> simp_all [indexWrap, exprDrops]

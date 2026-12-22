@@ -54,12 +54,12 @@ def byRefPlaces (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
     (fun acc d => union acc d.1) []
 
 /-- The places that the value `e` of an assignment reads while it builds the
-new value in place, `none` when it builds none there: a copy `.copy p`
-reads the place `p`, and a call or a method that returns a dropped value
+new value in place, `none` when it builds none there: a copy, `.copy p` or
+of the place `p` itself, reads `p`, and a call or a method that returns a dropped value
 that is no reference reads its by-reference arguments (`byRefPlaces`). -/
 def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
   match e with
-  | .copy p =>
+  | .copy p | .place p =>
     match placeTyOf ctx.prog ctx.env p with
     | some t => if needsDrop t then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
     | none => none

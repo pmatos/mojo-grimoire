@@ -329,8 +329,8 @@ def instRecord (e : InstEvent) : CheckM Unit := do
   if s.phase == .inst then set { s with events := e :: s.events }
 
 /-- The variable a place starts from, and the path from it to the place.
-The elements of a list or an array are not parts that the checker follows:
-the path to a place inside an element stops at the list or array. `p^`
+The elements of a list, an array or a tuple are not parts that the checker follows:
+the path to a place inside an element stops there. `p^`
 before a field or a method is the place `p`. -/
 def splitPlace : Place → Name × Path
   | .var x | .deref x _ => (x, [])
@@ -338,10 +338,11 @@ def splitPlace : Place → Name × Path
   | .index p _ => splitPlace p
   | .transferred p => splitPlace p
 where
-  /-- Whether the place goes through an element of a list or an array. -/
+  /-- Whether the place goes through an element of a list, an array or a
+  tuple. -/
   indexed : Place → Bool
     | .var _ | .deref .. => false
-    | .field p _ => indexed p
+    | .field p f => indexed p || isElementField f
     | .index _ _ => true
     | .transferred p => indexed p
 

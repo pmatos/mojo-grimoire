@@ -188,7 +188,7 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
   body [newRes "a" 1, xs,
     .print [.place (.index (v "xs") (.place (fld "a" "id")))], say "end"] ==
   [newRes "a" 1, xs,
-    .print [.place (.index (v "xs") (.withDrops (.place (fld "a" "id")) [v "a"] [] []))], say "end"]
+    .print [.place (.index (v "xs") (.withDrops (.place (fld "a" "id")) [] [v "a"] []))], say "end"]
 
 -- Nested indices elaborate the inner one first (#377).
 #guard

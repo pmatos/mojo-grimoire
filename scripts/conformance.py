@@ -114,7 +114,7 @@ def name_of(program: Path, root: Path = SUITE) -> str:
 
 # --- the model ------------------------------------------------------------
 
-MODEL_REJECTED = re.compile(r"^rejected: (\w+) in (\S*)$", re.MULTILINE)
+MODEL_REJECTED = re.compile(r"^rejected: (\w+) in (.*)$", re.MULTILINE)
 MODEL_FAILED = re.compile(r"^run-time error: (.+)$", re.MULTILINE)
 
 

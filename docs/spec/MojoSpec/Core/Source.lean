@@ -25,7 +25,7 @@ An ordinary declaration in source cannot bind a name beginning with `%`. Every m
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.sourceSyntax MojoGrimoire.Core.StructDecl.sourceSyntax MojoGrimoire.Core.Program.IsSource
-The grammar covers a program’s functions, fields, methods, destructor and initializers. A struct declaration binds a non-keyword identifier token. It includes earlier initializer declarations retained for diagnosis. Source syntax admits both complete and incomplete declaration and member orders. Its grammar is independent of the program’s type and ownership validity.
+The grammar covers a program’s functions, fields, methods, destructor and initializers. A struct declaration binds a non-keyword identifier token, and a type of tuples that the program uses is declared under its own text. It includes earlier initializer declarations retained for diagnosis. Source syntax admits both complete and incomplete declaration and member orders. Its grammar is independent of the program’s type and ownership validity.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.sourceSyntax_not_hidden MojoGrimoire.Core.Program.IsSource.findHidden
@@ -61,7 +61,7 @@ MojoGrimoire.Core.sourceBlock_iff 2923033711555252239
 
 MojoGrimoire.Core.FunDecl.sourceSyntax 10172209102792570866
 
-MojoGrimoire.Core.StructDecl.sourceSyntax 1648993704957723555
+MojoGrimoire.Core.StructDecl.sourceSyntax 10563305955059690374
 
 MojoGrimoire.Core.Program.IsSource 12301577819946630489
 

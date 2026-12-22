@@ -1,0 +1,121 @@
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.String
+import MojoGrimoire.Print.Type
+
+/-!
+The type of a tuple literal and of an element of a tuple (#1332).
+
+`(e₁, …, eₙ)` where a type of tuples of `n` elements is expected gives each
+element the type of its place in it, as a declaration of a variable of
+that type does. Everywhere else, and where an element does not fit its
+place, each element keeps the type it has on its own, a string literal's
+being `String`, and the types of the elements make the tuple's. `t[K]`
+with an index `K` known when the program is compiled is the field `K` of
+the tuple. Any other index stays a subscript, which a tuple does not have.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether an element inferred with the type `t` fits its place of type
+`u` in a tuple; one with no type has an error of its own. -/
+def fitsElement (u : Ty) (t : Option Ty) : Bool :=
+  t.all fun t => t == u || Check.converts t u || (u == .string && textTy (some t))
+
+/-- The value `e` of `q[i] = e`, which the compiler reads before it calls
+the getters of the subscripts read late in `i` (#191): such a subscript is
+a call of its getter as a method, made as `e` is evaluated. -/
+def eagerValue (prog : Program) : Expr → Expr
+  | .call g (.place r :: args) =>
+    if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
+  | e => e
+
+/-- An element of a tuple that is `None` is the value of its type. -/
+def noneElement : Expr × Option Ty → Expr × Option Ty
+  | (.place (.var "None"), none) => (.call noneCall [], some .noneType)
+  | r => r
+
+/-- Whether an element of a tuple literal names a type of the program or the
+prelude, which is no value: no element is left in its place, and the
+literal fits no initializer of a tuple. -/
+def typeElement (prog : Program) : Expr × Option Ty → Bool
+  | (.place (.var x), none) => nameKind prog x == .type
+  | _ => false
+
+/-- The tuple literal of `n` elements where the type `exp` is expected:
+`elements ts` gives the elements, with their types, inferred where the
+types `ts` are expected of them. It is the construction of its type, or
+stays a literal when an element has no type. An element expected to have
+a type is read as it is converted, so a subscript read late is read in its
+turn there (`eagerValue`). -/
+def tupleLiteral (prog : Program) (exp : Ty) (n : Nat)
+    (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+  let elements := fun ts => ((elements ts).map noneElement).filter (!typeElement prog ·)
+  let placed := (tupleTypes? prog exp).bind fun us =>
+    if us.length != n then none else
+    let es := elements us
+    if es.length == n && (us.zip es).all fun (u, _, t) => fitsElement u t then some (Expr.call (typeName exp) (es.map (eagerValue prog ·.1)), some exp)
+    else none
+  match placed with
+  | some r => r
+  | none =>
+    let es := elements []
+    if es.length != n then (.call tupleCall (es.map Prod.fst), none) else
+    match es.mapM fun (e, t) => (materialized e t).filter (· != Ty.unknown) with
+    | some ts =>
+      let t := Ty.struct (tupleName (ts.map Print.tyText))
+      (Expr.call (typeName t) (es.map Prod.fst), some t)
+    | none => (Expr.call tupleCall (es.map Prod.fst), none)
+
+/-- The value of the type `t` that `Tuple[…]()` gives a place of that type:
+zero, `False`, an empty string or list, or what the struct's initializer
+of no arguments makes. -/
+def defaultElement (prog : Program) : Ty → Option Expr
+  | .int => some (.int 0)
+  | .num t => some (.num (.ofInt t 0))
+  | .bool => some (.bool false)
+  | .string => some (.str "")
+  | .noneType => some (.call noneCall [])
+  | t@(.list u) => some (.listInit u []) |>.filter fun _ => conformsTo prog t "Defaultable"
+  | t@(.struct s) => if conformsTo prog t "Defaultable" then some (.call s []) else none
+  | _ => none
+
+/-- The construction `Tuple[…](e₁, …, eₙ)` of the type `t`, whose elements
+have the types `us`, from the inferred arguments `es`. -/
+def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × Option Ty)) :
+    Expr × Option Ty :=
+  let es := if es.isEmpty then (us.mapM (defaultElement prog)).getD [] else (es.map noneElement).map Prod.fst
+  (.call (typeName t) es, some t)
+
+/-- The calls of the prelude that tuples have: `len(t)` is the method of
+the tuple, and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
+arguments have on their own. `args` holds the inferred arguments. -/
+def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) :=
+  if !builtinName prog f then none
+  else if f == "len" then
+    match args.get with
+    | [(e, some t)] => (tupleTypes? prog t).map fun _ =>
+      (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int)
+    | _ => none
+  else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)
+  else none
+
+/-- The type expected of the argument `a` passed to the parameter `prm`: a
+tuple literal is made before it is passed, so nothing is expected of it. -/
+def argumentTy (prm : Param) (a : Expr) : Ty :=
+  if a matches .call "$tuple" _ then .unknown else prm.ty
+
+/-- `p[i]` where `p` has the type `t`, if that is a type of tuples and the
+index, as `infer` gives it, is an integer known when the program is
+compiled: the field of that name. -/
+def tupleElement (prog : Program) (p : Place) (t : Option Ty) (infer : Ty → Expr) :
+    Option (Place × Option Ty) := do
+  let t ← t
+  guard (isTupleTy t)
+  let k ← constInt (infer .int)
+  let f := toString k
+  pure (.field p f, (fieldOf prog t f).toOption)
+
+end MojoGrimoire.Parse

@@ -62,8 +62,9 @@ def writerCall (s : Name) : FunDecl :=
     none, false⟩
 
 /-- The text that the value `v` writes: a struct's is what its writer
-appends to an empty `String`, which `call` runs (`writerCall`, #1333),
-and any other value's is its `show`. -/
+appends to an empty `String`, which `call` runs (`writerCall`, #1333), a
+list's or an array's what its elements write, between brackets and
+separated by `, `, and any other value's is its `show`. -/
 def writeValue (call : GetterCall) : Value → EvalM String
   | .struct s fs => do
     let self ← alloc (.struct s fs)
@@ -72,40 +73,60 @@ def writeValue (call : GetterCall) : Value → EvalM String
     let _ ← take self
     let .string text ← take w | stuck "a writer that holds no String"
     pure text
+  | .list vs _ => do
+    let texts ← vs.attach.mapM fun ⟨v, _⟩ => writeValue call v
+    pure ("[" ++ ", ".intercalate texts ++ "]")
   | v => pure v.show
 
 /-- The function that destroys a value of the struct `s` that it takes. -/
 def destroyerCall (s : Name) : FunDecl :=
   ⟨"$destroy", [⟨.owned, "self", .struct s⟩], .noneType, [.drop (.var "self")], none, false⟩
 
+/-- Destroys the value `v`, each struct with `call` (`destroyerCall`): the
+elements of a list or an array in order. -/
+def destroyWith (call : GetterCall) : Value → EvalM Unit
+  | .struct s fs => do let _ ← call (destroyerCall s) [.arg (.value (.struct s fs))] [] [] []
+  | .list vs _ => vs.attach.forM fun ⟨v, _⟩ => destroyWith call v
+  | _ => pure ()
+
 /-- Destroys the values `vs`, temporaries that a write made, the last
-made first (#199), each struct with `call` (`destroyerCall`). -/
+made first (#199). -/
 def destroyWritten (call : GetterCall) (vs : List Value) : EvalM Unit :=
-  vs.reverse.forM fun
-    | .struct s fs => do let _ ← call (destroyerCall s) [.arg (.value (.struct s fs))] [] [] []
-    | _ => pure ()
+  vs.reverse.forM (destroyWith call)
 
 /-- Render the arguments of `print` or `String` separately, given
 `operand`, which evaluates an operand, and `load`, which reads one: the
 operands are evaluated in order and then read (`loadFirst`, with `call`
-for the getters and the writers of structs, `writeValue`), and a string
-literal is written as it is. Also the structs that the arguments made,
-temporaries that die once their text is written (#1333). -/
+for the getters), a place without a copy of the value in it. Then each
+writes its text, with `call` for the writers of structs (`writeValue`),
+and a string literal is written as it is. `String` writes its arguments
+`twice`, first to find how long the text is. Also the values that the
+arguments made, temporaries that die once their text is written (#1333),
+in the order in which they were made: a literal is built once every
+argument is evaluated. -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) : EvalM (List String × List Value) := do
+    (args : List Expr) (call : GetterCall) (twice := false) : EvalM (List String × List Value) := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  let parts ← loadFirst late (fun
-    | .inl t => pure t
-    | .inr o => do writeValue call (Value.narrow (← load o))) os
+  let vs ← loadFirst late (fun
+    | .inl t => pure (Sum.inl t)
+    | .inr (.loc r) => do pure (.inr ((← readRef r).narrow, none))
+    | .inr o => do
+      let v := (← load o).narrow
+      pure (.inr (v, some (o matches .literal ..)))) os
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
-  pure (parts, os.filterMap fun
-    | .inr (.val v@(.struct ..)) => some v
-    | _ => none)
+  let write := vs.mapM fun
+    | .inl t => pure t
+    | .inr (v, _) => writeValue call v
+  if twice then discard write
+  let made (literal : Bool) := vs.filterMap fun
+    | .inr (v, some l) => if l == literal then some v else none
+    | _ => none
+  pure (← write, made false ++ made true)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

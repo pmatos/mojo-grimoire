@@ -57,6 +57,15 @@ def subscriptType : Ty → Except CheckError (Ty × Bool)
 def indexedOf (t : Ty) : Except CheckError Ty :=
   Prod.fst <$> subscriptType t
 
+/-- Checks `t[K]`, the field `f` of `p`, when `p` has the type `t`: a tuple
+has no element past its last one nor below zero, which only the
+instantiation of a function rejects (#1332). -/
+def checkTupleIndex (prog : Program) (p : Place) (f : Name) (t : Ty) : CheckM Unit := do
+  let some k := tupleIndex? f | return
+  let n := (fieldNames prog t).length
+  if k < 0 then instThrow (.negativeIndex (.index p (.int k)))
+  else if n ≤ k.toNat then instThrow (.constantIndexOutOfBounds (.index p (.int k)))
+
 /-- The number of elements of an indexed place of type `t` when the type
 fixes it: `n` for an array, and 1 for an `Int`. -/
 def fixedLength : Ty → Option Nat

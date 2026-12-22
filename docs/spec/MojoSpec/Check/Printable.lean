@@ -12,18 +12,25 @@ open MojoSpecSite
 
 Which types `print` and `String` can write, nested lists and arrays included.
 
-:::readable MojoGrimoire.Check.printableElem MojoGrimoire.Check.printableIn MojoGrimoire.Check.printable
+:::readable MojoGrimoire.Check.printableIn MojoGrimoire.Check.printable
 *Definition: printable types.* A value that `print` or `String` can write is a
 number but a `Float4_e2m1fn`, a $`\mathsf{Bool}`, a `String`, an `Error`, the value of a type
 parameter bound by `Writable`, or a list or an array of values that
-`print` can write, nested ones included. A quoted literal is written as
+`print` can write, nested ones and structs included. A quoted literal is written as
 its text. A user declaration named `Error` does not acquire the built-in
 type's ability to print. A handler still receives the built-in type.
 A value of a struct can be written when the struct declares `Writable`,
 itself or through a trait, and either writes itself or has only fields
 that can be written. Declaring `write_to` without `Writable` is not
-enough: `print` of such a value is `notPrintable`. A list or an array of
-such structs cannot be written in the subset.
+enough: `print` of such a value is `notPrintable`. A tuple can be written
+when all of its elements can.
+:::
+
+:::readable MojoGrimoire.Check.writtenStructs MojoGrimoire.Check.writesUncopyable
+*Definition: what writes a value.* A struct is written by its writer. A
+list or an array is written by a loop over its elements, which calls the
+writer of each. The loop over a list needs elements that can be copied,
+though it copies none. The loop over an array does not.
 :::
 
 :::readable MojoGrimoire.Check.writesItself MojoGrimoire.Check.writeMethod
@@ -54,11 +61,13 @@ MojoGrimoire.Check.unresolvedPrint 14522428701039557181
 
 MojoGrimoire.Check.printable 394578785866903474
 
-MojoGrimoire.Check.printableElem 915412011132501538
-
-MojoGrimoire.Check.printableIn 9577533581480094265
+MojoGrimoire.Check.printableIn 16564187037990179399
 
 MojoGrimoire.Check.writesItself 17223873084662702803
 
 MojoGrimoire.Check.writeMethod 18141559949618696389
+
+MojoGrimoire.Check.writtenStructs 1657817878123562710
+
+MojoGrimoire.Check.writesUncopyable 13154048133965913787
 ```

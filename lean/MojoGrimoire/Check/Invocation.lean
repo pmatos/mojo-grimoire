@@ -57,6 +57,13 @@ def noneValue : Expr → CheckM Bool
   | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
   | _ => pure false
 
+/-- Instantiates what writes a value of the type `t`: the loop over a list,
+whose elements must be copyable (`writesUncopyable`), and the writers of its
+structs (`writtenStructs`). -/
+def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
+  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
+  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
+
 /-- A non-writable value fails String construction at the initializer.
 For `print`, the same value lacks the required writing operation. -/
 def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM Ty) : CheckM Unit := do
@@ -66,6 +73,7 @@ def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM T
   let t ← value
   unless printable prog t do
     throw (if construct then .noMatchingInit .string else .notPrintable t)
+  checkWriters prog t
 
 /-- Both `String` and `print` borrow the values of a writable argument
 pack. All arguments are evaluated before reading their places. -/
@@ -80,11 +88,23 @@ def stringIndexError (prog : Program) (i : Expr) : CheckM CheckError := do
   pure (if (← operandTy.argumentTy prog i) == some .int then .ambiguousStringIndex
     else .noMatchingMethod "__getitem__")
 
+/-- The error of the index `i` of a tuple, which is no integer known when
+the program is compiled (#1332): a value of another type than `Int`, or
+one that the program computes as it runs, whose name the error gives. -/
+def tupleIndexError (prog : Program) (i : Expr) : CheckM CheckError := do
+  match literalNumTy? i <|> (← operandTy.argumentTy prog i) with
+  | some (.num (.int _)) | none =>
+    pure (.valueAsType (match i with | .place p => (splitPlace p).1 | _ => ""))
+  | some t@(.num _) => pure (.violatedConstraint t "__mlir_index__")
+  | some t => pure (.typeMismatch .int t)
+
 /-- A subscript used as a place faces the same ambiguity as a read.
-Type its index before reporting the ambiguity. -/
+Type its index before reporting the ambiguity. The index of a tuple that
+is left a subscript is no constant (`tupleIndexError`). -/
 def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty) :
     CheckM Unit := do
   if t matches .string | .str _ then rejectAfter (discard typing) (← stringIndexError prog i)
+  else if isTupleTy t then rejectAfter (discard typing) (← tupleIndexError prog i)
   else discard (lift (indexedOf t))
 
 /-- The String methods without a valid signature. Resolve the names

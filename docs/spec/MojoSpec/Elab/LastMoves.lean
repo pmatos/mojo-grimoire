@@ -51,14 +51,17 @@ type needs no destruction, where a copy and a move cannot be told
 apart.
 :::
 
-:::readable MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs MojoGrimoire.Elab.moveOp
+:::readable MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs MojoGrimoire.Elab.moveOp MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.copiedOnly
 *Rule: moves into arguments.* An argument of a call, a method call, a
 call of a function value or a list literal that is a variable itself,
 not a field, an element or a reference, moves when the parameter that
 takes it owns it, a `var` or a `deinit` parameter or an element of the
-literal, the variable dies as the operation reads its operands, the
-operation names it only once, and it can move. It then no longer dies
-there: the parameter has its value.
+literal, the variable dies as the operation reads its operands, and it can
+move. It then no longer dies
+there: the parameter has its value. When the operation takes the variable
+several times, each destination but the last gets a copy, and the last one
+the value: `f(x, x)` copies `x` once. An operation that also borrows the
+variable, or reads a part of it once its operands are evaluated, copies it.
 :::
 
 :::readable MojoGrimoire.Elab.moveExpr MojoGrimoire.Elab.moveExprs
@@ -70,7 +73,7 @@ calls that locate a reference are left as they are.
 :::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
 *Rule: moves into bindings and assignments.* A `var` binding or an
 assignment whose value is a variable that dies right after it moves the
-variable, when the variable can move and the assignment's target does
+variable, also when the old value of the target dies first, when the variable can move and the assignment's target does
 not start from it. Every statement of a block moves as these rules say,
 each with the types of the variables declared before it.
 :::
@@ -97,17 +100,17 @@ MojoGrimoire.Elab.exprsMentions 3677222927882340915
 
 MojoGrimoire.Elab.movable 2852958196972210936
 
-MojoGrimoire.Elab.movesTo 1891251741939818169
+MojoGrimoire.Elab.movesTo 1417516732838495920
 
-MojoGrimoire.Elab.moveArg 8055815875877539265
+MojoGrimoire.Elab.moveArg 18441802658306334332
 
-MojoGrimoire.Elab.movedArg 11082850237488513228
+MojoGrimoire.Elab.movedArg 12662026676156184789
 
-MojoGrimoire.Elab.moveArgs 7775605282585312938
+MojoGrimoire.Elab.moveArgs 15737185054775285964
 
-MojoGrimoire.Elab.movedArgs 2351011272724599671
+MojoGrimoire.Elab.movedArgs 4827821707817393004
 
-MojoGrimoire.Elab.moveOp 10345792279165244118
+MojoGrimoire.Elab.moveOp 11244002065574546320
 
 MojoGrimoire.Elab.moveExpr 15960009102593131055
 
@@ -115,15 +118,15 @@ MojoGrimoire.Elab.moveExprs 11757319988722824219
 
 MojoGrimoire.Elab.bindsAfter 16883820515821233880
 
-MojoGrimoire.Elab.fuseMove 14945083754779950640
+MojoGrimoire.Elab.fuseMove 16978604893708295546
 
 MojoGrimoire.Elab.moveStmt 926566354164746188
 
 MojoGrimoire.Elab.moveBlock 18399724728340205910
 
-MojoGrimoire.Elab.stripExpr_moveArg 10880899320504197802
+MojoGrimoire.Elab.stripExpr_moveArg 11785769769899515611
 
-MojoGrimoire.Elab.stripExprs_moveArgs 3716458904127911245
+MojoGrimoire.Elab.stripExprs_moveArgs 522846373883651173
 
 MojoGrimoire.Elab.stripExpr_moveOp 13420295905592914303
 
@@ -152,4 +155,10 @@ MojoGrimoire.Elab.unmoveFun 18210064332260779432
 MojoGrimoire.Elab.unmoveStruct 8419979670099336285
 
 MojoGrimoire.Elab.unmoveProgram 5956527974392429606
+
+MojoGrimoire.Elab.owns 14717941088853187350
+
+MojoGrimoire.Elab.madeBefore 15615314634187639714
+
+MojoGrimoire.Elab.copiedOnly 16776326258185867917
 ```
