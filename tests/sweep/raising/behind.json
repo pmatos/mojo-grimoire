@@ -1,12 +1,12 @@
 {
   "note": "Probes of tests/sweep/raising/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "raising/a_S_handler_assigns": 1593,
-    "raising/a_unread_result": 1593,
     "raising/c_conv_self_var": 1593,
-    "raising/f_moved_then_raise": 1593,
     "raising/g_temp_receiver": 1593,
     "raising/raise_destructor_calls": 1593,
+    "raising/a_S_handler_assigns": 1593,
+    "raising/a_unread_result": 1593,
+    "raising/f_moved_then_raise": 1593,
     "raising/try_assign_after_raise": 1593,
     "raising/try_declared_outside": 1593,
     "raising/try_else_assign": 1593,
