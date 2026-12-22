@@ -109,11 +109,13 @@ def lineMembers : Nat → StructDecl → List Member → P (StructDecl × List M
 
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and the fields' docstrings, and gives their order in the
-source after the order `ms` of those before them. A second `__init__` or
-`__deinit__` replaces the first, and stands where it is written. A
+source after the order `ms` of those before them. A second `__deinit__`
+replaces the first, and stands where it is written. All the initializers of a
+struct stand where the first one is written, as overloads do. A
 generic method's type parameters wait in `PState.memberGenerics`, under
 `S.m`, unless a method of its name comes first. A method after
-`@staticmethod` is static (`staticDecorator`). -/
+`@staticmethod` is static, and an initializer after `@implicit` a conversion
+(`methodDecorator`). -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a struct too long"
   | n + 1, sd, ms => do
@@ -122,14 +124,17 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some .newline => let _ ← next; members s n sd ms
     | some (.ident "fn") => fnRemoved
     | some (.sym "@") | some (.ident "def") =>
-      let static ← staticDecorator
+      let decorator ← methodDecorator
       let _ ← next
       let fd ← funDecl (some (.struct s)) n
-      let sd := if static then { sd with statics := sd.statics ++ [fd.name] } else sd
+      checkImplicit decorator fd
+      let sd := if decorator == some .implicit then
+          { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
+      let sd := if decorator == some .static then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
-          (ms.filter (· != .init) ++ [.init])
+          (if ms.contains .init then ms else ms ++ [.init])
       | "__deinit__" | "__del__" => do
         let decl := if fd.name == "__del__" then { fd with name := "__deinit__" } else fd
         modify (PState.deinitScope s)
@@ -159,7 +164,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
-  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, [], false, []⟩
+  let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, [], false, [], []⟩
   let (sd, ms) ← withCtx do
     if (← peek) == some .newline then
       expectNewline
@@ -195,10 +200,12 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some .newline => let _ ← next; traitMembers k n sd ms
     | some (.ident "fn") => fnRemoved
     | some (.sym "@") | some (.ident "def") =>
-      let static ← staticDecorator
+      let decorator ← methodDecorator
+      let static := decorator == some .static
       let _ ← next
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n
+      checkImplicit decorator fd
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
       traitMembers k n
@@ -267,10 +274,16 @@ def decls : Nat → Program → P Program
       let _ ← next
       let d ← name
       unless d == "fieldwise_init" do fail s!"unknown decorator @{d}"
+      let implicit ← acceptSym "("
+      if implicit then
+        unless (← next) == .str "implicit" do fail "unrecognized argument to 'fieldwise_init' decorator"
+        expectSym ")"
       expectNewline
       if ← atKw "fn" then fnRemoved
       expectKw "struct"
       let (sd, ms) ← structDecl true n
+      let sd := if implicit then
+          { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
       decls n (addStruct prog sd ms (← takeMemberGenerics))
     | some (.ident "struct") =>
       let _ ← next

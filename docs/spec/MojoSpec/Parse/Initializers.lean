@@ -1,0 +1,57 @@
+import VersoManual
+import MojoGrimoire.Parse.Initializers
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The initializers of a struct" =>
+
+:::moduleDocs
+:::
+
+A struct may declare several initializers, and a construction runs one of
+them.
+
+:::readable MojoGrimoire.Parse.renameInits MojoGrimoire.Parse.withInits
+*Definition: the names of initializers.* The last `__init__` that a struct
+`S` declares is the one that `S(…)` names. Each one before it stands under a
+name of its own. All are checked in the order of the file, before any member
+that follows the first of them.
+:::
+
+:::readable MojoGrimoire.Parse.initCandidates
+*Rule for construction.* A call of the struct name chooses among the
+initializers as a call of an overloaded function chooses among its
+declarations, by the parameters after `out self`. A distinct initializer from
+`@fieldwise_init` takes part after the written ones. It takes one parameter
+for each field in order, `imm` for types passed by value and `var` for the
+others. All give the same struct type. A tie is an ambiguous call of
+`__init__`. For example, with an `Int` field and an explicit `ref Int`
+parameter, an `Int` variable selects the synthesized initializer. With a
+`List[Int]` field and a `ref List[Int]` parameter, a list variable selects
+the explicit initializer and a transfer selects the synthesized one.
+:::
+
+:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted?
+*Rule: the initializer that converts.* A value of the type `T` converts to
+the struct `S` when an initializer of `S` declared `@implicit` takes a
+parameter of the type `T` itself, and nothing else then. A literal has its
+default type here, so `1` converts through an `Int` and not through a
+`Float64`. The conversion of `e` is the construction `S(e)`, with the default
+values of any other parameter. A transfer `e` that the parameter only borrows
+moves nothing.
+:::
+
+```pins
+
+MojoGrimoire.Parse.renameInits 13334208256638504620
+
+MojoGrimoire.Parse.withInits 17281696558928639179
+
+MojoGrimoire.Parse.initCandidates 14916179060250169481
+
+MojoGrimoire.Parse.implicitInit? 885678304048119989
+
+MojoGrimoire.Parse.converted? 3882694647071365583
+```

@@ -38,12 +38,12 @@ other string literal in a struct's body is a syntax error.
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
-\mathit{struct} & ::= & (@\mathsf{fieldwise\_init})^?~\mathsf{struct}~S~(\mathit{traits})^?~\mathit{body} \\
+\mathit{struct} & ::= & (@\mathsf{fieldwise\_init} \mid @\mathsf{fieldwise\_init}(\mathsf{"implicit"}))^?~\mathsf{struct}~S~(\mathit{traits})^?~\mathit{body} \\
 \mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
 \mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
-\mathit{member} & ::= & \mathit{fields} \mid (@\mathsf{staticmethod}~\mathsf{newline})^?~\mathit{fun} \\
+\mathit{member} & ::= & \mathit{fields} \mid ((@\mathsf{staticmethod} \mid @\mathsf{implicit})~\mathsf{newline})^?~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
 \mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
 \end{array}`
@@ -138,9 +138,9 @@ MojoGrimoire.Parse.PState.deinitScope 17087884661950335455
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 16184843126634520387
+MojoGrimoire.Parse.members 10504734924056312053
 
-MojoGrimoire.Parse.structDecl 3081889832920846186
+MojoGrimoire.Parse.structDecl 1729328644251164367
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
@@ -152,19 +152,19 @@ MojoGrimoire.Parse.addStruct 3779353041319832854
 
 MojoGrimoire.Parse.addFun 5696045058540543896
 
-MojoGrimoire.Parse.decls 3775935795484605585
+MojoGrimoire.Parse.decls 12371017415197059941
 
 MojoGrimoire.Parse.parseLines 11095741800778043457
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
-MojoGrimoire.Parse.simpleMember 14231353996064454139
+MojoGrimoire.Parse.simpleMember 16864611879749202431
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 18408116960304837374
+MojoGrimoire.Parse.traitMembers 5729299572623314134
 
-MojoGrimoire.Parse.traitDecl 8420225304521783246
+MojoGrimoire.Parse.traitDecl 18298849395834434523
 
 MojoGrimoire.Parse.takeMemberGenerics 13774191129308308204
 ```

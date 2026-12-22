@@ -46,8 +46,9 @@ private def mixed : List String := [
   .struct 0 [.field 0, .method 0, .deinit, .field 1, .method 1],
   .struct 1 [.field 0, .init], .func 1]
 
--- Only the last explicit initializer and destructor survive as members.
--- Their final positions still make a complete order for all later passes.
+-- Every initializer stands where the first one does, the last one written
+-- after the others, which are methods. Only the last destructor survives.
+-- Their positions still make a complete order for all later passes.
 private def replaced := [
   "struct U:",
   "    var a: Int",
@@ -64,7 +65,7 @@ private def replaced := [
   "",
   "def main():",
   "    pass"]
-#guard orderOf replaced == some [.struct 0 [.field 0, .method 0, .init, .deinit], .func 0]
+#guard orderOf replaced == some [.struct 0 [.field 0, .method 1, .init, .method 0, .deinit], .func 0]
 #guard (parse ("\n".intercalate replaced)).toOption.any fun p => p.declOrder == p.order
 
 -- `parseSubset` keeps the order too.
@@ -76,7 +77,7 @@ private def replaced := [
 -- its structs, then its functions.
 private def counter : StructDecl :=
   ⟨"C", [("a", .int), ("b", .int)], .none, false, some ⟨"__init__", [], .noneType, [], none, false⟩,
-    some [], [⟨"m", [], .noneType, [], none, false⟩], [], false, [], false, [], false, []⟩
+    some [], [⟨"m", [], .noneType, [], none, false⟩], [], false, [], false, [], false, [], []⟩
 
 #guard ({ structs := [counter], funs := [⟨"f", [], .noneType, [], none, false⟩, ⟨"main", [], .noneType, [], none, false⟩] } :
     Program).declOrder ==
@@ -96,7 +97,7 @@ private def reverseOrder : List Decl :=
   [.func 1, .struct 0 [.method 0, .field 1, .deinit, .init, .field 0], .func 0]
 #guard ({ full with order := reverseOrder }).declOrder == reverseOrder
 
-private def emptyStruct : StructDecl := ⟨"Empty", [], .none, false, none, none, [], [], false, [], false, [], false, []⟩
+private def emptyStruct : StructDecl := ⟨"Empty", [], .none, false, none, none, [], [], false, [], false, [], false, [], []⟩
 private def interleaved : List Decl := [.struct 1 [], .func 1,
   .struct 0 [.method 0, .init, .field 1, .field 0, .deinit], .func 0]
 #guard ({ full with structs := [counter, emptyStruct], order := interleaved }).declOrder == interleaved
