@@ -166,6 +166,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | some (_, fd) => (.method p' "copy" [], some fd.result)
       | none => (.copy p', t)
   | .call f args =>
+    if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
@@ -260,25 +261,12 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _, _ => listSubscript prog env typed pt p' m (env.methodResult pt sig args.length) args
         (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
-  | .unary op a =>
-    let (a', ta) := inferExpr prog env .unknown a
-    match declaredMethod prog ta (unaryMethod op), op with
-    | some (s, fd), .neg | some (s, fd), .pos | some (s, fd), .invert =>
-      (.call (methodCallee s (unaryMethod op)) [a'], some fd.result)
-    | some (s, fd), .not =>
-      let test := .call (methodCallee s "__bool__") [a']
-      if fd.result == .bool then (.unary .not test, some .bool)
-      else (.unary .invert test,
-        match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)
-    | _, .invert => foldUnary op (borrowedTransfer a') ta
-    | _, .not =>
-      let test := if ta.any builtinTested then borrowedTransfer a' else a'
-      (.unary .not (((literalTruth? a').map .bool).getD test), some .bool)
-    | _, _ => foldUnary op a' ta
+  | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
     env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
   | .list t es =>
     let t := env.collectionType prog true t
+    if let some us := tupleTypes? prog t then tupleCreation prog t us (inferList prog env us es) else
     literalResult t exp (fun u => inferList prog env (List.replicate es.length u) es)
   | .listInit u args =>
     let u := env.collectionType prog false u
@@ -334,7 +322,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
     else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
-  | a => indexArg (some prm) a (inferExpr prog env prm.ty a).1
+  | a => indexArg (some prm) a (inferExpr prog env (argumentTy prm a) a).1
   termination_by a => (sizeOf a, 2)
 
 /-- Infers inside the arguments `args` of the built-in `len`: one literal

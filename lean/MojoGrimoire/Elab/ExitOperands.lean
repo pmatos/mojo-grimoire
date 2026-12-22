@@ -98,6 +98,11 @@ variable (ctx : Ctx)
 theorem withExits_sl : (ctx.withExits x).sl = {ctx.sl with exits := x} := rfl
 theorem withExits_prog : (ctx.withExits x).prog = ctx.prog := rfl
 theorem inTurn_exits (e : Expr) : (ctx.withExits x).inTurn e = ctx.inTurn e := rfl
+/-- What a literal takes from its elements (`literalMoved`) does not
+depend on them. -/
+theorem literalMoved_exits (t : Ty) (es : List Expr) :
+    literalMoved (ctx.withExits x) t es = literalMoved ctx t es :=
+  transferredArgs_exits ..
 theorem valueOf_exits (e : Expr) : (ctx.withExits x).valueOf e = (ctx.valueOf e).withExits x := rfl
 theorem plain_exits : (ctx.withExits x).plain = ctx.plain.withExits x := by
   unfold Ctx.plain Ctx.withExits; split <;> rfl

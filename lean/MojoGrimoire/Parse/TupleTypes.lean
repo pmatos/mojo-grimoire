@@ -1,0 +1,182 @@
+import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.TraitDefaults
+import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Print.Type
+import MojoGrimoire.Check.Printable
+
+/-!
+The declarations of the types of tuples that a program uses (#1332).
+
+`Tuple[A, B]` is a struct with the fields `0` and `1` (`tupleName`), whose
+values are built field by field. They are copied implicitly when those of
+every element are, and only by `.copy()` when some element is copied so;
+one element that cannot be copied leaves the tuple without copies. A tuple
+is written, compared for equality and ordered when all its elements are.
+
+A program names some of these types in its text, and others are those of
+its tuple literals, which only inference finds. So inference runs again
+once the types that it found are declared, until it finds no other.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether `t` may be the type of an element of a tuple: a type that the
+program or the prelude declares, `None` among them. The type that a tuple
+stands for need not be declared yet. -/
+def elementTy (prog : Program) : Ty → Bool
+  | .num _ | .bool | .string | .noneType => true
+  | .struct s => isTupleName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
+  | .list t | .array t _ => t != .noneType && elementTy prog t
+  | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
+  | _ => false
+
+mutual
+/-- The type `t` with each tuple type written in it as the struct that it
+names (`tupleName`), when all its arguments are types. -/
+def Ty.withTuples (prog : Program) : Ty → Ty
+  | .list t => .list (Ty.withTuples prog t)
+  | .array t n => .array (Ty.withTuples prog t) n
+  | .fn ps r raises =>
+    let ps := FnParams.withTuples prog ps
+    if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
+      .struct (tupleName (ps.types.map Print.tyText))
+    else .fn ps (Ty.withTuples prog r) raises
+  | t => t
+
+/-- The parameters `ps` with their types as `Ty.withTuples` gives them. -/
+def FnParams.withTuples (prog : Program) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.withTuples prog t) (FnParams.withTuples prog ps)
+end
+
+/-- The function `fd` with the tuple types in it as structs. -/
+def FunDecl.withTuples (prog : Program) (fd : FunDecl) : FunDecl :=
+  FunDecl.mapIn (Ty.withTuples prog) id fd
+
+/-- The program `prog` with the tuple types that it writes as structs. -/
+def namesTuples (prog : Program) : Program :=
+  let prog' := mapFuns prog (FunDecl.withTuples prog)
+  { prog' with structs := prog'.structs.map fun sd =>
+      { sd with fields := sd.fields.map fun (f, t) => (f, Ty.withTuples prog t)
+                replacedInits := sd.replacedInits.map (FunDecl.withTuples prog) } }
+
+/-- The types of the elements of the tuples whose type is named `s`, read
+from the text of the name as from a program's. -/
+def tupleArguments (prog : Program) (s : Name) : Option (List Ty) := do
+  let toks ← (lex s).toOption
+  let read := (ty (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [] }
+  let (.fn ps r _, _) ← read.toOption | none
+  guard (appliedGeneric? r == some "Tuple")
+  -- `None` is a value where a program writes a type, and the type of an
+  -- element that is one.
+  let ts := ps.types.map fun t => if t == .unknown then .noneType else t
+  pure (ts.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t))
+
+/-- The element `k` of the tuple named `x`. -/
+def tuplePart (x : Name) (k : Nat) : Expr := .place (.field (.var x) (toString k))
+
+/-- The method `m` of the tuples named `s`, which compares them with
+another, with the body `body`. -/
+def tupleComparison (s m : Name) (body : List Stmt) : FunDecl :=
+  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.read, "other", .struct s⟩], .bool, body, none, false⟩
+
+/-- The comparisons of the tuples of `n` elements named `s` for equality:
+the elements are compared in order, up to the first that differs. -/
+def tupleEquality (s : Name) (n : Nat) : List FunDecl :=
+  let test (op : BinOp) (found last : Bool) := (List.range n).map (fun k =>
+    Stmt.ifElse (.binary op (tuplePart "self" k) (tuplePart "other" k)) [.ret (some (.bool found))] []) ++
+      [.ret (some (.bool last))]
+  [tupleComparison s "__eq__" (test .ne false true), tupleComparison s "__ne__" (test .ne true false)]
+
+/-- The ordering of the tuples of `n` elements named `s`: the first
+elements that differ decide. -/
+def tupleOrder (s : Name) (n : Nat) : List FunDecl :=
+  let order (m : Name) (op : BinOp) (equal : Bool) := tupleComparison s m <|
+    (List.range n).flatMap (fun k =>
+      [Stmt.ifElse (.binary op (tuplePart "self" k) (tuplePart "other" k)) [.ret (some (.bool true))] [],
+       .ifElse (.binary op (tuplePart "other" k) (tuplePart "self" k)) [.ret (some (.bool false))] []]) ++
+      [.ret (some (.bool equal))]
+  [order "__lt__" .lt false, order "__le__" .lt true, order "__gt__" .gt false, order "__ge__" .gt true]
+
+/-- The method that writes a tuple of `n` elements, whose type is named
+`s`: `(1, True)`, `(7,)` or `()`. -/
+def tupleWriter (s : Name) (n : Nat) : FunDecl :=
+  let parts := (List.range n).flatMap fun k =>
+    [Expr.str (if k == 0 then "(" else ", "), tuplePart "self" k]
+  let parts := parts ++ [.str (if n == 0 then "()" else if n == 1 then ",)" else ")")]
+  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
+    [.expr (.method (.var "w") "write" parts)], none, false⟩
+
+/-- Whether values of the type `t` are ordered by `<`. -/
+def ordered (prog : Program) : Ty → Bool
+  | .noneType => false
+  | t => conformsTo prog t "Comparable"
+
+/-- The struct of the tuples named `s`, whose elements have the types
+`ts`. -/
+def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
+  let copies := ts.map (copyingOf prog)
+  let n := ts.length
+  let writes := ts.all (printable prog)
+  let equal := ts.all fun t => t != .noneType && equatable prog t
+  let order := equal && ts.all (ordered prog)
+  { name := s, fields := ts.zipIdx.map fun (t, k) => (toString k, t)
+    copying := if copies.contains .none then .none
+      else if copies.contains .explicit then .explicit else .implicit
+    fieldwiseInit := true, init := none, deinit := none
+    methods := ⟨"__len__", [⟨.read, "self", .struct s⟩], .int, [.ret (some (.int n))], none, false⟩ ::
+      (if writes then [tupleWriter s n] else []) ++ (if equal then tupleEquality s n else []) ++
+      (if order then tupleOrder s n else [])
+    conformances := ["Movable", "Deinitable", "Sized"] ++ (if writes then ["Writable"] else []) ++
+      (if order then ["Comparable"] else if equal then ["Equatable"] else []) }
+
+/-- The program `prog` with the tuples named `s` declared after its other
+declarations, the types of their elements first; `fuel` bounds how deep
+the types nest. -/
+def declareTuple : Nat → Program → Name → Program
+  | 0, prog, _ => prog
+  | fuel + 1, prog, s =>
+    if prog.structs.any (·.name == s) then prog else
+    match tupleArguments prog s with
+    | none => prog
+    | some ts =>
+      let inner := (ts.flatMap Ty.structNames).filter isTupleName
+      let prog := inner.foldl (declareTuple fuel) prog
+      let sd := tupleDecl prog s ts
+      { prog with
+        structs := prog.structs ++ [sd]
+        order := if prog.order.isEmpty then [] else
+          prog.order ++ [.struct prog.structs.length sd.defaultMembers] }
+
+/-- The names of the types of tuples in the declarations and the bodies of
+the program. -/
+def programTuples (prog : Program) : List Name :=
+  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
+  let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
+    sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
+  ((declared ++ programCallNames prog).filter isTupleName).eraseDups
+
+/-- The rounds of inference that find the types of tuples of a program at
+most (`inferTuples`). -/
+def tupleRounds : Nat := 64
+
+/-- The program `prog` with the types of tuples that it uses declared, and
+what `infer` makes of it. Each round declares the types that the one
+before it found, up to `fuel` of them. -/
+def inferTuples (infer : Program → Program) (prog : Program) : Nat → Program × Program
+  | 0 => (prog, infer prog)
+  | fuel + 1 =>
+    let q := infer prog
+    let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
+    if next.structs.length == prog.structs.length then (prog, q) else inferTuples infer next fuel
+
+/-- The program `prog`, before inference, with the types of tuples that it
+writes declared, whether or not it holds any tuple literal. -/
+def writtenTuples (prog : Program) : Program :=
+  let prog := namesTuples prog
+  (programTuples prog).foldl (declareTuple 64) prog
+
+end MojoGrimoire.Parse

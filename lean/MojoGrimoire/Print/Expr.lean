@@ -1,66 +1,12 @@
 import MojoGrimoire.Parse.Stmt
+import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Slice
 
-/-! Printing types, places and expressions at their source precedence. -/
+/-! Printing places and expressions at their source precedence. -/
 
 namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
-
-/-- The keyword of an argument convention, with the space after it: none
-for `read`, which Mojo writes with no keyword. -/
-def convText : Conv → String
-  | .read => ""
-  | .mutable => "mut "
-  | .owned => "var "
-  | .ref => "ref "
-  | .out => "out "
-  | .deinit => "deinit "
-
-/-- Use an explicit `imm` when the first name would be read as a
-convention or as the removed spelling `read`. For an unnamed parameter
-of a function type, the name can be the type itself. -/
-def paramConvText (c : Conv) (first : Name) : String :=
-  if c == .read && ["imm", "mut", "out", "deinit", "read"].contains first then "imm "
-  else convText c
-
-mutual
-/-- A type as Mojo writes it. `unknown` is a type that the program leaves
-implicit: it is `None` as the argument of `List` or `Array`, where the
-parser reads `None` so (`typeArgument`). A function type is written
-`def(…) thin -> T`, with `raises` when it may raise. An integer literal
-read as a type (`literalTy`) is the literal. -/
-def tyText : Ty → String
-  | .num t => t.name
-  | .bool => "Bool"
-  | .str _ => "StringLiteral"
-  | .string => "String"
-  | .noneType | .unknown => "None"
-  | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
-  | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
-  | .list t => s!"List[{tyText t}]"
-  | .array t n => s!"Array[{tyText t}, {n}]"
-  | .fn ps r raises =>
-    "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
-
-/-- The parameters of a function type, separated by commas. Use `mut`
-or `var` for those conventions and `imm` where omitting it would change
-the meaning of the following parameter name or type. -/
-def fnParamsText : FnParams → String
-  | .nil => ""
-  | .cons x c t ps =>
-    let first := match x, t with
-      | some n, _ | none, .struct n => n
-      | _, _ => ""
-    let conv := paramConvText c first
-    let named := match x with
-      | some x => x ++ ": "
-      | none => ""
-    let rest := match ps with
-      | .nil => ""
-      | ps => ", " ++ fnParamsText ps
-    conv ++ named ++ tyText t ++ rest
-end
 
 /-- The text of a binary operator. -/
 def binOpText : BinOp → String
@@ -214,7 +160,8 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
-  | .call f args => f ++ "(" ++ argsText args ++ ")"
+  | .call f args =>
+    if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")") else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
   | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)

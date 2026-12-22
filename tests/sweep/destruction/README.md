@@ -183,6 +183,13 @@ returns a reference to its argument.
   returns.
 - `k_*`: references, which keep what they refer to alive.
 - `l_*`: lists and literals of elements, their death and their elements.
+- `w_*`: values written as text. `print` and `String(…)` borrow what they
+  write, and copy nothing (`w_struct`, `w_list`). `String(…)` calls each
+  writer twice, `print` once (`w_string_twice`, `w_print_once`). A list
+  whose elements cannot be copied is `violatedConstraint`, in a field or
+  an element of a tuple too (`w_list_uncopyable`,
+  `w_uncopyable_in_*`), but an array of them can be written
+  (`w_array_uncopyable`).
 - `a_int_elem_owners`: `print(w.n[d.v])`, where `w` and `d` die once
   the element of an `Int` is read. The owner of the base dies before the
   owner of the index. Found in the review of the first step-4 PR of the
@@ -197,7 +204,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 391 of the 408 probes. Step 4 of the loop models the rule
+model agrees on 402 of the 418 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -208,11 +215,11 @@ list element destroy the parameters it borrowed at the store, not when
 it returns (rule 3), and a value that only a handler uses die right after
 the last statement of the `try` body that may raise (rule 2), and it rejects
 a part that dies on its own on one path while another path assigns whole
-the field that holds it (rule 5). It is behind on 17:
+the field that holds it (rule 5). The change that
+added tuples (#1332) made the old element die before the copy initializer
+of a place stored into it runs (rule 4, `d_elem_copyinit`). It is behind
+on 16:
 
-- The copy initializer of a place stored into an element, which the model
-  runs before the old element dies (rule 4, `d_elem_copyinit`). Found
-  while probing tuples (#1332).
 - Parts in a `deinit self`: `i1002`, where a field that is a struct dies
   whole after its last use. And `i1141_1`, a store into a value moved
   whole, which the model accepts and the compiler rejects as

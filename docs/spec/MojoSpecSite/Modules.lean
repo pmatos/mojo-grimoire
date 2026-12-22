@@ -24,7 +24,7 @@ the language, and that the printer is such a module.
 -/
 def implementationModules : Array String :=
   #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Main", "MojoGrimoire.Print.Expr",
-    "MojoGrimoire.Print.Source"]
+    "MojoGrimoire.Print.Source", "MojoGrimoire.Print.Type"]
 
 /-- The module of the file `path`, relative to the repository, such as `lean/MojoGrimoire/Core/Ops.lean`. -/
 def moduleOfPath (path : String) : String :=

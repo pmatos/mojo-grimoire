@@ -344,7 +344,7 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
     | _ => some <$> expr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
-expression, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
+expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
 (`atListField`). -/
 def primary (fuel : Nat) : P Term :=
   match fuel with
@@ -376,13 +376,19 @@ def primary (fuel : Nat) : P Term :=
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
+      if appliedGenerics.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+        let t ← annotation n
+        expectSym "("
+        return .expr (.list t (← exprList n ")"))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
         return .place (.var (← simdArguments x).simdName)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
+      if ← acceptSym ")" then return .expr (.call tupleCall [])
       let e ← expr n
+      if ← acceptSym "," then return .expr (.call tupleCall (e :: (← exprList n ")")))
       expectSym ")"
       pure (.expr e)
     | some (.sym "[") =>

@@ -123,9 +123,12 @@ where
     | e :: es => do pure ((← formTy inArgument e) :: (← formTys inArgument es))
 
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
-and lacks `m`. -/
+and lacks `m`. A tuple has every comparison, with the constraint that its
+elements have it (#1332). -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
-  | some t => if hasMethod prog t m then none else some (.missingMethod t m)
+  | some t => if hasMethod prog t m then none
+    else if isTupleTy t && (BinOp.ofMethod m).isSome then some (.violatedConstraint t m)
+    else some (.missingMethod t m)
   | none => none
 
 
@@ -347,5 +350,16 @@ def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :
   else if let some r := (rangeType? t).filter fun r => m == "__init__" && !r.supported then
     instThrow (.violatedConstraint r.elem "range")
   else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
+
+/-- Rejects a slice of a value of type `t` that has no method for it
+(#1225), once `typing` has typed its parts: an array has other getters, so
+`noMatchingMethod`, a slice is no index of a tuple, `typeMismatch`, and any
+other value takes no slice, `notAList`. -/
+def rejectSliceReceiver (t : Ty) (m : Name) (typing : CheckM Unit) : CheckM Unit :=
+  if (sliceOf m).isSome then
+    rejectAfter typing
+      (if t matches .array .. then .noMatchingMethod (getterName m)
+        else if isTupleTy t then .typeMismatch .int .unknown else .notAList t)
+  else pure ()
 
 end MojoGrimoire.Check

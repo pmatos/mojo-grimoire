@@ -70,7 +70,7 @@ docstring followed by a deeper line, or by a line that starts with `;`,
 is not the whole body, and that line is a syntax error.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts MojoGrimoire.Parse.exprs MojoGrimoire.Parse.exprsRest
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -88,7 +88,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
 statement of a block on its own lines, $`\mathit{stmt}`, is an
-`if`, `while`, `for` or $`\mathit{line}`. The place $`p` written may be
+`if`, `while`, `for` or $`\mathit{line}`. The value after `return` or
+`=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). The place $`p` written may be
 a call, `f(x) = e` or `s.m() += e`, which writes through the reference
 the call returns. A block follows
 a `:`: a line of simple statements, on the same line, or an indented
@@ -161,11 +162,11 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.simpleStmt 3828637531637810603
+MojoGrimoire.Parse.simpleStmt 7099605780940930826
 
-MojoGrimoire.Parse.exprTail 7987385081949639766
+MojoGrimoire.Parse.exprTail 2670030650642814645
 
-MojoGrimoire.Parse.simpleStmts 10500482789451482589
+MojoGrimoire.Parse.simpleStmts 12936404889655942675
 
 MojoGrimoire.Parse.stmt 14256989506224728174
 
@@ -174,4 +175,8 @@ MojoGrimoire.Parse.ifRest 4805102785211023483
 MojoGrimoire.Parse.block 5704897712733023244
 
 MojoGrimoire.Parse.stmts 13889872791721044704
+
+MojoGrimoire.Parse.exprs 5617260248451099065
+
+MojoGrimoire.Parse.exprsRest 15903583690998453685
 ```

@@ -87,6 +87,12 @@ def transferredArgs (sl : Slots) (partsOnly := false) : List Param → List Expr
       | _, _ => []) (transferredArgs sl partsOnly prms args)
   | _, _ => []
 
+/-- The slots that the elements `es` of a literal of the type `t` transfer
+into it, taken once every element is read, as a call takes what its `var`
+arguments transfer (`transferredArgs`). -/
+def literalMoved (ctx : Ctx) (t : Ty) (es : List Expr) : List Place :=
+  transferredArgs ctx.sl false (es.map fun _ => ⟨.owned, "", t⟩) es
+
 mutual
 /-- The slots that method calls in `e` consume, or whose proper parts they
 consume when `partsOnly` holds. Calls in index expressions count too. -/

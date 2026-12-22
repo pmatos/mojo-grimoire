@@ -1,0 +1,67 @@
+import MojoGrimoire.Core.Tuple
+
+/-! Printing types and the conventions of parameters. -/
+
+namespace MojoGrimoire.Print
+
+open MojoGrimoire.Core
+
+/-- The keyword of an argument convention, with the space after it: none
+for `read`, which Mojo writes with no keyword. -/
+def convText : Conv → String
+  | .read => ""
+  | .mutable => "mut "
+  | .owned => "var "
+  | .ref => "ref "
+  | .out => "out "
+  | .deinit => "deinit "
+
+/-- Use an explicit `imm` when the first name would be read as a
+convention or as the removed spelling `read`. For an unnamed parameter
+of a function type, the name can be the type itself. -/
+def paramConvText (c : Conv) (first : Name) : String :=
+  if c == .read && ["imm", "mut", "out", "deinit", "read"].contains first then "imm "
+  else convText c
+
+mutual
+/-- A type as Mojo writes it. `unknown` is a type that the program leaves
+implicit: it is `None` as the argument of `List` or `Array`, where the
+parser reads `None` so (`typeArgument`). A function type is written
+`def(…) thin -> T`, with `raises` when it may raise, and an applied type
+(`appliedTy`) as `Tuple[A, B]`. An integer literal
+read as a type (`literalTy`) is the literal. -/
+def tyText : Ty → String
+  | .num t => t.name
+  | .bool => "Bool"
+  | .str _ => "StringLiteral"
+  | .string => "String"
+  | .noneType | .unknown => "None"
+  | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
+  | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
+  | .list t => s!"List[{tyText t}]"
+  | .array t n => s!"Array[{tyText t}, {n}]"
+  | .fn ps r raises =>
+    if let some g := appliedGeneric? r then
+      if g == tupleOfTypes then "(" ++ fnParamsText ps ++ ")" else g ++ "[" ++ fnParamsText ps ++ "]" else
+    "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
+
+/-- The parameters of a function type, separated by commas. Use `mut`
+or `var` for those conventions and `imm` where omitting it would change
+the meaning of the following parameter name or type. -/
+def fnParamsText : FnParams → String
+  | .nil => ""
+  | .cons x c t ps =>
+    let first := match x, t with
+      | some n, _ | none, .struct n => n
+      | _, _ => ""
+    let conv := paramConvText c first
+    let named := match x with
+      | some x => x ++ ": "
+      | none => ""
+    let rest := match ps with
+      | .nil => ""
+      | ps => ", " ++ fnParamsText ps
+    conv ++ named ++ tyText t ++ rest
+end
+
+end MojoGrimoire.Print

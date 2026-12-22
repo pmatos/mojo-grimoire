@@ -113,7 +113,7 @@ def renameCall (σ : List (Name × String)) : Expr → Expr
   | .call f args =>
     match σ.lookup f, decodeInstance f with
     | some g, _ => .call g args
-    | none, some (g, as) => .call (instanceName g (as.map fun a => (σ.lookup a).getD a)) args
+    | none, some (g, as) => .call (instanceName g (as.map (renameTypes σ [] ·.toList))) args
     | none, none => .call f args
   | .method (.var t) m args => .method (.var ((σ.lookup t).getD t)) m args
   | e => e
@@ -202,7 +202,22 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   pure { FunDecl.mapIn (Ty.substStructs σ) (renameCall (arch.zip args)) fd with name := f }
 
 mutual
-/-- The names of the functions that the place `p` calls. -/
+/-- The names of the structs in the type `t`. -/
+def Ty.structNames : Ty → List Name
+  | .struct s => [s]
+  | .list t | .listIter t _ | .array t _ => Ty.structNames t
+  | .fn ps r _ => FnParams.structNames ps ++ Ty.structNames r
+  | _ => []
+
+/-- The names of the structs in the types of the parameters `ps`. -/
+def FnParams.structNames : FnParams → List Name
+  | .nil => []
+  | .cons _ _ t ps => Ty.structNames t ++ FnParams.structNames ps
+end
+
+mutual
+/-- The names of the functions that the place `p` calls, and of the structs
+in the types written there. -/
 def Place.callNames : Place → List Name
   | .var _ => []
   | .field p _ | .transferred p => Place.callNames p
@@ -216,7 +231,7 @@ def Expr.callNames : Expr → List Name
   | .method p m args => m :: Place.callNames p ++ Expr.listCallNames args
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
-  | .list _ es | .listInit _ es => Expr.listCallNames es
+  | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
   | .callValue _ c args => Expr.callNames c ++ Expr.listCallNames args
   | .withDrops x .. => Expr.callNames x
   | _ => []
@@ -230,7 +245,7 @@ end
 mutual
 /-- The names of the functions that the statement `st` calls. -/
 def Stmt.callNames : Stmt → List Name
-  | .decl _ _ init => (init.map Expr.callNames).getD []
+  | .decl _ t init => Ty.structNames t ++ (init.map Expr.callNames).getD []
   | .refDecl _ e | .expr e | .discard e => Expr.callNames e
   | .assign p e => Place.callNames p ++ Expr.callNames e
   | .print args => Expr.listCallNames args
