@@ -3,12 +3,12 @@ import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Library
 
 /-!
-The types of dictionaries (#1770).
+The types of dictionaries and sets (#1770).
 
-`Dict[K, V]` is a struct named by the text of the type, like a type of
-tuples, whose methods are written in the language itself
+`Dict[K, V]` and `Set[T]` are structs named by the text of the type, like a
+type of tuples, whose methods are written in the language itself
 (`MojoGrimoire.Parse.DictSource`). A dictionary holds its pairs, each a
-`DictEntry[K, V]`, in a list in the order of the
+`DictEntry[K, V]`, and a set its elements, in a list in the order of the
 slots of its hash table, in which they are copied and destroyed. A second
 list holds the table (`MojoGrimoire.Interp.TableCalls`), whose operations are
 calls that no program can write.
@@ -21,7 +21,29 @@ all its keys and then all its values, in the order in which they are
 evaluated, until their types give the literal's type. -/
 def dictCall : Name := "$dict"
 
-/-- The method that builds a dictionary from a literal. -/
+/-- The callee of `{e₁, …, eₙ}`, a set literal or, with no elements or where
+another type is expected, a construction of that type. -/
+def setCall : Name := "$set"
+
+/-- The callee of `Set(…)` in a file that imports `Set`, until its arguments
+give the type of the set. -/
+def setTypeCall : Name := "$Set"
+
+/-- The call that the braces around the keys `ks` with the values `vs`
+stand for. -/
+def bracesCall (ks vs : List Expr) : Expr :=
+  if vs.isEmpty then .call setCall ks else .call dictCall (ks ++ vs)
+
+/-- The callee of `a in b`, whose arguments are its operands, until the
+type of `b` gives the method that it calls. -/
+def inCall : Name := "$in"
+
+/-- `a in b`, or `a not in b` when `negated`. -/
+def containsTest (negated : Bool) (a b : Expr) : Expr :=
+  if negated then .unary .not (.call inCall [a, b]) else .call inCall [a, b]
+
+/-- The method that builds a type of dictionaries or of sets from a
+literal. -/
 def literalMethod : Name := "$literal"
 
 /-- Whether `t` is a type of dictionaries. -/
@@ -33,11 +55,19 @@ def isDictTy : Ty → Bool
 def copyingLookups : List Name :=
   ["find", "update", "__or__", "__ior__", "__eq__", "__ne__"]
 
-/-- Whether the type `t` is one of dictionaries that has the method `m` only
-when what it holds can be copied. -/
+/-- The methods of a set that take another, which need elements that can be
+copied even where they copy none. -/
+def copyingSets : List Name :=
+  ["update", "union", "intersection", "difference", "symmetric_difference", "intersection_update",
+   "difference_update", "symmetric_difference_update", "__or__", "__and__", "__sub__", "__xor__",
+   "__ior__", "__iand__", "__isub__", "__ixor__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__",
+   "__ge__", "issubset", "issuperset", "isdisjoint"]
+
+/-- Whether the type `t` is one of dictionaries or of sets that has the
+method `m` only when what it holds can be copied. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
-  | .struct s => s.startsWith "Dict[" && copyingLookups.contains m
+  | .struct s => s.startsWith "Dict[" && copyingLookups.contains m || s.startsWith "Set[" && copyingSets.contains m
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
@@ -46,7 +76,7 @@ set that copy or compare what is in it (#1770). -/
 def constrainedMethod (t : Ty) (m : Name) : Bool :=
   isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m
 
-/-- The hidden list of the pairs of a dictionary. -/
+/-- The hidden list of the pairs of a dictionary or the elements of a set. -/
 def entriesField : Name := "$entries"
 
 /-- The hidden list that holds the hash table. -/

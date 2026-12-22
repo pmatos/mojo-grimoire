@@ -37,7 +37,7 @@ def sortBrackets (f : Name) : Option (List BracketArg) := do
     let _ ← next
     expectSym "["
     bracketArgs (expr n) (annotation n) n
-  (read.run { toks, lines := [], bodies := [] }).toOption.map (·.1)
+  (read.run (textState f toks)).toOption.map (·.1)
 
 /-- The call `sort[brackets](args)`, whose own calls are bound: the brackets give
 `stable`, whether equal elements keep their order, and `T`, the type of the

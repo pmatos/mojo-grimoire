@@ -14,8 +14,8 @@ open MojoSpecSite
 *Definition: a type of optional values.* `Optional[T]` is a type like that of
 a struct, and its name is its text, as for a type of tuples. Two such types
 are equal when they hold values of the same type. The types of tuples, those
-of optional values, of dictionaries and of their pairs, those of hashers and
-`Slice` are declared by the programs that use them.
+of optional values, of dictionaries, of their pairs and of sets, those of
+hashers and `Slice` are declared by the programs that use them.
 :::
 
 :::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.insideHidden MojoGrimoire.Core.heldBy

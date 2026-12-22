@@ -9,6 +9,7 @@ import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.SetSource
 import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
@@ -88,7 +89,9 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.DictSource "The methods of dictionaries" MojoSpec.Parse.DictSource (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries" MojoSpec.Parse.DictTypes (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.SetSource "The methods of sets" MojoSpec.Parse.SetSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
@@ -132,6 +135,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.IteratorCalls "Calls that make iterators" MojoSpec.Parse.IteratorCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
@@ -155,7 +160,7 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Loops "Traversals" MojoSpec.Parse.Loops (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.DictLoops "Loops over dictionaries" MojoSpec.Parse.DictLoops (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.DictLoops "Loops over dictionaries and sets" MojoSpec.Parse.DictLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 

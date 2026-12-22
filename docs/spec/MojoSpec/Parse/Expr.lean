@@ -102,6 +102,7 @@ $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e~\mathsf{is}~e \mid e~\mathsf{is}~\mathsf{not}~e \\
+ & \mid & e~\mathsf{in}~e \mid e~\mathsf{not}~\mathsf{in}~e \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
  & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
@@ -111,7 +112,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
- & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
+ & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
@@ -121,7 +122,7 @@ rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left, and a conditional to
 the right: `a if c else b if d else e` is `a if c else (b if d else e)`. A
-comparison, `is` and `is not` among them, is not chained, and `not` takes a comparison or another `not`.
+comparison, `is`, `is not`, `in` and `not in` among them, is not chained, and `not` takes a comparison or another `not`.
 Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
 takes a postfix chain on its left and a unary expression on its right.
 A negated integer literal is a negative literal. A postfix chain starts
@@ -157,8 +158,8 @@ With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
-just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary.
-A comma may follow the last element or pair.
+just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
+and around other expressions a set. A comma may follow the last element or pair.
 `Span(e)` makes a view of the list, the array or the view $`e`.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
@@ -187,7 +188,7 @@ MojoGrimoire.Parse.andExpr 1623331955423433817
 
 MojoGrimoire.Parse.andRest 15482247339797834089
 
-MojoGrimoire.Parse.notExpr 14630983720960190131
+MojoGrimoire.Parse.notExpr 16859731858028291736
 
 MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
@@ -228,5 +229,5 @@ MojoGrimoire.Parse.condRest 16221645734247142224
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
-MojoGrimoire.Parse.braces 380603128862363132
+MojoGrimoire.Parse.braces 12097394935735203308
 ```

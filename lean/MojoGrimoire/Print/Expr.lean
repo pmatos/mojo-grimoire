@@ -132,10 +132,13 @@ def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
   -- The written type is the whole subscript on a local collection
-  -- name. A call or another index can follow this place (#232).
+  -- name. A call or another index can follow this place (#232). The space
+  -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
-  | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
+  | .index p i => placeText p ++ (match p with
+      | .var g => if Parse.importedGenerics.contains g then " " else ""
+      | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref _ e => exprText 13 e
 
@@ -152,14 +155,15 @@ def exprText (ctx : Nat) : Expr → String
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
   | .call f [a, b] =>
-    if f == isCall || f == isNotCall then
+    if f == isCall || f == isNotCall || f == inCall then
       let (l, r) := operandPrecs .eq
       parenIf (ctx > binOpPrec .eq)
-        (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
+        (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
-    else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else (if f == setTypeCall then "Set" else f) ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
@@ -169,6 +173,8 @@ def exprText (ctx : Nat) : Expr → String
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
+    else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
     else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)

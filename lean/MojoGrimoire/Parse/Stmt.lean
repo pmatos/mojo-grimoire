@@ -343,6 +343,7 @@ error is that of a declaration or `layout`, the first dedent to no enclosing
 indentation, the latter when both are on one line. -/
 def parseTokens (toks : List Token) (layout : Option SyntaxError := none) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  let toks := setCalls toks
   let imports := importsOf toks
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports toks, lines := [], bodies := [], imports }

@@ -52,5 +52,5 @@ operator by itself; `oo_*` combine it with calls that change its operands,
 
 ## Status
 
-The model has neither operator yet: `behind.json` lists every probe here on
-which it is behind. Next is step 4, the model.
+The model has both operators, and no chains of them: `behind.json` lists
+every probe here on which it is behind.

@@ -17,6 +17,9 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictDecl prog s k v
   | some "DictEntry", [k, v] => entryDecl prog s k v
+  | some "Set", [t] => setDecl prog s t
+  | some "Contains", [row, t] => containsDecl prog s row t
+  | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Hasher", [] => hasherDecl
   | some "Hasher", [t] => hashDecl prog s t
   | _, _ => none
@@ -26,7 +29,9 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
-  | some "Hasher", [_] => [hasherName]
+  | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
+  | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
+  | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

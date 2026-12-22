@@ -59,6 +59,16 @@ def acceptIs : P (Option Name) := do
   unless ← acceptKw "is" do return none
   if ← acceptKw "not" then pure (some isNotCall) else pure (some isCall)
 
+/-- Reads `in` or `not in`, if either is next, and says whether it was
+`not in`. -/
+def acceptIn : P (Option Bool) := do
+  if ← acceptKw "in" then return some false
+  if (← peek) == some (.ident "not") && (← peek2) == some (.ident "in") then
+    let _ ← next
+    let _ ← next
+    return some true
+  return none
+
 /-- The float literal `d` as an expression: its exact number. -/
 def floatLiteral (d : Decimal) : P Expr :=
   match d.value? with

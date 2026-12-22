@@ -171,6 +171,8 @@ def notExpr (fuel : Nat) : P Expr :=
     else
       let a ← arith n binaryLevels
       if let some f ← acceptIs then return .call f [a, ← arith n binaryLevels]
+      if let some negated ← acceptIn then
+        return containsTest negated a (← arith n binaryLevels)
       match ← acceptOp compOps with
       | some op =>
         let b ← arith n binaryLevels
@@ -370,19 +372,20 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
       expectSym close
       pure [e]
 
-/-- Reads what follows the keys `ks` and the values `vs` of a dictionary
-literal, up to its `}`. -/
+/-- Reads what follows the keys `ks` and the values `vs` in braces, up to
+the `}`. -/
 def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   match fuel with
-  | 0 => fail "a dictionary literal too long"
+  | 0 => fail "braces too long"
   | n + 1 => do
-    if ← acceptSym "}" then return .call dictCall (ks ++ vs)
-    let k ← expr n
-    unless ← acceptSym ":" do fail "outside the subset: a set literal"
-    let (ks, vs) := (ks ++ [k], vs ++ [← expr n])
+    if ← acceptSym "}" then return bracesCall ks vs
+    let ks := ks ++ [← expr n]
+    let vs ← if ks.length == vs.length + 1 && (ks.length == 1 || !vs.isEmpty) && (← acceptSym ":")
+      then pure (vs ++ [← expr n]) else pure vs
+    unless vs.isEmpty || vs.length == ks.length do fail "expected ':' in a dictionary literal"
     if ← acceptSym "," then braces n ks vs else
       expectSym "}"
-      return .call dictCall (ks ++ vs)
+      return bracesCall ks vs
 
 /-- Reads expressions separated by commas, up to the closing symbol
 `close`. -/

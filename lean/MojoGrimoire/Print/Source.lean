@@ -1,5 +1,6 @@
 import MojoGrimoire.Print.Function
 import MojoGrimoire.Print.Printable
+import MojoGrimoire.Parse.Generics
 
 /-!
 The printer: from a program of the core calculus, as the parser reads it,
@@ -119,12 +120,23 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, and those of the functions that it
+/-- Whether the text `text` of the program `prog` uses the generic type `g` of
+the library, which it applies or calls as the callee `f`. -/
+def usesGeneric (prog : Program) (text : String) (g f : Name) : Bool :=
+  let calls := mapFuns prog (FunDecl.mapIn id fun
+    | .call c args => .call (if c == f then "" else c) args
+    | e => e)
+  !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls != prog)
+
+/-- The imports that the program `prog` with the text `text` needs: that of
+`Hasher`, when one of its functions or methods takes a hasher, those of `Set`
+and `DictEntry` where it uses them, and those of the functions that it
 imports. -/
-def importLines (prog : Program) : List String :=
+def importLines (prog : Program) (text : String) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
+    (if usesGeneric prog text "Set" setTypeCall then ["from std.collections import Set"] else []) ++
+    (if usesGeneric prog text "DictEntry" "$DictEntry" then ["from std.collections.dict import DictEntry"] else []) ++
     [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
       let used := prog.imported.filter xs.contains
       if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
@@ -140,7 +152,8 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let order := prog.declOrder
   let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
-  "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
+  let decls := decls.map ("\n".intercalate ·)
+  "\n\n".intercalate (importLines prog ("\n".intercalate decls) ++ decls) ++ "\n"
 
 /-- A struct with a destructor body and no recorded declaration gets the
 canonical one, `__deinit__(deinit self)`, which is the text its printer

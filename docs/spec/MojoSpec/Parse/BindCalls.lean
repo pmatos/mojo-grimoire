@@ -46,7 +46,7 @@ MojoGrimoire.Parse.bindCalls 10584459060873027930
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
-MojoGrimoire.Parse.sortBrackets 4343516144014940369
+MojoGrimoire.Parse.sortBrackets 12200537867885177858
 
 MojoGrimoire.Parse.bindSort 11739208403584474822
 ```

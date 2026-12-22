@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.bodiless 12511601043495227629
 
 MojoGrimoire.Comptime.typeWhere 6382734515993241693
 
-MojoGrimoire.Comptime.writtenTy 13726509577125762528
+MojoGrimoire.Comptime.writtenTy 17362844712763045659
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 

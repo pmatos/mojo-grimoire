@@ -4,10 +4,12 @@ import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Overloads
 
 /-!
-Dictionary literals (#1770).
+Dictionary literals, and the operators `in` and `not in` (#1770).
 
 Where a type of dictionaries is expected, each key and each value of a
 literal takes its type. Elsewhere the first pair alone gives the types.
+`a in b` is the method `__contains__` of `b`, whose operand `a` is
+evaluated first.
 -/
 
 namespace MojoGrimoire.Parse
@@ -48,21 +50,125 @@ def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
       some t)
   | none => (.call dictCall ((elements []).map Prod.fst), none)
 
-/-- Empty braces where the type `exp` is expected: a value of that type, made
-as a call of it with no argument is, a dictionary or another struct. Where
-no type is expected they have none, as an empty list has. -/
-def emptyBraces (prog : Program) (exp : Ty) : Expr × Option Ty :=
-  match exp with
-  | .num t => (.num (.ofInt t 0), some exp)
-  | .struct s => if (findStruct prog s).isSome && (isDictTy exp || !isAppliedName s) then (.call s [], some exp) else (.list .unknown [], none)
-  | _ => (.list .unknown [], none)
+/-- The type of the elements of the sets of the type `t`, if the program
+declares it. -/
+def setType? (prog : Program) (t : Ty) : Option Ty := do
+  let .struct s := t | none
+  guard (genericOf? s == some "Set")
+  let .list u ← (findStruct prog s).bind (·.fields.lookup entriesField) | none
+  pure u
 
-/-- What the callee `f` of a literal in braces stands for, with `n` arguments
-that `elements` gives, where the type `exp` is expected, if it is one. -/
-def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
+/-- The set of the type `t` that holds the elements `es` of the type `u`,
+which must be copied. -/
+def setValue (prog : Program) (t : Ty) (u : Ty) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
+  if es.isEmpty then (.call (typeName t) [], some t) else
+  if copyingOf prog u == .none then (.call setCall (es.map Prod.fst), none) else
+  (.call (methodCallee (appliedName "SetLiteral" [Print.tyText (.array u es.length)]) "$of")
+    (es.map (borrowedTransfer ·.1)), some t)
+
+/-- The set that the type `t`, of elements of the type `u`, makes of the `n`
+arguments that `elements` gives: of one list, a set of its elements, and
+otherwise of the arguments themselves. -/
+def setCreation (prog : Program) (t u : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+  let ofList := n == 1 && ((elements []).head?.bind (·.2)).any fun
+    | .list v | .array v _ => v == u || v == .int
+    | _ => false
+  if ofList then (.call (methodCallee (typeName t) "$from") ((elements [.list u]).map (borrowedTransfer ·.1)), some t)
+  else setValue prog t u (elements (List.replicate n u))
+
+/-- What the type `t`, if it is one of sets, makes of the `n` arguments that
+`elements` gives (`setCreation`). -/
+def setOfType? (prog : Program) (t : Ty) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) :=
+  (setType? prog t).map (setCreation prog t · n elements)
+
+/-- The type of the sets whose elements are `n` of those that `elements`
+gives, which take one type together. -/
+def setOf? (prog : Program) (n : Nat) (elements : List Ty → List (Expr × Option Ty)) : Option (Ty × Ty) := do
+  let (_, some (.array u _)) := literalResult .unknown .unknown fun u => elements (List.replicate n u) | none
+  let u := (materialized (.int 0) (some u)).getD u
+  guard (keyTy prog u && copyingOf prog u != .none)
+  pure (.struct (appliedName "Set" [Print.tyText u]), u)
+
+/-- Whether the elements `es` of a literal mix literals of integers and of
+other numbers, with no number among them whose type they could take. -/
+def mixedNumbers (es : List (Expr × Option Ty)) : Bool :=
+  let ts := es.filterMap fun r => r.2.filter Ty.isNum
+  ts.any (some · != ts.head?)
+
+/-- The parameters of the initializer of the struct `t` that the program
+declares. -/
+def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
+  let .struct s := t | none
+  guard (!isAppliedName s)
+  pure (← (callSig prog s).toOption).params
+
+/-- The set literal of the `n` elements that `elements` gives, where the
+type `exp` is expected: a value of that type, made as a call of it is, or a
+set whose elements take one type together. Those that cannot are an error
+as in a list, and empty braces of no expected type have none, as an empty
+list has. -/
+def setLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
+    (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+  if let some u := setType? prog exp then
+    let es := elements (List.replicate n u)
+    if env.fitAll prog (List.replicate n u) es then setValue prog exp u es
+    else (.call setCall (es.map Prod.fst), none)
+  else if exp.isNum && n == 1 then (elements [exp]).headD (.call setCall [], none)
+  else if let some sig := initParams? prog exp then (.call (typeName exp) ((elements (sig.map (·.ty))).map Prod.fst), some exp)
+  else if n == 0 then
+    if (dictTypes? prog exp).isSome then (.call (typeName exp) [], some exp) else (.list .unknown [], none)
+  else if exp != .unknown then (.call setCall ((elements []).map Prod.fst), none)
+  else
+    let es := mergedElems (elements (List.replicate n .unknown))
+    if mixedNumbers es then (.list .unknown (es.map Prod.fst), none) else
+    match setOf? prog n elements with
+    | some (t, u) => setValue prog t u (elements (List.replicate n u))
+    | none => (.call setCall ((elements []).map Prod.fst), none)
+
+/-- `a in b` on the operands that `elements` gives: the method
+`__contains__` of a struct, a search among the elements of a list, an array
+or a tuple, or for a text in another. A number holds itself alone. The
+elements must be comparable, which the comparison of `b` with itself
+tests. -/
+def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
+  let [a, b] := elements [] | none
+  if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  let search (row t : Ty) : Option (Expr × Option Ty) :=
+    if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
+      let [a, b] := elements [t, row] | none
+      some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
+        [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+  match ← materialized b.1 b.2 with
+  | .list t => search (.list t) t
+  | .array t n => search (.array t n) t
+  | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+  | .num _ => pure (.binary .eq a.1 b.1, some .bool)
+  | t => do
+    guard (isTupleTy t)
+    let u ← materialized a.1 a.2
+    let [a, b] := elements [u, t] | none
+    pure (.call (methodCallee (appliedName "Contains" [typeName t, Print.tyText u]) "$of")
+      [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+
+/-- What the callee `f` of a literal in braces, of `in` or of the type `Set`
+stands for, with `n` arguments that `elements` gives, where the type `exp`
+is expected, if it is one. -/
+def tableValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
-  if f != dictCall then none
-  else some (if n == 0 then emptyBraces prog exp else dictLiteral prog env exp (n / 2) elements)
+  if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
+  else if f == setCall then some (setLiteral prog env exp n elements)
+  else if f == inCall then containsCall prog elements
+  else if f == setTypeCall then
+    let es := elements []
+    match n, es.head?.bind (·.2) with
+    | 1, some (.list u) => some (setCreation prog (.struct (appliedName "Set" [Print.tyText u])) u n elements)
+    | 1, some (.array u _) =>
+      let u := (materialized (.int 0) (some u)).getD u
+      some (setCreation prog (.struct (appliedName "Set" [Print.tyText u])) u n elements)
+    | _, _ => (setOf? prog n elements).map fun (t, u) => setCreation prog t u n elements
+  else none
 
 /-- The value that `T(e₁, …, eₙ)` makes when `t` is a type of tuples, of
 optional values or of the library (`libraryInit`). Its arguments are
@@ -73,6 +179,6 @@ def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → Lis
   if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))
-  else (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
+  else setOfType? prog t n typed <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
 
 end MojoGrimoire.Parse

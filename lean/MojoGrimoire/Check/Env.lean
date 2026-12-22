@@ -126,7 +126,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
-  if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
+  if f == tupleCall || f == dictCall || f == setCall then throw (.noMatchingInit .unknown) else
+  if f == inCall then throw (.missingMethod .unknown "__contains__") else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
