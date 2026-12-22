@@ -82,7 +82,7 @@ MojoGrimoire.Check.Probe.Args.loc_eq 980057891015948704
 
 MojoGrimoire.Check.Probe.Args.node 6435969633519877237
 
-MojoGrimoire.Check.Probe.Node.unary 7297628688596129887
+MojoGrimoire.Check.Probe.Node.unary 13178285261200414844
 
 MojoGrimoire.Check.Probe.Node.binary 16761510752558010020
 

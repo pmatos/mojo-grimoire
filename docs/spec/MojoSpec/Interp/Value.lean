@@ -115,8 +115,8 @@ $`\bot` has no value to read.
 :::
 
 :::readable MojoGrimoire.Interp.Value.show
-*Definition: printing.* `print` writes an integer in decimal, a
-$`\mathsf{Bool}` or a boolean scalar as `True` or `False`, a String as its text without quotes, and a list or an array as its
+*Definition: printing.* `print` writes a number as its text, a
+$`\mathsf{Bool}` as `True` or `False`, a String as its text without quotes, and a list or an array as its
 elements written so, separated by `, ` between brackets: `[1, 2]`,
 `[[True], []]`, and `[]` when it is empty. An error prints its message.
 :::
@@ -167,9 +167,9 @@ MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 7157980258677996681
+MojoGrimoire.Interp.Value.show 1480919008395859874
 
-MojoGrimoire.Interp.Value.ofNumber 6602124727000062282
+MojoGrimoire.Interp.Value.ofNumber 14827725512045526196
 
 MojoGrimoire.Interp.Value.number? 64345789011003782
 ```

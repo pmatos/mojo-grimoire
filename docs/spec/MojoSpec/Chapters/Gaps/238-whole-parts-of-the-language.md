@@ -4,9 +4,8 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- Floating-point types and literals, such as `Float64` and `2.5`
-  ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)), `SIMD`
-  vectors of more than one lane, and `DType` as a value.
+- `SIMD` vectors of more than one lane, `DType` as a value, and the
+  functions on numbers, such as `min`, `abs` and `divmod`.
 - The operators `is` and `in`.
 - Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the
   standard library's types

@@ -76,10 +76,10 @@ def nonOperandKeywords : List String :=
 /-- Whether the token `t` can start an expression, by the compiler's
 `isPrimaryExprStart`, less `.`. Of its symbols, the lexer reads only these. -/
 def startsOperand : Tok → Bool
-  | .int _ | .str _ => true
+  | .int _ | .float _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
   | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
-  | .decimalPoint | .lineSemi _ | .newline | .indent _ | .dedent => false
+  | .lineSemi _ | .newline | .indent _ | .dedent => false
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
@@ -274,7 +274,8 @@ def chain (fuel : Nat) : P Term :=
   | n + 1 => do
     trailers n (← primary n)
 
-/-- Reads the postfix forms after the term `t` in source order. A name
+/-- Reads the postfix forms after the term `t` in source order. The method
+`x.cast[DType.int8]()` is the conversion `Int8(x)` (#1028). A name
 indexed by more than one expression and called is a call of an instance
 of a generic function with its type arguments written (`instanceName`,
 #1333); with one, it stays an index until the generic functions are
@@ -288,6 +289,11 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
+      if f == "cast" && (← atSym "[") && (← peek2) == some (.ident "DType") then
+        let u ← simdArguments "Scalar"
+        expectSym "("
+        expectSym ")"
+        return ← trailers n (.expr (.call u.simdName [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if ← acceptSym "(" then
         let args ← exprList n ")"
@@ -346,6 +352,7 @@ def primary (fuel : Nat) : P Term :=
   | n + 1 => do
     match ← peek with
     | some (.int k) => let _ ← next; pure (.expr (.int k))
+    | some (.float d) => let _ ← next; .expr <$> floatLiteral d
     | some (.str s) =>
       let _ ← next
       let (text, rest) := stringRest s (← get).toks

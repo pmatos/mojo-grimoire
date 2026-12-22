@@ -380,6 +380,27 @@ def BinOp.intOp? : BinOp → Option IntOp
   | .shiftRight => some .shiftRight
   | _ => none
 
+/-- The operation on floating-point numbers of an arithmetic operator, but
+for a power, which has rules of its own. -/
+def BinOp.floatOp? : BinOp → Option FloatOp
+  | .add => some .add
+  | .sub => some .sub
+  | .mul => some .mul
+  | .div => some .div
+  | .floorDiv => some .floorDiv
+  | .mod => some .mod
+  | _ => none
+
+/-- The comparison of floating-point numbers that an operator is. -/
+def BinOp.floatCmp? : BinOp → Option FloatCmp
+  | .lt => some .lt
+  | .le => some .le
+  | .gt => some .gt
+  | .ge => some .ge
+  | .eq => some .eq
+  | .ne => some .ne
+  | _ => none
+
 /-- An integer wrapped to 64-bit two's complement. -/
 def wrap (n : Int) : Int := (n + 2 ^ 63) % 2 ^ 64 - 2 ^ 63
 

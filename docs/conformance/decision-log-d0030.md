@@ -9,8 +9,9 @@ A stored `Float32` intermediate contributes its already rounded value.
 
 - Date: 2026-12-16
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Program: [A Float64 parameter](#a-float64-parameter). No suite program
-  yet. These floating literals still give a syntax error (exit 3).
+- Program: [A Float64 parameter](#a-float64-parameter), checked as source
+  by [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
+  program, since the result depends on the build.
 - Compiler: the first program printed `1.0078125` by default and `1.0`
   at `-O0`. Some `Float32` subnormals lost their entire magnitude.
 - Model: `ScalarFloat.cast` with destination `.bfloat16` rounds once

@@ -96,20 +96,44 @@ elements.
 :::readable MojoGrimoire.Check.decidingTy MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
 *Rule: operators.* Arithmetic, a bitwise operator and a shift take two
 numbers of one type and give a number of it, but the exponent of `**` may
-have any integer type. The bitwise operators also take two
-$`\mathsf{Bool}`s and give one. Two boolean scalars have only the bitwise
-operators, and any other that computes is `violatedConstraint` of that type.
+have another number type. The bitwise operators also take two
+$`\mathsf{Bool}`s and give one.
 $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 take two values of the same type, a number type or $`\mathsf{Bool}`,
 and give a $`\mathsf{Bool}`; $`\mathsf{and}` and $`\mathsf{or}` give
 the type of two operands of the same tested type (`testedSame`), where
 a quoted literal counts as a `String` (`decidingTy`), and otherwise take
-and give $`\mathsf{Bool}`. The signs take a number and keep its type, but a
-boolean scalar has neither. A conversion takes a number or a
+and give $`\mathsf{Bool}`. The signs take a number and keep its type. A conversion takes a number or a
 $`\mathsf{Bool}`, and any other operand is `noMatchingInit` of its type.
 $`\mathsf{not}` and $`\mathsf{truth}` take a
 $`\mathsf{Bool}`, a number, a `String`, a quoted literal or a
 list, and give a $`\mathsf{Bool}` (`testable`).
+:::
+
+:::readable MojoGrimoire.Check.hasOperator MojoGrimoire.Check.binaryConstraint
+*Rule: the operators that a number type has.* An operator on two numbers
+whose types it accepts can still be one that their type lacks. That is
+`violatedConstraint` of the type of the left operand, found at
+instantiation, after every error in the types.
+
+- An integer type has every operator, with an exponent of an integer type.
+- The boolean scalar has `&`, `|` and `^` alone.
+- A floating-point type has `+`, `-`, `*`, `/`, `//`, `%` and `**`. The
+  exponent has any integer type, or, for a type of at least 16 bits, the
+  type of the base.
+- The special floating-point types have `*` alone.
+
+Every number type has the six comparisons.
+:::
+
+:::readable MojoGrimoire.Check.hasConversion MojoGrimoire.Check.unaryConstraint
+*Rule: the signs and conversions that a number type has.* The boolean scalar
+and the special floating-point types have neither sign, and no
+floating-point type has `~`. A conversion that a type lacks is
+`violatedConstraint` too: of a $`\mathsf{Bool}` to a floating-point type
+other than `Float64`, of a floating-point number of 8 bits to an integer
+type, the boolean scalar or `Float4_e2m1fn`, and of a floating-point literal
+to an integer type or the boolean scalar.
 :::
 
 :::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
@@ -164,6 +188,14 @@ computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
 
+:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral
+*Literals of numbers.* An integer literal, or an expression made only of
+them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
+have several overloads too. So has a floating-point literal. On the left of
+any operator but `and`, `or` and `**`, a literal makes a misfit of the right
+operand `noMatchingMethod`.
+:::
+
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
 *Definition: inversion.* A number and a
 $`\mathsf{Bool}` have an $`\mathtt{\_\_invert\_\_}`; a struct has one
@@ -197,9 +229,9 @@ MojoGrimoire.Check.builtinTested 9682530023343788218
 
 MojoGrimoire.Check.testable 12644706905414962643
 
-MojoGrimoire.Check.binaryTy 3238125586900100173
+MojoGrimoire.Check.binaryTy 3769984714583461999
 
-MojoGrimoire.Check.unaryTy 15305418441583491190
+MojoGrimoire.Check.unaryTy 15484111193850511968
 
 MojoGrimoire.Check.operatorArity 10672225867324391013
 
@@ -207,7 +239,7 @@ MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
 MojoGrimoire.Check.operatorMisfit 17224459516002925283
 
-MojoGrimoire.Check.constInt 11757475794846622486
+MojoGrimoire.Check.constInt 8535554933741229963
 
 MojoGrimoire.Check.invertible 5204946369806972744
 
@@ -226,4 +258,20 @@ MojoGrimoire.Check.textual 1202598586125583326
 MojoGrimoire.Check.decidingTy 3203391483379268277
 
 MojoGrimoire.Check.computes 2034728541663097019
+
+MojoGrimoire.Check.hasOperator 8809770002015213436
+
+MojoGrimoire.Check.binaryConstraint 2487409680375214361
+
+MojoGrimoire.Check.hasConversion 17803087905973442741
+
+MojoGrimoire.Check.unaryConstraint 2405281348952153370
+
+MojoGrimoire.Check.intLiteral 14183847229073310316
+
+MojoGrimoire.Check.literalNumTy? 4726920074813192933
+
+MojoGrimoire.Check.numLiteral 15312918610840750280
+
+MojoGrimoire.Check.leftLiteral 588714201547373592
 ```

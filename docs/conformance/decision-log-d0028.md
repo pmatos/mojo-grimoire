@@ -8,8 +8,9 @@ that decides whether a fractional power gives NaN.
 
 - Date: 2026-12-16
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
-- Programs: [below](#programs). No suite program yet. The source forms
-  are still syntax errors. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
+- Programs: [below](#programs), checked as source by
+  [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
+  program, since the results depend on the build. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
   check signed powers, the direct arithmetic and the comparison.
 - Compiler: a power at `-O0` can turn a subnormal value into zero.
   The square root of a negative subnormal in a loop can give infinity.

@@ -269,13 +269,13 @@ MojoGrimoire.Check.iterationResult 8210781129244449919
 
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.operandTy.rangeElem 678246293328575046
+MojoGrimoire.Check.operandTy.rangeElem 12599117146709854965
 
 MojoGrimoire.Check.afterMethod 4428367276012957573
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 14641728425697336223
+MojoGrimoire.Check.operandTy.formTy 16091124524978477457
 
 MojoGrimoire.Check.operandTy.sameTy 17581391626098775612
 

@@ -24,6 +24,4 @@ def main():
 Here all six builds printed zero for the three casts. The specified
 results are `2.8469e-39`, `5.785636e-39` and `8.632537e-39`, matching
 the casts of local variables. Negating the inputs preserves those
-magnitudes and changes their sign. The numerical rule is defined
-separately from these source programs, whose floating literals are
-still a [gap](https://github.com/pmatos/mojo-grimoire/issues/1028).
+magnitudes and changes their sign.

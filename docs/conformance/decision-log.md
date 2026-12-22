@@ -251,7 +251,8 @@ in the logarithm separately, as in the literal and local examples.
 The human ruled this a compiler bug on 2026-12-16 (#1028). A local fourth
 power or reciprocal of positive zero can saturate at `-O0`. The model
 gives the NaN or infinity of the explicit arithmetic in those cases and
-keeps the saturation of the stable examples.
+keeps the saturation of the stable examples. A program's power whose two
+results differ stops outside the subset.
 [The entry](decision-log-d0027.md).
 
 ### D-0028: subnormal values in BFloat16 powers (provisional)

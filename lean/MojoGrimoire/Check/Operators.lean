@@ -123,8 +123,8 @@ def testable (t : Ty) : Bool :=
 
 /-- The type of the result of the operator `op` on operands of types `a` and
 `b`. The two operands of arithmetic on numbers have the same type, but the
-exponent of `**`, of any integer type (#1331). A boolean scalar has only
-the bitwise operators. `and` and `or` on two operands of the same type give it when they
+exponent of `**`, of any number type (#1331, #1028). Whether that type has
+the operator is for `binaryConstraint` to say. `and` and `or` on two operands of the same type give it when they
 give the operand that decides (`testedSame`). -/
 def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
   match op with
@@ -138,16 +138,39 @@ def binaryTy (op : BinOp) (a b : Ty) : Except CheckError Ty :=
     unless b == .bool do throw (.typeMismatch .bool b)
     pure .bool
   | _ => do
-    let boolean := a == .bool || a == .num .bool
-    unless a matches .num _ || boolean && op.isBitwise do throw (.typeMismatch .int a)
-    unless b == a || op == .pow && !boolean && b matches .num (.int _) do throw (.typeMismatch a b)
-    if boolean && !op.isBitwise then throw (.violatedConstraint a (binaryMethod op))
+    unless a matches .num _ || a == .bool && op.isBitwise do throw (.typeMismatch .int a)
+    unless b == a || op == .pow && a != .num .bool && b.isNum && b != .num .bool do
+      throw (.typeMismatch a b)
     pure a
 
 /-- Whether the operator `op` compares: `<`, `<=`, `>`, `>=`, `==` or
 `!=`. -/
 def compares (op : BinOp) : Bool :=
   op matches .lt | .le | .gt | .ge | .eq | .ne
+
+/-- Whether `op` computes: any operator but a comparison, `and` and `or`. -/
+def computes (op : BinOp) : Bool := !compares op && op != .and && op != .or
+
+/-- Whether the number type `t` has the operator `op`, no comparison, with a
+right operand of the number type `u`. A boolean scalar has only the
+bitwise operators, and a floating-point type has none on bits. Only a
+floating-point type of at least 16 bits has a power whose exponent is of
+its own type. A special format has only `*`. -/
+def hasOperator (op : BinOp) (t u : NumTy) : Bool :=
+  match t with
+  | .int _ => op != .pow || u.isInt
+  | .bool => op.isBitwise
+  | .float f => op.floatOp?.isSome || op == .pow && (u.isInt || u == t && f.width ≥ 16)
+  | .special _ => op == .mul
+
+/-- The error of the operator `op` on two numbers of the types `a` and `b`
+whose type lacks it (`hasOperator`). The compiler finds it once it builds
+the function for the program to call. -/
+def binaryConstraint (op : BinOp) (a b : Ty) : Option CheckError :=
+  match a, b with
+  | .num t, .num u =>
+    if computes op && !hasOperator op t u then some (.violatedConstraint a (binaryMethod op)) else none
+  | _, _ => none
 
 /-- The error of the comparison `op` of an operand of type `ta` with the
 right operand `b`, found before they are read: an empty literal with no
@@ -159,9 +182,6 @@ def boolLiteralMisfit (op : BinOp) (ta : Option Ty) (b : Expr) : Option CheckErr
   if compares op && ta == some .bool &&
       b matches .list .unknown [] then some (.typeMismatch .bool .unknown)
   else none
-
-/-- Whether `op` computes: any operator but a comparison, `and` and `or`. -/
-def computes (op : BinOp) : Bool := !compares op && op != .and && op != .or
 
 /-- The type of the result of the binary operator `op` on a left operand of
 the type `a`: a `Bool` for a comparison, `and` and `or`. Otherwise it is
@@ -179,8 +199,7 @@ def binaryResult (op : BinOp) (a : Option Ty) : Ty :=
 def unaryTy (op : UnOp) (a : Ty) : Except CheckError Ty :=
   match op with
   | .neg | .pos =>
-    if a == .num .bool then throw (.violatedConstraint a (unaryMethod op))
-    else if a matches .num _ then pure a
+    if a matches .num _ then pure a
     else throw (.typeMismatch .int a)
   | .not | .truth => if testable a then pure .bool else throw (.typeMismatch .bool a)
   | .invert =>
@@ -188,12 +207,35 @@ def unaryTy (op : UnOp) (a : Ty) : Except CheckError Ty :=
     else throw (.typeMismatch .int a)
   | .cast t => if a matches .num _ | .bool then pure (.num t) else throw (.noMatchingInit (.num t))
 
+/-- Whether the number type `t` has a conversion from a value of the type
+`u`: a `Bool` converts to an integer type, to the boolean scalar and to
+`Float64`, and an 8-bit floating-point value to no integer type, nor to
+the boolean scalar or the four-bit format. -/
+def hasConversion (t : NumTy) : Ty → Bool
+  | .bool => !t.isFloat || t == .float .float64
+  | .num (.float f) => f.width != 8 || t.isFloat && t != .special .e2m1fn
+  | .num _ => true
+  | _ => false
+
+/-- The error of the operator `op` on the operand `a` of the type `ta`, a
+number or what is converted to one, that the type lacks. The boolean
+scalar and the special formats have no sign, a floating-point number has
+no `~`, and a float literal converts to a floating-point type alone. -/
+def unaryConstraint (op : UnOp) (a : Expr) (ta : Ty) : Option CheckError :=
+  let lacking := some (.violatedConstraint ta (unaryMethod op))
+  match op, ta with
+  | .neg, .num .bool | .neg, .num (.special _) | .pos, .num .bool | .pos, .num (.special _) => lacking
+  | .invert, .num (.float _) | .invert, .num (.special _) => lacking
+  | .cast t, _ =>
+    if hasConversion t ta && (t.isFloat || !(a matches .num (.literal _))) then none else lacking
+  | _, _ => none
+
 /-- The value of an index made only of integer literals, negation, inversion, `+`, `-`,
 `*`, `//` and `%`: Mojo computes it when it compiles the program, with
 `BinOp.arith`, as the interpreter does at run time. -/
 def constInt : Expr → Option Int
   | .int k => some k
-  | .num x => some x.toInt
+  | .num x => x.toInt?
   | .unary .neg a => (constInt a).map (- ·)
   | .unary .pos a => constInt a
   | .unary .invert a => (constInt a).map (fun x => -(x + 1))
@@ -201,6 +243,30 @@ def constInt : Expr → Option Int
     let f ← op.arith
     pure (f (← constInt a) (← constInt b))
   | _ => none
+
+/-- Whether `e` is made of integer literals, negation, inversion and
+arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
+def intLiteral : Expr → Bool
+  | .int _ => true
+  | .unary .neg a | .unary .pos a | .unary .invert a => intLiteral a
+  | .binary op a b => op.intOp?.isSome && intLiteral a && intLiteral b
+  | _ => false
+
+/-- The type that a literal of a number has where nothing gives it another,
+`Int` or `Float64`; none for any other expression. The operators of both
+kinds of literal have several overloads. -/
+def literalNumTy? (e : Expr) : Option Ty :=
+  if intLiteral e then some .int
+  else if e matches .num (.literal _) then some (.num (.float .float64)) else none
+
+/-- Whether `e` is a literal of a number (`literalNumTy?`). -/
+def numLiteral (e : Expr) : Bool :=
+  (literalNumTy? e).isSome
+
+/-- The type of the literal `a` on the left of an operator that has several
+overloads there: every operator of numbers but `**`. -/
+def leftLiteral (op : BinOp) (a : Expr) : Option Ty :=
+  (literalNumTy? a).filter fun _ => op != .and && op != .or && op != .pow
 
 /-- The number of operands, `self` among them, that the operator method
 `m` takes, for the operator methods that inference calls (#191): two for

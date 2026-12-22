@@ -361,5 +361,5 @@ MojoGrimoire.Check.withSlotted 9736892710527478247
 
 MojoGrimoire.Check.withFlag 17905623246248246767
 
-MojoGrimoire.Check.intSingle? 3940894472035346120
+MojoGrimoire.Check.intSingle? 1368206717730866418
 ```

@@ -253,7 +253,7 @@ fits it, and a literal that the compiler converts (`convertsLiteral`) is
 left to the checks that follow. -/
 def operandMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option CheckError) := do
   let formTy := if op == .and || op == .or then lackingTy prog (operandTy prog) else operandTy prog
-  let ta ← if intLiteral a then pure none else formTy a
+  let ta ← if numLiteral a then pure none else formTy a
   let tb ← if compares op && b matches .list .unknown [] then pure (some .unknown)
     else formTy b
   let tb := if convertsLiteral op a b ta tb then none else tb
@@ -270,8 +270,8 @@ def byRef (prog : Program) (op : BinOp) (e other : Expr) : CheckM Bool := do
 /-- The parameter that the right operand `b` is checked against, before
 #166's conversions: only a list's `other` of `==` and `!=`. -/
 def rightParam (op : BinOp) (a b : Expr) (ta : Ty) : Option (Fit × Param) :=
-  if intLiteral a && op != .and && op != .or && op != .pow then
-    some (.overload (binaryMethod op), ⟨.read, "rhs", .int⟩)
+  if let some t := leftLiteral op a then
+    some (.overload (binaryMethod op), ⟨.read, "rhs", t⟩)
   else if (op == .eq || op == .ne) && ta matches .list _ && b matches .list (.list _) _ then
     some (.call, ⟨.read, "other", ta⟩)
   else none
@@ -295,7 +295,7 @@ comparison with an array or a list is left to its overloads. -/
 def operandMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option CheckError) := do
   if !compares op || (← keepsBefore prog op a b) then
     return ← Before.operandMisfit prog op a b
-  let ta ← if intLiteral a then pure none else operandTy prog a
+  let ta ← if numLiteral a then pure none else operandTy prog a
   let tb ← operandTy prog b
   let fa ← if b matches .list .. || !(a matches .list .unknown _) then pure none
     else operandFit prog op a tb true
@@ -332,8 +332,8 @@ the comparisons of an array or a list take an `other` of its type, to
 which a literal on the right is converted (`convertsTo`). Inference gives
 such a literal that type. -/
 def rightParam (op : BinOp) (a b : Expr) (ta : Ty) : Option (Fit × Param) :=
-  if intLiteral a && op != .and && op != .or && op != .pow then
-    some (.overload (binaryMethod op), ⟨.read, "rhs", .int⟩)
+  if let some t := leftLiteral op a then
+    some (.overload (binaryMethod op), ⟨.read, "rhs", t⟩)
   else if convertsTo op ta && literalTy b == some ta then
     some (.call, ⟨.read, "other", ta⟩)
   else none

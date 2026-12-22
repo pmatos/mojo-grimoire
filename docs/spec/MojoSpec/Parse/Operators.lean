@@ -32,6 +32,11 @@ in-place method of $`p`'s struct, or with `p = p + e`, and likewise for the
 other operators.
 :::
 
+:::readable MojoGrimoire.Parse.floatLiteral
+*Floating-point literals.* A decimal floating-point literal is an
+expression that denotes its exact value.
+:::
+
 :::readable MojoGrimoire.Parse.isSimdName MojoGrimoire.Parse.simdArguments (pin := MojoGrimoire.Core.NumTy.ofDType?)
 *Definition: scalar types by their `DType`.* `Scalar[DType.t]` and
 `SIMD[DType.t, 1]` name the number type of the element type $`t`. A `SIMD`
@@ -53,7 +58,7 @@ MojoGrimoire.Parse.binaryLevels 5740250444058543272
 
 MojoGrimoire.Parse.powOps 9686067315553277007
 
-MojoGrimoire.Parse.acceptOp 11543880485101959789
+MojoGrimoire.Parse.acceptOp 9649063456534514178
 
 MojoGrimoire.Parse.augOps 10506839826781507412
 
@@ -61,7 +66,9 @@ MojoGrimoire.Parse.augCallee 12094097229775910933
 
 MojoGrimoire.Parse.isSimdName 14027077901595894499
 
-MojoGrimoire.Parse.simdArguments 5230694510250050410
+MojoGrimoire.Parse.simdArguments 2923431170258816321
 
-MojoGrimoire.Core.NumTy.ofDType? 11610596732582417409
+MojoGrimoire.Core.NumTy.ofDType? 1006962634569510163
+
+MojoGrimoire.Parse.floatLiteral 4855821096396641160
 ```

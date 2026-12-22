@@ -124,7 +124,7 @@ follow. A comparison that is checked without conversion
 operand is passed by reference. A literal whose fit is unknown gives no type, and is
 left to the checks that follow, as without conversion. A $`\mathsf{Bool}` on
 the left of an empty literal with no type is a type mismatch, with
-conversion and without (`boolLiteralMisfit`). An integer literal on
+conversion and without (`boolLiteralMisfit`). A literal of a number on
 the left gives no type, so that its overloads report a comparison with
 an array or a list (`noMatchingMethod`). An operand compared as an array
 or a list is passed by reference, as the comparisons of `Array` and
@@ -227,7 +227,7 @@ MojoGrimoire.Check.operandFit 16598407430600936213
 
 MojoGrimoire.Check.fitTy 10411612434990089336
 
-MojoGrimoire.Check.operandMisfit 16762543596214998898
+MojoGrimoire.Check.operandMisfit 4636727076041209741
 
 MojoGrimoire.Check.byRef 16182507952385304251
 
@@ -245,13 +245,13 @@ MojoGrimoire.Check.Before.holdsLiteral 18059259958717026018
 
 MojoGrimoire.Check.Before.convertsLiteral 16546942135790701583
 
-MojoGrimoire.Check.Before.operandMisfit 10065310194229597068
+MojoGrimoire.Check.Before.operandMisfit 15014872369615383788
 
 MojoGrimoire.Check.Before.byRef 4261525148402296500
 
-MojoGrimoire.Check.Before.rightParam 12253989289065265103
+MojoGrimoire.Check.Before.rightParam 6592623865021492495
 
-MojoGrimoire.Check.rightParam 14733281914060707668
+MojoGrimoire.Check.rightParam 13346750587532084257
 
 MojoGrimoire.Check.rightParamOf 7886158151512438097
 

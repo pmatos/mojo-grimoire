@@ -57,6 +57,12 @@ missing exponent. For example, `1_2.0_05_0e-0_1` denotes
 $`120050 \times 10^{-5}`.
 :::
 
+:::readable MojoGrimoire.Parse.Decimal.value? MojoGrimoire.Parse.decimalPlaces
+*The value of the literal.* The literal denotes the rational number
+$`c \times 10^p`, with no rounding. An exponent $`p` further from zero than
+$`2^{17}` is outside the subset, unless the coefficient is zero.
+:::
+
 ```pins
 MojoGrimoire.Parse.Decimal 1207450877499144141
 
@@ -67,4 +73,8 @@ MojoGrimoire.Parse.scanDecimal 6082420071762650238
 MojoGrimoire.Parse.scanInteger 8626130328572561385
 
 MojoGrimoire.Parse.scanInteger.digits 126593853499279596
+
+MojoGrimoire.Parse.Decimal.value? 8417637090080171366
+
+MojoGrimoire.Parse.decimalPlaces 5884891224595513211
 ```

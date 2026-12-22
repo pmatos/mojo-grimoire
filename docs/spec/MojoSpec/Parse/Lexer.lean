@@ -35,17 +35,17 @@ of the simple statement on the line before, or rejects.
 $$`\begin{array}{lcl}
 \mathit{tok} & ::= & \mathit{name} \\
  & \mid & n \\
+ & \mid & c \times 10^{p} \\
  & \mid & \mathit{string} \\
  & \mid & \mathit{symbol} \\
- & \mid & \mathsf{decimalPoint} \\
  & \mid & \mathsf{lineSemi}~c \\
  & \mid & \mathsf{newline} \\
  & \mid & \mathsf{indent}~c \\
  & \mid & \mathsf{dedent}
 \end{array}`
 
-A token is a name or keyword, a natural-number literal, a string literal,
-a symbol, a decimal point, a `;` that starts a line with indentation
+A token is a name or keyword, a natural-number literal, a decimal
+floating-point literal, a string literal, a symbol, a `;` that starts a line with indentation
 $`c`, the end of a logical line, or a change of indentation, where
 $`\mathsf{indent}~c` gives the new indentation $`c`. Each token
 carries the line it starts on, counted from 1. A syntax error, in the
@@ -61,7 +61,7 @@ A name starts with a letter or `_` and continues with letters,
 digits and `_`.
 :::
 
-:::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits MojoGrimoire.Parse.decimalSuffix
+:::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits
 *Integer literals.* Each literal denotes an exact natural number.
 The sign in `-0xF` is a separate operator. A decimal literal starts with
 a nonzero digit, or consists entirely of zeros, ignoring underscores.
@@ -81,12 +81,18 @@ run of zeros and underscores ends before a nonzero digit, so `007` and
 argument is expected. In the same way, `0b102` gives two numbers, but
 `0b2` has no binary digit and is an error in the text itself.
 
+:::
+
+:::readable MojoGrimoire.Parse.scanNumber (pin := MojoGrimoire.Parse.scanInteger) (pin := MojoGrimoire.Parse.scanDecimal)
+*Integer or floating-point.* A number is a floating-point literal when a
+decimal point or an exponent is attached to its digits, and an integer
+literal otherwise.
+
 A fraction or exponent cannot be attached to a prefixed integer. In
 `0xff.copy()` and `0b1e2`, the initial zero stands alone, followed by
 a name. A call with either as its argument fails on the line of the
-prefix. In `01.1` the initial `01` is already an error. The digits
-after the dot in `1.01` or after the sign in `1e-01` do not start
-another integer.
+prefix. In `01.1` the initial `01` is already an error, while the digits
+after the dot in `1.01` or after the sign in `1e-01` may start with zero.
 
 A dot immediately after a decimal numeral or immediately before a
 fractional digit is a decimal point. In `1_2.copy()` the point belongs
@@ -173,7 +179,7 @@ neither.
 :::
 
 ```pins
-MojoGrimoire.Parse.Tok 2651584579250610901
+MojoGrimoire.Parse.Tok 12284426620013379683
 
 MojoGrimoire.Parse.Token 16025196878780415509
 
@@ -193,9 +199,7 @@ MojoGrimoire.Parse.scanInteger.inBase 12228395590794949617
 
 MojoGrimoire.Parse.scanInteger.digits 126593853499279596
 
-MojoGrimoire.Parse.decimalSuffix 1424630665352552456
-
-MojoGrimoire.Parse.lexChars 2266910574855931644
+MojoGrimoire.Parse.lexChars 2035546389959893064
 
 MojoGrimoire.Parse.lexLine 519862990473535579
 
@@ -220,4 +224,8 @@ MojoGrimoire.Parse.stringEscape 3429327519834642033
 MojoGrimoire.Parse.OpenString 806312218978061194
 
 MojoGrimoire.Parse.scanString 16169967603171062924
+
+MojoGrimoire.Parse.scanNumber 14604629342050246850
+
+MojoGrimoire.Parse.scanDecimal 6082420071762650238
 ```

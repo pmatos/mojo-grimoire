@@ -45,11 +45,11 @@ value when the new one is stored. So does an operation declared `raises`
 :::
 
 ```pins
-MojoGrimoire.Elab.borrowOf 14711460426505377645
+MojoGrimoire.Elab.borrowOf 15121859327063809054
 
 MojoGrimoire.Elab.opRaises 11924451374265484484
 
-MojoGrimoire.Elab.borrowArgs 14321466857292767407
+MojoGrimoire.Elab.borrowArgs 15668630381474196075
 
 MojoGrimoire.Elab.byRefPlaces 16016987595915792829
 

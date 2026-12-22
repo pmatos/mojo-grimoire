@@ -70,14 +70,17 @@ private def bi : List String :=
 #guard ((parse ("\n".intercalate (bi ++ ["def main():", "    var s = BI(2)",
     "    print(not s)"]))).toOption.map (run · 100000)) == some (.finished ["-3"])
 
--- Not yet: a constant test that an integer literal gives, which the
+-- A condition that is a literal is its truth value.
+#guard runMain ["if 0:", "    print(len(xs))"] == some (.finished [])
+#guard runMain ["if 1.5:", "    print(1)", "print(not 0, not 0.5)"] == some (.finished ["1", "True False"])
+
+-- Not yet: another constant test, which the
 -- compiler folds, and code it makes dead is no use of what it names: the
 -- pin destroys a value used only there earlier than the model (#346). The
 -- model keeps the `typeMismatch` it gave before #187, unless the dead
 -- operand is a literal.
 #guard runMain ["var r = 1 or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard runMain ["var r = True or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
-#guard runMain ["if 0:", "    print(len(xs))"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard runMain ["print(1 or 2, 0 or x, not 0)"] == some (.finished ["1 2 True"])
 -- So does any test of an `Int` or a list in a function that holds such a
 -- test, a `Bool` literal one or one the compiler folds from `and` and `or`.

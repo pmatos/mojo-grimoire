@@ -6,8 +6,9 @@ import MojoGrimoire.Check.Generics
 The conversions that a program writes as calls of a type: `T(x)` for a
 number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 
-`T(x)` of a number or a `Bool` gives its value wrapped to `T`, `T()` is
-zero, and of an integer literal it is a constant. A struct that conforms
+`T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
+`T()` is zero, and of a literal of a number it is a constant. `Bool` of
+one is a value too, not a test that the compiler knows. A struct that conforms
 to `Intable` is converted by its `__int__`, and to `Bool` by its
 `__bool__` when it conforms to `Boolable`. No other value converts to a
 number type, but the text that `Int` reads. The bounds of a number type,
@@ -33,7 +34,9 @@ def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr)
   let (e, u) := if e matches .list .unknown [_] then env.retype prog (.num t) e else (e, u)
   match e, structConversion prog "Intable" "__int__" e u with
   | .int n, _ => (.num (.ofInt t n), some (.num t))
-  | _, some (e, u) =>
+  | .num (.literal _), _ => given (.num t) (e, u)
+  | _, some (e', u') =>
+    let (e, u) := if t.isFloat then (e, u) else (e', u')
     if u == some (.num t) then (e, u) else (.unary (.cast t) e, some (.num t))
   | _, none => (.unary (.cast t) (borrowedTransfer e), some (.num t))
 
@@ -52,7 +55,8 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     if f != "Bool" || !builtinName prog f then none else
     match args.get with
     | [] => some (.bool false, some .bool)
-    | [(.int n, _)] => some (.bool (n != 0), some .bool)
+    | [(.int n, _)] => some (.unary .truth (.num (.bool (n != 0))), some .bool)
+    | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
       else structConversion prog "Boolable" "__bool__" e u
@@ -67,7 +71,7 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) : Place → Option (Expr × 
       | some (.num t) => some t
       | some _ => none
       | none => numberCallee? prog x
-    return (.num (← numberBound t m), some (.num t))
+    return (← numberBound t m, some (.num t))
   | _ => none
 
 end MojoGrimoire.Parse

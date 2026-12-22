@@ -25,6 +25,11 @@ def typeLayout (table : List (Name × Layout)) : Ty → Option Layout
     | 8 => some .bool
     | _ => none
   | .num .bool => some .bool
+  | .num (.float f) => match f.width with
+    | 64 => some .int
+    | 8 => some .bool
+    | _ => none
+  | .num (.special _) => none
   | .bool => some .bool
   | .string => some .string
   | .list _ => some .list

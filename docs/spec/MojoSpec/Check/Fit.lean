@@ -66,7 +66,7 @@ where a `String` is expected, and fits no other type.
 of parameters, the call reports the mismatch according to its fit.
 :::
 
-:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound MojoGrimoire.Check.literalOnly MojoGrimoire.Check.staticArg
+:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.numberIndex MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound MojoGrimoire.Check.literalOnly MojoGrimoire.Check.staticArg
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
@@ -94,7 +94,9 @@ value of a literal's type bound to a `mut` `String` parameter does not
 fit, since it does not convert to a place. A parameter that takes only
 a literal, the fill of a padding method or the argument of a literal's
 `__add__` called by name, gives `typeMismatch` for any argument whose
-type is not a literal's (`literalOnly`, `staticArg`).
+type is not a literal's (`literalOnly`, `staticArg`). A number of no
+integer type as the index of a list or an array is `violatedConstraint`,
+found at instantiation (`numberIndex`).
 Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
@@ -242,12 +244,6 @@ index zero. A negative list index fails when the getter is instantiated.
 An index into a range has neither an upper nor a lower bound.
 :::
 
-:::readable MojoGrimoire.Check.intLiteral
-*Integer literals.* An integer literal, or an expression made only of
-them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
-have several overloads too.
-:::
-
 :::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral
 *Rule: a literal of the wrong length where an $`\mathsf{Int}` is
 expected.* A literal $`[e^*]_{\mathsf{Int}}` of any length but 1, which
@@ -271,8 +267,6 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.intLiteral 6698361449637950058
-
 MojoGrimoire.Check.Fit 12533026167032967115
 
 MojoGrimoire.Check.extendShape 15386090718510733391
@@ -285,7 +279,7 @@ MojoGrimoire.Check.Fit.misfit 5456905318271465104
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
-MojoGrimoire.Check.expectArg 403840745123551540
+MojoGrimoire.Check.expectArg 7827824704594887628
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
@@ -301,7 +295,7 @@ MojoGrimoire.Check.literalElem 3223351860025815035
 
 MojoGrimoire.Check.emptyFirst 14604428925874195855
 
-MojoGrimoire.Check.holdsEmpty 15237792947987226512
+MojoGrimoire.Check.holdsEmpty 14671322226051994084
 
 MojoGrimoire.Check.iterableLiteralTy 971489590418814165
 
@@ -311,9 +305,9 @@ MojoGrimoire.Check.RangeArgs 8402139061568831157
 
 MojoGrimoire.Check.RangeArgs.append 4917043270720500079
 
-MojoGrimoire.Check.wrongIntLiteral 11901045265702369270
+MojoGrimoire.Check.wrongIntLiteral 8315793700421292500
 
-MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
+MojoGrimoire.Check.rejectIntLiteral 11889160655193902226
 
 MojoGrimoire.Check.expectBound 11521396089772970675
 
@@ -342,4 +336,6 @@ MojoGrimoire.Check.typeName 9353255088449738543
 MojoGrimoire.Check.staticArg 16769383557264459480
 
 MojoGrimoire.Check.literalOnly 12931282516716757630
+
+MojoGrimoire.Check.numberIndex 15084848756327202720
 ```

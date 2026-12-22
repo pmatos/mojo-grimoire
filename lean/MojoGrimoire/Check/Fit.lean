@@ -125,6 +125,14 @@ of its type cannot. Nested renaming, widening a convention and adding
 def lateFnConversion (expected actual : Ty) : Bool :=
   !fnConverts actual expected && nameConverts actual expected
 
+/-- Whether an argument of the type `actual` is an index, where an `Int` is
+expected, of a list or an array, but a number of no integer type. The
+compiler takes a number of any type there, and finds that this one is no
+index once it builds the function (#1028). -/
+def numberIndex (fit : Fit) (expected actual : Ty) : Bool :=
+  expected == .int && actual.isNum && !(actual matches .num (.int _)) &&
+    fit matches .overload "__getitem__" | .overload "__setitem__"
+
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`converts`), by the error that `fit`
 reports. The compiler chooses a candidate before it converts a function
@@ -134,7 +142,8 @@ value that only a name could convert (`lateFnConversion`), and then fails
 implicit copy does, after every argument's misfit (`copyTier`), so it
 passes while copies are not checked. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless expected == actual || converts actual expected do
+  if numberIndex fit expected actual then instThrow (.violatedConstraint actual "__mlir_index__")
+  else unless expected == actual || converts actual expected do
     if nameConverts actual expected then
       if (← get).copyChecks then throw (CheckError.typeMismatch expected actual)
     else throw (fit.misfit (CheckError.typeMismatch expected actual))
@@ -336,14 +345,6 @@ def checkConstantIndex (prog : Program) (p : Place) (i : Expr) (base : Option Ty
     if n.isSome then instThrow err else instRecord (.fail err)
   if let some n := n then
     if n ≤ k then instThrow (CheckError.constantIndexOutOfBounds (.index p i))
-
-/-- Whether `e` is made of integer literals, negation, inversion and
-arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
-def intLiteral : Expr → Bool
-  | .int _ => true
-  | .unary .neg a | .unary .pos a | .unary .invert a => intLiteral a
-  | .binary op a b => op.intOp?.isSome && intLiteral a && intLiteral b
-  | _ => false
 
 /-- The elements of a literal `[e₁, …, eₙ]`, `n ≠ 1`, typed `Int`, as
 inference types one where an `Int` is expected (#153, #154). -/

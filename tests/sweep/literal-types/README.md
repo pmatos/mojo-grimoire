@@ -125,11 +125,21 @@ itself and `w_var_K` a variable holding it. Their class is always
 
 ## The model
 
-The model agrees with 40 of the 144 probes, among them the array
-literal's missing `+`, `append` and truth, the folded `i760` and `i936`,
-and the rejections of rule 5. This folder's own `behind.json` lists the
-other 104 under #1598, `i138` and `i1255` included, which moved there
-from the shared list.
+The model agrees with 106 of the 144 probes. This folder's own
+`behind.json` lists the other 38 under #1598, which wait on:
+
+- expressions that the model does not read: the conditional expression
+  (`c_ternary_*`, `m_ternary_*`, `w_*_ternary_*`), `in` and chained
+  comparisons (`l_lit_in`, `o_compare_*`), and dictionaries, sets and
+  tuples (`m_dict_values`, `m_set_mixed`, `m_tuple_parts`, `w_*_dict`,
+  `w_*_set`, `w_*_tuple`);
+- `None` as a value (`c_none_if`, `w_*_none`);
+- an array of literals in a loop, and an index into a literal
+  (`a_array_use`, `l_lit_for*`, `l_lit_index`), and an array type of a
+  written size (`a_array_merge_size`);
+- a list literal to the right of `+` and `+=` (`l_*add_lit`,
+  `l_*add_int_lit`, `l_*add_float_lit`), #1428;
+- `i138` and `i1255`.
 
 ## Programs left out
 
