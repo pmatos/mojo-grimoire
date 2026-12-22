@@ -17,12 +17,14 @@ from conformance import check, name_of, programs
 from conformance_compiler import Result
 from conformance_lists import (
     BEHIND,
+    DECISION_LOG,
     INSTALLER,
     REFERENCE,
     SUITE,
+    Excuses,
+    Judgement,
     Pin,
     base_problems,
-    check_behind,
     load_behind,
     load_known,
     main,
@@ -54,10 +56,51 @@ V1, V2 = "1.4.0.dev2026010105", "1.4.0.dev2026020105"
 P1, P2 = (read_pin(installer(v, w)) for v, w in ((V1, "a"), (V2, "b")))
 
 
+NAMES = {"a/b", "a/k"}
+LOG = DECISION_LOG.read_text()
+
+
+class Judged(unittest.TestCase):
+    """What the lists make of one program's differences from the compiler."""
+
+    LISTS = Excuses({"a/b": 5}, {"a/k": "D-0003"})
+
+    def test_an_unlisted_program(self):
+        self.assertEqual(self.LISTS.judge("a/x", []), Judgement("agree", []))
+        self.assertEqual(
+            self.LISTS.judge("a/x", ["one", "two"]),
+            Judgement("disagree", ["one", "two"]),
+        )
+
+    def test_a_listed_disagreement_is_excused_and_says_why(self):
+        for name, state, why in (
+            ("a/k", "known", "known disagreement, D-0003"),
+            ("a/b", "behind", "behind, #5: one; two"),
+        ):
+            with self.subTest(name):
+                found = self.LISTS.judge(name, ["one", "two"])
+                self.assertEqual(found, Judgement(state, [why]))
+                self.assertTrue(found.excused)
+
+    def test_a_listed_agreement_must_leave_its_list(self):
+        for name, why in (("a/k", "known.json"), ("a/b", "behind.json")):
+            with self.subTest(name):
+                found = self.LISTS.judge(name, [])
+                self.assertEqual(found.state, "disagree")
+                self.assertIn(f"agrees, but {why} lists it under", found.lines[0])
+
+    def test_only_a_known_bug_excuses_what_cannot_be_compared(self):
+        self.assertEqual(
+            self.LISTS.judge("a/b", ["crash"], comparable=False),
+            Judgement("disagree", ["crash"]),
+        )
+        self.assertTrue(self.LISTS.judge("a/k", ["crash"], comparable=False).excused)
+
+
 class TheList(unittest.TestCase):
     def test_the_suites_list_is_sound(self):
         names = {name_of(p) for p in programs()}
-        self.assertEqual(check_behind(load_behind(), load_known(), names), [])
+        self.assertEqual(Excuses(load_behind(), load_known()).problems(names, LOG), [])
 
     def test_each_kind_of_problem(self):
         for behind, why in (
@@ -68,10 +111,10 @@ class TheList(unittest.TestCase):
             ({"a/b": 0}, "not an issue"),
         ):
             with self.subTest(behind):
-                found = check_behind(behind, {"a/k": "D-0003"}, {"a/b", "a/k"})
+                found = Excuses(behind, {"a/k": "D-0003"}).problems(NAMES, LOG)
                 self.assertEqual(len(found), 1)
                 self.assertIn(why, found[0])
-        self.assertEqual(check_behind({"a/b": 5}, {}, {"a/b"}), [])
+        self.assertEqual(Excuses({"a/b": 5}, {}).problems(NAMES, LOG), [])
 
     def test_a_malformed_list_is_named(self):
         for text in ("null", "[]", "{}", '{"behind": []}'):

@@ -10,7 +10,7 @@ from unittest import mock
 
 import sweep
 from conformance_compiler import Result
-from sweep import check, kind, list_problems, main, parse_args, run, verdict
+from sweep import check, kind, main, parse_args, run
 
 RUN_1 = Result("finished", ("1",))
 RUN_2 = Result("finished", ("2",))
@@ -111,19 +111,6 @@ class Guard(unittest.TestCase):
     """`check`, which runs every recorded probe and lets only those that
     a list of the sweep names disagree."""
 
-    def test_the_verdict_on_one_probe(self):
-        behind = {"f/listed": 1582}
-        self.assertIsNone(verdict("f/plain", True, behind))
-        self.assertIsNone(verdict("f/listed", False, behind))
-        self.assertIn("take it off", verdict("f/listed", True, behind))
-        self.assertIn("does not list it", verdict("f/plain", False, behind))
-
-    def test_the_list_names_programs_and_issues(self):
-        problems = list_problems({"f/a": 1, "f/gone": 2, "f/b": "x"}, {"f/a", "f/b"})
-        self.assertEqual(len(problems), 2)
-        self.assertTrue(any("f/gone" in p for p in problems))
-        self.assertTrue(any("not an issue" in p for p in problems))
-
     def run_check(self, results, behind):
         """`check` on the probes `results`, name to (recorded, model)."""
         directory = tempfile.TemporaryDirectory()
@@ -147,7 +134,7 @@ class Guard(unittest.TestCase):
             ),
             mock.patch.object(sweep, "recorded", side_effect=lambda p: by_path[p][0]),
             mock.patch.object(sweep, "run", side_effect=lambda p, m: by_path[p][1]),
-            mock.patch.object(sweep, "load_behind", return_value=behind),
+            mock.patch.object(sweep, "load_sweep_behind", return_value=behind),
             mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}),
             mock.patch("sys.stdout", out),
             redirect_stderr(err),
