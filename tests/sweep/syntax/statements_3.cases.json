@@ -1,0 +1,12 @@
+{"template": "program.template", "cases": [
+{"name": "de_mixed_tuple2", "statements": ["def main():\n    var a = 1\n    a, var x = 3, 4\n    print(x, a)"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "de_swap", "statements": ["def main():\n    var a = 1\n    var b = 2\n    a, b = b, a\n    print(a, b)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "de_paren_target", "statements": ["def main():\n    var a = 1\n    (a) = 3\n    print(a)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "de_paren_tuple_target", "statements": ["def main():\n    var a = 1\n    var b = 1\n    (a, b) = 3, 4\n    print(a, b)"], "outcome": "finished", "stdout": ["3 4"]},
+{"name": "de_list_target", "statements": ["def main():\n    var a = 1\n    var b = 1\n    [a, b] = [3, 4]\n    print(a, b)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "de_lit_target", "statements": ["def main():\n    1 = 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "de_call_target", "statements": ["def main():\n    print(1) = 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "de_op_target", "statements": ["def main():\n    var a = 1\n    a + 1 = 2"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "de_tern_target", "statements": ["def main():\n    var a = 1\n    var b = 1\n    a if True else b = 2\n    print(a, b)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "de_aug_tuple", "statements": ["def main():\n    var a = 1\n    var b = 1\n    a, b += 1, 2"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Tuple[Int, Int]' does not implement the '__iadd__' method"}
+]}

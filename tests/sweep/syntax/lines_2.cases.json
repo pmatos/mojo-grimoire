@@ -1,0 +1,21 @@
+{"template": "program.template", "cases": [
+{"name": "in_cr", "statements": ["def main():\r    print(1)\r    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "in_crlf", "statements": ["def main():\r\n    print(1)\r\n    print(2)\r"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "in_ff_space", "statements": ["def main():\n    print(1 +\f 2)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "in_nul", "statements": ["def main():\n    print(1)\u0000\n    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "in_nul_str", "statements": ["def main():\n    print(\"a\u0000b\")"], "outcome": "finished", "stdout": ["a\u0000b"]},
+{"name": "in_noeol", "statements": ["def main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_noeol_comment", "statements": ["def main():\n    print(1)\n# c"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_unicode_comment", "statements": ["# é ∀ 😀\ndef main():\n    print(\"é∀😀\")  # é"], "outcome": "finished", "stdout": ["é∀😀"]},
+{"name": "in_shebang", "statements": ["#!/usr/bin/env mojo\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_bad_char_comment", "statements": ["def main():\n    print(1) # $ ? !"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_bs_def", "statements": ["def \\\nmain():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_def_colon_next", "statements": ["def main()\n  :\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_def_args_lines", "statements": ["def f(\na: Int,\n  b: Int\n) -> Int:\n    return a + b\ndef main():\n    print(f(1, 2))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "in_def_arrow_next", "statements": ["def f()\n    -> Int:\n    return 1\ndef main():\n    print(f())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_def_raises_next", "statements": ["def f()\n raises:\n    pass\ndef main() raises:\n    f()\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_struct_conf_lines", "statements": ["struct S(\nCopyable,\nMovable\n):\n    pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_deco_next", "statements": ["@fieldwise_init\n\n# c\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_deco_space", "statements": ["@ fieldwise_init\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "in_deco_paren", "statements": ["@fieldwise_init()\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "rejected", "diagnostic": "@fieldwise_init only allows an \"implicit\" argument"}
+]}

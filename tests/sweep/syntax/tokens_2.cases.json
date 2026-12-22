@@ -1,0 +1,19 @@
+{"template": "program.template", "cases": [
+{"name": "lt_str_adj_mix3", "statements": ["def main():\n    print(\"x\" r\"\\n\")"], "outcome": "finished", "stdout": ["x\\n"]},
+{"name": "lt_t_brace", "statements": ["def main():\n    print(t\"{{}}\")"], "outcome": "finished", "stdout": ["{}"]},
+{"name": "lt_t_expr", "statements": ["def main():\n    print(t\"{1 + 2} {'q'} {\"n\"}\")"], "outcome": "finished", "stdout": ["3 q n"]},
+{"name": "lt_t_nested", "statements": ["def main():\n    print(t\"{t\"{1}\"}\")"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lt_t_lines", "statements": ["def main():\n    print(t\"\"\"a{\n    1 +\n    2}b\"\"\")"], "outcome": "finished", "stdout": ["a3b"]},
+{"name": "lt_str_bs_nl", "statements": ["def main():\n    print(\"a\\\n    b\")"], "outcome": "finished", "stdout": ["a    b"]},
+{"name": "lt_str_triple_single", "statements": ["def main():\n    print('''a\"b'c''')"], "outcome": "finished", "stdout": ["a\"b'c"]},
+{"name": "lt_str_empty_triple", "statements": ["def main():\n    print(\"\"\"\"\"\", '', \"\" \"\")"], "outcome": "finished", "stdout": ["  "]},
+{"name": "lt_str_quad", "statements": ["def main():\n    print(\"\"\"\"a\"\"\")"], "outcome": "finished", "stdout": ["\"a"]},
+{"name": "lt_str_escape_nul", "statements": ["def main():\n    print(len(\"\\0\"))"], "outcome": "rejected", "class": "ambiguousStringLength", "diagnostic": "`len(String/StringSpan)` is not supported because Mojo strings are UTF-8 encoded, so a single length is ambiguous: it could mean the number of UTF-8 bytes, the number of Unicode code points, or the number of user-visible characters (grapheme clusters). Use `s.byte_length()` or `len(s.bytes())` for the number of UTF-8 bytes, `len(s.codepoints())` for Unicode code points, or `len(s.graphemes())` for grapheme clusters."},
+{"name": "lt_ellipsis", "statements": ["def main():\n    var x = ..."], "outcome": "finished"},
+{"name": "lt_ellipsis_stmt", "statements": ["def main():\n    ...\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "lt_neg", "statements": ["def main():\n    print(-1, - 1, --1, +1, ~1, -+-1, ~~1)"], "outcome": "finished", "stdout": ["-1 -1 1 1 -2 1 1"]},
+{"name": "lt_not", "statements": ["def main():\n    print(not True, not not True)"], "outcome": "finished", "stdout": ["False True"]},
+{"name": "lt_not_arg", "statements": ["def main():\n    print(1 + not True)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"},
+{"name": "lt_neg_pow", "statements": ["def main():\n    print(-2 ** 2, 2 ** -1.0, 2 ** 3 ** 2)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: a float literal exponent requires a floating point SIMD type"},
+{"name": "lt_walrus_pow", "statements": ["def main():\n    print(2**-1)"], "outcome": "finished", "stdout": ["0.5"]}
+]}
