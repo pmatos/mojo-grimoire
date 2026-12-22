@@ -33,8 +33,9 @@ four differences of rule 2.
      `escapingReference` (`pl_literal`, `pl_call_ret_val`).
    - A pointer to a temporary, a literal or the variable of a plain
      `for i in range(n)` only reads its target: a change is
-     `immutablePlace` (`pl_call_ret_T`, `pl_for_range_mut`, `tmp_*`,
-     `rng5`). With `for var i` it can change it (`rng3`), and so it can
+     `immutablePlace` (`pl_call_ret_T`, `pl_for_range_mut`, `tmp_*`), and
+     passing it where a pointer that can change its target is wanted is
+     `typeMismatch` (`rng5`, `tmp_mutarg`). With `for var i` it can change it (`rng3`), and so it can
      through a temporary `ArcPointer` (`tmp_arc`).
    - Making a pointer uses its target, so the target must be initialized,
      and whole: otherwise `uninitializedUse` (`pl_uninit_target*`,
