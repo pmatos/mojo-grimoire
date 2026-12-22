@@ -101,6 +101,12 @@ At the default level and `-O0`, with the endpoints of `Int8`, `Int16`
 or `Int32` in ascending order, the two-argument range gives −1. An
 explicit stride of one gives 255, 65535 or 4294967295 respectively.
 
+A list built from such a range aborts as well, since it reserves the
+wrapped length. On 2026-12-22 `List[Int8](range(Int8(-100), Int8(100)))`
+gave the abort above at both levels, with a `len` of −56, and so did
+`List[Int16](range(Int16(-20000), Int16(20000)))`. The abort starts at 128
+elements for `Int8`. A loop over either range visits every element.
+
 The [signed count at 83397341b8](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/builtin/range.mojo#L349-L375)
 still names MSTDL-3087. Its conversion to `Int` before subtraction
 protects the smaller signed types in the strided case. A distance
