@@ -1,0 +1,9 @@
+{"template": "plain.template", "cases": [
+{"name": "x_int_2", "statements": ["var x = 7\nvar y = x.__init__(2)\nprint(x, y)"], "outcome": "finished", "stdout": ["7 2"]},
+{"name": "x_int_b", "statements": ["var x = 7\nvar y = x.__init__(False)\nprint(x, y)"], "outcome": "finished", "stdout": ["7 0"]},
+{"name": "x_int_none", "statements": ["var x = 7\nvar y = x.__init__()\nprint(x, y)"], "outcome": "finished", "stdout": ["7 0"]},
+{"name": "x_int_s", "statements": ["var x = 7\nvar y = x.__init__(\"a\")\nprint(x, y)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "x_int_two", "statements": ["var x = 7\nvar y = x.__init__(1, 2)\nprint(x, y)"], "outcome": "finished", "stdout": ["7 1"]},
+{"name": "x_int_type", "statements": ["print(Int.__init__(3), Bool.__init__(True))"], "outcome": "finished", "stdout": ["3 True"]},
+{"name": "x_str_init", "statements": ["var s = String(\"ab\")\nvar t = s.__init__(\"cd\")\nprint(s, t)"], "outcome": "finished", "stdout": ["ab cd"]}
+]}
