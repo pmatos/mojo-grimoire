@@ -5,7 +5,7 @@ open Verso.Genre Manual
 
 /-!
 The divergences of Appendix A where the compiler has a bug: one entry per
-decision-log entry that is not a pin and is not resolved
+decision-log entry that is not a pin and is not resolved or withdrawn
 (`docs/conformance/decision-log.md`, `docs/decisions/spec.md#appendix-a`).
 Each entry is a Markdown file under `MojoSpec/Chapters/CompilerBugs/`, which
 `{appendixEntries}` renders (`MojoSpecSite/Appendix.lean`).

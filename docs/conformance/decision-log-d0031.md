@@ -1,29 +1,41 @@
 # D-0031 in detail: rounding products in Float32 and Float64 remainders
 
-[The D-0031 ruling](decision-log.md#d-0031-rounding-products-in-float32-and-float64-remainders-provisional)
-requires a separate rounding for the product inside `%` on stored
-`Float32` and `Float64` operands. This makes the result independent of
-the other values observed in the same loop.
+[D-0031](decision-log.md#d-0031-rounding-products-in-float32-and-float64-remainders-withdrawn)
+was ruled a compiler bug, and withdrawn once its cause was known: the
+documented [contraction](../decisions/semantics-numbers.md#one-rounding-or-two)
+of the product inside `%` with the subtraction that follows it. The model
+rounds the product separately for stored `Float32` and `Float64` operands,
+so its result does not depend on the other values observed in a loop.
 
 ## Summary
 
-- Date: 2026-12-16
+- Date: 2026-12-16; withdrawn 2026-12-22
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
 - Program: [The remainder alone](#the-remainder-alone), checked as source
   by [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
   program, since the result depends on the build.
 - Compiler: the first remainder was `-5.551115123125783e-17` by default
-  and `0.0` at `-O0`.
+  and `0.0` at `-O0`. With `--fp-mode contract=off` it is `0.0` at every
+  level ([detail](#with-contraction-off)).
 - Model: `FloatOp.mod.evalStored?` rounds the product before subtraction
   and gives `0.0`. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatConversionRulings.lean)
   also check the contrasting results of `fusedMod?`.
-- Classification: compiler bug, [ruled by the human](https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7763587479)
-  on 2026-12-16 (#1028), provisional.
+- Classification: not a compiler bug, ruled by the human on 2026-12-22. The
+  [first ruling](https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7763587479),
+  a compiler bug, provisional, was of 2026-12-16 (#1028).
 - Decision and rationale: use the separate operations of the
   [library definition](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/simd.mojo#L1363-L1371),
   as in the [explicit arithmetic](#the-rounded-product) and the
   uncontracted builds.
-- Upstream report: [draft](compiler-bugs/d0031.json) awaiting human filing.
+- Upstream report: none.
+
+## With contraction off
+
+On 2026-12-22 the [loop below](#the-remainder-alone), in both types, and a
+loop of the opposite signs were built with `--fp-mode contract=off` at the
+default level, at `-O0`, `-O1` and `-O2`, and with `-D ASSERT=all`. Every
+remainder was `0.0`, as in the model. The results in the rest of this page
+are of 2026-12-16, with the default `--fp-mode contract=fast`.
 
 ## The remainder alone
 
