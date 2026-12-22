@@ -106,9 +106,15 @@ NEGATIVE_POWER = (
     "an integer cannot be raised to a negative power; "
     "use a floating point base, e.g. 'Float64(x) ** n'"
 )
+# The failures of text functions, two of which name the number (#1820).
+TEXT_FAILURES = (
+    r"codepoint index is out of bounds: -?[0-9]+",
+    r"chr\(-?[0-9]+\) is not a valid Unicode codepoint",
+    r"Layout: `length` must be >= 0",
+)
 LIBRARY_LINE = re.compile(
     r"ABORT: Mojo/stdlib/std/(?:\w+/)*\w+\.mojo:[1-9][0-9]*:[1-9][0-9]*: "
-    f"({re.escape(EMPTY_TAKE)}|{re.escape(NEGATIVE_POWER)})"
+    f"({'|'.join((re.escape(EMPTY_TAKE), re.escape(NEGATIVE_POWER), *TEXT_FAILURES))})"
 )
 
 
@@ -122,7 +128,7 @@ def failed_output(stdout: str, program: Path) -> tuple[tuple[str, ...], str | No
         and abort.group(1).endswith("/" + program.name)
     ):
         return output[:-1], EMPTY_OPTIONAL
-    # The library names its own source, not the program's (#1331, #1332).
+    # The library names its own source, not the program's (#1331, #1332, #1820).
     if output and (abort := LIBRARY_LINE.fullmatch(output[-1])):
         return output[:-1], abort.group(1)
 

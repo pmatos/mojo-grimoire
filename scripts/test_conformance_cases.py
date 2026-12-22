@@ -160,6 +160,21 @@ class LibraryFailure(unittest.TestCase):
                     text = "\n".join((*prior, line)) + "\n"
                     self.assertEqual(failed_output(text, PROGRAM), (prior, reason))
 
+    def test_the_message_of_a_text_function(self):
+        for file, reason in (
+            ("string/string_span", "codepoint index is out of bounds: -1"),
+            ("string/string", "chr(1114112) is not a valid Unicode codepoint"),
+            ("alloc", "Layout: `length` must be >= 0"),
+        ):
+            with self.subTest(reason=reason):
+                line = f"ABORT: Mojo/stdlib/std/{file}.mojo:481:18: {reason}"
+                self.assertEqual(
+                    failed_output(f"a\n{line}\n", PROGRAM), (("a",), reason)
+                )
+                self.assertEqual(
+                    failed_output(line + " x\n", PROGRAM), ((line + " x",), None)
+                )
+
     def test_similar_text_is_ordinary_output(self):
         for line, source, number, word in (
             (POWER, "Mojo/stdlib/std/simd.mojo", "4117", "negative"),

@@ -140,6 +140,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on
   which the model is behind.
+- `string-methods/`, `string-spans/`, `t-strings/` and `characters/`: the
+  probes of #1820, text methods and subscripts, views of a String, t-strings,
+  and characters with the numbers read from text. Each README states a part
+  of the rule that explains them, and each `behind.json` lists the probes on
+  which the model is behind.
 - `names/`: the feature of #1597, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `literal-types/`: the feature of #1598, the type a literal takes, with
