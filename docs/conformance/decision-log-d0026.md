@@ -1,27 +1,32 @@
 # D-0026 in detail: rounding products in Float64 powers
 
-[The D-0026 ruling](decision-log.md#d-0026-rounding-products-in-float64-powers-provisional)
-selects the result of separately rounding two products in the logarithm
-used for a fractional power. The last bit can change the printed result.
+[D-0026](decision-log.md#d-0026-rounding-products-in-float64-powers-withdrawn)
+was ruled a compiler bug, and withdrawn once its cause was known: the
+documented [contraction](../decisions/semantics-numbers.md#one-rounding-or-two)
+of two products in the logarithm used for a fractional power with the sums
+that follow them. The last bit can change the printed result.
 
 ## Summary
 
-- Date: 2026-12-16
+- Date: 2026-12-16; withdrawn 2026-12-22
 - Mojo release and commit: nightly 1.4.0.dev2026121305 (`bc7fccf2`)
 - Program: [below](#programs), checked as source by
   [source guards](../../lean/MojoGrimoireTest/Parse/FloatRulings.lean). No suite
   program, since the result depends on the build. The [numerical guards](../../lean/MojoGrimoireTest/Core/FloatPowerRulings.lean)
   check the stored inputs and the default floating power.
 - Compiler: the first result is `1.6158266967816315` at `-O0` and
-  `1.6158266967816313` at the default level.
+  `1.6158266967816313` at the default level. With `--fp-mode contract=off`
+  it is `1.6158266967816315` at every level
+  ([detail](#with-contraction-off)).
 - Model: `ScalarFloat.powFloat?` gives `1.6158266967816315`.
-- Classification: compiler bug, [ruled by the human](https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7761128911)
-  on 2026-12-16 (#1028), provisional.
+- Classification: not a compiler bug, ruled by the human on 2026-12-22. The
+  [first ruling](https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7761128911),
+  a compiler bug, provisional, was of 2026-12-16 (#1028).
 - Decision and rationale: round each of the two products before the
   addition that uses it. This agrees with the literal and local
   calculations at every setting and with the separate operations in
   the [logarithm formula](#evidence).
-- Upstream report: [draft](compiler-bugs/d0026.json) awaiting human filing.
+- Upstream report: none.
 
 ## Programs
 
@@ -60,8 +65,8 @@ def main():
 
 ## Compiler
 
-The 2026-12-16 runs used Linux x86-64 and `mojo build` at the default
-level, at each of `-O0`, `-O1`, `-O2` and `-O3`, and with `-D ASSERT=all`.
+The 2026-12-16 runs used Linux x86-64 and `mojo build`, with its default
+`--fp-mode contract=fast`, at the default level, at each of `-O0`, `-O1`, `-O2` and `-O3`, and with `-D ASSERT=all`.
 All built and ran. The table gives the result for exponent `0.5`.
 
 | Form | `-O0` | All other builds |
@@ -76,6 +81,14 @@ The second element gives `1.0` each time. The local quotient prints as
 `4.21875532041137` in every build. Loading the numerator `20895` from
 a list instead gives that same power at `-O0` and `4.218755320411369`
 at the other settings.
+
+## With contraction off
+
+On 2026-12-22 the first program and the wider check below were built with
+`--fp-mode contract=off` at the default level, at `-O0`, `-O1` and `-O2`,
+and with `-D ASSERT=all`. All five builds printed the same. The first power
+is `1.6158266967816315`, and the 63 powers of the wider check are those of
+the `-O0` build without the flag. The model gives the same 63 powers.
 
 ## Evidence
 

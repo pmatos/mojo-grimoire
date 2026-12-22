@@ -2,9 +2,9 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-The source programs of the provisional rulings D-0026 to D-0031 (#1028).
-The compiler's result of each changes with the build settings, so none is
-a program of the suite. The model gives the ruled result, or stops where
+The source programs of the rulings D-0026 to D-0031 (#1028). The compiler's
+result of each changes with the build settings, so none is a program of the
+suite: with contraction for D-0026 and D-0031, which are no bugs. The model gives the ruled result, or stops where
 it cannot tell which of the compiler's two calculations applies.
 -/
 

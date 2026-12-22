@@ -67,12 +67,13 @@ past a format's largest value becomes.
    (`o_sum_of_product`), in builds with `--fp-mode contract=off`
    ([why](../../../docs/decisions/semantics-numbers.md#one-rounding-or-two)).
    `a // b` is the floor of the rounded quotient, and `a % b`
-   is `a - b * (a // b)` with the product rounded before the subtraction,
-   as D-0031 rules: `0.0 // -3.0` is `-0.0`, `1.0 // 0.0` is `inf` and
+   is `a - b * (a // b)` with the product rounded before the subtraction:
+   `0.0 // -3.0` is `-0.0`, `1.0 // 0.0` is `inf` and
    `1.0 % 0.0` is NaN (`a_div_T`). `a ** n` with an `Int` exponent
    multiplies, rounding each product, and a negative exponent is the
-   reciprocal (`a_pow_T`, `m_f64_int_pow`); a float exponent follows
-   D-0026 to D-0028 (`m_pow_f64_lit`, `m_pow_f16_parity`). Comparisons are
+   reciprocal (`a_pow_T`, `m_f64_int_pow`); a float exponent rounds
+   the products in its logarithm before the sums, and follows D-0027 and
+   D-0028 (`m_pow_f64_lit`, `m_pow_f16_parity`). Comparisons are
    IEEE's: NaN equals nothing, `-0.0 == 0.0` (`a_cmp_T`). A value is true
    when it is not zero, NaN included (`b_truth`, `b_truth_lit`).
 

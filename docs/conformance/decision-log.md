@@ -12,7 +12,8 @@ Every departure is a **compiler bug**: the compiler is wrong, and the model
 does exactly what the fixed compiler would do. Its entry says what that
 behaviour is, gives the evidence for it, and links an upstream report when
 there is one. There is no other kind of departure; the only other entries
-record the moves of the Mojo pin. The human ruled out spec decisions on
+record the moves of the Mojo pin, and rulings that were withdrawn, which keep
+their number and say why. The human ruled out spec decisions on
 2026-11-19 (ADR-2026-11-15-1907). A ruling is provisional until the human has
 discussed it with Modular.
 
@@ -239,11 +240,13 @@ The reference is the nightly 1.4.0.dev2026121305, ruled on 2026-12-14
 (#1392, #1393).
 [The entry](decision-log-d0025.md).
 
-### D-0026: rounding products in Float64 powers (provisional)
+### D-0026: rounding products in Float64 powers (withdrawn)
 
-The human ruled this a compiler bug on 2026-12-16 (#1028). The last bits of
-a fractional power change with optimization. The model rounds two products
-in the logarithm separately, as in the literal and local examples.
+Not a compiler bug, the human ruled on 2026-12-22 (#1028). The last bits of
+a fractional power change with optimization because the default build may
+[contract](../decisions/semantics-numbers.md#one-rounding-or-two) a product
+and a sum, as documented. With `--fp-mode contract=off` every build agrees
+with the model. First ruled a compiler bug on 2026-12-16.
 [The entry](decision-log-d0026.md).
 
 ### D-0027: overflow in local byte powers (provisional)
@@ -278,12 +281,13 @@ value. The model rounds the operand once, preserving signed subnormals.
 A stored `Float32` supplies its already rounded value.
 [The entry](decision-log-d0030.md).
 
-### D-0031: rounding products in Float32 and Float64 remainders (provisional)
+### D-0031: rounding products in Float32 and Float64 remainders (withdrawn)
 
-The human ruled this a compiler bug on 2026-12-16 (#1028). A remainder
-in a loop can change with optimization or the other values printed.
-The model rounds the product of the truncated quotient and divisor
-before subtraction, as in the explicit arithmetic.
+Not a compiler bug, the human ruled on 2026-12-22 (#1028). A remainder in a
+loop can change with optimization or the other values printed because the
+default build may [contract](../decisions/semantics-numbers.md#one-rounding-or-two)
+its product and subtraction, as documented. With `--fp-mode contract=off`
+every build agrees with the model. First ruled a compiler bug on 2026-12-16.
 [The entry](decision-log-d0031.md).
 
 ### D-0032: a unit-step loop that crosses the signed limit (provisional)

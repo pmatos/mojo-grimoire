@@ -106,7 +106,10 @@ values came from a product.
 So every build that the scripts compare passes `--fp-mode contract=off`
 (`FP_MODE` in `scripts/conformance_compiler.py`), at every optimization
 level, and the results must be equal to the last digit. A difference that
-the flag removes is contraction and no bug. A tolerance would hide small
+the flag removes is contraction and no bug. The human withdrew
+[D-0026](../conformance/decision-log-d0026.md) and
+[D-0031](../conformance/decision-log-d0031.md) as compiler bugs on the same
+day, since the flag removes both. A tolerance would hide small
 bugs, and a changed last digit can also turn a comparison round.
 
 ## Names
