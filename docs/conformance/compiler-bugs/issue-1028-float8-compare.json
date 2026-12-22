@@ -18,8 +18,11 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "related": [
+      "https://github.com/modular/modular/issues/6855",
+      "https://github.com/modular/modular/issues/8083"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-22, checked read-only: the documentation says that on a CPU these types \"support +, -, *, and /, but comparisons such as == and < fail to compile\" (`reference/numeric-types.mdx`), so this is a known limit. modular/modular#6855, open, reports that `Float8` arithmetic aborts in the lowering to LLVM, and modular/modular#8083, open and accepted, that `isfinite` fails to translate. Proposed: do not file; the human's call. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",

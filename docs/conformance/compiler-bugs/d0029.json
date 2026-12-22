@@ -28,8 +28,10 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-16: the draft awaits the human, who files it."
+    "related": [
+      "https://github.com/modular/modular/issues/7864"
+    ],
+    "notes": "2026-12-16: the draft awaits the human, who files it. 2026-12-22, checked read-only: modular/modular#7864, closed as fixed on 2026-12-15, reports this bug, the changelog lists the fix, and the nightly 1.4.0.dev2026122109 prints `2**0`. So there is nothing left to file; whether to close the entry is the human's call. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7763587479. The ruling covers decimal literals for this format. Source tests and suite attribution await #1028 stage 3b.",

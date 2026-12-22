@@ -28,8 +28,10 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-16: the draft awaits the human, who files it."
+    "related": [
+      "https://github.com/modular/modular/issues/7764"
+    ],
+    "notes": "2026-12-16: the draft awaits the human, who files it. 2026-12-22, checked read-only: no issue on modular/modular reports this. modular/modular#7764, open with the pull request modular/modular#8096, is about `x ** -n` giving 0 when `x ** n` overflows, for `Float16` and wider types, not `Float8`. The draft of issue-1028-float8-overflow has the same cause, so the two could be one report. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7761128911. The ruling is specific to powers. Source tests and suite attribution await #1028 stage 3b.",

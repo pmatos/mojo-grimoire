@@ -18,8 +18,10 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this shape (searched read-only on modular/modular on 2026-12-10 for `__deinit__` with loops, use after destruction and \"destroyed out of the middle of a value\"). 2026-12-17: every program and variant of the draft was run again on 1.4.0.dev2026121305 and on the newest nightly, 1.4.0.dev2026121615 (168a6a15), at the default level and with -O0, and the bug is unchanged."
+    "related": [
+      "https://github.com/modular/modular/issues/8149"
+    ],
+    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this shape (searched read-only on modular/modular on 2026-12-10 for `__deinit__` with loops, use after destruction and \"destroyed out of the middle of a value\"). 2026-12-17: every program and variant of the draft was run again on 1.4.0.dev2026121305 and on the newest nightly, 1.4.0.dev2026121615 (168a6a15), at the default level and with -O0, and the bug is unchanged. 2026-12-22, checked read-only: no issue on modular/modular reports this. modular/modular#8149, opened that day, is a neighbour: a nested loop that uses `self` in `__init__` destroys a field not yet initialized. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-10: the five suite programs are #898's probes a, t_inner, t_test, s_string and v_consume_loop: structs/deinit_field_read_in_loop, deinit_field_inner_read_in_loop, deinit_field_read_in_loop_test, deinit_field_list_read_in_loop and deinit_method_field_read_in_loop. Four controls on which the pin and the model agree: structs/deinit_field_read_straight (v_straight), deinit_field_read_after_loop (v_loop_readafter), deinit_field_whole_in_loop (v_loop_whole) and local_field_read_in_loop (s_local). Also probed, with the pin destroying the field before the loop: v_loop, v_loop_assign_int, v_loop_both (where `self.b` survives the loop) and s_loop_id_only; with the pin destroying it at its last use: v_if, s_straight_list and s_loop_whole_list; v_loop_zero, a loop that runs no iteration, prints the same either way.",

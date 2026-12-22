@@ -19,7 +19,7 @@
     "tracking": 177,
     "report": null,
     "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. modular/modular's issues could not be searched from the cloud; one web search for the behaviour found no report of it."
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular reports this. The documentation says that keyword arguments can't be repeated, and gives no rule for a keyword that names a parameter filled by position when there is a `**kwargs`. So it may be intended, and reads best as a question. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the keyword-argument probes of #1740.",

@@ -18,8 +18,12 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "related": [
+      "https://github.com/modular/modular/issues/7663",
+      "https://github.com/modular/modular/pull/7797",
+      "https://github.com/modular/modular/issues/6898"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-22, checked read-only: two open issues cover this. modular/modular#7663 reports `Int.MIN // -1`, `%` and `divmod`, and a Modular engineer says there that compile time and run time should agree; its fix modular/modular#7797 is open and does not cover `/`. modular/modular#6898, which needs discussion, reports `Int` division by zero with `/`, `//` and `%`. Only `/` of the minimum value by -1 and the 128-bit and 256-bit types are new here. Proposed: no new report, at most a comment on modular/modular#7663; the human's call. The draft's main program ran again on the pin that day, at the default level and with -O0, and the bug is still there."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",
