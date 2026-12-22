@@ -1,0 +1,38 @@
+{
+  "issue": 1753,
+  "title": "a transfer in only one arm of a conditional expression is ignored: `x^ if c else y` copies x and leaves it usable",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Resource(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __init__(out self, *, copy: Self):\n        print(\"copy\", copy.id)\n        self.id = copy.id\n\n    def __init__(out self, *, deinit move: Self):\n        print(\"move\", move.id)\n        self.id = move.id\n\n\ndef take(var r: Resource):\n    print(\"take\", r.id)\n\n\ndef pick(c: Bool):\n    var x = Resource(1)\n    var y = Resource(2)\n    take(x^ if c else y)\n    print(\"still there:\", x.id, y.id)\n\n\ndef main():\n    pick(True)\n    pick(False)\n",
+  "compiler": "accepts it with no warning and prints, for each value of `c`, a copy of the chosen variable and then both variables, so the `^` moved nothing; the same with -O0 and -O3",
+  "fixed": "proposed, not ruled: either moves `x` when `c` is true and rejects the later read of `x` (uninitializedUse), as with `^` in both arms, or rejects or warns about a transfer in only one of two such arms",
+  "model": "does not read conditional expressions yet; the rule for them, tests/sweep/ternary/README.md, records what the compiler does (rule 4), in the probes px_Xx, pt_Xx, pt_xX and pm_Xx, among others",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `x^ if c else y` ignores the `^`: it copies `x` and leaves it usable\n\n### Bug description\n\nIn a conditional expression whose arms are two variables of one type, a transfer in only one arm is ignored without an error or a warning. `take(x^ if c else y)` copies `x` when `c` is true, and `x` can still be read afterwards.\n\nEverywhere else we tried, `x^` ends the life of `x`: after `take(x^)`, or after `take(x^ if c else y^)`, reading `x` is an error, and the value is moved.\n\nWith a type that can only move, the same expression is rejected as an implicit copy, and the compiler suggests to transfer the value with `^` in the arm that already has it.\n\n### Steps to reproduce\n\n```mojo\nstruct Resource(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __init__(out self, *, copy: Self):\n        print(\"copy\", copy.id)\n        self.id = copy.id\n\n    def __init__(out self, *, deinit move: Self):\n        print(\"move\", move.id)\n        self.id = move.id\n\n\ndef take(var r: Resource):\n    print(\"take\", r.id)\n\n\ndef pick(c: Bool):\n    var x = Resource(1)\n    var y = Resource(2)\n    take(x^ if c else y)\n    print(\"still there:\", x.id, y.id)\n\n\ndef main():\n    pick(True)\n    pick(False)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Actual behavior\n\nIt builds with no error or warning, and prints the same with `-O0`:\n\n```console\ncopy 1\ntake 1\nstill there: 1 2\ncopy 2\ntake 2\nstill there: 1 2\n```\n\n`take(x if c else y^)` prints the same.\n\nWhen `ImplicitlyCopyable` is replaced by `Movable`, and the copy initializer and the last `print` of `pick` are removed, the compiler rejects the program:\n\n```console\n…/repro.mojo:20:13: error: value of type 'Resource' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'\n    take(x^ if c else y)\n         ~~~^~~~~~~~~~~\n…/repro.mojo:20:13: note: consider transferring the value with '^'\n    take(x^ if c else y)\n            ^\n                       ^\n```\n\n### Expected behavior\n\nOne of these, and we do not know which is meant:\n\n1. The arm with `^` moves and the other arm copies. `pick(True)` prints `move 1`, and reading `x` afterwards is an error, as it is after `take(x^ if c else y^)`.\n2. The compiler rejects a conditional with a transfer in only one of two such arms, or warns that the `^` has no effect.\n\n### What we think happens\n\n`x if c else y`, with two variables of one type, is a reference to one of them: it can be assigned, for instance. One `^` does not change that, so `take` copies from the reference. With `^` in both arms, or with an arm that is a new value, as in `x^ if c else Resource(3)`, the conditional is a value, and the transfer moves.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. modular/modular's issues could not be searched from the cloud; one web search for the behaviour found no report of it."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the conditional-expression probes of #1753.",
+    "2026-12-22: it is a silent copy, not a crash or a memory error, and the compiler is consistent about it, so Modular may call it intended. The evidence for a bug is that `^` ends the life of its variable in every other form tried, and that the error for a type that only moves suggests adding a `^` that is already there."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "if Modular says that this is meant, it is not a bug, and rule 4 of tests/sweep/ternary/README.md stands; if the compiler changes, that rule and its probes change with it"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the same output with -O0 and -O3; no newer nightly was run"
+  }
+}
