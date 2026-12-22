@@ -155,6 +155,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.
+- `pointers/`, `origins/` and `allocations/`: the probes of #1822, pointers
+  and origins: `Pointer` as a place and a value; the origins in its type and
+  in signatures, and what converts; and pointers from an address, `alloc`,
+  `OwnedPointer` and `ArcPointer`. Each README states its part of the rule,
+  starting with that of `pointers/`, and each `behind.json` lists the probes
+  on which the model is behind.
 - `members-places/`: the probes of the feature of #1599, members of values
   that are not places, parts of a struct's subscript, members named on the
   struct and `out` parameters, with the examples of the single-program
@@ -167,12 +173,6 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   a `Span`, the second holding those on conversions, members and slices of
   other values. The README of `views/` states the rule that explains them,
   and each `behind.json` lists the probes on which the model is behind.
-- `pointers/`, `origins/` and `allocations/`: the probes of #1822, pointers
-  and origins: `Pointer` as a place and a value; the origins in its type and
-  in signatures, and what converts; and pointers from an address, `alloc`,
-  `OwnedPointer` and `ArcPointer`. Each README states its part of the rule,
-  starting with that of `pointers/`, and each `behind.json` lists the probes
-  on which the model is behind.
 - `syntax/`: the feature of #1600, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `string-members/`: the members of a stored String, opened by the review
