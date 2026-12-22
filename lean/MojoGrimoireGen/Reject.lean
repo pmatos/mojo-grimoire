@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Checksum
+import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 
 /-!
@@ -49,7 +50,7 @@ namespace MojoGrimoireGen.Reject
 open MojoGrimoire.Core
 
 /-- A value of the type `t`: a literal, an empty list, or a construction
-of such values, `fuel` structs deep. -/
+or a tuple of such values, `fuel` types deep. -/
 def valueOf (prog : Program) (t : Ty) : Nat → Expr
   | 0 => .int 0
   | fuel + 1 => match t with
@@ -60,10 +61,12 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
     | .struct s => match prog.structs.find? (·.name == s) with
       | some sd => .call s (sd.fields.map fun (_, ft) => valueOf prog ft fuel)
       | none => .int 0
-    | _ => .int 0
+    | t => match Full.elemTys? t with
+      | some ts => Full.tupleLit (ts.map fun et => valueOf prog et fuel)
+      | none => .int 0
 
 /-- A value of the type `t`. -/
-def value (prog : Program) (t : Ty) : Expr := valueOf prog t (prog.structs.length + 1)
+def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)
 
 /-- `prog` with its declarations in the default order, after one was added
 or changed. -/
