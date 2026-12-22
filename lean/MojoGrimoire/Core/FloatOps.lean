@@ -116,8 +116,8 @@ def FloatOp.evalStored? (op : FloatOp) (x y : ScalarFloat) : Option ScalarFloat 
   guard (x.format == y.format)
   return op.evalRounded x.value y.value (ScalarFloat.round x.format ·) false
 
-/-- The contrasting result when the product and subtraction contract.
-D-0031 uses `FloatOp.mod.evalStored?` for Float32 and Float64 remainder. -/
+/-- The contrasting result when the product and subtraction contract, as
+the default build may do (D-0031). `FloatOp.mod.evalStored?` is the remainder. -/
 def ScalarFloat.fusedMod? (x y : ScalarFloat) : Option ScalarFloat := do
   guard (x.format == y.format && (x.format == .float32 || x.format == .float64))
   return x.value.remainder y.value (round x.format ·) true
