@@ -18,7 +18,8 @@ The property tests of the model on generated programs of the whole subset
 - it is still accepted after elaboration: `checkElaborated` accepts what
   `checkSource` returns, the tested property of #38 (ADR-2026-12-07-0953);
 - its run never gets stuck, and it finishes, or fails with an index out
-  of bounds, within the generator's fuel: it is `defined`;
+  of bounds or an error that leaves `main`, within the generator's fuel:
+  it is `defined`;
 - a run that finishes ends by printing `main`'s checksum (#502).
 
 The programs together use every construct the generator writes: a test
@@ -74,7 +75,10 @@ def constructs : List (String × String) := [
   ("an 8-bit integer", "Int8("), ("an unsigned integer", "UInt"), ("a float", "Float64("),
   ("a single-precision float", "Float32("), ("a bitwise operation", " & "), ("a shift", " << "),
   ("a power", " ** "), ("a list of another number type", "List[U"),
-  ("a tuple", "Tuple["), ("a tuple as a result", "-> Tuple["), ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
+  ("a tuple", "Tuple["), ("a tuple as a result", "-> Tuple["),
+  ("a raise", "raise Error("), ("a raising function", ") raises"), ("a handler", "except"),
+  ("a named error", "except e"), ("a finally", "finally:"),
+  ("a raising method call", ".try_"), ("a loop", "while "), ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/

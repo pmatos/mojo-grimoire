@@ -22,7 +22,8 @@ native stack limit (#426). A parameter takes each convention: `read`,
 `ref` parameter, `-> ref [a] Int`, and takes the checksum's accumulator
 last, `mut h: Int` (`MojoGrimoireGen.Checksum`). Each body ends by folding
 every number and `Bool` that its variables hold into the checksum, printing
-it, and its one `return`. Last, `main`, which declares the accumulator
+it, and its one `return`. A function may be declared `raises`, and so may
+`main`, whose error ends the program. Last, `main`, which declares the accumulator
 first and ends the same way, so that every value it computes is seen.
 -/
 
@@ -36,7 +37,7 @@ def genFeatures : G Features := do
          lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
          transfers := ← chance 3 4, loops := ← chance 3 4,
          numbers := ← if ← chance 1 2 then genNumbers else pure [],
-         tuples := ← chance 1 2 }
+         tuples := ← chance 1 2, raising := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -58,8 +59,16 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
       (fields.filter (·.2.isNum)).filterMapM fun (f, t) => do
         if ← chance 1 2 then pure (some (s!"add_{f}", f, t)) else pure none
     else pure []
+  let checks ← if env.features.methods && env.features.raising then
+      scalarFields.filterMapM fun (f, t) => do
+        if ← chance 1 2 then pure (some (s!"try_get_{f}", f, t)) else pure none
+    else pure []
+  let puts ← if env.features.methods && env.features.raising then
+      (fields.filter (·.2.isNum)).filterMapM fun (f, t) => do
+        if ← chance 1 2 then pure (some (s!"try_set_{f}", f, t)) else pure none
+    else pure []
   pure { name := s!"S{i}", fields, copying, fieldwise := ← chance 2 3,
-         deinit := env.features.deinits, getters, setters }
+         deinit := env.features.deinits, getters, setters, checks, puts }
 
 /-- The declaration of a struct. -/
 def SInfo.decl (si : SInfo) : StructDecl :=
@@ -79,8 +88,18 @@ def SInfo.decl (si : SInfo) : StructDecl :=
     FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", t⟩] .noneType
       [.assign (.field (.var "self") f)
         (.binary .add (.place (.field (.var "self") f)) (.place (.var "d")))] none false
+  -- The methods that may raise do for a small number or `True`: a getter
+  -- before it returns, a setter once it has changed the field.
+  let raiseIf (f : Name) (t : Ty) : Stmt :=
+    let p : Expr := .place (.field (.var "self") f)
+    .ifElse (if t == .bool then p else .binary .lt p (.int 5)) [raiseError s!"{si.name}.{f}"] []
+  let checks := si.checks.map fun (m, f, t) =>
+    FunDecl.mk m [self] t [raiseIf f t, .ret (some (.place (.field (.var "self") f)))] none true
+  let puts := si.puts.map fun (m, f, t) =>
+    FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", t⟩] .noneType
+      [.assign (.field (.var "self") f) (.place (.var "d")), raiseIf f t] none true
   { name := si.name, fields := si.fields, copying := si.copying, fieldwiseInit := si.fieldwise,
-    init, deinit, methods := getters ++ setters, conformances := copyingTraits si.copying }
+    init, deinit, methods := getters ++ setters ++ checks ++ puts, conformances := copyingTraits si.copying }
 
 /-- A parameter of a function, named `p{j}`. `ref` and `mut` take a struct,
 a tuple or a list, whose place the caller passes; `read` and `var` any type. -/
@@ -124,8 +143,9 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
     | some _ => pure refTy
-    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter fun t => t matches .struct _ || (elemTys? t).isSome) .noneType
-  let ctx : Ctx := { vars := own.reverse.map paramVar }
+    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter hasParts) .noneType
+  let raises ← if env.features.raising then chance 1 2 else pure false
+  let ctx : Ctx := { vars := own.reverse.map paramVar, raiseDepth := if raises then some 0 else none }
   let name := s!"f{i}"
   let body : GC (List Stmt) := do
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
@@ -138,7 +158,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
     pure (ss ++ folds ++ [checkpoint name] ++ ret)
   let (stmts, _) ← body.run ctx
   let origin := refResult.map fun a => [a]
-  pure (⟨name, params, result, stmts, origin, false⟩, { name, params, result, origin })
+  pure (⟨name, params, result, stmts, origin, raises⟩, { name, params, result, origin, raises })
 
 /-- A program over the whole subset, of the shape `sh`. -/
 def genProgram (sh : Shape := {}) : G Program := do
@@ -164,8 +184,9 @@ def genProgram (sh : Shape := {}) : G Program := do
   let main : GC (List Stmt) := do
     let body ← genBlock env sh sh.nesting
     pure (accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
-  let (body, _) ← main.run {}
-  let prog : Program := { structs, funs := funs ++ [⟨"main", [], .noneType, body, none, false⟩] }
+  let raises ← if features.raising then chance 1 4 else pure false
+  let (body, _) ← main.run { raiseDepth := if raises then some 0 else none }
+  let prog : Program := { structs, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
   pure { prog with order := prog.declOrder }
 
 end MojoGrimoireGen.Full

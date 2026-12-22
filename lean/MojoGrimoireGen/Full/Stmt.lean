@@ -48,6 +48,25 @@ def declareFresh (pfx : String) (t : Ty) (init : Bool) (minLen : Nat := 0) : GC 
   declare { name := x, ty := t, init, depth := (← get).depth, minLen }
   pure x
 
+/-- A `print` of a number or a `Bool` that the variable `v` holds in a part. -/
+def printPart (env : Env) (v : Var) : List Stmt :=
+  match (paths env v).find? (isScalar ·.2) with
+  | some (p, _) => [.print [.place p]]
+  | none => []
+
+/-- Whether `e` is a call that may raise whose value has parts. -/
+def raisesWhole (env : Env) (e : Expr) : Bool := match e with
+  | .call f _ => env.funs.any fun fi => fi.name == f && fi.raises && hasParts fi.result
+  | _ => false
+
+/-- What follows a statement that gives the variable `x` the value of `e`:
+a `print` of a part of `x` when `e` is a call that may raise. The model
+gets stuck when such a value is never read
+(`tests/sweep/raising/a_unread_result`). -/
+def readResult (env : Env) (x : Name) (e : Expr) : GC (List Stmt) := do
+  let some v := (← get).var? x | pure []
+  pure (if raisesWhole env e then printPart env v else [])
+
 /-- `var x: T = e`, or `var x = e`, which inference types; a list is
 declared with a literal of a few elements, whose number it then has. -/
 def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
@@ -78,7 +97,7 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     let e ← genE env t sh.exprDepth
     let annot ← if ← lift (chance 2 3) then pure t else pure .unknown
     let x ← declareFresh "v" t true
-    pure [.decl x annot (some e)]
+    pure (.decl x annot (some e) :: (← readResult env x e))
 
 /-- `x = e` for a variable of type `t` that may be replaced whole: locked
 first, so that `e` does not read it. -/
@@ -89,16 +108,19 @@ def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let some v ← choose? targets | pure none
   markLocked v.name
   let e ← genE env v.ty sh.exprDepth
-  modifyVar v.name fun w => { w with init := true, minLen := 0 }
-  pure (some [.assign (.var v.name) e])
+  modifyVar v.name fun w => { w with init := true, minLen := 0, reset := true }
+  pure (some (.assign (.var v.name) e :: (← readResult env v.name e)))
 
 /-- `p.f = e`, `p.f.g = e` or `xs[k] = e` for a place whose root may
-change, locked first. -/
+change, locked first. In a `finally`, no part of a variable from outside it
+that has parts itself is replaced (`Raising`), and none is given the value
+of a call that may raise, as for `readResult`. -/
 def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let fields := c.vars.flatMap fun v =>
     if v.mutable && !v.counter && !v.frozen && readable c v && lockable c v then
-      ((paths env v).drop 1).map fun (p, t) => (p, t, v)
+      ((paths env v).drop 1).filterMap fun (p, t) =>
+        if c.inFinally && v.pinned && hasParts t then none else some (p, t, v)
     else []
   let elements := c.vars.filterMap fun v => match v.ty with
     | .list u => if v.mutable && !v.frozen && readable c v && lockable c v && v.minLen > 0 then
@@ -111,7 +133,8 @@ def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     | p => pure p
   markLocked v.name
   if !isList v.ty then modifyVar v.name fun w => { w with stored := true }
-  pure (some [.assign p (← genE env t sh.exprDepth)])
+  let e ← genE env t sh.exprDepth
+  pure (if raisesWhole env e then none else some [.assign p e])
 
 /-- `xs.append(e)`, after which `xs` has one more element. -/
 def appendStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
@@ -129,17 +152,34 @@ statement. -/
 def setterStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   if !env.features.methods then return none
   let c ← get
-  let options := env.structs.flatMap fun si => si.setters.flatMap fun (m, _, t) =>
+  let options := env.structs.flatMap fun si =>
+    (si.setters ++ if c.raiseDepth.isSome then si.puts else []).flatMap fun (m, _, t) =>
     (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m, t)
   let some (p, v, m, t) ← choose? options | pure none
   markLocked v.name
   pure (some [.expr (.method p m [← genE env t sh.exprDepth])])
 
+/-- A getter or a setter that may raise, as a statement, where its error has
+somewhere to go. -/
+def raisingStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
+  let c ← get
+  if c.raiseDepth.isNone then return none
+  let puts := env.structs.flatMap fun si => si.puts.flatMap fun (m, _, t) =>
+    (mutablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m, some t)
+  let checks := env.structs.flatMap fun si => si.checks.flatMap fun (m, _, _) =>
+    (readablePlaces env c (.struct si.name)).map fun (p, v) => (p, v, m, none)
+  let some (p, v, m, arg) ← choose? (puts ++ checks) | pure none
+  match arg with
+  | some t => do
+    markLocked v.name
+    pure (some [.expr (.method p m [← genE env t sh.exprDepth])])
+  | none => pure (some [.discard (.method p m [])])
+
 /-- A call as a statement: of a function that returns nothing, or `_ =` of
 one that returns a value. -/
 def callStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   if !env.features.calls then return none
-  let some fi ← choose? env.funs | pure none
+  let some fi ← choose? (callable env (← get)) | pure none
   let args ← fi.params.mapM fun p => genArg env p sh.exprDepth
   let some args := args.mapM id | pure none
   let call := Expr.call fi.name args
@@ -150,7 +190,7 @@ returns a reference: `r` and the root it refers into are pinned. -/
 def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   if !env.features.refs then return none
   let c ← get
-  let refFuns := env.funs.filter (·.origin.isSome)
+  let refFuns := (callable env c).filter (·.origin.isSome)
   if !refFuns.isEmpty && (← lift (chance 1 2)) then
     let some fi ← choose? refFuns | pure none
     let args ← fi.params.mapM fun p => genArg env p sh.exprDepth
@@ -223,7 +263,7 @@ def unpackStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
       markLocked v.name
       names := names ++ [v.name]
     let e ← value
-    for x in names do modifyVar x fun w => { w with init := true }
+    for x in names do modifyVar x fun w => { w with init := true, reset := true }
     pure (some (unpackStmts .assign (names.map (.place ∘ .var)) .unknown e))
   else
     let e ← value
@@ -249,6 +289,7 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.features.lists then 2 else 0, appendStmt env sh),
     (if env.features.calls then 2 else 0, callStmt env sh),
     (if env.features.methods then 2 else 0, setterStmt env sh),
+    (if env.features.raising then 5 else 0, raisingStmt env sh),
     (if env.features.refs then 1 else 0, refStmt env sh),
     (if env.tuples.isEmpty then 0 else 2, unpackStmt env sh),
     (if env.tuples.isEmpty then 0 else 1, swapStmt env),

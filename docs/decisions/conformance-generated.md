@@ -26,7 +26,9 @@ types with literals, `len`, `append`, indexing and copies; one or two tuple
 types of one to three elements, numbers and `Bool`s or structs of the
 program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
-and the swap `a, b = (b, a)`; up to four functions, which
+and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
+`except`, `else` and `finally`, and functions, getters, setters and a
+`main` declared `raises`; up to four functions, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
 `ref` parameter; `ref` bindings, transfers `x^`, declarations without a
@@ -64,6 +66,13 @@ defined:
 - a tuple literal inside an expression has an element that is no place,
   since the model builds a nested literal of places in its turn, and the
   compiler with the operands around it (`z_*` in `tests/sweep/tuples/`);
+- an operation that may raise stands only where its error has a handler or
+  a function declared `raises` to go to. After any step of a `try` body its
+  handler may run, so there a variable holds a value only if the body never
+  moves it. The module `MojoGrimoireGen.Full.Raising` names the shapes left
+  out because the model is behind on them, and a `finally` holds no other
+  one, since the compiler crashes on some
+  ([a compiler bug](../conformance/compiler-bugs/issue-1593-nested-finally.json));
 - `Bool(x)` of a number is left out, since the model rejects it beside a
   `Bool` literal in `and` and `or` (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
@@ -135,7 +144,8 @@ each kind is made.
 
 A program is defined, `MojoGrimoireGen.defined`, when its printed text reads
 back as itself, it is accepted, and its run finishes, or fails with an
-index out of bounds, within the fuel `genFuel`. Only a defined program is
+index out of bounds or an error that leaves `main`, within the fuel
+`genFuel`. Only a defined program is
 written out or kept while shrinking. A run that gets stuck is a
 counterexample to soundness (#30), never a compiler bug.
 

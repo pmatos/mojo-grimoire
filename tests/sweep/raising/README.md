@@ -269,3 +269,39 @@ reads every program under `tests/`, would fail on it. It becomes a
   - `raise_destructor_calls`: a `var` parameter dies before a temporary
     when a later argument raises, as in `raise_var_param_first`. The model
     has the other order when `__deinit__` calls a function.
+- Found on 2026-12-22 by generated programs (#1793), and not fixed yet:
+  - `try_set_outside`: a variable from outside a `try` that its body
+    assigns whole, and the handler again. The value from the body dies on
+    the way to the handler, as in `try_declared_outside`; the model
+    destroys it at the handler's assignment.
+  - `a_S_handler_assigns`: a `try` body ends with a `raise` that always
+    runs, and the handler assigns a variable that nothing read before. Its
+    old value dies at once, since no path needs it; the model destroys it
+    at the `raise`.
+  - `try_assign_after_raise`: a `try` body reads a part of a variable in a
+    call that may raise, then assigns the variable whole, and the code
+    after the `try` reads it. When the call raises, the variable keeps its
+    old value; the model destroys it on the way to the handler, and the
+    later read gets stuck.
+  - `try_else_assign`: only the `else` assigns a variable, and what
+    follows reads it. The old value dies before the `try`, since nothing
+    reads it; the model destroys it at the assignment.
+  - `try_kept_for_handler`: a value that only the handler uses dies as soon
+    as the last call that may raise has returned; the model destroys it at
+    the end of that call's statement.
+  - `a_unread_result`: a value with a destructor that a call which may
+    raise gives to a variable or a field, and that is never read. When the
+    call raises, the model gets stuck on destroying it.
+  - `f_moved_then_raise`: a `try` body moves a variable under an `if` and
+    then raises there, a `finally` runs on the way, and the code after the
+    `try` uses the variable. The model takes it for moved.
+  - `f_finally_assign.mojo.held` and `f_finally_part_assign.mojo.held`: a
+    `finally` assigns a variable, or a field of one, that the `try` body
+    read last. The run agrees with the compiler, but the elaborated program
+    is rejected as `uninitializedUse`.
+
+## Programs left out
+
+A `try` with a `finally`, inside the `finally` of another, crashes the
+compiler when both bodies may raise. The draft report is
+[issue-1593-nested-finally.json](../../../docs/conformance/compiler-bugs/issue-1593-nested-finally.json).

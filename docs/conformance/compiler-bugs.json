@@ -360,6 +360,20 @@
     },
     {
       "decision_log": null,
+      "issue": 1813,
+      "title": "SIMD operators on compile-time constants skip their constraint and compute on the raw bits",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1813-constant-operands.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1813,
+      "title": "the compiler segfaults on a cast of an Int128 vector to Float16 on CPUs with AVX512-FP16",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1813-int128-float16-crash.json"
+    },
+    {
+      "decision_log": null,
       "issue": 1770,
       "title": "`for ref k in d` gives a mutable reference to a key of a Dict or an element of a Set",
       "suite_programs": [],
@@ -471,17 +485,10 @@
     },
     {
       "decision_log": null,
-      "issue": 1813,
-      "title": "SIMD operators on compile-time constants skip their constraint and compute on the raw bits",
+      "issue": 1593,
+      "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
-      "entry": "compiler-bugs/issue-1813-constant-operands.json"
-    },
-    {
-      "decision_log": null,
-      "issue": 1813,
-      "title": "the compiler segfaults on a cast of an Int128 vector to Float16 on CPUs with AVX512-FP16",
-      "suite_programs": [],
-      "entry": "compiler-bugs/issue-1813-int128-float16-crash.json"
+      "entry": "compiler-bugs/issue-1593-nested-finally.json"
     }
   ]
 }
