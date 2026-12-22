@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "newk 1",
+    "newk 2",
+    "b 2",
+    "delk 2",
+    "delk 1",
+    "E bad"
+  ],
+  "class": null,
+  "diagnostic": null
+}

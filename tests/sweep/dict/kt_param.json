@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[M]'"
+}

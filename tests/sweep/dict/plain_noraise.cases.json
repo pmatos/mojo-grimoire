@@ -1,0 +1,9 @@
+{"template": "plain_noraise.template", "cases": [
+{"name": "er_noraise_order", "statements": ["var d = {1: 1}\n_ = d.pop(1)\nzz"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "er_noraise_vs_key", "statements": ["var d = {1: 1}\nprint(d[\"a\"])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'key' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "er_noraise_vs_type", "statements": ["var d = {1: 1}\nprint(d[1], zz)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "ra_noraise_aug", "statements": ["var d = {1: 1}\nd[1] += 3"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "ra_noraise_pop", "statements": ["var d = {1: 1}\n_ = d.pop(1)"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "ra_noraise_popitem", "statements": ["var d = {1: 1}\n_ = d.popitem()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "ra_noraise_set_ok", "statements": ["var d = {1: 1}\nd[2] = 3\n_ = d.get(1)\n_ = d.setdefault(5, 6)\n_ = d.pop(1, 4)\nprint(1 in d, d == d)"], "outcome": "finished", "stdout": ["False True"]}
+]}

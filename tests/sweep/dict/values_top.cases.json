@@ -1,0 +1,5 @@
+{"template": "values_top.template", "cases": [
+{"name": "kt_field", "statements": ["struct QF:\n    var d: Dict[W, Int]\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[W]'"},
+{"name": "kt_param3", "statements": ["def f(d: Dict[W, Int]): pass\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[W]'"},
+{"name": "kt_ret", "statements": ["def f() -> Dict[W, Int]: return Dict[W, Int]()\n\n\ndef main():\n    pass"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Dict' parameter 'K' has 'KeyElement' type, but value has type 'AnyStruct[W]'"}
+]}
