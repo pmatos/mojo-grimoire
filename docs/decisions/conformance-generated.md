@@ -11,14 +11,18 @@ generator that #292 first described.
 `MojoGrimoireGen` generates programs from the model's syntax, as the
 parser reads them before inference, so that the printer writes each back
 as its source ([lean-model.md](lean-model.md#the-printer)). A program is a
-function of its seed and its size: a seed names it for good. It has
-two generators. `MojoGrimoireGen.Scalar` generates the scalar fragment:
+function of its seed, its size and the version of the generator: a change
+of the generator gives most seeds another program, so a program worth
+keeping is kept as text. It has two generators. `MojoGrimoireGen.Scalar` generates the scalar fragment:
 `Int` and `Bool` variables, the operators, `print`, `if` and `else`, and
 `while`, in one `main` (#294, #500). `MojoGrimoireGen.Full` generates the
 whole subset (#501): up to three structs, each `@fieldwise_init` or with an
 `__init__` of its own, copied implicitly, explicitly or not at all, with a
-`__deinit__` that prints and getters and setters; `List[Int]` with
-literals, `len`, `append`, indexing and copies; up to four functions, which
+`__deinit__` that prints and getters and setters; the integer types of
+every width, `Float64`, `Float32`, `Float16` and `BFloat16` (#1793), of
+which a program draws up to three beside `Int`, with their operators,
+conversions and bare literals; lists of `Int` and of one more of these
+types with literals, `len`, `append`, indexing and copies; up to four functions, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
 `ref` parameter; `ref` bindings, transfers `x^`, declarations without a
@@ -37,15 +41,26 @@ defined:
 - every loop is bounded by a counter of its own that only its last
   statement writes, at most 4 iterations and two loops deep, and moves
   only variables declared in it;
-- `//` and `%` take a literal divisor from 2 to 9 or from -9 to -2, never
-  `0` or `-1`;
+- `/`, `//` and `%` on integers take a literal divisor from 2 to 9 or from
+  -9 to -2, never `0` or `-1`; `/` takes a negative one only when it
+  divides a variable
+  ([a compiler bug](../conformance/compiler-bugs/issue-1331-division-sign.json));
+- a shift is by a literal count below the width of its type, and the
+  exponent of `**` is a literal from 0 to 5;
+- no floating-point number is converted to an integer, and the 8-bit
+  floating-point types, on which builds disagree (#1028), are left out;
 - an operation on literals alone, which Mojo computes exactly as an
   `IntLiteral`, has a value within 62 bits;
 - a constant index is below the length its list has on every path;
 - calls are acyclic, so every program terminates;
 - a loop's test reads no field (D-0015), and no struct is both
   `@fieldwise_init` and has an `__init__` (D-0016);
-- every function, `main` among them, ends by folding every `Int` and
+- a variable from outside a loop whose field the loop assigns is read
+  after the loop (D-0018);
+- `Bool(x)` of a number is left out, since the model rejects it beside a
+  `Bool` literal in `and` and `or` (`o_or_bool_of` in
+  `tests/sweep/literal-types/`);
+- every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
   checksum, and printing it.
 
@@ -60,7 +75,9 @@ As Csmith does, a generated program keeps a checksum of what it computes
 crashes. `main` declares an `Int` accumulator first, `var h: Int = 0`, and
 every generated function takes it as its last parameter, `mut h: Int`.
 A statement may fold an `Int` into it, `h = h * 31 + x`, which wraps as
-`Int` does, or a `Bool`, as `1` or `0` by an `if`. Every function ends by
+`Int` does, another integer converted, `Int(x)`, or a `Bool`, as `1` or
+`0` by an `if`. A floating-point number is printed instead, which shows
+its exact value, where a conversion to `Int` would lose it. Every function ends by
 folding in every value its variables hold and printing the checksum with
 its name, `print("f1", h)`, so that the first line that differs locates
 the difference; in the scalar fragment, which has no strings, `main`
@@ -68,7 +85,7 @@ prints it alone.
 
 A destructor cannot reach `main`'s accumulator, since the subset has no
 global variables. Instead, when a program draws destructors, every struct
-has a `__deinit__` that prints the struct's name and its `Int` and `Bool`
+has a `__deinit__` that prints the struct's name and its number and `Bool`
 fields, so that when and in which order values are destroyed is part of
 the output. With `--verbose`, a program prints each value before folding
 it in, for the triage of a shrunk program.
@@ -164,8 +181,9 @@ they disagree. `scripts/test_conformance_differ.py` tests the command
 against stand-ins for the model and the compiler, `scripts/fake_model.py`
 and `scripts/fake_mojo.py`.
 
-A disagreement that a run finds becomes an issue, and its shrunk program
-joins the suite with the PR that fixes it. The human ruled on 2026-12-15
+A disagreement that a run finds becomes a probe of its feature
+([the rule loop](process-rule-loop.md#issues-and-reviews)), and its shrunk
+program joins the suite with the PR that fixes it. The human ruled on 2026-12-15
 that random programs that find a bug are kept, and do not repeat a setup
 that they share (#1427).
 

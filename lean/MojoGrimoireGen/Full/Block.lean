@@ -7,7 +7,9 @@ The blocks of the generator over the whole subset (#501): `if` and
 
 A loop's test is its counter's bound, sometimes with a test of `Int` and
 `Bool` variables alone: never a field, so that no test reads a field of a
-value that the body replaces (D-0015).
+value that the body replaces (D-0015). After the loop comes a `print` of
+each variable from outside it that the body stores into a part of, so that
+the store is not the variable's last use (D-0018).
 -/
 
 namespace MojoGrimoireGen.Full
@@ -63,8 +65,15 @@ def ifStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
     pure [.ifElse c yes []]
 termination_by (n, 3, 0)
 
+/-- A `print` of a number or a `Bool` that the variable `v` holds in a part. -/
+def printPart (env : Env) (v : Var) : List Stmt :=
+  match (paths env v).find? (isScalar ·.2) with
+  | some (p, _) => [.print [.place p]]
+  | none => []
+
 /-- `var k = 0`, then `while k < b:` with a block that ends `k = k + 1`.
-The variables have their state from before the loop after it. -/
+The variables have their state from before the loop after it, and those
+that the block stores into a part of are read. -/
 def whileStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   newStatement
   let k ← lift (fresh "c")
@@ -76,11 +85,14 @@ def whileStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       pure (.binary .and cond0 (← lift (scalarTest (← get))))
     else pure cond0
   let pre := (← get).vars
-  modify fun c => { c with depth := depth + 1 }
-  let (body, _) ← inBlock (genBlock env sh n)
-  modify fun c => { c with vars := pre, depth }
+  modify fun c => { c with depth := depth + 1, vars := pre.map ({ · with stored := false }) }
+  let (body, post) ← inBlock (genBlock env sh n)
+  let stored := pre.filter fun v => v.init && post.any fun w => w.name == v.name && w.stored
+  modify fun c => { c with depth, vars := pre.map fun v =>
+    { v with stored := v.stored || stored.any (·.name == v.name) } }
   let step : Stmt := .assign (.var k) (.binary .add (.place (.var k)) (.int 1))
-  pure [.decl k .int (some (.int 0)), .whileLoop cond (body ++ [step])]
+  pure ([.decl k .int (some (.int 0)), .whileLoop cond (body ++ [step])] ++
+    stored.reverse.flatMap (printPart env))
 termination_by (n, 3, 0)
 
 /-- `var x: T` with no value, then `if c:` and `else:`, each a block that
