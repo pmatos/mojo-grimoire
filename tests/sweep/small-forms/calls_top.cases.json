@@ -1,0 +1,5 @@
+{"template": "calls_top.template", "cases": [
+{"name": "st_trait", "statements": ["trait P1:\n    @staticmethod\n    def f() -> Int:\n        ...\nstruct S1(P1):\n    @staticmethod\n    def f() -> Int:\n        return 1\ndef g1[X: P1]() -> Int:\n    return X.f()\ndef main():\n    print(g1[S1]())"], "outcome": "finished", "stdout": ["1"]},
+{"name": "v_t_generic_struct", "statements": ["struct B1[X: Copyable](Copyable):\n    var v: Self.X\n    def __init__(out self, var v: Self.X):\n        self.v = v^\ndef main():\n    var b: B1 = B1(3)\n    var z: W = b^"], "outcome": "rejected", "class": "recursiveStruct", "diagnostic": "field 'v' has non-'Deinitable' type 'X'"},
+{"name": "v_t_generic_struct2", "statements": ["struct B1[X: Copyable](Copyable):\n    var v: Self.X\n    @implicit\n    def __init__(out self, var v: Self.X):\n        self.v = v^\ndef main():\n    var b: B1 = 3\n    var z: W = b^"], "outcome": "rejected", "class": "recursiveStruct", "diagnostic": "field 'v' has non-'Deinitable' type 'X'"}
+]}
