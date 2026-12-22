@@ -95,8 +95,8 @@ against it, and have draft reports or one of someone else's (#177):
   (`n_isnot_second_bool`, `n_opt_isnot`), and `not in` is a syntax error
   (`n_notin_second`). As the first operator both work (`n_isnot_chain`).
 
-Whether the model follows the compiler or the manual on them is the human's
-ruling, before step 4.
+All of them are the same at every optimization level, so the model follows the
+compiler, as for the other behaviours that only look wrong.
 
 ## Probes
 
@@ -120,4 +120,4 @@ uses. `is_*` are `is` and `is not` alone.
 ## Status
 
 The model reads no chain and no `is`: `behind.json` lists the probes on which
-it is behind. Next is step 4, the model, after the ruling above.
+it is behind. Next is step 4, the model.
