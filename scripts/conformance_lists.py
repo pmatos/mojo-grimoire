@@ -30,7 +30,7 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -94,30 +94,62 @@ def is_entry(entry: str, log: str) -> bool:
     return re.fullmatch(r"D-\d{4}", entry) is not None and f"### {entry}:" in log
 
 
-def check_known(known: dict[str, str], names: set[str], log: str) -> list[str]:
-    """Problems with the list of known disagreements."""
-    problems = []
-    for name, entry in sorted(known.items()):
-        if name not in names:
-            problems.append(f"known.json lists {name}, which is not a program")
-        if not is_entry(entry, log):
-            problems.append(f"known.json cites {entry} for {name}, not an entry")
-    return problems
+@dataclass(frozen=True)
+class Judgement:
+    """What the lists make of one program: "agree", "known" or "behind",
+    whose disagreement a list excuses, or "disagree", which fails the check.
+    The lines say why a list excuses it, or what is wrong."""
+
+    state: str
+    lines: list[str]
+
+    @property
+    def excused(self) -> bool:
+        return self.state in ("known", "behind")
 
 
-def check_behind(
-    behind: dict[str, int], known: dict[str, str], names: set[str]
-) -> list[str]:
-    """Problems with the list of programs on which the model is behind."""
-    problems = []
-    for name, issue in sorted(behind.items()):
-        if name not in names:
-            problems.append(f"behind.json lists {name}, which is not a program")
-        if name in known:
-            problems.append(f"behind.json lists {name}, as known.json does")
-        if type(issue) is not int or issue < 1:
-            problems.append(f"behind.json gives {issue!r} for {name}, not an issue")
-    return problems
+@dataclass(frozen=True)
+class Excuses:
+    """The programs that may disagree with the compiler: those on which the
+    model is behind, each with its issue, and those of a ruled compiler bug,
+    each with its entry of the decision log. The sweep has none of these."""
+
+    behind: dict[str, int]
+    known: dict[str, str] = field(default_factory=dict)
+
+    def problems(self, names: set[str], log: str = "") -> list[str]:
+        """Problems with the lists themselves, given the names of the programs
+        and the text of the decision log."""
+        problems = []
+        for name, entry in sorted(self.known.items()):
+            if name not in names:
+                problems.append(f"known.json lists {name}, which is not a program")
+            if not is_entry(entry, log):
+                problems.append(f"known.json cites {entry} for {name}, not an entry")
+        for name, issue in sorted(self.behind.items()):
+            if name not in names:
+                problems.append(f"behind.json lists {name}, which is not a program")
+            if name in self.known:
+                problems.append(f"behind.json lists {name}, as known.json does")
+            if type(issue) is not int or issue < 1:
+                problems.append(f"behind.json gives {issue!r} for {name}, not an issue")
+        return problems
+
+    def judge(self, name: str, found: list[str], comparable: bool = True) -> Judgement:
+        """What becomes of a program whose differences from the compiler are
+        `found`. A listed program that agrees fails, so that the change that
+        fixes it takes it off its list. behind.json excuses a disagreement only
+        when the two results are `comparable`."""
+        entry, issue = self.known.get(name), self.behind.get(name)
+        if found and entry is not None:
+            return Judgement("known", [f"known disagreement, {entry}"])
+        if found and issue is not None and comparable:
+            return Judgement("behind", [f"behind, #{issue}: {'; '.join(found)}"])
+        if not found and issue is not None:
+            found = [f"agrees, but behind.json lists it under #{issue}; take it off"]
+        elif not found and entry is not None:
+            found = [f"agrees, but known.json lists it under {entry}; take it off"]
+        return Judgement("disagree" if found else "agree", found)
 
 
 def ruled_bugs(

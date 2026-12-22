@@ -37,3 +37,12 @@ head, sets its own exit destinations, keeps returned Boolean-reference
 origins until the test is read, and places ordered edge drops. Live and
 summary-tree elaboration supply their distinct traversals and loop-entry
 liveness; both use these operations in `MojoGrimoire.Elab.Elaborate`.
+
+## Excused disagreement
+
+A program of the suite or the probe sweep on which the model may disagree with
+the compiler, because a list names it: `known.json`, for a ruled compiler bug,
+or a `behind.json`, for a rule that the model lacks. `Excuses` in
+`scripts/conformance_lists.py` holds the lists and judges each program from its
+name and its differences. A listed program that agrees fails the check, so that
+the change that fixes it takes it off its list.
