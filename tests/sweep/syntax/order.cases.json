@@ -1,0 +1,15 @@
+{"template": "program.template", "cases": [
+{"name": "jo_fbody__fbody_qs", "statements": ["def g2():\n    print(nosuch)\ndef f1():\n    print(1 +)\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "jo_fbody__fsig_qs", "statements": ["def g2(a: Nosuch):\n    pass\ndef f1():\n    print(1 +)\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Nosuch'"},
+{"name": "jo_fbody__field_qs", "statements": ["struct T2:\n    var x: Nosuch\ndef f1():\n    print(1 +)\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Nosuch'"},
+{"name": "jo_fbody__dup_qs", "statements": ["def g2(): pass\ndef g2(): pass\ndef f1():\n    print(1 +)\ndef main():\n    print(1)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "redefinition of function 'g2' with identical signature"},
+{"name": "jo_fsig__dup_qs", "statements": ["def g2(): pass\ndef g2(): pass\ndef f1(a: Int +):\n    pass\ndef main():\n    print(1)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "redefinition of function 'g2' with identical signature"},
+{"name": "jo_fsig2__dup_qs", "statements": ["def g2(): pass\ndef g2(): pass\ndef f1(a Int):\n    pass\ndef main():\n    print(1)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "redefinition of function 'g2' with identical signature"},
+{"name": "ko_call_badsig_before", "statements": ["def main():\n    var y = nosuch\n    g(1)\ndef g(a Int): pass"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "ko_call_badbody", "statements": ["def main():\n    g(1)\n    var y = nosuch\ndef g(a: Int): print(1 +)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "ko_struct_badfield_before", "statements": ["def main():\n    var y = nosuch\n    var s = S(1)\n@fieldwise_init\nstruct S:\n    var a Int"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "ko_trait_member", "statements": ["trait T:\n    var x: Int\ndef main(): print(1 +)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "traits do not support 'var' fields; use 'comptime' to declare associated types"},
+{"name": "ko_mainargs_syntax", "statements": ["def main(a: Int): print(1 +)"], "outcome": "rejected", "class": "noMain", "diagnostic": "'main()' does not accept arguments; remove them"},
+{"name": "ko_mainargs_syntax2", "statements": ["def main(a: Int): pass\ndef f(): print(1 +)"], "outcome": "rejected", "class": "noMain", "diagnostic": "'main()' does not accept arguments; remove them"},
+{"name": "ko_mainargs_method", "statements": ["def main(a: Int): pass\nstruct S:\n    def f(self): print(1 +)"], "outcome": "rejected", "class": "noMain", "diagnostic": "'main()' does not accept arguments; remove them"}
+]}

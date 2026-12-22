@@ -1,0 +1,37 @@
+{
+ "issue": 1600,
+ "title": "a type on an assignment to an existing variable is ignored",
+ "ruled": "2026-12-22",
+ "decision_log": null,
+ "reference": {
+  "release": "1.4.0.dev2026121305",
+  "commit": "bc7fccf2"
+ },
+ "reproducer": "def main():\n    var x: Int = 1\n    x: String = 5\n    print(x)\n    x: Int8 = 300\n    print(x)\n",
+ "compiler": "accepts it with no warning about the types and prints `5` and `300`; the same with -O0",
+ "fixed": "proposed, not ruled: rejects a type that is not the variable's, or any type there, since the statement declares nothing",
+ "model": "does not read an annotation without `var`: a syntax error",
+ "upstream": {
+  "status": "unfiled",
+  "draft": null,
+  "draft_text": "**Title:** [BUG] A type annotation on an assignment to an existing variable is ignored\n\n### Bug description\n\n`x: T = e`, where `x` is already declared, is accepted for any type `T` and assigns `e` as if `T` were not there. Neither a type other than the variable's nor a value that does not fit `T` is reported.\n\nWhen `x` is not declared, the same line is an error (\"implicit declaration of 'x' is not allowed; add 'var' to declare a new name\"), so a reader may take the line for a declaration that shadows the first.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x: Int = 1\n    x: String = 5\n    print(x)\n    x: Int8 = 300\n    print(x)\n```\n\n`mojo build repro.mojo -o repro && ./repro` builds it, with one warning about the unused first value and none about the types, and prints:\n\n```text\n5\n300\n```\n\n### Expected behavior\n\nAn error: that `x` has type `Int` and not `String`, or that an annotation is only allowed in a declaration.\n\n### Further observations\n\n- `T` is checked to be a type: `x: 3 = 5` gives \"expected a type, not a value\".\n- For `_: T = e` the annotation does count: the value must convert to `T`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+  "target": "new report",
+  "tracking": 177,
+  "report": null,
+  "related": [],
+  "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: a search of modular/modular for an ignored annotation of an assignment found no report of it. The reference (`simple-statements.mdx`) says that annotated assignments bind a type to a name and catch errors, and shows only declarations with `var`."
+ },
+ "notes": [
+  "2026-12-22: the probes i897_other_type, an_narrow, an_str_int and st_annot_other_type of tests/sweep/syntax/ hold variants. The compiler is consistent about it, so Modular may call it intended."
+ ],
+ "confirmation": {
+  "status": "pending",
+  "notes": "if Modular says that this is meant, point 8 of tests/sweep/syntax/README.md stands"
+ },
+ "nightly": {
+  "version": "1.4.0.dev2026121305",
+  "checked": "2026-12-22",
+  "reproduces": true,
+  "result": "the same output at the default level and with -O0; no newer nightly was run"
+ }
+}

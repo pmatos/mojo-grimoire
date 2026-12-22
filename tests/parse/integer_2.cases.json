@@ -22,5 +22,5 @@
 {"name": "integer_prose_55", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1...01)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "integer_prose_56", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0xff....0x)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "integer_prose_57", "statements": ["def main():\n    print(1_0e)"], "line": 2, "diagnostic": "expected a digit after the exponent"},
-{"name": "integer_prose_58", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1_0e)"], "excused": "#1028", "line": 5, "diagnostic": "expected a digit after the exponent"}
+{"name": "integer_prose_58", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1_0e)"], "line": 5, "diagnostic": "expected a digit after the exponent"}
 ]}

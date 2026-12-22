@@ -1,0 +1,11 @@
+{"template": "program.template", "cases": [
+{"name": "ty_none", "statements": ["def main():\n    var x: None = None\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_raises_arrow_deep", "statements": ["def f() raises\n  -> Int: return 1\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_struct_colon", "statements": ["struct S\n  : pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_raises_colon_deep", "statements": ["def f() raises\n  : print(1)\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_paren_deep2", "statements": ["def f[n: Int]\n  (a: Int): print(a)\ndef main():\n    f[2](1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_effect_deep", "statements": ["def f()\n  raises: print(1)\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_struct_paren", "statements": ["struct S\n  (Copyable): pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_raises_type_same", "statements": ["def f() raises Error: print(1)\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dh_arrow_deep", "statements": ["def f()\n  -> Int: return 1\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]}
+]}
