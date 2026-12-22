@@ -1,0 +1,17 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del 1",
+    "int",
+    "del 2",
+    "typed",
+    "del 3",
+    "shifted",
+    "floating",
+    "del 4",
+    "pair",
+    "del 5"
+  ],
+  "class": null,
+  "diagnostic": null
+}

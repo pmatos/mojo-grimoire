@@ -140,8 +140,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on
   which the model is behind.
-- `names/`: the feature of #1597, with the examples of the single-program
-  issues closed into it on 2026-12-17.
+- `names/`, `names-order/` and `names-values/`: the probes of the feature of
+  #1597, name resolution, with the examples of the single-program issues
+  closed into it on 2026-12-17: scopes and lookup, the order in which
+  declarations are checked, and a type, function or module used as a value.
+  Each README states a part of the rule that explains them, and each
+  `behind.json` lists the probes on which the model is behind.
 - `literal-types/`: the feature of #1598, the type a literal takes, with
   the examples of the single-program issues closed into it on 2026-12-17.
   Its README states the rule that explains them, and its own `behind.json`
