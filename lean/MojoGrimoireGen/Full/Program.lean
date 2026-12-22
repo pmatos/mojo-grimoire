@@ -5,7 +5,7 @@ The declarations of the generator over the whole subset (#501): structs,
 functions and `main`.
 
 A program draws its features first, then up to three structs, each with
-`Int` and `Bool` fields and fields of the structs before it, so that no
+number and `Bool` fields and fields of the structs before it, so that no
 struct holds itself. A struct is copied implicitly, explicitly or not at
 all, never more freely than its fields; it is `@fieldwise_init` or has an
 `__init__` of its own, never both (D-0016); when the program draws
@@ -20,7 +20,7 @@ native stack limit (#426). A parameter takes each convention: `read`,
 `mut`, `var`, and `ref`; a function returns nothing, a value, or its
 `ref` parameter, `-> ref [a] Int`, and takes the checksum's accumulator
 last, `mut h: Int` (`MojoGrimoireGen.Checksum`). Each body ends by folding
-every `Int` and `Bool` that its variables hold into the checksum, printing
+every number and `Bool` that its variables hold into the checksum, printing
 it, and its one `return`. Last, `main`, which declares the accumulator
 first and ends the same way, so that every value it computes is seen.
 -/
@@ -33,7 +33,8 @@ open MojoGrimoire.Core MojoGrimoireGen
 def genFeatures : G Features := do
   pure { structs := ← chance 3 4, deinits := ← chance 3 4, methods := ← chance 3 4,
          lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
-         transfers := ← chance 3 4, loops := ← chance 3 4 }
+         transfers := ← chance 3 4, loops := ← chance 3 4,
+         numbers := ← if ← chance 1 2 then genNumbers else pure [] }
 
 /-- The more restrictive of two ways of copying. -/
 def meetCopying : Copying → Copying → Copying
@@ -47,18 +48,18 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
   let fields ← (List.range n).mapM fun j => do
     let structTys := env.structs.map (.struct ·.name)
     let t ← if !structTys.isEmpty && (← chance 1 4) then pick structTys .int
-      else pick [.int, .int, .bool] .int
+      else pick (.int :: env.scalars) .int
     pure (s!"f{j}", t)
   let wanted ← pick [Copying.none, .explicit, .implicit] .none
   let copying := fields.foldl (fun c (_, t) => meetCopying c (env.copying t)) wanted
-  let scalarFields := fields.filter fun (_, t) => t == .int || t == .bool
+  let scalarFields := fields.filter (isScalar ·.2)
   let getters ← if env.features.methods then
       scalarFields.filterMapM fun (f, t) => do
         if ← chance 1 2 then pure (some (s!"get_{f}", f, t)) else pure none
     else pure []
   let setters ← if env.features.methods then
-      (fields.filter (·.2 == .int)).filterMapM fun (f, _) => do
-        if ← chance 1 2 then pure (some (s!"add_{f}", f)) else pure none
+      (fields.filter (·.2.isNum)).filterMapM fun (f, t) => do
+        if ← chance 1 2 then pure (some (s!"add_{f}", f, t)) else pure none
     else pure []
   pure { name := s!"S{i}", fields, copying, fieldwise := ← chance 2 3,
          deinit := env.features.deinits, getters, setters }
@@ -74,13 +75,13 @@ def SInfo.decl (si : SInfo) : StructDecl :=
       | .struct _ => Stmt.assign (.field (.var "self") f) (.transfer (.var s!"a_{f}"))
       | _ => Stmt.assign (.field (.var "self") f) (.place (.var s!"a_{f}"))
     some ⟨"__init__", ⟨.out, "self", .struct si.name⟩ :: params, .noneType, body, none, false⟩
-  let shown := (si.fields.filter fun (_, t) => t == .int || t == .bool).map fun (f, _) =>
+  let shown := (si.fields.filter (isScalar ·.2)).map fun (f, _) =>
     Expr.place (.field (.var "self") f)
   let deinit := if si.deinit then some [Stmt.print (.str s!"~{si.name}" :: shown)] else none
   let getters := si.getters.map fun (m, f, t) =>
     FunDecl.mk m [self] t [.ret (some (.place (.field (.var "self") f)))] none false
-  let setters := si.setters.map fun (m, f) =>
-    FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", .int⟩] .noneType
+  let setters := si.setters.map fun (m, f, t) =>
+    FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", t⟩] .noneType
       [.assign (.field (.var "self") f)
         (.binary .add (.place (.field (.var "self") f)) (.place (.var "d")))] none false
   { name := si.name, fields := si.fields, copying := si.copying, fieldwiseInit := si.fieldwise,
@@ -102,7 +103,7 @@ def paramVar (p : Param) : Var :=
   | .mutable => { name := p.name, ty := p.ty, pinned := true }
   | _ => { name := p.name, ty := p.ty }
 
-/-- The folds into the checksum that end a function: of every `Int` and
+/-- The folds into the checksum that end a function: of every number and
 `Bool` that a variable holds, itself or in its fields. -/
 def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
   newStatement
@@ -110,24 +111,25 @@ def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
   pure (c.vars.reverse.flatMap fun v =>
     if readable c v then
       (paths env v).flatMap fun (p, t) =>
-        if t == .int || t == .bool then fold sh.verbose (.place p) t else []
+        if isScalar t then fold sh.verbose (.place p) t else []
     else [])
 
 /-- The function `f{i}` of the shape `sh`, which may call the functions of
 `env`. -/
 def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   -- A function that returns a reference takes its origin first, as
-  -- `ref p0: Int`, and returns it: a reference into a field of a `ref`
+  -- `ref p0: T` of a scalar type `T`, and returns it: a reference into a field of a `ref`
   -- parameter does not escape a function that is not a method.
   let returnsRef ← if env.features.refs then chance 1 4 else pure false
   let n ← below 4
   let others ← (List.range n).mapM fun j => genParam env (j + if returnsRef then 1 else 0)
-  let own := if returnsRef then ⟨.ref, "p0", .int⟩ :: others else others
+  let refTy ← pick (.int :: env.scalars) .int
+  let own := if returnsRef then ⟨.ref, "p0", refTy⟩ :: others else others
   let params := own ++ [accParam]
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
-    | some _ => pure Ty.int
-    | none => pick ([.noneType, .int, .bool] ++ (varTypes env).filter (· matches .struct _)) .noneType
+    | some _ => pure refTy
+    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter (· matches .struct _)) .noneType
   let ctx : Ctx := { vars := own.reverse.map paramVar }
   let name := s!"f{i}"
   let body : GC (List Stmt) := do

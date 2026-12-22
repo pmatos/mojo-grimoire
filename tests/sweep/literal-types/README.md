@@ -115,7 +115,8 @@ expression.
    no truth, `missingMethod` (`c_none_if`, `c_list_if`). `a and b` and
    `a or b` give one of the operands when the two merge to one type
    (rule 3): `1 and 2` is 2, `0.0 or 2.5` is 2.5, `"" or "x"` is `x`; when
-   they do not, the result is a `Bool`: `1 and 2.5` is `True` (`c_and_int`, `c_or_float`, `c_and_mixed`). A
+   they do not, the result is a `Bool`: `1 and 2.5` is `True` (`c_and_int`, `c_or_float`, `c_and_mixed`),
+   and so is `False or Int8(3)` (`o_or_typed`, `o_or_bool_of`). A
    `__bool__` that returns through an `out` parameter is used the same way
    (`i1255`).
 
@@ -126,8 +127,8 @@ itself and `w_var_K` a variable holding it. Their class is always
 
 ## The model
 
-The model agrees with 115 of the 144 probes. This folder's own
-`behind.json` lists the other 29 under #1598, which wait on:
+The model agrees with 115 of the 146 probes. This folder's own
+`behind.json` lists the other 31 under #1598, which wait on:
 
 - expressions that the model does not read: the conditional expression
   (`c_ternary_*`, `m_ternary_*`, `w_*_ternary_*`), `in` and chained
@@ -137,6 +138,8 @@ The model agrees with 115 of the 144 probes. This folder's own
   size (`a_array_merge_size`);
 - a list literal to the right of `+` and `+=` (`l_*add_lit`,
   `l_*add_int_lit`, `l_*add_float_lit`), #1428;
+- a `Bool` literal beside a typed number or a call `Bool(x)` in `and` or
+  `or` (`o_or_*`), found by generating programs (#1793);
 - `i138` and `i1255`.
 
 ## Programs left out
