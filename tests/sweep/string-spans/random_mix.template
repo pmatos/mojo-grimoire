@@ -1,0 +1,20 @@
+def grow(mut s: String, v: StringSpan) -> Int:
+    s += "!"
+    return v.byte_length()
+
+
+def tail(v: StringSpan) -> String:
+    return String(v[byte=1:])
+
+
+def both(s: String, v: StringSpan) -> String:
+    return s + v
+
+
+def rtail(v: StringSpan) raises -> String:
+    return String(v[byte=1:])
+
+
+#each
+$body
+#end

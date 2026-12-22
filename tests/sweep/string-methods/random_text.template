@@ -1,0 +1,16 @@
+def show[o: ImmOrigin](n: Int, l: List[StringSpan[o]]):
+    print("#", n, len(l))
+    for x in l:
+        print(ascii(x))
+
+
+def num(n: Int, s: String, b: Int):
+    try:
+        print("#", n, atol(s, b))
+    except err:
+        print("#", n, ascii(String(err)))
+
+
+#each
+$body
+#end

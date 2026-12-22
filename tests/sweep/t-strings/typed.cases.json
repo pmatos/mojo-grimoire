@@ -1,0 +1,5 @@
+{"template": "typed.template", "cases": [
+{"name": "ts_type", "statements": ["var x = 3\nvar y: W = t\"a {x}\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'TString[origin_of(x), origin_of(__call_result_tmp__)]' value to 'W'"},
+{"name": "ts_type2", "statements": ["var x = 3\nvar n: String = \"Ada\"\nvar y: W = t\"a {x} {n} {x + 1}\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'TString[origin_of(anonymous*, n, x), origin_of(__call_result_tmp__)]' value to 'W'"},
+{"name": "ts_type_none", "statements": ["var y: W = t\"abc\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'TString[ImmUntrackedOrigin, origin_of(__call_result_tmp__)]' value to 'W'"}
+]}

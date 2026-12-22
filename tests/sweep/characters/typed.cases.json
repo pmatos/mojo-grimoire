@@ -1,0 +1,13 @@
+{"template": "typed.template", "cases": [
+{"name": "chr5", "statements": ["var x: W = chr(97)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'W'"},
+{"name": "it_12", "statements": ["var s: String = \"ab\"\nvar b = s.as_bytes()\nvar x: W = b[0]"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'UInt8' value to 'W'"},
+{"name": "it_13", "statements": ["var s: String = \"ab\"\nvar x: W = s.as_bytes()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Span[UInt8, origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "it_14", "statements": ["var s: String = \"ab\"\nvar x: W = s.bytes()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'BytesIter[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "it_15", "statements": ["var s: String = \"ab\"\nvar x: W = s.codepoints()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'CodepointsIter[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "it_16", "statements": ["var s: String = \"ab\"\nvar x: W = s.graphemes()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'GraphemeSliceIter[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "it_37", "statements": ["var x: W = String.digits"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"0123456789\"]' value to 'W'"},
+{"name": "iter_cps_type", "statements": ["var s: String = \"aé€\"\nfor c in s.codepoints():\n    var x: W = c"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Codepoint' value to 'W'"},
+{"name": "iter_type", "statements": ["var s: String = \"aé\"\nfor c in s:\n    var x: W = c"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringSpan[origin_of(s[\"bytes\"])]' value to 'W'"},
+{"name": "nm_ascii_type", "statements": ["var x: W = ascii(\"a\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'W'"},
+{"name": "ord9", "statements": ["var x: W = ord(\"a\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'W'"}
+]}

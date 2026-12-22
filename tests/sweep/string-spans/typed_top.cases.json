@@ -1,0 +1,3 @@
+{"template": "typed_top.template", "cases": [
+{"name": "ret_static", "statements": ["def f() -> StaticString:\n    return \"abc\"\n\n\ndef main():\n    var x = f()\n    print(x, f())\n    var y: W = f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StaticString' value to 'W'"}
+]}
