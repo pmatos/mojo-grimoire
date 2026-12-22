@@ -117,18 +117,18 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   with the examples of the single-program issues closed into it on
   2026-12-17. Its README states the rule that explains them, and its own
   `behind.json` lists the probes on which the model is behind.
-- `match/`, `match-owned/`, `match-patterns/` and `enums/`: the probes of
-  #1810, pattern matching. The README of `match/` states what a match does,
-  whose probes with a value that it takes apart are in `match-owned/`, that
-  of `match-patterns/` the statements, the patterns and coverage, and that
-  of `enums/` the types with cases, `enum` and `union`. Each `behind.json`
-  lists the probes on which the model is behind.
 - `transfers/`: the feature of #1594, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `error-order/`: the feature of #1595, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `error-classes/`: the feature of #1596, with the examples of the single-program
   issues closed into it on 2026-12-17.
+- `match/`, `match-owned/`, `match-patterns/` and `enums/`: the probes of
+  #1810, pattern matching. The README of `match/` states what a match does,
+  whose probes with a value that it takes apart are in `match-owned/`, that
+  of `match-patterns/` the statements, the patterns and coverage, and that
+  of `enums/` the types with cases, `enum` and `union`. Each `behind.json`
+  lists the probes on which the model is behind.
 - `traits/`: the probes of the feature of #1333, trait declarations,
   conformance and generic functions with trait bounds. Its README states
   the rule that explains them, and its own `behind.json` lists the probes

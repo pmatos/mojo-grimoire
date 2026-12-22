@@ -221,7 +221,7 @@ MojoGrimoire.Interp.inspectRef 5625021147320758108
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
-MojoGrimoire.Interp.readRef 13399075674016054581
+MojoGrimoire.Interp.readRef 6499368731812530275
 
 MojoGrimoire.Interp.writeRef 815267810671260442
 
@@ -257,7 +257,7 @@ MojoGrimoire.Interp.blankOf 12655409957457939298
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 
-MojoGrimoire.Interp.rangeList 6684426866000571728
+MojoGrimoire.Interp.rangeList 17476547212504116603
 
 MojoGrimoire.Check.indexedOf 8438167673047722948
 

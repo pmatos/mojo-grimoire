@@ -68,13 +68,13 @@ MojoGrimoire.Interp.advanceRange 14828517527612880232
 
 MojoGrimoire.Interp.errorMessage 9744382614697472009
 
-MojoGrimoire.Interp.caughtError 14109755243697053505
+MojoGrimoire.Interp.caughtError 1523479268751817086
 
-MojoGrimoire.Interp.lenOf 11038914366313407296
+MojoGrimoire.Interp.lenOf 8417297542640787558
 
 MojoGrimoire.Interp.rangeLength 8375009348674040309
 
-MojoGrimoire.Interp.writingResult 4021927022087822922
+MojoGrimoire.Interp.writingResult 6556142606581932899
 
 MojoGrimoire.Interp.printStmt 14138328979877622737
 

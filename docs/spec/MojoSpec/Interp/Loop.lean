@@ -94,7 +94,7 @@ MojoGrimoire.Interp.frameMark 5296716421579806943
 
 MojoGrimoire.Interp.writePosition 5553105517048079350
 
-MojoGrimoire.Interp.readCursor 15066375981545954022
+MojoGrimoire.Interp.readCursor 11030605671534971477
 
 MojoGrimoire.Interp.rangeProgression 14453243320177275772
 

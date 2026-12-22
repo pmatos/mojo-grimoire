@@ -108,9 +108,9 @@ MojoGrimoire.Interp.Evaluators.outOfFuel 4616403214312468867
 
 MojoGrimoire.Interp.runInit 10577044342954434473
 
-MojoGrimoire.Interp.copyValue 10881176514318134974
+MojoGrimoire.Interp.copyValue 9532717120059292790
 
-MojoGrimoire.Interp.moveValue 8709731847151811655
+MojoGrimoire.Interp.moveValue 17624706313602312106
 
 MojoGrimoire.Interp.ownsInits 1483430404881413374
 
@@ -122,11 +122,11 @@ MojoGrimoire.Interp.takesValue 894205595938601327
 
 MojoGrimoire.Interp.literalElems 10512226219771066883
 
-MojoGrimoire.Interp.literalMoved 8915175378157543192
+MojoGrimoire.Interp.literalMoved 17848988838488944082
 
 MojoGrimoire.Interp.movedFrom 17141646776460342441
 
-MojoGrimoire.Interp.fieldsMoved 17992471802188603177
+MojoGrimoire.Interp.fieldsMoved 5139922433974097159
 
-MojoGrimoire.Interp.methodCallWith 1909728132502199416
+MojoGrimoire.Interp.methodCallWith 3717252106423925260
 ```
