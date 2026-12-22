@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "arityMismatch",
+  "diagnostic": "'Span' failed to infer parameter 'origin', specify the parameter or use '_' or '...' to unbind the parameter explicitly"
+}

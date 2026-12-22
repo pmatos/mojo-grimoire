@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'f': value passed to 's' cannot be converted from list literal to 'Span[Int, s.origin]', it depends on an unresolved parameter 's.origin.mut'"
+}

@@ -1,0 +1,38 @@
+{
+  "issue": 1225,
+  "title": "Span.swap_elements is declared raises but writes out of bounds instead of raising",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var xs: List[Int] = [1, 2, 3]\n    try:\n        xs[0:].swap_elements(0, 3)\n        print(\"no error raised\")\n    except e:\n        print(\"caught\", e)\n    print(xs)\n",
+  "compiler": "prints `no error raised` and `[0, 2, 3]` at the default level and with -O0: it swapped the first element with the word after the list. With -D ASSERT=all it aborts: \"Index `b` out of bounds: 3\"",
+  "fixed": "proposed, not ruled: raises an error, as the signature says, or fails as an index out of range does",
+  "model": "has no `Span`, so no program of the suite or the probes shows the bug; tests/sweep/view-types/README.md lists it under \"Not recorded\"",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `Span.swap_elements` is declared `raises` but writes out of bounds instead of raising\n\n### Bug description\n\n`Span.swap_elements(a, b)` is declared `raises`, so every caller needs a `try` or a `raises` of its own. With an index out of range it raises nothing. The default build swaps with memory outside the span and carries on, and a build with `-D ASSERT=all` aborts, which no `except` catches. So the error that the signature announces never comes, and a safe-looking call corrupts memory.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var xs: List[Int] = [1, 2, 3]\n    try:\n        xs[0:].swap_elements(0, 3)\n        print(\"no error raised\")\n    except e:\n        print(\"caught\", e)\n    print(xs)\n```\n\n```sh\nmojo build repro.mojo -o repro && ./repro\nmojo build -D ASSERT=all repro.mojo -o repro_checked && ./repro_checked\n```\n\n### Actual behavior\n\nThe default build, and `-O0`, print:\n\n```\nno error raised\n[0, 2, 3]\n```\n\nThe first element was swapped with the word after the list's three elements. The checked build aborts with ``Assert Error: Index `b` out of bounds: 3``.\n\n### Further observations\n\n- A negative index does the same: `swap_elements(-1, 0)` raises nothing.\n- On a span of a stack array it overwrites a neighbouring variable. With `var xs: Array[Int, 2] = [1, 2]` and `var ys: Array[Int, 2] = [3, 4]`, `xs[0:].swap_elements(0, 2)` left `ys` as `[1, 4]` in one build.\n- Indexing the same span, `xs[0:][3]`, fails in the default build: \"index 3 is out of bounds, valid range is 0 to 2\".\n- `List.swap_elements` has the same unchecked access and is not declared `raises`.\n- `Span.copy_from` of a shorter span reads past its end in the same way: `xs[0:].copy_from(ys[0:])` with a `ys` of one element leaves `[7, 0, 0]`. With `-D ASSERT=all` it aborts: \"Spans must be of equal length\".\n\n### Expected behavior\n\nEither `swap_elements` raises when an index is out of range, as its signature says, or it is not declared `raises` and checks its indices as `Span.__getitem__` does.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. modular/modular's issues were not searched: the cloud session cannot reach them."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the probes of slices that give a view (#1225).",
+    "2026-12-22: the missing check alone may be intended: `List.swap_elements` does the same, and the human ruled on 2026-12-10 (#910) that the model fails at run time there. What makes this one a likely bug is `raises`, which the method never does. Its documentation could not be opened from the cloud, so check there whether it promises an error before filing."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "Modular may say that the check belongs to checked builds only; then `raises` is what is wrong"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "no error, with the same output at the default level and with -O0; no newer nightly was run"
+  }
+}
