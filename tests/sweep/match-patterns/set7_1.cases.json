@@ -1,0 +1,6 @@
+{"template": "set7.template", "cases": [
+{"name": "ret_struct", "statements": ["def f(p: Pt) -> Int:\n    match p:\n        case Pt(x=a, y=b): return a + b\n\n\ndef main():\n    print(f(Pt(1, 2)))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ret_struct_fields", "statements": ["def f(p: Pt) -> Int:\n    match p:\n        case Pt(x=1): return 5\n        case Pt(x=a): return a\n\n\ndef main():\n    print(f(Pt(1, 2)), f(Pt(3, 2)))"], "outcome": "finished", "stdout": ["5 3"]},
+{"name": "y_bpt", "statements": ["def f(x: Tuple[Bool, Pt]) -> Int:\n    match x:\n        case (True, _): return 0\n        case (False, _): return 1\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"},
+{"name": "y_bpt2", "statements": ["def f(x: Tuple[Bool, Pt]) -> Int:\n    match x:\n        case (True, Pt(x=_)): return 0\n        case (False, _): return 1\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"}
+]}

@@ -1,0 +1,4 @@
+{"template": "set34.template", "cases": [
+{"name": "sb_optenum", "statements": ["var z = T(9)\nvar x = Optional[E](E.b)\nprint(\"go\")\nmatch x:\n    case .some(.a): print(\"a\")\n    case .some(.b): print(\"b\")\n    case .some(.c): print(\"b\")\n    case .some(_): print(\"c\", z.n)\n    case .none: print(\"d\")"], "outcome": "finished", "stdout": ["new 9", "go", "del 9", "b"]},
+{"name": "ub_optional_enum", "statements": ["var o: Optional[E] = E.a\nmatch o:\n    case .some(.a): print(\"a\")\n    case .some(_): print(\"o\")\n    case .none: print(\"n\")"], "outcome": "finished", "stdout": ["a"]}
+]}

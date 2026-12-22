@@ -1,0 +1,6 @@
+{"template": "set11.template", "cases": [
+{"name": "st_generic", "statements": ["@fieldwise_init\nstruct G[X: ImplicitlyCopyable & Deinitable]:\n    var x: Self.X\n\n\ndef main():\n    match G[Int](4):\n        case G(x=a): print(a)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'G[_]' is not concrete, use '[]' to bind missing parameters"},
+{"name": "st_generic_arg", "statements": ["@fieldwise_init\nstruct G[X: ImplicitlyCopyable & Deinitable]:\n    var x: Self.X\n\n\ndef main():\n    match G[Int](4):\n        case G[Int](x=a): print(a)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "st_generic_wrong", "statements": ["@fieldwise_init\nstruct G[X: ImplicitlyCopyable & Deinitable]:\n    var x: Self.X\n\n\ndef main():\n    match G[Int](4):\n        case G[Bool](x=a): print(a)"], "outcome": "rejected", "diagnostic": "cannot match value of type 'G[Int]' against pattern type 'G[Bool]'"},
+{"name": "cm_type", "statements": ["def k[X: AnyType]() -> Int:\n    comptime match X:\n        case ==Int: return 1\n        case ==String: return 2\n        case _: return 3\n\n\ndef main():\n    print(k[Int](), k[String](), k[Bool]())"], "outcome": "finished", "stdout": ["1 2 3"]}
+]}

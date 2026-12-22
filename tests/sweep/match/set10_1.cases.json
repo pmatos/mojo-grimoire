@@ -1,0 +1,5 @@
+{"template": "set10.template", "cases": [
+{"name": "rs_ref_alias", "statements": ["def main():\n    var u = P(T(1), T(2))\n    match u:\n        case P(t=ref a, u=ref b):\n            swapn(a, b)\n    print(u.t.n, u.u.n)\n\n\ndef swapn(mut a: T, mut b: T):\n    var k = a.n\n    a.n = b.n\n    b.n = k"], "outcome": "finished", "stdout": ["new 1", "new 2", "2 1", "del 2", "del 1"]},
+{"name": "rs_ref_alias_same", "statements": ["def swapn(mut a: T, mut b: T):\n    var k = a.n\n    a.n = b.n\n    b.n = k\n\n\ndef main():\n    var u = P(T(1), T(2))\n    match u:\n        case P(t=ref a): swapn(a, u.t)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed mutably to 'b' argument in 'swapn' call"},
+{"name": "rs_ret_ref", "statements": ["def f(ref u: P) -> ref[u.t] T:\n    match u:\n        case P(t=a): return a\n\n\ndef main():\n    var p = P(T(1), T(2))\n    print(f(p).n)"], "outcome": "rejected", "diagnostic": "cannot return reference with incompatible origin mutability: 'False' vs 'u_is_mut'"}
+]}

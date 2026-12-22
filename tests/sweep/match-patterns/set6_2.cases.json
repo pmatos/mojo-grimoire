@@ -1,0 +1,4 @@
+{"template": "set6.template", "cases": [
+{"name": "y_so", "statements": ["@fieldwise_init\nstruct SO(ImplicitlyCopyable):\n    var a: Optional[Int]\n    var n: E\n\n\ndef f(x: SO) -> Int:\n    match x:\n        case SO(a=.none): return 0\n        case SO(a=.some(_), n=.a): return 1\n        case SO(n=.b): return 2\n        case SO(n=.c): return 3\n\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "y_one_enum", "statements": ["def f(x: Tuple[Int, E]) -> Int:\n    match x:\n        case (_, .a): return 0\n        case (_, .b): return 1\n        case (_, .c): return 2\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"}
+]}

@@ -1,0 +1,5 @@
+{"template": "set4.template", "cases": [
+{"name": "ret_union_nested", "statements": ["def f(e: UI) -> Int:\n    match e:\n        case .one(1): return 1\n        case .one(x): return x + 100\n        case .two(_, _): return 2\n        case .nil(): return 3\n\n\ndef main():\n    print(f(.one(1)), f(.one(2)), f(.two(1, 1)), f(.nil()))"], "outcome": "finished", "stdout": ["1 102 2 3"]},
+{"name": "x_uu", "statements": ["def f(x: Tuple[UI, Bool]) -> Int:\n    match x:\n        case (.one(_), _): return 0\n        case (.two(_, _), True): return 1\n        case (.two(_, _), False): return 2\n        case (.nil(), _): return 3\n\n\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "x_uu_miss", "statements": ["def f(x: Tuple[UI, Bool]) -> Int:\n    match x:\n        case (.one(_), _): return 0\n        case (.two(_, _), True): return 1\n        case (.nil(), _): return 2\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"}
+]}

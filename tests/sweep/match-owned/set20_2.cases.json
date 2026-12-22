@@ -1,0 +1,3 @@
+{"template": "set20.template", "cases": [
+{"name": "n_opop_T_tmp_n", "statements": ["match Optional[Optional[T]](Optional[T](T(1))):\n    case .some(.some(a)):\n        print(\"a\", a.n)\n    case _: print(\"no\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "a 1", "del 1", "end"]}
+]}

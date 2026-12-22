@@ -1,0 +1,11 @@
+{"template": "set14.template", "cases": [
+{"name": "rs_name_take", "statements": ["var u = U.one(T(1))\nmatch u:\n    case .one(a): take(a)\n    case _: pass\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "take 101", "del 101", "end"]},
+{"name": "rs_name_take_later", "statements": ["var u = U.one(T(1))\nmatch u:\n    case .one(a):\n        take(a)\n        print(\"a\", a.n)\n    case _: pass\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "take 101", "del 101", "a 1", "del 1", "end"]},
+{"name": "rs_name_xfer", "statements": ["var u = U.one(T(1))\nmatch u:\n    case .one(a): take(a^)\n    case _: pass"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not designate a value with an origin"},
+{"name": "rs_var_take", "statements": ["var u = U.one(T(1))\nmatch u:\n    case .one(var a): take(a^)\n    case _: pass\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "take 101", "del 101", "end"]},
+{"name": "rs_name_take_own", "statements": ["match U.one(T(1)):\n    case .one(a): take(a)\n    case _: pass\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "take 101", "del 101", "end"]},
+{"name": "sb_moved", "statements": ["var x = T(1)\ntake(x^)\nmatch x:\n    case a: print(\"one\")"], "outcome": "finished", "stdout": ["new 1", "take 1", "del 1", "one"]},
+{"name": "us_moved_wild", "statements": ["var x = T(1)\ntake(x^)\nmatch x:\n    case _: print(\"one\")"], "outcome": "finished", "stdout": ["new 1", "take 1", "del 1", "one"]},
+{"name": "us_moved_name_used", "statements": ["var x = T(1)\ntake(x^)\nmatch x:\n    case a: print(\"one\", a.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "us_moved_tuple_unused", "statements": ["var x = T(1)\ntake(x^)\nmatch (x, 2):\n    case (_, _): print(\"one\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"}
+]}

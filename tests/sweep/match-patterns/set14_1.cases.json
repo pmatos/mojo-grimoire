@@ -1,0 +1,9 @@
+{"template": "set14.template", "cases": [
+{"name": "ds_list", "statements": ["var [a, b] = [1, 2]\nprint(a, b)"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "ds_list_wrong", "statements": ["var [a, b] = [1, 2, 3]\nprint(a, b)"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "ds_list_star", "statements": ["var xs = [1, 2, 3]\nvar [a, *b] = xs\nprint(a, len(b))"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "ds_list_assign", "statements": ["var a = 0\nvar b = 0\n[a, b] = [1, 2]\nprint(a, b)"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "ds_list_wild", "statements": ["var [_, b] = [1, 2]\nprint(b)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "ds_list_nested", "statements": ["var [a, (b, c)] = [(1, 2), (3, 4)]\nprint(b)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ds_list_ref", "statements": ["var xs = [1, 2]\nref [a, b] = xs\na = 5\nprint(xs[0])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+]}

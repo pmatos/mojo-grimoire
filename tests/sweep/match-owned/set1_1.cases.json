@@ -1,0 +1,3 @@
+{"template": "set1.template", "cases": [
+{"name": "ax_var_ref", "statements": ["match mk(1):\n    case ref a: print(a.n)"], "outcome": "finished", "stdout": ["mk 1", "new 1", "1", "del 1"]}
+]}

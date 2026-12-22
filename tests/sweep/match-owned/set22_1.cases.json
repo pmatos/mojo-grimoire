@@ -1,0 +1,6 @@
+{"template": "set22.template", "cases": [
+{"name": "w_X_tmp_var", "statements": ["match X(1):\n    case var a:\n        print(\"body\", a.n)\n        print(\"bodyend\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "body 1", "del 1", "bodyend", "end"]},
+{"name": "w_X_last_var", "statements": ["var x = X(1)\nmatch x:\n    case var a:\n        print(\"body\", a.n)\n        print(\"bodyend\")\nprint(\"end\")"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'X' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "w_X_later_var", "statements": ["var x = X(1)\nmatch x:\n    case var a:\n        print(\"body\", a.n)\n        print(\"bodyend\")\nprint(\"end\", x.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'X' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "w_X_move_var", "statements": ["var x = X(1)\nmatch x^:\n    case var a:\n        print(\"body\", a.n)\n        print(\"bodyend\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "body 1", "del 1", "bodyend", "end"]}
+]}

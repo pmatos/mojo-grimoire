@@ -1,0 +1,8 @@
+{"template": "set18.template", "cases": [
+{"name": "ub_order_args", "statements": ["var u = U.two(mk(1), mk(2))\nprint(\"made\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "mk 2", "new 2", "del 1", "del 2", "made"]},
+{"name": "trace_match_t", "statements": ["match mk(1):\n    case t: print(\"body\", t.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "body 1", "del 1", "end"]},
+{"name": "trace_match_varbind_tmp", "statements": ["match mk(1):\n    case var t: print(\"body\", t.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "body 1", "del 1", "end"]},
+{"name": "sb_wild_only_tmp", "statements": ["match mk(1):\n    case _: print(\"b\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "del 1", "b", "end"]},
+{"name": "mc_var_unused", "statements": ["match mk(1):\n    case var a: print(\"body\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "del 1", "body", "end"]},
+{"name": "mc_name_unused", "statements": ["match mk(1):\n    case a: print(\"body\")\nprint(\"end\")"], "outcome": "finished", "stdout": ["mk 1", "new 1", "del 1", "body", "end"]}
+]}
