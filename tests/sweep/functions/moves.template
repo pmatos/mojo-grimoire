@@ -1,0 +1,53 @@
+def flag(b: Bool) -> Bool:
+    print("flag", b)
+    return b
+
+
+struct MV(Copyable, Movable, Comparable, Writable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def __eq__(self, other: Self) -> Bool:
+        print("eq", self.n, other.n)
+        return self.n == other.n
+
+    def __lt__(self, other: Self) -> Bool:
+        print("lt", self.n, other.n)
+        return self.n < other.n
+
+
+def lmv(n: Int) -> List[MV]:
+    var xs = List[MV](capacity=n)
+    for i in range(n):
+        xs.append(MV(i * 3 % n))
+    print("--")
+    return xs^
+
+
+def lm(a: Int, b: Int = 0) -> List[MV]:
+    var xs = List[MV](capacity=2)
+    xs.append(MV(a))
+    if b != 0:
+        xs.append(MV(b))
+    print("--")
+    return xs^
+
+
+def main() raises:
+#each
+    $body
+#end

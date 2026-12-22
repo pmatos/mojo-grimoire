@@ -1,0 +1,6 @@
+{"template": "compare.template", "cases": [
+{"name": "mn_GT", "statements": ["print(max(GT(1), GT(2)).n, min(GT(1), GT(2)).n)"], "outcome": "finished", "stdout": ["gt 2 1", "lt 2 1", "2 1"]},
+{"name": "mn_IM", "statements": ["print(max(IM(1), 2).n)"], "outcome": "finished", "stdout": ["im 1", "im 2", "2"]},
+{"name": "mn_IM2", "statements": ["print(max(2, IM(1)).n)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_IM3", "statements": ["print(max(IM(1), 2, IM(3)).n)"], "outcome": "finished", "stdout": ["im 1", "im 3", "im 2", "3"]}
+]}

@@ -1,0 +1,68 @@
+# Feature: the asserts of std.testing
+
+Part of the feature "everyday functions" (#1824) of the rule loop
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)),
+whose main page is [functions](../functions/README.md). Programs use these
+functions to check themselves, so most of them only need the case that
+holds.
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder.
+
+1. **Names.** They must be imported, as in
+   `from std.testing import assert_equal`; `unknownVariable` otherwise
+   (`as_noimp`). Each one can raise, so a call where nothing handles it is
+   `raisingCall` (`as_noraise`).
+2. **What holds does nothing** (`as_eq`, `as_optional`). What does not
+   hold raises an `Error`; uncaught, the program ends with status 1
+   (`as_uncaught`, `as_uncaught_true`).
+3. **`assert_equal(a, b)` and `assert_not_equal(a, b)`** take two values of
+   one type that is `Equatable` and `Writable`, by reference, and call
+   `==` once (`as_eq_Cok`). The second converts to the type of the first,
+   as `max` does: a literal, or a value for an `Optional` (`as_eq_mix2`,
+   `as_optional`). Anything else is `noMatchingInit` (`as_eq_ty`,
+   `as_eq_T`).
+4. **`assert_true(x)` and `assert_false(x)`** take anything `Boolable`
+   (`as_true_int`, `as_true_list`).
+5. **`assert_almost_equal(a, b)`** takes floats and holds when
+   `isclose(a, b)` does, point 5 of [math](../math/README.md), with `atol=`
+   and `rtol=` (`as_alm`, `as_alm_tol`).
+6. **A message** is the last argument or `msg=`, and is evaluated whether
+   or not the assert holds (`as_order`). It must be a string
+   (`as_wrongmsg`).
+7. **`with assert_raises():`** holds when its body raises, and with
+   `contains=` when the text of the error has that part (`as_raises`,
+   `as_raises_contains`). Another error passes through unchanged
+   (`as_raises_contains_no`).
+
+## The text of the error
+
+The text starts with `At FILE:LINE:COLUMN: `, the place of the opening
+parenthesis of the call, with the full path of the file. A recorded result
+would hold the path of the machine that recorded it, so most probes print
+`caught` for the error, and `as_text_*` print its text from `.mojo:` on.
+
+| Assert | Text after the place |
+| --- | --- |
+| `assert_equal(1, 2)` | ``AssertionError: `left == right` comparison failed:``, then the lines `   left: 1` and `  right: 2` |
+| `assert_not_equal(1, 1)` | the same with ``left != right`` |
+| either with a message | one more line, `  reason: MESSAGE` |
+| `assert_true(False)` | `AssertionError: condition was unexpectedly False` |
+| `assert_false(True)` | `AssertionError: condition was unexpectedly True` |
+| either with a message | `AssertionError: MESSAGE` |
+| `assert_almost_equal(1.0, 1.1)` | `AssertionError: 1.0 is not close to 1.1 with a diff of 0.10000000000000009`, then ` (MESSAGE)` |
+| `with assert_raises():` that ends | `AssertionError: Didn't raise at` and the place |
+
+The path can also be that of a file with the same name and text that was
+built earlier in another directory: a likely compiler bug,
+[issue-1824-location.json](../../../docs/conformance/compiler-bugs/issue-1824-location.json).
+
+## Not recorded
+
+- `TestSuite`, which finds the tests of a file at compile time: not probed.
+- Errors that have no class yet:
+
+  | Program | The compiler's first error |
+  | --- | --- |
+  | `assert_almost_equal(1, 2)` | `function instantiation failed: constraint failed: isclose only supports floating-point types` |

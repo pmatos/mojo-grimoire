@@ -1,0 +1,38 @@
+{
+  "issue": 1824,
+  "title": "the source location of a call names another directory when a file with the same name and text was compiled there before",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.testing import assert_equal\n\n\ndef main():\n    try:\n        assert_equal(41, 42)\n    except e:\n        print(e)\n",
+  "compiler": "compiled from `b/repro.mojo` after a file with the same text was compiled as `a/repro.mojo`, prints a message that starts with `At …/a/repro.mojo:6:21`, with `mojo run`, `mojo build` and `mojo build -O0`, also when `a/repro.mojo` no longer exists. With another file name the message is right",
+  "fixed": "proposed, not ruled: the message names the file that was compiled, `b/repro.mojo`",
+  "model": "rejects `assert_equal` as `unknownVariable`: it has no asserts yet (#1824). The probes print no path, so none of them shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] The source location of a call names another directory when a file with the same name and text was compiled there before\n\n### Bug description\n\nThe message of `assert_equal` starts with the file, line and column of the call. When a file of the same name and with the same text was compiled earlier in another directory, the message names that earlier file, even if it was deleted since. A file with another name is right. It seems that compiled code is taken from the build cache by its name and content, and that its directory is not part of the key. After a directory moves, or with two checkouts of one project, a failing test points to the wrong place.\n\n### Steps to reproduce\n\n```sh\nmkdir -p a b\ncat > a/repro.mojo <<'EOF'\nfrom std.testing import assert_equal\n\n\ndef main():\n    try:\n        assert_equal(41, 42)\n    except e:\n        print(e)\nEOF\ncp a/repro.mojo b/repro.mojo\nmojo run a/repro.mojo\nrm a/repro.mojo\nmojo run b/repro.mojo\n```\n\nIf the text was compiled before on the same machine, change the two numbers first.\n\n### Expected behavior\n\nThe second run names `b/repro.mojo`.\n\n### Actual behavior\n\nBoth runs print the path of `a/repro.mojo`, with `mojo run`, with `mojo build`, and with `mojo build -O0`:\n\n```\nAt /tmp/x/a/repro.mojo:6:21: AssertionError: `left == right` comparison failed:\n   left: 41\n  right: 42\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. A search of Modular's issues that day for the build cache and source locations found no report. Not run on a newer nightly."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found while recording the asserts (#1824): the message held the path of a program that had been deleted.",
+    "2026-12-22: for this project, a recorded result must not hold the path of a file; `scripts/conformance.py record` refuses a program whose build at -O0 names another path than the default one, but not one where both name the same wrong path."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the pin, with `mojo run`, `mojo build` and `mojo build -O0`; no newer nightly was run"
+  }
+}

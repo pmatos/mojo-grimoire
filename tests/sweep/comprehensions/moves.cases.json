@@ -1,0 +1,8 @@
+{"template": "moves.template", "cases": [
+{"name": "zmcm", "statements": ["var a = lm(1)\nprint([x.n for i, x in enumerate(a)])"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "move 101", "del 101", "del 1", "[101]"]},
+{"name": "zmcm2", "statements": ["var a = lm(1)\nvar r = [x.copy() for x in a]\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "del 101", "del 1", "body"]},
+{"name": "zmcm3", "statements": ["var r = [MV(i) for i in range(3)]\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 0", "move 0", "new 1", "move 0", "move 1", "new 2", "move 0", "move 1", "move 2", "del 0", "del 1", "del 2", "body"]},
+{"name": "zmcm3l", "statements": ["var r = List[MV]()\nfor i in range(3): r.append(MV(i))\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 0", "move 0", "new 1", "move 0", "move 1", "new 2", "move 0", "move 1", "move 2", "del 0", "del 1", "del 2", "body"]},
+{"name": "zmcm4", "statements": ["var r = [x^ for var x in lm(1, 2)]\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "new 2", "move 2", "--", "move 1", "move 1", "move 2", "move 1", "move 2", "del 1", "del 2", "body"]},
+{"name": "zmcm5", "statements": ["var r: List[MV] = [x^ for var x in lm(1, 2)]\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "new 2", "move 2", "--", "move 1", "move 1", "move 2", "move 1", "move 2", "del 1", "del 2", "body"]}
+]}

@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "cm_err_if_str", "statements": ["print([x for x in range(3) if \"a\"])"], "outcome": "finished", "stdout": ["[0, 1, 2]"]},
+{"name": "cm_err_iter_type", "statements": ["print([zz for x in 5])"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'IntLiteral[5]' does not implement the '__iter__' method"},
+{"name": "cm_err_undef_out", "statements": ["print([x for x in range(3)][zz])"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "cm_err_unpack", "statements": ["print([a for a, b in range(3)])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot unpack value of type 'Int' into 2 values"},
+{"name": "cm_err_unpack3", "statements": ["print([a for a, b, c in [(1, 2)]])"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"},
+{"name": "cm_extend", "statements": ["var a: List[Int] = [1]\na.extend([x for x in range(3)])\nprint(a)"], "outcome": "finished", "stdout": ["[1, 0, 1, 2]"]},
+{"name": "cm_for_else", "statements": ["var o: Optional[Int] = 3\nprint([o.value() + x for x in range(2) if o])"], "outcome": "finished", "stdout": ["[3, 4]"]},
+{"name": "cm_if", "statements": ["var xs: List[Int] = [1, 2, 3]\nprint([x * x for x in xs if x > 1])"], "outcome": "finished", "stdout": ["[4, 9]"]},
+{"name": "cm_ifs", "statements": ["print([x for x in range(10) if x > 2 if x < 6])"], "outcome": "finished", "stdout": ["[3, 4, 5]"]},
+{"name": "cm_iftern", "statements": ["print([x for x in range(3) if (True if x > 1 else False)])"], "outcome": "finished", "stdout": ["[2]"]},
+{"name": "cm_iftrue_tern", "statements": ["print([x if x > 1 else -x for x in range(4) if x != 2])"], "outcome": "finished", "stdout": ["[0, -1, 3]"]},
+{"name": "cm_in", "statements": ["print([x for x in range(3) if x in [1, 2]])"], "outcome": "finished", "stdout": ["[1, 2]"]},
+{"name": "cm_in_cond", "statements": ["if [x for x in range(3)]: print(\"yes\")"], "outcome": "finished", "stdout": ["yes"]},
+{"name": "cm_in_while", "statements": ["var n = 3\nwhile len([x for x in range(n)]) > 1:\n    n -= 1\nprint(n)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "cm_index", "statements": ["print([x * x for x in range(4)][2])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "cm_init_in", "statements": ["var k: Int\nprint([(k := x) for x in range(3)])\nprint(k)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'k'"},
+{"name": "cm_iterlist_lit", "statements": ["print([x + y for x in [1, 2] for y in [10, 20]])"], "outcome": "finished", "stdout": ["[11, 21, 12, 22]"]},
+{"name": "cm_lambda", "statements": ["print([(lambda (a: Int) -> Int: a + 1)(x) for x in range(3)])"], "outcome": "finished", "stdout": ["[1, 2, 3]"]},
+{"name": "cm_leak", "statements": ["var ys = [q for q in range(3)]\nprint(q)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'q'"},
+{"name": "cm_len", "statements": ["print(len([x for x in range(4)]))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "cm_lit_flt", "statements": ["var ys = [1.5 for x in range(2)]\nys.append(2)\nprint(ys)"], "outcome": "finished", "stdout": ["[1.5, 1.5, 2.0]"]}
+]}

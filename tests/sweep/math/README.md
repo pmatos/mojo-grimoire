@@ -1,0 +1,101 @@
+# Feature: std.math
+
+Part of the feature "everyday functions" (#1824) of the rule loop
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)),
+whose main page is [functions](../functions/README.md).
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder. The
+last point says what no rule covers yet.
+
+1. **Names.** They must be imported: `from std.math import sqrt`, or
+   `import std.math`, or `from std import math` (`ma_modimp_noimp`,
+   `ma_modimp2_noimp`). Without the import, `sqrt(2.0)` is
+   `unknownVariable` (`ma_noimport_noimp`, `ma_noimport2_noimp`). A name
+   that the file declares too is `duplicate`.
+2. **Types.** The result has the type of the argument. An integer literal
+   is an `Int` (`ma_sqrt_lit`, `ma_floor`). Two arguments have one type.
+   - `sqrt`, `floor`, `ceil`, `trunc`, `fma`, `clamp` and `ceildiv` take
+     integers and floats. `sqrt` of a string, a `Bool`, a list or a struct
+     is `typeMismatch` (`ma_str`, `ma_bool`, `ma_list`, `ma_struct`).
+     A struct can have `floor`, `ceil` and `trunc` of its own, through the
+     traits `Floorable`, `Ceilable` and `Truncable` (`ma_floordunder`).
+   - `exp`, `log`, `sin` and the like take floats alone; an integer, a
+     literal too, is `noMatchingInit` (`ma_exp_int`, `ma_exp_intv`).
+   - A wrong number of arguments or keyword is `arityMismatch`
+     (`ma_two`, `ma_none`, `ma_kw`).
+3. **Exact functions of floats.** `sqrt` and `fma` are rounded once
+   (`ma_sqrt`, `ma_fma`); `floor`, `ceil`, `trunc`, `copysign` and
+   `remainder` are exact (`ma_floor`, `ma_copysign`, `ma_rem`), the last
+   with the nearest whole quotient, the even one from the middle.
+   `ceildiv(x, y)` is `ceil(x / y)` (`ma_ceildiv`).
+4. **`clamp(v, lo, hi)`** is `max(min(v, hi), lo)`, for integers and
+   floats, so `lo` wins when the bounds are the wrong way round, and a NaN
+   becomes `hi` (`ma_clampf`, `ma_clampi`, `ma_clamp_v`).
+5. **`isclose(x, y)`** is true when `x == y`, or when both are finite and
+   `abs(x - y) <= max(atol, rtol * max(abs(x), abs(y)))`, with `atol` 1e-8
+   and `rtol` 1e-5 unless given (`ma_isclose`).
+6. **Integers.** All of them wrap.
+   - `sqrt` is the whole root, rounded down, and 0 for a negative number
+     (`ma_sqrt_int`, `ma_sqrt_int_neg`).
+   - `ceildiv(x, y)` is `-(x // -y)`, and 0 for `y == 0` (`cd`,
+     `ma_ceildiv_v`).
+   - `gcd` of two or more numbers is not negative, and `gcd(0, 0)` is 0
+     (`ma_gcd`). It takes one number, which it gives back even if negative
+     (`ma_gcd_many`, reported as `modular/modular#8148`), several, or a
+     list, but no list literal (`ma_gcd_list`, `ma_gcd_arr`). `lcm` takes
+     the same (`ma_lcm`).
+   - `factorial(n)` is right from 0 to 20 (`ma_fact`). `comb(n, k)` and
+     `perm(n, k)` count the choices without and with order, `perm(n)` is
+     `n!`, and both are 0 for `k > n` (`ma_comb`, `ma_perm2`, `ma_comb_neg`,
+     `ma_perm_over`).
+   - `align_up` and `align_down` go to a multiple (`ma_align`).
+7. **Parts of a float.** `modf` gives the whole part and the rest
+   (`ma_modf`), `frexp` a fraction from 0.5 up to 1 and an exponent, a
+   float too (`ma_frexp`), `ldexp(x, n)` is `x * 2 ** n` (`ma_ldexp`).
+   `isnan`, `isinf`, `isfinite`, `inf` and `nan` are what they say
+   (`ma_isnan`, `ma_inf`). `pi`, `tau` and `e` are float literals
+   (`ma_consts`, `ma_const_ty`).
+8. **Open: the last digits of the other functions.** `exp`, `log`,
+   `log10`, `sin`, `cos`, `tan`, `atan`, `cbrt`, `log1p`, `expm1`, `sinh`,
+   `cosh`, `tanh`, `hypot`, `atan2`, `exp2` and `log2` are close to the
+   true value, but not always the float nearest to it, so nothing short of
+   the library's own steps predicts every digit. `ma_exact` holds arguments
+   whose result is exact. The table gives the largest error on 900 random
+   arguments each, in units of the last place.
+
+   | Function | Largest error |
+   | --- | --- |
+   | `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan`, `cbrt`, `log1p`, `expm1` | under 0.9 |
+   | `sinh`, `cosh` | about 1 |
+   | `tanh` | 2.3 |
+   | `exp2` | 359 |
+   | `log2` | right to about 9 digits (`modular/modular#7095`) |
+
+   The model step has to choose: leave these outside the model, or accept
+   any result within a bound.
+
+## Predictions
+
+1,200 random floats for each function of one argument in point 3, and 900
+to 1,500 pairs for each function of two arguments in points 3 to 6, were
+compared with exact arithmetic in Python: all right, except that 429 of 900
+rejected the first guess for `clamp`, `min(max(v, lo), hi)`. The corrected
+rule was checked on integers and on the floats of `ma_clampf`.
+
+## Not recorded
+
+- `factorial` below 0 or above 20 gives whatever lies beside its table
+  (`modular/modular#6837`).
+- `perm` of negative numbers, whose result depends on the optimization
+  level.
+- `gcd(2, y)` for a large odd `y`, whose time grows with `y`: a likely bug,
+  [issue-1824-gcd.json](../../../docs/conformance/compiler-bugs/issue-1824-gcd.json).
+- `exp`, `log` and the others of point 8 where the result is not exact.
+- Errors that have no class yet:
+
+  | Program | The compiler's first error |
+  | --- | --- |
+  | `isclose(1, 1)` | `function instantiation failed: constraint failed: isclose only supports floating-point types` |
+  | `import math`, `from math import sqrt` | `unable to locate module 'math'` |

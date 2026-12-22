@@ -1,0 +1,6 @@
+{"template": "owners.template", "cases": [
+{"name": "cm_xfer", "statements": ["var xs = List[T]()\nxs.append(T(1))\nxs.append(T(2))\nvar ys = [t.n for t in xs^]\nprint(\"end\", ys)"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 1", "del 2", "end [1, 2]"]},
+{"name": "cm_xferM", "statements": ["var xs = List[M]()\nxs.append(M(1))\nxs.append(M(2))\nvar ys = [t^ for var t in xs^]\nprint(\"end\", ys[1].n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "end 2", "del 1", "del 2"]},
+{"name": "cm_xfer_out", "statements": ["var t = T(1)\nvar ys = [t^ for _ in range(2)]"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 't'"},
+{"name": "cm_xfer_out1", "statements": ["var t = T(1)\nvar ys = [take(t^) for _ in range(1)]"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 't'"}
+]}

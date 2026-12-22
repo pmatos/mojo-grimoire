@@ -1,0 +1,4 @@
+{"template": "owners_top.template", "cases": [
+{"name": "cm_raiseT", "statements": ["def mr(n: Int) raises -> T:\n    if n == 2: raise Error(\"no\")\n    return T(n)\n\n\ndef main():\n    try:\n        var ys = [mr(x) for x in range(4)]\n        print(\"not\")\n    except er:\n        print(\"caught\", er)"], "outcome": "finished", "stdout": ["new 0", "new 1", "del 0", "del 1", "caught no"]},
+{"name": "cm_user_gen", "statements": ["struct Bag[T: Copyable]:\n    var t: Int\n    def __init__(out self):\n        self.t = 0\n    def append(mut self, x: Self.T):\n        self.t += 1\n\n\ndef main():\n    var b: Bag[Int] = [x * 2 for x in range(3)]\n    print(b.t)"], "outcome": "finished", "stdout": ["3"]}
+]}

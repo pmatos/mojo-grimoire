@@ -1,0 +1,7 @@
+{"template": "owners.template", "cases": [
+{"name": "so_moveonly", "statements": ["var xs = List[M]()\nsort(xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_noncmp", "statements": ["var xs = [T(3), T(1)]\nsort(xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"},
+{"name": "so_order1", "statements": ["var xs = [T(1)]\nsort(xs, zz)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "so_type_param2", "statements": ["var xs: List[Int] = [3, 1]\nsort[T=Int](xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[1, 3]"]},
+{"name": "so_type_param3", "statements": ["var xs: List[Int] = [3, 1]\nsort[T=Int8](xs)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'sort'"}
+]}

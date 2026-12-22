@@ -1,0 +1,18 @@
+{"template": "plain.template", "cases": [
+{"name": "sw_looprefvar", "statements": ["var xs: List[Int] = [1, 2]\nvar b = 9\nfor ref x in xs: swap(x, b)\nprint(xs, b)"], "outcome": "finished", "stdout": ["[9, 1] 2"]},
+{"name": "sw_loopvar", "statements": ["var xs: List[Int] = [1, 2]\nvar b = 9\nfor x in xs: swap(x, b)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'swap': value passed to mutable argument 'lhs' must be mutable"},
+{"name": "sw_one", "statements": ["var a = 1\nswap(a)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'swap': missing required argument: 'rhs'"},
+{"name": "sw_refthen", "statements": ["var xs: List[List[Int]] = [[1], [2]]\nvar ys: List[Int] = [7, 8]\nref r = ys[0]\nswap(xs[0], ys)\nprint(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'ys[\"element\"]'"},
+{"name": "sw_refthen2", "statements": ["var xs: List[Int] = [1]\nvar ys: List[Int] = [7, 8]\nref r = ys[0]\nswap(xs, ys)\nprint(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'ys[\"element\"]'"},
+{"name": "sw_same", "statements": ["var a = 1\nswap(a, a)\nprint(a)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'lhs' argument and passed mutably to 'rhs' argument in 'swap' call"},
+{"name": "sw_three", "statements": ["var a = 1\nvar b = 2\nvar c = 3\nswap(a, b, c)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'swap': unexpected argument"},
+{"name": "sw_twolists", "statements": ["var xs = [1, 2, 3]\nvar ys = [4]\nswap(xs, ys)\nprint(xs, ys)\nswap(xs[0], ys[1])\nprint(xs, ys)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'swap': l-value of type 'Array[Int, Int(1)]' cannot be converted to reference of type 'Array[Int, Int(3)]'"},
+{"name": "sw_types", "statements": ["var a = 1\nvar b = 2.5\nswap(a, b)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'swap': l-value of type 'Float64' cannot be converted to reference of type 'Int'"},
+{"name": "sw_types2", "statements": ["var a = 1\nvar b: Int8 = 2\nswap(a, b)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'swap': l-value of type 'Int8' cannot be converted to reference of type 'Int'"},
+{"name": "sw_undecl", "statements": ["var a = 1\nswap(a, zz)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "sw_uninit", "statements": ["var a: Int\nvar b = 2\nswap(a, b)\nprint(a, b)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "sw_value", "statements": ["var a = 1\nvar b = 2\nprint(swap(a, b))"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'None' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "sw_xfer", "statements": ["var a = 1\nvar b = 2\nswap(a^, b)"], "outcome": "finished"},
+{"name": "zmany", "statements": ["print(any([True, False]))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "zmdivmod", "statements": ["var q = divmod(7, 2)\nprint(q)"], "outcome": "finished", "stdout": ["(3, 1)"]}
+]}

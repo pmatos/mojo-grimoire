@@ -1,0 +1,4 @@
+{"template": "plain.template", "cases": [
+{"name": "ma_noimport2_noimp", "statements": ["print(floor(2.5))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'floor'; did you mean to import it from 'std.math'? Add 'from std.math import floor'"},
+{"name": "ma_noimport_noimp", "statements": ["print(sqrt(2.0))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'sqrt'; did you mean to import it from 'std.math'? Add 'from std.math import sqrt'"}
+]}
