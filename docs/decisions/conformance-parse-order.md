@@ -26,6 +26,18 @@ The model finds the first phase before it parses any declaration
 stops at an error in the characters, and reads on past a bad dedent
 (`Lexed`). The model does not recover from errors of a declaration.
 
+## The full rule
+
+The probes of #1600 found that the compiler's order is finer, on the
+nightly 1.4.0.dev2026121305. Its second phase checks syntax and types
+together, so a type error comes before a syntax error of a later statement.
+Methods come after all free functions, and `import` statements belong to
+the first phase. The model still reports every syntax error first. The
+[feature's README](../../tests/sweep/syntax/README.md) states the rule, in
+points 12 and 13. Its programs are in `tests/parse/syntax_N.cases.json`,
+each with the line of the compiler's first error. `excused` marks those for
+which the model reports another line.
+
 ## Probes
 
 Probed against the nightly 1.3.0.dev2026111905 on 2026-12-12 and

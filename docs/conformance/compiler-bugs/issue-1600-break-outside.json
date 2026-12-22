@@ -1,0 +1,37 @@
+{
+ "issue": 1600,
+ "title": "break at file scope or in a struct's body gives an internal error",
+ "ruled": "2026-12-22",
+ "decision_log": null,
+ "reference": {
+  "release": "1.4.0.dev2026121305",
+  "commit": "bc7fccf2"
+ },
+ "reproducer": "break\n\n\ndef main():\n    print(1)\n",
+ "compiler": "rejects it with \"cannot be converted to LLVM IR: missing `LLVMTranslationDialectInterface` registration for dialect for op: lit.break\"; in a struct's body with \"unsupported op in lit lowering\"; the same with -O0",
+ "fixed": "proposed, not ruled: rejects it with a diagnostic, such as \"'break' must be inside a loop\"",
+ "model": "rejects it, as it rejects any statement at file scope",
+ "upstream": {
+  "status": "unfiled",
+  "draft": null,
+  "draft_text": "**Title:** [BUG] `break` or `continue` outside a function gives an internal error\n\n### Bug description\n\nA `break` or `continue` at the top level of a file, or directly in the body of a struct, is accepted by the parser and fails in lowering with an internal error. Other statements there, such as `return`, get a diagnostic: \"'return' must be inside a function; move this into a function body\".\n\n### Steps to reproduce\n\n```mojo\nbreak\n\n\ndef main():\n    print(1)\n```\n\n`mojo build repro.mojo` gives:\n\n```text\nrepro.mojo:1:1: error: cannot be converted to LLVM IR: missing `LLVMTranslationDialectInterface` registration for dialect for op: lit.break\nbreak\n^\nrepro.mojo:1:1: note: see current operation: \"lit.break\"() : () -> ()\n```\n\nIn a struct:\n\n```mojo\nstruct S:\n    continue\n\n\ndef main():\n    print(1)\n```\n\n```text\nrepro.mojo:2:5: error: unsupported op in lit lowering\n    continue\n    ^\n```\n\n### Expected behavior\n\nA diagnostic that says that `break` and `continue` must be inside a loop.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+  "target": "new report",
+  "tracking": 177,
+  "report": null,
+  "related": [],
+  "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: a search of modular/modular for a crash of `break` outside a loop found no report of it."
+ },
+ "notes": [
+  "2026-12-22: minor; the program is invalid and is rejected, only the message is wrong. Not a probe of tests/sweep/syntax/, because the record would hold an internal message."
+ ],
+ "confirmation": {
+  "status": "pending",
+  "notes": "not discussed with Modular yet"
+ },
+ "nightly": {
+  "version": "1.4.0.dev2026121305",
+  "checked": "2026-12-22",
+  "reproduces": true,
+  "result": "the same errors at the default level and with -O0; no newer nightly was run"
+ }
+}

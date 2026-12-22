@@ -2,35 +2,275 @@
 
 A feature of the rule loop (#1600)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
-The human ruled on 2026-12-17 that the issues below, each one program on
-which the model and the compiler disagree, are closed into this feature.
+The rule says which program texts the compiler reads, how it cuts them into
+lines, blocks and statements, and which error it reports first when a text
+has several. A name in backticks with an underscore is a probe, here or,
+with `syntax_prose_` before it, in `tests/parse/`
+([Probes](#probes)).
 
-## Hypothesis
+It covers functions, structs, traits, `comptime`, imports, and the
+statements and expressions the other features use. `enum`, `union`,
+`match`, `guard`, `with`, `lambda` and function types are features of their
+own; only their words are reserved here.
 
-A first guess, to be tested by the probes, not yet confirmed:
+## The rule: lines and blocks
 
-The program text the compiler reads, with its line numbers for syntax errors, docstrings at every indentation it accepts, and the statements it allows at file scope.
+1. **Characters.** A line ends at a line feed, a carriage return, or both.
+   Form feeds and vertical tabs also start a new line (`in_ff`, `in_vt_mid`,
+   `in_cr`). Blank lines and comment lines count for nothing. A NUL outside
+   a string is ignored (`in_nul`). A byte order mark, a no-break space, `$`,
+   `?`, `!` and any other non-ASCII character are errors outside strings,
+   comments and backticks. A tab is one column. A line whose leading
+   whitespace neither starts with that of the line before, nor starts it,
+   mixes tabs and spaces, an error also inside brackets (`in_mix_same`,
+   `in_tab_paren`). A `\` at the
+   end of a line, spaces after it allowed, joins the next line whatever its
+   column; before anything else, a comment included, it is an error
+   (`li_bs_stmt_left`, `li_bs_comment`).
+
+2. **Where a statement goes on.** There is no rule that brackets join
+   lines. What counts is what the parser still needs:
+
+   - Where something is still **needed** (an operand after an operator,
+     after `(`, `[`, `:`, `in`, `not`, `.`, `if` or `else`, or the closing
+     bracket), it may stand on any later line at any column
+     (`li_op_end_left`, `li_paren_left`, `nl_for_in`, `ma_tern_else_same`,
+     `nl_list_close`).
+   - A token that could **continue** what is already complete (an infix
+     operator, `:=`, `.name`, `(`, `[`, `^`, `=`, `if`, `raises`, `->`) does
+     so only on a line deeper than the statement's first line
+     (`li_deeper_plus` against `li_same_plus`, `li_deeper_call` against
+     `li_same_call`). A `,` in brackets, the `:` of an annotation or a
+     header, the `,` of `assert`, and `;` are read at any column
+     (`nl_list_comma`, `nl_ann_same`, `li_if_colon_same`, `os_while_semi_same`),
+     but not the `:` of a `def` or `struct` (`in_def_colon_same`).
+   - Inside the brackets of a call, a subscript, a signature or `{}`, every
+     token may continue at any column (`ex_paren_nl_call_same`,
+     `nl_brace_el`). The parentheses of a group or tuple, a list display,
+     `type_of(…)` and `comptime(…)` keep the rule of the statement around
+     them: in `(1` and then `+ 2)` at the statement's column, the `+` is an
+     error (`ex_paren_nl_op`, `ma_comptime_paren_stmt`), and so is an
+     element after a `,` there (`nl_list_el`, `nl_paren_el`). Inside a call,
+     the same text is fine (`ma_list_in_call`).
+   - A comma at the end of a line ends a tuple without parentheses unless
+     the next line is deeper (`ma_comma_end_same`, `ma_comma_end_deeper`).
+
+   Some tokens must stand on the line of the token before: the value after
+   `=` or `+=`, unless its line is deeper (`li_eq_end_same`), the name of a
+   `def`, `struct`, field or `comptime` constant (`i1206_name_next`,
+   `fi_name_next`; a local `var` may be followed by its name on the next
+   line, `va_name_next`), the `[` of a declaration, the `(` right after a
+   function's name (`dh_paren_deep`; after its `]` a deeper `(` is fine,
+   `dh_paren_deep2`), the type after `raises`, and the parts of an import.
+
+3. **Blocks.** After a header's `:`, statements on the next lines form a
+   block. The first one sets the column, deeper than the header's, and all
+   others stand at it. The top level is such a block too, and its first
+   line may be indented (`in_first_line`). A block with no statement is an
+   error only if some token follows it in the file: at the end of the file,
+   `def f():`, `if c:`, `else:` and the like may have no body
+   (`em_def_eof`, `em_if_eof`, `br_empty_body`).
+
+4. **One-line bodies.** A body on the header's line is a list of simple
+   statements joined by `;`; `if`, `for`, `while`, `try` and declarations
+   must have their own line. None of its statements goes on to the next
+   line, however deep (`oc_nest_4`, `oc_while_5`); only a `;` does.
+
+   What follows such a body, on the same line or on deeper lines, is
+   **dropped without an error** after `if`, `elif`, `else`, `comptime if`,
+   `try`, `except` and a nested `def`. `if c: print(1) print(2)` never
+   prints `2`; `if c: r = a b` stores `a`; `if c: print(1) else: print(2)`
+   on one line has no `else` (`sl_if`, `sl_forgot_op`, `sl_else_same_line_f`,
+   `sl_try`, `sl_def`, `mb_if_junk`). After `while`, `for`, their `else`,
+   `finally`, a top-level `def`, a method and a one-line struct, the same
+   text is an error (`sl_while`, `sl_finally`, `sl_top_def`,
+   `mb_def_top_deeper`). This is the likely compiler bug D-0024, which was
+   recorded for `if` and deeper lines only.
+
+## The rule: declarations
+
+5. **File scope.** A file holds imports, `comptime` constants, `pass`,
+   `...`, `def`, `async def`, `struct` and `trait`. The first four may be
+   joined by `;`. Any other statement is first read, then refused at its
+   first line (`i1206_return`, `i1206_paren`). Imports stand at file scope or
+   directly in a function's body, not in a nested block or a struct
+   (`sd_local_import`, `sd_import`). `from m import (a, b,)` may end in a
+   comma, `import a,` and `from m import a,` may not.
+
+6. **Docstrings.** A docstring is one string (adjacent strings join) alone
+   on its line. It need not stand at its block's column:
+
+   - a module's: the first token of the file, at any column (`ds_mod_1`);
+   - a struct's or trait's: the first line of the body, or after the `:`,
+     at any column right of `struct` (`ds_struct_3_5`);
+   - a field's or a `comptime` member's: the line after it, right of
+     `struct` and not right of the field (`ds_field_3`, `ds_field_7`); in a
+     one-line struct, any column right of `struct`;
+   - a function's or method's: like a struct's, right of its `def`; the
+     line after it sets the body's column (`ds_fun_3_5`, `i1007_deeper`);
+   - a `comptime` constant's: the string after it, on its line or the next.
+
+   There is one each, none after `pass`, a method or a `;`. A body with
+   only a docstring is empty (point 3). In any other block, a string alone
+   on its line is a statement (`dt_string_body`).
+
+7. **Signatures.** Commas may end every list, and no item may be missing.
+   A parameter has a name and a type, except `self`; `name: T = e` gives a
+   default. `/`, `*` and `//` stand as the reference says. After `)` come
+   `raises` with an optional type, `->` and a type, `where` and a
+   condition, then `:`, in that order. A struct's member is `var x: T` with
+   one name and no value, a `def`, a `comptime` constant, `pass` or `...`; a
+   trait's is the same without `var`, and `comptime N: T` needs no value.
+   A decorator has its own line, blank lines may follow it, and it stands
+   before a `def` or a `struct`. A method of a trait whose whole body is
+   `...` has no body; elsewhere, `...` is a statement, so a function that
+   returns a value and ends there is `missingReturn` (`sd_fun_ellipsis_ret`,
+   `i1600_ellipsis`).
+
+## The rule: statements and expressions
+
+8. **Assignments.** A statement is a chain `P = P = … = e`, read from the
+   right, where `=` may be `+=` and its like, and `P` is a pattern: an
+   expression, `var` or `ref` with a name, or a tuple of these. `var a = b =
+   3` declares only `a`. Each `P` may have a type, `P: T`. For a place that
+   already exists, `T` must be a type and **has no other effect**: with an
+   `Int` `x`, `x: String = 5` stores 5, and `x: Int8 = 300` stores 300
+   (`i897_other_type`, `an_narrow`). For `_: T = e`, the value must convert
+   to `T`. `x := e` stores into an existing variable, binds loosest, and is
+   not read in a subscript (`st_walrus_sub`).
+
+9. **Loops and branches.** `else` may follow a `while` or `for`, at its
+   column, and runs unless a `break` ends the loop (`i1376_while`). The
+   target of a `for` is a name, which is always a new variable, `var` or
+   `ref` with a name, `_`, a tuple of targets with no trailing comma, or
+   an existing place such as `xs[0]` (`i1379_element`). The iterable is an
+   expression, not a bare tuple.
+
+10. **Expressions.** The precedences are the reference's. `not` may start
+    any operand, and takes the comparison after it (`pr_pow_not`). A
+    subscript takes several indices, keywords, slices, a trailing comma, or
+    nothing (`i1386_grid`, `i1386_trailing`). `x^` is a transfer unless the
+    next token could start an operand: a name, a literal, an opening
+    bracket, `-`, `+`, `~` or `not`, which make it an exclusive or
+    (`pr_xfer_minus`, `ma_trans_eol_deeper`). So `x^ * 2` and `x^ == 3` are
+    errors. `var x` and `ref x` are read wherever an operand may stand, and
+    between two operands as an operator that means nothing, so a missing
+    `)` before a line with `var` is reported at that line (`va_call_2`).
+    `type_of(e)` is a type wherever one is needed; `e` is any expression,
+    checked and not run, with the names in scope there, moved or
+    uninitialized variables included (`ty_type_of_shadow`, `i1509_range`).
+
+11. **Names and literals.** A name in backticks is that name, reserved or
+    not (`id_backtick_plain`). Beyond the words of the
+    [table](../../../docs/decisions/conformance-parse-rejections.md),
+    `guard`, `enum` and `union` are reserved, and `type_of`, `origin_of` and
+    `conforms_to` need a `(`. `where`, `raises`, `mut`, `out`, `read`,
+    `owned`, `alias`, `let` and the like are free. `1.`, `.5` and `1_0.5e1_0`
+    are numbers, `1._5` and `1.__add__` are not. The prefixes of a string
+    are `r`, `t` and `rt` in either case. Adjacent strings join, except
+    with a `t` string. `{e}` in a `t` string holds one expression, with no
+    format, conversion or `=`.
+
+## The rule: which error comes first
+
+12. The compiler reports one error for each statement and goes on, in this
+    order. The first line below that finds an error gives the first error.
+
+    1. The whole file, from top to bottom: characters, strings, numbers and
+       mixed indentation; everything at file scope that is not a
+       declaration; a declaration without a name, a `comptime` without a
+       `=`; and imports, a missing module included.
+    2. The declarations from top to bottom, **syntax and types together**.
+       A free function: its signature, then its body, statement by
+       statement. A struct or trait: its header, the syntax of all members,
+       then the types of its fields. A `comptime` constant.
+    3. Methods and `comptime` members, from top to bottom, those of all
+       structs after all free functions.
+    4. What needs a whole function: initialization, lifetimes and the
+       missing return.
+
+    So a type error comes before a syntax error of a later statement
+    (`jo_fbody__fbody_qs`), and a file-scope error comes before both. When a
+    body uses a function or struct declared further down, its signature or
+    fields are read at that use (`ko_call_badsig_after`), and their errors
+    come then; its body waits for its turn (`ko_call_badbody`).
+
+    In a statement, the syntax comes before the types. A chain of `if`,
+    `elif` and `else` is read in two passes: first all conditions, stepping
+    over the bodies, then each condition's type and its body in turn
+    (`ic_c1y_b1e`, `ic_b1y_c1e`). `while`, `for` and `try` are read in order.
+
+13. **The line.** An error is reported at the token that does not fit.
+    When something is missing and the next token starts a line, it is
+    reported at the end of the line before instead: `print(1` with no `)`
+    at its own line (`i1207_open`). A list's `]`, the `(` of `comptime(` and
+    an operand that is missing are reported at the next token, wherever it
+    is (`br_open_list`). An empty body is reported at its header, or its
+    docstring.
+
+The model differs in point 12: it reports any syntax error before any type
+error.
+
+## Errors with no class yet
+
+These rejections are not syntax errors to the compiler, and have no class
+in `tests/conformance/diagnostics.json`, so the probes record no class.
+The model's change needs a ruling for each: an assignment to an undeclared
+name (`i897_undeclared`), a repeated or misplaced marker or default in a
+signature (`df_two_star`, `df_default_order`), a keyword argument given
+twice (`ex_call_kw_dup`), an unknown or misplaced decorator
+(`df_deco_unknown`), `.name` with no type to look in (`pr_dot_lead_noctx`),
+and the wrong number of arguments of `type_of` (`ty_type_of_two`).
+
+## Tested by prediction
+
+A predictor written from this rule reads a program and says whether it has
+a syntax error and at which line. It agrees with the compiler on the
+exploratory programs, about 2,050, except for those with left-out features
+and seven others, about the names `Self` and `__functions_in_module`,
+decorators' arguments, `async x`, and `var` inside a type. Then twelve working programs
+of 15 to 30 lines were each broken at random, once or twice: a token
+deleted, doubled, swapped, replaced or inserted, a line split, joined,
+moved, dropped or indented. Four rounds of new programs were predicted,
+with the misses of each round fixed before the next:
+
+| Round | Programs | Wrong |
+|---|---|---|
+| 1 | 240 | 5 |
+| 2 | 300 | 7 |
+| 3 | 480 | 8 |
+| 4 | 400 | 2 |
+
+The first round found the dropped text of point 4. After the last fixes,
+two of the 1,420 are left. In both, the error is in a declaration that an
+earlier body uses, which the predictor does not follow (point 12). When
+the compiler's first error was one of types, the predictor's syntax error,
+if any, was looked for among the compiler's later errors.
+
+Points 8 to 10 say what a program does as well as what is read. Only
+hand-written probes test that part.
 
 ## Probes
 
-The `iNNNN` programs are the examples of the folded issues, copied as
-they were; none is recorded yet. Step 1 of the loop adds probes that try
-to break the hypothesis.
+`NAME.cases.json` holds whole programs, grouped by subject. The names tell
+the origin: `iNNNN_*` are the examples of the issues folded into this
+feature. A rejection while parsing has no place here, because the suite
+does not compare a syntax error's line. Those programs are in
+`tests/parse/syntax_N.cases.json`, which records the line of the
+compiler's first error; `excused` marks those for which the model reports
+another line. When the model accepts such a program, or rejects it for its
+types, the program stays here with no class.
 
-## Folded issues
+## Status
 
-- #897, Read x: T = e for a declared x as an annotated assignment: no whole program; its examples are still to be written as probes
-- #981, Read a struct's and a field's docstrings at the compiler's other indentations: no whole program; its examples are still to be written as probes
-- #1007, Read a function's docstring at the compiler's other indentations: no whole program; its examples are still to be written as probes
-- #1008, Read a module's docstring, as the compiler does: no whole program; its examples are still to be written as probes
-- #1206, Report the compiler's line for malformed constructs at file scope: no whole program; its examples are still to be written as probes
-- #1207, Report the compiler's line for a bracket left open in a body: no whole program; its examples are still to be written as probes
-- #1208, Accept a top-level pass, as the compiler does: no whole program; its examples are still to be written as probes
+Steps 1 to 3 of the loop are done: 851 probes here and 426 in
+`tests/parse/`, all recorded. The model disagrees with 571 of the first,
+listed in this folder's `behind.json` and, two of them, in the shared one,
+and reports another line for 108 of the second. Many of those that disagree
+need features that are being modelled elsewhere: conditional expressions
+(#1753), keyword arguments of `print` (#1740) and `in` (#1770). Step 4 is
+the model's change. It must not copy point 4's dropped text, which D-0024
+rules a compiler bug.
 
-## Disagreements found later
-
-- `ternary_getter`: `var z = mr[[m[ys]]] if len(xs) > 5 else ys[0]`, a
-  conditional expression, is a syntax error in the model. Found in the
-  review of the late getters that invalidate references (#1582).
-- `in_list_literal`: `print(m[xs] in [xs[0]])`, the `in` operator, is a
-  syntax error in the model. Found in the same review.
+`ternary_getter` (a conditional expression) and `in_list_literal` (`in`)
+were found in the review of #1582.

@@ -1,0 +1,12 @@
+{"template": "program.template", "cases": [
+{"name": "va_call_8", "statements": ["def main():\n    print(1 var s)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 's'"},
+{"name": "va_call_9", "statements": ["def main():\n    print(1, var s)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 's' without a contextual type from its initializer"},
+{"name": "va_paren", "statements": ["def main():\n    var x = (var y)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'y' without a contextual type from its initializer"},
+{"name": "mo_ct_field", "statements": ["struct S:\n    comptime A = 1 1\n    var y: 2 2\ndef main():\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mo_field_ct", "statements": ["struct S:\n    var y: 2 2\n    comptime A = 1 1\ndef main():\n    print(1)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "mo_sameline_var", "statements": ["struct S:\n    var a: Int var b: Int\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'b'"},
+{"name": "mo_deco_pass", "statements": ["struct S:\n    @staticmethod\n    pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "vi_type_field", "statements": ["@fieldwise_init\nstruct S:\n    var x: Int var Int\ndef main():\n    print(S(3).x)"], "outcome": "rejected", "diagnostic": "operator not yet supported"},
+{"name": "vi_param", "statements": ["def f(x: Int var Int) -> Int:\n    return x\ndef main():\n    print(f(2))"], "outcome": "rejected", "diagnostic": "operator not yet supported"},
+{"name": "ce_noeq_paren", "statements": ["comptime A: type_of(f(a=1))\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'f'"}
+]}
