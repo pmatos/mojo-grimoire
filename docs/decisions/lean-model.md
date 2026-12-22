@@ -31,7 +31,8 @@ has seven libraries and an executable:
   `MojoGrimoireSuite.Json`: one import from Lean's own libraries links all
   of them into the executable, which then took 55 ms to start, not 10, and
   CI starts it 30,000 times in a run. A test checks that reader against
-  `Lean.Json`.
+  `Lean.Json`. It reads each file of a program of several files as a
+  program by itself, since the model reads one file (#1817).
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,

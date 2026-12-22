@@ -163,6 +163,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   model is behind.
 - `struct-subscripts/`: the probes of the same feature about a struct with
   `__getitem__` and `__setitem__`, with a `behind.json` of their own.
+- `modules/`, `modules-order/` and `modules-flow/`: the probes of #1817,
+  programs of several files, the second holding those on when an imported
+  file's declarations are checked, the third those on variables without a
+  value and missing returns. The README of `modules/` states the rule that
+  explains them and how to read a program of several files, and each
+  `behind.json` lists the probes on which the model is behind.
 - `views/` and `view-types/`: the probes of #1225, slices that give a view,
   a `Span`, the second holding those on conversions, members and slices of
   other values. The README of `views/` states the rule that explains them,
