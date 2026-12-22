@@ -475,6 +475,34 @@
       "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1593-nested-finally.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1821,
+      "title": "break, continue or return out of a try whose finally can raise segfaults the compiler inside an outer try",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1821-finally-exit-crash.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1821,
+      "title": "an __exit__ that takes its error as ref e or *e segfaults the compiler in a function that raises",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1821-exit-ref-crash.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1821,
+      "title": "an __exit__ for errors is silently ignored when two of them take different types or its bound is Writable",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1821-exit-overload-ignored.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1821,
+      "title": "input() returns a String that is not valid UTF-8, and iterating over it reads past its end",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1821-input-utf8.json"
     }
   ]
 }

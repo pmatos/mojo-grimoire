@@ -140,6 +140,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on
   which the model is behind.
+- `with/` and `input/`: the probes of #1821, the `with` statement, and how
+  a program reads files, standard input and its arguments. Each README
+  states a part of the rule that explains them, and each `behind.json`
+  lists the probes on which the model is behind. A probe cannot hold an
+  input yet, so `input/` has only the programs that need none.
 - `names/`: the feature of #1597, with the examples of the single-program
   issues closed into it on 2026-12-17.
 - `literal-types/`: the feature of #1598, the type a literal takes, with

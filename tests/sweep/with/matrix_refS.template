@@ -1,0 +1,124 @@
+def bad() raises:
+    print("raise")
+    raise Error("oops")
+
+
+def bad(n: Int) raises -> Int:
+    print("raise", n)
+    raise Error("oops")
+
+
+struct X_refS_no(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(ref self) -> ref[self] Self:
+        print("enter", self.n)
+        return self
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_refS_r(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(ref self) -> ref[self] Self:
+        print("enter", self.n)
+        return self
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_refS_m(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(ref self) -> ref[self] Self:
+        print("enter", self.n)
+        return self
+
+    def __exit__(mut self):
+        self.n += 1
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_refS_v(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(ref self) -> ref[self] Self:
+        print("enter", self.n)
+        return self
+
+    def __exit__(var self):
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_refS_d(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(ref self) -> ref[self] Self:
+        print("enter", self.n)
+        return self
+
+    def __exit__(deinit self):
+        print("exit", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct X_refS_rE(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        print("make", self.n)
+
+    def __enter__(ref self) -> ref[self] Self:
+        print("enter", self.n)
+        return self
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __exit__(self, e: Error) -> Bool:
+        print("exit", self.n, "error", e)
+        return False
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def main() raises:
+#each
+    $body
+#end
