@@ -1,0 +1,122 @@
+struct V(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n + 10
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+@fieldwise_init
+struct P(Movable):
+    var a: V
+
+
+struct Q(ImplicitlyCopyable, RegisterPassable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("conv", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("cdel", self.n)
+
+
+def mk(n: Int) -> V:
+    return V(n)
+
+
+def mq(n: Int) -> Q:
+    return Q(n)
+
+
+def use(t: V):
+    print("use", t.n)
+
+
+def take(var t: V):
+    print("take", t.n)
+
+
+def useq(t: Q):
+    print("use", t.n)
+
+
+def takeq(var t: Q):
+    print("take", t.n)
+
+
+def ret(c: Bool, a: V, b: V) -> V:
+    return a if c else b
+
+
+def retl(c: Bool) -> V:
+    var a = V(5)
+    return a if c else V(6)
+
+
+def retx(c: Bool) -> V:
+    var a = V(5)
+    return a^ if c else V(6)
+
+
+def idv(ref t: V) -> ref[t] V:
+    return t
+
+
+def flag(b: Bool) -> Bool:
+    print("flag", b)
+    return b
+
+
+def ch(mut n: Int) -> Int:
+    n += 1
+    print("ch", n)
+    return n
+
+
+def cn(a: C, b: Int):
+    print("cn", a.n, b)
+
+
+def on(a: Optional[Int], b: Int):
+    print("on", a, b)
+
+
+def f(c: Bool):
+#each
+    $body
+#end
+
+
+def main():
+    f(True)
+    print("--")
+    f(False)
