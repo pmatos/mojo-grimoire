@@ -1,0 +1,41 @@
+{
+  "issue": 1819,
+  "title": "`break` or `continue` in a loop's `else` leaves values destroyed while still used, or never destroyed",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Resource:\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n        print(\"make\", id)\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.id)\n\n\ndef main():\n    var r = Resource(5)\n    for i in range(2):\n        for j in range(2):\n            pass\n        else:\n            break\n    print(\"use\", r.id)\n",
+  "compiler": "accepts it and prints `make 5`, `destroy 5`, `use 5`, `destroy 5`: `r` is destroyed before the loops, used, and destroyed again",
+  "fixed": "proposed, not ruled: prints `make 5`, `use 5`, `destroy 5`, as the same program does with the `break` after the inner loop instead of in its `else`",
+  "model": "reads no `else` on a loop yet; the rule for it, tests/sweep/loop-else/README.md, says what the fixed compiler does (rules 2 and 4), and no probe records a program that shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `break` or `continue` in a loop's `else` is missed by lifetime checking: use after destroy, double destroy, leaks and false \"uninitialized\" errors\n\n### Bug description\n\nWhen the `else` block of an inner loop contains a `break` or `continue` for the loop around it, the program jumps to the right place, but the lifetime checker does not seem to see that jump. The result depends on what the code after the jump needs:\n\n- a value used after the outer loop is destroyed before it, then used, then destroyed again;\n- a value declared in the outer loop's body is never destroyed;\n- a variable that is never set can be read;\n- a variable that is always set is rejected as uninitialized.\n\nBreaking out of two loops from an `else` is a common Python idiom, so this can turn up in ordinary code. A jump under an `if` in the `else` block does it too. The same jump after the inner loop, outside its `else`, is fine.\n\n### Steps to reproduce\n\n```mojo\nstruct Resource:\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n        print(\"make\", id)\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.id)\n\n\ndef main():\n    var r = Resource(5)\n    for i in range(2):\n        for j in range(2):\n            pass\n        else:\n            break\n    print(\"use\", r.id)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Actual behavior\n\nIt builds with only unused-variable warnings, and prints the same with `-O0`:\n\n```console\nmake 5\ndestroy 5\nuse 5\ndestroy 5\n```\n\nWith a `String` the use after destroy shows as lost text. This prints an empty line by default, and the text with `-O0`:\n\n```mojo\ndef main():\n    var s = String(\"a string that is long enough to live on the heap\")\n    for i in range(2):\n        for j in range(2):\n            pass\n        else:\n            break\n    print(s)\n```\n\nWith `continue`, the value is never destroyed. This prints `make 0`, `use 0`, `make 1`, `use 1`, `end`:\n\n```mojo\nstruct Resource:\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n        print(\"make\", id)\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.id)\n\n\ndef main():\n    for i in range(2):\n        var r = Resource(i)\n        for j in range(2):\n            pass\n        else:\n            print(\"use\", r.id)\n            continue\n    print(\"end\")\n```\n\nThis reads a variable that was never set, and prints `0`, or a stray number with `-O0`:\n\n```mojo\ndef main():\n    var a: Int\n    for i in range(2):\n        for j in range(2):\n            pass\n        else:\n            break\n    else:\n        a = 3\n    print(a)\n```\n\nAnd this valid program is rejected with `error: use of uninitialized value 'a'` at the `print`:\n\n```mojo\ndef main():\n    var a: Int\n    while True:\n        for j in range(2):\n            pass\n        else:\n            a = 1\n            break\n    print(a)\n```\n\n### Expected behavior\n\nThe first program prints `make 5`, `use 5`, `destroy 5`. The second prints its text. The third destroys each value after its use. The fourth is rejected, since `a` is not set when the `break` is taken. The fifth builds and prints `1`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7759",
+      "https://github.com/modular/modular/issues/8149"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular reports this. modular/modular#7759, closed, is a double destroy in a loop with another cause, a field assignment (D-0018), and modular/modular#8149, open, is about nested loops in `__init__`; neither has an `else`."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the small-forms probes of #1819.",
+    "2026-12-22: this is the most serious of the five bugs of #1819: a memory error in safe code, with no warning. Found by comparing random programs with the rule: of 800, the only 4 that missed the prediction had such a jump, and all of 1,000 without one agreed."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "if Modular says that this is meant, it is not a bug, and the rule changes with it"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the same with -O0 and -O3; no newer nightly was run"
+  }
+}

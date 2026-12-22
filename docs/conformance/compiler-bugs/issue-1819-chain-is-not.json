@@ -1,0 +1,37 @@
+{
+  "issue": 1819,
+  "title": "`is not` and `not in` are misread after the first operator of a chain",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Flag:\n    var on: Bool\n\n    def __init__(out self, on: Bool):\n        self.on = on\n\n    def __eq__(self, other: Self) -> Bool:\n        return self.on == other.on\n\n    def __is__(self, other: Bool) -> Bool:\n        print(\"__is__\", other)\n        return self.on == other\n\n    def __isnot__(self, other: Bool) -> Bool:\n        print(\"__isnot__\", other)\n        return self.on != other\n\n\ndef main():\n    print(Flag(True) is not True)\n    print(Flag(True) == Flag(True) is not True)\n",
+  "compiler": "accepts it and prints `__isnot__ True`, `False`, `__is__ False`, `False`: the second line's `is not True` calls `__is__` with `not True`. `0 < 5 not in xs` is a syntax error",
+  "fixed": "proposed, not ruled: the second line calls `__isnot__(True)`, and `0 < 5 not in xs` means `0 < 5 and 5 not in xs`; the reference says that these operators chain together",
+  "model": "reads no chained comparison yet; the rule, tests/sweep/chains/README.md, lists the probes that show it, n_isnot_second_bool, n_opt_isnot and n_notin_second, among others",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] In a chained comparison, `a == b is not c` is read as `a == b is (not c)`, and `a < b not in c` is a syntax error\n\n### Bug description\n\nThe operator reference says: \"Comparison, membership, and identity operators share the same precedence and chain together.\" The two-word operators work only as the first operator of a chain. After another one, `is not x` is read as `is (not x)`, so it calls `__is__` instead of `__isnot__`, and `not in` does not parse. `is` and `in` are fine in any place.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var a: Optional[Int] = 3\n    var b: Optional[Int] = 3\n    print(a == b is not None)\n```\n\n```mojo\ndef main():\n    var xs: List[Int] = [1, 2]\n    print(0 < 5 not in xs)\n```\n\nRun `mojo build repro.mojo` on each.\n\n### Actual behavior\n\n```console\nisnot.mojo:4:21: error: 'None' does not implement the '__bool__' method\n    print(a == b is not None)\n                    ^   ~~~~\nnotin.mojo:3:21: error: unexpected token in expression\n    print(0 < 5 not in xs)\n                    ^\n```\n\nThe first can also go wrong with no error, when the right side has a truth value:\n\n```mojo\nstruct Flag:\n    var on: Bool\n\n    def __init__(out self, on: Bool):\n        self.on = on\n\n    def __eq__(self, other: Self) -> Bool:\n        return self.on == other.on\n\n    def __is__(self, other: Bool) -> Bool:\n        print(\"__is__\", other)\n        return self.on == other\n\n    def __isnot__(self, other: Bool) -> Bool:\n        print(\"__isnot__\", other)\n        return self.on != other\n\n\ndef main():\n    print(Flag(True) is not True)\n    print(Flag(True) == Flag(True) is not True)\n```\n\n```console\n__isnot__ True\nFalse\n__is__ False\nFalse\n```\n\n### Expected behavior\n\n`a == b is not None` means `a == b and b is not None`, and prints `True`. `0 < 5 not in xs` means `0 < 5 and 5 not in xs`, and prints `True`. The last program calls `__isnot__ True` both times.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular reports this."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the small-forms probes of #1819."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "if Modular says that this is meant, it is not a bug, and the rule keeps what the compiler does"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the same with -O0 and -O3; no newer nightly was run"
+  }
+}
