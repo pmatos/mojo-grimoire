@@ -1,0 +1,37 @@
+{
+  "issue": 1597,
+  "title": "a local comptime takes the value of a later comptime of the same name, unless something uses it in between",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "comptime VALUE = 10\n\n\ndef main():\n    comptime TWICE = VALUE * 2\n    comptime VALUE = 20\n    print(TWICE)\n",
+  "compiler": "prints `40`; with one more `print(TWICE)` before the second `VALUE`, prints `20` twice, at -O0 and -O3 alike",
+  "fixed": "prints `20`, as with `var` in place of the local `comptime` (proposed, not ruled: Modular may mean a local `comptime` to be found anywhere in its block, and then the longer program is wrong)",
+  "model": "has no `comptime` declarations; the probes leave the case out (tests/sweep/names/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] The value of a local `comptime` depends on whether it is used before a later `comptime` of the same name\n\n### Bug description\n\nA function's `comptime TWICE = VALUE * 2` reads a module-level `VALUE`, and the function then declares its own `VALUE`. `TWICE` is computed from the later, local `VALUE`. Adding a `print(TWICE)` between the two declarations changes the value of `TWICE` everywhere, so a `print` changes what the program computes.\n\n### Steps to reproduce\n\n```mojo\ncomptime VALUE = 10\n\n\ndef main():\n    comptime TWICE = VALUE * 2\n    comptime VALUE = 20\n    print(TWICE)\n```\n\nRun `mojo run repro.mojo`. Then add a line `print(TWICE)` before `comptime VALUE = 20` and run it again.\n\n### Expected behavior\n\n`20` from both programs. The manual says that `comptime` values obey scope \"like `var` variables\", and its example prints the module's value before the local declaration ([Compile-time scope](https://docs.modular.com/mojo/manual/metaprogramming/comptime-evaluation)). With `var` for both local declarations the program prints `20`.\n\n### Actual behavior\n\nThe program prints `40`. With the added line it prints `20` and `20`. Both are the same at `-O0` and `-O3`.\n\nWithout the module-level `VALUE`, the program is accepted and prints `40`, although `VALUE` is then used before its declaration; with `var` that is `error: use of unknown declaration 'VALUE'`.\n\nIt looks as if the value of a local `comptime` is resolved at its first use, with the names that are in scope there.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular was found that reports this (searches for \"comptime shadow\" and \"comptime scope\"). The manual's page on compile-time evaluation states the scope rule that the draft quotes."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the name probes of #1597."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether a local `comptime` is resolved where it stands or where it is first used is Modular's to say; the draft asks for the first, by the manual"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "`40`, and `20` twice with the added line; no newer nightly was run"
+  }
+}
