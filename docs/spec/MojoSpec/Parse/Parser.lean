@@ -50,13 +50,14 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics
 *Definition: types.*
 
 $$`\begin{array}{lcl}
 \mathit{type} & ::= & \mathit{num} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
+ & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid (\mathit{type}^*) \\
  & \mid & \mathit{name} \mid n \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
@@ -89,7 +90,9 @@ name of a struct, which validation looks up. In the syntax, $`?` stands
 for a type that the program leaves to inference. $`\mathsf{None}` as the
 type argument of a list or an array is a value where Mojo expects a
 type, which is invalid: `typeArgument` reads it as $`?`, which validation
-rejects as `invalidType`.
+rejects as `invalidType`. The arguments of `Tuple` are separated by
+commas, and one may follow the last. `(A, B)` is read where a type is
+expected, but it is a value, which is rejected later (`tupleOfTypes`).
 :::
 
 ```pins
@@ -111,7 +114,7 @@ MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
 MojoGrimoire.Parse.namedType 11020201862319995994
 
-MojoGrimoire.Parse.ty 16511905206174436412
+MojoGrimoire.Parse.ty 10492169933707994852
 
 MojoGrimoire.Parse.typeArgument 9038783554731112051
 
@@ -128,4 +131,8 @@ MojoGrimoire.Parse.fnParams 11120780242165440330
 MojoGrimoire.Parse.fnConv 6252249467066680369
 
 MojoGrimoire.Parse.fnEffects 11281004091498224776
+
+MojoGrimoire.Parse.typeArgs 13074556509670892938
+
+MojoGrimoire.Parse.appliedGenerics 6656591563752938810
 ```

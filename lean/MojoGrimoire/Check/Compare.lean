@@ -357,15 +357,6 @@ def methodBinaryTy (prog : Program) (op : BinOp) (ta tb : Ty) : Except CheckErro
   | some err => throw err
   | none => if (seqCompare op ta).isSome then pure .bool else binaryTy op ta tb
 
-/-- Rejects a slice of a value of type `t` that has no method for it
-(#1225), once `typing` has typed its parts: an array has other getters, so
-`noMatchingMethod`, and any other value takes no slice, `notAList`. -/
-def rejectSliceReceiver (t : Ty) (m : Name) (typing : CheckM Unit) : CheckM Unit :=
-  if (sliceOf m).isSome then
-    rejectAfter typing
-      (if t matches .array .. then .noMatchingMethod (getterName m) else .notAList t)
-  else pure ()
-
 /-- The signature of the method `m` called with `n` arguments on a value
 of type `t` (`methodSig`). When `t` has no such method but a field `m`,
 the call is one of the field: its type has no `__call__`, which is

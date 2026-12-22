@@ -62,6 +62,11 @@ class ModelOutput(unittest.TestCase):
         self.assertEqual((r.outcome, r.error_class), ("rejected", "duplicate"))
         self.assertIsNone(r.detail)
 
+    def test_rejected_in_a_type_with_parameters(self):
+        err = "rejected: violatedConstraint in Tuple[Int, List[W]].write_to\n"
+        r = model_result(1, "", err)
+        self.assertEqual((r.outcome, r.error_class), ("rejected", "violatedConstraint"))
+
     def test_failed_keeps_output(self):
         r = model_result(2, "before\n", "run-time error: divisionByZero\n")
         self.assertEqual(r.outcome, "failed")

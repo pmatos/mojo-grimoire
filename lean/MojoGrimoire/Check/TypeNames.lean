@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
+import MojoGrimoire.Core.Tuple
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -197,14 +198,27 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
 mutual
 /-- Resolve names in source order. A later hidden name must not take
 precedence over an earlier unknown type or duplicate parameter (#1410).
-The element type of a list or an array is a type argument (`param`). -/
+The element type of a list, an array or a tuple is a type argument
+(`param`). The tuple of types `(A, B)` is a value where a type is expected,
+and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .struct s => nameError prog param s
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
   | .fn ps r raises =>
-    if isIndexInvalid ps raises then some (.invalidType r)
+    if let some g := appliedGeneric? r then
+      if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
+      else argumentError prog ps
+    else if isIndexInvalid ps raises then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r
   | _ => none
+
+/-- The error of the first argument of an applied type (`appliedTy`) that is
+no type, `None` among them. -/
+def argumentError (prog : Program) : FnParams → Option CheckError
+  | .nil => none
+  | .cons _ _ t ps =>
+    (if t == .unknown then some typeArgumentMismatch else annotationErrorIn prog true t) <|>
+      argumentError prog ps
 
 /-- Each parameter's type precedes its name. Repetition is local to the
 function type, even inside another parameter's type. -/

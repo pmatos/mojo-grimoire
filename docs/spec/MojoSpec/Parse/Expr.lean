@@ -121,6 +121,7 @@ e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
  & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
+ & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 \end{array}`
@@ -163,6 +164,8 @@ Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{
 With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
+A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
+just `7`, and `()` is the empty tuple. A comma may follow the last element.
 :::
 
 ```pins
@@ -192,7 +195,7 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 1249168409645923273
 
-MojoGrimoire.Parse.primary 8607263992412538995
+MojoGrimoire.Parse.primary 7021366770144888729
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -202,7 +205,7 @@ MojoGrimoire.Parse.Term.asPlace 18039537431953373862
 
 MojoGrimoire.Parse.annotation 8346892147807966860
 
-MojoGrimoire.Parse.ty 16511905206174436412
+MojoGrimoire.Parse.ty 10492169933707994852
 
 MojoGrimoire.Parse.collectionApplication 16415752793452872058
 

@@ -168,7 +168,7 @@ nor an element or a place reached through a `ref` binding. A `var`
 parameter returned this way lives until the `return`.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
+:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
@@ -192,7 +192,8 @@ methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
-declared after the others (`inferInstances`), and each transfer that a
+declared after the others (`inferInstances`) and each type of tuples that
+the program uses declared after those (`inferWithTuples`), and each transfer that a
 call borrows written as a borrowed place (`borrowProgram`).
 The initializers a struct declares before its last (`replacedInits`) are
 left as written: nothing runs them. The constructs outside the subset
@@ -228,13 +229,13 @@ MojoGrimoire.Parse.inferFun 10865010196229957111
 
 MojoGrimoire.Parse.inferStruct 16699222060541322111
 
-MojoGrimoire.Parse.inferProgram 8440095016835423188
+MojoGrimoire.Parse.inferProgram 8097177025292747373
 
 MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
-MojoGrimoire.Parse.TyEnv.rangeRead 7915240016382010405
+MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 
 MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
 
@@ -242,9 +243,13 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Parse.bindTargets 18240479074410525454
 
-MojoGrimoire.Parse.inferSimpleStmt 4376544904415893729
+MojoGrimoire.Parse.inferSimpleStmt 15083704972836793604
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 11412122401948625041
 
 MojoGrimoire.Parse.writtenSetter 3307611467696787948
+
+MojoGrimoire.Parse.inferDeclared 8440095016835423188
+
+MojoGrimoire.Parse.inferWithTuples 4591663262192916132
 ```

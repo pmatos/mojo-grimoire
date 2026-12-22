@@ -176,7 +176,7 @@ def _result_json(result: Result, tmp: Path | None = None) -> dict:
 # --- the model ------------------------------------------------------------
 
 POSITIONED = re.compile(r"^(syntax error|outside the subset): line (\d+): (.*)$")
-REJECTED_IN = re.compile(r"^rejected: (\w+) in (\S+)$", re.MULTILINE)
+REJECTED_IN = re.compile(r"^rejected: (\w+) in (.+)$", re.MULTILINE)
 
 
 def run_on_model(source: str, model: Path, fuel: int | None, limits: Limits) -> dict:

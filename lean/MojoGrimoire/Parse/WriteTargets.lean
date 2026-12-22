@@ -313,14 +313,6 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       pure (bindings, store q, after)
   | _ => none
 
-/-- The value `e` of `q[i] = e`, which the compiler reads before it calls
-the getters of the subscripts read late in `i` (#191): such a subscript is
-a call of its getter as a method, made as `e` is evaluated. -/
-def eagerValue (prog : Program) : Expr → Expr
-  | .call g (.place r :: args) =>
-    if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
-  | e => e
-
 mutual
 /-- The literal `e` that initializes a value of a known type where it
 stands, in a declaration, an assignment, a `return` or a discard

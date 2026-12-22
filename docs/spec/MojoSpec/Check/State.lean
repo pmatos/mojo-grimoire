@@ -196,7 +196,8 @@ $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
 with the path of $`p` followed by $`f`. Validation does not follow the
 elements of a list or an array: the path of a place that goes through
 $`p[e]` stops at $`p`, so an element counts as initialized when its list
-or array is. $`p\,\hat{}` has the variable and path of $`p`. A place is
+or array is. An element of a tuple is initialized, and dies, with the whole
+tuple in the same way, although it is a place apart from the others. $`p\,\hat{}` has the variable and path of $`p`. A place is
 reached through a transfer when $`p\,\hat{}` is on its way down from its
 variable, not counting its indices: nothing may be changed through it.
 It goes through an element of a place reached through a transfer when
@@ -317,7 +318,7 @@ MojoGrimoire.Check.instRecord 2042654675149187718
 
 MojoGrimoire.Check.splitPlace 16600176942776116031
 
-MojoGrimoire.Check.splitPlace.indexed 3097676651214218184
+MojoGrimoire.Check.splitPlace.indexed 10571698528341688402
 
 MojoGrimoire.Check.throughTransfer 9390236204909790189
 

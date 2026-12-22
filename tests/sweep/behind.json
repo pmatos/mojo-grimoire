@@ -3,7 +3,6 @@
   "behind": {
     "destruction/d_elem_cond_n": 1592,
     "destruction/d_elem_cond_u": 1592,
-    "destruction/d_elem_copyinit": 1592,
     "destruction/d_field_cond_n": 1592,
     "destruction/d_field_cond_u": 1592,
     "destruction/d_var_cond_n": 1592,

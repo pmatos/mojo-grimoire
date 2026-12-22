@@ -64,7 +64,10 @@ getter's result. A *transfer* is a place followed by `^`.
    `ret_rp_loc` and `cc_va_x` (its own copy initializer) move, while
    `ic_va_x`, `ret_ic_loc` and `cv_va_x` (its own move initializer only)
    copy. The source of a copy dies right after the copy when that was its
-   last use.
+   last use. When one operation takes the variable several times and that
+   is its last use, only the last destination gets the value itself, and
+   the others get copies: `f(x, x)` copies `x` once (`mt_fn2`, `mt_fn3`,
+   `mt_ctor`, `mt_list`), while a field is copied each time (`mt_field`).
    A copy that only fills a whole variable is not made when nothing uses
    what the variable then holds, on any path, before it is assigned again
    or ends (`cu_var`, `cu_set`, `cu_reassigned`, `cu_loop_unread`,
@@ -202,14 +205,15 @@ read again; every value's destructor prints `del N`. A copy is a second
   (`kcopy`, `scopy`, `lcopy`, `ccopy`, `qcopy`, `ccopyT`, `tmut`,
   `xfield`) and a generic function's result (`gint`, `gT`, `gC`).
 
+- `mt_*`: a variable given to several owning destinations of one operation.
 - `cu_*`: a copy into a variable that nothing uses, with a `T` whose copy
   initializer prints. Found while probing [tuples](../tuples/README.md)
   (#1332).
 
 ## Disagreements with the model
 
-The model agrees with 1,223 of the 1,254 recorded probes here. The other
-31 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,232 of the 1,262 recorded probes here. The other
+30 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
