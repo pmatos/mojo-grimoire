@@ -25,7 +25,7 @@ Usage:
       and finishes or fails by its exit status. Each program is also built at
       -O0, and is not recorded when its result there differs from the
       default -O3 build's, unless a ruled compiler bug names it: known.json,
-      or a bug's suite_programs in docs/conformance/compiler-bugs.json,
+      or a bug's suite_programs in docs/conformance/compiler-bugs/,
       lists it under an entry of the decision log. The recorded result is
       the default build's.
   scripts/conformance.py levels --mojo WRAPPER [--jobs N] [PROGRAM...]

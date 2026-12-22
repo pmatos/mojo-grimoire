@@ -334,16 +334,18 @@ class Record(unittest.TestCase):
             )
         )
         # A bug that shows only below -O3 names its program in
-        # compiler-bugs.json alone: the model agrees with the -O3 result.
+        # its record alone: the model agrees with the -O3 result.
         bugs = [
             {"decision_log": "D-0010", "suite_programs": [name_of(bug_only)]},
             {"decision_log": "D-0042", "suite_programs": [name_of(bad_bug)]},
             {"decision_log": None, "suite_programs": [name_of(unnamed)]},
         ]
-        (self.tmp / "bugs.json").write_text(json.dumps({"bugs": bugs}))
+        (self.tmp / "bugs").mkdir()
+        for i, bug in enumerate(bugs):
+            (self.tmp / "bugs" / f"{i}.json").write_text(json.dumps(bug))
         (self.tmp / "log.md").write_text("### D-0003: one\n### D-0010: two\nD-0042\n")
         ruled = ruled_bugs(
-            self.tmp / "known.json", self.tmp / "bugs.json", self.tmp / "log.md"
+            self.tmp / "known.json", self.tmp / "bugs", self.tmp / "log.md"
         )
         self.assertEqual(ruled, {name_of(known): "D-0003", name_of(bug_only): "D-0010"})
         for program, code in ((known, 0), (unentried, 1), (bug_only, 0), (bad_bug, 1)):

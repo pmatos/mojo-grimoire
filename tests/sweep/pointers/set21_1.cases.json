@@ -1,0 +1,3 @@
+{"template": "set21.template", "cases": [
+{"name": "pl_raise_mid", "statements": ["def f(b: Int) raises:\n    var t = T(1)\n    var r = Pointer(to=t)\n    var x = bad(b)\n    print(r[].n, x)\n\n\ndef main() raises:\n    f(0)\n    try:\n        f(1)\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["new 1", "bad 0", "1 0", "del 1", "new 1", "bad 1", "del 1", "no"]}
+]}

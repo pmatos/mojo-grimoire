@@ -1,0 +1,5 @@
+{"template": "set15.template", "cases": [
+{"name": "mv_rp", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nva(a^)\nrp(p)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "va_arg_last", "statements": ["var t = T(1)\nrp(Pointer(to=t))\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "rp 1", "del 1", "end"]},
+{"name": "va_arg_last2", "statements": ["var t = T(1)\nvar p = Pointer(to=t)\nrp(p)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "rp 1", "del 1", "end"]}
+]}

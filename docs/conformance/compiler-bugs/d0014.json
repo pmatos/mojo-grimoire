@@ -3,6 +3,11 @@
   "title": "a wrong-length literal in the right operand of or, after a variable that holds True, runs at -O1 and above and is rejected at -O0",
   "ruled": "2026-11-26",
   "decision_log": "D-0014",
+  "suite_programs": [
+    "arrays/or_unevaluated_literal_length",
+    "arrays/or_unevaluated_literal_length_nested",
+    "arrays/or_unevaluated_literal_length_call"
+  ],
   "reference": {
     "release": "1.3.0.dev2026111905",
     "commit": "a549e6a6"

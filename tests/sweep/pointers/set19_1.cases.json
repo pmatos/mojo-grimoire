@@ -1,0 +1,7 @@
+{"template": "set19.template", "cases": [
+{"name": "pl_two_fields_mut", "statements": ["var b = B(1)\nvar r = Pointer(to=b.x)\nvar s = Pointer(to=b.y)\nswp(r[], s[])"], "outcome": "finished", "stdout": ["new 1", "new 2", "swp 1 2", "del 1", "del 2"]},
+{"name": "ex_twoderef_mut", "statements": ["var a = T(1)\nvar p = Pointer(to=a)\nswp(p[], p[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed mutably to 'b' argument in 'swp' call"},
+{"name": "pl_pass_mut_both", "statements": ["var t = T(1)\nvar r = Pointer(to=t)\nswp(r[], t)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed mutably to 'b' argument in 'swp' call"},
+{"name": "pl_two_binds_mut", "statements": ["var t = T(1)\nvar r = Pointer(to=t)\nvar s = Pointer(to=t)\nswp(r[], s[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed mutably to 'b' argument in 'swp' call"},
+{"name": "pl_two_elems_mut", "statements": ["var xs: List[T] = [T(1), T(2)]\nvar r = Pointer(to=xs[0])\nvar s = Pointer(to=xs[1])\nswp(r[], s[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'a' argument and passed mutably to 'b' argument in 'swp' call"}
+]}

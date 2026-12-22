@@ -9,7 +9,6 @@ trailing spaces aside; only then do known.json and the record apply to it.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +19,7 @@ from conformance_lists import (
     COMPILER_BUGS,
     DECISION_LOG,
     SUITE,
+    bug_records,
     load_known,
     ruled_bugs,
 )
@@ -73,19 +73,17 @@ def compiler_bugs(bugs: Path = COMPILER_BUGS) -> dict[str, dict]:
     """The ruled compiler bugs, by their decision-log id; a bug ruled a
     draft only has none (`decision_log` null) and is left out."""
     found = {}
-    for bug in json.loads(bugs.read_text())["bugs"]:
+    for bug in bug_records(bugs).values():
         if bug["decision_log"] is None:
             continue
-        detail_file = bugs.parent / bug.get("entry", "")
-        detail = json.loads(detail_file.read_text()) if detail_file.is_file() else {}
         found[bug["decision_log"]] = {
             "title": bug.get("title"),
             "issue": bug.get("issue"),
-            "compiler": detail.get("compiler"),
-            "fixed": detail.get("fixed"),
-            "model": detail.get("model"),
-            "confirmation": (detail.get("confirmation") or {}).get("status"),
-            "upstream": (detail.get("upstream") or {}).get("status"),
+            "compiler": bug.get("compiler"),
+            "fixed": bug.get("fixed"),
+            "model": bug.get("model"),
+            "confirmation": (bug.get("confirmation") or {}).get("status"),
+            "upstream": (bug.get("upstream") or {}).get("status"),
             "programs": bug.get("suite_programs", []),
         }
     return found

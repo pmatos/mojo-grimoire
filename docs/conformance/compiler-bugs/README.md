@@ -1,11 +1,11 @@
 # The records of the compiler bugs
 
-[compiler-bugs.json](../compiler-bugs.json) lists the compiler bugs that the
-human has ruled on, each with its decision-log id (null for a bug that the
-human ruled a draft only, see below), its title and the suite programs it
-names (`suite_programs`), which `scripts/conformance.py` reads. The rest of
-each entry is in this folder, one file per entry. Each has a reproducer that
-was run on the pinned compiler when it was added (`reference`). The
+This folder lists the compiler bugs that the human has ruled on, one file per
+bug, and `scripts/conformance.py` reads every `.json` file here. To add a bug,
+add its file; no index names it. Each record has the bug's title, the issue
+that found it and its decision-log id (`decision_log`, null for a bug that the
+human ruled a draft only, see below), and a reproducer that was run on the
+pinned compiler when it was added (`reference`). The
 [decision log](../decision-log.md) holds the reasoning.
 
 - A ruling is confirmed when the human has discussed the intended semantics
@@ -32,7 +32,7 @@ was run on the pinned compiler when it was added (`reference`). The
   date given, as the human asked on 2026-12-01: "modular related issues should
   go into the compiler bugs json so I have all the information I need when I
   read it."
-- `suite_programs` names the suite programs that show the bug.
+- `suite_programs`, when present, names the suite programs that show the bug.
   `scripts/conformance.py record` and `levels` excuse a difference between
   optimization levels in them, so a bug that shows only below -O3 is listed
   here even when `known.json` cannot list it
