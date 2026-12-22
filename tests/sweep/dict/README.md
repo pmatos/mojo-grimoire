@@ -239,6 +239,16 @@ Not recorded, since each is a syntax error with no class by design:
 name or a module that does not exist. Comprehensions, as in
 `{k: 1 for k in xs}`, are a feature of their own.
 
+Two kinds of programs are left out as likely compiler bugs, each with a
+draft report for #177:
+
+- A loop whose body changes the collection and reads the loop variable
+  again is accepted, and reads freed memory
+  ([record](../../../docs/conformance/compiler-bugs/issue-1770-loop-variable.json)).
+- `for ref k in d` can change a key, and the dictionary then finds the
+  entry under neither key
+  ([record](../../../docs/conformance/compiler-bugs/issue-1770-key-reference.json)).
+
 ## Status
 
 The model has no dictionaries yet: `behind.json` lists every probe here on
