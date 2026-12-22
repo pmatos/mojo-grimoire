@@ -108,10 +108,11 @@ def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
 
 /-- Rejects a variable that cannot end in its present state. Each direct
 field of destructor `self` may end independently. An owned value of a type
-parameter must be one that may be destroyed (`checkAbandoned`). -/
+parameter must be one that may be destroyed (`checkAbandoned`). A tuple
+taken apart ends with the elements left in it (`movesApart`). -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
-  if cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
+  if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
   checkAbandoned prog v
 

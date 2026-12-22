@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Parse.Unpacking
 
 /-!
 The parsing of statements and blocks.
@@ -123,7 +124,7 @@ def exprsRest : Nat → P (List Expr)
   | 0 => fail "a tuple too long"
   | n + 1 => do
     unless ← acceptSym "," do return []
-    if (← peek).all (· matches .newline | .sym ";") then return []
+    if (← peek).all (· matches .newline | .sym ";" | .sym "=") then return []
     let e ← expr n
     pure (e :: (← exprsRest n))
 
@@ -134,72 +135,146 @@ def exprs (fuel : Nat) : P Expr := do
   if ← atSym "," then return .call tupleCall (e :: (← exprsRest fuel))
   return e
 
+/-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
+tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
+parts. The compiler has no pattern `*b`: its part is a name that no element
+of a tuple is bound to. -/
+def namePattern (stop : Tok → Bool) : Nat → P Expr
+  | 0 => fail "a pattern too long"
+  | n + 1 => do
+    let first ← part n
+    if ← atSym "," then return .call tupleCall (first :: (← rest n)) else return first
+where
+  /-- Reads one part of a pattern. -/
+  part (n : Nat) : P Expr := do
+    if ← acceptSym "(" then
+      let p ← namePattern (· == .sym ")") n
+      expectSym ")"
+      pure p
+    else if ← acceptSym "*" then pure (.place (.var ("*" ++ (← declName))))
+    else pure (.place (.var (← declName)))
+  /-- Reads the parts after the first, where a comma may follow the last. -/
+  rest : Nat → P (List Expr)
+    | 0 => fail "a pattern too long"
+    | n + 1 => do
+      unless ← acceptSym "," do return []
+      if (← peek).any stop then return []
+      let p ← part n
+      pure (p :: (← rest n))
+
+/-- The parts `ps` of a pattern that assigns to places, each value among
+them, such as a call, as the location that it returns (`callPlace`). -/
+def namedParts : Nat → List Expr → P (List Expr)
+  | 0, _ => fail "a pattern too deeply nested"
+  | n + 1, ps => ps.mapM fun
+    | .call "$tuple" qs => do pure (.call tupleCall (← namedParts n qs))
+    | .place p => pure (.place p)
+    | e => do pure (.place (← callPlace e))
+
+/-- Records the lines of the statements `ss`, which one statement of the
+text stands for: its first is recorded already. -/
+def markParts (ss : List Stmt) : P (List Stmt) := do
+  modify fun s => { s with lines := List.replicate (ss.length - 1) (s.lines.headD 0) ++ s.lines }
+  pure ss
+
+/-- The names that the statements `ss` of a line bind, the last first. -/
+def boundIn (ss : List Stmt) : List Name :=
+  ss.reverse.filterMap fun
+    | .decl x .. | .refDecl x _ => some x
+    | _ => none
+
 mutual
 /-- Reads a simple statement, one that holds no block. A call written to,
-`f(x) = e` or `f(x) += e`, names the location that it returns (#1010). -/
-def simpleStmt (fuel : Nat) : P Stmt :=
+`f(x) = e` or `f(x) += e`, names the location that it returns (#1010). One
+that takes a tuple apart stands for several (`unpackStmts`, #1332). -/
+def simpleStmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
-    if ← acceptKw "pass" then pure .pass
+    if ← acceptKw "pass" then pure [.pass]
     else if (← get).ellipsis.isSome && (← peek) == some (.sym ".") &&
         (← peek2) == some (.sym ".") && (← peek3) == some (.sym ".") then
       let _ ← next
       let _ ← next
       let _ ← next
       modify fun s => { s with ellipsis := some true }
-      pure .pass
+      pure [.pass]
     else if let some k ← loopExits.findM? acceptKw then
-      pure (.loopExit (if k == "break" then .breakLoop else .continueLoop))
+      pure [.loopExit (if k == "break" then .breakLoop else .continueLoop)]
     else if ← acceptKw "raise" then
       let bare := (← peek) == some .newline || (← peek) == some (.sym ";")
       let args ← if bare then pure [] else do pure [← expr n]
-      pure (.expr (.call "$raise" args))
+      pure [.expr (.call "$raise" args)]
     else if ← acceptKw "return" then
-      if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← exprs n)))
+      if (← peek) == some .newline then pure [.ret none] else pure [.ret (some (← exprs n))]
     else if ← acceptKw "var" then
-      let x ← declName
+      let bound ← namePattern (fun t => t == .sym "=" || t == .sym ":") n
       let t ← if ← acceptSym ":" then pure (some (← annotation n)) else pure none
       let init ← if ← acceptSym "=" then pure (some (← exprs n)) else pure none
-      match x, t, init with
-      | "_", none, some e => pure (.discard e)
-      | _, t, init => pure (.decl x (t.getD .unknown) init)
+      match bound, t, init with
+      | .place (.var "_"), none, some e => pure [.discard e]
+      | .place (.var x), t, init => pure [.decl x (t.getD .unknown) init]
+      | .call _ ps, t, some e => pure (unpackStmts .var ps (t.getD .unknown) e)
+      | _, _, _ => fail "expected `=` after a pattern"
     else if ← acceptKw "ref" then
-      let x ← declName
+      let bound ← namePattern (· == .sym "=") n
       expectSym "="
-      let e ← expr n
-      pure (if x == "_" then .discard e else .refDecl x e)
+      match bound with
+      | .call _ ps => pure (unpackStmts .ref ps .unknown (← exprs n))
+      | .place (.var "_") => pure [.discard (← expr n)]
+      | .place (.var x) => pure [.refDecl x (← expr n)]
+      | _ => fail "expected a name"
     else
       match (← peek), (← peek2) with
       | some (.sym "-"), _ | some (.sym "+"), _ | some (.sym "~"), _ | some (.ident "not"), _ =>
-        pure (exprStmt (← expr n))
+        pure [exprStmt (← expr n)]
       | _, _ =>
-        match ← chain n with
+        let first ← chain n
+        if ← atSym "," then
+          return ← patternRest n (first.toExpr :: (← exprsRest n))
+        match first with
+        | .expr (.call "$tuple" es) => patternRest n es
         | .expr e => do
           if let some store := sliceStore e then
             if (← acceptSym "=") || (← acceptOp augOps).isSome then
               let _ ← expr n
-              return .expr store
+              return [.expr store]
           -- A call that returns a reference is a place to write (#1010).
           if (e matches .call .. | .method ..) && (← atSym "=") then
             expectSym "="
-            return .assign (← callPlace e) (← exprs n)
+            return [.assign (← callPlace e) (← exprs n)]
           if e matches .call .. | .method .. then
             if let some op ← acceptOp augOps then
-              return .expr (.call (augCallee op) [.place (← callPlace e), ← expr n])
-          pure (exprStmt (← exprTail n e))
+              return [.expr (.call (augCallee op) [.place (← callPlace e), ← expr n])]
+          pure [exprStmt (← exprTail n e)]
         | .place lhs => do
           if lhs == .var "_" && (← atSym ":") then
             expectSym ":"
             let t ← annotation n
             let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
-            pure (.decl "_" t init)
+            pure [.decl "_" t init]
           else if ← acceptSym "=" then
             let e ← exprs n
-            pure (if lhs == .var "_" then .discard e else .assign lhs e)
+            pure [if lhs == .var "_" then .discard e else .assign lhs e]
           else match ← acceptOp augOps with
-            | some op => pure (.expr (.call (augCallee op) [.place lhs, ← expr n]))
-            | none => pure (exprStmt (← exprTail n (.place lhs)))
+            | some op => pure [.expr (.call (augCallee op) [.place lhs, ← expr n])]
+            | none => pure [exprStmt (← exprTail n (.place lhs))]
+
+/-- Reads the rest of a statement that starts with the tuple of the parts
+`ps`: the value that `a, b = e` takes apart, or nothing more than an
+expression. `a, b += e` is read as `(a, b) + e`: a tuple has neither
+operator. -/
+def patternRest (fuel : Nat) (ps : List Expr) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    if ← acceptSym "=" then
+      let ps ← namedParts unpackDepth ps
+      return unpackStmts .assign ps .unknown (← exprs n)
+    if let some op ← acceptOp augOps then
+      return [.expr (.binary op (.call tupleCall ps) (← expr n))]
+    pure [exprStmt (← exprTail n (.call tupleCall ps))]
+
 /-- Reads the rest of an expression whose first postfix chain is `e`. -/
 def exprTail (fuel : Nat) (e : Expr) : P Expr :=
   match fuel with
@@ -221,14 +296,12 @@ def simpleStmts (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a line too long"
   | n + 1 => do
-    let s ← simpleStmt n
-    match s with
-    | .decl x .. | .refDecl x _ => modify fun st => { st with locals := x :: st.locals }
-    | _ => pure ()
+    let ss ← markParts (← simpleStmt n)
+    modify fun st => { st with locals := boundIn ss ++ st.locals }
     if ← lineEnd then
       markStmt
-      pure (s :: (← simpleStmts n))
-    else pure [s]
+      pure (ss ++ (← simpleStmts n))
+    else pure ss
 
 /-- Reads a compound statement, or the simple statements of a line, and
 records where each starts. A `for` records in its head how it binds each
@@ -278,11 +351,17 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       markStmt
       let binding ← if ← acceptKw "var" then pure LoopBinding.var
         else if ← acceptKw "ref" then pure .ref else pure .plain
-      let x ← declName
+      let bound ← namePattern (fun _ => false) n
       expectKw "in"
       let source ← expr n
-      let body ← withLocals [x] (block false n)
-      pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: body)]
+      let kind : PatternKind := if binding == .var then .var else .ref
+      let (x, parts) : Name × List Stmt := match bound with
+        | .place (.var x) => (x, [])
+        | .call _ ps => (unpackName, unpackInto kind unpackDepth unpackName ps)
+        | _ => ("_", [])
+      let _ ← markParts (.pass :: parts)
+      let body ← withLocals (x :: boundIn parts) (block false n)
+      pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]
     else simpleStmts n
 
 /-- Reads the rest of an `if` or `elif`, after its keyword, and gives the
@@ -333,9 +412,9 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
       if doc then
         if ← docstringOnly true then return [.pass]
       if doc && (← atDocstring) then
-        let s ← simpleStmt n
+        let ss ← simpleStmt n
         expectNewline
-        pure [s]
+        pure ss
       else simpleStmts n
 
 /-- Reads statements up to the end of their block, and the dedent that ends

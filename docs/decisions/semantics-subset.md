@@ -25,7 +25,7 @@ holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a range length, reversal or overloaded type name ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
-`` a `for` loop over an iterable other than `range`, a list or a list iterator ``,
+`` a `for` loop over an iterable other than `range`, a list, an array or a list iterator ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
@@ -62,7 +62,7 @@ The excluded constructs, each temporary:
 
 - A `for` loop over anything but a range value, stored or direct
   ([range loops](semantics-loop-exits.md#range-loops), #1029),
-  a list or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
+  a list, an array or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
 - An explicit [remaining length](semantics-list-ranges.md#remaining-length)
   above `Int.MAX` is [unresolved](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)
   (#239). This depends on the live value. Only a call that reaches

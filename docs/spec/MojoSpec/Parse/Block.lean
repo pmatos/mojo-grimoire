@@ -70,17 +70,31 @@ docstring followed by a deeper line, or by a line that starts with `;`,
 is not the whole body, and that line is a syntax error.
 :::
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts MojoGrimoire.Parse.exprs MojoGrimoire.Parse.exprsRest
+:::readable MojoGrimoire.Parse.namePattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts MojoGrimoire.Parse.boundIn
+*Definition: patterns.*
+$$`\begin{array}{lcl}
+\mathit{pattern} & ::= & \mathit{part}~(,~\mathit{part})^*~,^? \\
+\mathit{part} & ::= & x \mid (\,\mathit{pattern}\,)
+\end{array}`
+A pattern of a single name without a comma is that name. Any other names the
+parts of a tuple, and the statement or the loop that holds it stands for
+several statements, all at its line. A `for` allows no comma after the last
+part, except inside parentheses. In $`p_1, \ldots, p_n = e`, with neither
+`var` nor `ref`, each part is a place, a call that returns a reference
+included. An augmented operator there applies to the tuple, which has none.
+:::
+
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts MojoGrimoire.Parse.exprs MojoGrimoire.Parse.exprsRest
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
 s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
- & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \mid \_ : \mathit{type}~(= e)^? \\
- & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
+ & \mid & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~\mathit{pattern} = e \mid \_ : \mathit{type}~(= e)^? \\
+ & \mid & p = e \mid p, \ldots, p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
  & \mid & \mathsf{raise}~e^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block} \\
- & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~x~\mathsf{in}~e~\mathit{block} \\
+ & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
@@ -99,7 +113,7 @@ error, as is $`\mathsf{return}~;`, since `;` cannot start the returned
 value. A `;` that starts a line and stands right of the context
 continues the line before; at or left of it, it is a `;` where a
 statement starts, and so is one after a `;` that already ended the line
-before. A variable first enters scope after its declaration, also
+before. A `var` pattern of several names needs a value. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
 block. A type annotation on a variable or a discard sees the same
 bindings. For example, after `var List = 5`, the brackets in
@@ -162,21 +176,31 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.simpleStmt 7099605780940930826
+MojoGrimoire.Parse.simpleStmt 10871904044556106855
 
-MojoGrimoire.Parse.exprTail 2670030650642814645
+MojoGrimoire.Parse.exprTail 10206042758591575222
 
-MojoGrimoire.Parse.simpleStmts 12936404889655942675
+MojoGrimoire.Parse.simpleStmts 2969539751189772261
 
-MojoGrimoire.Parse.stmt 14256989506224728174
+MojoGrimoire.Parse.stmt 4030721951757488256
 
 MojoGrimoire.Parse.ifRest 4805102785211023483
 
-MojoGrimoire.Parse.block 5704897712733023244
+MojoGrimoire.Parse.block 10955302572942562315
 
 MojoGrimoire.Parse.stmts 13889872791721044704
 
 MojoGrimoire.Parse.exprs 5617260248451099065
 
-MojoGrimoire.Parse.exprsRest 15903583690998453685
+MojoGrimoire.Parse.exprsRest 13638237243718600602
+
+MojoGrimoire.Parse.namePattern 13487763638094009021
+
+MojoGrimoire.Parse.namedParts 15311292998264952708
+
+MojoGrimoire.Parse.patternRest 1637500465296198728
+
+MojoGrimoire.Parse.markParts 11039417121199124595
+
+MojoGrimoire.Parse.boundIn 6405979686010381129
 ```

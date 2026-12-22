@@ -41,6 +41,13 @@ a call of a constructor without a type. An element may be `None`, the
 only value of its type.
 :::
 
+:::readable MojoGrimoire.Core.unpackName MojoGrimoire.Core.isUnpacked MojoGrimoire.Core.ownedUnpack MojoGrimoire.Core.movesApart
+*Definition: a tuple taken apart.* `var a, b = e`, `a, b = e` and
+`for a, b in xs` hold the tuple in a hidden variable. When it is a value of
+its own, its elements move out of it one by one, each a part of its own as a
+field of a struct is, and the variable ends with those that are left.
+:::
+
 ```pins
 MojoGrimoire.Core.appliedMark 14917127540531726848
 
@@ -63,4 +70,12 @@ MojoGrimoire.Core.isElementField 13802142795872730107
 MojoGrimoire.Core.tupleCall 17913690543410960165
 
 MojoGrimoire.Core.noneCall 6401400342652722591
+
+MojoGrimoire.Core.unpackName 15144233079206656340
+
+MojoGrimoire.Core.isUnpacked 4097762955328079162
+
+MojoGrimoire.Core.ownedUnpack 9920413903014593824
+
+MojoGrimoire.Core.movesApart 9370833393146309459
 ```

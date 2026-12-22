@@ -310,7 +310,7 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
       Stmt.blockTypedOutside sc env' k' rest
     let (source, t) := inferExpr sc.prog env .unknown source
     let storage := t.getD .unknown
-    unless (storage matches .list _ | .listIter ..) || (rangeType? storage).isSome ||
+    unless (storage matches .list _ | .array .. | .listIter ..) || (rangeType? storage).isSome ||
         storage == invalidRangeResult do throw (k, .loopHeader)
     unless env.coveredBinding sc.prog b source storage do throw (k, .expression outsideBinding)
     let inner := (env.forLoop sc.prog x source storage (env.refResult sc.prog source) b).inner

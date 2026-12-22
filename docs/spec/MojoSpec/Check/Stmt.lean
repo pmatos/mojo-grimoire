@@ -251,7 +251,7 @@ does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
 :::
 ```pins
-MojoGrimoire.Check.cannotEndPart 10485025801045004826
+MojoGrimoire.Check.cannotEndPart 10894261187720646252
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 

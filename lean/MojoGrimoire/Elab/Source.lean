@@ -107,6 +107,18 @@ theorem stripProgram_elaborateSource (p : SourceProgram) :
   simp only [Program.IsSource, Bool.and_eq_true] at h
   simp [stripProgram, mapList_eq_self_of_all _ h.1 stripFun_source, mapList_eq_self_of_all _ h.2 stripStruct_source]
 
+/-- No variable dies at a copy among the operands of source. -/
+theorem deathsAmong_source (es : List Expr) (h : sourceOperands es = true) : deathsAmong es = [] := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [sourceOperands, Bool.and_eq_true] at h
+    have he : e.dyingAfter? = none := by
+      cases e <;> first | rfl | simp [Expr.sourceSyntax] at h
+    have := ih h.2
+    simp only [deathsAmong] at this
+    simp [deathsAmong, he, this]
+
 mutual
 /-- Reading moves as transfers preserves every place occurring in source. -/
 theorem unmovePlace_source (p : Place) (h : p.sourceSyntax = true) : unmovePlace p = p := by
@@ -125,7 +137,7 @@ theorem unmoveExpr_source (e : Expr) (h : e.sourceSyntax = true) : unmoveExpr e 
   | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .method .. | .call ..
     | .list .. | .listInit .. | .callValue .. =>
     simp [Expr.sourceSyntax] at h
-    simp [unmoveExpr, unmovePlace_source, unmoveExpr_source, unmoveExprs_source, *]
+    simp [unmoveExpr, unmovePlace_source, unmoveExpr_source, unmoveExprs_source, deathsAmong_source, dyingOnce, *]
 termination_by structural e
 
 /-- So does it every operand in a source argument list. -/
@@ -137,6 +149,20 @@ theorem unmoveExprs_source (es : List Expr) (h : sourceOperands es = true) : unm
     simp [unmoveExprs, unmoveExpr_source, unmoveExprs_source, *]
 termination_by structural es
 end
+
+/-- A source expression holds no copy that is not made. -/
+theorem unmade_source_expr (y : Name) {e : Expr} (h : e.sourceSyntax = true) : e.unmade? y = none := by
+  cases e <;> first | rfl | simp [Expr.sourceSyntax] at h
+
+/-- So does no source statement make one. -/
+theorem unmade_source (s : Stmt) (h : s.sourceSyntax = true) : s.unmade? = none := by
+  unfold Stmt.unmade?
+  split
+  · simp [Stmt.sourceSyntax] at h
+    simp [unmade_source_expr _ h.2]
+  · simp [Stmt.sourceSyntax] at h
+    simp [unmade_source_expr _ h.2]
+  · rfl
 
 mutual
 /-- So does it every source statement. -/
@@ -163,7 +189,7 @@ theorem unmoveBlock_source (b : List Stmt) (h : sourceBlock b = true) : unmoveBl
   | [] => rfl
   | _ :: _ =>
     simp [sourceBlock] at h
-    simp [unmoveBlock, unmoveStmt_source, unmoveBlock_source, *]
+    simp [unmoveBlock, unmade_source, unmoveStmt_source, unmoveBlock_source, *]
 termination_by structural b
 end
 

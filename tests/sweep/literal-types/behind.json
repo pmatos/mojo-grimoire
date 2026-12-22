@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/literal-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "literal-types/a_array_merge_size": 1598,
-    "literal-types/a_array_use": 1598,
     "literal-types/c_none_if": 1598,
     "literal-types/c_ternary_int_cond": 1598,
     "literal-types/i1255": 1598,
@@ -11,8 +10,6 @@
     "literal-types/l_float_add_int_lit": 1598,
     "literal-types/l_iadd_lit": 1598,
     "literal-types/l_int_add_float_lit": 1598,
-    "literal-types/l_lit_for": 1598,
-    "literal-types/l_lit_for_int": 1598,
     "literal-types/l_lit_in": 1598,
     "literal-types/l_lit_index": 1598,
     "literal-types/l_typed_add_lit": 1598,

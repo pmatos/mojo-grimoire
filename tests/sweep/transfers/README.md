@@ -80,7 +80,8 @@ getter's result. A *transfer* is a place followed by `^`.
    A copy that only fills a whole variable is not made when nothing uses
    what the variable then holds, on any path, before it is assigned again
    or ends (`cu_var`, `cu_set`, `cu_reassigned`, `cu_loop_unread`,
-   `cu_field`, `cu_refcall`). Reading it, changing it or a part of it,
+   `cu_field`, `cu_refcall`), the variable of a `for var` over a borrowed
+   list included (`cu_loop_copies`). Reading it, changing it or a part of it,
    `_ = y` and copying it on are uses (`cu_store_part`, `cu_method`,
    `cu_discard`, `cu_chain`), and one on a single path is enough
    (`cu_branch`); a `ref` to it that is not read is not (`cu_ref`). The
@@ -232,8 +233,8 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,234 of the 1,279 recorded probes here. The other
-45 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,249 of the 1,280 recorded probes here. The other
+31 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
@@ -242,10 +243,9 @@ reference since the third, `^` on a struct's subscript since the
 fourth, a type's own copy and move initializers (keyword-only
 `copy` and `move` parameters) since the fifth, `for var` and
 `for ref` since the sixth, and an assignment through a call that returns
-a reference since the seventh. The rest, by cause:
+a reference since the seventh. A copy that nothing uses is left out since
+the change that added unpacking (#1332). The rest, by cause:
 
-- A copy that nothing uses, which the model makes and the compiler does
-  not (rule 3, 14 of the `cu_*` probes).
 - A field or element that is replaced later, which the model copies as if
   its old value were still needed (rule 3, 10 of the `cf_*` and 5 of the
   `fr_*` probes).
