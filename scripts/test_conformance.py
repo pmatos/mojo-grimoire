@@ -29,7 +29,7 @@ from conformance_compiler import (
     level_differences,
     same_first_error,
 )
-from conformance_lists import check_known, ruled_bugs
+from conformance_lists import Excuses, ruled_bugs
 
 
 class TypeDiagnostics(unittest.TestCase):
@@ -205,10 +205,11 @@ class Known(unittest.TestCase):
     LOG = "### D-0002: something\n"
 
     def test_valid(self):
-        self.assertEqual(check_known({"a/b": "D-0002"}, {"a/b"}, self.LOG), [])
+        one = Excuses({}, {"a/b": "D-0002"})
+        self.assertFalse(one.problems({"a/b"}, self.LOG))
 
     def test_missing_program_and_entry(self):
-        found = check_known({"a/c": "D-0009"}, {"a/b"}, self.LOG)
+        found = Excuses({}, {"a/c": "D-0009"}).problems({"a/b"}, self.LOG)
         self.assertEqual(len(found), 2)
 
 
