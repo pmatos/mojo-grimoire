@@ -1,0 +1,54 @@
+import VersoManual
+import MojoGrimoire.Parse.Import
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The syntax of imports" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable
+*Definition: imports.*
+
+$$`\begin{array}{lcl}
+\mathit{import} & ::= & \mathsf{from}~\mathit{module}~\mathsf{import}~\mathit{names}~\mathsf{newline} \\
+\mathit{module} & ::= & x~(.~x)^* \\
+\mathit{names} & ::= & x~(,~x)^* \mid (x~(,~x)^*~,^?)
+\end{array}`
+
+An import stands among the declarations of a file. It may name `Hasher`,
+`Hashable` and `hash` of the module `std.hash`, and `List` and `Optional` of
+`std.collections`. `std.hash.hash`, `std.hash.hasher` and
+`std.collections.optional`, which declare all of these but `List`, may stand
+for them. Any other import is outside the subset, and so is one that gives a
+name another name with `as`.
+:::
+
+:::readable MojoGrimoire.Parse.importsOf
+*Rule: the scope of an import.* An imported name is known in the whole
+file, also before the line that imports it. `Hasher` is known only in a file that imports it.
+The other names above are known in every file.
+:::
+
+:::readable MojoGrimoire.Parse.importedTwice
+*Rule: no second declaration.* An import declares the names that it lists. A
+struct, a trait or a function with the name of an import is a `duplicate`.
+:::
+
+```pins
+
+MojoGrimoire.Parse.moduleName 11418061656061277027
+
+MojoGrimoire.Parse.importedNames 6366692924322694098
+
+MojoGrimoire.Parse.importLine 5688877583974848938
+
+MojoGrimoire.Parse.importable 7612928408955667494
+
+MojoGrimoire.Parse.importsOf 16672813011601266822
+
+MojoGrimoire.Parse.importedTwice 10551439020803613403
+```

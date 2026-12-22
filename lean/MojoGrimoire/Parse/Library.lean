@@ -1,0 +1,50 @@
+import MojoGrimoire.Parse.Stmt
+import MojoGrimoire.Print.Type
+
+/-!
+Types of the standard library that are declared by a text in the language
+(#1770).
+
+The text of a generic type names its type parameters, and itself, as a
+program would. A use of the type reads the text again with each such name
+standing for a type. A name that starts with one underscore is hidden: it
+becomes a name that no program can write.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The tokens that name the type `t`: one for a struct, also for the type
+of a tuple, and otherwise those of its text. -/
+def typeTokens (t : Ty) : List Tok :=
+  match t with
+  | .struct s => [.ident s]
+  | t => ((lex (Print.tyText t)).toOption.getD []).filterMap fun k =>
+      if k.tok == .newline then none else some k.tok
+
+/-- The tokens that the token `t` of the text of a type stands for, where
+`σ` gives the types that names stand for. -/
+def librarySplice (σ : List (Name × Ty)) (t : Token) : List Token :=
+  match t.tok with
+  | .ident x => match σ.lookup x with
+    | some u => (typeTokens u).map (⟨·, t.line⟩)
+    | none => if x != "_" && x.startsWith "_" && !x.startsWith "__"
+        then [⟨.ident ("$" ++ (x.drop 1).toString), t.line⟩] else [t]
+  | _ => [t]
+
+/-- The structs that the text `source` declares, where `σ` gives the types
+that its names stand for. -/
+def libraryStructs (σ : List (Name × Ty)) (source : String) : List StructDecl :=
+  let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
+  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run { toks, lines := [], bodies := [], library := true } with
+  | .ok (prog, _) => prog.structs
+  | .error _ => []
+
+/-- The first struct that `source` declares, whose names stand for the types
+that `σ` gives, once each of `texts` has its other text in its place. -/
+def fromSource (σ : List (Name × Ty)) (texts : List (String × String)) (source : String) :
+    Option StructDecl :=
+  (libraryStructs σ (texts.foldl (fun s (a, b) => s.replace a b) source)).head?
+
+end MojoGrimoire.Parse

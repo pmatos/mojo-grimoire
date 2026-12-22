@@ -118,7 +118,7 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     sd.name ≠ "$" ++ x := by
   intro hidden
   have start : isAppliedName ("$" ++ x) = false := by
-    simp [isAppliedName, isTupleName, isOptionalName, String.startsWith_string_iff]
+    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, String.startsWith_string_iff]
   simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes

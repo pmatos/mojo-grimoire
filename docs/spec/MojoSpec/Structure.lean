@@ -5,6 +5,7 @@ import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
 import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
+import MojoSpec.Core.Library
 import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Number
@@ -41,6 +42,7 @@ import MojoSpec.Parse.Slices
 import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
+import MojoSpec.Parse.Import
 import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.Stmt
@@ -83,6 +85,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
 
@@ -156,9 +160,11 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Import "The syntax of imports" MojoSpec.Parse.Import (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.WriteTo "Writer parameters" MojoSpec.Parse.WriteTo (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.WriteTo "Writer and hasher parameters" MojoSpec.Parse.WriteTo (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 

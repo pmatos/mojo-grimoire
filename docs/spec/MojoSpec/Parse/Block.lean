@@ -176,17 +176,17 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.simpleStmt 10871904044556106855
+MojoGrimoire.Parse.simpleStmt 3588488919781736364
 
 MojoGrimoire.Parse.exprTail 1478446982098134518
 
-MojoGrimoire.Parse.simpleStmts 2969539751189772261
+MojoGrimoire.Parse.simpleStmts 17767761193745712035
 
-MojoGrimoire.Parse.stmt 4030721951757488256
+MojoGrimoire.Parse.stmt 15115444925598042811
 
 MojoGrimoire.Parse.ifRest 4805102785211023483
 
-MojoGrimoire.Parse.block 10955302572942562315
+MojoGrimoire.Parse.block 4886824680372011034
 
 MojoGrimoire.Parse.stmts 13889872791721044704
 
@@ -200,7 +200,7 @@ MojoGrimoire.Parse.namedParts 15311292998264952708
 
 MojoGrimoire.Parse.patternRest 1637500465296198728
 
-MojoGrimoire.Parse.markParts 11039417121199124595
+MojoGrimoire.Parse.markParts 15887028587937533954
 
 MojoGrimoire.Parse.boundIn 6405979686010381129
 ```

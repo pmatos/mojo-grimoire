@@ -102,7 +102,8 @@ is reported before any other syntax error of the program
 the first error of a declaration are reported in the order of the file, the
 former when both are on one line. A program is a
 sequence of structs, traits and functions,
-in any order, which the program's order of declarations records, each
+in any order, with imports among them (`importLine`), which the program's
+order of declarations records, each
 struct with the order of its members. The only decorator is
 `@fieldwise_init`. A function declared with `fn` is a syntax error
 (`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
@@ -133,11 +134,11 @@ MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 2867167518996353638
+MojoGrimoire.Parse.PState.deinitScope 17087884661950335455
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 15284572825559419374
+MojoGrimoire.Parse.members 16184843126634520387
 
 MojoGrimoire.Parse.structDecl 3081889832920846186
 
@@ -151,9 +152,9 @@ MojoGrimoire.Parse.addStruct 3779353041319832854
 
 MojoGrimoire.Parse.addFun 5696045058540543896
 
-MojoGrimoire.Parse.decls 16689628364266266037
+MojoGrimoire.Parse.decls 3775935795484605585
 
-MojoGrimoire.Parse.parseLines 6350464901279784832
+MojoGrimoire.Parse.parseLines 11095741800778043457
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -161,9 +162,9 @@ MojoGrimoire.Parse.simpleMember 14231353996064454139
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 8907374630950693425
+MojoGrimoire.Parse.traitMembers 18408116960304837374
 
 MojoGrimoire.Parse.traitDecl 8420225304521783246
 
-MojoGrimoire.Parse.takeMemberGenerics 10321843856339646567
+MojoGrimoire.Parse.takeMemberGenerics 13774191129308308204
 ```

@@ -135,7 +135,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
-  let (ps, tps, writers) := writerParams ps (← get).typeParams
+  let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let f ← if (← get).keywordOnly then keywordInit selfTy ps else pure f
   let names := ps.map (·.name)
