@@ -31,6 +31,14 @@ the value: `f(x, x)` copies `x` once. An operation that also borrows the
 variable, or reads a part of it once its operands are evaluated, copies it.
 :::
 
+:::readable MojoGrimoire.Elab.takesReceiver
+*Rule: moves into a `var self`.* The receiver of a method whose `self` is a
+`var` parameter moves as an argument before the others would: `x.f(3)`, the
+last use of the variable `x`, gives its value to `self`, while `x.f(x)` gives
+`self` a copy and the value to the argument. A receiver that is a field or an
+element is copied.
+:::
+
 :::readable MojoGrimoire.Elab.Deaths MojoGrimoire.Elab.Passing MojoGrimoire.Elab.Passing.deaths MojoGrimoire.Elab.Passing.settle MojoGrimoire.Elab.paramsInTurn MojoGrimoire.Elab.passing
 *Rule: the deaths of an operation.* Of the variables that die once the
 operands of an operation are read, those that move do not die there, and those
@@ -59,7 +67,7 @@ moves gives what erasing those of the expression gives.
 
 MojoGrimoire.Elab.movable 2852958196972210936
 
-MojoGrimoire.Elab.copiedOnly 16776326258185867917
+MojoGrimoire.Elab.copiedOnly 4082173632485697900
 
 MojoGrimoire.Elab.movesTo 1417516732838495920
 
@@ -81,9 +89,9 @@ MojoGrimoire.Elab.Passing.settle 10021405062395757770
 
 MojoGrimoire.Elab.paramsInTurn 15808235166837337628
 
-MojoGrimoire.Elab.passing 9191356744836321814
+MojoGrimoire.Elab.passing 17129189194629273370
 
-MojoGrimoire.Elab.moveOp 13299446456023480259
+MojoGrimoire.Elab.moveOp 13211356723803099403
 
 MojoGrimoire.Elab.moveOps 16333390856314997017
 
@@ -104,4 +112,6 @@ MojoGrimoire.Elab.stripExprs_moveOps 993535806346829434
 MojoGrimoire.Elab.stripExpr_moveExpr 6829063915364837886
 
 MojoGrimoire.Elab.stripExprs_moveExprs 17158287676302487833
+
+MojoGrimoire.Elab.takesReceiver 16484532850446275526
 ```

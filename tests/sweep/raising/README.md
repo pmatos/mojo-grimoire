@@ -251,6 +251,10 @@ reads every program under `tests/`, would fail on it. It becomes a
   model still destroys a hidden temporary declared for the statement
   with the locals, after the arguments made before it
   (`try_hidden_temp_order`).
+- `g_method_temp`: a method that raises, given a temporary, `x.r(T(4))`.
+  The compiler destroys the temporary after the method's own values, as
+  for a function. Found while modelling [Optional](../optional/README.md)
+  (#1332), and fixed there: the model never destroyed it.
 - Found on 2026-12-22 by rewriting the probes at random; the model is
   behind on all four:
   - `try_declared_outside`: a variable declared before a `try` and set in

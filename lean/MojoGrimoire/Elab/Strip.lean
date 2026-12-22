@@ -249,7 +249,7 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
 drops. -/
 theorem stripExpr_buildInPlace (ctx : Ctx) (p : Place) (e e' : Expr) :
     stripExpr (buildInPlace ctx p e e') = stripExpr e' := by
-  unfold buildInPlace replacePlaces addPre
+  unfold buildInPlace addPre addPost
   repeat' split
   all_goals simp [stripExpr]
 

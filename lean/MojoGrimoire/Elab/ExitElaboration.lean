@@ -100,15 +100,22 @@ theorem borrowArgs_exits (es : List Expr) (ms : List Bool) :
     borrowArgs (ctx.withExits x) es ms = borrowArgs ctx es ms := by
   induction es, ms using borrowArgs.induct <;> simp only [borrowArgs, borrowOf_exits, *]
 
-theorem buildInPlace_exits (p : Place) (e e' : Expr) :
-    buildInPlace (ctx.withExits x) p e e' = buildInPlace ctx p e e' := by
-  simp only [buildInPlace, buildPlaces, replacePlaces, byRefPlaces, withExits_sl, expandPlace_exits,
-    borrowArgs_exits]
-  rfl
-
 theorem buildPlaces_exits (e : Expr) : buildPlaces (ctx.withExits x) e = buildPlaces ctx e := by
   simp only [buildPlaces, byRefPlaces, withExits_sl, expandPlace_exits, borrowArgs_exits]
   rfl
+
+theorem copiedReferent_exits (e : Expr) : copiedReferent (ctx.withExits x) e = copiedReferent ctx e := by
+  simp only [copiedReferent, withExits_sl, refPlaces_exits]
+  rfl
+
+theorem diesFirst_exits (p : Place) (e : Expr) (qs : List Place) :
+    diesFirst (ctx.withExits x) p e qs = diesFirst ctx p e qs := by
+  simp only [diesFirst, replacePlaces, withExits_sl, expandPlace_exits]
+  rfl
+
+theorem buildInPlace_exits (p : Place) (e e' : Expr) :
+    buildInPlace (ctx.withExits x) p e e' = buildInPlace ctx p e e' := by
+  simp only [buildInPlace, buildPlaces_exits, copiedReferent_exits, diesFirst_exits]
 
 theorem keptSlots_exits : keptSlots (ctx.withExits x) = keptSlots ctx := by
   funext e

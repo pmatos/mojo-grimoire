@@ -21,7 +21,7 @@ An assignment of an element, $`l[i] = e`, or through a reference bound with
 operation that reads it also reads a place that overlaps that place, or one
 that holds it, or the operation may raise.
 
-:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.opRaises MojoGrimoire.Elab.buildInPlace
+:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.opRaises MojoGrimoire.Elab.diesFirst MojoGrimoire.Elab.buildInPlace
 *Definition: values built in place.* Mojo builds the value of a call or
 of a copy in the place it is assigned to. For an element, $`l[i] = e`, and
 through a reference bound with `ref`, $`r = e`, when $`e` builds a dropped
@@ -33,8 +33,7 @@ unless $`e` reads by reference a place that the element or reference may
 overlap, or a place that holds one, among the places of its operands and
 the references they return (`byRefPlaces`, `buildPlaces`,
 `replacePlaces`): then the old value dies when the new value is stored, as
-it does when the operation returns a reference and when $`e` builds no
-dropped value. Two places are read as one when one is the
+it does when $`e` builds no dropped value. Two places are read as one when one is the
 other, a part of it, or a place that holds it, unless a field name tells
 them apart at the same depth; elements are compared by their place, not
 their index, since two indices may agree at run time (`apartPlaces`). So
@@ -42,6 +41,15 @@ $`r = p.a` followed by $`f(p.b)`, and $`l[0] = f(m[0])`, build in place,
 while $`f(p.a)`, $`f(p)` and $`l[0]` followed by $`f(l[1])` end the old
 value when the new one is stored. So does an operation declared `raises`
 (`opRaises`): the old value outlives it, and stays when it raises.
+:::
+
+:::readable MojoGrimoire.Elab.addPost MojoGrimoire.Elab.copiedReferent
+*Definition: a value copied from a returned reference.* When $`e` is a call
+that returns a reference, $`l[0] = x.get()`, the value is copied into its
+place from where the reference points, once the call is done. The old value
+dies between the two: after the body of the call has run, and before the
+copy. That is so unless the reference may point into a place that overlaps
+the one assigned to, or the call may raise.
 :::
 
 ```pins
@@ -59,5 +67,11 @@ MojoGrimoire.Elab.addPre 15645047558433173867
 
 MojoGrimoire.Elab.replacePlaces 1275133050243191222
 
-MojoGrimoire.Elab.buildInPlace 1085372775658962454
+MojoGrimoire.Elab.buildInPlace 12934720874181292728
+
+MojoGrimoire.Elab.diesFirst 6239222487756505168
+
+MojoGrimoire.Elab.addPost 95679750654536521
+
+MojoGrimoire.Elab.copiedReferent 12608656741525125267
 ```

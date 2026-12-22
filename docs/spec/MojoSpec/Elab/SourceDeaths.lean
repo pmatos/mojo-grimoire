@@ -18,13 +18,15 @@ In `f(a[0], b[0])`, with `var` parameters and with no later use of `a` and
 place of the operation that starts from it.
 :::
 
-:::readable MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.clearOf MojoGrimoire.Elab.allClearOf MojoGrimoire.Elab.copiedPart
+:::readable MojoGrimoire.Elab.owns MojoGrimoire.Elab.madeBefore MojoGrimoire.Elab.clearOf MojoGrimoire.Elab.allClearOf MojoGrimoire.Elab.copiesPart
 *Definition: operands that hold a part of a variable.* A parameter owns what
 it is given when it is a `var` or a `deinit` parameter. An operand copies a
-part of a variable $`x` when it is a place that starts from $`x`, given to a
-parameter that owns it. An operand is clear of $`x` when it holds no part of
+part of a variable $`x` when it is given to a parameter that owns it and is a
+place that starts from $`x`, or a call that returns a reference into $`x`. An
+operand is clear of $`x` when it holds no part of
 it once it is evaluated: a literal, an operator's result, a call that returns
-no reference, or a place of another variable that is no reference.
+no reference, or a place of another variable that is no reference, or a
+reference that a call returns into such variables only.
 :::
 
 :::readable MojoGrimoire.Elab.settleFrom
@@ -48,7 +50,6 @@ operands are the ones that were written.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.placeMentions 10482955410398719997
 
 MojoGrimoire.Elab.exprMentions 1619849465221954898
@@ -57,15 +58,13 @@ MojoGrimoire.Elab.exprsMentions 3677222927882340915
 
 MojoGrimoire.Elab.owns 14717941088853187350
 
-MojoGrimoire.Elab.madeBefore 15615314634187639714
+MojoGrimoire.Elab.madeBefore 196492511339825674
 
-MojoGrimoire.Elab.clearOf 5709051826116243982
+MojoGrimoire.Elab.clearOf 7618923506564118323
 
 MojoGrimoire.Elab.allClearOf 14201181077195210640
 
-MojoGrimoire.Elab.copiedPart 3994700687808862313
-
-MojoGrimoire.Elab.settleFrom 2295573722308401769
+MojoGrimoire.Elab.settleFrom 3045927888957998561
 
 MojoGrimoire.Elab.foreignDeaths 2563721483119464746
 
@@ -74,4 +73,6 @@ MojoGrimoire.Elab.earlierDeaths 8266161541479201901
 MojoGrimoire.Elab.earlierDeathsOf 4804840604906104090
 
 MojoGrimoire.Elab.stripExprs_settleFrom 5804695719807035163
+
+MojoGrimoire.Elab.copiesPart 15169107645076786350
 ```

@@ -133,13 +133,15 @@ returns a reference through a `mut` or `ref` `self`, whose element the
 call changes as it is.
 :::
 
-:::readable MojoGrimoire.Interp.lateElem MojoGrimoire.Interp.lateOperand
+:::readable MojoGrimoire.Interp.lateElem MojoGrimoire.Interp.lateOperand MojoGrimoire.Interp.lastCopy
 *Definition: an element of an $`\mathsf{Int}` read late.* An operand that
 is a marked element `q[i]`, wrapped with its drops and perhaps named as a
 temporary, whose base `q` is an $`\mathsf{Int}` in the types of the
 variables, is read late: the base, the index and the drops. An operand
-read late is such an element, a subscript read late, or a place whose copy
-is the last use of the variable that holds it.
+read late is such an element, a subscript read late, or a place, or a call
+that returns a reference, whose copy is the last use of the variables that
+hold what it reads. Those die right after the copy, or at once when the
+operand is a value already.
 :::
 
 :::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
@@ -212,7 +214,7 @@ MojoGrimoire.Interp.stageWith 15802223338071096328
 
 MojoGrimoire.Interp.lateElem 13085602026524765505
 
-MojoGrimoire.Interp.lateOperand 3643570659563114187
+MojoGrimoire.Interp.lateOperand 16449877010176118823
 
 MojoGrimoire.Interp.Operand.undropped 2373331207541669277
 
@@ -227,4 +229,6 @@ MojoGrimoire.Interp.lateSetter 8142694968840591329
 MojoGrimoire.Interp.Operand.temps 2950926248827757887
 
 MojoGrimoire.Interp.Pending.tempsAll 9197558657674053677
+
+MojoGrimoire.Interp.lastCopy 16929322945555553476
 ```
