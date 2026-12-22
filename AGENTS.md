@@ -179,12 +179,14 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   keyword, `Part of #N` or its number in the branch name. When you start,
   add `in-progress` and take off `agent-ready`. If you stop without a PR,
   take off `in-progress` and put `agent-ready` back.
-- **One agent per hot module.** Before starting, look at the files that open
-  PRs change (`gh api repos/pmatos/mojo-grimoire/pulls/<N>/files`). If one
-  already changes `Interp/Eval`, `Check/Expr`, `Check/Program`, `Check/Stmt`,
-  `Elab/Elaborate`, `Parse/InferExpr` or `Parse/Infer` under
-  `lean/MojoGrimoire/`, and your issue needs that module too, take another
-  issue until that PR merges.
+- **One open PR on the hot modules.** Several agents may write them at once,
+  but only one open PR changes any of `Interp/Eval`, `Check/Expr`,
+  `Check/Program`, `Check/Stmt`, `Elab/Elaborate`, `Parse/InferExpr` or
+  `Parse/Infer` under `lean/MojoGrimoire/`. Before you open one, look at the
+  files that open PRs change
+  (`gh api repos/pmatos/mojo-grimoire/pulls/<N>/files`). If one already
+  changes a hot module, keep your change local until it merges, then rebase
+  and check again.
 - **Keep few PRs open.** With four of your PRs open and unmerged, or more
   than fifteen ready PRs waiting in the queue, start no new issue: fix
   conflicts and queue failures first.
