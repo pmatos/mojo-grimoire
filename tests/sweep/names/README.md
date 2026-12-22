@@ -205,6 +205,13 @@ The messages of names used as values are in
 - Syntax errors, such as `def f(_: Int)` or a `struct` in a function, which
   belong to #1600.
 - Nested functions and their captures ([closures](../closures/README.md)).
+- Three forms that the model reads but does not print back as the same
+  program, which the Lean build checks for every program here. The model step
+  should fix the printer and add them: a method of a program's own trait
+  named `List` or `Array` (its `self` is printed with a type, `self: List`), a
+  list literal as a generic argument, `g[[1], 3]()` (printed as `?`), and a
+  default on one overload when another has a parameter of the same name
+  (printed on both). The probes have near forms without the problem.
 
 ## Status
 

@@ -42,7 +42,7 @@
 {"name": "gparam_assign", "statements": ["def main():\n    g[1]()\ndef g[n: Int]():\n    n = 3\n    print(n)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
 {"name": "gparam_shadows_type", "statements": ["def main():\n    print(g[Bool](True))\ndef g[Int: Copyable & Writable](a: Int) -> String:\n    return String(a)"], "outcome": "finished", "stdout": ["True"]},
 {"name": "gparam_earlier", "statements": ["def main():\n    print(g[Int, 3]())\ndef g[T: AnyType, n: Int]() -> Int:\n    return n"], "outcome": "finished", "stdout": ["3"]},
-{"name": "gparam_later_ref", "statements": ["def main():\n    print(g[[1], 3]())\ndef g[m: T, T: AnyType]() -> Int:\n    return 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'T'"},
+{"name": "gparam_later_ref", "statements": ["def main():\n    print(g[1, Int]())\ndef g[m: T, T: AnyType]() -> Int:\n    return 1"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'T'"},
 {"name": "gparam_same_fn", "statements": ["def main():\n    print(g[3]())\ndef g[g: Int]() -> Int:\n    return g"], "outcome": "finished", "stdout": ["3"]},
 {"name": "out_name", "statements": ["def main():\n    print(g())\ndef g(out r: Int):\n    r = 3"], "outcome": "finished", "stdout": ["3"]}
 ]}
