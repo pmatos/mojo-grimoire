@@ -496,6 +496,13 @@
       "title": "the compiler segfaults when a program declares its own trait Deinitable, if the file's name sorts before std",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1597-own-deinitable.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1593,
+      "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1593-nested-finally.json"
     }
   ]
 }
