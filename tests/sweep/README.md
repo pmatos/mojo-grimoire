@@ -141,6 +141,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   nested functions, the second holding those on their forms, names and
   types. The README of `closures/` states the rule that explains them, and
   each `behind.json` lists the probes on which the model is behind.
+- `comptime/`, `comptime-params/`, `comptime-if/` and `generic-structs/`: the
+  probes of #1814, compile-time code: constants, value parameters and
+  `where`, `comptime if`, `for` and `assert`, and structs with parameters.
+  The README of `comptime/` states the rule first and the others continue
+  it, and each `behind.json` lists the probes on which the model is behind.
 - `dict/`, `set/` and `in-operator/`: the probes of #1770, dictionaries,
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on

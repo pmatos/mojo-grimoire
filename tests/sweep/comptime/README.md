@@ -1,0 +1,224 @@
+# Feature: compile-time code
+
+A feature of the rule loop (#1814)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): the
+constants that `comptime` declares, how they are computed, and what a use of
+one in run-time code does. Three folders beside this one hold the rest:
+
+- [comptime-params](../comptime-params/README.md): value parameters such as
+  `n: Int`, when two of them are the same, and `where`.
+- [comptime-if](../comptime-if/README.md): `comptime if`, `comptime for` and
+  `comptime assert`.
+- [generic-structs](../generic-structs/README.md): structs with parameters.
+
+It combines with settled rules: deaths
+([destruction](../destruction/README.md), #1592), copies and moves
+([transfers](../transfers/README.md), #1594), the steps of an operation
+([operand-order](../operand-order/README.md), #1582), literal types
+([literal-types](../literal-types/README.md), #1598) and generic functions
+([traits](../traits/README.md), #1333). What a name declared with `comptime`
+refers to belongs to #1597.
+
+## Rule
+
+This rule explains the recorded result of every probe in the four folders.
+
+**In one sentence: compile-time code does what the same code would do at run
+time, and the results are written into the program as values.** A constant is
+a value, a function with parameters is one ordinary function for each set of
+values it is used with, and `comptime if` keeps one branch. The differences
+are in what is checked when, and are the points below. 850 random programs,
+each compared with the same program written with run-time code only, support
+the sentence: the last 450 were made after the rule was final, and all
+behaved alike. The `random_*` probes of `comptime-if/` and
+`generic-structs/` are drawn from the same generators.
+
+### Constants
+
+1. **What may be one.** `comptime N = e` and `comptime N: T = e` declare the
+   value of `e`, at the top level, in a struct, a trait or a block.
+   - `e` may be a value of any type, a struct that cannot be copied or moved
+     included (`use_nonmov*`), and also a type, a function, a function type,
+     a trait or a combination of traits (`const_type*`, `decl_alias_*`).
+   - With no `T`, a literal keeps its literal type, so `comptime N = 4` fits
+     a `UInt8` and a `Float64` (`const_lit_to_u8`), is exact at any size
+     (`const_lit_big*`) and `7 / 2` is 3.5 (`const_int_div`). An operator on
+     literals gives a literal (`lit_lit_*`). A declared type, a call or a
+     ternary gives the ordinary type, and an `Int` does not convert to
+     `UInt8` (`const_typed_int_u8`, `lit_lit_ternary`, `lit_lit_min`).
+     `[1, 2, 3]` is an `Array[Int, 3]` unless `T` says `List[Int]`
+     (`const_list`, `const_list_typed_index`, `lit_list_type`).
+   - `comptime a, b = 1, 2` declares two (`const_multi*`).
+   - Only a trait may leave out the value (`const_no_value`).
+2. **With parameters**, `comptime Twice[n: Int] = n * 2` declares one
+   constant for each `n` (`decl_param_alias*`), and `P[3, _]` leaves a
+   parameter open (`decl_partial*`).
+3. **In a struct or a trait**, a constant is read as `Self.k`, `S.k` or
+   `s.k`; the bare name is rejected (`decl_bare`, `decl_by_name`,
+   `decl_self_val`). The order of declaration does not matter, and a cycle
+   is `recursive` in the message (`decl_order_decl`, `decl_cycle`). A trait
+   states a constant that each struct must have, may give it a default, and
+   its functions and its generic callers read it (`decl_trait_*`). A struct
+   that lacks it, or whose value has another type, does not conform
+   (`decl_trait_req_missing`, `decl_trait_req_type`).
+4. **A constant is a value, not a place.** It cannot be assigned, changed or
+   passed `mut` (`const_aug`, `const_mut_arg`, `use_assign_*`,
+   `use_mut_method`), bound with `ref` (`const_ref`, `use_ref_field`) or
+   moved from (`const_transfer`, `use_transfer`).
+
+### Computing a constant
+
+5. **The initializer is checked where it stands**, used or not
+   (`eval_file_unused_bad`, `decl_member_unused_bad`). It may use constants,
+   parameters and types. It may not use a variable, a run-time parameter or a
+   field of `self`, even one whose value is plain: `cannot use a dynamic
+   value` (`const_param_in`, `const_expr_var`, `dyn_*`). A constant of the
+   *type* of a variable is fine: `p.k`, `p.n` (`dyn_member`,
+   `dyn_self_param`). It may not call a function that raises, not even
+   inside `try` (`eval_raises`, `reach_raise_in_try`); a function that
+   catches the error inside is fine (`eval_raises_caught`).
+6. **It is computed by running it**, with the arithmetic, copies and deaths
+   of run-time code: `Int` wraps, division by zero gives 0
+   (`eval_overflow`, `eval_div0`, `const_div_zero_*`, `lit_int_*`), loops,
+   recursion, lists, strings and dictionaries work (`eval_fn_*`,
+   `eval_list_*`, `eval_string_*`, `eval_dict`). Two differences: what it
+   prints is not output of the program (`eval_print*`, `eval_loud*`), and
+   where the run-time code would stop the program, such as at an index out of
+   range or at `value()` of an empty `Optional`, the program is rejected
+   (`eval_oob`, `eval_abort`, `reach_opt_none_value`).
+7. **It is computed only when needed**, that is, when code that is reached
+   (point 10) uses the value. So a constant that would fail is accepted while
+   nothing reached uses it, at the top level or in a function that runs
+   (`eval_oob_unused`, `eval_file_unused_*`, `reach_const_unused_bad`,
+   `reach_unused_eval_*`), also when its only use is in code that is not
+   reached (`reach_const_dead_use`, `reach_const_file_dead_use`).
+
+### Using a constant at run time
+
+8. **A use makes a fresh value.** It has the constant's fields, and no
+   constructor or copy constructor runs for it, but its destructor does, as
+   for a temporary or for the variable that it becomes (`use_loud_uses`,
+   `eval_loud`).
+   - The use is implicit only for a type that copies implicitly. For any
+     other, every use of the whole value, an index, `len`, `for`, `==`, `in`
+     or a method call included, is rejected: `cannot materialize`
+     (`const_list*`, `use_method_*`, `use_list_*`, `use_ret_noncopy`).
+     `materialize[N]()` makes the value for any type (`const_list_mat`,
+     `use_nonmov_mat`), and so does nothing else: an expression that is
+     itself computed at compile time, `comptime (len(N))`, needs no value of
+     `N` (`const_list_len_ct`, `use_list_in_ct`).
+   - `comptime (e)` is a constant without a name, and follows the same
+     points (`const_expr_*`, `use_ct_paren_*`).
+   - A field of a constant is a constant: `N.x` makes only the field, so it
+     works when `N` cannot be copied, and no destructor of `N` runs
+     (`eval_struct_movable`, `use_field_*`, `made_int*`, `made_prt`).
+     A method call on `N` makes the whole of `N`.
+9. **An implicit use is made last.** In a call, the arguments that are calls
+   are evaluated first, from left to right, and the constants are made just
+   before the call. The temporaries die after it in the reverse order, so
+   the constants first, the last one first, then the results of calls, the
+   last one first: `f(N, g(5))` runs `g`, then `f`, then destroys `N`, then
+   the result of `g` (`made_At`, `made_tA`, `made_AtBt`, `made_ABtt`). The
+   same holds for operators, methods, subscripts, keyword arguments and
+   nested calls (`made_add*`, `made_eq*`, `made_method_*`, `made_sub*`,
+   `made_kw*`, `made_nest*`). `materialize[N]()` and `N.copy()` are calls,
+   and a conditional expression is evaluated at its own place (`made_mat`,
+   `made_mat_second`, `made_cp`, `made_tern*`).
+
+### Which code is reached
+
+10. Errors that only appear once values are known (a failed `comptime
+    assert`, a constant that cannot be computed, a constant index out of
+    range) are reported only for code that is **reached**: `main`, and each
+    function, method or destructor that reached code calls, once for each set
+    of parameter values (`reach_uncalled`, `reach_called*`,
+    `reach_method_*`, `reach_deinit*`).
+    - A call in a branch that a run-time condition skips is reached, as is
+      the body of a `for` over an empty range (`reach_for_zero`).
+    - Not reached: a branch of `comptime if` that is not chosen, the body of
+      a `comptime for` with no iterations, the branch or the loop of an
+      `if` or `while` whose condition is known to be false, and what follows
+      a `return` or a `raise` in every case (`reach_ctif_false`,
+      `reach_ctfor_zero`, `reach_if_*false`, `reach_while_false`,
+      `reach_after_*`). A function that only an unused constant holds is
+      not reached (`reach_fnval_ct`).
+    - After a `return` in the *chosen* branch of a `comptime if` on a
+      parameter, calls are not reached (`reach_after_return_ctif_true`,
+      `reach_ret_recursion`). But `comptime assert`, the conditions of
+      `comptime if` and constants written there still are
+      (`reach_ret_assert`, `reach_ret_ctif`, `reach_ret_const`). With `else:` around the rest, they are not.
+11. **The first error.** All errors of checking come before any of this kind,
+    in every function of the file (`reach_order_flow_other_fn`). Among these,
+    a function's own errors come before those of the functions it calls, in
+    the order of the text (`reach_order_two_asserts`,
+    `reach_order_call_then_own`, `reach_order_ctif_*`). Then come its
+    callees, *the last call first*, each with its own callees before the
+    next (`reach_order_calls`, `reach_order_depth`, `reach_order_args`,
+    `reach_order_lifo`, `reach_order_three`).
+
+The rule says nothing about three cases in which the compiler's own
+optimization levels differ, as #331 leaves the order of such errors undefined.
+Their probes have no recorded result:
+
+- a failing constant given to a variable, or as a parameter, that is never
+  read: accepted at `-O3` and rejected at `-O0` (`reach_unused_eval_var`,
+  `reach_unused_eval_param`);
+- a function taken as a value that is never used: `-O0` reaches it
+  (`reach_fnval`);
+- a constant index out of range beside another error of this kind, or after
+  the `return` of a chosen branch (`reach_order_index`,
+  `reach_order_index_own`, `reach_ret_index`).
+
+## Left out
+
+- **Programs that the compiler does not finish.** A constant that loops for
+  ever hangs it. A function that calls itself with a new parameter value,
+  bounded only by a run-time condition, as in `f[n + 1](x - 1)` under
+  `if x > 0`, needs a copy for every value: the compiler stops with "the
+  Mojo compiler ran out of memory". By points 6 and 10 of the rule neither
+  has a result, so the model may stop on them in any way.
+- Compile-time `match` (#1810), closures as parameters (#937), vectors
+  (#1813), pointers in constants and reflection.
+
+## Probes
+
+`NAME.cases.json` lists the programs, and `NAME.template` what they share.
+
+- `const_`, `lit_`: constants and their types; `eval_`: how one is computed;
+  `decl_`: constants of structs and traits, with parameters, and the forms of
+  a public program, Lojok; `dyn_`: what is no constant.
+- `use_`: a constant used at run time. `made_`: when it is made and dies.
+  There `A` and `B` stand for constants, `t` for the result of a call, `v`
+  for a variable and `x` for an element of a list, in the order of the text.
+- `reach_`: which code is reached, and the first error.
+
+## Errors with no class yet
+
+`diagnostics.json` has no class for these messages, so the probes record
+none. The model's change needs a class, or a ruling, for each
+([the classes](../../../docs/decisions/conformance-classes.md)).
+
+| Message | Probes |
+|---|---|
+| function instantiation failed: constraint failed: M | `reach_called`, `reach_called_transitive`, `reach_assert_after_return_param` and 19 more |
+| cannot materialize comptime value of type '…' to runtime because it is not '…' | `const_list`, `const_list_typed_index`, `const_list_index_var` and 17 more |
+| function instantiation failed | `const_list_oob`, `eval_oob`, `eval_abort` and 10 more |
+| cannot call raising function in comptime initializer | `eval_raises`, `lit_int_of_str`, `reach_raise_in_try` |
+| cannot use a dynamic value in comptime initializer | `const_param_in`, `dyn_len` |
+| cannot transfer from a parameter expression; did you want to introduce a local '…'? | `const_transfer`, `use_transfer` |
+| cannot use a dynamic value in '…' condition | `dyn_places_ctif`, `dyn_self` |
+| only traits may contain a comptime member without an initializer | `const_no_value` |
+| expected '…' after '…' | `const_expr_noparen` |
+| cannot call raising function in call argument | `use_ct_paren_raise` |
+| cannot use a dynamic value in return value | `use_ct_paren_arg` |
+| cannot use a dynamic value in '…' expression | `reach_msg_dyn` |
+| cannot implicitly convert '…' to a `StringSpan` | `reach_msg_int` |
+| cannot access instance field '…' without an instance of '…' | `decl_member_dyn` |
+
+## Status
+
+Steps 1 to 3 of the loop are done: the four folders hold 1268 probes,
+386 of them here, and the rule explains the result of each. All are
+recorded at both of the suite's optimization levels, but for the six above.
+The model reads no `comptime` yet, so nearly all are in the folders'
+`behind.json` under #1814. Step 4 is the model's change.
