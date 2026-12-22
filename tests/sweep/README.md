@@ -177,8 +177,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   a `Span`, the second holding those on conversions, members and slices of
   other values. The README of `views/` states the rule that explains them,
   and each `behind.json` lists the probes on which the model is behind.
-- `syntax/`: the feature of #1600, with the examples of the single-program
-  issues closed into it on 2026-12-17.
+- `syntax/`: the probes of #1600, what program texts the compiler reads and
+  which error it reports first, with a `behind.json` of their own. Its
+  README states the rule. Its syntax errors are in `tests/parse/`.
 - `string-members/`: the members of a stored String, opened by the review
   of #238's storage part.
 

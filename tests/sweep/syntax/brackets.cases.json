@@ -1,0 +1,10 @@
+{"template": "program.template", "cases": [
+{"name": "br_two_errors_order", "statements": ["def g():\n    var y = nosuch\n\ndef main():\n    print(1 +)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch'"},
+{"name": "br_two_errors_sig", "statements": ["def g(a: Nosuch):\n    pass\n\ndef main():\n    print(1 +)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Nosuch'"},
+{"name": "br_two_errors_type_then_syn", "statements": ["def main():\n    var x: Int = \"a\"\n    print(1 +)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'Int'"},
+{"name": "br_two_errors_dup", "statements": ["def g(): pass\ndef g(): pass\n\ndef main():\n    print(1 +)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "redefinition of function 'g' with identical signature"},
+{"name": "br_no_main_sem", "statements": ["def g():\n    var x: Int = \"a\""], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'Int'"},
+{"name": "br_empty_last", "statements": ["def main():\n    print(1)\ndef f():"], "outcome": "finished", "stdout": ["1"]},
+{"name": "br_empty_struct_last", "statements": ["def main():\n    print(1)\nstruct S:"], "outcome": "finished", "stdout": ["1"]},
+{"name": "br_stmt_junk4", "statements": ["def main():\n    return 1 2"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[1]' value to 'None' in return value"}
+]}
