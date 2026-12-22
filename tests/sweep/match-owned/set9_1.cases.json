@@ -1,0 +1,3 @@
+{"template": "set9.template", "cases": [
+{"name": "cs_while_T", "statements": ["var n = 1\nwhile case .one(a) | .two(a, _) = mu(n):\n    print(\"a\", a.n)\n    n += 1\nprint(\"end\")"], "outcome": "finished", "stdout": ["mu 1", "new 1", "a 1", "del 1", "mu 2", "new 1", "new 2", "a 1", "del 1", "del 2", "mu 3", "end"]}
+]}

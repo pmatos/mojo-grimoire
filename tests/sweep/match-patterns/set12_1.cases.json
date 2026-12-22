@@ -1,0 +1,3 @@
+{"template": "set12.template", "cases": [
+{"name": "ic_dot_dot", "statements": ["if case .a = E.a: print(\"y\")"], "outcome": "finished", "stdout": ["y"]}
+]}

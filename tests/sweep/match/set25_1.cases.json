@@ -1,0 +1,3 @@
+{"template": "set25.template", "cases": [
+{"name": "ra_dup_eq_call", "statements": ["def f(x: Int):\n    var z = T(9)\n    print('go')\n    match x:\n        case ==e(1): print('0')\n        case ==e(1): print('1', z.n)\n        case _: print('2')\n\n\ndef main():\n    f(3)"], "outcome": "finished", "stdout": ["new 9", "go", "e 1", "e 1", "del 9", "2"]}
+]}

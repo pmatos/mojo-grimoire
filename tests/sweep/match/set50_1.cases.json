@@ -1,0 +1,3 @@
+{"template": "set50.template", "cases": [
+{"name": "r_3119", "statements": ["var x1 = U.one(T(1))\nvar x2 = P(T(2), T(3))\nmatch UM.nil():\n    case .nil():\n        print(\"in\", 504)\n    case _:\n        print(\"in\", 505)\n        print(\"x2\", x2.t.n, x2.u.n)\n        if case .nil() = x1: print(\"x1 nil\")\n        else: print(\"x1 full\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "del 2", "del 3", "del 1", "in 504"]}
+]}

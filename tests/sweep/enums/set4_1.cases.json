@@ -1,0 +1,5 @@
+{"template": "set4.template", "cases": [
+{"name": "en_trait", "statements": ["trait Tr:\n    def f(self) -> Int: ...\n\n\nenum K(Tr):\n    case a\n    def f(self) -> Int: return 4\n\n\ndef g[X: Tr](x: X) -> Int: return x.f()\n\n\ndef main():\n    print(g(K.a))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "un_generic", "statements": ["union K[X: Copyable & Deinitable]:\n    case a(Self.X)\n    case b()\n    def get(self, d: Self.X) -> Self.X:\n        match self:\n            case .a(x): return x.copy()\n            case .b(): return d.copy()\n\n\ndef main():\n    print(K[Int].a(3).get(4), K[Int].b().get(4))"], "outcome": "finished", "stdout": ["3 4"]},
+{"name": "un_generic_infer", "statements": ["union K[X: Copyable & Deinitable]:\n    case a(X)\n    case b()\n\n\ndef main():\n    var k = K.a(3)\n    match k:\n        case .a(x): print(x)\n        case .b(): print(\"b\")"], "outcome": "rejected", "diagnostic": "unqualified access to struct parameter 'X'; use 'Self.X' instead"}
+]}

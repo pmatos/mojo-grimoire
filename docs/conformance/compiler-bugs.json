@@ -475,6 +475,30 @@
       "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1593-nested-finally.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1810,
+      "title": "`match` tests literal cases in the order of their spelling, so it can run a case that is not the first match",
+      "entry": "compiler-bugs/issue-1810-literal-order.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1810,
+      "title": "`match x^` with `case var a` leaves `x` usable, and `a` is then another name of `x`",
+      "entry": "compiler-bugs/issue-1810-moved-subject.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1810,
+      "title": "`case .some(var a) as w` on an `Optional` that the `match` owns takes the value away from `w`",
+      "entry": "compiler-bugs/issue-1810-optional-as.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1810,
+      "title": "a program traps when a case that earlier cases cover is followed by one that they do not",
+      "entry": "compiler-bugs/issue-1810-covered-case.json"
     }
   ]
 }

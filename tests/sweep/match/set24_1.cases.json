@@ -1,0 +1,15 @@
+{"template": "set24.template", "cases": [
+{"name": "us_moved_guard_fall", "statements": ["var x = T(1)\nmatch e(1):\n    case 1 if flag(True):\n        take(x^)\n    case _: print(\"o\", x.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "e 1", "flag True", "take 1", "del 1", "end"]},
+{"name": "int_wrap", "statements": ["match Int8(e(1)):\n    case 1 if flag(False): print(\"a\")\n    case 0x1: print(\"b\")\n    case _: print(\"e\")"], "outcome": "finished", "stdout": ["e 1", "b"]},
+{"name": "sb_moved_some", "statements": ["var x = T(1)\nmatch e(2):\n    case 1: take(x^)\n    case _: pass\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "e 2", "del 1", "end"]},
+{"name": "sb_moved_some_use", "statements": ["var x = T(1)\nmatch e(2):\n    case 1: take(x^)\n    case _: pass\nprint(\"end\", x.n)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "sm_nested", "statements": ["var z = T(9)\nvar x = e(3)\nprint(\"go\")\nmatch x:\n    case 1: print(\"a\")\n    case k:\n        match x:\n            case 1: print(\"b\", z.n)\n            case _: print(\"c\")"], "outcome": "finished", "stdout": ["new 9", "e 3", "go", "del 9", "c"]},
+{"name": "sm_two_matches", "statements": ["var z = T(9)\nvar x = e(3)\nprint(\"go\")\nif case 1 = x: print(\"a\")\nelse:\n    if case 1 = x: print(\"b\", z.n)\n    else: print(\"c\")"], "outcome": "finished", "stdout": ["new 9", "e 3", "go", "del 9", "c"]},
+{"name": "sm_plain_if", "statements": ["var z = T(9)\nvar x = e(3)\nprint(\"go\")\nif x == 1: print(\"a\")\nelse:\n    if x == 1: print(\"b\", z.n)\n    else: print(\"c\")"], "outcome": "finished", "stdout": ["new 9", "e 3", "go", "del 9", "c"]},
+{"name": "sm_plain_elif", "statements": ["var z = T(9)\nvar x = e(3)\nprint(\"go\")\nif x == 1: print(\"a\")\nelif x == 1: print(\"b\", z.n)\nelse: print(\"c\")"], "outcome": "finished", "stdout": ["new 9", "e 3", "go", "del 9", "c"]},
+{"name": "sm_case_elif", "statements": ["var z = T(9)\nvar x = e(3)\nprint(\"go\")\nif case 1 = x: print(\"a\")\nelif case 1 = x: print(\"b\", z.n)\nelse: print(\"c\")"], "outcome": "finished", "stdout": ["new 9", "e 3", "go", "del 9", "c"]},
+{"name": "sb_init_all", "statements": ["var x: Int\nmatch e(2):\n    case 1: x = 5\n    case _: x = 6\nprint(x)"], "outcome": "finished", "stdout": ["e 2", "6"]},
+{"name": "sb_init_some", "statements": ["var x: Int\nmatch e(2):\n    case 1: x = 5\n    case _: pass\nprint(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'x'"},
+{"name": "z_tuple_effects", "statements": ["match (e(1), e(2)):\n    case (3, 4): print(\"a\")\n    case (1, 2): print(\"b\")\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["e 1", "e 2", "b"]},
+{"name": "z_eq_not_evaluated", "statements": ["match (e(1), e(2)):\n    case (3, ==e(5)): print(\"a\")\n    case (==e(1), ==e(2)): print(\"b\")\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["e 1", "e 2", "e 1", "e 2", "b"]}
+]}

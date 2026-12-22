@@ -136,6 +136,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   nested functions, the second holding those on their forms, names and
   types. The README of `closures/` states the rule that explains them, and
   each `behind.json` lists the probes on which the model is behind.
+- `match/`, `match-owned/`, `match-patterns/` and `enums/`: the probes of
+  #1810, pattern matching. The README of `match/` states what a match does,
+  whose probes with a value that it takes apart are in `match-owned/`, that
+  of `match-patterns/` the statements, the patterns and coverage, and that
+  of `enums/` the types with cases, `enum` and `union`. Each `behind.json`
+  lists the probes on which the model is behind.
 - `dict/`, `set/` and `in-operator/`: the probes of #1770, dictionaries,
   sets and the operators `in` and `not in`. Each README states a part of
   the rule that explains them, and each `behind.json` lists the probes on

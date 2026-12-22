@@ -1,0 +1,4 @@
+{"template": "set19.template", "cases": [
+{"name": "mvb_param", "statements": ["def f(var x: M):\n    match x^:\n        case var a: takem(a^)\n    print(\"after\")\n\n\ndef main():\n    f(M(1))"], "outcome": "finished", "stdout": ["new 1", "take 1", "del 1", "after"]},
+{"name": "mvb_param_deinit", "statements": ["struct S(Movable):\n    var m: M\n    def __init__(out self): self.m = M(1)\n    def go(deinit self):\n        match self.m^:\n            case var a: takem(a^)\n        print(\"after\")\n\n\ndef main():\n    S().go()"], "outcome": "finished", "stdout": ["new 1", "take 1", "del 1", "after"]}
+]}
