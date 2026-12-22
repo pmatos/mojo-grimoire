@@ -1,0 +1,9 @@
+def wvInt[F: def(var Int)](f: F):
+    var a = 1
+    f(a^)
+
+
+def main():
+#each
+    $body
+#end

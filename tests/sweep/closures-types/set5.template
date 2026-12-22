@@ -1,0 +1,8 @@
+def ap[F: def(Int) -> Int](f: F):
+    print(f(1))
+
+
+def main():
+#each
+    $body
+#end

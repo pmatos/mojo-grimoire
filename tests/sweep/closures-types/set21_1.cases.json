@@ -1,0 +1,5 @@
+{"template": "set21.template", "cases": [
+{"name": "lam_raises", "statements": ["var f = lambda () raises: rz()\nf()"], "outcome": "failed", "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"},
+{"name": "lam_raises_undeclared", "statements": ["var f = lambda (): rz()\nf()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call function that may raise in a context that cannot raise"},
+{"name": "de_s9", "statements": ["var x = 1\ndef f() raises {imm}:\n    print(x)\nf()"], "outcome": "finished", "stdout": ["1"]}
+]}

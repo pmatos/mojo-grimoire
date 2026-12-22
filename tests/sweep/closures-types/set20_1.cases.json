@@ -1,0 +1,5 @@
+{"template": "set20.template", "cases": [
+{"name": "vt_mixed_used_after_move", "statements": ["var n = 1\nvar t = T(2)\ndef f() {var n, var t}:\n    print(n, t.n)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_pair_int_t", "statements": ["var x = 1\nvar y = T(1)\ndef f() {imm x, imm y}:\n    print(x, y.n)\napv(f^)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'f'"},
+{"name": "vm_closure_imm_t", "statements": ["var x = T(1)\ndef f() {imm x}:\n    print(x.n)\ndef g() {imm f}:\n    f()\napv(g^)\ng()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'g'"}
+]}

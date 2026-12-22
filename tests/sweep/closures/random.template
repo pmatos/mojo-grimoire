@@ -1,0 +1,104 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self):
+        self.n += 10
+
+
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self):
+        self.n += 10
+
+
+def use(t: T):
+    print("use", t.n)
+
+
+def take(var t: T):
+    print("take", t.n)
+
+
+def usem(t: M):
+    print("use", t.n)
+
+
+struct V(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n + 1000
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self):
+        self.n += 10
+
+
+def usev(t: V):
+    print("use", t.n)
+
+
+def takev(var t: V):
+    print("take", t.n)
+
+
+def ap[F: def()](f: F):
+    print("ap")
+    f()
+    print("pa")
+
+
+def apv[F: def()](var f: F):
+    print("apv")
+    f()
+    print("vpa")
+
+
+def apc[F: def() & Copyable](f: F):
+    print("apc")
+    var g = f.copy()
+    g()
+    print("cpa")
+
+
+#each
+def t(a: Bool, b: Bool):
+    $body
+#end
+
+
+def main():
+    for a in [True, False]:
+        for b in [True, False]:
+            print("##", a, b)
+            t(a, b)

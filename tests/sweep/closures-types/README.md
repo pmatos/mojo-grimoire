@@ -1,0 +1,157 @@
+# Feature: closures: forms, names and types
+
+The second folder of the feature [closures](../closures/README.md) (#937),
+which has the summary of the rule and its points 3 to 8, on captures and
+lifetimes.
+
+## Rule
+
+1. **Nested functions.**
+   - A `def` in a function with no capture list, or with `{}`, is a plain
+     function, of a `thin` type. It can be overloaded, given to a variable
+     and to a `thin` type, and may call the plain functions made before it
+     (`de_overload`, `ty_t1`, `th_*`, `de_calls_thin`). Its name cannot be
+     assigned to, `immutablePlace`, and `f^` is `transferFromElement`
+     (`de_assign_thin`, `de_assign_itself`, `th_reassign`, `th_xfer`).
+     Using a local variable of the function around it, a closure
+     included, is an error with no class yet (`cl_no_list*`,
+     `de_plain_calls_closure`).
+   - With a capture list, even one that captures nothing, it is a closure,
+     held in a variable of its name. It cannot be overloaded
+     (`de_closure_overload`), it can be given a new value of its own type
+     (`val_reassign_self`, `val_reassign_var`), and it is not `thin`
+     (`ann_thin_imm_nothing`).
+   - The name is known after the `def`, to the end of the block. The body
+     cannot call itself, and no function can call one made later
+     (`de_recursive*`, `sc_mutual`, `de_use_before`, `de_out_of_block`,
+     `lam_recursive`).
+   - Two nested functions with one name and one signature are `duplicate`
+     anywhere in the function around them, in separate blocks too
+     (`de_same_signature`, `de_later_same_signature`,
+     `de_inner_same_signature`). In an inner block, another signature
+     hides the outer function whole (`de_inner_overload`), as a nested one
+     hides a top-level function (`sc_overload_top*`, `de_shadows_top`).
+   - The body has its own scope: a variable, a parameter or a loop
+     variable may have the name of a variable outside, unless the body has
+     used that one before or the list names it, which is `duplicate`
+     (`de_local_shadows`, `de_param_shadows`, `de_q30` to `de_q32`,
+     `sc_shadow_*`, `de_local_like_capture`, `eo_cap_param_same`).
+     `break` cannot leave it (`de_q38`, `de_q39`). It is checked even if it
+     is never called (`sc_unused_bad_body`, `de_q43`, `de_q44`), and after
+     a `return` (`sc_dead_def`).
+   - A nested function may have its own parameters in brackets, with
+     captures (`ge_nested_*`). A nested `struct` is not allowed
+     (`de_struct_inside`).
+2. **The capture list** stands after `raises` and before `->`. Its entries
+   are `imm x`, `mut x`, `ref x`, `var x`, `var x^`, `x` (as `imm x`,
+   beside any default too), `x^` (as `var x^`), and at most one default,
+   `imm`, `mut`, `ref`, `var` or `var^`, at any place
+   (`cl_bare_*`, `de_s7`, `de_s10`). It can name a local variable, a
+   parameter, `self`, a `ref` name, a loop variable, the name of an
+   `except` and a closure (`sc_*`, `me_self_imm`, `cl_mut_closure`), but no
+   function, type or part of a variable (`cl_function*`, `cl_name_*`,
+   `cl_top_function`, `cl_field`, `cl_self_field`, `cl_elem`,
+   `cl_expression`). It cannot name one twice (`cl_dup_*`), or one that is
+   not known yet (`cl_unknown`, `de_capture_*`). These errors have no class
+   yet.
+   `mut` needs a variable that can be changed here, `var x^` one that can
+   be moved from: not an element that a loop borrows, a read parameter, or
+   what an outer closure captured `imm` (`sc_loop_*`, `sc_nested_*`),
+   nor through a `ref` name or a `mut` capture (`sc_ref_elem_move`,
+   `sc_nested_move_from_mut`).
+9. **Types.**
+   - Each closure has a type of its own. Two `def`s with the same signature
+     and captures differ: they do not fit one list or one conditional
+     expression, and one cannot be assigned to the other (`ty_two_defs`,
+     `val_list_two`, `val_ternary`, `vt_assign_other_def`), but copies of
+     one do (`ty_same_def`, `val_list`, `vt_assign_same_def`). Two plain
+     functions of one type fit a conditional expression, and not a list
+     (`th_ternary`, `th_list`). A generic function with one type parameter
+     for two closures needs the same `def` (`ge_same_bound`).
+   - `def(A) -> R` without `thin` is a **trait**: it stands as a bound, `[F:
+     def(A) -> R]`, with others, `& Copyable`, and not as the type of a
+     variable or a parameter (`ann_trait*`, `de_a15`, `pa_*`, `vt_*_bound`).
+     A closure, a plain function and a struct that declares it conform, and
+     a struct that only has the right `__call__` does not (`ge_struct_*`,
+     `pa_p6`, `pa_p8`).
+   - A function conforms when it has as many parameters, defaults not
+     counted out, the same result type with no conversion, and the same
+     parameter types; names do not matter. It may leave out a `raises` of
+     the bound, not add one. A read parameter fits where the bound has
+     `mut` or `var`; otherwise the conventions must be the same, and a
+     `ref` parameter fits nowhere (`cv_*`, `ar_extra`, `ar_default`,
+     `ar_less`, `rs_*`, `res_*`, `ty_t7` to `ty_t10`).
+   - A closure has no `==`, `+` or truth value and cannot be printed
+     (`val_*`). Calls take defaults and keywords as any function does
+     (`ar_call_*`).
+   - Which closures are trivial: `vm_TYPE_CONV_x` and
+     `vt_*_used_after_move`.
+10. **`lambda`** is an expression with the same value:
+    `lambda (a: A) raises {list} -> R: e`. All but `e` may be left out,
+    and the parentheses too when no type is written (`lam_forms`,
+    `lam_no_parens_arg`).
+    - With no list it captures what it uses by `imm`, and is a plain
+      function if that is nothing. `{}` captures nothing, and `{imm}` makes
+      a closure even so (`lam_infer_cap`, `lam_free_none`,
+      `lam_empty_list`, `lam_imm_nothing`, `lam_explicit_*`, `pa_p18`,
+      `pa_p19`).
+    - The types of its parameters may be left out only where a function
+      type or a bound is expected (`th_arg_lambda`, `ann_lambda_infer`,
+      `lam_infer_*`, `lam_untyped`, `de_a10`). The result's type is that of
+      the body (`lam_infer_result`, `lam_type_mismatch`).
+    - The body is one expression, which takes in a whole conditional
+      (`lam_prec`, `lam_stmt_body`). A body that raises needs `raises`
+      (`lam_raises*`, `de_q59`, `de_q60`).
+11. **The order of errors** (`eo_*`). A nested `def` is checked where it
+    stands, before the statements after it: first a name defined twice,
+    then the capture list, entry by entry, with an implicit copy and a
+    `mut` of what cannot change, then the types of the signature, then the
+    body in the order of its text. A variable that the list lacks is
+    reported at its use in the body.
+    Errors found late, such as `uninitializedUse` and a missing return,
+    come after all of these: first in the closures, the last one made
+    first, then in the functions and methods, and then in nested plain
+    functions, both in the order of the text (`eo_late_*`).
+
+## Errors with no class yet
+
+The model step needs a class, or a ruling, for each of these.
+
+| Error | The compiler's message | Probe |
+| --- | --- | --- |
+| a variable that no entry and no default captures | Could not infer capture convention of the captured value x | `cl_missing`, `cl_no_list` |
+| an unknown name in the list | reference to an unknown value: y | `cl_unknown` |
+| a variable named twice | duplicate capture of 'x'; remove the duplicate entry | `cl_dup_same` |
+| two defaults | default capture convention was already specified; remove the duplicate | `cl_default_twice` |
+| a function or a type in the list | 'f' does not name a capturable value | `cl_function` |
+| an expression in the list | capture lists expect references to variables | `cl_expression` |
+| `mut` of what cannot change | Cannot capture p by mut because it could be immutable | `eo_mutro_alone` |
+| `mut` of an `Int` read parameter | register passible value 'a' can not be captured by 'mut'. Do you mean 'imm' | `ca_mut_read_param` |
+| `var x^` of what cannot change | Cannot capturex by move because the value is read only | `sc_loop_elem_move` |
+| `var x^` through a reference | cannot consume indirect references to values | `sc_ref_elem_move` |
+| `var x^` of a type that cannot move | invalid initialization: missing required argument: 'move' | `mk_nomove` |
+| `imm x^` or `mut x^` | '^' requires 'var' convention; write 'var x^' to move a capture | `cl_imm_caret` |
+| `read x` | 'read' was removed; use 'imm' | `de_a17` |
+| a function that calls itself | recursive references to nested functions are not supported; define 'f' at file scope | `de_recursive` |
+| a `lambda` whose parameter types are not known | lambda is not fully typed, add missing type annotations on arguments and parameters | `lam_untyped` |
+| a `lambda` with a list where a `thin` type is expected | cannot implicitly convert lambda with captures to a thin function | `lam_imm_nothing` |
+| a `lambda` with the wrong number of parameters | value passed to 'f' cannot be converted from lambda | `lam_infer_few` |
+| a `struct` in a function | struct inside a function not supported here | `de_struct_inside` |
+
+## Forms the parser rejects
+
+A syntax error has no class, so these are not recorded.
+
+| Form | The compiler's message |
+| --- | --- |
+| `def f() -> Int {imm}:` | expected ':' in function definition |
+| `def f() {imm} raises:` | expected ':' in function definition |
+| `def h() {imm}:` at the top level, or on a method | expected ':' in function definition |
+| `def f() {^x}:` | expected a capture convention (like 'mut' or 'var') |
+| `def ap(f: some def()):` | expected ')' in argument list |
+
+## Status
+
+See [closures](../closures/README.md#status). Of the 461 probes here, the
+model agrees with one, `th_arg_name`. The others are in this folder's
+`behind.json`.

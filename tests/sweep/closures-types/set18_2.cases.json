@@ -1,0 +1,4 @@
+{"template": "set18.template", "cases": [
+{"name": "eo_late_two_bodies", "statements": ["var x = 1\nvar m = M(1)\ndef g0():\n    pass\nvar q = T(5)\nref p = ro(q)\ndef f() {imm x}:\n    var u: Int\n    print(u)\ndef h() {imm x}:\n    var u2: Bool\n    if u2:\n        print(x)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'u2'"},
+{"name": "eo_late_ret_body", "statements": ["var x = 1\nvar m = M(1)\ndef g0():\n    pass\nvar q = T(5)\nref p = ro(q)\ndef f(n: Int) {imm x}:\n    var u: Int\n    print(u)\ndef h() {imm x} -> Int:\n    print(x)"], "outcome": "rejected", "class": "missingReturn", "diagnostic": "return expected at end of function with results"}
+]}

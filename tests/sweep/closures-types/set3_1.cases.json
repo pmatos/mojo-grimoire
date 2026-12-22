@@ -1,0 +1,7 @@
+{"template": "set3.template", "cases": [
+{"name": "pa_p1", "statements": ["var x = T(1)\ndef g() {var x}:\n    use(x)\nap(g)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "use 101", "del 101", "end"]},
+{"name": "pa_p2", "statements": ["var x = T(1)\ndef g() {var x}:\n    use(x)\nap(g)\nap(g)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "use 101", "use 101", "del 101", "end"]},
+{"name": "ty_t38", "statements": ["var x = T(1)\nap(lambda () {var x}: use(x))\nap(lambda () {imm x}: use(x))\nap(lambda (): use(x))\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "use 201", "del 201", "use 1", "use 1", "del 1", "end"]},
+{"name": "pa_p5", "statements": ["var x = T(1)\ndef g() {mut x}:\n    x.bump()\nap(g)\nprint(x.n)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "11", "del 11", "end"]},
+{"name": "ty_t28", "statements": ["ap(T)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap': value passed to 'f' cannot be converted from 'AnyStruct[T]' to 'F'"}
+]}

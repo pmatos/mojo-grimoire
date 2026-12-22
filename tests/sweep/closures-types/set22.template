@@ -1,0 +1,14 @@
+def apv[F: def()](var f: F):
+    print("apv")
+    f()
+    print("vpa")
+
+
+def eat[K: AnyType](k: K):
+    print("eat")
+
+
+def main():
+#each
+    $body
+#end

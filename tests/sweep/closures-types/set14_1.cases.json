@@ -1,0 +1,8 @@
+{"template": "set14.template", "cases": [
+{"name": "res_none", "statements": ["var x = 1\ndef f() {imm} -> Int:\n    return x\nap0(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap0': value passed to 'f' cannot be converted from 'def() -> Int' to 'F', argument type 'def() -> Int' does not conform to trait 'def() -> None'"},
+{"name": "ar_extra", "statements": ["var x = 1\ndef f(a: Int) {imm}:\n    print(x)\nap0(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap0': value passed to 'f' cannot be converted from 'def(a: Int) -> None' to 'F', argument type 'def(a: Int) -> None' does not conform to trait 'def() -> None'"},
+{"name": "ar_default", "statements": ["var x = 1\ndef f(a: Int = 3) {imm}:\n    print(x)\nap0(f)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap0': value passed to 'f' cannot be converted from 'def(a: Int) -> None' to 'F', argument type 'def(a: Int) -> None' does not conform to trait 'def() -> None'"},
+{"name": "pa_int", "statements": ["ap0(3)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap0': value passed to 'f' cannot be converted from 'IntLiteral[3]' to 'F', argument type 'IntLiteral[3]' does not conform to trait 'def() -> None'"},
+{"name": "pa_called", "statements": ["var x = 1\ndef f() {imm}:\n    print(x)\nap0(f())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'ap0': value passed to 'f' cannot be converted from 'None' to 'F'"},
+{"name": "ge_twice_apply", "statements": ["var n = 0\ndef f() {mut}:\n    n += 1\ndef g() {imm f}:\n    f()\n    f()\nap0(g)\nap0(f)\nprint(n)"], "outcome": "finished", "stdout": ["3"]}
+]}

@@ -1,0 +1,12 @@
+{"template": "set7.template", "cases": [
+{"name": "us_x3", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\ndef g() {mut x}:\n    x.bump()\ntwo(f, g)\nprint(x.n)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed immutably to 'f' argument and passed mutably to 'g' argument in 'two' call"},
+{"name": "us_x4", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\ndef g() {imm x}:\n    use(x)\ntwo(f, g)\nprint(x.n)"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 1", "1", "del 1"]},
+{"name": "ax_two_mi", "statements": ["var x = T(1)\ndef f() {mut x}:\n    x.n += 1\ndef g() {imm x}:\n    use(x)\ntwo(f, g)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'f' argument and passed immutably to 'g' argument in 'two' call"},
+{"name": "ax_two_ii", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\ndef g() {imm x}:\n    use(x)\ntwo(f, g)"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 1", "del 1"]},
+{"name": "ax_two_vv", "statements": ["var x = T(1)\ndef f() {var x}:\n    use(x)\ndef g() {var x}:\n    use(x)\ntwo(f, g)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 101", "del 101", "copy 1", "del 1", "use 201", "use 101", "del 101", "del 201"]},
+{"name": "ax_two_same_imm", "statements": ["var x = T(1)\ndef f() {imm x}:\n    use(x)\ntwo(f, f)"], "outcome": "finished", "stdout": ["new 1", "use 1", "use 1", "del 1"]},
+{"name": "ax_two_same_var", "statements": ["var x = T(1)\ndef f() {var x}:\n    use(x)\ntwo(f, f)"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "use 101", "use 101", "del 101"]},
+{"name": "us_x2", "statements": ["var x = T(1)\ndef f() {mut x}:\n    x.bump()\ndef g() {mut x}:\n    x.bump()\ntwo(f, g)\nprint(x.n)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'f' argument and passed mutably to 'g' argument in 'two' call"},
+{"name": "ax_two_mm", "statements": ["var x = T(1)\ndef f() {mut x}:\n    x.n += 1\ndef g() {mut x}:\n    x.n += 1\ntwo(f, g)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'f' argument and passed mutably to 'g' argument in 'two' call"},
+{"name": "ax_two_same_mut", "statements": ["var x = T(1)\ndef f() {mut x}:\n    x.n += 1\ntwo(f, f)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'f' argument and passed mutably to 'g' argument in 'two' call"}
+]}

@@ -1,0 +1,11 @@
+{"template": "set10.template", "cases": [
+{"name": "ini_moved_field", "statements": ["var p = P(T(1), T(2))\ntake(p.t^)\ndef f() {imm p}:\n    use(p.u)\nf()"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'p.t'"},
+{"name": "ini_moved_field_back", "statements": ["var p = P(T(1), T(2))\ntake(p.t^)\np.t = T(3)\ndef f() {imm p}:\n    use(p.t)\nf()"], "outcome": "finished", "stdout": ["new 1", "new 2", "take 1", "del 1", "new 3", "use 3", "del 3", "del 2"]},
+{"name": "us_y24", "statements": ["var p = P(T(1), T(2))\ndef f() {var p}:\n    use(p.t)\nprint(\"made\")\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 1", "copy 2", "del 1", "del 2", "made", "use 101", "del 101", "del 102", "end"]},
+{"name": "us_y25", "statements": ["var p = P(T(1), T(2))\ndef f() {var p}:\n    use(p.t)\nprint(\"made\")\nf()\nuse(p.u)\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 1", "copy 2", "copy 101", "copy 102", "del 101", "del 102", "made", "use 201", "del 201", "del 202", "use 2", "del 1", "del 2", "end"]},
+{"name": "ax_field_mut", "statements": ["var p = P(T(1), T(2))\ndef f(mut t: T) {mut p}:\n    t.n += 1\nf(p.t)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to '' argument and passed mutably to 't' argument in '__call__' call"},
+{"name": "ax_field_imm", "statements": ["var p = P(T(1), T(2))\ndef f(t: T) {imm p}:\n    print(t.n, p.t.n)\nf(p.t)"], "outcome": "finished", "stdout": ["new 1", "new 2", "1 1", "del 1", "del 2"]},
+{"name": "ax_field_mut_read", "statements": ["var p = P(T(1), T(2))\ndef f(t: T) {mut p}:\n    print(t.n, p.t.n)\nf(p.t)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to '' argument and passed immutably to 't' argument in '__call__' call"},
+{"name": "ax_field_mut_int", "statements": ["var p = P(T(1), T(2))\ndef f(t: Int) {mut p}:\n    p.t.n += t\n    print(t, p.t.n)\nf(p.t.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "1 2", "del 2", "del 2"]},
+{"name": "ax_result_field", "statements": ["var p = P(T(1), T(2))\ndef f() {imm p} -> T:\n    return T(p.t.n + 5)\np.t = f()\nprint(p.t.n)"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 6", "del 1", "6", "del 6", "del 2"]}
+]}

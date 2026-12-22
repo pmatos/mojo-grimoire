@@ -1,0 +1,7 @@
+{"template": "set27.template", "cases": [
+{"name": "vm_Fn_imm_x", "statements": ["var x = inc1\ndef f() {imm x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Fn_mut_x", "statements": ["var x = inc1\ndef f() {mut x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Fn_ref_x", "statements": ["var x = inc1\ndef f() {ref x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Fn_var_x", "statements": ["var x = inc1\ndef f() {var x}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]},
+{"name": "vm_Fn_var_xX", "statements": ["var x = inc1\ndef f() {var x^}:\n    eat(x)\napv(f^)\nf()"], "outcome": "finished", "stdout": ["apv", "eat", "vpa", "eat"]}
+]}

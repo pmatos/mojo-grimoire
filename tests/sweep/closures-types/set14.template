@@ -1,0 +1,8 @@
+def ap0[F: def()](f: F):
+    f()
+
+
+def main():
+#each
+    $body
+#end
