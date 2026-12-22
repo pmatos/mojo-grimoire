@@ -27,6 +27,11 @@ has seven libraries and an executable:
   rebuilds no module. As `#eval`s of the module, interpreted on one core,
   they took over ten minutes on 30,000 programs, and changed the check's
   hash, so the kernel replay below ran again too (2026-12-22).
+  It reads the cases files with a JSON reader of its own,
+  `MojoGrimoireSuite.Json`: one import from Lean's own libraries links all
+  of them into the executable, which then took 55 ms to start, not 10, and
+  CI starts it 30,000 times in a run. A test checks that reader against
+  `Lean.Json`.
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,
@@ -221,9 +226,9 @@ can move this package's `.olean` files among a dependency's.
 
 No file in git lists the modules of `MojoGrimoire`, `MojoGrimoireTest` or
 `MojoGrimoireGen`: each builds every module under its directory, by Lake's
-globs. `MojoGrimoireSuite` and `MojoGrimoireCli` are one module each; a
-module added under their directories must be imported from that root, or
-the check reports it. The target `checkImports`
+globs. `MojoGrimoireSuite` and `MojoGrimoireCli` build from their root module
+alone; a module added under their directories must be imported from that root,
+or the check reports it. The target `checkImports`
 writes `.lake/gen/MojoGrimoireCheckImports.lean`, one import for each module
 of the libraries, and the axiom check imports it and names it as a root
 too, so Lean checks every

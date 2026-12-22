@@ -1,4 +1,4 @@
-import Lean.Data.Json
+import MojoGrimoireSuite.Json
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Check.Elaboration
@@ -74,19 +74,19 @@ structure Group where
 
 /-- The programs that the cases file `file` lists. -/
 def casesGroup (file : System.FilePath) : IO Group := do
-  let data ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile file))
-  let name ← IO.ofExcept (data.getObjValAs? String "template")
+  let data ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
+  let name ← IO.ofExcept (data.get "template" >>= Json.text)
   let template ← IO.FS.readFile (file.parent.getD "." / name)
   let lines := (template.dropEnd 1).toString.splitOn "\n"
   unless lines.count "#each" == lines.count "#end" && lines.any (·.trimAscii == "$body".toSlice) do
     throw (IO.userError s!"{file}: its template has an #each with no #end, or no $body")
   let program := fun statements =>
     "\n".intercalate (assemble statements none lines).toList ++ "\n"
-  let cases ← IO.ofExcept (data.getObjValAs? (Array Lean.Json) "cases")
+  let cases ← IO.ofExcept (data.get "cases" >>= Json.array)
   let listed ← cases.mapM fun c => IO.ofExcept do
-    let statements ← c.getObjValAs? (Array String) "statements"
-    let outcome := (c.getObjValAs? String "outcome").toOption
-    let name ← c.getObjValAs? String "name"
+    let statements ← (← (← c.get "statements").array).mapM Json.text
+    let outcome := (c.get "outcome" >>= Json.text).toOption
+    let name ← (← c.get "name").text
     let source : Source :=
       { name := s!"{file}: {name}"
         text := program statements
