@@ -14,7 +14,7 @@ The values of numbers, truth values, text and sequences under the unary and
 binary operators. `and` and `or` choose which operands to evaluate, and are
 defined with the evaluation of expressions.
 
-:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.Value.orderList MojoGrimoire.Interp.ordered
+:::readable MojoGrimoire.Interp.Value.order MojoGrimoire.Interp.orderList MojoGrimoire.Interp.ordered
 *Definition: the order of values.* Two numbers of one type
 are ordered by value, where a NaN has no order beside any number, $`\mathsf{Bool}`s with $`\mathsf{False}` first,
 and Strings by their text. The list values that hold arrays and lists
@@ -85,37 +85,37 @@ made of numbers written in the program and operators alone.
 :::
 
 ```pins
-MojoGrimoire.Interp.Value.order 10540935530685240685
+MojoGrimoire.Interp.Value.order 16537174765704735007
 
-MojoGrimoire.Interp.Value.orderList 5221097558047342271
+MojoGrimoire.Interp.orderList 17611023706714886806
 
 MojoGrimoire.Interp.ordered 552268247736294781
 
 MojoGrimoire.Interp.divisionOf 17230642423482946833
 
-MojoGrimoire.Interp.scalarBinary 14189301565220988858
+MojoGrimoire.Interp.scalarBinary 11408741364958822442
 
 MojoGrimoire.Core.IntDivision.settled 732331977868663947
 
 MojoGrimoire.Core.IntOp.eval 16810822122463287309
 
-MojoGrimoire.Interp.intBinary 6398648146247844679
+MojoGrimoire.Interp.intBinary 13046517922950208660
 
 MojoGrimoire.Interp.literalBinary 8023712594339785540
 
-MojoGrimoire.Interp.computed 1373287709681201796
+MojoGrimoire.Interp.computed 11976819449923507216
 
 MojoGrimoire.Core.wrap 5192640480932598721
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Interp.binary 14396998489352610685
+MojoGrimoire.Interp.binary 7364614981692907595
 
-MojoGrimoire.Interp.truthOf 704949655553940589
+MojoGrimoire.Interp.truthOf 16261654444753789066
 
 MojoGrimoire.Interp.asTruth 712638217462499242
 
-MojoGrimoire.Interp.unary 2104048590560648198
+MojoGrimoire.Interp.unary 17358163866065758073
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
 

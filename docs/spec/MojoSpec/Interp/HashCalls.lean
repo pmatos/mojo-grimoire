@@ -23,9 +23,9 @@ MojoGrimoire.Interp.wordOf 18070315694762471582
 
 MojoGrimoire.Interp.ofWord 8601863047848319106
 
-MojoGrimoire.Interp.settledInt 861747875609718079
+MojoGrimoire.Interp.settledInt 12188436277656970216
 
-MojoGrimoire.Interp.hashResult 4138532157931561561
+MojoGrimoire.Interp.hashResult 7191511518884210997
 
-MojoGrimoire.Interp.hashInto 2401420199876434277
+MojoGrimoire.Interp.hashInto 6420799557194905511
 ```

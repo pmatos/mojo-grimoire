@@ -181,3 +181,26 @@ here (#27).
 
 Rejected: keeping every literal a `List`, which would accept programs that
 the compiler rejects, such as `append` to an unannotated literal.
+
+## How the interpreter stores the elements
+
+The elements of a list or an array are a `MojoGrimoire.Interp.Storage`, a
+tree of blocks of 32 elements (`BlockTree`). Reading or replacing an
+element, adding or taking off the last one, taking off the first and
+growing by copies of one value take a time that does not grow with the
+length, up to the depth of the tree: five blocks for 33 million elements.
+Its meaning is the sequence that `toList` gives: `toList_set`, `toList_push`
+and the like say that each operation does to it what the operation of
+`List` does, so none of this changes what a program does.
+
+- A plain array was rejected. Lean changes one in place only while nothing
+  else refers to it, and a step that changes a list holds it twice, in the
+  store and in its hands, so that each write would copy the whole array:
+  70 ms at 33 million elements, against 2 µs for the tree.
+- Lean's own `PersistentArray` was rejected too: its functions are
+  `partial`, so nothing can be proved about them.
+- `resize` shares one block among all its copies, so a table of 16 million
+  zeros takes no more memory than one of 32 until it is written.
+- A list narrows each value that it takes in (`Stored.settle`) and counts
+  its elements that lack a part (`Storage.holes`), so that passing a list,
+  or a struct that holds one, to a function visits none of its elements.
