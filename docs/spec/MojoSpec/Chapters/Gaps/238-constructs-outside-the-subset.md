@@ -21,8 +21,7 @@ def main():
   A length that fits after taking an element is available even when
   the initial count was larger.
 - A range of floating-point numbers whose number of elements no `Int`
-  holds, once an element is asked for, and a subscript `r[i]` of one whose
-  result differs between rounding once and rounding twice
+  holds, once an element is asked for
   ([#1028](https://github.com/pmatos/mojo-grimoire/issues/1028)).
 - A variable or parameter initialized with a range and annotated with
   the overloaded `range` ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
