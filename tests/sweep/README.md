@@ -146,6 +146,17 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   the examples of the single-program issues closed into it on 2026-12-17.
   Its README states the rule that explains them, and its own `behind.json`
   lists the probes on which the model is behind.
+- `functions/`, `sort/`, `math/` and `asserts/`: the probes of #1824,
+  library functions that are not about text. Each README states a part of
+  the rule that explains them, starting with `functions/`, and each
+  `behind.json` lists the probes on which the model is behind.
+- `iterators/`: the probes of #1825, `enumerate`, `zip`, `reversed`, `map`,
+  `filter`, `iter` and `next`. Its README states the rule that explains
+  them, that of choosing an overload included, and its own `behind.json`
+  lists the probes on which the model is behind.
+- `comprehensions/`: the probes of #1826, comprehensions of lists, sets and
+  dictionaries. Its README states the rule that explains them, and its own
+  `behind.json` lists the probes on which the model is behind.
 - `integers/`: the probes of #1331, the fixed-width integers and their
   scalar SIMD spellings. Its README states the rule that explains them, and
   its own `behind.json` lists the probes on which the model is behind.

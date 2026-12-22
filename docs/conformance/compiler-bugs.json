@@ -475,6 +475,27 @@
       "title": "the compiler segfaults on a try with a finally inside a finally, when both bodies may raise",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-1593-nested-finally.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1825,
+      "title": "enumerate, zip and map over an owned Array destroy its elements before the loop reads them",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1825.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1824,
+      "title": "math.gcd takes linear time when the first number has more factors of 2 than the second",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1824-gcd.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1824,
+      "title": "the source location of a call names another directory when a file with the same name and text was compiled there before",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1824-location.json"
     }
   ]
 }

@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "mn_kw", "statements": ["print(min(x=1, y=2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'min'"},
+{"name": "mn_kw1", "statements": ["print(min(x=1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "mn_len", "statements": ["var xs = [3, 1, 2]\nprint(max(len(xs), 2), min(2, len(xs)))"], "outcome": "finished", "stdout": ["3 2"]},
+{"name": "mn_list", "statements": ["var xs = [3, 1, 2]\nprint(max(xs))"], "outcome": "finished", "stdout": ["[3, 1, 2]"]},
+{"name": "mn_list2", "statements": ["var xs = [3, 1, 2]\nvar ys = [3, 2]\nprint(max(xs, ys))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_listelt", "statements": ["var xs = [3, 1, 2]\nprint(max(xs[0], xs[1]), min(xs[0], xs[1], xs[2]))"], "outcome": "finished", "stdout": ["3 1"]},
+{"name": "mn_listlt", "statements": ["var xs: List[Int] = [3, 1]\nprint(max(xs))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_lists", "statements": ["var xs: List[Int] = [3, 1]\nvar ys: List[Int] = [3, 2]\nprint(max(xs, ys), xs < ys)"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_lit3", "statements": ["print(max(1, 2, 7.5))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "mn_lit_f_i", "statements": ["print(max(1.5, 2), max(1.5, 2, 7))"], "outcome": "finished", "stdout": ["2.0 7.0"]},
+{"name": "mn_lit_i_f", "statements": ["print(max(1, 2.5))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "mn_lit_mix", "statements": ["print(min(1, 2.5), max(1, 2.5), max(1.5, 1))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the SIMD type must be floating point"},
+{"name": "mn_lit_typed", "statements": ["var a: Int8 = 3\nprint(min(a, 1), min(1, a), max(a, 300))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'min'"},
+{"name": "mn_liti8", "statements": ["var a: Int8 = 3\nprint(min(1, a))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'min'"},
+{"name": "mn_mixed_types", "statements": ["var a: Int8 = 3\nvar b: Int16 = 5\nprint(min(a, b))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'min'"},
+{"name": "mn_mut", "statements": ["var a = 5\na = max(a, 7)\na = min(a, 100)\nprint(a)"], "outcome": "finished", "stdout": ["7"]},
+{"name": "mn_nan", "statements": ["var n = Float64(\"nan\")\nprint(min(n, 1.0), min(1.0, n), max(n, 1.0), max(1.0, n))"], "outcome": "finished", "stdout": ["1.0 1.0 1.0 1.0"]},
+{"name": "mn_nan3", "statements": ["var n = Float64(\"nan\")\nprint(min(n, 1.0, 2.0), min(1.0, n, 2.0), max(n, 1.0, 2.0), max(1.0, 2.0, n))"], "outcome": "finished", "stdout": ["nan 1.0 nan 2.0"]},
+{"name": "mn_nested", "statements": ["print(max(min(3, 5), min(4, 9)), max(1, min(2, 3), 4))"], "outcome": "finished", "stdout": ["4 4"]},
+{"name": "mn_none", "statements": ["print(max(None, None))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_none3", "statements": ["print(max(1, None))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"}
+]}

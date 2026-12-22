@@ -1,0 +1,9 @@
+def boom(n: Int) raises -> Int:
+    print("boom", n)
+    raise Error("boom")
+
+
+def main():
+#each
+    $body
+#end

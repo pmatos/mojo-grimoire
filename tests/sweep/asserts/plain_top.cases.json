@@ -1,0 +1,3 @@
+{"template": "plain_top.template", "cases": [
+{"name": "as_noimp", "statements": ["def main() raises:\n    assert_equal(1, 1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'assert_equal'; did you mean to import it from 'std.testing'? Add 'from std.testing import assert_equal'"}
+]}

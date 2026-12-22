@@ -1,0 +1,23 @@
+{"template": "plain.template", "cases": [
+{"name": "mn_two_bad", "statements": ["print(max(1, \"a\"))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_two_bad2", "statements": ["print(max(\"a\", 1))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_type_of_literals", "statements": ["var r = max(1, 2)\nvar i: Int = r\nvar f = max(1.5, 2.5)\nvar g: Float64 = f\nprint(i, g)"], "outcome": "finished", "stdout": ["2 2.5"]},
+{"name": "mn_typed_float", "statements": ["var a = 2.5\nprint(min(a, 1), max(1, a), min(1, a, 0))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_types", "statements": ["var a: Int8 = 3\nvar b: Int8 = 5\nprint(min(a, b), max(a, b))"], "outcome": "finished", "stdout": ["3 5"]},
+{"name": "mn_uint", "statements": ["var u: UInt = 3\nprint(min(u, 5), max(u, 5), max(UInt8(200), UInt8(100)))"], "outcome": "finished", "stdout": ["3 5 200"]},
+{"name": "mn_uint_int", "statements": ["var a: UInt = 3\nprint(max(a, UInt(4)), min(a, 4))"], "outcome": "finished", "stdout": ["4 3"]},
+{"name": "mn_uint_int_2", "statements": ["var a: UInt = 3\nvar b = 4\nprint(max(a, b))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "mn_undecl", "statements": ["print(max(zz, 1))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'zz'"},
+{"name": "mn_zero", "statements": ["print(min())"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'min'"},
+{"name": "pw_f_int", "statements": ["var a = 3\nvar f = 2.5\nprint(pow(a, f))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: an integer cannot be raised to a floating point power; use a floating point base, e.g. 'Float64(x) ** n'"},
+{"name": "pw_int", "statements": ["print(pow(2, 10), pow(2.0, 3), pow(2.0, 0.5), pow(-2, 3), pow(2, 0))"], "outcome": "finished", "stdout": ["1024 8.0 1.4142135623730951 -8 1"]},
+{"name": "pw_lit_f", "statements": ["print(pow(2, 0.5))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: a float literal exponent requires a floating point SIMD type"},
+{"name": "pw_mod", "statements": ["print(pow(3, 4, 5), pow(2, 100, 7))"], "outcome": "finished", "stdout": ["1 2"]},
+{"name": "pw_neg", "statements": ["var a = 2\nprint(pow(a, -1))"], "outcome": "failed", "diagnostic": "an integer cannot be raised to a negative power; use a floating point base, e.g. 'Float64(x) ** n'"},
+{"name": "pw_var", "statements": ["var a = 3\nvar f = 2.5\nprint(pow(a, 2), pow(f, 2), pow(f, a), pow(2, a))"], "outcome": "finished", "stdout": ["9 6.25 15.625 8"]},
+{"name": "rd_big", "statements": ["print(round(1e300), round(1e300, 2), round(1e16, 2), round(0.1, 20), round(123.456, 400), round(123.456, -400))"], "outcome": "finished", "stdout": ["1e+300 1e+300 1e+16 0.1 nan nan"]},
+{"name": "rd_bool", "statements": ["print(round(True))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'round'"},
+{"name": "rd_digits", "statements": ["print(round(2.675, 2), round(1234.567, -2), round(1.005, 2), round(2.5, 0))"], "outcome": "finished", "stdout": ["2.68 1200.0 1.0 2.0"]},
+{"name": "rd_edge", "statements": ["print(round(0.49999999999999994), round(4503599627370497.5), round(-0.5), round(1e-320, 3))"], "outcome": "finished", "stdout": ["0.0 4503599627370498.0 -0.0 0.0"]},
+{"name": "rd_f32", "statements": ["var a: Float32 = 2.5\nprint(round(a), round(Float32(1.25), 1))"], "outcome": "finished", "stdout": ["2.0 1.2"]}
+]}

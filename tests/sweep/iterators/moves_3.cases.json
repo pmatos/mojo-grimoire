@@ -1,0 +1,8 @@
+{"template": "moves.template", "cases": [
+{"name": "zmenen", "statements": ["var a = lm(1)\nfor i, x in enumerate(enumerate(a)): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "move 101", "move 101", "move 101", "del 101", "body", "del 1"]},
+{"name": "zmenenx", "statements": ["var a = lm(1)\nfor i, x in enumerate(enumerate(a^)): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "move 1", "move 1", "move 1", "move 1", "move 1", "del 1", "body"]},
+{"name": "zmfil", "statements": ["var a = lm(1)\nfor x in filter(a, lambda (t: MV) -> Bool: True): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "move 101", "move 101", "del 101", "body", "del 1"]},
+{"name": "zmfilx", "statements": ["var a = lm(1)\nfor x in filter(a^, lambda (t: MV) -> Bool: True): print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "move 1", "move 1", "move 1", "move 1", "del 1", "body"]},
+{"name": "zmforx", "statements": ["var a = lm(1)\nfor x in a^: print(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "move 1", "move 1", "del 1", "body"]},
+{"name": "zmlist", "statements": ["var a = lm(1)\nvar l = List(enumerate(a))\nprint(\"body\")"], "outcome": "finished", "stdout": ["new 1", "move 1", "--", "copy 1", "move 101", "move 101", "move 101", "move 101", "move 101", "del 101", "del 1", "body"]}
+]}
