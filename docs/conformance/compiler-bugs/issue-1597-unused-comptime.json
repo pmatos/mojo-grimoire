@@ -1,0 +1,37 @@
+{
+  "issue": 1597,
+  "title": "an unused comptime inside a nested block is never checked: comptime A = nope is accepted",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f(c: Bool):\n    if c:\n        comptime A = nope\n        comptime B: Bool = 3\n        print(\"then\")\n\n\ndef main():\n    f(True)\n",
+  "compiler": "builds, and the program prints `then`",
+  "fixed": "rejects line 3: 'use of unknown declaration 'nope'' (`unknownVariable`), as it does when the `comptime` stands directly in the function's body",
+  "model": "has no `comptime` declarations; the probes leave the case out (tests/sweep/names/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] An unused `comptime` inside an `if`, loop or `try` block is never checked\n\n### Bug description\n\nA `comptime` declaration that nothing uses is checked when it stands directly in a function's body, but not when it stands in a nested block. There an unknown name or a type mismatch in it gives no error.\n\n### Steps to reproduce\n\n```mojo\ndef f(c: Bool):\n    if c:\n        comptime A = nope\n        comptime B: Bool = 3\n        print(\"then\")\n\n\ndef main():\n    f(True)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\n`error: use of unknown declaration 'nope'`, which the compiler gives for the same line directly in the body of `f`, used or not.\n\n### Actual behavior\n\nNo error, at `-O0` and `-O3`; the program prints `then`. The same holds in the body of a `for`, a `while`, a `try` and a `comptime if True`. Once something in the block uses `A`, the error is reported.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular was found that reports this (search for \"unused comptime not checked\")."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the name probes of #1597."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed unless Modular means unused declarations to stay unchecked"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "builds; no newer nightly was run"
+  }
+}
