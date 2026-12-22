@@ -1,0 +1,39 @@
+{
+  "issue": 1819,
+  "title": "the middle operand of a chained comparison is evaluated twice when it is a subscript with a setter",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Sensor:\n    var reads: Int\n\n    def __init__(out self):\n        self.reads = 0\n\n    def __getitem__(mut self, i: Int) -> Int:\n        self.reads += 1\n        return self.reads\n\n    def __setitem__(mut self, i: Int, value: Int):\n        pass\n\n\ndef main():\n    var s = Sensor()\n    print(0 < s[0] < 2)\n    print(\"reads:\", s.reads)\n",
+  "compiler": "accepts it and prints `False` and `reads: 2`: the getter runs once for each of the two comparisons",
+  "fixed": "proposed, not ruled: prints `True` and `reads: 1`, as it does when the struct has no `__setitem__`; the manual says that the middle value is evaluated once",
+  "model": "reads no chained comparison yet; the rule, tests/sweep/chains/README.md, records what the compiler does (rule 5), in the probes d_mid_getter, f_get_effect and q_getters5, among others",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Chained comparison `a < s[i] < c` calls `__getitem__` twice when the type also has `__setitem__`\n\n### Bug description\n\nThe manual says of `a < b < c`: \"The middle value is evaluated once, not twice.\" When the middle value is a subscript of a type with both `__getitem__` and `__setitem__`, the getter runs once for each comparison. With no `__setitem__` it runs once. The same happens with `__getattr__` and `__setattr__`, and to every middle operand of a longer chain.\n\n### Steps to reproduce\n\n```mojo\nstruct Sensor:\n    var reads: Int\n\n    def __init__(out self):\n        self.reads = 0\n\n    def __getitem__(mut self, i: Int) -> Int:\n        self.reads += 1\n        return self.reads\n\n    def __setitem__(mut self, i: Int, value: Int):\n        pass\n\n\ndef main():\n    var s = Sensor()\n    print(0 < s[0] < 2)\n    print(\"reads:\", s.reads)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Actual behavior\n\nIt prints the same with `-O0`:\n\n```console\nFalse\nreads: 2\n```\n\nThe first comparison sees `1` and the second sees `2`.\n\n### Expected behavior\n\n```console\nTrue\nreads: 1\n```\n\nThat is what it prints when `__setitem__` is removed.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7667"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-22, checked read-only: no issue on modular/modular reports this. modular/modular#7667, open and confirmed by Modular, is about the copy of the same operand; pull request modular/modular#7841, open, addresses it, and may or may not change this too, so check it again once that merges."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by the small-forms probes of #1819."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "if Modular says that this is meant, it is not a bug, and rule 5 of tests/sweep/chains/README.md stands"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-22",
+    "reproduces": true,
+    "result": "the same with -O0 and -O3; no newer nightly was run"
+  }
+}
