@@ -35,9 +35,8 @@ def FloatRange.element (r : FloatRange) (i : Int) : ScalarFloat :=
   .round f (((ScalarFloat.ofIntLiteral f i).value.mul r.step.value).add r.start.value)
 
 /-- The result of the subscript `i`, whose product rounds before the sum.
-In the formats of more than 16 bits, that is the result where the bounds
-are constants, and elsewhere the element at `i` is. There is no result when
-the two differ. -/
+In the formats of more than 16 bits an optimized build can round once
+instead, as `element` does, so there is no result when the two differ. -/
 def FloatRange.index? (r : FloatRange) (i : Int) : Option ScalarFloat :=
   let f := r.start.format
   let product := ScalarFloat.round f ((ScalarFloat.ofIntLiteral f i).value.mul r.step.value)

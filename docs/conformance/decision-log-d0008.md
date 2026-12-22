@@ -118,7 +118,7 @@ with mathematical integers. The two suite programs give lengths
 255, 65535 and 4294967295 for both forms of the narrower examples,
 and the exact count for the wider types (#1331). The tests in
 `lean/MojoGrimoireTest/Parse/TypedRanges.lean` check them, with the list
-of the 255 `Int8`s, whose construction aborts in the compiler.
+of the 255 `Int8`s.
 
 ## Classification
 

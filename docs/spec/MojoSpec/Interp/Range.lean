@@ -34,7 +34,7 @@ with `idx` at zero.
 or `start + i * step`, respectively. Between integers the
 arithmetic wraps to the type of the elements: with `Int8` elements,
 `range(Int8(100), Int8(120))[50]` is −106. A result between floating-point
-numbers that depends on the bounds being constants is outside the
+numbers that rounding once would change (`FloatRange.index?`) is outside the
 subset. This calculation is independent of `curr` and `idx`. It
 also applies to a negative index or one beyond the last element.
 :::
@@ -125,7 +125,7 @@ MojoGrimoire.Interp.Value.fromIterable 2975901259462712022
 
 MojoGrimoire.Interp.rangeValue 16168133613578514630
 
-MojoGrimoire.Interp.rangeIndex 6530520222659049926
+MojoGrimoire.Interp.rangeIndex 1931744393943509296
 
 MojoGrimoire.Interp.rangeCall 3638308517258886915
 

@@ -83,11 +83,11 @@ counts its elements in `idx`. Lengths are exact, by
 whatever the width.
 
 Two results over floats are `outside`. A range whose number of elements no
-`Int` holds crashes in the default build and is empty at `-O0`. A subscript
-`r[i]` of a `Float64` or `Float32` range rounds the product with the step
-where the bounds are constants of the function and not where they are
-parameters, in both builds. The interpreter cannot tell the two apart, so it
-gives the result only when they agree (`FloatRange.index?`).
+`Int` holds has no result that every build gives. A subscript
+`r[i]` rounds the product with the step and then the sum. In `Float64` and
+`Float32` the default build rounds only once when the bounds are known only
+at run time, and `-O0` still rounds twice. The interpreter gives the result
+only when the two agree (`FloatRange.index?`).
 
 ## Names
 

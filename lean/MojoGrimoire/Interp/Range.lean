@@ -149,7 +149,7 @@ def rangeIndex (t : RangeType) (fs : List (Name × Value)) (i : Int) : EvalM Val
     pure (integerValue t.kind (t.kind.rangeIndex i (← asInteger a)))
   | .strided, ("start", .num (.float a)) :: ("end", b) :: ("step", s) :: _ =>
     let some x := FloatRange.index? ⟨a, ← asFloat b, ← asFloat s⟩ i
-      | throw (.outside "a subscript of a range whose rounding depends on the bounds being constants")
+      | throw (.outside "a subscript of a range that rounding once and rounding twice give differently")
     pure (.num (.float x))
   | .strided, ("start", a) :: _ :: ("step", s) :: _ =>
     pure (integerValue t.kind (t.kind.rangeIndex i (← asInteger a) (some (← asInteger s))))

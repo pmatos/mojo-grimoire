@@ -26,9 +26,8 @@ second steps the compiler gives 2 and 3. The specification gives
 `Int.MAX` and `Int.MAX - 1`.
 
 A range over a narrower type overflows sooner. For
-`range(Int8(-128), Int8(127))` the compiler gives the length −1, and
-aborts while it builds a `List[Int8]` from the range. The specification
-gives 255 and the list.
+`range(Int8(-128), Int8(127))` the compiler gives the length −1. The
+specification gives 255, and the list of these elements.
 
 The [ruling](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764005689)
 requires the exact remaining count whenever it fits in `Int`, even for

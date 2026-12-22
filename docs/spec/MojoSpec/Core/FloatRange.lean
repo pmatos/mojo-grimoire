@@ -35,9 +35,9 @@ errors of rounding do not add up. The last element of
 
 :::readable MojoGrimoire.Core.FloatRange.index?
 *Definition: a subscript.* The subscript `r[i]` rounds the product
-$`i s` and then the sum in `Float16` and `BFloat16`. In `Float32` and
-`Float64` the product rounds only when the bounds are constants. When the
-two results differ, the subscript has no value here.
+$`i s` and then the sum. In `Float32` and `Float64` an implementation may
+round only once, as for an element. When the two results differ, the
+subscript has no value here.
 :::
 
 ```pins

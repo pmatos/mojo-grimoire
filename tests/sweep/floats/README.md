@@ -100,10 +100,11 @@ past a format's largest value becomes.
    element is `start + i * step`, rounded once (`r_fused`). The bounds have
    one type, as for integers (`r_step_int_first`, `r_two_types`). `next`
    leaves `start` alone and counts in `idx`, and `len` is 0 (`r_live`). A
-   subscript rounds the product too, where the bounds are constants and in
-   the 16-bit types, but not for the other bounds, so a result that the
-   two roundings change is outside the subset. An FP8 range, and a `List`
-   from a float range, are `violatedConstraint` (`r_fp8`, `r_list`).
+   subscript rounds the product and then the sum. For `Float64` and
+   `Float32` bounds known only at run time the default build rounds once
+   and `-O0` twice, so a result that this changes is outside the subset.
+   An FP8 range, and a `List` from a float range, are
+   `violatedConstraint` (`r_fp8`, `r_list`).
 
 7. **Conversions.** No value converts implicitly to another float type or
    from an integer type (`m_ann_*`, `m_arg_*`, `l_var_type_f32`). Written
@@ -171,7 +172,7 @@ from the default build's; they are kept in the project files under
 - `Float8_e8m0fnu` from a decimal literal, printed (D-0029).
 - A float converted to an integer type out of its range, or NaN (the
   ruling of 2026-12-16). A range over floats with that many elements is
-  one: the default build crashes, and `-O0` gives no element.
+  one.
 
 ## Probes
 
