@@ -145,6 +145,8 @@ a call of the element's method with the getter's call as its receiver
 (`elementMethod`), of the overload that fits best, or of its one
 declaration (`TyEnv.elementCall`): a `mut self` is then stored back by
 the setter, or is the reference that a getter with no setter returns.
+`None`, and a value of the type $`T`, fit a parameter of the type
+`Optional[T]` by a conversion, so a declaration that takes a $`T` fits better.
 :::
 
 ```pins
@@ -188,9 +190,9 @@ MojoGrimoire.Parse.constantArg 17596087116880193402
 
 MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
-MojoGrimoire.Parse.TyEnv.resArg 1872137252052379303
+MojoGrimoire.Parse.TyEnv.resArg 5488158245735915777
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 3133311678942172233
+MojoGrimoire.Parse.TyEnv.reusedArgs 17024924550903442276
 
 MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
 

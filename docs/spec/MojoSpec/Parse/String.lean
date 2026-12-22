@@ -19,15 +19,12 @@ that supplies a String is itself an operand. For example, in
 returns.
 :::
 
-:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.materialized MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
+:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
 Pass the receiver first. Borrow a transfer used by a read operation.
 A quoted literal receiver calls the literal's own method, except for
 a slice, which is the String's, and an operator on a literal calls its
 own operator method. The copy of a literal is a literal of
-the same text (`receiverCall`, `StringOp.literalResult`). A variable that a literal initializes is
-a `String`, unless the literal is copied explicitly, as in
-`var c = "ab".copy()`, which keeps the literal's type (`materialized`).
-For `startswith` and `endswith` supply the missing byte bounds. With
+the same text (`receiverCall`, `StringOp.literalResult`). For `startswith` and `endswith` supply the missing byte bounds. With
 only the affix, use `0` and `-1`. With the start present, use `-1`
 for the end. For a padding method with only a width, supply a space as
 the fill. Any other argument count is checked as written.
@@ -75,13 +72,11 @@ MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
 MojoGrimoire.Parse.TyEnv.printArg 1142116393703073344
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 11412122401948625041
+MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 
 MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 
 MojoGrimoire.Parse.receiverCall 4467968715538772698
-
-MojoGrimoire.Parse.materialized 15923802737581457910
 
 MojoGrimoire.Parse.textTy 10292235057820110693
 

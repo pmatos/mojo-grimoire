@@ -81,7 +81,7 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
-:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes?
+:::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
 *Rule: the instance a call runs.* A call of a generic function or method with as
 many arguments as parameters binds each type parameter to the type of the
 first argument whose parameter has that type, or holds it as the type of an
@@ -91,6 +91,8 @@ When one is left unbound, the call names an instance that cannot exist
 (`arityMismatch`). Otherwise the call stays a call of the generic function
 itself, whose arguments do not convert to their parameters' archetypes:
 `typeMismatch`, or `arityMismatch` for too few or too many.
+The type of what an optional value holds is read from its declaration in
+the same way.
 :::
 
 ```pins
@@ -120,7 +122,7 @@ MojoGrimoire.Check.instanceError 867065534494376130
 
 MojoGrimoire.Check.instanceError.firstError 2191248726185288358
 
-MojoGrimoire.Check.Ty.substStructs 11155748272883396636
+MojoGrimoire.Check.Ty.substStructs 10461543440685445814
 
 MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
 
@@ -143,4 +145,6 @@ MojoGrimoire.Check.renameTypes 16910664029275753009
 MojoGrimoire.Check.bindTypes 15601227961512142288
 
 MojoGrimoire.Check.tupleTypes? 11738870378591472631
+
+MojoGrimoire.Check.heldTy? 16639715576662675721
 ```

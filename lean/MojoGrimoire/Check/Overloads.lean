@@ -47,14 +47,16 @@ inductive ArgForm where
 /-- What a call knows of an argument before it checks it: its type, how it
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
-a constant, made of literals and operators but `and` and `or`, and whether
-it is an integer literal, whose type is `Int` unless it converts. -/
+a constant, made of literals and operators but `and` and `or`, whether
+it is an integer literal, whose type is `Int` unless it converts, and which
+types of optional values it becomes one of. -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
   integer : Bool := false
+  wraps : Ty → Bool := fun _ => false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`). -/
@@ -85,7 +87,7 @@ argument fits its own type for free. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
 A literal fits a `String` at a cost of one (`converts`, #238), and so does
 an integer literal any number type but `Int`, and a `Bool` the boolean
-scalar (#1331).
+scalar (#1331), and a value or `None` an optional value (`ResArg.wraps`).
 An argument whose type the caller could not find fits any known type. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
@@ -94,6 +96,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     if t == p.ty then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
+    else if a.wraps p.ty then if p.conv matches .mutable | .out then none else some 1
     else if converts t p.ty || a.integer && p.ty.isNum || t == .bool && p.ty == .num .bool then some 1
     else none
   | none, none => if p.ty == .unknown then none else some 0

@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Parse.OptionalTypes
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -28,7 +29,7 @@ program or the prelude declares, `None` among them. The type that a tuple
 stands for need not be declared yet. -/
 def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
-  | .struct s => isTupleName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
+  | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
@@ -43,6 +44,8 @@ def Ty.withTuples (prog : Program) : Ty → Ty
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
       .struct (tupleName (ps.types.map Print.tyText))
+    else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
+      .struct (optionalName ((ps.types.map Print.tyText).headD ""))
     else .fn ps (Ty.withTuples prog r) raises
   | t => t
 
@@ -63,13 +66,13 @@ def namesTuples (prog : Program) : Program :=
       { sd with fields := sd.fields.map fun (f, t) => (f, Ty.withTuples prog t)
                 replacedInits := sd.replacedInits.map (FunDecl.withTuples prog) } }
 
-/-- The types of the elements of the tuples whose type is named `s`, read
-from the text of the name as from a program's. -/
-def tupleArguments (prog : Program) (s : Name) : Option (List Ty) := do
+/-- The arguments of the applied type named `s`, such as the types of the
+elements of a tuple, read from the text of the name as from a program's. -/
+def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let toks ← (lex s).toOption
   let read := (ty (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [] }
   let (.fn ps r _, _) ← read.toOption | none
-  guard (appliedGeneric? r == some "Tuple")
+  guard (appliedGeneric? r).isSome
   -- `None` is a value where a program writes a type, and the type of an
   -- element that is one.
   let ts := ps.types.map fun t => if t == .unknown then .noneType else t
@@ -133,19 +136,19 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
     conformances := ["Movable", "Deinitable", "Sized"] ++ (if writes then ["Writable"] else []) ++
       (if order then ["Comparable"] else if equal then ["Equatable"] else []) }
 
-/-- The program `prog` with the tuples named `s` declared after its other
-declarations, the types of their elements first; `fuel` bounds how deep
+/-- The program `prog` with the tuples or the optional values named `s`
+declared after its other declarations, the types of what they hold first; `fuel` bounds how deep
 the types nest. -/
 def declareTuple : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
     if prog.structs.any (·.name == s) then prog else
-    match tupleArguments prog s with
+    match appliedArguments prog s with
     | none => prog
     | some ts =>
-      let inner := (ts.flatMap Ty.structNames).filter isTupleName
+      let inner := (ts.flatMap Ty.structNames).filter isAppliedName
       let prog := inner.foldl (declareTuple fuel) prog
-      let sd := tupleDecl prog s ts
+      let sd := if isOptionalName s then optionalDecl prog s (ts.headD .unknown) else tupleDecl prog s ts
       { prog with
         structs := prog.structs ++ [sd]
         order := if prog.order.isEmpty then [] else
@@ -157,7 +160,7 @@ def programTuples (prog : Program) : List Name :=
   let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
-  ((declared ++ programCallNames prog).filter isTupleName).eraseDups
+  ((declared ++ programCallNames prog).filter isAppliedName).eraseDups
 
 /-- The rounds of inference that find the types of tuples of a program at
 most (`inferTuples`). -/

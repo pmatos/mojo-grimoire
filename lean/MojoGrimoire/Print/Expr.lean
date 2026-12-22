@@ -160,6 +160,13 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call f [a, b] =>
+    if f == isCall || f == isNotCall then
+      let (l, r) := operandPrecs .eq
+      parenIf (ctx > binOpPrec .eq)
+        (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
+    else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")") else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)

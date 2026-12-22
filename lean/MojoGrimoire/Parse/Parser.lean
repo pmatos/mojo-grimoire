@@ -128,7 +128,7 @@ def fnEffects : P Bool := do
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple"]
+def appliedGenerics : List Name := ["Tuple", "Optional"]
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/

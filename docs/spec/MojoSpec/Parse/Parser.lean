@@ -57,7 +57,7 @@ $$`\begin{array}{lcl}
 \mathit{type} & ::= & \mathit{num} \mid \mathsf{Bool} \mid \mathsf{None} \mid \mathsf{String} \\
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
- & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid (\mathit{type}^*) \\
+ & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
  & \mid & \mathit{name} \mid n \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
@@ -134,5 +134,5 @@ MojoGrimoire.Parse.fnEffects 11281004091498224776
 
 MojoGrimoire.Parse.typeArgs 13074556509670892938
 
-MojoGrimoire.Parse.appliedGenerics 6656591563752938810
+MojoGrimoire.Parse.appliedGenerics 10322195547544613556
 ```

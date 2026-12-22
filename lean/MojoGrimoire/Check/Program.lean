@@ -161,10 +161,11 @@ struct on the cycle that the compiler names (`copyCycle`). -/
 def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
   for (f, t) in sd.fields do
+    let copies := copyingOf prog (heldBy f t)
     let ok := match sd.copying with
       | .none => true
-      | .explicit => copyingOf prog t != Copying.none
-      | .implicit => copyingOf prog t == Copying.implicit
+      | .explicit => copies != Copying.none
+      | .implicit => copies == Copying.implicit
     unless ok do throw ⟨sd.name, CheckError.uncopyableField sd.name f t⟩
     if sd.copying != .none then
       if let some v := copyCycle prog t then throw ⟨v, .recursiveStruct v⟩

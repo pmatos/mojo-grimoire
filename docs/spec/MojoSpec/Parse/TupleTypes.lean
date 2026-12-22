@@ -35,11 +35,12 @@ parentheses, separated by a comma and a space. A tuple of one element has a
 comma after it, `(7,)`, and the empty tuple is `()`.
 :::
 
-:::readable MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.tupleArguments
+:::readable MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
+`Optional[T]` names a type of optional values in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples MojoGrimoire.Parse.inferTuples MojoGrimoire.Parse.tupleRounds
@@ -49,6 +50,7 @@ elements before the type that holds them. The type of a literal can depend
 on that of another, through a variable or the result of a function, so
 the types are found in rounds until no new one appears. A program whose
 literals need more than 64 rounds is outside this definition.
+The types of optional values are declared with them, in the same rounds.
 :::
 
 ```pins
@@ -62,9 +64,9 @@ MojoGrimoire.Parse.tupleOrder 9615886870129493546
 
 MojoGrimoire.Parse.tupleWriter 13609191442104421123
 
-MojoGrimoire.Parse.elementTy 13644240953257689856
+MojoGrimoire.Parse.elementTy 11966968524797059748
 
-MojoGrimoire.Parse.Ty.withTuples 896813521569115990
+MojoGrimoire.Parse.Ty.withTuples 17867802690790867242
 
 MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
 
@@ -72,11 +74,11 @@ MojoGrimoire.Parse.FunDecl.withTuples 11801892300891834010
 
 MojoGrimoire.Parse.namesTuples 1317214513197846227
 
-MojoGrimoire.Parse.tupleArguments 11137002169839840585
+MojoGrimoire.Parse.appliedArguments 9744415627521440890
 
-MojoGrimoire.Parse.programTuples 8675538526106048065
+MojoGrimoire.Parse.programTuples 10841262722876783797
 
-MojoGrimoire.Parse.declareTuple 7096313393498447252
+MojoGrimoire.Parse.declareTuple 5353038632547667023
 
 MojoGrimoire.Parse.writtenTuples 11715758475339219366
 

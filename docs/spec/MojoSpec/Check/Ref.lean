@@ -154,13 +154,14 @@ returned reference to such a place is $`\mathsf{escapingReference}` by
 the rule of a returned reference, or of a declared origin.
 :::
 
-:::readable MojoGrimoire.Check.withinOrigin
+:::readable MojoGrimoire.Check.withinOrigin MojoGrimoire.Check.returnsHeld
 *Rule: a returned reference.* A function that returns a reference returns
 one within its origin: each origin of the returned location is a
 parameter the origin names, or a part of one through fields and elements
 of arrays, at any depth. An element of a list has an origin of its own,
 the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
+What an optional value holds is within the origin that names the value.
 :::
 ```pins
 MojoGrimoire.Check.checkIteration 16697312391473424349
@@ -214,4 +215,6 @@ MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 MojoGrimoire.Check.returnsPart 6091963898795123950
 
 MojoGrimoire.Check.registerValue 4012319475958349559
+
+MojoGrimoire.Check.returnsHeld 11701188950083893383
 ```

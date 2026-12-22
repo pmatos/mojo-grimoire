@@ -285,7 +285,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
       let some _ := located | throw (CheckError.escapingReference sig.name)
-      unless (← refShapes prog e).all (withinOrigin os) && !(← tempOrigin prog true e) do
+      unless (returnsHeld e || (← refShapes prog e).all (withinOrigin os)) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }

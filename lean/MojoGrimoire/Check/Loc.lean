@@ -116,6 +116,15 @@ def lateArgs (prog : Program) (os : List Name) : List Param → List Expr → Ch
   | _, _ => pure false
 end
 
+/-- The signature of the method `m` that a call with `n` arguments calls on
+the place `p`, if `p` has it, and the place that a reference to its receiver
+points into (`referent`). -/
+def calledOn (prog : Program) (p : Place) (m : Name) (n : Nat) : CheckM (Option (Signature × Place)) :=
+  tryCatch (do
+      let t ← placeTy prog p
+      pure ((methodSig prog t m n).toOption.map (·, referent t p)))
+    fun _ => pure none
+
 mutual
 /-- The origins of the located operand `e`, and whether it may be changed
 through; `none` when `e` is not one, or is a call with an origin argument
@@ -136,15 +145,13 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     | .ok ⟨_, params, _, some os, _⟩ => originsOf prog strict os params args mutableOf
     | _ => pure none
   | .method p m args => do
-    let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
-      fun _ => pure none
-    let some ⟨self, params, result, some os, _⟩ := sig | pure none
+    let some (⟨self, params, result, some os, _⟩, target) ← calledOn prog p m args.length | pure none
     let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
     match self with
     | some s =>
       if os.contains s.name && !receiverByCopy p s then
         let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-        pure (some (resolve (← get).vars p ++ rest, passOn s.conv (← mutableOf p) && mr))
+        pure (some (resolve (← get).vars target ++ rest, passOn s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
   | .withDrops e _ _ _ => locOfAs prog strict e mutableOf
@@ -268,12 +275,10 @@ def originPlaces (prog : Program) : Expr → CheckM (List Place)
     | .ok ⟨_, params, _, some os, _⟩ => argPlaces prog os params args
     | _ => pure []
   | .method p m args => do
-    let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
-      fun _ => pure none
-    let some ⟨self, params, _, some os, _⟩ := sig | pure []
+    let some (⟨self, params, _, some os, _⟩, target) ← calledOn prog p m args.length | pure []
     let rest ← argPlaces prog os params args
     match self with
-    | some s => if os.contains s.name && !receiverByCopy p s then pure (p :: rest) else pure rest
+    | some s => if os.contains s.name && !receiverByCopy p s then pure (target :: rest) else pure rest
     | none => pure rest
   | .withDrops e _ _ _ => originPlaces prog e
   | _ => pure []

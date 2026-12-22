@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.OptionalTypes
 
 /-!
 Default values of parameters (#1333). A parameter passed `imm` or `var`
@@ -13,7 +14,7 @@ generic body resolves a call against its bounds, so a trait's default
 value would stand for the struct's in a call through a type parameter.
 The subset keeps the defaults whose value is the same either way: an
 integer literal, maybe negated, for a number parameter, and `True` or
-`False` for a `Bool` one, of a function, method or initializer of a
+`False` for a `Bool` one, and `None` for an optional value, of a function, method or initializer of a
 struct that no other declaration of its name overloads. Any other default
 value is outside the subset (`defaultOutside`). The program records each
 function's default values under its name, `S.m` for a method of `S`
@@ -45,16 +46,21 @@ def defaultArgs (prog : Program) (key : Name) (n : Nat) : List Expr :=
   | some ds, some fd =>
     let rest := (fd.params.filter (·.conv != .out)).drop n
     if rest.isEmpty then [] else
-      (rest.mapM fun p => (ds.lookup p.name).map fun e => (given p.ty (e, none)).1).getD []
+      (rest.mapM fun p => (ds.lookup p.name).map fun e => match MojoGrimoire.Check.heldTy? prog p.ty with
+        | some u => holding p.ty u []
+        | none => (given p.ty (e, none)).1).getD []
   | _, _ => []
 
 /-- Whether the default value `e` of a parameter of type `t` is one that
 the subset keeps: an integer literal, maybe negated, of a number, or a
-Boolean literal of a `Bool`. -/
+Boolean literal of a `Bool`, or `None` for an optional value. -/
 def keptDefault (t : Ty) : Expr → Bool
   | .int _ => t.isNum
   | .unary .neg (.int _) => t == .int
   | .bool _ => t == .bool
+  | .place (.var "None") => match t with
+    | .fn _ r _ => appliedGeneric? r == some "Optional"
+    | _ => false
   | _ => false
 
 /-- The first default value of the program `raw` outside the subset, at

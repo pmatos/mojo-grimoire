@@ -13,7 +13,7 @@ when it came to keep one line for each entry and the fields moved here
 
 - Date: 2026-11-21
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
-- Programs: nine in `tests/conformance/structs/`, `assign_target_*`,
+- Programs: eleven in `tests/conformance/structs/`, `assign_target_*`,
   listed [below](#programs).
 - Compiler: in `o = o`, or `b = a and b` where `b` decides, it destroys
   the target's old value before it copies it, and reads the destroyed
@@ -33,12 +33,13 @@ when it came to keep one line for each entry and the fields moved here
 
 ## Programs
 
-The pin disagrees with the model on these nine programs, which
+The pin disagrees with the model on these eleven programs, which
 `known.json` lists. `T` is `ImplicitlyCopyable`, with a printing
 `__bool__` that returns `self.n != 0` and a printing `__deinit__`; in the
 `assign_target_returned_ref*` programs it has no `__bool__`, prints
 `init` when made and `del` when destroyed, and the table leaves out
-their first lines, the `init` of each local:
+their first lines, the `init` of each local. In the
+`assign_target_optional_*` programs the variables are `Optional[T]`:
 
 | Program, in `tests/conformance/structs/` | Statement | Pin, default level | Pin, `-O0` | Model, the fixed compiler |
 | --- | --- | --- | --- | --- |
@@ -51,6 +52,8 @@ their first lines, the `init` of each local:
 | `assign_target_returned_ref` | `a = pick(a, b, True)`, `a = T(1)`, `b = T(5)` | pick 1 5, del 1, del 5, a 0, del 0 | pick 1 5, del 1, del 5, a 1, del 1 | pick 1 5, del 1, del 5, a 1, del 1 |
 | `assign_target_returned_ref_right` | `b = pick(a, b, False)`, `a = T(1)`, `b = T(5)` | pick 1 5, del 5, del 1, b 0, del 0 | pick 1 5, del 5, del 1, b 5, del 5 | pick 1 5, del 5, del 1, b 5, del 5 |
 | `assign_target_returned_ref_single` | `a = same(a)`, `a = T(1)` | same 1, del 1, a 0, del 0 | same 1, del 1, a 1, del 1 | same 1, del 1, a 1, del 1 |
+| `assign_target_optional_and` | `b = a and b`, `a = T(1)`, `b = T(5)` | del T 5, del T 1, 1, del T 1 | del T 5, del T 1, 5, del T 5 | del T 1, del T 5, 5, del T 5 |
+| `assign_target_optional_or` | `b = a or b`, `a = None`, `b = T(5)` | del T 5, then `b.value()` aborts | del T 5, 5, del T 5 | del T 5, 5, del T 5 |
 
 Each prints the target's `n` after the assignment. In `assign_target_self`,
 `assign_target_and_right`, `assign_target_or_right` and
@@ -96,8 +99,10 @@ An `Optional[T]` or a tuple that holds a `T` shows the bug too (#1332,
 crashes when it reads the value; with an empty `a` and `b` holding `T(5)`,
 `b = a or b` leaves a `b` that is empty, so `b.value()` aborts; and after
 `t = t`, a tuple prints numbers that change from run to run. `-O0` prints
-the old values. These programs are in the draft, not in the suite, since
-the model has no `Optional` and no tuples yet.
+the old values, and so does the model. The two programs with `and` and `or`
+are in the suite. `o = o` and `t = t` are only in the draft, since what the
+default level prints for them, a memory address in the report of the crash
+or the destroyed numbers, changes from run to run, so it can't be recorded.
 
 ## Model
 
