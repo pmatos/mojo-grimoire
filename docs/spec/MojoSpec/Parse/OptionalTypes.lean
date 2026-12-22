@@ -64,5 +64,5 @@ MojoGrimoire.Parse.optionalEquality 17118032346863541165
 
 MojoGrimoire.Parse.optionalWriter 2476046069441984565
 
-MojoGrimoire.Parse.optionalDecl 14783166159947038962
+MojoGrimoire.Parse.optionalDecl 11875246261754514699
 ```

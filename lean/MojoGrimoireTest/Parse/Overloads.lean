@@ -95,12 +95,12 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard inSubset (twoMethods "mut self" "var self")
 #guard inSubset (twoMethods "self" "deinit self")
 #guard inSubset (twoMethods "self, deinit k: S" "self, ref k: S")
--- Initializers, operators and the other special methods stay outside
--- the subset (#417).
-#guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
+-- A struct may have several initializers (#1753).
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __init__(out self, k: Int):", "        self.v = k",
-  "def main():", "    var s = S(4)", "    print(s.v)"] 5 (outsideOverload (some "S") "__init__")
-#guard outside (twoInits "out self" "out self, k: Int") 5 (outsideOverload (some "S") "__init__")
+  "def main():", "    var s = S(4)", "    print(s.v)", "    print(S().v)"] == some (.finished ["4", "0"])
+#guard inSubset (twoInits "out self" "out self, k: Int")
+#guard inSubset (twoInits "out self, a: Int" "out self, b: Bool")
 -- A second initializer or destructor of one signature is a redefinition,
 -- which `duplicate` reports at the struct's declaration: whatever the
 -- parameter names, with `imm` and `mut` one kind, and `__del__` the older
@@ -108,8 +108,6 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard runLines (twoInits "out self" "out self") == dupInit
 #guard runLines (twoInits "out self, a: Int" "out self, b: Int") == dupInit
 #guard runLines (twoInits "out self, a: Int" "out self, mut b: Int") == dupInit
-#guard outside (twoInits "out self, a: Int" "out self, b: Bool") 5
-  (outsideOverload (some "S") "__init__")
 #guard runLines (twoDestructors "__deinit__" "deinit self" "deinit self") == dupDeinit
 #guard runLines (twoDestructors "__deinit__" "deinit self" "deinit me: S") == dupDeinit
 #guard runLines (twoDestructors "__del__" "deinit self" "deinit self") == dupDeinit
@@ -117,6 +115,7 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "        self.v = 0", "    def __deinit__(deinit self):", "        pass",
   "    def __del__(deinit self):", "        pass", "def main():",
   "    print(1)"] == dupDeinit
+-- Operators and the other special methods stay outside the subset (#417).
 #guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "    def __getitem__(self, k: Int) -> Int:", "        return k",
   "    def __getitem__(self, k: Bool) -> Int:", "        return 7",

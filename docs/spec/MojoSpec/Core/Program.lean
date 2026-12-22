@@ -80,11 +80,9 @@ a move initializer for a struct that declares no conformance.
   $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})`, also written
   $`\mathsf{\_\_del\_\_}`, its older name;
 * its other methods;
-* the initializers it declares before the last, which nothing calls: two
-  initializers are overloads, outside the subset, or an invalid pair.
-  The checks of the initializers read them, such as the check for a
-  repeat of the synthesized initializer, and construction reads whether
-  there are any. The destructor declarations follow them, in source order, and
+* the initializers it declares before the last. A construction chooses among
+  all of them, and an initializer may not repeat the synthesized one. The
+  destructor declarations follow them, in source order, and
   `deinitDecls` gives them; a struct that makes two is invalid;
 * whether it declares `TrivialRegisterPassable`, in which case its values
   are used by value, as an $`\mathsf{Int}`'s are;
@@ -94,7 +92,10 @@ a move initializer for a struct that declares no conformance.
 * whether it is the archetype of a type parameter;
 * which of its methods are static, declared after `@staticmethod`: they
   take no receiver, and a call names them through the struct, $`S.m(e^*)`,
-  or through a type parameter, $`T.m(e^*)`.
+  or through a type parameter, $`T.m(e^*)`;
+* which of its initializers are declared `@implicit`, or synthesized by
+  `@fieldwise_init("implicit")`: each converts a value where one of the
+  struct is expected.
 
 A trait uses the shape of a struct: its declared traits are the traits it
 refines, and its methods are its requirements and defaults, in which
@@ -108,7 +109,7 @@ A struct may declare its own copy initializer,
 neither has the ones Mojo synthesizes.
 :::
 
-:::readable MojoGrimoire.Core.copyInitName MojoGrimoire.Core.moveInitName MojoGrimoire.Core.initName MojoGrimoire.Core.StructDecl.copyInit MojoGrimoire.Core.StructDecl.moveInit
+:::readable MojoGrimoire.Core.copyInitName MojoGrimoire.Core.moveInitName MojoGrimoire.Core.initName MojoGrimoire.Core.replacedInitName MojoGrimoire.Core.StructDecl.copyInit MojoGrimoire.Core.StructDecl.moveInit
 *Definition: a struct's own copy and move initializers.* A struct keeps
 its copy and move initializers among its methods, under names that no
 method of a program can have. A construction never calls them: only a
@@ -124,6 +125,14 @@ struct makes at most one: a second declaration is invalid.
 :::readable MojoGrimoire.Core.StructDecl.earlierInits
 *Definition: earlier initializers.* The initializers a struct declares
 before its last, in source order, without its destructor declarations.
+:::
+
+:::readable MojoGrimoire.Core.StructDecl.variant
+*Definition: one of several initializers.* A construction sees the struct
+with the one initializer that it runs. The first overload names of a struct
+are those of its earlier initializers, in source order. The next is that of
+the initializer that `@fieldwise_init` synthesizes beside a written one. The
+last written one has the name of the struct.
 :::
 
 :::readable MojoGrimoire.Core.Member MojoGrimoire.Core.Decl
@@ -205,7 +214,7 @@ MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
 
 MojoGrimoire.Core.Copying 6297036913896180406
 
-MojoGrimoire.Core.StructDecl 2506349859687863915
+MojoGrimoire.Core.StructDecl 9465687906930788237
 
 MojoGrimoire.Core.StructDecl.deinitDecls 16812478990924822045
 
@@ -245,9 +254,13 @@ MojoGrimoire.Core.copyInitName 10359633608812003542
 
 MojoGrimoire.Core.moveInitName 11754060400828471066
 
-MojoGrimoire.Core.initName 3044842258926448390
+MojoGrimoire.Core.initName 10147406491910524966
 
 MojoGrimoire.Core.StructDecl.copyInit 2976933948370578963
 
 MojoGrimoire.Core.StructDecl.moveInit 10531168015996546662
+
+MojoGrimoire.Core.replacedInitName 15784411152000361986
+
+MojoGrimoire.Core.StructDecl.variant 6102020059774621705
 ```

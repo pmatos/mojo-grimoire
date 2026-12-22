@@ -76,7 +76,7 @@ MojoGrimoire.Core.rangeType? 2135441034079603848
 
 MojoGrimoire.Core.RangeType.fields 11731967754577768742
 
-MojoGrimoire.Core.RangeType.decl 6282633220969729902
+MojoGrimoire.Core.RangeType.decl 128675651441684028
 
 MojoGrimoire.Core.NumTy.key 11442577814080452820
 

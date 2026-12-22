@@ -175,14 +175,13 @@ def FunDecl.unshadow (fd : FunDecl) : FunDecl :=
 
 /-- The program `prog` with each declaration that shadows a variable of an
 enclosing block under a name of its own, in its functions and in the
-methods, initializer and destructor of each struct, whose destructor body
-has `self` in scope. The initializers declared before the last
-(`replacedInits`) are left as written, as inference leaves them: nothing
-runs them. -/
+methods, initializers and destructor of each struct, whose destructor body
+has `self` in scope. -/
 def unshadow (prog : Program) : Program :=
   { prog with
     structs := prog.structs.map fun sd =>
       { sd with init := sd.init.map FunDecl.unshadow,
+                replacedInits := sd.replacedInits.map FunDecl.unshadow,
                 deinit := sd.deinit.map (bodyUnshadow ["self"]),
                 methods := sd.methods.map FunDecl.unshadow }
     funs := prog.funs.map FunDecl.unshadow }

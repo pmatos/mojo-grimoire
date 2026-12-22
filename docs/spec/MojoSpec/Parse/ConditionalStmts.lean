@@ -19,12 +19,14 @@ made apart and then converted or stored when its type is another than the
 one expected, and when a setter writes the element assigned to.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits
+:::readable MojoGrimoire.Parse.BodyScope.lowerStmt MojoGrimoire.Parse.storedAs? MojoGrimoire.Parse.BodyScope.inferSimple MojoGrimoire.Parse.Stmt.splits
 *Rule: the statement of a conditional.* Any other statement makes the values
 of its conditionals in hidden variables and then runs. `ref r = a if c else b`
 binds a value that lives as long as `r`, unless the conditional is a
 reference. An assignment to a place that an arm reads makes the value first.
-In `p op= a if c else b`, the calls that find `p` run before the condition.
+In `p op= a if c else b`, the calls that find `p` run before the condition. A
+store whose setter converts makes its value first too (see storing a
+converted value).
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lowerHead
@@ -41,11 +43,13 @@ MojoGrimoire.Parse.BodyScope.madeInPlace? 3727784994989098704
 
 MojoGrimoire.Parse.storesDirectly 8325988090563081842
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 15802812979814333231
+MojoGrimoire.Parse.BodyScope.lowerStmt 1883286320498060636
 
 MojoGrimoire.Parse.BodyScope.inferSimple 12279290893400873950
 
-MojoGrimoire.Parse.Stmt.splits 6805428892547853550
+MojoGrimoire.Parse.Stmt.splits 4806574955685937875
 
 MojoGrimoire.Parse.BodyScope.lowerHead 13780595781764686778
+
+MojoGrimoire.Parse.storedAs? 3173961108812944939
 ```

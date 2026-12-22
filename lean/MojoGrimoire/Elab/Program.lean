@@ -34,12 +34,12 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body (paramParts [.deinit] [self] parts)
   readBlock { dying := ["self"], prog, slots, env } [] elaborated
 
-/-- Elaborates a struct: its initializer, destructor and methods. -/
+/-- Elaborates a struct: its initializers, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (elabMoved prog (init := true))
     deinit := sd.deinit.map (elabDeinit prog sd)
-    methods := sd.methods.map (elabMoved prog) }
+    methods := sd.methods.map fun fd => elabMoved prog fd (init := initName fd.name) }
 
 /-- Elaborates a program. It expects a program that the checker accepts and
 that holds no `drop`. -/

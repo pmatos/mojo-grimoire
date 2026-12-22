@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.Conversion
+import MojoGrimoire.Parse.Initializers
 
 /-!
 The type of a conditional expression (#1753).
@@ -65,7 +66,7 @@ def armTy? (r : Expr × Option Ty) : Option ArmTy :=
 /-- Whether an arm of the kind `a` converts by itself to what an arm of the
 kind `b` is. -/
 def ArmTy.converts (prog : Program) (a b : ArmTy) : Bool :=
-  a == b || match a, b with
+  a == b || (implicitInit? prog a.ty b.ty).isSome || match a, b with
   | .integer _, .float _ | .float _, .integer _ => true
   | .integer _, .value t | .float _, .value t => t.isNum || heldTy? prog t == some a.ty
   | .sequence n u _, .value (.list v) => n == 0 || fits u v

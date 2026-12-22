@@ -42,7 +42,7 @@ its expressions.
 
 :::readable MojoGrimoire.Elab.stripFun MojoGrimoire.Elab.stripStruct MojoGrimoire.Elab.stripProgram
 *Definition: erasing the drops of a program.* Every body of the program,
-with its drops erased. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
+with its drops erased. The initializers that a struct declares before its last are among its methods, under names of their own (`renameInits`).
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_skipEntry
@@ -125,7 +125,7 @@ MojoGrimoire.Elab.stripBlock 4552548916396914129
 
 MojoGrimoire.Elab.stripFun 17402266493753991643
 
-MojoGrimoire.Elab.stripStruct 1824873866442528789
+MojoGrimoire.Elab.stripStruct 14297705154973360037
 
 MojoGrimoire.Elab.stripProgram 5240482841899420838
 
