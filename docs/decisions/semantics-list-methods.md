@@ -123,8 +123,8 @@ recommended; the human chose to model them now.
   bounded by fuel, as when building a list from a range. It has several overloads, so a wrong number of arguments, `resize(5)`
   included, an argument of the wrong type, a list that may not change, and
   elements that cannot be copied (`Movable` alone) are `noMatchingMethod`;
-  its keyword form, `resize(unsafe_uninit_length=n)`, is a syntax error
-  until keyword arguments come (#1740). `unsafe_get` takes its list `read`
+  its keyword form, `resize(unsafe_uninit_length=n)`, is outside the
+  subset (#1740). `unsafe_get` takes its list `read`
   and an `Int`, and gives a reference to the element: inference makes it
   the subscript `xs[i]`, as for `__getitem__`, so a `ref` bound to it, a
   `mut` argument and an implicit copy behave as they do for `xs[i]`. An
@@ -289,7 +289,7 @@ on a receiver that inference types as a list
 (`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such
 as `xs.appendd(1)` or `xs._foo`, stays `unknownAttribute`, as the pin
 reports it. A slice is on [semantics-slices.md](semantics-slices.md). A
-keyword argument is a syntax error until its own issue (#1740). What remains of each type is #975.
+keyword argument is outside the subset until the model names the parameters of these methods (#1740). What remains of each type is #975.
 
 The public compile-time members `T`, `IteratorType`, `IteratorOwnedType`,
 `__unsafe_is_trivially_copyable`, `__unsafe_is_trivially_movable` and `__unsafe_is_trivially_deinitable`

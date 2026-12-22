@@ -109,7 +109,7 @@ A type as an index, the pair in `Array[T, n]`, and the callee in
 still applies to the result of that subscript.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -128,7 +128,8 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 \end{array}`
 
-The rows run from the loosest operators to the tightest, and the operators of
+An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). The
+rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left, and a conditional to
 the right: `a if c else b if d else e` is `a if c else (b if d else e)`. A
@@ -196,9 +197,9 @@ MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 12749772736252039198
+MojoGrimoire.Parse.trailers 7750377549435957439
 
-MojoGrimoire.Parse.primary 4830807247860745411
+MojoGrimoire.Parse.primary 6257926862762327898
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -222,11 +223,11 @@ MojoGrimoire.Parse.indexSpelling 8265396238364557984
 
 MojoGrimoire.Parse.scalarIndex 11567165398637759224
 
-MojoGrimoire.Parse.collectionArgument 10791489545885582591
+MojoGrimoire.Parse.collectionArgument 6997628594734784163
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 17687924009349433651
+MojoGrimoire.Parse.writtenIndex 10159715895498249463
 
 MojoGrimoire.Parse.arith 6809656276786568183
 
@@ -235,6 +236,8 @@ MojoGrimoire.Parse.arithRest 12598633898049143815
 MojoGrimoire.Parse.powRest 16024551625575913438
 
 MojoGrimoire.Parse.binaryLevels 5740250444058543272
+
+MojoGrimoire.Parse.argList 7888491062033784983
 
 MojoGrimoire.Parse.condRest 5483287896634000520
 ```

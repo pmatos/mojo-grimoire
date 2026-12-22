@@ -47,7 +47,7 @@ MojoGrimoire.Parse.inferConverted 495001150504902998
 
 MojoGrimoire.Parse.inferPassed 11057917394085220394
 
-MojoGrimoire.Parse.fitsParam 12916605078513297762
+MojoGrimoire.Parse.fitsParam 9718813987548821134
 
-MojoGrimoire.Parse.mergedValues 104146635639647506
+MojoGrimoire.Parse.mergedValues 7498938295901122754
 ```

@@ -76,8 +76,11 @@ signature repeats none of the earlier initializers': two initializers
 repeat one signature when their parameters but the `out` ones match in
 order, in type and in the kind of their convention, which takes `read`
 and `mut` as one and `var` and `deinit` as one (`initSignature`,
-`overloadKind`), whatever their names and results; that is `duplicate`,
-at the second.
+`overloadKind`), and in the name of each parameter that only its name
+gives an argument; that is `duplicate`, at the second. Other names, and
+the results, make no difference. So `(out self, n: Int)` and
+`(out self, *, n: Int)` are two initializers, and `(out self, m: Int)`
+repeats the first.
 :::
 
 :::readable MojoGrimoire.Check.checkDelCount MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField
@@ -112,13 +115,13 @@ MojoGrimoire.Check.DeclChecks 2546371346932652264
 
 MojoGrimoire.Check.overloadKind 7576087872825368724
 
-MojoGrimoire.Check.initSignature 10262873763747649089
+MojoGrimoire.Check.initSignature 3048607112376124056
 
 MojoGrimoire.Check.initParams 15330393811932008241
 
-MojoGrimoire.Check.checkInits 18110563567414773086
+MojoGrimoire.Check.checkInits 5870527473965822564
 
-MojoGrimoire.Check.checkInitDecls 6865466832936541207
+MojoGrimoire.Check.checkInitDecls 12006158675098277709
 
 MojoGrimoire.Check.checkDelCount 8709068749736729683
 

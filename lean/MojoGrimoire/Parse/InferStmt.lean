@@ -64,7 +64,7 @@ def writtenSetter (prog : Program) (env : TyEnv) : Expr → Expr
   | .call f (.place q :: args) =>
     match calleeMethod f with
     | some (s, "__setitem__", false) =>
-      if (inferPlace prog env q).ty == some (.struct s) then .method q "__setitem__" args
+      if (calleeTurns f).1.isEmpty && (inferPlace prog env q).ty == some (.struct s) then .method q "__setitem__" args
       else .call f (.place q :: args)
     | _ => .call f (.place q :: args)
   | e => e

@@ -169,6 +169,18 @@ of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.waits sc.prog e then sc.hoistAll es else pure es
 
+/-- The call of `f` with the arguments `es`, evaluated now where a
+conversion waits for them (`beforeConversions`). What is left of the call
+is then in the order of the parameters, whatever the order of the text
+(`calleeTurns`). -/
+def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Expr := do
+  if !(← get).env.waits sc.prog (.call f es) then return .call f es
+  let es ← sc.hoistAll es
+  pure (match boundName? f with
+    | some g => let (ts, g) := calleeTurns g
+      .call (boundCallee g) (inTurn ts es)
+    | none => .call f es)
+
 /-- Whether the inferred arm `e` is a value that a call or an operation
 makes, and not a place, a transfer, a constant or a reference. -/
 def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
@@ -241,7 +253,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         pure (.call noneCall [])
   | .call f es => do
     let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
-    pure (.call f (← sc.beforeConversions (.call f es) es))
+    sc.lowerCall f es
   | .list t es => do
     pure (.list t (← sc.lowerAll (elementsOf sc.prog (if t == .unknown then exp else t) es.length) es))
   | .listInit t es => do pure (.listInit t (← sc.lowerAll [] es))

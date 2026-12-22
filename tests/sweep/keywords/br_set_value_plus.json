@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "unexpectedKeyword",
   "diagnostic": "keyword argument 'v' may not be specified in the index list, it is needed for the new value"
 }

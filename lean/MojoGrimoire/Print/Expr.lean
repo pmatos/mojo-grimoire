@@ -170,7 +170,9 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   | .call f args =>
-    if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")") else f ++ "(" ++ argsText args ++ ")"
+    if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
+    else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
   | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)

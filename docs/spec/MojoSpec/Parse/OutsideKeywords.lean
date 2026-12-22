@@ -1,0 +1,41 @@
+import VersoManual
+import MojoGrimoire.Parse.OutsideKeywords
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Parse.OutsideKeywords` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Keywords outside the subset: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Some uses of keywords and markers are not specified yet.
+
+:::readable MojoGrimoire.Parse.outsideKeyword
+*Rule: the standard library.* An argument given by keyword to a function or a
+method of the standard library is outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.functionValueOutside MojoGrimoire.Parse.turnsOutside
+*Rule: function values.* A function with default values or keyword-only
+parameters used as a value is outside the subset, and so is a call of a
+function value whose arguments have effects and stand in another order than
+that of the parameters.
+:::
+
+```pins
+
+MojoGrimoire.Parse.outsideKeyword 2969591991531426683
+
+MojoGrimoire.Parse.functionValueOutside 15704625012887314571
+
+MojoGrimoire.Parse.turnsOutside 16320037281792937221
+```

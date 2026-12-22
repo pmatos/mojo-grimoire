@@ -20,6 +20,12 @@ fails when the Lean changes under it.
 What a call needs to know of what it calls, and the methods of a list and
 of an array, which the standard library declares.
 
+:::readable MojoGrimoire.Core.Misbinding.error
+*Rule: the error of arguments that do not bind.* A missing argument and a
+positional argument too many are `arityMismatch`, and a keyword that fills no
+parameter is `unexpectedKeyword`.
+:::
+
 :::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig
 *Definition: signatures.* What a call needs to know of what it calls is
 its signature: the parameter that takes a method's receiver, absent for a
@@ -232,4 +238,6 @@ MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 MojoGrimoire.Check.overloaded 3219488827828818453
 
 MojoGrimoire.Check.searchResult 12669459475045216727
+
+MojoGrimoire.Core.Misbinding.error 10880656259666862918
 ```

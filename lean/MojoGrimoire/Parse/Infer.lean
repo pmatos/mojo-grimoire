@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.Keywords
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -30,7 +31,8 @@ def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
   else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
 /-- Infers inside the statements of a block, in order, each simple one as
-`BodyScope.inferSimple` says. What the condition of an `if` or the iterable
+`BodyScope.inferSimple` says, once the calls in it are bound (`bindCalls`,
+#1740). What the condition of an `if` or the iterable
 of a `for` makes for its conditionals comes before the statement
 (`BodyScope.lowerHead`, #1753), and what the condition of a loop makes comes
 before each round. A `for`, whichever its
@@ -44,14 +46,14 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
   | [] => []
   | .whileLoop c body :: rest =>
     let plain := fun (_ : Unit) =>
-      let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env c
+      let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
       testedLoop first (inferCond prog inner c) (inferBlock prog result out inner body) ::
         inferBlock prog result out env rest
     match c, body with
     | .call f [source], .decl x _ none :: body' =>
       match loopBinding? f with
       | some b =>
-        let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env source
+        let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
         let (x, b) := if isUnpacked x then env.loopTuple prog x source t b else (x, b)
@@ -63,11 +65,11 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       | none => plain ()
     | _, _ => plain ()
   | .ifElse c a b :: rest =>
-    let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env c
+    let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
     first ++ .ifElse (inferCond prog env c) (inferBlock prog result out env a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
-    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env s rest
+    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env s) rest
     here ++ inferBlock prog result out env rest
 
 mutual

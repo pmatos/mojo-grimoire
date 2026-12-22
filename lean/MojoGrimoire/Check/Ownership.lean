@@ -380,7 +380,7 @@ changes, with those of its late getters, once its steps are checked
 transfers, in the state they leave. -/
 def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) (changed : CheckM (List Place)) : CheckM Ty := do
-  checkRaises (match findStruct prog callee with
+  checkRaises (match calleeStruct prog callee with
     | some sd => sd.init.any (·.raises)
     | none => (findCallee prog callee).any (·.raises))
   let pending := pendingArgs callee args

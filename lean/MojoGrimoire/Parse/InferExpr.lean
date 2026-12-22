@@ -2,10 +2,10 @@ import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
-import MojoGrimoire.Parse.InferFn
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.ConditionalTypes
+import MojoGrimoire.Parse.BoundCalls
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -53,9 +53,8 @@ or one whose first element is, has none (`inferLenLiteral`, #341). What
 inference cannot find stays `unknown`, which the checker rejects as a type
 that may not be declared, once it has checked the initializer, whose own
 error comes first (#123).
-`List[u](e₁, …, eₙ)` is a list of `u`; nothing is expected of its
-arguments. With one argument, `e`, Mojo takes it by `ref`, which borrows
-`p^`: inference gives it the place `transferred p` (#103). For range
+Nothing is expected of the arguments of `List[u](e₁, …, eₙ)`. A single one
+is taken by `ref`, which borrows `p^` (#103). For range
 bounds and subscripts see `MojoGrimoire.Parse.Range`. A call of a name
 that a variable in scope hides follows no signature and has no type: the
 checker rejects it, once it has typed the arguments (#176), unless the
@@ -81,10 +80,8 @@ says (#418).
 Inference knows which
 variables may not change, so that a method whose `mut` parameter an
 operand cannot be passed to is not chosen: a `ref` binding may change
-what it points to when its target, once inferred, may, such as a call of
-a method that returns a reference through a `mut` parameter, or a place
-of a variable that may change, also through `q^`, whose transfer has no
-effect there, as the checker's `refTarget` reads it. The value of an
+what it points to when its target, once inferred, may, as the checker's
+`refTarget` reads it. The value of an
 assignment through a setter is read as it is evaluated (`eagerValue`). A
 user-defined subscript passed `mut` or `ref`, bound with `ref` or
 returned by reference stays a place without calling the getter (#198).
@@ -168,6 +165,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | some (_, fd) => (.method p' "copy" [], some fd.result)
       | none => (.copy p', t)
   | .call f args =>
+    if let some g := boundName? f then
+      boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := identityCall prog f (inferList prog env [] args) then r else
@@ -187,7 +186,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | some r => r
       | none =>
       let pad := if hidden then [] else
-        defaultArgs prog (if (findStruct prog f).isSome then f ++ ".__init__" else f) args.length
+        defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (prog.generics.lookup f).isNone then none
           else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
@@ -205,6 +204,9 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
+    have := sizeOf_args_pos args
+    if let some g := boundName? m then boundMethod prog (inferExpr prog env .unknown (.place p)) g
+      (inferList prog env [] args) (inferArgs prog env · args) else
     let typed := Thunk.mk fun _ => inferList prog env [] args
     let element := match hp : p with
       | .index q i =>

@@ -66,13 +66,19 @@ body start, the struct it belongs to, the line of its `def` and whether it decla
 `raises`, for overload resolution and the permission to propagate errors.
 :::
 
+:::readable MojoGrimoire.Parse.marker
+*Rule: the markers.* A `/` after a parameter makes those before it
+positional-only, and a `*` before one makes those after it keyword-only. A
+parameter list has at most one of each, `/` first. It does not start with `/`
+or end with `*`.
+:::
+
 :::readable MojoGrimoire.Parse.keywordInit
-*Definition: keyword-only parameters.* In an initializer, `*,` makes the
-parameters after it keyword-only. Two initializers have them: the copy
+*Definition: the copy and the move initializer.* Two initializers with
+one keyword-only parameter have a meaning of their own: the copy
 initializer, `__init__(out self, *, copy: Self)`, and the move
 initializer, `__init__(out self, *, deinit move: Self)`, with the
-struct's name or `Self` as the type. Any other keyword-only parameter is
-a syntax error.
+struct's name or `Self` as the type.
 :::
 
 :::readable MojoGrimoire.Parse.MethodDecorator MojoGrimoire.Parse.methodDecorator
@@ -93,7 +99,7 @@ that a call with one positional argument can run: it has a parameter after
 ```pins
 MojoGrimoire.Parse.conv 4740833896655282638
 
-MojoGrimoire.Parse.params 13072575457131674072
+MojoGrimoire.Parse.params 3084063910386626967
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
@@ -101,9 +107,11 @@ MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 1636061915987069330
+MojoGrimoire.Parse.funDecl 10436803604447420266
 
-MojoGrimoire.Parse.keywordInit 15210060732622595520
+MojoGrimoire.Parse.keywordInit 16924574830394306281
+
+MojoGrimoire.Parse.marker 4518282160915454596
 
 MojoGrimoire.Parse.MethodDecorator 15226193887309229663
 

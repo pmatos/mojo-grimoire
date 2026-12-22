@@ -69,12 +69,12 @@ def copiedField (prog : Program) (trivial : Thunk (List Name)) : Ty → Bool
 /-- The order of explicit operand loads. A call loads its pending getters,
 builds its literals and copies its `var` arguments in operand order, followed
 by the remaining operands. Fieldwise construction copies the fields of
-`copiedField` so. A `reflected` operator loads its right operand first in
-each step. An operator whose right operand is a late getter calls it before
+`copiedField` so. Operands that have `turns` (`operandTurns`), such as those
+of a reflected operator, are loaded by them in each step. An operator whose right operand is a late getter calls it before
 it builds a literal on its left (`getterFirst`). -/
 inductive LoadOrder where
   | source (moves : List Place) | getters | binary (getterFirst : Bool)
-  | arguments (params : List Param) (fieldwise : Bool) (reflected : Bool := false)
+  | arguments (params : List Param) (fieldwise : Bool) (turns : List Nat := [])
 
 /-- The parameter of a pending operand when it is a call argument. -/
 def LoadOrder.param : LoadOrder → Nat → Option Param
@@ -98,16 +98,18 @@ def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : N
       then copiedField prog (Thunk.mk fun _ => trivialStructs prog.structs) prm.ty else prm.conv == .owned
     if getterOperand prog operand || literalOperand operand || copied then 1 else 2
 
-/-- Whether the right operand of an operator is loaded first in each rank. -/
-def LoadOrder.isReflected : LoadOrder → Bool
-  | .arguments _ _ reflected => reflected
-  | _ => false
+/-- The turns of the operands in each rank, none when they are loaded as they
+stand. -/
+def LoadOrder.turns : LoadOrder → List Nat
+  | .arguments _ _ turns => turns
+  | _ => []
 
 /-- The steps in which operands are loaded, and the step of the operand `e`
-at the index `i`. The two operands of a reflected operator take a step of
-their own for each rank, the right one first. -/
+at the index `i`. Operands with turns take a step of their own for each
+rank. -/
 def LoadOrder.steps (order : LoadOrder) : List Nat :=
-  if order.isReflected then [2, 3, 4, 5] else [0, 1, 2]
+  let n := order.turns.length
+  if n == 0 then [0, 1, 2] else (List.range (2 * n)).map (· + n)
 
 /-- The parameter of the getter of the struct whose setter `s[I] = V`
 calls (`setterCallee`) that takes the index that the setter `callee` takes
@@ -220,7 +222,8 @@ def withTurn {α : Type} (prog : Program) (callee : Name) (prm : Param) (e : Exp
 /-- The step in which the operand at the index `i` that has the rank `r`
 is loaded. -/
 def LoadOrder.stepAt (order : LoadOrder) (i r : Nat) : Nat :=
-  if order.isReflected then 2 * r + (if i == 0 then 1 else 0) else r
+  let ts := order.turns
+  if ts.isEmpty then r else ts.length * r + ts.getD i 0
 
 def LoadOrder.step (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
   order.stepAt i (order.rank prog i e)
@@ -237,7 +240,7 @@ def loadsBack (prog : Program) (prm : Option Param) (e : Expr) : Bool :=
 
 /-- The pending-argument order of a named call, including fieldwise construction. -/
 def callLoadOrder (prog : Program) (callee : Name) (ps : List Param) : LoadOrder :=
-  .arguments ps ((findStruct prog callee).any fun sd => sd.init.isNone) (reflectedCallee callee)
+  .arguments ps ((calleeStruct prog callee).any fun sd => sd.init.isNone) (operandTurns callee)
 
 /-- The arguments among `args` that a call of `callee` still reads once
 every one is evaluated: all of them, except a literal that a subscript

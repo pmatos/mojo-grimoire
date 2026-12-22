@@ -45,14 +45,15 @@ arms have no type in common, an error inside one of the three parts comes
 before their `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions
+:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
 *Rule: what comes before a conditional.* The operands on the left of a
 conditional run their calls, and find the elements that they name, before
 its condition. The places that they name are read later, once the operation
 itself runs. So in `f(g(), x, a if c else b)` the call `g()` comes before
 `c`, and the value of `x` is the one that it has after the arm. The arguments
 of a call are evaluated in the same way before one of them converts, when a
-later one does something.
+later one does something, or when they stand in another order than the
+parameters: what is left of the call then follows the parameters.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
@@ -85,7 +86,7 @@ MojoGrimoire.Parse.Expr.splits 5028335161249672367
 
 MojoGrimoire.Parse.Expr.listSplits 8410044191830310450
 
-MojoGrimoire.Parse.BodyScope.lower 17138300395188133247
+MojoGrimoire.Parse.BodyScope.lower 705911233327135487
 
 MojoGrimoire.Parse.BodyScope.lowerAll 15495700667113812473
 
@@ -103,9 +104,11 @@ MojoGrimoire.Parse.BodyScope.save 18077911169279587948
 
 MojoGrimoire.Parse.BodyScope.choose 12431289161264847014
 
-MojoGrimoire.Parse.BodyScope.giveArm 2369771612963094865
+MojoGrimoire.Parse.BodyScope.giveArm 7461425448927772504
 
 MojoGrimoire.Parse.madeByCall 10553371875574522610
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 3707964554064580653
+
+MojoGrimoire.Parse.BodyScope.lowerCall 12221181611562895207
 ```

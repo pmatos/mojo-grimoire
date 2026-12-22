@@ -18,8 +18,9 @@ fits. Every class of the file is reached:
   `negativeIndex`, `constantIndexOutOfBounds`, `ambiguousStringLength`,
   `ambiguousStringIndex` and `ambiguousStringSlice` by statements at the
   end of `main`;
-- `arityMismatch`, `immutablePlace` and `argumentExclusivity` by a call of
-  one of the program's functions, with an argument left out, a literal
+- `arityMismatch`, `unexpectedKeyword`, `immutablePlace` and
+  `argumentExclusivity` by a call of one of the program's functions, with
+  an argument left out, one given by a keyword of no parameter, a literal
   passed for its `mut h`, or `h` passed for its `ref` parameter of type
   `Int` too, and
   `ambiguousCall` by two functions of their own, one of a `List[Int]` and
@@ -170,6 +171,10 @@ def calls : List (String × (Program → Program)) := [
   ("arityMismatch", fun p => match funsOf p with
     | fd :: _ => atEnd p (callOf p fd (·.dropLast))
     | [] => atEnd (addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.pass], none, false⟩) [.expr (.call "mf" [])]),
+  ("unexpectedKeyword", fun p => match funsOf p with
+    | fd :: _ => atEnd p (callOf p fd (· ++ [keywordArg "mk" (.int 0)]))
+    | [] => atEnd (addFun p ⟨"mf", [], .noneType, [.pass], none, false⟩)
+      [.expr (.call "mf" [keywordArg "mk" (.int 0)])]),
   ("immutablePlace", fun p => match funsOf p with
     | fd :: _ => atEnd p (callOf p fd fun args => args.dropLast ++ [.int 0])
     | [] => addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.assign (.var "a") (.int 1)], none, false⟩),

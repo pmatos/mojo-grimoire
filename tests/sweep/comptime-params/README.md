@@ -160,13 +160,11 @@ none. The model's change needs a class, or a ruling, for each
 | Message | Probes |
 |---|---|
 | invalid call to '…': lacking evidence to prove correctness | `where_call_opaque`, `where_call_fn`, `where_mod_lit` and 37 more |
-| invalid call to '…': unexpected keyword parameter '…' | `par_kw_unknown`, `par_kw_dup`, `error_unexp_kw_vs_arg` |
 | required positional parameter follows optional positional parameter; change the ordering | `par_default_before` |
 | cannot use parametric function as a runtime closure | `par_fnval_unbound` |
 | parameters must always have a type | `error_decl_noty` |
 | cannot call raising function in '…' condition | `error_ctif_cond_raises` |
 | cannot use a dynamic value in '…' argument | `error_ctfor_dynelem` |
-| invalid call to '…': unexpected keyword argument '…' | `error_param_type_vs_kwarg` |
 | cannot access comptime member '…' with unbound parameter '…' | `error_member_generic_unbound` |
 | '…' refers to an unbound parameter in '…' | `error_param_unbound_access` |
 | cannot use a dynamic value in '…' clause | `where_fn_dyn` |

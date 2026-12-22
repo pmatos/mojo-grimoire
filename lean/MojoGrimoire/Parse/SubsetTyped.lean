@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Parse.OutsideKeywords
 import MojoGrimoire.Parse.OutsideMembers
 import MojoGrimoire.Check.ArrayMembers
 
@@ -167,7 +168,7 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     Option String × Option Ty :=
   let (found, t) := receiver
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
-  (found <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
+  (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
 mutual
@@ -202,7 +203,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .transfer p =>
     if env.valueRooted sc.prog p then some outsideValueTransfer else (Place.typedOutside sc env p).1
   | .place p | .copy p => (Place.typedOutside sc env p).1
-  | .funRef _ => none
+  | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
@@ -212,7 +213,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
-    member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+    (keywordName? f).map outsideKeyword <|> turnsOutside (env.lookup (calleeName f)).isSome f <|>
+      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a
@@ -300,14 +302,14 @@ by statement. -/
 def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     Stmt → Except (Nat × TypedExclusion) (Nat × TyEnv)
   | .ifElse c a b => do
-    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
+    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
     let k' ← Stmt.blockTypedOutside sc env (k + 1) a
     pure (← Stmt.blockTypedOutside sc env k' b, env)
   | .whileLoop c body => do
-    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
+    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
-    let (st', env') := inferSimpleStmt sc.prog sc.result env st
+    let (st', env') := inferSimpleStmt sc.prog sc.result env (bindCalls sc.prog env st)
     foundTyped k (Stmt.ownTypedOutside sc env st')
     pure (k + 1, env')
 
@@ -319,7 +321,7 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     let some b := loopBinding? f | do
       let (k', env') ← Stmt.typedOutside sc env k st
       Stmt.blockTypedOutside sc env' k' rest
-    let (source, t) := inferExpr sc.prog env .unknown source
+    let (source, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env source)
     let storage := t.getD .unknown
     unless (storage matches .list _ | .array .. | .listIter ..) || (rangeType? storage).isSome ||
         storage == invalidRangeResult do throw (k, .loopHeader)

@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.Probe.Node MojoGrimoire.Check.Probe.Marks MojoGrimoire.Check.Probe.Args
+:::readable MojoGrimoire.Check.Probe.Node MojoGrimoire.Check.Probe.Marks MojoGrimoire.Check.Probe.Args MojoGrimoire.Check.Probe.argMisfit MojoGrimoire.Check.Probe.map_argMisfit
 An argument carries its locations and the validation of its value or
 reference. An argument list also gives the places a call may change,
-those it takes by reference, and the points at which each was read.
+those it takes by reference, and the points at which each was read. For
+arguments that have turns it also gives the check of each alone.
 :::
 
 :::readable MojoGrimoire.Check.Probe.Node.probeLoc MojoGrimoire.Check.Probe.Node.normal
@@ -56,7 +57,7 @@ MojoGrimoire.Check.Probe.Node 11729274756574199203
 
 MojoGrimoire.Check.Probe.Marks 8057262462129223847
 
-MojoGrimoire.Check.Probe.Args 1554751526651113459
+MojoGrimoire.Check.Probe.Args 11134299649094859892
 
 MojoGrimoire.Check.Probe.Node.probeLoc 5849488844412309369
 
@@ -66,13 +67,13 @@ MojoGrimoire.Check.Probe.Node.pass 9543464932863957579
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 15789950266862458853
+MojoGrimoire.Check.Probe.Node.cons 17312332284383428163
 
 MojoGrimoire.Check.Probe.Args.finish 6330781009326129579
 
 MojoGrimoire.Check.Probe.Args.finish_eq 16604520706737950064
 
-MojoGrimoire.Check.Probe.Args.call 14130455170883982613
+MojoGrimoire.Check.Probe.Args.call 17421198973885424977
 
 MojoGrimoire.Check.Probe.Args.call_eq 2666198273100094695
 
@@ -88,9 +89,13 @@ MojoGrimoire.Check.Probe.Node.binary 16761510752558010020
 
 MojoGrimoire.Check.Probe.prepare 14235256930521147660
 
-MojoGrimoire.Check.Probe.prepareArgs 7362791920344974669
+MojoGrimoire.Check.Probe.prepareArgs 995788307347208564
 
 MojoGrimoire.Check.Probe.prepared 6022184299854037092
 
 MojoGrimoire.Check.Probe.checkExprAs_eq_prepared 11936816096906409270
+
+MojoGrimoire.Check.Probe.argMisfit 578943060021342648
+
+MojoGrimoire.Check.Probe.map_argMisfit 14162697327055952377
 ```

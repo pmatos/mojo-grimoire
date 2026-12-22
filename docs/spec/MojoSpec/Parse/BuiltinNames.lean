@@ -82,7 +82,7 @@ MojoGrimoire.Parse.FunDecl.bindBuiltin 12283193136868967015
 
 MojoGrimoire.Parse.StructDecl.bindBuiltin 14541725835450650103
 
-MojoGrimoire.Parse.bindBuiltinNames 11910175015234220005
+MojoGrimoire.Parse.bindBuiltinNames 13837152244213356982
 
 MojoGrimoire.Parse.FnParams.bindBuiltin 10801400760213973935
 ```

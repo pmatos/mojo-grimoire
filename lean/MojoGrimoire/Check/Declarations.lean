@@ -42,11 +42,16 @@ def overloadKind : Conv → Conv
   | .deinit => .owned
   | c => c
 
-/-- What tells the initializer `fd` from another of its struct: the type
-and the kind of the convention of each of its parameters but the `out`
-ones, which are its result. -/
-def initSignature (fd : FunDecl) : List (Ty × Conv) :=
-  (fd.params.filter (·.conv != .out)).map fun p => (p.ty, overloadKind p.conv)
+/-- What tells the initializer `fd` of the struct `s`, which `n` others
+precede, from another of its struct: the type and the kind of the
+convention of each of its parameters but the `out` ones, which are its
+result, and the name of each that only its name gives an argument
+(#1740). -/
+def initSignature (prog : Program) (s : Name) (n : Nat) (fd : FunDecl) :
+    List (Ty × Conv × Option Name) :=
+  let m := methodMarkers prog s (overloadName "__init__" n)
+  (fd.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
+    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else none)
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
@@ -119,10 +124,11 @@ declared, each whole before the next: its receiver and result
 (`initReceiver`), at most one `out` parameter, its parameters
 (`initParams`), and then that its signature repeats none of the earlier
 ones, `sigs` (`initSignature`), which Mojo rejects as a redefinition,
-`duplicate`, at the second, whatever the parameter names and the results
-(#419). The earlier ones passed every check, so a repeat is of two
+`duplicate`, at the second, whatever the results and the names of the
+parameters that take positional arguments (#419). The earlier ones passed every check, so a repeat is of two
 initializers that Mojo accepts alone (#882). -/
-def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List FunDecl → DeclChecks
+def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv × Option Name)) →
+    List FunDecl → DeclChecks
   | _, [] => {}
   | sigs, fd :: fds =>
     match initReceiver s fd *> checkOuts fd.name fd.params.tail with
@@ -132,10 +138,11 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List F
       match params.result with
       | .error _ => params
       | .ok () =>
-        if sigs.contains (initSignature fd) then
+        let sig := initSignature prog s sigs.length fd
+        if sigs.contains sig then
           { params with result := .error (.duplicate "__init__") }
         else
-          let rest := checkInits prog s (initSignature fd :: sigs) fds
+          let rest := checkInits prog s (sig :: sigs) fds
           { rest with reached := params.reached ++ rest.reached }
 
 /-- Checks the initializers of the struct `sd`, the replaced ones and the

@@ -1,0 +1,97 @@
+import MojoGrimoire.Core.Equality
+
+/-!
+Keyword arguments (#1740): how a call names the parameter that an argument
+is for, `f(b=1, a=2)`, and how a declaration says which of its parameters
+take a name.
+
+A program holds such an argument as a call of a name that no source can
+write, until inference binds the call's arguments to its parameters
+(`MojoGrimoire.Parse.bindCalls`). What a call becomes then is another
+such name: of the callee whose parameters its arguments fill, or of the
+reason why they fill none.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- Where the markers `/` and `*` stand in a parameter list, by the number
+of parameters written before each: those before `/` take no name, and those
+after `*` take nothing else. -/
+structure Markers where
+  slash : Option Nat := none
+  star : Option Nat := none
+  deriving BEq, Repr
+
+/-- Whether the parameter at the index `i` stands after `*`, so that only
+its name gives it an argument. -/
+def Markers.keywordOnly (m : Markers) (i : Nat) : Bool := m.star.any (· ≤ i)
+
+/-- The start of the name that an argument given by keyword is a call of. -/
+def keywordPrefix : String := "$keyword "
+
+/-- The argument `x=e`. -/
+def keywordArg (x : Name) (e : Expr) : Expr := .call (keywordPrefix ++ x) [e]
+
+/-- The parameter that the callee `f` names, if it marks an argument given
+by keyword (`keywordArg`). -/
+def keywordName? (f : Name) : Option Name :=
+  if f.startsWith keywordPrefix then some (f.drop keywordPrefix.length).toString else none
+
+/-- The name that the argument `e` gives, if it is one given by keyword,
+and its value. -/
+def splitKeyword : Expr → Option Name × Expr
+  | .call f [e] => match keywordName? f with
+    | some x => (some x, e)
+    | none => (none, .call f [e])
+  | e => (none, e)
+
+/-- Why the arguments of a call do not fill the parameters of its callee:
+the parameter `x`, which has no default value, is not filled; a positional
+argument has no parameter; or the keyword `x` fills none. -/
+inductive Misbinding where
+  | missing (x : Name)
+  | extra
+  | unexpected (x : Name)
+  deriving BEq, Repr
+
+/-- The callee of a call whose arguments do not bind, by the reason. -/
+def misboundCallee : Misbinding → Name
+  | .missing x => "$missing " ++ x
+  | .extra => "$extra"
+  | .unexpected x => "$unexpected " ++ x
+
+/-- The reason that the callee `f` stands for, if it is one of a call whose
+arguments do not bind (`misboundCallee`). -/
+def misbinding? (f : Name) : Option Misbinding :=
+  if !f.startsWith "$" then none
+  else if f.startsWith "$missing " then some (.missing (f.drop 9).toString)
+  else if f == "$extra" then some .extra
+  else if f.startsWith "$unexpected " then some (.unexpected (f.drop 12).toString)
+  else none
+
+/-- The method `m` in an instance of a generic function: `views` gives, for
+each type argument, the declaration that stands for its type parameter,
+whose names the call's keywords are. -/
+def viaMethod (views : List (Name × Name)) (m : Name) : Name :=
+  "$via " ++ "\n".intercalate (views.map (fun (s, a) => s ++ "=" ++ a) ++ [m])
+
+/-- The method that `m` names, and what stands for each type argument if it
+is one of an instance (`viaMethod`). -/
+def viaParts (m : Name) : List (Name × Name) × Name :=
+  if !m.startsWith "$via " then ([], m) else
+    let parts := (m.drop 5).toString.splitOn "\n"
+    (parts.dropLast.filterMap fun v => match v.splitOn "=" with
+      | [s, a] => some (s, a)
+      | _ => none, parts.getLastD "")
+
+/-- The callee `f` of a call whose arguments are bound, so that `f` names
+one declaration: its internal name, even of the first of a set of
+overloads, which bears the name that the set shares. -/
+def boundCallee (f : Name) : Name := "@" ++ f
+
+/-- The declaration that the callee `f` names, if the arguments of the call
+are bound (`boundCallee`). -/
+def boundName? (f : Name) : Option Name :=
+  if f.startsWith "@" then some (f.drop 1).toString else none
+
+end MojoGrimoire.Core

@@ -51,7 +51,7 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
       | .returned r => do modify ({ · with depth := d }); pure r
       | e => throw e
 
-/-- Destroys each owned variable's remainder in `env`, in order. -/
+/-- Destroys each owned remainder in `env`, in order. -/
 def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -75,7 +75,7 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
     r.location
 
 /-- The value of `e`; a call returning a reference gives its target. A
-literal that initializes a value, `standing`, builds the literals among
+literal initializing a value, `standing`, builds the literals among
 its elements in their turn (`standingOperand`, #1397). -/
 def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Value :=
@@ -133,7 +133,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
           evalReleased (evalExpr prog n env · standing) locate (dropAll prog n env) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
-/-- Takes and destroys the values in the places `ps`, in order. -/
+/-- Destroys the values in the places `ps`. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -183,7 +183,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
       (← loadGetter prog n env fd args pre early post).read
     | .intElem b i pre early post => loadElem (loadOperand prog n env) (dropAll prog n env) b i pre early post
 
-/-- Calls the getter `fd` of a late subscript, releasing `pre`, `early` and `post`, also if it raises. -/
+/-- Calls the getter `fd` of a late subscript, releasing its drops, also if it raises. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
     (pre early post : List Place) : EvalM Result :=
   match fuel with
@@ -199,10 +199,10 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
 
 /-- The arguments of a call read (`loadPending`). -/
 def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
-    (reflected := false) : EvalM (List Arg) :=
+    (turns : List Nat := []) : EvalM (List Arg) :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps reflected (loadGetter prog n env)
+  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps turns (loadGetter prog n env)
 
 /-- The argument that the pending argument `p` gives once it is read. -/
 def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg :=
@@ -262,7 +262,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     fin r args
     pure r.narrow
 
-/-- Evaluates a call, construction or method call, releasing what it made (#199). -/
+/-- Evaluates a call, releasing what it made (#199). -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
@@ -274,16 +274,16 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with
     | .call f args =>
-      match findStruct prog f, findCallee prog f, f, args with
+      match calleeStruct prog f, findCallee prog f, f, args with
       | some sd, _, _, _ =>
-        constructWith prog n (evaluators prog n env) sd args (emptyStruct prog n sd) (dropAll prog n env pre)
-          (evalArgs prog n env) (loadArgs prog n env) (callFun prog n · · · ·) ev ld (destroy prog n) get
-          fin raised discard
+        constructWith prog n (evaluators prog n env) f sd args (emptyStruct prog n sd) (dropAll prog n env pre)
+          (evalArgs prog n env) (loadArgs prog n env · (calleeTurns f).1) (callFun prog n · · · ·) ev ld
+          (destroy prog n) get fin raised discard
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args [] f
-        let as ← loadArgs prog n env ps (reflectedCallee f)
+        let as ← loadArgs prog n env ps (operandTurns f)
         dropAll prog n env pre
-        callFun prog n fd as (fun r as => fin 0 ps (pure r.owned) as) (raised 0 ps)
+        callTurned (callFun prog n · · · ·) f 0 fd as (fun r => fin 0 ps (pure r.owned)) (raised 0 ps)
       | none, none, "print", args | none, none, "String", args | none, none, "$String$write", args =>
         writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>

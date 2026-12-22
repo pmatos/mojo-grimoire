@@ -117,19 +117,19 @@ def copiesFirst (ctx : Ctx) (src : Expr) (args : List Expr) (pre : List Place) :
 literal that a setter assigns is built in its own turn. -/
 def releasesCopies (src e : Expr) : Bool :=
   wrapLiteral e && match src with
-    | .call f _ => operandOrder f != .assignment
+    | .call f _ => !(operandOrder f).assigns
     | _ => true
 
 /-- The order of last copies pending at each getter and at each literal. A
 copy after a getter waits for a later one. The receiver of a getter and a
 place that a later operand loads remain live. A plain read, even earlier in
-the argument list, loads after the getters. The operands of a reflected
-operator are loaded from the right. -/
+the argument list, loads after the getters. Operands that have turns are
+loaded by them. -/
 def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) := Id.run do
   let (order, receiver) := copyInputs ctx src
   let pending := (pendingLoads ctx order args).map fun l => (l, loadUses ctx l.expr)
   let plain := (pending.filter fun (l, _) => !l.getter && !l.copy).flatMap (·.2)
-  let loads := if order.isReflected then pending.reverse else pending
+  let loads := inTurn order.turns pending
   let mut copied := receiver
   let mut out := []
   let mut remaining := loads
@@ -149,7 +149,7 @@ def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) :
     if l.copy && !literal then
       let source := if l.getter then (operandLoads ctx l.expr).flatten else slots
       copied := diff copied source ++ ctx.owned.filter source.contains
-  return if order.isReflected then out else out.reverse
+  return inText order.turns out.reverse
 
 /-- Restrict the groups before getters and literals to a call's actual
 pre-call releases. Slots that are live later, borrowed or moved cannot occur.

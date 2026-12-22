@@ -279,6 +279,15 @@ type parameter whose bound does not give `Movable`, and
 `Deinitable` left where it would be destroyed. Both apply even when every
 call passes `Int`, since the body is checked once against its bounds.
 
+## A keyword that names no parameter
+
+On 2026-12-21 the human ruled a class of its own for an argument given by
+a keyword that fills no parameter (#1740): `unexpectedKeyword`, for
+"unexpected keyword argument 'x'". The same words about a parameter in
+square brackets take it too, and so does a keyword of a subscript that
+names the parameter of the new value. A missing argument and a positional argument
+too many stay `arityMismatch`.
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

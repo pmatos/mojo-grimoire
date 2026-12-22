@@ -369,7 +369,7 @@ def backsIn (prog : Program) (env : Env) (prms : List Param) (args : List Expr) 
 /-- Whether the call `e` writes back (`backsIn`): a call of a function, a
 construction, a method call or a call of a function value. -/
 def writesBack (prog : Program) (env : Env) : Expr → Bool
-  | .call f args => match findStruct prog f with
+  | .call f args => match calleeStruct prog f with
     | some sd => sd.init.any fun fd => backsIn prog env fd.params.tail args
     | none => (findCallee prog f).any fun fd => backsIn prog env (callParams fd args) args
   | .method p m args =>

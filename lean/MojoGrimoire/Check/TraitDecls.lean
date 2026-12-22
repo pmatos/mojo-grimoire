@@ -14,7 +14,8 @@ the struct, they return that type, and the method raises only if the
 requirement does. Each parameter of the method, `self` included, has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument stands in for one that
-changes it or owns it, never the reverse.
+changes it or owns it, never the reverse. The names of the parameters may
+differ, but not where one of the two takes an argument by its name alone.
 -/
 
 namespace MojoGrimoire.Core
@@ -68,13 +69,25 @@ convention `r` of the requirement's: the same, or `read` for `mut` or
 def convFits (r c : Conv) : Bool :=
   c == r || (c == .read && (r == .mutable || r == .owned))
 
+/-- The markers among the parameters of the method `m` of `s`. -/
+def methodMarkers (prog : Program) (s m : Name) : Markers :=
+  (prog.markers.lookup (s ++ "." ++ m)).getD {}
+
+/-- Whether the parameters `ps`, with the markers `m`, have the names of
+the parameters `qs`, with the markers `n`, at each index where one of the
+two takes its name alone (#1740). -/
+def keywordsAgree (m n : Markers) (ps qs : List Param) : Bool :=
+  (ps.zip qs).zipIdx.all fun ((p, q), i) =>
+    !(m.keywordOnly i || n.keywordOnly i) || p.name == q.name
+
 /-- Whether the method `fd` of the struct `s` fits the requirement `req`
 of the trait `k`. -/
-def fitsRequirement (k s : Name) (req fd : FunDecl) : Bool :=
+def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
   let ty (t : Ty) := Ty.renameStruct k s t
   baseName fd.name == req.name && fd.params.length == req.params.length &&
     (req.params.zip fd.params).all (fun (r, p) => ty r.ty == p.ty && convFits r.conv p.conv) &&
-    ty req.result == fd.result && (!fd.raises || req.raises)
+    ty req.result == fd.result && (!fd.raises || req.raises) &&
+    keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
@@ -84,7 +97,7 @@ requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
   (conformedTraits prog sd).findSome? fun t =>
     let reqs := t.methods.filter fun fd => t.required.contains fd.name
-    if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement t.name sd.name req fd &&
+    if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement prog t.name sd.name req fd &&
         t.statics.contains req.name == sd.statics.contains (baseName fd.name)) then none
     else some t.name
 

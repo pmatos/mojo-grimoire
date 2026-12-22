@@ -274,9 +274,9 @@ MojoGrimoire.Interp.evalOperand 4298663451131066980
 
 MojoGrimoire.Interp.loadOperand 10765216107687199468
 
-MojoGrimoire.Interp.loadGetter 8987323519955374800
+MojoGrimoire.Interp.loadGetter 8922183704241940667
 
-MojoGrimoire.Interp.loadArgs 12070622380817695803
+MojoGrimoire.Interp.loadArgs 7581420752296768091
 
 MojoGrimoire.Interp.loadArg 677847629329507819
 
@@ -286,7 +286,7 @@ MojoGrimoire.Interp.evalArgs 17982720647138847531
 
 MojoGrimoire.Interp.callFun 3517678620110813627
 
-MojoGrimoire.Interp.evalCall 9949559158785658462
+MojoGrimoire.Interp.evalCall 5848927536377942646
 
 MojoGrimoire.Interp.evalListArg 17453919976538913537
 
@@ -318,5 +318,5 @@ MojoGrimoire.Interp.writingResult 6556142606581932899
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 
-MojoGrimoire.Interp.assignTo 6772083850753377551
+MojoGrimoire.Interp.assignTo 11000658798776036219
 ```

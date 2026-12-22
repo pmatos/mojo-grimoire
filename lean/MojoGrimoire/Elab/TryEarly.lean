@@ -27,7 +27,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 initializer declared `raises`, or a name the program does not declare. -/
 def callRaises (prog : Program) (f : Name) : Bool :=
   f == "$raise" ||
-  match prog.funs.find? (·.name == f), findStruct prog f with
+  match findFun prog f, calleeStruct prog f with
   | some fd, _ => fd.raises
   | none, some sd => sd.init.any (·.raises)
   | none, none => true

@@ -33,7 +33,8 @@ be unrecognized.
   overloaded initializers, operators and the other methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
-- Keyword arguments and default values of parameters
+- Keyword arguments of the standard library, of subscripts and in square
+  brackets, and default values other than literals
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - Modules and packages. Of `import`, only the lines `from std.hash import …`

@@ -273,7 +273,7 @@ def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
 struct or the built-in result of `Error`, `String`, `len` or `print`.
 Keep a declared type even when construction fails. -/
 def unsignedResult (prog : Program) (f : Name) : Option Ty :=
-  if (findStruct prog f).isSome then some (.struct f)
+  if (calleeStruct prog f).isSome then some (.struct f)
   else if f == "Error" || f == "$caught" then some (errorTy prog)
   else if f == "String" then some .string
   else if f == "len" then some .int

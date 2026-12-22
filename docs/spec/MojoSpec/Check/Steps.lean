@@ -153,7 +153,7 @@ MojoGrimoire.Check.literalEvents 17698406865528779445
 
 MojoGrimoire.Check.elementEvents 4714078222831690111
 
-MojoGrimoire.Check.operandEvents 4165467069103699712
+MojoGrimoire.Check.operandEvents 4144929676814283039
 
 MojoGrimoire.Check.settleSteps 3367917570052089572
 

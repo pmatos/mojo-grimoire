@@ -192,11 +192,11 @@ MojoGrimoire.Check.checkStruct 3981504722792493765
 
 MojoGrimoire.Check.checkCopying 8344748243119820436
 
-MojoGrimoire.Check.located 11535487673203300165
+MojoGrimoire.Check.located 18251625983206666024
 
 MojoGrimoire.Check.declBodies 8836073345669201658
 
-MojoGrimoire.Check.checkFlow 8552941358225016227
+MojoGrimoire.Check.checkFlow 3250292947932836908
 
 MojoGrimoire.Check.memberName 16227513644646732290
 

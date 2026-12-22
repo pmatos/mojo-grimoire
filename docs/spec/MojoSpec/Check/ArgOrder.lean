@@ -71,7 +71,7 @@ the index of a late getter is evaluated in its turn instead
 later operands are located.
 :::
 
-:::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest
+:::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest MojoGrimoire.Check.misfitsInTurn
 *Rule: what comes after an argument.* After a failed match, the own
 expressions of the later arguments are typed; when the error is an
 implicit copy, or a literal passed to a $`\mathsf{Bool}` that no
@@ -81,6 +81,8 @@ tier, the later
 arguments are also matched with the checks of copies off, so that a
 later misfit comes before it. The elements of
 a literal are checked in their own order, with nothing after them.
+Arguments that have turns are matched in the order of the parameters
+(`misfitsInTurn`): first by their types, then by the copies that they need.
 :::
 
 :::readable MojoGrimoire.Check.resultError MojoGrimoire.Check.unindexed MojoGrimoire.Check.methodRef MojoGrimoire.Check.copiesRef MojoGrimoire.Check.resultArg MojoGrimoire.Check.valueArg
@@ -157,7 +159,7 @@ MojoGrimoire.Check.listIndexOrder 9321236622033717286
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
-MojoGrimoire.Check.deferList? 5448593170281954835
+MojoGrimoire.Check.deferList? 8154875400930800415
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
@@ -167,13 +169,13 @@ MojoGrimoire.Check.lateArg 15344111561871230724
 
 MojoGrimoire.Check.lateCheck 14688885522959578877
 
-MojoGrimoire.Check.copyTier 8706737927914483623
+MojoGrimoire.Check.copyTier 1770156085222840069
 
 MojoGrimoire.Check.misfitRest 14395197415955495203
 
 MojoGrimoire.Check.argRest 12667048810601651099
 
-MojoGrimoire.Check.resultError 13824006615474926650
+MojoGrimoire.Check.resultError 4829653611084448874
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 
@@ -194,4 +196,6 @@ MojoGrimoire.Check.asElement 1459638424109451345
 MojoGrimoire.Check.lateMutArg 15565944927498082300
 
 MojoGrimoire.Check.storedGetter 13487352041389888293
+
+MojoGrimoire.Check.misfitsInTurn 8522121578342970888
 ```

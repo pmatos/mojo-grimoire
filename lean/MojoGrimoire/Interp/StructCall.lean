@@ -142,7 +142,8 @@ def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → Eval
   | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev w)))
   | v => pure v
 
-/-- Constructs the struct `sd` with the arguments `args`, Mojo's `S(args)`.
+/-- Constructs the struct `sd` with the arguments `args`, Mojo's `S(args)`,
+through the callee `f`, which holds the turns of the arguments (`calleeTurns`).
 With an initializer, its `self` is a new blank value (`blank`), passed
 before the arguments, which `prepare` evaluates and `load` reads; `call`
 runs it. A struct with none is built field by field from the arguments,
@@ -150,8 +151,8 @@ each field then moved into place (`fieldsMoved`). The places `pre` die
 (`dropPre`) once the arguments are read, and `fin` and `raised` finish the
 call as it returns or raises (`callEnds`). A `discard`ed result is not read
 back. -/
-def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDecl) (args : List Expr)
-    (blank : EvalM Value) (dropPre : EvalM Unit)
+def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (f : Name) (sd : StructDecl)
+    (args : List Expr) (blank : EvalM Value) (dropPre : EvalM Unit)
     (prepare : List Param → List Expr → EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
     (call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → (List Arg → EvalM Unit) → EvalM Result)
     (operand : Expr → EvalM Operand) (loadOperand : Operand → EvalM Value) (destroy : Value → EvalM Unit)
@@ -163,10 +164,10 @@ def constructWith (prog : Program) (fuel : Nat) (ev : Evaluators) (sd : StructDe
     let ps ← prepare fd.params.tail args
     let as := .place self :: (← load ps)
     dropPre
-    let _ ← call (initReturns fd) as (fun _ as => fin 1 ps (take self) as) (raised 1 ps)
+    let _ ← callTurned call f 1 (initReturns fd) as (fun _ => fin 1 ps (take self)) (raised 1 ps)
     pure (.value (← if discard then pure .none else readRef self))
   | none => do
-    let v ← fieldwiseValue prog sd operand loadOperand destroy args getter
+    let v ← fieldwiseValue prog sd operand loadOperand destroy args getter (calleeTurns f).1
     let moves := fieldsMoved prog fuel ev v
     dropPre
     fin 0 [] moves []

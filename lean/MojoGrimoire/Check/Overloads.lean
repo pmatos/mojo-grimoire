@@ -174,16 +174,28 @@ def Score.better (s t : Score) : Bool :=
       (s.mismatches < t.mismatches ||
         (s.mismatches == t.mismatches && s.bindings < t.bindings)))
 
-/-- The candidate a call of the arguments `args` runs among `cands`: the
-one that fits best (`Score.better`), none when none fits, and none of them
-when the best fit is a tie. -/
-def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
-  let scored := cands.filterMap fun c => (candidateScore prog args c).map (c, ·)
+/-- The candidate a call runs among those that fit it, each with its score:
+the one that fits best (`Score.better`), none when none fits, and none of
+them when the best fit is a tie. -/
+def pickScored (scored : List (Candidate × Score)) : Pick :=
   match scored with
   | [] => .noneFit
   | first :: rest =>
     let best := rest.foldl (fun (bc, bs) (c, s) => if s.better bs then (c, s) else (bc, bs)) first
     if scored.countP (fun (_, s) => s == best.2) == 1 then .one best.1 else .ambiguous
+
+/-- The candidate a call of the arguments `args` runs among `cands`. -/
+def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
+  pickScored (cands.filterMap fun c => (candidateScore prog args c).map (c, ·))
+
+/-- The candidate a call runs among `cands`, each with the parameters that
+an argument fills, and that argument (#1740). A parameter that takes its
+default value counts for nothing. -/
+def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg))) : Pick :=
+  pickScored (cands.filterMap fun (c, given) =>
+    let (ps, args) := given.unzip
+    (scoreArgs prog ps args).map fun (conv, mism) =>
+      (c, ⟨conv, mism, ps.length + ps.countP (·.conv == .ref)⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is
