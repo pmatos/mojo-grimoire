@@ -93,7 +93,7 @@ example program. The human asked on 2026-12-03 for all of them:
 - **Divergences where the compiler has a bug**
   (`MojoSpec/Chapters/CompilerBugs.lean`): one entry per entry of the
   [decision log](../conformance/decision-log.md) that is neither a pin nor
-  resolved, saying what the fixed compiler does.
+  resolved or withdrawn, saying what the fixed compiler does.
 - **Divergences where the spec is wrong**: every open conformance gap,
   under the epics #163 and #445, that changes which programs are valid
   (`Validity.lean`), which error a program reports (`Errors.lean`) or what

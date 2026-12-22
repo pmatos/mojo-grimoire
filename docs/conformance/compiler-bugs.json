@@ -267,13 +267,6 @@
       "entry": "compiler-bugs/d0024.json"
     },
     {
-      "decision_log": "D-0026",
-      "issue": 1028,
-      "title": "the last bits of a fractional Float64 power change with optimization",
-      "suite_programs": [],
-      "entry": "compiler-bugs/d0026.json"
-    },
-    {
       "decision_log": "D-0027",
       "issue": 1028,
       "title": "local powers in four Float8 formats saturate only at -O0",
@@ -300,13 +293,6 @@
       "title": "BFloat16 conversion changes the rounding direction or loses subnormals in arguments and loops",
       "suite_programs": [],
       "entry": "compiler-bugs/d0030.json"
-    },
-    {
-      "decision_log": "D-0031",
-      "issue": 1028,
-      "title": "Float32 and Float64 remainder can change with optimization and other printed values",
-      "suite_programs": [],
-      "entry": "compiler-bugs/d0031.json"
     },
     {
       "decision_log": "D-0032",
