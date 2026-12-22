@@ -18,10 +18,15 @@ has seven libraries and an executable:
   `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
   the disk: the printer's round trip (#499), and the elaboration recheck
-  of every accepted source program (#38, ADR-2026-12-07-0953). It needs the input
+  of every accepted source program (#38, ADR-2026-12-07-0953). The default
+  target `suiteChecks` runs them as `mojo-grimoire check-suite`, compiled
+  and on every core. It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/` and the cases
   files and templates of programs that share their setup, whose text
-  Lake traces, so that a new or changed program reruns its one module.
+  Lake traces, so that a new or changed program reruns the command and
+  rebuilds no module. As `#eval`s of the module, interpreted on one core,
+  they took over ten minutes on 30,000 programs, and changed the check's
+  hash, so the kernel replay below ran again too (2026-12-22).
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,

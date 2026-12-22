@@ -1,5 +1,4 @@
 import Lean.Data.Json
-import Lean.Elab.Command
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Check.Elaboration
@@ -25,9 +24,12 @@ trip reads the setup of such a file once, with the statements of all its
 programs. The recheck leaves out those that `tests/conformance` records as
 rejected, which have no elaboration.
 
-It is a library of its own, which needs the input directory
-`suitePrograms`: Lake traces the text of those files, so that adding or
-changing one reruns this check, and only this check.
+`mojo-grimoire check-suite TESTS` runs both, compiled and on every core, and
+the default target `suiteChecks` of the package runs that command, so every
+build does. Lake traces the text of the programs there, so that adding or
+changing one reruns the command and compiles nothing. Both were `#eval`s of
+this module until 2026-12-22: Lean's interpreter took over ten minutes on
+the 30,000 programs, on one core, after every change to one of them.
 -/
 
 namespace MojoGrimoireSuite
@@ -101,6 +103,10 @@ def groups (tests : System.FilePath) : IO (Array Group) := do
   let cases := (← tests.walkDir).filter (·.toString.endsWith ".cases.json")
   pure (files ++ (← (cases.qsort (·.toString < ·.toString)).mapM casesGroup))
 
+/-- `f` of each element of `xs`, computed on every core. -/
+def parallelMap {α β : Type} (f : α → β) (xs : Array α) : Array β :=
+  (xs.map fun x => Task.spawn fun _ => f x).map Task.get
+
 /-- Why the program of the text `source` does not come back from its
 printed text, if it does not. A text that the parser does not read is
 skipped. -/
@@ -135,16 +141,10 @@ def checkRoundTrips (tests : System.FilePath) : IO Unit := do
   let found := (all.map (·.members.size)).sum
   if found < minimumFiles then
     throw (IO.userError s!"found {found} programs under {tests}, fewer than {minimumFiles}")
-  let problems := all.flatMap groupProblems
+  let problems := (parallelMap groupProblems all).flatten
   unless problems.isEmpty do
     throw (IO.userError (s!"the printer's round trip fails on {problems.size} programs:\n" ++
       "\n".intercalate problems.toList))
-
-open Lean Elab Command in
-#eval show CommandElabM Unit from do
-  let here : System.FilePath := ⟨← getFileName⟩
-  let lean := here.parent.getD "."
-  checkRoundTrips (lean / ".." / "tests")
 
 open MojoGrimoire.Check MojoGrimoire.Elab
 
@@ -181,8 +181,8 @@ def checkRechecks (tests : System.FilePath) : IO Unit := do
     (·.members.filter fun m => !(m.rejected && m.name.startsWith suite))
   let mut accepted := 0
   let mut problems : Array String := #[]
-  for file in files do
-    match recheck file.text with
+  for (file, result) in files.zip (parallelMap (recheck ·.text) files) do
+    match result with
     | none => pure ()
     | some (true, _) => accepted := accepted + 1
     | some (false, why) =>
@@ -195,10 +195,18 @@ def checkRechecks (tests : System.FilePath) : IO Unit := do
     throw (IO.userError (s!"{problems.size} accepted programs are rejected after elaboration:\n" ++
       "\n".intercalate problems.toList))
 
-open Lean Elab Command in
-#eval show CommandElabM Unit from do
-  let here : System.FilePath := ⟨← getFileName⟩
-  let lean := here.parent.getD "."
-  checkRechecks (lean / ".." / "tests")
+/-- `mojo-grimoire check-suite TESTS`: both checks on the programs under
+`TESTS`. It fails with what is wrong when one of them does. -/
+def main (args : List String) : IO UInt32 := do
+  let [tests] := args
+    | IO.eprintln "Usage: mojo-grimoire check-suite TESTS"
+      return 2
+  try
+    checkRoundTrips tests
+    checkRechecks tests
+    return 0
+  catch e =>
+    IO.eprintln e.toString
+    return 1
 
 end MojoGrimoireSuite
