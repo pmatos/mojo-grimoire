@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'num': value passed to 'n' cannot be converted from 'Int, Bool[SIMDLength(Int(2))]' to 'Int'"
+}

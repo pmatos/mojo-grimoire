@@ -1,0 +1,8 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "num 1"
+  ],
+  "class": null,
+  "diagnostic": "`Optional.value()` called on empty `Optional`. Consider using `if optional:` to check whether the `Optional` is empty before calling `.value()`, or use `.or_else()` to provide a default value."
+}

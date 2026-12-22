@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "arityMismatch",
+  "diagnostic": "'Optional' failed to infer parameter 'T', specify the parameter or use '_' or '...' to unbind the parameter explicitly"
+}

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'Int, Bool[SIMDLength(Int(2))]' in assignment"
+}

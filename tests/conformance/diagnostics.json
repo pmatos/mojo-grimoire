@@ -90,6 +90,34 @@
       "class": "valueAsType"
     },
     {
+      "pattern": "^cannot use a dynamic value in operator argument$",
+      "class": "valueAsType"
+    },
+    {
+      "pattern": "^invalid call to '.*': cannot use a dynamic value in a parameter list$",
+      "class": "valueAsType"
+    },
+    {
+      "pattern": "^expected a type, found a tuple value; use 'Tuple\\[\\.\\.\\.\\]' to write a tuple type$",
+      "class": "valueAsType"
+    },
+    {
+      "pattern": "^cannot declare '.*' without a contextual type from its initializer$",
+      "class": "invalidType"
+    },
+    {
+      "pattern": "^cannot unpack value of type '.*' into \\d+ values$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^unexpected parameter$",
+      "class": "arityMismatch"
+    },
+    {
+      "pattern": "^'.*' failed to infer parameter '.*', specify the parameter or use '_' or '\\.\\.\\.' to unbind the parameter explicitly$",
+      "class": "arityMismatch"
+    },
+    {
       "pattern": "^expected a type, not a value$",
       "class": "valueAsType"
     },

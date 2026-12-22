@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "3",
+    "caught EmptyOptionalError[SIMD[DType.int, 1]]()"
+  ],
+  "class": null,
+  "diagnostic": null
+}
