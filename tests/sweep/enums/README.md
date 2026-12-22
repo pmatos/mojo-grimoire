@@ -16,6 +16,8 @@ does with them, the points 4 to 8, and
      initializers and `comptime` members, before or after the cases
      (`en_method`, `en_case_after_def`, `en_static`, `en_comptime`,
      `en_init`), and take parameters and traits (`en_generic`, `en_trait`).
+     Inside it, a parameter `X` is written `Self.X`, else it is
+     `unknownVariable` (`un_generic_infer`).
      It has no fields (`en_var`).
    - **`union K:`** is the same, but each case has parentheses, with the
      types of the values it holds: `case one(Int)`, `case nil()` (`un_basic`,
@@ -68,7 +70,6 @@ The model step needs a class, or a ruling, for each of these.
 | a value that lacks a trait | case 'a' has non-'Copyable' payload type 'M' | `un_copy_decl_bad`, `un_ref_payload` |
 | a copy initializer in an enum | trivial types must not declare explicit copy constructors; ... | `en_copyinit` |
 | `.a` where no type is known | cannot resolve inferred member without a contextual type | `en_dot_noctx` |
-| a parameter with no `Self.` | unqualified access to struct parameter 'X'; use 'Self.X' instead | `un_generic_infer` |
 | a pattern of another type's case | cannot match value of type 'E' against enum case of type 'K' | `en_pat_other` |
 | a pattern for no case | 'zz' is not a case of 'E' | `en_pat_unknown`, `un_pat_unknown` |
 | a value for an enum's case | enum case 'a' has no associated value | `en_pat_parens` |
