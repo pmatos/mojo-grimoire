@@ -280,7 +280,8 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op
 /-- Save the call's location before a write: a subscript whose getter
 returns a reference, and whose struct has no setter (`getsReference`), is
 a call of that getter (`getterCalls`), located before the value, also
-under a field or an element (`refSubscript`, #1582).
+under a field or an element (`refSubscript`, #1582). A conditional that names
+one of two places is located first too (#1753).
 An augmented assignment also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
 in a block are the same. With them comes what the inferred store then needs:
@@ -291,7 +292,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let p := if refSubscript prog env p
       then getterCalls prog env (toString env.vars.length) p else p
     let (x, e) ← targetCall p
-    guard (env.refResult prog e)
+    guard (e matches .call "$if" _ || env.refResult prog e)
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
   | .expr (.call f [.place p, rhs]) => do
     let (_, op) ← augOps.find? (·.1 == f)
@@ -302,7 +303,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       else if let some (s, t) := through
       then (fun q => .assign q (.binary op (.place q) rhs), inPlaceThrough prog env s t op rhs)
       else (fun q => .expr (.call f [.place q, rhs]), id)
-    if (p.refCalls []).head?.any (!env.refResult prog ·.2) then none
+    if (p.refCalls []).head?.any fun (_, e) => !(e matches .call "$if" _) && !env.refResult prog e then none
     let key := match (p.refCalls []).head? with
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none

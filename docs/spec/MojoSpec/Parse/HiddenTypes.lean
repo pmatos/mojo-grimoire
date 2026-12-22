@@ -176,9 +176,9 @@ MojoGrimoire.Parse.collectionApplication 16415752793452872058
 
 MojoGrimoire.Parse.CollectionLookup 2065390320427201758
 
-MojoGrimoire.Parse.FunDecl.lookupCollections 4905431115831227315
+MojoGrimoire.Parse.FunDecl.lookupCollections 9663144941935622666
 
-MojoGrimoire.Parse.TyEnv.collectionParam 18416474855608906694
+MojoGrimoire.Parse.TyEnv.collectionParam 15630997119484058087
 
 MojoGrimoire.Check.indexErrorType 8252948533456539436
 
@@ -196,7 +196,7 @@ MojoGrimoire.Parse.TyEnv.signatureType 13230646991504792434
 
 MojoGrimoire.Parse.StructDecl.signatureTypes 4041445506042081119
 
-MojoGrimoire.Parse.StructDecl.collectionTypes 6661251127708183691
+MojoGrimoire.Parse.StructDecl.collectionTypes 13656899972198059907
 
 MojoGrimoire.Parse.resolveCollections 6837054562944671564
 

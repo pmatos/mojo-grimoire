@@ -178,7 +178,7 @@ MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
 MojoGrimoire.Parse.simpleStmt 3588488919781736364
 
-MojoGrimoire.Parse.exprTail 1478446982098134518
+MojoGrimoire.Parse.exprTail 14763429171068283712
 
 MojoGrimoire.Parse.simpleStmts 17767761193745712035
 
