@@ -1,0 +1,17 @@
+struct X(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __lt__(self, other: Self) -> Bool:
+        return self.n < other.n
+
+
+struct W:
+    pass
+
+
+#each
+$body
+#end
