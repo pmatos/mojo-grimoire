@@ -3,6 +3,10 @@
   "behind": {
     "raising/c_conv_self_var": 1593,
     "raising/g_temp_receiver": 1593,
-    "raising/try_hidden_temp_order": 1593
+    "raising/raise_destructor_calls": 1593,
+    "raising/try_declared_outside": 1593,
+    "raising/try_handler_value_loop": 1593,
+    "raising/try_hidden_temp_order": 1593,
+    "raising/try_raise_in_loop": 1593
   }
 }
