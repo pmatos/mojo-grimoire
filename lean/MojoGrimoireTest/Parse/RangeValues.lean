@@ -249,15 +249,16 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 #guard outside ["var r = range()", "var s = range(3)", "print(reversed(s))"] 3
 
 -- Iterator calls type their arguments before checking for a mutable
--- place or permission to raise. Reversal remains separate (#1387).
+-- place or permission to raise. The value that `reversed` gives stays
+-- outside the subset.
 #guard rejects ["print(iter(range()))"] "noMatchingInit"
 #guard rejects ["print(next(range()))"] "noMatchingInit"
 #guard rejects ["print(iter(range(1, 2, 3, 4)))"] "noMatchingInit"
 #guard rejects ["print(next(range(1, 2, 3, 4)))"] "noMatchingInit"
-#guard outside ["print(reversed(range()))"] 1
+#guard rejects ["print(reversed(range()))"] "noMatchingInit"
 #guard rejects ["var r = range(5)", "_ = iter(r.__iter__(1))"] "arityMismatch"
 #guard rejects ["var r = range(5)", "_ = next(r.__init__())"] "noMatchingMethod"
-#guard outside ["var r = range(5)", "_ = reversed(r.__init__())"] 2
+#guard rejects ["var r = range(5)", "_ = reversed(r.__init__())"] "noMatchingMethod"
 #guard rejects ["var r = range(5)", "var bad = r.__iter__(1)", "_ = next(bad)"] "arityMismatch"
 #guard rejects ["var r = range()", "_ = iter(r.__iter__())"] "noMatchingInit"
 #guard rejects ["var r = range(5)", "print(iter(r.__init__()))"] "noMatchingMethod"

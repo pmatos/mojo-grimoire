@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
+import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
@@ -116,6 +117,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.SignatureForm "Signatures" MojoSpec.Check.SignatureForm (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.MethodSignature "The methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
