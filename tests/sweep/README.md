@@ -198,6 +198,16 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.
+- `defaults/`: the probes of #1689, default values of parameters. Its README
+  states the rule that explains them, and its own `behind.json` lists the
+  probes on which the model is behind.
+- `variadics/` and `variadic-overloads/`: the probes of #1917, `*args`,
+  packs and `**kwargs`, and how a call chooses between overloads, variadic
+  or not. Each README states the rule that explains them, and each
+  `behind.json` lists the probes on which the model is behind.
+- `typed-errors/`: the probes of #1918, `raises MyError` and `except MyError
+  as e`. Its README states the rule that explains them, and its own
+  `behind.json` lists the probes on which the model is behind.
 - `pointers/`, `origins/` and `allocations/`: the probes of #1822, pointers
   and origins: `Pointer` as a place and a value; the origins in its type and
   in signatures, and what converts; and pointers from an address, `alloc`,
