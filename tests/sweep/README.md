@@ -247,6 +247,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   a `Span`, the second holding those on conversions, members and slices of
   other values. The README of `views/` states the rule that explains them,
   and each `behind.json` lists the probes on which the model is behind.
+- `conditional-conformance/`: the probes of #1945, methods and conformances
+  that exist only for some types. `type-of/` and `reflection/`: those of
+  #1946, the type of an expression and what a program can ask of a type.
+  `build-questions/`: those of #1947, `is_defined`, `CompilationTarget` and
+  branches for another processor. The README of each states its rule, and
+  each `behind.json` lists the probes on which the model is behind.
 - `syntax/`: the probes of #1600, what program texts the compiler reads and
   which error it reports first, with a `behind.json` of their own. Its
   README states the rule. Its syntax errors are in `tests/parse/`.
