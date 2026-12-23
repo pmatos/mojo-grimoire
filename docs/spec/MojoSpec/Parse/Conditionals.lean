@@ -43,7 +43,7 @@ of the places.
 
 ```pins
 
-MojoGrimoire.Parse.BodyScope.lower 8528748077467437701
+MojoGrimoire.Parse.BodyScope.lower 6194191777126280654
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
@@ -52,4 +52,10 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 10040607415574876062
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
 MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
+
+MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
+
+MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
+
+MojoGrimoire.Parse.BodyScope.lowerLink 6884023619641567230
 ```
