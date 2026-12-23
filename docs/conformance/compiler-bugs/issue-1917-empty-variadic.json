@@ -1,0 +1,37 @@
+{
+  "issue": 1917,
+  "title": "an overload whose `*args` receives values is preferred to one whose `*args` is empty, against the language reference",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def f(a: Int, *rest: Int):\n    print(\"f(a, *rest)\")\n\ndef f(*all: Int):\n    print(\"f(*all)\")\n\ndef main():\n    f(1)\n",
+  "compiler": "calls the second function and prints `f(*all)`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: calls the first and prints `f(a, *rest)`, or the reference states the opposite order",
+  "model": "has no variadic parameters yet; the rule in tests/sweep/variadic-overloads/README.md states what the compiler does",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Overload resolution prefers the candidate whose `*args` receives values, the reference says the one whose `*args` is empty\n\n### Bug description\n\nThe [reference on overloads](https://mojolang.org/docs/reference/function-overloads/) lists as its second rule: \"A candidate that passes no values to a `*args` argument wins.\" The compiler does the opposite when both candidates have a `*args`.\n\n### Steps to reproduce\n\n```mojo\ndef f(a: Int, *rest: Int):\n    print(\"f(a, *rest)\")\n\ndef f(*all: Int):\n    print(\"f(*all)\")\n\ndef main():\n    f(1)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nBy the reference, `f(1)` passes no values to `*rest` and one to `*all`, so the first function wins and the program prints `f(a, *rest)`.\n\n### Actual behavior\n\nIt prints `f(*all)`.\n\nThe same holds for `f(a: Int, *c: Int)` and `f(a: Int, b: Int, *c: Int)` called as `f(1, 2)`: the first is chosen, whose `*c` receives the 2. In about 1,600 generated calls with struct, `Int` and generic parameters there was no exception. A candidate with no `*args` at all does win, as the reference says further down.\n\nIf this order is intended, the sentence in the reference is what needs the fix.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: a search of modular/modular's issues for overloads with variadic parameters finds no report of it."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the overload probes of #1917 (`ov_two_var`, `ov_two_var_b`). The probes are recorded with what the compiler does."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "either the compiler or the sentence in the reference is wrong, which only Modular can say"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "prints `f(*all)`; no newer nightly was run"
+  }
+}
