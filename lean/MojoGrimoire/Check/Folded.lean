@@ -120,13 +120,32 @@ def condFolds (c : Expr) : Bool :=
   r.test.isSome || r.used
 
 mutual
+/-- Whether nothing after the statement `s` runs, or perhaps nothing: it
+leaves, as does each branch of it, or the first block of a `try` or a
+`with`. -/
+def Stmt.leaves : Stmt → Bool
+  | .ret _ | .loopExit _ | .expr (.call "$raise" _) => true
+  | .ifElse c a b => blockLeaves a && (blockLeaves b || c matches .call _ [])
+  | _ => false
+
+/-- Whether nothing after the statements `ss` runs, or perhaps nothing
+(`Stmt.leaves`). -/
+def blockLeaves : List Stmt → Bool
+  | [] => false
+  | s :: ss => Stmt.leaves s || blockLeaves ss
+end
+
+mutual
 /-- Whether the statement `s` holds a constant test that makes code dead,
-in a condition (`condFolds`) or inside an expression (`Expr.folding`). -/
+in a condition (`condFolds`) or inside an expression (`Expr.folding`). The
+test `True` of a branch that has no `else` and goes on to what follows it
+makes none dead: the branch is only a scope. -/
 def Stmt.folds : Stmt → Bool
   | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
     (Expr.folding e).used
   | .assign p e => Place.folds p || (Expr.folding e).used
   | .print es => Expr.listFolds es
+  | .ifElse (.bool true) a [] => blockLeaves a || blockFolds a
   | .ifElse c a b => condFolds c || blockFolds a || blockFolds b
   | .whileLoop c body => condFolds c || blockFolds body
   | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => false

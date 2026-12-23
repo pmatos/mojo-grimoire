@@ -36,7 +36,7 @@ private def bare : List String := ["struct Bare:", "    var xs: List[Int]", ""]
 
 -- A struct with no initializer cannot be built, and the declaration of a
 -- variable that it would initialize is still given the struct's type.
-#guard rejects (bare ++ ["def main():", "    var b = Bare([1, 2])"]) (.noInitializer "Bare")
+#guard rejects (bare ++ ["def main():", "    var b = Bare([1, 2])"]) (.arityMismatch "Bare" 1 0)
 
 -- With no initializer, the construction has no parameters, so a literal
 -- among its arguments is expected to fit nothing: its type stays `None`,

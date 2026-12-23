@@ -1,0 +1,3 @@
+{"template": "others_top.template", "cases": [
+{"name": "dw_M", "statements": ["def eat(var x: M):\n    print(\"eat\", x.n)\n\n\ndef main():\n    var xs = lm3(3)\n    xs^.deinit_with(eat)\n    print(\"end\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "--", "eat 1", "del 1", "eat 2", "del 2", "eat 3", "del 3", "end"]}
+]}

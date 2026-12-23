@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Subscripts
+import MojoGrimoire.Parse.ListConstructors
 import MojoGrimoire.Parse.Expr
 
 /-!
@@ -110,7 +111,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
     | none => match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
-      | none => bindCall prog env f args
+      | none => bindNewList prog env f none args (bindCall prog env f)
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>
@@ -123,7 +124,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | none => bindValueCall prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => .list t (bindList prog env es)
-  | .listInit t es => .listInit t (bindList prog env es)
+  | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)

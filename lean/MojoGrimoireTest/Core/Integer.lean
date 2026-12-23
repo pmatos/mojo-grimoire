@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Integer
+import MojoGrimoire.Core.TextNumbers
 
 /-!
 Scalar names, signed and unsigned boundaries and conversions on the
@@ -55,15 +55,15 @@ private def scalar := ScalarInt.ofInt
 #guard (scalar .int8 (-129)).toInt == 127
 
 -- Conversion from text has its own decimal spelling rules (#238).
-#guard (intOfString "  +0001_2_3\t").toOption == some 123
-#guard (intOfString "-0_0").toOption == some 0
-#guard (intOfString "9_223_372_036_854_775_807").toOption == some (2 ^ 63 - 1)
-#guard (intOfString "-9223372036854775808").toOption == some (-(2 ^ 63))
-#guard (intOfString ("-" ++ String.ofList (List.replicate 4096 '0') ++ "7")).toOption == some (-7)
+#guard (integerOfText "  +0001_2_3\t").toOption == some 123
+#guard (integerOfText "-0_0").toOption == some 0
+#guard (integerOfText "9_223_372_036_854_775_807").toOption == some (2 ^ 63 - 1)
+#guard (integerOfText "-9223372036854775808").toOption == some (-(2 ^ 63))
+#guard (integerOfText ("-" ++ String.ofList (List.replicate 4096 '0') ++ "7")).toOption == some (-7)
 
 private def rejects (text : String) (overflow : Bool := false) : Bool :=
   let suffix := if overflow then " String expresses an integer too large to store in Int." else ""
-  match intOfString text with
+  match integerOfText text with
   | .error msg => msg == s!"String is not convertible to integer with base 10: '{text}'{suffix}"
   | .ok _ => false
 
@@ -72,7 +72,7 @@ private def rejects (text : String) (overflow : Bool := false) : Bool :=
 #guard (List.range 128).all fun n =>
   let c := String.singleton (Char.ofNat n)
   let text := c ++ "-3" ++ c
-  if [9, 10, 11, 12, 13, 28, 29, 30, 32].contains n then (intOfString text).toOption == some (-3)
+  if [9, 10, 11, 12, 13, 28, 29, 30, 32].contains n then (integerOfText text).toOption == some (-3)
   else rejects text
 
 #guard ["", "  ", "+", "-", "- 2", "++1", "+-1", "1 2", "  7\t2 ", "_1", "+_1",

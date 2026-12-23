@@ -14,7 +14,7 @@ file:
    declarations with no bindable name, unterminated strings and unexpected
    characters.
 2. Everything else: signatures, struct members, bodies, empty bodies and
-   dedents to no enclosing indentation.
+   lines at the column of no block.
 
 So an error of the first phase is reported even when an error of the
 second stands earlier in the file. The first phase also holds an indented
@@ -65,5 +65,6 @@ and line 4 is the line after `bad`.
 | A bad dedent beside a body error, in either order | the earlier one | `syntaxAt (bad ++ misindented ++ main1) 2` and two more |
 | A bad dedent, then `x` or an unterminated string | at the later one | `syntaxAt (misindented ++ ["x"] ++ main1) 4` and two more |
 
-The model still rejects the module's docstring itself (#1008), so it
-reports a file that has one and no first-phase error at line 1.
+The members of a struct or a trait have a first phase of their own: a line
+that is no member, and a member with no name, come before the errors in the
+members' types and bodies (`checkMembers`, #1600).

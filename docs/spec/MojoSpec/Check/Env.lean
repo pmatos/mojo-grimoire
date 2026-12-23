@@ -65,7 +65,7 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a tuple literal whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -78,10 +78,11 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, and the hidden functions of numbers those of
-`numberSig`. A call that does not fit a function of the prelude with one
-declaration has the signature of `unfitSig`. The step that names an element
-which a loop made itself takes the value and gives it back.
+the signatures of `hashSig`, those on a table the ones of `tableSig`, and the
+hidden functions of numbers those of `numberSig`. A call that does not fit a
+function of the prelude with one declaration has the signature of `unfitSig`.
+The step that names an element which a loop made itself takes the value and
+gives it back.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -112,6 +113,8 @@ function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
+A list operation whose elements lack what it needs is `violatedConstraint`,
+or `unprovenConstraint` when they are of a type parameter.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
 `missingMethod`.
@@ -255,10 +258,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 10555641383905888218
+MojoGrimoire.Check.callSig 11480891314217883055
 
-MojoGrimoire.Check.methodSig 1097884935546926555
-
+MojoGrimoire.Check.methodSig 8712328319192390508
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -292,7 +294,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 10819400340295131488
+MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

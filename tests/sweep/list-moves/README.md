@@ -45,12 +45,10 @@ one with room.
 
 ## In the model
 
-The model follows points 1 to 6. It does not follow point 7: a list literal
-that is an argument moves no element, nor does an `Optional`. `+=` with a list
-whose elements are no numbers is not read (`lm_iadd*`), and a `List` made from
-a slice lacks some moves (`lm_slice`). The list is in `behind.json`.
+The model follows every point, but that a value moves into the `Optional`
+that holds it (`lm_opt`). The list is in `behind.json`.
 
 ## Not recorded
 
-`xs + ys` and `xs * n` on lists of such elements copy and move in an order
-that is not worked out here.
+`xs + ys` and `xs * n` on lists of such elements: they are in
+[list-members](../list-members/README.md), with the constructors.

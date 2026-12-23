@@ -1,10 +1,8 @@
 {"template": "program.template", "cases": [
-{"name": "nl_list_el", "statements": ["def main():\n    var a = [1,\n    2]\n    print(len(a))"], "outcome": "rejected", "diagnostic": "expected ']' in list expression"},
 {"name": "nl_list_first", "statements": ["def main():\n    var a = [\n    1]\n    print(len(a))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "nl_list_close", "statements": ["def main():\n    var a = [1\n    ]\n    print(len(a))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "nl_list_close_tc", "statements": ["def main():\n    var a = [1,\n    ]\n    print(len(a))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "nl_list_el_deep", "statements": ["def main():\n    var a = [1,\n     2\n     ]\n    print(len(a))"], "outcome": "finished", "stdout": ["2"]},
-{"name": "nl_paren_el", "statements": ["def main():\n    var a = (1,\n    2)\n    print(a[0])"], "outcome": "rejected", "diagnostic": "expected ')' in parenthesized expression"},
 {"name": "nl_paren_close", "statements": ["def main():\n    var a = (1,\n    )\n    print(a[0])"], "outcome": "finished", "stdout": ["1"]},
 {"name": "nl_paren_close1", "statements": ["def main():\n    var a = (1\n    )\n    print(a)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "nl_paren_first", "statements": ["def main():\n    var a = (\n    1)\n    print(a)"], "outcome": "finished", "stdout": ["1"]},

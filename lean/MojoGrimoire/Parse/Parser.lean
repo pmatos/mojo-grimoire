@@ -24,20 +24,6 @@ open MojoGrimoire.Core
 reads as the statement `loopExit` (#276). -/
 def loopExits : List String := Core.Name.loopExits
 
-/-- The words that Mojo reserves beyond `Core.Name.keywords`: those of
-other statements and expressions, and those it keeps for later. None of
-them can name a variable, a parameter, a field, a function or a struct,
-or stand where a type or a name is read (#929). `alias` is not among
-them. -/
-def reservedWords : List String :=
-  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
-   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
-   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
-   "__mlir_region"]
-
-/-- The keywords, which are not names. -/
-def keywords : List String := Core.Name.keywords ++ reservedWords
-
 /-- The keywords that start an expression or a pattern of their own,
 outside the subset, where a name or a type is read: a syntax error at the
 token after the keyword, which may stand on a later line, inside
@@ -52,7 +38,7 @@ def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"
 it with `allowKeyword`: a method's name in a struct, and the name of a field
 or a method after `.` (#268, #278). -/
 def memberName : P Name := do
-  let some (.ident x) ← peek | fail "expected a name"
+  let some (.ident x) ← peek | failMissing "expected a name"
   let _ ← next
   pure x
 
@@ -64,14 +50,15 @@ def name : P Name := do
       let _ ← next
       fail s!"`{x}` is a keyword"
     if keywords.contains x then fail s!"`{x}` is a keyword"
+  else fail "expected a name"
   memberName
 
 /-- Reads the name that a declaration binds: of a variable, a parameter,
 a field, a function or a struct, or fails at the line of a keyword. -/
 def bindingName : P Name := do
   if let some (.ident x) ← peek then
-    if unbindableNames.contains x then fail s!"`{x}` cannot be the name of a declaration"
-    if keywords.contains x then fail s!"`{x}` is a keyword"
+    if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
+    if keywords.contains x then failMissing s!"`{x}` is a keyword"
   memberName
 
 /-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
@@ -120,10 +107,10 @@ def fnConv : P (Option Conv) := do
   | _ => pure none
 
 /-- Reads the effects of a function type after its `)`, `thin` and
-`raises` in either order, each at most once, and gives whether it raises.
-A function type that is not `thin` is a closure's trait, which the model
-does not read (#418). -/
-def fnEffects : P Bool := do
+`raises` in either order, each at most once, and gives whether it is `thin`
+and whether it raises. A function type that is not `thin` is a trait
+(`functionTrait`, #937). -/
+def fnEffects : P (Bool × Bool) := do
   let mut thin := false
   let mut raises := false
   for _ in [0, 1] do
@@ -133,17 +120,26 @@ def fnEffects : P Bool := do
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
-  unless thin do fail "a function type that is not `thin`"
-  pure raises
+  pure (thin, raises)
+
+/-- The name of the trait of what a call takes as the function type `t` says,
+the text of the type (`isFunctionTrait`). -/
+def functionTrait : Ty → Name
+  | .fn ps r raises =>
+    "def(" ++ Print.fnParamsText none ps ++ ")" ++ (if raises then " raises" else "") ++
+      (if r == .noneType then "" else " -> " ++ Print.tyText r)
+  | t => Print.tyText t
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional"]
+def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
 
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
-  pure (appliedGenerics.contains s || ((← get).library && libraryGenerics.contains s))
+  let st ← get
+  pure (appliedGenerics.contains s || (importedGenerics.contains s && st.imports.contains s) ||
+    (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -245,11 +241,12 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let raises ← fnEffects
+      let (thin, raises) ← fnEffects
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
-      return .fn ps r raises
+      let t := Ty.fn ps r raises
+      return if thin then t else .struct (functionTrait t)
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
@@ -288,7 +285,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
       if (← atSym "[") || (← atSym ".") then
-        return .struct (s ++ (← typeSuffix value (ty value argument fuel) fuel))
+        return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and

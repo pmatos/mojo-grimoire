@@ -18,6 +18,14 @@ open MojoGrimoire.Core
 /-- The callee of the function `f` of the numbers of the type `t`. -/
 def numberCallee (f : Name) (t : NumTy) : Name := "$number$" ++ f ++ "$" ++ t.key
 
+/-- The signature of the function `g` of a codepoint's number of the type `t`
+(#1820): the text of the codepoint, and whether there is one. -/
+def codepointSig (g : Name) (t : Ty) : Option Signature :=
+  match g with
+  | "chr" => some (readingSig [t] .string)
+  | "haschr" => some (readingSig [t] .bool)
+  | _ => none
+
 /-- The function and the type of the numbers that the callee `f` names, if
 it is a `numberCallee`. -/
 def numberCall? (f : Name) : Option (Name × NumTy) :=
@@ -37,6 +45,7 @@ def numberFunctions : List Name :=
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
   let (g, t) ← numberCall? f
+  if let some sig := codepointSig g (.num t) then return sig
   guard (numberFunctions.contains g)
   let t := Ty.num t
   match g with
@@ -100,6 +109,7 @@ def unfitSig (f : Name) : Option Signature :=
   | "abs" => some ⟨none, [⟨.read, "value", .struct "Absable"⟩], .int, none, false⟩
   | "divmod" => some ⟨none, [⟨.read, "numerator", .struct "SIMD"⟩, ⟨.read, "denominator", .struct "SIMD"⟩], .int, none, false⟩
   | "swap" => some ⟨none, [⟨.mutable, "lhs", .struct "Movable"⟩, ⟨.mutable, "rhs", .struct "Movable"⟩], .noneType, none, false⟩
+  | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
   | "hash" => some hashFunSig
   | f => if f.startsWith misfitMark then mathSig (f.drop misfitMark.length).toString else none
 

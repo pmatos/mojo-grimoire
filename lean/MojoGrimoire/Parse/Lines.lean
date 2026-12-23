@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Expr
-import MojoGrimoire.Parse.Unpacking
+import MojoGrimoire.Parse.WithForm
 
 /-!
 The pieces of a line of statements: how it ends, a docstring on a line of its
@@ -39,6 +39,10 @@ def atDocstring : P Bool := do
   | some (.str _), some .newline => pure true
   | _, _ => pure false
 
+/-- Whether nothing but the ends of lines and blocks is left of the file. -/
+def atEnd : P Bool := do
+  pure ((← get).toks.all fun t => t.tok == .newline || t.tok == .dedent)
+
 /-- The compiler's error for a function's or a struct's body that holds
 only its docstring (#939, #980). -/
 def emptyBody : String :=
@@ -46,31 +50,27 @@ def emptyBody : String :=
 
 /-- Reads the docstring that starts a function's or a struct's body, and
 the end of its line, when it is the whole body, and says whether it was:
-on the line of the `:` (`line`) unless the next line is deeper or starts
-with `;`, and on lines of their own when the block ends after it. Such a
+on the line of the `:` (`line`) unless the next line is deeper, and on lines of their own when the block ends after it. Such a
 body is "body must not be empty", at the docstring's last line, unless
 the file ends after it (#939, #980). An error at file scope is reported
 before it (`fileScopeError`). -/
 def docstringOnly (line : Bool) : P Bool := do
   unless ← atDocstring do return false
   let whole := match ← peek3 with
-    | some (.lineSemi _) | some (.indent _) => false
+    | some (.indent _) => false
     | some .dedent => true
     | _ => line
   unless whole do return false
   let _ ← next
-  unless ((← get).toks.drop 1).all (fun t => t.tok == .newline || t.tok == .dedent) do
-    fail emptyBody
+  unless ← atEnd do fail emptyBody
   let _ ← next
   pure true
 
 /-- Reads the end of a simple statement: the end of its line, or a `;`
 and then the end of the line or, as it says, another simple statement on
-the same line, which must not be a compound one. A `;` that starts the
-next line, past the context, is such a `;` (`acceptLineSemi`, #906). -/
+the same line, which must not be a compound one. -/
 def lineEnd : P Bool := do
-  let semi ← if ← acceptSym ";" then pure true else acceptLineSemi
-  if semi then
+  if ← acceptSym ";" then
     if (← peek) == some .newline then
       let _ ← next
       pure false
