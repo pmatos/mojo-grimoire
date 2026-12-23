@@ -64,26 +64,34 @@ def readsPointee (ctx : Ctx) : Expr → Bool
   | _ => false
 
 /-- The slots of `d` that die before the store, in the order of `owned`,
-when the top operation of `e` reads the old value of `p` where it is
-(#252), directly or, for a slot, through a reference (#453); `none`
-otherwise. An old whole slot or field dies in its place, and an element's
-or a reference's old value dies at the store, after the rest. -/
+when the value of `e` waits until they have died: the top operation of `e`
+reads the old value of `p` where it is (#252), directly or, for a slot,
+through a reference (#453), or it is a call that may raise (`raisesAtTop`).
+It is `none` otherwise. An old whole slot is among them, and dies in its
+place. When the store reads a reference that `e` gives, only those that die
+before the old slot are, since the store then copies. An old field dies in
+the place of its variable, and an element's or a reference's old value dies
+at the store, after the rest. -/
 def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
   let before (x : Place) :=
     if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
+  let raising := raisesAtTop ctx.prog (placeTyOf ctx.prog ctx.env) e
+  let waits := (locSlots ctx.prog ctx.sl ctx.env e).isEmpty
   if ctx.sl.isSlot p then
-    if !(topReads ctx e).any (overlaps p) then none
-    else if d.contains p then some (before p)
+    if raising && waits then some d
+    else if !(topReads ctx e).any (overlaps p) then none
+    else if d.contains p then some (if waits then d else before p)
     else if (topDrops e').contains p then some d
     else none
   else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
-    let h : Place := .var (splitPlace p).1
-    if (topPlaces ctx e).any (overlaps p) then some (before h)
+    let h := (splitPlace p).1
+    if raising && waits then some (d.filter fun q => (splitPlace q).1 != h)
+    else if (topPlaces ctx e).any (overlaps p) then some (before (.var h))
     else if readsPointee ctx e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place) then some d
     else none
   else
     let located := if (ctx.sl.aliases.lookup (splitPlace p).1).isSome then locSlots ctx.prog ctx.sl ctx.env e else []
-    if (ctx.sl.of p).any (union (topDirect ctx e) located).contains then some d else none
+    if raising && waits || (ctx.sl.of p).any (union (topDirect ctx e) located).contains then some d else none
 
 /-- The values that the operation at the top of `e` destroys once it is
 done, before the temporaries that it borrows: the parameters among what it
