@@ -80,7 +80,7 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   addExtra (checks t)
   modify fun st => { st with fresh := st.fresh + 1 }
   if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
-  match typeWhere st.out (declScope sc.within.name) id t e with
+  match ← typeWhere st.out (declScope sc.within.name) id t e with
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
   | some (u, _) =>
     let u := settledTy u
