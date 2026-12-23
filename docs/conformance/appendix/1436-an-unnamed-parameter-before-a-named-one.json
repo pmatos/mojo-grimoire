@@ -1,7 +1,0 @@
-{
-  "program": 103201424056501,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "invalidType",
-  "diagnostic": "unnamed argument must be positional-only"
-}
