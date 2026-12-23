@@ -37,6 +37,12 @@ same way. A program has them only when it imports them, and may otherwise
 use their names for its own.
 :::
 
+:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.machineFunctions
+*Definition: the names of `std.sys`.* A program that imports one of these names
+gets a declaration of it. The first list asks about the build of the program.
+The second runs instructions of the machine, which are outside this semantics.
+:::
+
 ```pins
 
 MojoGrimoire.Core.appliedName 17271882989180540959
@@ -64,4 +70,8 @@ MojoGrimoire.Core.assertFunctions 11500708095502669173
 MojoGrimoire.Core.importedFunctions 11404001535482298494
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
+
+MojoGrimoire.Core.buildFunctions 5713101325181437345
+
+MojoGrimoire.Core.machineFunctions 2698753973557923797
 ```

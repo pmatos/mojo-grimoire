@@ -191,6 +191,24 @@ def link_flags(program: Path) -> tuple[str, ...]:
     return GMP if calls_gmp else ()
 
 
+# The model's build is for a plain x86-64 processor, whatever machine runs
+# the suite, so a program that asks about the processor is built for that
+# one (docs/decisions/semantics-build.md, #1947).
+ASKS_PROCESSOR = re.compile(r"\b(CompilationTarget|simd_width_of)\b")
+PLAIN_PROCESSOR = ("--target-cpu", "x86-64")
+
+
+def target_flags(source: str) -> tuple[str, ...]:
+    """The flags that choose the processor for a program of the text `source`."""
+    return PLAIN_PROCESSOR if ASKS_PROCESSOR.search(source) else ()
+
+
+def program_flags(program: Path) -> tuple[str, ...]:
+    """The flags that the text of the program asks for."""
+    source = program.read_text() if program.is_file() else ""
+    return (*link_flags(program), *target_flags(source))
+
+
 def run_compiler(
     program: Path,
     mojo: str,
@@ -209,7 +227,7 @@ def run_compiler(
                 "build",
                 *FP_MODE,
                 *flags,
-                *link_flags(program),
+                *program_flags(program),
                 str(program),
                 "-o",
                 str(binary),

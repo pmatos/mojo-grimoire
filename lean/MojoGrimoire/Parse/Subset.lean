@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -304,7 +305,7 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
     let outside (p : Program) : Option String :=
       let ds := declaredOn line p
       (programOutside p (ds.map (·, [])) ds).map (·.message)
-    match Comptime.expand outside raw with
+    match Comptime.expand outside (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog
     | .error (.rejected r) => throw (.rejected r)
     | .error (.outside what) => throw (.outside ⟨line, what⟩)

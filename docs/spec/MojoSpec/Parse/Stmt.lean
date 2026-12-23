@@ -119,7 +119,8 @@ with it (`addFun`), those of a later function of its name apart from those of
 the first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
 of its name comes first. The default values of parameters and the decorators
-are recorded with the program once its last declaration is read (`decls`).
+are recorded with the program once its last declaration is read (`decls`), and
+so are the questions about the build that it imports (`withBuildImports`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
@@ -157,7 +158,7 @@ MojoGrimoire.Parse.decls 17645698316676697563
 
 MojoGrimoire.Parse.parseLines 7953842507451957354
 
-MojoGrimoire.Parse.parseTokens 8671610013833621114
+MojoGrimoire.Parse.parseTokens 12470556589523075137
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 

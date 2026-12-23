@@ -352,7 +352,7 @@ def parseTokens (toks : List Token) (layout : Option SyntaxError := none) :
     throw layout
   let (raw, st) ← parsed
   let prog := bindBuiltinNames raw
-  pure (prog, st.bodies.reverse,
+  pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference, as `parseTokens`
