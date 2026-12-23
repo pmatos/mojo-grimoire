@@ -18,6 +18,8 @@ import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
+import MojoSpec.Parse.FunctionSource
+import MojoSpec.Parse.Functions
 import MojoSpec.Parse.String
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
@@ -94,6 +96,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Functions "Calls of the prelude's functions" MojoSpec.Parse.Functions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 

@@ -33,13 +33,18 @@ def librarySplice (σ : List (Name × Ty)) (t : Token) : List Token :=
         then [⟨.ident ("$" ++ (x.drop 1).toString), t.line⟩] else [t]
   | _ => [t]
 
+/-- What the text `source` declares, where `σ` gives the types that its
+names stand for. -/
+def libraryText (σ : List (Name × Ty)) (source : String) : Option Program :=
+  let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
+  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run { toks, lines := [], bodies := [], library := true } with
+  | .ok (prog, _) => some prog
+  | .error _ => none
+
 /-- The structs that the text `source` declares, where `σ` gives the types
 that its names stand for. -/
 def libraryStructs (σ : List (Name × Ty)) (source : String) : List StructDecl :=
-  let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
-  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run { toks, lines := [], bodies := [], library := true } with
-  | .ok (prog, _) => prog.structs
-  | .error _ => []
+  ((libraryText σ source).map (·.structs)).getD []
 
 /-- The first struct that `source` declares, whose names stand for the types
 that `σ` gives, once each of `texts` has its other text in its place. -/

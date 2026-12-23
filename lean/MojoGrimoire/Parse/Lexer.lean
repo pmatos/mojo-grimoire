@@ -8,7 +8,9 @@ Mojo, like Python, marks blocks by indentation. The lexer turns the start of
 each logical line into `newline`, and a change of indentation into `indent`
 or `dedent`, so that the parser sees blocks as brackets. A line that is
 empty or holds only a comment does not count. Inside parentheses or square
-brackets, a line break does not end the line, and neither does one inside
+brackets, a line break does not end the line, unless the next line is no
+deeper than the statement and carries on what is complete
+(`settleBreaks`, #1600), and neither does one inside
 a triple-quoted or continued string (#939, #1009). A comment runs from `#` to
 the end of the line. A line whose first character is `;` changes no
 indentation: its `;` is `lineSemi`, with the line's indentation, which the
@@ -249,6 +251,50 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
         next (.sym s) ((c :: cs).drop s.length) depth'
       | none => throw ⟨line, s!"unexpected character {c}"⟩
 
+/-- The words after which an expression is still to come, so that a `(` or a
+`[` after one opens a group or a list. `type_of` and `comptime` read what is
+in their parentheses as a group. -/
+def wordsBeforeOperand : List String :=
+  ["in", "not", "and", "or", "is", "if", "elif", "else", "while", "for", "return", "raise", "assert", "with",
+   "var", "ref", "comptime", "type_of"]
+
+/-- Whether an expression can end in the token `t`. -/
+def endsOperand : Tok → Bool
+  | .ident x => !wordsBeforeOperand.contains x
+  | .int _ | .float _ | .str _ => true
+  | .sym s => [")", "]", "^"].contains s
+  | _ => false
+
+/-- Whether the token `t` can carry on an expression that is complete
+without it, as an infix operator does, or a string after a string. -/
+def carriesOn : Tok → Bool
+  | .ident x => ["if", "and", "or", "in", "is", "not"].contains x
+  | .sym s => !([")", "]", ",", ":", ";", "->", "~"].contains s)
+  | .str _ => true
+  | _ => false
+
+/-- The tokens `ts` without the line breaks in brackets that end nothing.
+Such a break is a `newline` that stands before a line in brackets that is no
+deeper than its statement. It stays, and is an error, where the line carries
+on an expression that is complete, or gives an element after a comma, in
+the brackets of groups and lists alone. `groups` says of each open bracket,
+from the innermost, whether it is one of these, and `last` is the token
+before. -/
+def settleBreaks (groups : List Bool) (last : Tok) : List Token → List Token
+  | [] => []
+  | t :: rest =>
+    match t.tok with
+    | .sym s =>
+      let groups := if ["(", "[", "{"].contains s then (s != "{" && !endsOperand last) :: groups
+        else if [")", "]", "}"].contains s then groups.drop 1 else groups
+      t :: settleBreaks groups t.tok rest
+    | .newline =>
+      let next := (rest.head?.map (·.tok)).getD .newline
+      let stops := groups.all id &&
+        (endsOperand last && carriesOn next || last == .sym "," && next != .sym ")" && next != .sym "]")
+      if groups.isEmpty || rest.isEmpty || stops then t :: settleBreaks groups t.tok rest else settleBreaks groups last rest
+    | u => t :: settleBreaks groups u rest
+
 /-- One step per character, plus one to handle an open string even
 when no characters remain. -/
 def lexLine (line : Nat) (cs : List Char) (depth : Nat) (pending : Option OpenString) :
@@ -284,8 +330,8 @@ def lexLines : List String → Nat → List Nat → Nat →
       match pending with
       | some (_, held, nextStack, err) => (held, cs, nextStack, err)
       | none =>
-        if depth > 0 then ([], cs, stack, none) else
         let col := indentation cs
+        if depth > 0 then (if col ≤ stack.headD 0 then [⟨.newline, n⟩] else [], cs, stack, none) else
         match cs.drop col with
         | ';' :: rest => ([⟨.lineSemi col, n⟩], rest, stack, none)
         | _ =>
@@ -311,7 +357,8 @@ def lexLines : List String → Nat → List Nat → Nat →
 
 /-- The tokens of a `.mojo` file, with its errors. -/
 def lexAll (source : String) : Lexed :=
-  lexLines (source.splitOn "\n") 1 [0] 0 none
+  let lexed := lexLines (source.splitOn "\n") 1 [0] 0 none
+  { lexed with tokens := settleBreaks [] .newline lexed.tokens }
 
 /-- The tokens of a `.mojo` file that has no error in its text or its
 layout. -/
