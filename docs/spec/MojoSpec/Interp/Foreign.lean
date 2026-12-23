@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Interp.foreignNumbers MojoGrimoire.Interp.foreignInt
 *Definition: what a C function gets.* A C function gets the numbers that its
-arguments hold, one after the other. It takes the low bits of a number that is
+arguments hold, one after the other, and for a pointer its address. It takes the low bits of a number that is
 wider than what it declares. A narrower number has upper bits that nothing
 defines, so such a call is outside the subset.
 :::
@@ -20,7 +20,8 @@ defines, so such a call is outside the subset.
 :::readable MojoGrimoire.Interp.foreignResult
 *Definition: what a program gets.* A program takes the low bits of a result
 that is wider than the type it asks for, and for `Bool` the lowest bit. A
-struct or a tuple takes one result for each number in it.
+struct or a tuple takes one result for each number in it. A pointer takes an
+address.
 :::
 
 :::readable MojoGrimoire.Interp.magnitude MojoGrimoire.Interp.shiftLetter MojoGrimoire.Interp.onDescriptor
@@ -60,14 +61,24 @@ file that is shorter than the range.
   from where it is, or from the end, and gives the new one.
 - `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
 
-Any other C function is outside the subset, and so is a call with fewer
+Those that read and write memory follow in the next section. Any other C
+function is outside the subset, and so is a call with fewer
 arguments than the function takes. Further arguments change nothing.
+:::
+
+:::readable MojoGrimoire.Interp.startThread
+*Definition: a new thread.* `pthread_create` gets a function of the program and
+one word for it. In the model the thread runs to its end at once, before
+`pthread_create` gives 0. That is one of the orders in which a machine may run a
+program with threads, and the only one when each thread is waited for
+before anything else happens. The function takes the word as its parameter,
+which may be a pointer. Its result is kept for `pthread_join`.
 :::
 
 :::readable MojoGrimoire.Interp.foreignDepth MojoGrimoire.Interp.callForeign
 *Rule: calling a C function.* A call reads its arguments, runs the function on
-their numbers and makes a value of the type of the result. An argument that is
-an address is outside the subset.
+their numbers and makes a value of the type of the result. Only
+`pthread_create` can take a function of the program.
 :::
 
 ```pins

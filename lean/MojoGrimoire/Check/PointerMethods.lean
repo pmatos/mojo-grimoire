@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PointerTypes
+import MojoGrimoire.Core.Foreign
 
 /-!
 The methods of a pointer (#1822), Mojo's `Pointer`: a small value that names
@@ -75,13 +76,14 @@ def elementsPointer (t : Ty) : Option Signature :=
   | _ => none
 
 /-- The signature of the method `m` of a text that gives a pointer to its first
-byte (#1903). -/
+byte (#1903), or a text for C, which a change of the text ends (#1907). -/
 def textPointer (m : Name) : Option Signature :=
-  let sig (conv : Conv) (kind : PointerKind) : Option Signature :=
-    some ⟨some ⟨conv, "self", .string⟩, [], .listIter (.num (.int .uint8)) (.pointer kind (.parts [⟨"self", []⟩])), none, false⟩
+  let sig (conv : Conv) (t : Ty) (kind : PointerKind) (steps : List OriginStep := []) : Option Signature :=
+    some ⟨some ⟨conv, "self", .string⟩, [], .listIter t (.pointer kind (.parts [⟨"self", steps⟩])), none, false⟩
   match m with
-  | "unsafe_ptr" => sig .read .reading
-  | "unsafe_ptr_mut" => sig .mutable .changing
+  | "unsafe_ptr" => sig .read (.num (.int .uint8)) .reading
+  | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing
+  | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
 
 /-- The methods of a pointer that give one to the same address with another
@@ -113,6 +115,9 @@ pointer's own (`pointeeMethod`). -/
 def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Signature :=
   let self := Ty.listIter t k
   let read : Param := ⟨.read, "self", self⟩
+  if t == foreignText then
+    if m == "ptr" then some ⟨some read, [], .listIter foreignChar k, none, false⟩ else none
+  else
   match k, m with
   | .pointer .., "__getitem__" => if n == 0 then some ⟨some read, [], t, some ["self"], false⟩ else none
   | .pointer .., "$offset" => some ⟨some read, [⟨.read, "offset", .int⟩], t, some ["self"], false⟩

@@ -57,6 +57,12 @@ declaration tells which elements it may show. So is a conditional expression
 one of whose values is a view.
 :::
 
+:::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.TypedScope.foreignTextOutside
+*Definition: texts for C.* A program may keep a text for C, get the pointer to
+its characters, and pass either to a C function. To print it, to compare it, to
+ask for its length or to read one of its characters is outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
 *Pointers outside the subset.* A pointer in a tuple or in an optional value is
 outside the subset. So is a pointer with an origin of any value, such as

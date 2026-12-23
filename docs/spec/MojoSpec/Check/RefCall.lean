@@ -39,7 +39,8 @@ access: `Point(1, 2, 3).x` gives `noMatchingInit`. A place whose root is
 such a value is a part of a temporary. Releases around a call
 preserve the result's location. Locating the result leaves the read of
 its value to the use that needs it. A call that borrows an element
-after a list grows gets a fresh reference to that element. References
+after a list grows gets a fresh reference to that element, and so does one
+that gives a pointer to it. References
 invalidated by that growth remain invalid.
 :::
 

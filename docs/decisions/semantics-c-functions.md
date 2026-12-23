@@ -6,7 +6,7 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 (#1907).
 
 - **A table defines each C function** that a program may call
-  (`MojoGrimoire.Interp.runForeign`), and a program that calls another one is
+  (`MojoGrimoire.Interp.runForeign`, `MojoGrimoire.Interp.memoryFunctions`), and a program that calls another one is
   outside the subset. Rejected: calling the machine's own C library during a
   run, which would make a result depend on the machine, and proofs about a run
   impossible.
@@ -24,6 +24,19 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 - **Files** are those of [the system of the run](semantics-input.md). A call on
   standard output or error is outside the subset, because what a program prints
   is a list of lines and no file.
+- **A new thread runs to its end when it is made** (`startThread`), which is one
+  of the orders that a machine may choose. Rejected: running the parts of
+  threads in turn, which no program with one thread at a time needs.
+- **GMP's numbers and the results of threads lie outside the memory** of the
+  program. A record of GMP holds a word that leads to the number (`hide`), so a
+  program may copy the record as it may in C. Rejected: a table by the address
+  of the record, which a copy would not find.
+- **What depends on the machine has one fixed answer**: the clock advances as
+  [the clock of the library](semantics-input.md) does, `getrusage` reports the
+  addresses in use as memory, and `malloc_trim` gives 0.
+- **A text for C is a pointer** to a type that no source can name
+  (`foreignText`). So its origin, its loans and its end follow the rules of
+  pointers.
 - **`abi("C")` is part of a function's effects** (`Effect`), beside whether it
   raises: no function has both. It changes the type of the function and nothing
   that a run does.

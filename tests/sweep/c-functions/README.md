@@ -55,13 +55,15 @@ two `UInt64` in a list. The program must not look into it.
    and -1 for an address that is no multiple of 4,096, a negative `n`, an
    unknown `what`, or a page not in use. It changes nothing that can be seen,
    but for `what` 4 (`MADV_DONTNEED`): new pages are zero again, up to the end
-   of the last page, and pages of a file have the bytes of the file again.
+   of the last page, and pages of a file have the bytes of the file again. It
+   does so to the pages in use also when it gives -1 for others (`advise_hole`).
 
 **Files.**
 
 6. `open(path, 0)` gives the lowest number not in use, 3 for the first, or
    -1. The path ends at its first zero byte. A directory opens too, and reading
-   it gives -1.
+   it gives -1. A path that goes on after a file, as `a.txt/` does, leads to
+   nothing (`open_*`, `read_errors`).
 7. An open file has a position. `lseek(fd, n, 0)` sets it to `n`,
    `lseek(fd, n, 1)` moves it by `n`, `lseek(fd, n, 2)` sets it to `n` past the
    end. It gives the new position, or -1 and changes nothing for a position
@@ -85,7 +87,8 @@ two `UInt64` in a list. The program must not look into it.
 11. `pthread_create(tid, attributes, f, x)` runs `f(x)` in a new thread,
     stores its number at `tid` and gives 0. `attributes` may be 0.
     `pthread_join(tid, to)` waits until it ends, gives 0, and stores what `f`
-    returned at `to`, unless that is 0. When the thread is joined at once, the
+    returned at `to`, unless that is 0. `f` may take a pointer, and may give
+    nothing. When the thread is joined at once, the
     program does what it would do if `f` were called in place of
     `pthread_create` (`th_*`). `exit` in a thread ends the program.
 
@@ -100,9 +103,8 @@ two `UInt64` in a list. The program must not look into it.
 
 ## Not recorded
 
-- Everything about files that needs one on the disk. A probe cannot hold a
-  file yet. The random programs use `memfd_create`, which gives a file that
-  has no name, for points 7 to 9; `open` was tried by hand.
+- Files opened by C to be written or made. The random programs use
+  `memfd_create`, which gives a file that has no name.
 - Programs that end with a signal, and the insides of a GMP record.
 - `strtoull` with the prefix `0b`, which newer C libraries read.
 - `pthread_create` with a stack that cannot be had, which gives 11.
@@ -117,8 +119,13 @@ sought in and mapped. One round of 12 programs found that memory given back can
 be in use again at once. After that the script gave all 3,097 lines of 45 new
 programs. The `random_*` probes are 14 other ones.
 
+The model gives what the compiler gives on all 105,000 lines of 1,560 such
+programs, once a page not in use no longer stopped `madvise` from clearing the
+others (point 5).
+
 ## Status
 
-Steps 1 to 3 of the loop are done. The model needs a memory with addresses for
-these functions (#1903). What it does not agree on is in `behind.json` under
-#1907.
+All steps are done: the memory with addresses (#1903) carries these functions.
+What the model does not agree on is in `behind.json`: it refuses `syscall`,
+`malloc`, `exit` in a thread, a call of `open` beside `with open(…)`, and any
+use of a text for C but to pass it to a C function.

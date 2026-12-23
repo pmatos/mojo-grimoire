@@ -268,7 +268,7 @@ def overloaded (t : Ty) (m : Name) : Bool :=
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||
     (rangeType? t).isSome && m == "__init__" ||
-    t matches .listIter _ (.pointer ..) && m != "__add__" && m != "__sub__"
+    t matches .listIter _ (.pointer ..) && !["__add__", "__sub__", "ptr"].contains m
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a

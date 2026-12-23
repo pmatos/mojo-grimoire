@@ -79,7 +79,7 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   | "unsafe_mut_cast", [] => pure (.value (.pointer target))
   | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
     pure (.value (.pointer (.address (addressWord (← target.number t)))))
-  | "as_imm", [] | "copy", [] => pure (.value (.pointer target))
+  | "as_imm", [] | "copy", [] | "ptr", [] => pure (.value (.pointer target))
   | m, [.pointer other] => do
     let some op := BinOp.ofMethod m | stuck s!"unknown method {m} of a pointer"
     binary op (.int (← target.order t other)) (.int 0) >>= fun v => pure (.value v)

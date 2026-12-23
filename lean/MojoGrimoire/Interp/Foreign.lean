@@ -1,10 +1,11 @@
-import MojoGrimoire.Interp.Memory
+import MojoGrimoire.Interp.Operand
+import MojoGrimoire.Interp.ForeignMemory
 import MojoGrimoire.Core.Foreign
 
 /-!
-What the C functions do that a program may call (#1907), on numbers. A
-function that is not here is outside the subset, and so is one that takes or
-gives an address.
+Calls of C functions (#1907), and what those do that take and give numbers.
+`MojoGrimoire.Interp.ForeignMemory` has those that read and write memory. A
+function that is in neither is outside the subset.
 
 C takes the low bits of a number that is wider than what the function
 declares, and a program takes the low bits of a wider result. The other way
@@ -14,17 +15,22 @@ round the upper bits are not defined, so such a call is outside the subset
 
 namespace MojoGrimoire.Interp
 
-open MojoGrimoire.Core
+open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The numbers that the value `v` passes to a C function, where `fuel` bounds
-the depth of its parts: those of its fields for a struct, those of its elements
-for an array, and nothing for `None`. An address is none of them. -/
-def foreignNumbers : Nat → Value → Option (List Number)
-  | _, .none => some []
-  | _, .bool b => some [.bool b]
-  | n + 1, .struct _ fs => ((fs.map (·.2)).mapM (foreignNumbers n)).map (·.flatten)
-  | n + 1, .list vs _ => (vs.toList.mapM (foreignNumbers n)).map (·.flatten)
-  | _, v => v.number?.map ([·])
+/-- The numbers that the value `v` of the type `t` passes to a C function, where
+`fuel` bounds the depth of its parts: those of its fields for a struct, those of
+its elements for an array, the address for a pointer, and nothing for `None`. -/
+def foreignNumbers (prog : Program) : Nat → Ty → Value → EvalM (List Number)
+  | _, .listIter t (.pointer ..), v => do pure [.int (.ofInt .uint64 (← pointerAddress t v))]
+  | _, _, .none => pure []
+  | _, _, .bool b => pure [.bool b]
+  | n + 1, .struct s, .struct _ fs => do
+    let some sd := prog.structs.find? (·.name == s) | stuck s!"unknown struct {s}"
+    pure (← (sd.fields.zip fs).mapM fun ((_, t), (_, v)) => foreignNumbers prog n t v).flatten
+  | n + 1, .array t _, .list vs _ => do pure (← vs.toList.mapM (foreignNumbers prog n t)).flatten
+  | _, _, v => match v.number? with
+    | some x => pure [x]
+    | none => throw (.outside "an argument of a C function that is no number and no address")
 
 /-- The number `x` as a C function takes it that declares an integer of the
 kind `k`, unless `x` is narrower. -/
@@ -40,6 +46,8 @@ def foreignResult (prog : Program) : Nat → Ty → List (IntKind × Int) → Op
   | _, .bool, (_, n) :: rs => some (.bool (n % 2 != 0), rs)
   | _, .num (.int j), (k, n) :: rs =>
     if j.width ≤ k.width then some (integerValue j (ScalarInt.ofInt j n).toInt, rs) else none
+  | _, .listIter _ (.pointer ..), (k, n) :: rs =>
+    if k.width == 64 then some (.pointer (.address (n % 2 ^ 64).toNat), rs) else none
   | fuel + 1, .struct s, rs => do
     let sd ← prog.structs.find? (·.name == s)
     let (fs, rs) ← sd.fields.foldlM (init := (([] : List (Name × Value)), rs)) fun (fs, rs) (f, t) => do
@@ -55,7 +63,7 @@ def magnitude (k : IntKind) (n : Int) : List (IntKind × Int) :=
 
 /-- The letter `c` of the ASCII letters from `first` on as the one from `to`
 on, and any other character as it is. The C functions take a byte or -1. -/
-def shiftLetter (first to : Int) (c : Int) : EvalM (List (IntKind × Int)) := do
+def shiftLetter (first to : Int) (c : Int) : EvalM ForeignResult := do
   if c < -1 || c > 255 then throw (.outside "a character that is no byte, given to a C function")
   pure [(.int32, if first ≤ c && c < first + 26 then c - first + to else c)]
 
@@ -63,7 +71,7 @@ def shiftLetter (first to : Int) (c : Int) : EvalM (List (IntKind × Int)) := do
 `k`, -1 when it fails. The model does not say what a program does with its
 standard output and error. -/
 def onDescriptor (k : IntKind) (d : Int) (act : Nat → System → Answer (Int × System)) :
-    EvalM (List (IntKind × Int)) := do
+    EvalM ForeignResult := do
   if d == 1 || d == 2 then throw (.outside "a C function on standard output or error")
   if d < 0 then return [(k, -1)]
   match ← onSystem (act d.toNat) with
@@ -117,7 +125,7 @@ def adviseMemory (at_ n what : Int) : EvalM Int := do
 
 /-- Runs the C function `f` with the numbers `args`, and gives its results.
 Numbers past those that `f` takes are ignored. -/
-def runForeign (f : Name) (args : List Number) : EvalM (List (IntKind × Int)) := do
+def runForeign (f : Name) (args : List Number) : EvalM ForeignResult := do
   let take (ks : List IntKind) : EvalM (List Int) := do
     if args.length < ks.length then throw (.outside s!"too few arguments of the C function `{f}`")
     let some ns := (ks.zip args).mapM fun (k, x) => foreignInt k x
@@ -160,18 +168,47 @@ def runForeign (f : Name) (args : List Number) : EvalM (List (IntKind × Int)) :
   | "madvise" =>
     let [at_, n, what] ← take [.int64, .int64, .int32] | return []
     return [(.int32, ← adviseMemory at_ n what)]
-  | _ => throw (.outside s!"the C function `{f}`")
+  | _ =>
+    let some ks := memoryFunctions.lookup f | throw (.outside s!"the C function `{f}`")
+    runOnMemory f (← take ks)
 
 /-- The levels of structs in structs that a value has which a C function takes
 or gives. -/
 def foreignDepth : Nat := 100
 
-/-- Calls the C function `f` with the values `args`, for a result of the type
-`t`. -/
-def callForeign (prog : Program) (f : Name) (t : Ty) (args : List Value) : EvalM Value := do
-  let some ns := args.mapM (foreignNumbers foreignDepth)
-    | throw (.outside s!"an address passed to the C function `{f}`")
-  let rs ← runForeign f ns.flatten
+/-- `pthread_create(tid, attributes, f, x)`, where `f` is the function `fd` of the
+program and `call` calls it: runs `f(x)` to its end, keeps what it gives for
+`pthread_join`, and stores the number of the thread at `tid`. -/
+def startThread (prog : Program) (call : FunDecl → List Arg → EvalM Result) (tid : Nat) (fd : FunDecl) (x : Int) :
+    EvalM ForeignResult := do
+  let outside {α : Type} : EvalM α := throw (.outside s!"a thread that runs `{baseName fd.name}`")
+  let ps := fd.params.filter (·.conv != .out)
+  if fd.raises || ps.length > 1 then outside
+  let args ← ps.mapM fun p => do
+    let some (v, _) := foreignResult prog foreignDepth p.ty [(.uint64, x)] | outside
+    pure (.temp (← alloc v))
+  let kept ← hide .none
+  writeWords tid [kept]
+  let .value v ← call fd args | outside
+  let v ← match ← foreignNumbers prog foreignDepth fd.result v with
+    | [.int n] => pure (if n.kind.width == 64 then .intLit n.toInt else .none)
+    | _ => pure .none
+  if let some r ← hidden? kept then writeRef r v
+  pure [(.int32, 0)]
+
+/-- Calls the C function `f` with the values `args` of the types `ts`, for a
+result of the type `t`, where `call` calls a function of the program. -/
+def callForeign (prog : Program) (call : FunDecl → List Arg → EvalM Result) (f : Name) (t : Ty) (ts : List Ty)
+    (args : List Value) : EvalM Value := do
+  let numbers (ts : List Ty) (vs : List Value) : EvalM (List Number) := do
+    pure (← (ts.zip vs).mapM fun (t, v) => foreignNumbers prog foreignDepth t v).flatten
+  let rs ← match f, args with
+    | "pthread_create", [tid, attributes, .fn g, x] => do
+      let some fd := findCallee prog g | throw (.outside "a thread that runs no function of the program")
+      let [tid, _, x] ← numbers (ts.eraseIdx 2) [tid, attributes, x] | throw (.outside "such a call of `pthread_create`")
+      let some [tid, x] := [tid, x].mapM (foreignInt .uint64) | throw (.outside "such a call of `pthread_create`")
+      startThread prog call tid.toNat fd x
+    | _, _ => runForeign f (← numbers ts args)
   let some (v, _) := foreignResult prog foreignDepth t rs
     | throw (.outside s!"a result of the C function `{f}` that is not what C declares")
   pure v

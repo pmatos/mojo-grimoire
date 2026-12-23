@@ -72,6 +72,15 @@ type $`T`:
   origins.
 :::
 
+:::readable MojoGrimoire.Check.textPointer
+*Definition: texts for C.* `s.unsafe_ptr()` gives a pointer to the first byte of
+the text `s`, which only reads, and `s.unsafe_ptr_mut()` one that can change it.
+`s.as_c_string_span()` gives a text for a C function, which ends at a zero byte.
+It counts as a change of `s`, so `s` must be a place that can change, and it ends
+when `s` changes again. Its method `ptr()` gives the pointer that a C function
+takes.
+:::
+
 ```pins
 MojoGrimoire.Check.pointerMaker 12219713390485648566
 

@@ -37,13 +37,19 @@ bits. `Int16`, `UInt16`, `Int8` and `UInt8` are a kind each. `Bool`, `Float64` a
 too.
 :::
 
+:::readable MojoGrimoire.Core.foreignText MojoGrimoire.Core.foreignChar MojoGrimoire.Core.foreignTexts MojoGrimoire.Core.isForeignText
+*Definition: texts for C.* A text for a C function is a pointer to bytes that
+end at a zero byte. A program can get the pointer to its characters, and in the
+subset nothing else.
+:::
+
 :::readable MojoGrimoire.Core.foreignParts MojoGrimoire.Core.foreignKinds
 *Definition: the kinds of a value.* A struct, a tuple or an array passes its
 bytes, eight at a time. So a struct with two fields of type `Int` passes the
 same as two arguments of type `Int`, and one with a single `Int` the same as an
 `Int`. Only values of at most two such parts are in the subset, each of them a
 number of 64 bits or an address, and those that hold one number of 32 bits.
-`None` passes nothing.
+`None` passes nothing. Every pointer and every function passes an address.
 :::
 
 ```pins

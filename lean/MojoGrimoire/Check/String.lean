@@ -150,7 +150,7 @@ for a list (#911). A name that String lacks stays `unknownAttribute`. -/
 def unmodelledStringMembers : List Name :=
   ["_add", "_add_ref", "_alloc", "append", "ascii_letters",
    "ASCII_LETTERS", "ascii_lowercase", "ASCII_LOWERCASE",
-   "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span", "bytes",
+   "ascii_uppercase", "ASCII_UPPERCASE", "bytes",
    "capacity_bytes", "_capacity_field", "_capacity_or_data",
    "classify_niche", "_clear_nul_terminator", "codepoints",
    "codepoint_slices", "codepoint_slices_reversed",
@@ -175,8 +175,9 @@ def unmodelledStringMembers : List Name :=
    "write_niche", "write_repr_to", "write_string", "write_to"]
 
 /-- The methods of a String that give a pointer to its first byte: one that
-only reads the text, and one that may change it (#1903). -/
-def textPointers : List Name := ["unsafe_ptr", "unsafe_ptr_mut"]
+only reads the text, one that may change it (#1903), and one for a C function
+(#1907). -/
+def textPointers : List Name := ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"]
 
 /-- Whether only a view of a text has the operation as a method (#1820). -/
 def StringOp.onlyView : StringOp → Bool

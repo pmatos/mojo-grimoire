@@ -40,6 +40,23 @@ def foreignTypes : List (Name × NumTy) :=
    ("c_uchar", .int .uint8), ("c_size_t", .int .uint), ("c_ssize_t", .int .int), ("c_pid_t", .int .int32),
    ("c_float", .float .float32), ("c_double", .float .float64)]
 
+/-- What a text for C, Mojo's `CStringSpan`, points to: bytes with a zero byte
+after them (#1907). A text for C is a pointer to it in the model. No source can
+write the name, which has a space. -/
+def foreignText : Ty := .struct "C text"
+
+/-- The type of the characters of a text for C, Mojo's `c_char` (#1907), of
+which the model has only pointers. -/
+def foreignChar : Ty := .struct "C character"
+
+/-- The types that a program has only as the target of a pointer. -/
+def foreignTexts : List Ty := [foreignText, foreignChar]
+
+/-- Whether `t` is the type of a text for C. -/
+def isForeignText : Ty → Bool
+  | .listIter t (.pointer ..) => t == foreignText
+  | _ => false
+
 /-- What the import of `x` from `std.ffi` declares: a constant that is a type,
 or `external_call`, which has no value of its own. -/
 def foreignImport? (x : Name) : Option CtConst :=
@@ -86,6 +103,7 @@ def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | _, .bool => some [.truth]
   | _, .num t => t.foreignKind?.map ([·])
   | _, .fn _ r _ => if (appliedGeneric? r).isSome then none else some [.address]
+  | _, .listIter _ (.pointer ..) => some [.address]
   | n + 1, .array t k => (foreignParts prog n t).map fun ks => (List.replicate k ks).flatten
   | n + 1, .struct s => do
     let sd ← prog.structs.find? (·.name == s)

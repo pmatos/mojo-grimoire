@@ -56,6 +56,15 @@ structure TypedScope where
   prog : Program
   result : Ty
 
+/-- The members of a text for C, Mojo's `CStringSpan`, that the model lacks
+(#1907). -/
+def foreignTextMembers : List Name :=
+  ["__len__", "__eq__", "__ne__", "as_bytes", "write_to", "write_repr_to", "copy", "__getitem__"]
+
+/-- What a program does with a text for C, or with one of its characters,
+outside the subset (#1907). -/
+def outsideForeignText := "a use of a `CStringSpan` or a `c_char` but to pass it to a C function"
+
 /-- A member outside the subset. This includes compile-time members,
 uses of a range that depend on another feature, members
 of a list or array whose types the model lacks, and a struct's static
@@ -79,6 +88,12 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .listIter u (.pointer ..) =>
+    if u == foreignText && foreignTextMembers.contains m ||
+        u == foreignChar &&
+          (MojoGrimoire.Check.pointeeMethod m || MojoGrimoire.Check.changesTarget m || m == "unsafe_load") then
+      some outsideForeignText
+    else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
@@ -161,6 +176,15 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
   (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
+
+/-- An operand `e` that is a text for C, where the parameter `prm` does not take
+one (#1907). -/
+def TypedScope.foreignTextOutside (sc : TypedScope) (env : TyEnv) (prm : Option Param) (e : Expr) : Option String :=
+  let given := match e with
+    | .place p | .copy p | .transfer p => (env.placeTy sc.prog p).any isForeignText
+    | .method _ m _ => m == "as_c_string_span"
+    | _ => false
+  if given && !prm.any (isForeignText ·.ty) then some outsideForeignText else none
 
 /-- A pointer in a tuple or in an optional value is outside the subset
 (#1822): the text that names such a type hides what the pointer may point to. -/
@@ -260,7 +284,9 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a
-  | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
+  | .binary _ a b =>
+    Expr.typedOutside sc env a <|> Expr.typedOutside sc env b <|>
+      sc.foreignTextOutside env none a <|> sc.foreignTextOutside env none b
   | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
 
@@ -270,7 +296,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
   match es with
   | [] => none
   | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|> env.lateLiteral sc.prog e es <|>
-      env.pointerArgOutside params.head? <|>
+      env.pointerArgOutside params.head? <|> sc.foreignTextOutside env params.head? e <|>
       Expr.listTypedOutside sc env es params.tail
 end
 
