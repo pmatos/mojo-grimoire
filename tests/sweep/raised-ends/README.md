@@ -58,6 +58,10 @@ value stays while either way needs it. The rest follows:
 7. **Several at one point.** The values that end after one such statement die
    in the reverse order of their declaration, the old value of an assignment
    among them, in its variable's place (`or_*`).
+   When the assignment is to a part, that is a field, an element or what a
+   reference refers to, the old value of the part dies after all of them,
+   wherever the whole was declared (`pt_*`, `or_old_part`). With no `try`
+   the order is the same.
 
 ## Probes
 
@@ -70,6 +74,8 @@ none.
   with an `else` clause.
 - `raised_bodies_*`: every pair of what a protected body does and what the
   handler or the cleanup does with the same variable, `bd_*`.
+- `raised_parts`: assignments to a part of what a call that may raise gives,
+  and two to a whole variable beside them, `pt_*`.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
   branches and `finally`s, `rn_*`. The programs were chosen for having two
   `try`s or more and at least three runs.
@@ -81,7 +87,8 @@ none.
 The model follows the rule, but for two gaps (`behind.json`, #1593):
 
 - Rule 7: in `u = give(…)` the old value of `u` dies before the other values
-  that end there, not in its variable's place (`or_*`, `rn_*`).
+  that end there, not in its variable's place (`or_*`, `rn_*`), nor
+  after all of them for a part (`pt_*`).
 - Rule 1: where the call that may raise is a part of a statement, as in
   `print("g", give(n).n)`, what only the error needed dies after the whole
   statement and its temporaries (`bd_*`).
