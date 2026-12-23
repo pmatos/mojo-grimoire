@@ -30,8 +30,9 @@ list of names. An open file has a *descriptor*, a number, by which the program
 names it. It stands for standard input, a file or a directory, and it holds
 what the program may do with it and a position, the index of the next byte to
 read or write. Two descriptors of one file have a position each. The number 0
-stands for standard input from the start. The numbers 1 and 2 stand for the
-two outputs of the program, which are no part of its surroundings.
+stands for standard input from the start. The number 1 stands for what the
+program prints, which is no part of its surroundings. The number 2 stands for
+the standard error output, whose texts are kept with them.
 :::
 
 :::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number
@@ -91,7 +92,7 @@ takes them at its end, wherever the position is.
 :::
 
 ```pins
-MojoGrimoire.Core.System 7380598322888943935
+MojoGrimoire.Core.System 9436211889516496312
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 
@@ -103,9 +104,9 @@ MojoGrimoire.Core.OpenMode 5883807808255765782
 
 MojoGrimoire.Core.Answer 13096176901483341445
 
-MojoGrimoire.Core.FileError 3588755659559727690
+MojoGrimoire.Core.FileError 11268662824269521319
 
-MojoGrimoire.Core.FileError.number 3599651135699947931
+MojoGrimoire.Core.FileError.number 8237973211511820403
 
 MojoGrimoire.Core.variableName 14642899392740292543
 

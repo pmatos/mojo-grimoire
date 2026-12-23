@@ -48,16 +48,25 @@ def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option
     (st' :: ss, scope')
   return ((rev.modifyHead late).reverse, final)
 
+/-- `bindTargets`, with the value saved right before the write, after the
+destination, where it is one that `savedValue` tells. -/
+def bindWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) :=
+  match savedValue prog env s with
+  | none => bindTargets prog result env s
+  | some (value, s) =>
+    let (value, env) := inferSimpleStmt prog result env value
+    (bindTargets prog result env s).map fun (ss, final) => (ss.dropLast ++ value :: ss.getLast?.toList, final)
+
 /-- `inferUnpack`, or what the write `s` to a slice stands for
-(`sliceWrite`), or `bindTargets`, when `s` is one of these. -/
+(`sliceWrite`), or `bindWrites`, when `s` is one of these. -/
 def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     Option (List Stmt × TyEnv) :=
   inferUnpack prog result env s rest <|>
   match sliceWrite prog env (inferExpr prog env .unknown) s with
-  | some s => bindTargets prog result env s <|>
+  | some s => bindWrites prog result env s <|>
     let (s', env') := inferSimpleStmt prog result env s
     some ([s'], env')
-  | none => bindTargets prog result env s
+  | none => bindWrites prog result env s
 
 /-- The statements that `return e` is. In a function whose `out` parameter
 is the result, it initializes that parameter with `e`, which the model reads

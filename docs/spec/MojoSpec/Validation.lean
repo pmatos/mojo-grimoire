@@ -17,6 +17,7 @@ import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
+import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
@@ -46,7 +47,9 @@ import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.OperandTy
 import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
+import MojoSpec.Check.OperatorNames
 import MojoSpec.Check.Operators
+import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
@@ -160,6 +163,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.TableCalls "Signatures of the table operations" MojoSpec.Check.TableCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
@@ -173,8 +178,11 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ByteLength "The bytes of a list's elements" MojoSpec.Check.ByteLength (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
@@ -217,7 +225,11 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.OperatorNames "The methods of operators" MojoSpec.Check.OperatorNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
@@ -274,6 +286,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.CallArms "Calls of the standard library and methods" MojoSpec.Check.CallArms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PrintDrops "The drops around a printed literal" MojoSpec.Check.PrintDrops (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.LibraryNames "Names of the parameters of the library" MojoSpec.Check.LibraryNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}
@@ -317,6 +330,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Params "Parameters on entry" MojoSpec.Check.Params (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Shape "Declaration shapes" MojoSpec.Check.Shape (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Declarations "Declarations" MojoSpec.Check.Declarations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TraitDecls "Traits of a program" MojoSpec.Check.TraitDecls (level := 1)}

@@ -56,8 +56,8 @@ that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark,
-      imported := source.imported } }
+    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
+      modules := source.modules, imported := source.imported } }
   requestPlain r "main"
   drain r 1000000
   for (w, _) in exports source do requestExported r w
@@ -66,12 +66,15 @@ def reached (r : Reader) : M Program := do
 
 /-- The function `fd` with the signature `sig`, where the types of its
 arguments name the struct `b` with no brackets: the parameters of `b` are
-parameters of `fd` then, which only its arguments give. `k` tells apart those
-of each argument. -/
+parameters of `fd` then, which only its arguments give. So is the type of an
+argument declared `Some[K]`. `k` tells apart those of each argument. -/
 def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
   let step := fun ((ps, qs) : List Param × List CtParam) ((a, k) : Param × Nat) =>
     match a.ty with
-    | .struct s => match p.structs.any (·.name == s), signature? p s with
+    | .struct s =>
+      if let some bounds := someBounds? s then
+        (ps ++ [{ a with ty := .struct s!"_{k}_Some" }], qs ++ [{ kind := .inferred, name := s!"_{k}_Some", bounds }]) else
+      match p.structs.any (·.name == s), signature? p s with
       | true, some own =>
         let name (x : Name) := s!"_{k}_{x}"
         let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }
@@ -96,9 +99,17 @@ def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
     else (acc.1 ++ [{ fd' with params := self ++ fd'.params }], acc.2 ++ [(key, sig')])
   fds.foldl step ([], [])
 
+/-- Whether a function or a method of the program has an argument declared
+`Some[K]`. -/
+def takesSome (p : Program) : Bool :=
+  let takes (fd : FunDecl) : Bool := fd.params.any fun a => match a.ty with
+    | .struct s => (someBounds? s).isSome
+    | _ => false
+  p.funs.any takes || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any takes
+
 /-- The program with the parameters that `openedDecls` finds. -/
 def withOpened (p : Program) : Program :=
-  if p.structs.all fun (sd : StructDecl) => (signature? p sd.name).isNone then p else
+  if !takesSome p && p.structs.all fun (sd : StructDecl) => (signature? p sd.name).isNone then p else
   let (funs, new) := openedDecls p none p.funs
   p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
     fun (q : Program) (sd : StructDecl) =>
@@ -111,12 +122,21 @@ def withDefaults (source : Program) : Program :=
   { source with structs := source.structs.map fun sd =>
       if sd.trait then sd else StructDecl.withTraitMethods source sd }
 
-/-- Whether the program declares a constant, or a parameter in brackets that
-is no plain type parameter bounded by traits. -/
+/-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
+def isStaticMethod (p : Program) (key : Name) : Bool :=
+  match key.splitOn "." with
+  | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
+  | _ => false
+
+/-- Whether the program declares a constant, a parameter in brackets that
+is no plain type parameter bounded by traits, an argument of the type
+`Some[K]`, or a static method with type parameters, whose calls name no
+receiver that says which struct's it is. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || !p.signatures.isEmpty || p.generics.any fun (_, tps) => tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+  !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.generics.any fun (key, tps) =>
+    isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
 
 end MojoGrimoire.Comptime

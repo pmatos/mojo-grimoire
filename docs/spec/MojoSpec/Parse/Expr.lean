@@ -137,13 +137,13 @@ called, `g[S, R](x)`, calls the instance of a generic function at those
 type arguments; with one, `g[S](x)`, it reads as the call of an indexed
 value until the generic functions are known (`explicitCall`). A field, an index or `^` after a
 call or a method call reads the location that the call names
-(`Term.asPlace`), and so does a field or a method after an operator
+(`Term.asPlace`), and so does a field, a method or an index after an operator
 expression in parentheses. `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
+`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -197,27 +197,23 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 7735619118563540633
+MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 16531644191530075634
-
-
+MojoGrimoire.Parse.primary 9000395264427960367
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.Term.asPlace 16264334522822221062
+MojoGrimoire.Parse.Term.asPlace 2539290572832689883
 
 MojoGrimoire.Parse.annotation 1230914507192336700
-
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
-
 
 MojoGrimoire.Parse.arith 10446449266142932724
 

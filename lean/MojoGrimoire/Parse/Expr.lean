@@ -57,14 +57,14 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` (#238), or the unit of an
-index of a text. Any other value
+operator is such a value only before a `member` or an index (#238, #1813). Any other value
 is `message`. A call `f[a](…)` is one of a value only when `f` is no
 function with parameters in brackets, and is then outside the subset
 (`outsideValueCall`). -/
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
+  | .expr e@(.unary ..) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
   | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
@@ -245,11 +245,11 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && (← peek2) == some (.ident "DType") then
+      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
         expectSym "("
         expectSym ")"
-        return ← trailers n (.expr (.call u.simdName [t.toExpr]))
+        return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if ← acceptSym "(" then
         let args ← argList n
@@ -258,7 +258,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let p ← t.asPlace "an index into a value that is not a place" (← atUnitIndex)
+      let p ← t.asPlace "an index into a value that is not a place" (member := true)
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -287,6 +287,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let args ← argList n
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
+      | c@(.place (.field p m)) =>
+        trailers n (.expr (if isVectorMethod m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -349,7 +351,7 @@ def primary (fuel : Nat) : P Term :=
         return .expr (.list t (← argList n))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
-        return .place (.var (← simdArguments x).simdName)
+        return .place (.var (← simdArguments x).name)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
