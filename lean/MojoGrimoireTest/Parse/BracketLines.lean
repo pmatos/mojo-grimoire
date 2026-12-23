@@ -6,7 +6,7 @@ Tests of a line break in brackets (#1600). Where the line after it is no
 deeper than the statement, it may give what is still needed, but not carry on
 what is complete, unless a call, a subscript or a signature is open. Each
 expected outcome is the compiler's (the pinned nightly): `ex_paren_nl*`,
-`nl_*` and `ma_*` in `tests/sweep/syntax/`, and one program of its own.
+`nl_*` and `ma_*` in `tests/sweep/syntax/`, and the lines of the errors.
 -/
 
 namespace MojoGrimoireTest.Parse.BracketLines
@@ -30,16 +30,19 @@ private def errorLine (ls : List String) : Option Nat :=
   | .error (.syntax e) => some (e.line - 1)
   | _ => none
 
--- An operator, a call or a string does not carry on the group or the list.
-#guard errorLine ["var a = (1", "+ 2", ")", "print(a)"] == some 2
+-- An operator, a call or a string does not carry on the group or the list. The
+-- `)` of a group is missing on the line before, and the `]` of a list on the
+-- line itself.
+#guard errorLine ["var a = (1", "+ 2", ")", "print(a)"] == some 1
 #guard errorLine ["var a = [1", "+ 2", "]", "print(a[0])"] == some 2
-#guard errorLine ["var a = (1", "if True", "else 2)", "print(a)"] == some 2
-#guard errorLine ["var a = (abs(1)", "+ 1)", "print(a)"] == some 2
-#guard errorLine ["var a = (abs", "(1))", "print(a)"] == some 2
-#guard errorLine ["var a = (\"a\"", "\"b\")", "print(a)"] == some 2
+#guard errorLine ["var a = (1", "if True", "else 2)", "print(a)"] == some 1
+#guard errorLine ["var a = (abs(1)", "+ 1)", "print(a)"] == some 1
+#guard errorLine ["var a = (abs", "(1))", "print(a)"] == some 1
+#guard errorLine ["var a = (\"a\"", "\"b\")", "print(a)"] == some 1
+#guard errorLine ["var a = [\"a\"", "\"b\"]", "print(len(a))"] == some 2
 -- Neither does an element after a comma.
 #guard errorLine ["var a = [1,", "2]", "print(len(a))"] == some 2
-#guard errorLine ["var a = (1,", "2)", "print(a[0])"] == some 2
+#guard errorLine ["var a = (1,", "2)", "print(a[0])"] == some 1
 #guard errorLine ["var a = [1,", "2, 3", ", 4", "]", "print(len(a))"] == some 2
 -- What is still needed may stand there: an operand, a comma, the end.
 #guard printed ["var a = (1 +", "2)", "print(a)"] == some (.finished ["3"])

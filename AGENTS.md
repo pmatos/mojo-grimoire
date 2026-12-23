@@ -14,9 +14,10 @@ so that the next agent, starting cold, can continue from the repository alone.
 
 A complete model comes first (ADR-2026-12-13-1320). Until gate GM, a
 complete v1 model, pick work that adds the language the model lacks or
-widens conformance, before anything else. The soundness proofs are parked:
-they live in `proofs/`, build only nightly, and no PR adds to them or
-repairs them unless the human asks (ADR-2026-12-13-1321).
+widens conformance, before anything else. The soundness proofs resumed on
+2026-12-23, beside that work and never in its way: they live in `proofs/`,
+build only nightly, and are repaired in PRs of their own, the easiest
+first (ADR-2026-12-13-1321).
 
 ## Direction questions and standing rules
 
@@ -184,10 +185,12 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   keyword, `Part of #N` or its number in the branch name. When you start,
   add `in-progress` and take off `agent-ready`. If you stop without a PR,
   take off `in-progress` and put `agent-ready` back.
-- **Open a PR on the model only when it merges with the open ones.** Several
+- **PRs whose Lean conflicts merge in the order they were opened.** Several
   agents may write any module of `lean/` at once, and any number of PRs may
-  change the same one. Before you open one, commit and run this; it prints
-  the Lean files in which each open PR conflicts with yours:
+  change the same one. Open a draft as soon as your change is finished, also
+  when it conflicts: its number is its place. Before you mark it ready,
+  commit and run this; it prints the Lean files in which each open PR
+  conflicts with yours:
 
   ```sh
   repo=repos/pmatos/mojo-grimoire/pulls
@@ -199,10 +202,12 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   done
   ```
 
-  If it prints a file, keep your change local until that PR merges, then
-  merge `main` and check again. A draft with no push for a day does not
-  count. Conflicts elsewhere, such as in pins, do not hold you back. Label
-  your PR `fast-track` once conflicts have put it out of the queue twice.
+  If it prints a file for a PR with a lower number, stay a draft and name
+  that PR in your body. When it merges, merge `main` and check again. PRs
+  with higher numbers wait for yours. A draft with no push for a day loses
+  its place. Conflicts elsewhere, such as in pins, do not hold you back.
+  Label your PR `fast-track` once conflicts have put it out of the queue
+  twice.
 - **Keep few PRs open.** With four of your PRs open and unmerged, or more
   than fifteen ready PRs waiting in the queue, start no new issue: fix
   conflicts and queue failures first.
@@ -257,18 +262,24 @@ commands until it succeeds. Start agents in another worktree with
   `lean/MojoGrimoire/Soundness/Statement.lean`,
   `proofs/MojoGrimoireProofs/Soundness/Source.lean` or
   `lean/MojoGrimoire/Core/Source.lean`.
-- The proofs in `proofs/` are parked (ADR-2026-12-13-1321). A change to
-  `lean/` never edits `proofs/`, and never waits for it: the nightly
-  `proofs.yml` reports when the proofs stop building, and the human
-  decides when to repair them. No module of `lean/` imports `proofs/`.
-- While the proofs are parked, CI runs no pinned-statement check and no
-  fragment widens; the manifest in `docs/pinned-statements/` stays as it
-  is. Its rules ([proof trust](docs/decisions/lean-model-trust.md),
-  ADR-2026-12-05-0915, ADR-2026-12-07-1250) apply again when the proofs
-  come back. Mergify still leaves a PR that changes the manifest, its
-  check or the build config for the human to queue: leave such a PR a
-  draft, and never post `@mergifyio queue` or any other Mergify command
-  on it.
+- A change to `lean/` never edits `proofs/`, and never waits for it
+  (ADR-2026-12-13-1321). `proofs/` holds the proofs that hold against
+  today's model, and `proofs-broken/`, which no build reads, holds the
+  others. The nightly `proofs.yml` fails when a change to the model breaks
+  one more; a PR of its own then repairs it or moves it to
+  [`proofs-broken/`](proofs-broken/README.md). No module of `lean/`
+  imports `proofs/`.
+- Until the main soundness theorems hold again, CI runs no pinned-statement
+  check and no fragment widens. The other rules for pinned statements hold,
+  though no check enforces them
+  ([proof trust](docs/decisions/lean-model-trust.md#pinned-statements),
+  ADR-2026-12-05-0915, ADR-2026-12-07-1250): a PR that changes only the
+  manifest in `docs/pinned-statements/`, which the human approves and
+  queues, lands before the Lean that changes a pinned statement. An
+  approval given in chat does not replace that PR. Mergify leaves a PR
+  that changes the manifest, its check or the build config for the human
+  to queue: leave such a PR a draft, and never post `@mergifyio queue` or
+  any other Mergify command on it.
 - Build `lean/` only with `scripts/build-lean.sh`, `proofs/` only with
   `scripts/build-proofs.sh` and the spec only with `scripts/build-spec.sh`;
   they apply the guards that keep Lake's git calls and CI tokens away from

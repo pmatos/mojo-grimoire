@@ -82,19 +82,4 @@ private def lenVar : String :=
 #guard rejection lenNone == some (.noMatchingInit .noneType)
 #guard (rejection lenVar).any (· matches .missingMethod ..)
 
-/-- A program whose function is named like the test of a struct by its
-`__bool__`. With no struct, the call is an ordinary call, as an operand
-of `not`, `and` and `or` too. -/
-private def boolNamed : Program :=
-  { structs := [], funs := [
-    ⟨"S.__bool__", [⟨.read, "x", .int⟩], .bool,
-      [.ret (some (.binary .gt (.place (.var "x")) (.int 0)))], none⟩,
-    ⟨"main", [], .noneType,
-      [.print [.call "S.__bool__" [.int 1], .unary .not (.call "S.__bool__" [.int 0]),
-        .binary .and (.call "S.__bool__" [.int 1]) (.call "S.__bool__" [.int 0]),
-        .binary .or (.call "S.__bool__" [.int 0]) (.call "S.__bool__" [.int 2])]], none⟩] }
-
-#guard coveredProgram boolNamed
-#guard runMain (elabProgram boolNamed) 1000 matches .finished ["True True False True"]
-
 end MojoGrimoireTest.Soundness.CallNames

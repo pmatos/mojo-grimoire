@@ -2,6 +2,7 @@ import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.HashCalls
 import MojoGrimoire.Interp.NumberCalls
+import MojoGrimoire.Interp.TableCalls
 import MojoGrimoire.Interp.SystemCalls
 
 /-!
@@ -106,6 +107,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
       else readingResult (hashResult f) (fun _ => none) (prepare sig.params args) load drop cleanup
   if let some sig := Check.numberSig f then
     return ← readingResult (numberResult f) (stopCode? f) (prepare sig.params args) load drop cleanup
+  if let some sig := Check.tableSig f then
+    return ← readingResult (tableResult f) (fun _ => none) (prepare sig.params args) load drop cleanup
   if let (some g, some sig) := (Check.systemCall? f, Check.systemSig f) then
     let ps ← prepare sig.params args
     let args ← load ps

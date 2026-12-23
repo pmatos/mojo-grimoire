@@ -58,6 +58,5 @@ MojoGrimoire.Check.checkMethodCall 6708590449810783953
 
 MojoGrimoire.Check.builtinCall 4578690460351351361
 
-
 MojoGrimoire.Check.endsBroken 316704749769568211
 ```

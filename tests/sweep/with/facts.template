@@ -1,0 +1,167 @@
+struct Taken(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(var self) -> Self:
+        return self^
+
+    def __exit__(self):
+        print("exit", self.n)
+
+
+struct Ended(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(deinit self) -> Int:
+        return self.n
+
+    def __exit__(self):
+        print("exit", self.n)
+
+
+struct Either(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __enter__(var self) -> Self:
+        return self^
+
+    def __exit__(self):
+        print("exit", self.n)
+
+
+struct OnlyError(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(var self) -> Self:
+        return self^
+
+    def __exit__(self, e: Error) -> Bool:
+        print("exit err")
+        return True
+
+
+struct C(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __exit__(self):
+        print("exit", self.n)
+
+
+struct NoResult(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __exit__(self, e: Error):
+        print("exit err")
+
+
+struct NoResultOnly(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __exit__(self, e: Error):
+        print("exit err")
+
+
+struct OfInt(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __exit__(self, e: Int) -> Bool:
+        print("exit err")
+        return True
+
+
+struct OfList(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __exit__(self, e: List[Int]) -> Bool:
+        print("exit err")
+        return True
+
+
+struct Plain:
+    pass
+
+
+struct OfPlain(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __enter__(self) -> Int:
+        print("enter", self.n)
+        return self.n
+
+    def __exit__(self):
+        print("exit", self.n)
+
+    def __exit__(self, e: Plain) -> Bool:
+        print("exit err")
+        return True
+
+
+def bad() raises:
+    raise Error("oops")
+
+
+#each
+$body
+#end

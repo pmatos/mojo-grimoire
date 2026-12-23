@@ -25,7 +25,7 @@ no value but a code, its argument.
 
 ```pins
 
-MojoGrimoire.Interp.numberResult 2866827654510994262
+MojoGrimoire.Interp.numberResult 5457098559967727405
 
 MojoGrimoire.Interp.stopCode? 3172077726084565445
 ```

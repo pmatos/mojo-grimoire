@@ -24,26 +24,6 @@ theorem literalArg_withDropsOf_other {e : Expr}
   | list t es => exact absurd rfl (notList t es)
   | _ => simp only [withDropsOf]; split <;> simp [literalArg]
 
-/-- A place that a literal's own releases release is released by the wrapper. -/
-theorem mem_releasesIn_literalArg {e : Expr} {q : Place}
-    (m : q ∈ releasesIn (literalArg e)) : q ∈ releasesIn e := by
-  cases e with
-  | withDrops inner pre early post =>
-    cases inner with
-    | list t es =>
-      simp only [literalArg, releasesIn] at m ⊢
-      simp_all [List.mem_append]
-    | _ => simpa [literalArg] using m
-  | _ => simpa [literalArg] using m
-
-/-- Checking an argument as its inner literal releases no place it did not. -/
-theorem mem_releasesIn_argChecked {load : ArgLoad} {e : Expr} {q : Place}
-    (m : q ∈ releasesIn (argChecked load e)) : q ∈ releasesIn e := by
-  cases load with
-  | operand => simpa [argChecked] using m
-  | call => exact mem_releasesIn_literalArg m
-  | value => exact mem_releasesIn_literalArg m
-
 /-- A wrapped literal is checked as its literal, whatever its drops. -/
 theorem literalArg_withDropsOf_list (t : Ty) (es : List Expr) (pre early post : List Place) :
     literalArg (withDropsOf (.list t es) pre early post) = .list t es := by
@@ -102,14 +82,6 @@ theorem wraps_literalArg {e e' : Expr} (w : Wraps e e') :
       literalArg_withDropsOf_other (fun _ _ _ _ eq => by cases eq) (fun t es eq => by cases eq) pre early post]
     exact Wraps.listInit h
   | temp h => exact Wraps.temp h
-
-/-- Checking an argument as its inner literal keeps its wrapping. -/
-theorem wraps_argChecked (load : ArgLoad) {e e' : Expr} (w : Wraps e e') :
-    Wraps (argChecked load e) (argChecked load e') := by
-  cases load with
-  | operand => exact w
-  | call => exact wraps_literalArg w
-  | value => exact wraps_literalArg w
 
 
 end MojoGrimoire.Check.TypeCleanup

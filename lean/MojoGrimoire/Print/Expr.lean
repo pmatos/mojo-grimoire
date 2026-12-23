@@ -1,5 +1,7 @@
+import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Slice
 
 /-! Printing places and expressions at their source precedence. -/
@@ -118,6 +120,12 @@ def methodText (r : String) (m : Name) (args : List String) : String :=
   | _, some s => slice s ++ " = None"
   | _, _ => r ++ "." ++ m ++ "(" ++ ", ".intercalate args ++ ")"
 
+/-- The text of the dictionary literal whose keys and then whose values have
+the texts `args`. -/
+def pairsText (args : List String) : String :=
+  let n := args.length / 2
+  "{" ++ ", ".intercalate (((args.take n).zip (args.drop n)).map fun (k, v) => k ++ ": " ++ v) ++ "}"
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -144,6 +152,7 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
     if f == isCall || f == isNotCall then
       let (l, r) := operandPrecs .eq
@@ -151,15 +160,23 @@ def exprText (ctx : Nat) : Expr → String
         (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
+    else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
+  | .call "$param" [.int c, .str x, t, d] => headParamText c x (exprText 0 t) (some (exprText 0 d))
+  | .call "$param" [.int c, .str x, t] => headParamText c x (if t matches .call _ [.list .unknown _] then "" else exprText 0 t) none
+  | .call "$lambda" [body, _, _, _, .call _ ps, slash, star, .bool raises, .call _ cs, .bool closed, .call _ os, .bool byRef, t] =>
+    let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
+    parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
+      capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == indicesCall then argsText args
+    else if f == dictCall then pairsText (argTexts args)
     else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)

@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/asserts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "asserts/as_dict": 1824,
     "asserts/as_raises": 1824,
     "asserts/as_raises_contains": 1824,
     "asserts/as_raises_contains_no": 1824,
@@ -21,8 +20,6 @@
     "asserts/as_text_raises_none": 1824,
     "asserts/as_text_true": 1824,
     "asserts/as_text_true_msg": 1824,
-    "asserts/na_t12b": 1824,
-    "asserts/na_t22": 1824,
     "asserts/na_t23": 1824
   }
 }

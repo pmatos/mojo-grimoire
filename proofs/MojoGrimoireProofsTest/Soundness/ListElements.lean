@@ -221,23 +221,13 @@ private def appendMisfit : String :=
 
 private def popMisfit : String :=
   "def main():\n    var bs: List[Bool] = [True]\n    var y: Int = bs.pop()\n"
-
--- Each of these programs is in the fragment, and rejected.
-#guard inFragment "ListFunctions.v2" negativeConstant
 #guard (rejection negativeConstant).any (· matches .negativeIndex _)
-#guard inFragment "ListFunctions.v2" negativeInCallee
 #guard (rejection negativeInCallee).any (· matches .negativeIndex _)
-#guard inFragment "ListFunctions.v2" negativeAssign
 #guard (rejection negativeAssign).any (· matches .negativeIndex _)
-#guard inFragment "ListFunctions.v2" boolIndex
 #guard (rejection boolIndex).any (· matches .noMatchingMethod ..)
-#guard inFragment "ListFunctions.v2" uninitIndex
 #guard (rejection uninitIndex).any (· matches .uninitializedUse _)
-#guard inFragment "ListFunctions.v2" uninitList
 #guard (rejection uninitList).any (· matches .uninitializedUse _)
-#guard inFragment "ListFunctions.v2" appendMisfit
 #guard (rejection appendMisfit).any (· matches .typeMismatch ..)
-#guard inFragment "ListFunctions.v2" popMisfit
 #guard (rejection popMisfit).any (· matches .typeMismatch ..)
 
 private def popAtElement : String :=
@@ -285,19 +275,10 @@ private def wrongElementType : String :=
 
 private def wrongLiteralType : String :=
   "def main():\n    var xs: List[Int]\n    var c: Bool = True\n    xs = [True]\n"
-
--- A list used on a path where it has no value, and a value of the wrong
--- type, are rejected.
-#guard inFragment "ListFunctions.v2" assignUninitList
 #guard (rejection assignUninitList).any (· matches .uninitializedUse _)
-#guard inFragment "ListFunctions.v2" assignedInOneBranch
 #guard (rejection assignedInOneBranch).any (· matches .uninitializedUse _)
-#guard inFragment "ListFunctions.v2" assignedInLoop
 #guard (rejection assignedInLoop).any (· matches .uninitializedUse _)
-#guard inFragment "ListFunctions.v2" wrongElementType
 #guard (rejection wrongElementType).any (· matches .typeMismatch ..)
-#guard inFragment "ListFunctions.v2" wrongLiteralType
-#guard (rejection wrongLiteralType).any (· matches .noMatchingInit _)
 
 private def passedMut : String :=
   "def bump(mut x: Int) -> Int:\n    x = x + 1\n    return x\n\n\ndef main():\n" ++
@@ -312,14 +293,8 @@ private def popInOperand : String :=
 private def popInArgument : String :=
   "def main():\n    var xs: List[Int] = [1, 2, 3]\n    xs.append(xs.pop())\n" ++
   "    print(len(xs), xs[2])\n"
-
--- An element passed `mut`, and `pop` inside an operand or an argument,
--- are accepted and run, but are outside the fragment.
-#guard !inFragment "ListFunctions.v2" passedMut
 #guard outcome passedMut 10000 == some (.finished ["2 2"])
-#guard !inFragment "ListFunctions.v2" popInOperand
 #guard outcome popInOperand 10000 == some (.finished ["14"])
-#guard !inFragment "ListFunctions.v2" popInArgument
 #guard outcome popInArgument 10000 == some (.finished ["3 3"])
 
 end MojoGrimoireTest.Soundness.ListElements

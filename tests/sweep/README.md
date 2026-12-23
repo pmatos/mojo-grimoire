@@ -7,6 +7,13 @@ Each `GROUP/NAME.mojo` has its result in `GROUP/NAME.json`, recorded
 with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 1.4.0.dev2026121305.
 
+A folder with a README of its own holds the probes of one feature, or of a
+part of one. That README names the issue of the feature and states the rule
+that explains its probes, and the folder's `behind.json` lists those on which
+the model is behind. `head -n1 tests/sweep/*/README.md` lists these folders.
+They have no entry here, because every new feature would change this page.
+The other folders are:
+
 - `pairs/`: the matrix of the ruling of 2026-11-20 on #96. Each program
   holds two errors of different classes, in either order of the text, in
   one function, in two functions or at the top level.
@@ -102,168 +109,6 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   are valid programs: an operator beside a one-element literal reads its
   operands in another order (#1429). The `error_*` programs report
   another error first (#1429).
-- `operand-order/`: the probes of the first feature taken through the rule
-  loop (#1582), the order of an operation's operands. Its README states
-  the rule that explains them.
-- `chains/`, `loop-else/` and `small-forms/`: the probes of #1819, chained
-  comparisons with `is`; `else` on loops and places as loop targets; and
-  types without their parameters, decorators, docstrings, `assert` and
-  `x := e`. Each README states a part of the rule that explains them, and
-  each `behind.json` lists the probes on which the model is behind.
-- `destruction/`: the probes of the feature of #1592, when a value is
-  destroyed, with the examples of the single-program issues closed into it
-  on 2026-12-17. Its README states the rule that explains them.
-- `raising/`: the probes of the feature of #1593, raising as a path out,
-  with the examples of the single-program issues closed into it on
-  2026-12-17. Its README states the rule that explains them, and its own
-  `behind.json` lists the probes on which the model is behind.
-- `finally/`: the probes of #1460, a part of the same feature: a `return`,
-  a `break` or a `continue` that leaves through a `finally`. Its README
-  states the rule that explains them, and its own `behind.json` lists the
-  probes on which the model is behind.
-- `transfers/`: the feature of #1594, with the examples of the single-program
-  issues closed into it on 2026-12-17.
-- `error-order/`: the feature of #1595, with the examples of the single-program
-  issues closed into it on 2026-12-17.
-- `error-classes/`: the feature of #1596, with the examples of the single-program
-  issues closed into it on 2026-12-17.
-- `match/`, `match-owned/`, `match-patterns/` and `enums/`: the probes of
-  #1810, pattern matching. The README of `match/` states what a match does,
-  whose probes with a value that it takes apart are in `match-owned/`, that
-  of `match-patterns/` the statements, the patterns and coverage, and that
-  of `enums/` the types with cases, `enum` and `union`. Each `behind.json`
-  lists the probes on which the model is behind.
-- `traits/`: the probes of the feature of #1333, trait declarations,
-  conformance and generic functions with trait bounds. Its README states
-  the rule that explains them, and its own `behind.json` lists the probes
-  on which the model is behind.
-- `tuples/` and `optional/`: the probes of #1332, tuples and `Optional`
-  values. Each README states the rule that explains them, and each
-  `behind.json` lists the probes on which the model is behind.
-- `ternary/` and `ternary-types/`: the probes of #1753, conditional
-  expressions, the second holding most of those on the type of the result.
-  The README of `ternary/` states the rule that explains them, and each
-  `behind.json` lists the probes on which the model is behind.
-- `implicit/`: the probes of #1753 on the decorator `@implicit` and the
-  conversions that it allows. Its README states the rule that explains them,
-  and its own `behind.json` lists the probes on which the model is behind.
-- `closures/` and `closures-types/`: the probes of #937, closures and
-  nested functions, the second holding those on their forms, names and
-  types. The README of `closures/` states the rule that explains them, and
-  each `behind.json` lists the probes on which the model is behind.
-- `comptime/`, `comptime-params/`, `comptime-if/` and `generic-structs/`: the
-  probes of #1814, compile-time code: constants, value parameters and
-  `where`, `comptime if`, `for` and `assert`, and structs with parameters.
-  The README of `comptime/` states the rule first and the others continue
-  it, and each `behind.json` lists the probes on which the model is behind.
-- `dict/`, `set/` and `in-operator/`: the probes of #1770, dictionaries,
-  sets and the operators `in` and `not in`. Each README states a part of
-  the rule that explains them, and each `behind.json` lists the probes on
-  which the model is behind.
-- `names/`, `names-order/` and `names-values/`: the probes of the feature of
-  #1597, name resolution, with the examples of the single-program issues
-  closed into it on 2026-12-17: scopes and lookup, the order in which
-  declarations are checked, and a type, function or module used as a value.
-  Each README states a part of the rule that explains them, and each
-  `behind.json` lists the probes on which the model is behind.
-- `literal-types/`: the feature of #1598, the type a literal takes, with
-  the examples of the single-program issues closed into it on 2026-12-17.
-  Its README states the rule that explains them, and its own `behind.json`
-  lists the probes on which the model is behind.
-- `functions/`, `sort/`, `math/` and `asserts/`: the probes of #1824,
-  library functions that are not about text. Each README states a part of
-  the rule that explains them, starting with `functions/`, and each
-  `behind.json` lists the probes on which the model is behind.
-- `iterators/`: the probes of #1825, `enumerate`, `zip`, `reversed`, `map`,
-  `filter`, `iter` and `next`. Its README states the rule that explains
-  them, that of choosing an overload included, and its own `behind.json`
-  lists the probes on which the model is behind.
-- `comprehensions/`: the probes of #1826, comprehensions of lists, sets and
-  dictionaries. Its README states the rule that explains them, and its own
-  `behind.json` lists the probes on which the model is behind.
-- `integers/`: the probes of #1331, the fixed-width integers and their
-  scalar SIMD spellings. Its README states the rule that explains them, and
-  its own `behind.json` lists the probes on which the model is behind.
-- `simd/`: the probes of #1813, vectors of more than one lane
-  (`SIMD[DType.t, n]`). Its README states the rule that explains them, and
-  its own `behind.json` lists the probes on which the model is behind.
-- `floats/`: the probes of #1028, float literals and the floating-point
-  types. Its README states the rule that explains them, and its own
-  `behind.json` lists the probes on which the model is behind.
-- `with/` and `input/`: the probes of #1821, the `with` statement, and how
-  a program reads files, standard input and its arguments. Each README
-  states a part of the rule that explains them, and each `behind.json`
-  lists the probes on which the model is behind. Many programs of `input/`
-  have [an input](../conformance/README.md#programs-that-need-an-input).
-- `c-calls/` and `c-functions/`: the probes of #1907, calls of C functions
-  with `external_call`, functions with `abi("C")`, and what each C function
-  that Lojok calls does. Each README states a part of the rule that explains
-  them, and each `behind.json` lists the probes on which the model is
-  behind. The probes with no recorded result wait for an error class of
-  their own.
-- `keywords/`: the probes of #1740, keyword arguments. Its README states
-  the rule that explains them, and its own `behind.json` lists the probes
-  on which the model is behind.
-- `defaults/`: the probes of #1689, default values of parameters. Its README
-  states the rule that explains them, and its own `behind.json` lists the
-  probes on which the model is behind.
-- `variadics/` and `variadic-overloads/`: the probes of #1917, `*args`,
-  packs and `**kwargs`, and how a call chooses between overloads, variadic
-  or not. Each README states the rule that explains them, and each
-  `behind.json` lists the probes on which the model is behind.
-- `typed-errors/`: the probes of #1918, `raises MyError` and `except MyError
-  as e`. Its README states the rule that explains them, and its own
-  `behind.json` lists the probes on which the model is behind.
-- `pointers/`, `origins/` and `allocations/`: the probes of #1822, pointers
-  and origins: `Pointer` as a place and a value; the origins in its type and
-  in signatures, and what converts; and pointers from an address, `alloc`,
-  `OwnedPointer` and `ArcPointer`. Each README states its part of the rule,
-  starting with that of `pointers/`, and each `behind.json` lists the probes
-  on which the model is behind.
-- `layout/`: the probes of #1903, how many bytes each type takes, where its
-  parts are, which addresses stay, and values read through a pointer of
-  another type. `lifetimes/`: a part of the feature of #1592, what a call
-  that never returns, such as `exit`, does to the deaths around it, and when
-  numbers, lists and texts end. Each README states the rule that explains
-  them, and each `behind.json` lists the probes on which the model is behind.
-- `members-places/`: the probes of the feature of #1599, members of values
-  that are not places, parts of a struct's subscript, members named on the
-  struct and `out` parameters, with the examples of the single-program
-  issues closed into it on 2026-12-17. Its README states the rule that
-  explains them, and its own `behind.json` lists the probes on which the
-  model is behind.
-- `struct-subscripts/`: the probes of the same feature about a struct with
-  `__getitem__` and `__setitem__`, with a `behind.json` of their own.
-- `bits/`, `atomics/` and `system/`: the probes of #1906, low-level
-  functions of the library: those of `std.bit`, `Atomic`, the environment, the
-  clock and `prefetch`. The README of each states its rule. `exit/`: the
-  probes of the same feature on `exit` and calls that never return.
-- `modules/`, `modules-order/` and `modules-flow/`: the probes of #1817,
-  programs of several files, the second holding those on when an imported
-  file's declarations are checked, the third those on variables without a
-  value and missing returns. The README of `modules/` states the rule that
-  explains them and how to read a program of several files, and each
-  `behind.json` lists the probes on which the model is behind.
-- `views/` and `view-types/`: the probes of #1225, slices that give a view,
-  a `Span`, the second holding those on conversions, members and slices of
-  other values. The README of `views/` states the rule that explains them,
-  and each `behind.json` lists the probes on which the model is behind.
-- `conditional-conformance/`: the probes of #1945, methods and conformances
-  that exist only for some types. `type-of/` and `reflection/`: those of
-  #1946, the type of an expression and what a program can ask of a type.
-  `build-questions/`: those of #1947, `is_defined`, `CompilationTarget` and
-  branches for another processor. The README of each states its rule, and
-  each `behind.json` lists the probes on which the model is behind.
-- `syntax/`: the probes of #1600, what program texts the compiler reads and
-  which error it reports first, with a `behind.json` of their own. Its
-  README states the rule. Its syntax errors are in `tests/parse/`.
-- `string-members/`: the members of a stored String, opened by the review
-  of #238's storage part.
-- `string-methods/`, `string-spans/`, `t-strings/` and `characters/`: the
-  probes of #1820, text methods and subscripts, views of a String, t-strings,
-  and characters with the numbers read from text. Each README states a part
-  of the rule that explains them, and each `behind.json` lists the probes on
-  which the model is behind.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.
