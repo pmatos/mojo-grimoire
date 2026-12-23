@@ -9,6 +9,7 @@
     "raising/try_declared_outside": 1593,
     "raising/try_else_after_inner": 1593,
     "raising/try_else_assign": 1593,
+    "raising/try_else_last_use": 1593,
     "raising/try_handler_value_loop": 1593,
     "raising/try_hidden_temp_order": 1593,
     "raising/try_kept_for_handler": 1593,

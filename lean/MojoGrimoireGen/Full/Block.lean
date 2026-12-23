@@ -45,6 +45,7 @@ def genStmt (env : Env) (sh : Shape) : Nat → GC (List Stmt)
     let g ← lift (weighted [
       (6, pure (simpleStmt env sh)),
       (2, pure (ifStmt env sh n)),
+      (if env.optionals.isEmpty then 0 else 4, pure (heldStmt env sh n)),
       (loops, pure (whileStmt env sh n)),
       (if env.features.fors then 2 * loops else 0, pure (forStmt env sh n)),
       (if (← get).next?.isSome then 3 else 0, pure (exitStmt env sh)),
@@ -68,6 +69,32 @@ def ifStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
     modify fun ctx => { ctx with vars := join pre vy pre }
     pure [.ifElse c yes []]
 termination_by (n, 3, 0)
+
+/-- `if o:`, or another test that the optional variable `o` holds a value,
+with a block that may read the value, or take it first; or the test that it
+is empty, whose `else` may. -/
+def heldStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
+  newStatement
+  let c ← get
+  let some v ← choose? (c.vars.filter fun v => (heldTy? v.ty).isSome && readable c v) | ifStmt env sh n
+  let o := Expr.place (.var v.name)
+  let (test, full) ← lift (pick [(o, true), (o, true), (isNone (.var v.name) true, true),
+    (.binary .ne o noneLit, true), (.unary .not o, false), (isNone (.var v.name), false)] (o, true))
+  let pre := c.vars
+  let (yes, vy) ← inBlock do
+    modifyVar v.name fun v => { v with minLen := 1 }
+    newStatement
+    let u := (heldTy? v.ty).getD .int
+    let taken ← if ← lift (chance 1 2) then attempt (takeOf u) else pure none
+    let first ← match taken with
+      | some e => do pure [Stmt.decl (← declareFresh "v" u true) .unknown (some e)]
+      | none => pure []
+    pure (first ++ (← genBlock env sh n))
+  modify fun ctx => { ctx with vars := pre }
+  let (no, vn) ← if !full || (← lift (chance 1 3)) then inBlock (genBlock env sh n) else pure ([], pre)
+  modify fun ctx => { ctx with vars := join pre vy vn }
+  pure [if full then .ifElse test yes no else .ifElse test no yes]
+termination_by (n, 4, 0)
 
 /-- `var k = 0`, then `while k < b:` with a block that ends `k = k + 1`.
 After the loop, the variables that the block stores into a part of are
@@ -130,8 +157,9 @@ def deferredStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
     let ss ← genBlock env sh n
     newStatement
     markLocked x
-    let e ← genE env t sh.exprDepth
-    modifyVar x fun v => { v with init := true, minLen := 0, reset := true }
+    let (e, held) ← if (heldTy? t).isSome then optionalFor env t sh.exprDepth else do
+      pure (filling env t (← genE env t sh.exprDepth), false)
+    modifyVar x fun v => { v with init := true, minLen := if held then 1 else 0, reset := true }
     newStatement
     pure (ss ++ .assign (.var x) e :: (← readResult env x e))
   let (yes, vy) ← inBlock branch

@@ -254,6 +254,16 @@ that added unpacking made the owner of a copied part die at that copy
 - `l_source_moved_set.mojo.held`: a loop over a list literal that a variable
   moved into gives the variable a new value. The program runs right, but
   its elaboration does not pass its own check (#1866).
+- `e_if_test_last`: an `if` whose test reads `x` for the last time and
+  whose block reads `y`. On the path that skips the block, `x` dies first,
+  right after its read, and then `y`, where the path starts (rule 2); the
+  model destroys both there, the last made first (#1866).
+- `e_part_and_copy.mojo.held`: `(u.a, u.copy())` as the last use of `u`,
+  one of whose fields was assigned before. The model gets stuck on
+  destroying it. The same mistake as #1578 (#1866).
+- `e_or_test_store.mojo.held`: `if u.b or u.get():` with `u` assigned whole
+  in one branch and a field of it in the other. The old value dies whole,
+  and the model destroys only its field, as for `u_cond_read_store` (#1866).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
