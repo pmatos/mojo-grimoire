@@ -92,7 +92,8 @@ written out: lists, sets and dictionaries, up to three `for` and several
 owned, with elements that print each copy and death. 176 printed the same
 lines, and 2 pairs were rejected alike. The other 2 had a literal key, the
 exception of point 3, which they found. 24 of them are recorded, `c1_*`
-and `c2_*`.
+and `c2_*`. `w_with` has comprehensions in the head and in the body of a
+`with`.
 
 ## Not recorded
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.Patterns
+import MojoGrimoire.Parse.WithForm
 
 /-!
 The pieces of a line of statements: how it ends, a docstring on a line of its

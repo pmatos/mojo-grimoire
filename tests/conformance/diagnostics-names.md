@@ -75,5 +75,7 @@ rules of the patterns.
   `unexpectedKeyword`, the class that the human ruled on 2026-12-21 (#1740).
   So does `keyword argument 'x' may not be specified in the index list, it is
   needed for the new value`.
+- A `with` whose manager has an `__exit__` and an `__enter__` that consumes
+  it gives `consumingManager` (#1821).
 - `Dict` and `Set` (#1770): braces with no type to build give
   `invalidType`, and an unfit element or key `typeMismatch`.
