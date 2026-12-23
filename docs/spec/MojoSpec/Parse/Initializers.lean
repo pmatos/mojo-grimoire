@@ -20,6 +20,12 @@ name of its own. All are checked in the order of the file, before any member
 that follows the first of them.
 :::
 
+:::readable MojoGrimoire.Parse.initCopy
+*Definition: the names of copies.* An initializer with `*xs` has a copy for each
+number of arguments in use. The names of the copies follow those of the
+initializers that the struct declares.
+:::
+
 :::readable MojoGrimoire.Parse.initCandidates
 *Rule for construction.* A call of the struct name chooses among the
 initializers as a call of an overloaded function chooses among its
@@ -56,4 +62,6 @@ MojoGrimoire.Parse.implicitInit? 9489190089786814721
 MojoGrimoire.Parse.converted? 9145318857465794322
 
 MojoGrimoire.Parse.textArg 5409782508753643892
+
+MojoGrimoire.Parse.initCopy 8046195105342403489
 ```

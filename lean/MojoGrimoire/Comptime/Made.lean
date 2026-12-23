@@ -37,8 +37,9 @@ def movesConstants (p : Program) (args : List MadeArg) : Bool :=
 last, or none when they do not fill its parameters. -/
 def constantsLast (c : Callee) (args : List MadeArg) : Option Expr := do
   let (names, values) := (args.map fun (e, _) => splitKeyword e).unzip
+  let c := c.spread names
   let filled ← (bindArgs (c.params.map (·.2)) names).toOption
-  let params := (c.params.zip filled).zipIdx
+  let params := (c.packFirst filled).zipIdx
   let all := params.filterMap fun (((_, p), i), j) => match i with
     | some i => do pure (if (args[i]?).any (·.2) then args.length + j else i, j, ← values[i]?)
     | none => p.default.map (args.length + j, j, ·)

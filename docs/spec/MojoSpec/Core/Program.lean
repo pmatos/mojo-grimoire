@@ -29,6 +29,11 @@ and move initializers; Mojo synthesizes those it leaves out.
 name $`x` and a type $`t`.
 :::
 
+:::readable MojoGrimoire.Core.Markers.written
+*Definition: the markers of parameters.* The parameters after `*` take their
+arguments only by name. So do those after `*xs`, which stands without another `*`.
+:::
+
 :::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.error MojoGrimoire.Core.FunDecl.effect
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
@@ -301,4 +306,6 @@ MojoGrimoire.Core.isImported 1938566622513857265
 MojoGrimoire.Core.FunDecl.effect 1555164082444417809
 
 MojoGrimoire.Core.FunDecl.error 5047227934822532230
+
+MojoGrimoire.Core.Markers.written 16445696680147194531
 ```

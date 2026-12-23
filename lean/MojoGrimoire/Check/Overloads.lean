@@ -67,10 +67,11 @@ structure Candidate where
   fd : FunDecl
 
 /-- How well a candidate fits a call: the implicit conversions it needs,
-the convention mismatches of its arguments, and its number of bound
+whether it takes any number of arguments, `*xs` (`packRank`), the convention mismatches of its arguments, and its number of bound
 parameters. -/
 structure Score where
   conversions : Nat
+  pack : Nat := 0
   mismatches : Nat
   bindings : Nat
   deriving DecidableEq, Repr
@@ -107,7 +108,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
 def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
 
 /-- The convention mismatches of the argument `a` passed to the parameter
-`p`, and none when it cannot be passed to it: a `mut` parameter takes only
+`p`, which are more for a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
 a place that may change, and no `out` parameter is a caller's. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := byValueIn prog p.ty
@@ -115,7 +116,7 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
   match p.conv with
-  | .read => some (if literal then 1 else if value && !(reg && a.constant) then 1 else 0)
+  | .read => some (if literal then 1 else if standsForPack p.name then (if reg || value then 1 else 0) else if value && !(reg && a.constant) then 1 else 0)
   | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue then 2 else 0))
   | .ref => some (if literal then 1
     else (if reg then 1 else 0) + (if value then 1 else 0))
@@ -163,16 +164,16 @@ convention mismatches, and the candidate's bound parameters. A method's
 receiver is its first argument. -/
 def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
   (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, mism, boundCount c.fd⟩
+    ⟨conv, 0, mism, boundCount c.fd⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
-conversions, then fewer convention mismatches, then fewer bound
+conversions, then no `*xs`, or one with an argument (`packRank`), then fewer convention mismatches, then fewer bound
 parameters. -/
 def Score.better (s t : Score) : Bool :=
   s.conversions < t.conversions ||
-    (s.conversions == t.conversions &&
+    (s.conversions == t.conversions && (s.pack < t.pack || s.pack == t.pack &&
       (s.mismatches < t.mismatches ||
-        (s.mismatches == t.mismatches && s.bindings < t.bindings)))
+        (s.mismatches == t.mismatches && s.bindings < t.bindings))))
 
 /-- The candidate a call runs among those that fit it, each with its score:
 the one that fits best (`Score.better`), none when none fits, and none of
@@ -188,14 +189,18 @@ def pickScored (scored : List (Candidate × Score)) : Pick :=
 def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
   pickScored (cands.filterMap fun c => (candidateScore prog args c).map (c, ·))
 
-/-- The candidate a call runs among `cands`, each with the parameters that
-an argument fills, and that argument (#1740). A parameter that takes its
-default value counts for nothing. -/
-def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg))) : Pick :=
-  pickScored (cands.filterMap fun (c, given) =>
+/-- Where a candidate ranks by its parameter `*xs`, which takes `n` arguments: after
+one that has none, and last if the call gives it no argument (#1917). -/
+def packRank (n : Option Nat) : Nat := n.elim 0 fun n => if n == 0 then 2 else 1
+
+/-- The candidate a call runs among `cands`, each with its rank (`packRank`), the
+parameters that an argument fills, and that argument (#1740). A parameter that
+takes its default value counts for nothing. -/
+def pickBound (prog : Program) (cands : List (Candidate × Nat × List (Param × ResArg))) : Pick :=
+  pickScored (cands.filterMap fun (c, rank, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, mism, ps.length + ps.countP (·.conv == .ref)⟩))
+      (c, ⟨conv, rank, mism, ps.length + ps.countP (·.conv == .ref)⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

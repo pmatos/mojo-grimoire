@@ -35,6 +35,13 @@ def renameInits (prog : Program) : Program :=
           withInits sd.methods.length sd.earlierInits.length ms)
       | d => d }
 
+/-- The name of the copy for `n` arguments of the initializer of `sd` that takes
+any number of them and has the number `k` (`packCopy`, #1917), where `base` is
+`__init__` or the struct's name: an overload name after those of the struct's
+own initializers and the synthesized one. -/
+def initCopy (sd : StructDecl) (base : Name) (k n : Nat) : Name :=
+  overloadName base ((sd.earlierInits.length + 1) * (n + 1) + 1 + k)
+
 /-- The initializers that a construction of the struct `sd` chooses among,
 like a free call (#1405), in the order written and then the one that
 `@fieldwise_init` synthesizes: each gives the struct. The last written one

@@ -49,6 +49,11 @@ such a value. The value is only read. A value with a part whose type has no
 name above has no representation here.
 :::
 
+:::readable MojoGrimoire.Parse.packHead
+*Definition: the type of a parameter `*xs`.* `repr(xs)` starts with
+`VariadicList[T]`, where `T` is the name that `repr` gives the type of an element.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.structText 9538877472698534004
@@ -78,4 +83,6 @@ MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 MojoGrimoire.Parse.reprVectorSource 37854401401453033
 
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
+
+MojoGrimoire.Parse.packHead 13443318832944995561
 ```

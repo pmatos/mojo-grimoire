@@ -61,7 +61,7 @@ def foreignCode : List (String × (Program → Program)) := [
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ foreignCode ++ mishandled
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ unpacked ++ foreignCode ++ mishandled
 
 /-- The rejection of the program `prog` as parsed, whose compile-time code, if
 it has any, is read first. -/

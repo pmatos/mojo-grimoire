@@ -303,28 +303,28 @@ def programCallNames (prog : Program) : List Name :=
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
   (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f)
 
+/-- The program `prog` with the functions `funs` declared after its other
+declarations, and each of `methods` after the other members of the struct that
+it names. -/
+def Program.adding (prog : Program) (methods : List (Name × FunDecl)) (funs : List FunDecl) : Program :=
+  let of (sd : StructDecl) := (methods.filter (·.1 == sd.name)).map (·.2)
+  { prog with
+    structs := prog.structs.map fun (sd : StructDecl) => { sd with methods := sd.methods ++ of sd }
+    funs := prog.funs ++ funs
+    order := if prog.order.isEmpty then [] else
+      (prog.order.map fun (d : Decl) => match d with
+        | .struct i ms => match prog.structs[i]? with
+          | some sd => Decl.struct i (ms ++ (List.range (of sd).length).map (Member.method <| sd.methods.length + ·))
+          | none => d
+        | d => d) ++ (List.range funs.length).map (Decl.func <| prog.funs.length + ·) }
+
 /-- The program `prog` with the instances `insts` declared after its other
 declarations: an instance of a generic method `S.m`, named `S.m[…]`, as
 a method of the struct `S`, after its other members. -/
 def withInstances (prog : Program) (insts : List FunDecl) : Program :=
   let (methods, funs) := insts.partition fun fd =>
     (decodeInstance fd.name).any (·.1.contains '.')
-  let ownerOf (fd : FunDecl) := (fd.name.splitOn ".").headD ""
-  let withMethods : Program := { prog with
-    structs := prog.structs.map fun (sd : StructDecl) =>
-      { sd with methods := sd.methods ++ methods.filter (ownerOf · == sd.name) }
-    order := prog.order.map fun (d : Decl) => match d with
-      | .struct i ms => match prog.structs[i]? with
-        | some sd =>
-          let k := (methods.filter (ownerOf · == sd.name)).length
-          Decl.struct i (ms ++ (List.range k).map (Member.method <| sd.methods.length + ·))
-        | none => d
-      | d => d }
-  let prog := withMethods
-  { prog with
-    funs := prog.funs ++ funs
-    order := if prog.order.isEmpty then [] else
-      prog.order ++ (List.range funs.length).map (Decl.func <| prog.funs.length + ·) }
+  Program.adding prog (methods.map fun fd => ((fd.name.splitOn ".").headD "", fd)) funs
 
 /-- Infers the program `base`, whose archetypes stand in its generic
 functions (`withArchetypes`), with `infer`, with the instances `insts`

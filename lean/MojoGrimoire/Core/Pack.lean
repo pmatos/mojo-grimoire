@@ -1,0 +1,68 @@
+import MojoGrimoire.Core.Syntax
+
+/-!
+Parameters that take any number of arguments, `*xs: X` (#1917).
+
+A call that gives `n` arguments to `*xs` is a call of the function that has
+`n` parameters of type `X` in that place. So inference replaces such a
+declaration by copies of it, one for each number of arguments that the
+program's calls give (`MojoGrimoire.Parse.withPacks`). The names here are
+those of the parameter, of the copies and of what a copy's body needs. No
+program can write them.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- The name of the parameter `*x`. -/
+def packName (x : Name) : Name := "*" ++ x
+
+/-- The name that the parameter `x` was written with, if it takes any number of
+arguments (`packName`). -/
+def packOf? (x : Name) : Option Name := if x.startsWith "*" then some (x.drop 1).toString else none
+
+/-- The name of the parameter `x` in the body of its function. -/
+def bareName (x : Name) : Name := (packOf? x).getD x
+
+/-- The name of the copy of the function `f` that takes `n` arguments for its
+`*xs`, or, where `f` is `xs`, of the parameter that takes the one at `n`. -/
+def packCopy (f : Name) (n : Nat) : Name := f ++ "*" ++ toString n
+
+/-- Whether the parameter `x` of a copy stands for one of the arguments of `*xs`
+(`packCopy`). -/
+def standsForPack (x : Name) : Bool := x.contains '*'
+
+/-- The parameters `ps`, whose names `name` gives, of the copy of a function, with
+those that stand for `*xs` before the others but the receiver: a call converts
+and copies the arguments for `*xs` first. -/
+def packFirst {α : Type} (name : α → Name) (receiver : Bool) (ps : List α) : List α :=
+  let (held, ps) := ps.splitAt (if receiver then 1 else 0)
+  let (xs, others) := ps.partition fun p => standsForPack (name p)
+  held ++ xs ++ others
+
+/-- Whether the parameter `x` is `*xs`, or stands for it in the copy for one
+argument, which keeps the name of the function. -/
+def isPack (x : Name) : Bool := x.startsWith "*" || x.endsWith "*0"
+
+/-- The function that gives the arguments of `*xs` as one array, in the copy
+`f`: a reference to all of them, which its result names. -/
+def gatherName (f : Name) : Name := "$gather " ++ (f.replace "." "*").replace "$" "*o"
+
+/-- Whether `f` is a function that `gatherName` or an instance of one names. -/
+def isGather (f : Name) : Bool := f.startsWith "$gather "
+
+/-- The function that `x` refers to an element by, where it may not change
+(`gatherName`). -/
+def elementName (f : Name) : Name := gatherName f ++ "*one"
+
+/-- The function that names the type of `*xs`, as `repr` writes it, given an
+empty array of elements of its type. -/
+def packHeadCall : Name := "$packHead"
+
+/-- The name of the type of `xs` as a value. -/
+def packTypeName : Name := "VariadicList"
+
+/-- The callee that stands for `*e` among the arguments of a call. It is not the
+name of the value that `x, y = e` unpacks (`unpackName`). -/
+def unpackCall : Name := "$spread"
+
+end MojoGrimoire.Core

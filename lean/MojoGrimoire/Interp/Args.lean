@@ -17,6 +17,19 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- What a function that gathers the arguments of `*xs` gives
+(`MojoGrimoire.Core.gatherName`, #1917): a reference to a value that holds where
+each of the arguments `args` of the call is, or for one element where it is. -/
+def gathered (fd : FunDecl) (args : List Arg) (fin : Result → List Arg → EvalM Unit) : EvalM Result := do
+  let refs ← args.mapM fun
+    | .place r | .temp r | .tempWith r _ _ => pure r
+    | .value v => alloc v
+  let r ← match fd.result, refs with
+    | .array .., _ | _, [] => Result.ref <$> alloc (.struct fd.name (refs.map fun r => ("", .view r 0 0)))
+    | _, r :: _ => pure (.ref r)
+  fin r args
+  pure r
+
 /-- A value that a call makes and destroys once it returns, after the
 values that its `early` drops destroy: the temporary passed as its `i`th
 argument, or a hidden variable that elaboration gives a temporary origin

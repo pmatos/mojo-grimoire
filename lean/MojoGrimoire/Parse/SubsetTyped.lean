@@ -198,6 +198,35 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     Stmt.blockTypedOutside sc env' k' rest
 end
 
+mutual
+/-- The statements `body` with each loop over one of the parameters `*xs`, `xs`,
+or over another name of it, as a plain loop over `xs`. -/
+def packLoops (xs : List Name) : List Stmt → List Stmt
+  | [] => []
+  | .refDecl y (.place (.var x)) :: rest =>
+    .refDecl y (.place (.var x)) :: packLoops (if xs.contains x then y :: xs else xs) rest
+  | s :: rest => packLoop xs s :: packLoops xs rest
+
+/-- The statement `s` with its loops as `packLoops` gives them. -/
+def packLoop (xs : List Name) : Stmt → Stmt
+  | .ifElse c a b => .ifElse c (packLoops xs a) (packLoops xs b)
+  | .whileLoop c body =>
+    let c := match c with
+      | .call f [.place (.var y)] | .call f [.transfer (.var y)] =>
+        if (loopBinding? f).isSome && xs.contains y then .call forHeader [.place (.var (xs.getLastD y))] else c
+      | c => c
+    .whileLoop c (packLoops xs body)
+  | s => s
+end
+
+/-- The function `fd` with each `*xs: X` read as a list of `X`, which
+holds the same elements for this walk (#1917). -/
+def FunDecl.packsAsLists (fd : FunDecl) : FunDecl :=
+  let xs := fd.params.filterMap (packOf? ·.name)
+  if xs.isEmpty then fd else
+    { fd with body := packLoops xs fd.body, params := fd.params.map fun p =>
+        if isPack p.name then { p with name := bareName p.name, ty := .list p.ty } else p }
+
 /-- The first construct outside the subset that the types find in the body
 of the function `d`, as declared in the program `raw`, which inference
 reads as `prog`, at the line where its statement starts: `lines` gives
@@ -209,7 +238,7 @@ variables renamed, and with the structs that the declarations resolve in their o
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
-  let fd := FunDecl.mapIn id (explicitCall raw) d.decl
+  let fd := FunDecl.mapIn id (explicitCall raw) (FunDecl.packsAsLists d.decl)
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart prog resolved fd
@@ -225,8 +254,8 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
-  let prog := supplyComparisons (supplyTraitMethods (renameOverloads
-    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1))
+  let prog := withPacks (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads
+    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 

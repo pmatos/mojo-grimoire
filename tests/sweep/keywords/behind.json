@@ -33,11 +33,6 @@
     "keywords/ta_variable": 1740,
     "keywords/va_literal_merge": 1740,
     "keywords/va_order": 1740,
-    "keywords/va_order_star": 1740,
-    "keywords/vr_after": 1740,
-    "keywords/vr_first_kw": 1740,
-    "keywords/vr_missing": 1740,
-    "keywords/vr_named": 1740,
-    "keywords/vr_two": 1740
+    "keywords/va_order_star": 1740
   }
 }

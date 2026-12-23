@@ -44,7 +44,8 @@ read as `S`, when it returns that type, when it raises only if the
 requirement does, and errors of the same type, and when both or neither have
 the conventions of C. The name of a parameter matters only when it is
 keyword-only in the method or in the requirement: then both have the same
-name there, keyword-only in both (`keywordsAgree`). Each parameter has the
+name there, keyword-only in both (`keywordsAgree`). A parameter `*xs` of one is a
+parameter `*xs` of the other. Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument can stand in for one that
 changes or owns it, never the reverse. A default value does not make an
@@ -75,7 +76,7 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 
 MojoGrimoire.Check.convFits 12371108438776378521
 
-MojoGrimoire.Check.fitsRequirement 6522754031955559406
+MojoGrimoire.Check.fitsRequirement 10987225221619663724
 
 MojoGrimoire.Check.preludeRequirement 11343156219543794581
 

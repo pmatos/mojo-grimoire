@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Core.TypeText
 import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.Library
@@ -48,6 +49,15 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 /-- What stands for a call of `repr` on a value whose type has no name here
 (`structText`). -/
 def unnamedRepr : Name := "$repr"
+
+/-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
+the type that the argument of `packHeadCall` tells (#1917). -/
+def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (f == packHeadCall)
+  let some (.array t _) := args.get.head?.bind (·.2) | none
+  match reprHead prog t with
+  | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
+  | none => pure (.call unnamedRepr [], some .string)
 
 /-- `repr` of a number, a `Bool` or a text. -/
 def reprPlainSource : String := "

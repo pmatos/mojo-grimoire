@@ -10,11 +10,12 @@ open MojoGrimoire.Core
 
 /-- The error of a call whose arguments do not bind (`Misbinding`): a wrong
 number of arguments, for a missing or an extra one, or a keyword that fills
-no parameter. The number of arguments may be right for the first. -/
+no parameter, or `*e` where it cannot stand. The number of arguments may be right for the first. -/
 def _root_.MojoGrimoire.Core.Misbinding.error : Misbinding → CheckError
   | .missing x => .arityMismatch x 1 0
   | .extra => .arityMismatch "" 0 1
   | .unexpected x => .unexpectedKeyword x
+  | .unpack => .badUnpack
 
 /-- What a call needs to know of what it calls, Mojo's signature: the
 parameter that takes the receiver of a method, `none` for a function or a

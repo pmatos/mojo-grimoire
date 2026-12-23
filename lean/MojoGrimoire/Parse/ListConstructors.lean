@@ -35,7 +35,7 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let formals := ps.map fun p => (p, Formal.mk p.name .keyword none)
     match bindArgs (formals.map (·.2)) names with
     | .ok filled =>
-      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) formals filled values
+      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) (formals.zip filled) values
       .call (boundCallee g) vs
     | .error _ => unfit
   let copies (t : Ty) := copyingOf prog t != .none

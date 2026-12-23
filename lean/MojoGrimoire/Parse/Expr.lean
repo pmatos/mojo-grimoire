@@ -342,15 +342,17 @@ def primary (fuel : Nat) : P Term :=
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a
-subscript up to its `]` (#1740). -/
+subscript up to its `]` (#1740). `*e` gives each value of a parameter `*xs`
+(`unpackCall`, #1917). -/
 def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr) :=
   match fuel with
   | 0 => fail "a list too long"
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
+    let unpacked ← if x?.isNone then acceptSym "*" else pure false
     let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
-    let e := x?.elim e (keywordArg · e)
+    let e := if unpacked then .call unpackCall [e] else x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
       expectSym close

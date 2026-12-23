@@ -20,7 +20,7 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex MojoGrimoire.Parse.indexCallees
 *Rule: the indices.* The indices of a subscript bind to the parameters of the
 getter, and in an assignment to those of the setter but the last, which takes the
-assigned value. An index of that last parameter's name is an unexpected
+assigned value, also where the others are `*xs`. An index of that last parameter's name is an unexpected
 keyword.
 :::
 
@@ -62,12 +62,11 @@ and the getter gives a number.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.misboundIndices 12701084299405703142
+MojoGrimoire.Parse.misboundIndices 18067181156709056525
 
 MojoGrimoire.Parse.oneIndex 10970714050377553163
 
-MojoGrimoire.Parse.indexCallees 14100021877966766741
+MojoGrimoire.Parse.indexCallees 10458569549554172605
 
 MojoGrimoire.Parse.bindIndices 13296072928017139637
 

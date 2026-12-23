@@ -22,6 +22,11 @@ $`k` must be at least $`0` and less than the length of the view. Otherwise
 the program fails.
 :::
 
+:::readable MojoGrimoire.Interp.gatheredElem
+*Definition: an argument of a parameter `*xs`.* `xs[k]` is the location of the
+argument $`k`, from $`0`. Any other index stops the program.
+:::
+
 :::readable MojoGrimoire.Interp.viewElems MojoGrimoire.Interp.shownList
 *Definition: the elements that a view shows.* They are as many elements as
 the length of the view, from its first position. Printing a view, and
@@ -47,4 +52,6 @@ MojoGrimoire.Interp.Side 18431170566254701218
 MojoGrimoire.Interp.below 18328533286486276491
 
 MojoGrimoire.Interp.shownSides 15243174629702103173
+
+MojoGrimoire.Interp.gatheredElem 10509002377167147097
 ```

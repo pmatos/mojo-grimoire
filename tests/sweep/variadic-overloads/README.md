@@ -70,6 +70,7 @@ calls it a bug, these probes change with the pin.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done. The model has no variadic parameters, and
-compares costs only for some of the kinds. [behind.json](behind.json) lists
-the probes on which it disagrees.
+Steps 1 to 3 of #1917 are done. The model has parts 1 to 4 for `*xs: X` beside
+fixed parameters. Among several declarations of which one is generic it does not
+compare the generic ones by the table yet, and it has no packs.
+[behind.json](behind.json) lists the probes on which it disagrees.

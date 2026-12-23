@@ -24,7 +24,7 @@ parameters. The values that it holds die in the opposite order:
 the constants first, the last one first, and then the others. `f(N, g(5))` runs
 `g`, then `f`, then destroys the value of `N`, then that of `g(5)`. The operands
 of an operator, the receiver of a method and the index of a subscript are
-arguments too.
+arguments too. The constants among the arguments for `*xs` come before the others.
 :::
 
 ```pins
@@ -36,7 +36,7 @@ MojoGrimoire.Comptime.movesConstants 16553209048569689702
 
 MojoGrimoire.Comptime.makesConstant 15209220351425027100
 
-MojoGrimoire.Comptime.constantsLast 14454666944039832224
+MojoGrimoire.Comptime.constantsLast 3754394579176681596
 
 MojoGrimoire.Comptime.onlyCallee 12078890775877751607
 

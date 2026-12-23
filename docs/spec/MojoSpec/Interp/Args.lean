@@ -153,6 +153,11 @@ evaluating an operand, reading one at once, calling a getter or a
 function, destroying values and evaluating `b`.
 :::
 
+:::readable MojoGrimoire.Interp.gathered
+*Definition: `xs` for a parameter `*xs`.* It is a value that holds the location of
+each argument, and a reference to it. The arguments stay where they are.
+:::
+
 ```pins
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
@@ -176,7 +181,6 @@ MojoGrimoire.Interp.asInt 537558140224353902
 
 MojoGrimoire.Interp.asBool 3138541744479935456
 
-
 MojoGrimoire.Interp.lookupVar 9046589251107712285
 
 MojoGrimoire.Interp.fillTemp 11426014294557362254
@@ -191,13 +195,11 @@ MojoGrimoire.Interp.listMethodOn 14559700727794139173
 
 MojoGrimoire.Interp.logicWith 15387509106058995343
 
-
 MojoGrimoire.Interp.tempNumber 17033952621650161466
 
 MojoGrimoire.Interp.fillOrder 13921814464266836030
 
 MojoGrimoire.Interp.readRef 14539357525652201071
-
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
@@ -209,7 +211,6 @@ MojoGrimoire.Interp.writerCall 745714404569803391
 
 MojoGrimoire.Interp.writeValue 3519457358724887305
 
-
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 
 MojoGrimoire.Interp.destroyWritten 12201921644101378011
@@ -217,4 +218,6 @@ MojoGrimoire.Interp.destroyWritten 12201921644101378011
 MojoGrimoire.Interp.destroyWith 8347060745356049753
 
 MojoGrimoire.Interp.CallTemps 3600644257054640845
+
+MojoGrimoire.Interp.gathered 17963607956730554162
 ```

@@ -61,7 +61,8 @@ of these classes, each with the names or types it concerns:
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a call with the wrong number of
   arguments (`arityMismatch`), an argument given by a keyword that fills
-  no parameter (`unexpectedKeyword`), a call of a C function that passes or
+  no parameter (`unexpectedKeyword`), `*e` in a call that cannot take it
+  (`badUnpack`), a call of a C function that passes or
   takes values of other kinds than an earlier one (`conflictingSignature`), and
   an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
@@ -142,7 +143,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 18005578798740525710
+MojoGrimoire.Check.CheckError 3428784522608549013
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

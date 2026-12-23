@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
@@ -53,6 +54,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
   guard !(isTextSpan t)
+  if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
@@ -72,7 +74,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   if let some r := vectorConversion prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
-      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))

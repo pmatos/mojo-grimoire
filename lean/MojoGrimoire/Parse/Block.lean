@@ -220,7 +220,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       else fail "expected 'except' or 'finally' block"
     else if ← acceptKw "def" then
       let h ← nestedHead expr annotation (fun k => markInferred <$> ctParams k .either) n
-      let body ← withLocals (h.params.map (·.name)) (block true n)
+      let body ← withLocals (h.params.map (bareName ·.name)) (block true n)
       modify fun st => { st with locals := h.name :: st.locals }
       pure [nestedStmt h body]
     else if ← acceptKw "while" then

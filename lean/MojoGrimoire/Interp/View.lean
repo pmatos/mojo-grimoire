@@ -47,4 +47,11 @@ def shownSides (s : Side) : EvalM (List Side) := do
   let .list es _ ← shownList s.2 | stuck "expected a list or a view"
   pure (es.toList.zipIdx.map fun (e, i) => (below r (.elem (first + i)), e))
 
+/-- The argument at the index `k` among those that `fs` holds (`gathered`). An
+index out of range stops the run, where the compiler's program reads memory
+that is not part of `xs`. -/
+def gatheredElem (fs : List (Name × Value)) (k : Int) : EvalM Ref := do
+  let some (_, .view r _ _) := fs[← position fs.length k]? | stuck "expected an argument"
+  pure r
+
 end MojoGrimoire.Interp

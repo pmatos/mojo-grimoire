@@ -75,14 +75,23 @@ def Ready.rounds (fd : FunDecl) : Nat → Ready → FunDecl × Ready
     let (q, insts) := r.withInstances fd instanceRounds []
     let found : Program := { structs := [], funs := q :: insts.map (FunDecl.collectionTypes r.named) }
     let next := (programTuples found).foldl (declareTuple (r.base.structs.length + 64)) r.base
-    let next := (programCallNames found).foldl declarePick next
+    let next := (programCallNames found).foldl (declarePick r.named) next
     if next.structs.length == r.base.structs.length && next.funs.length == r.base.funs.length then (q, r)
     else Ready.rounds fd fuel (Ready.of r.raw next)
 
+/-- Whether the calls in the function `fd` decide which copies of the declarations
+of the program `prog` there are (`withPacks`, #1917). -/
+def needsCopies (prog : Program) (fd : FunDecl) : Bool :=
+  !(packDecls prog).isEmpty || (Stmt.blockCallSizes fd.body).any (·.1 == unpackCall)
+
 /-- What inference makes of the function `fd`, as parsed, among the
 declarations of `r`, and these with the declarations that it needs, for the
-next function. -/
+next function. Where a parameter `*xs` may take arguments, the whole program is
+inferred. -/
 def Ready.infer (r : Ready) (fd : FunDecl) : FunDecl × Ready :=
+  if needsCopies r.raw fd then
+    let prog := inferRaw { r.raw with funs := r.raw.funs ++ [fd] }
+    ((prog.funs.find? (·.name == fd.name)).getD fd, r) else
   Ready.rounds (FunDecl.withTuples r.base (loweredFun r.raw fd)) roundLimit r
 
 end MojoGrimoire.Parse

@@ -88,7 +88,8 @@ declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
 default bodies of the traits it declares, and each trait its parents'
 methods (`supplyTraitMethods`), supplies comparison
-methods from the declared traits (`supplyComparisons`) and infers inside
+methods from the declared traits (`supplyComparisons`), replaces each function
+that takes any number of arguments by its copies (`withPacks`) and infers inside
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
 declared after the others (`inferInstances`) and each type of tuples that
@@ -124,7 +125,7 @@ MojoGrimoire.Parse.loweredFun 3120456867071426152
 
 MojoGrimoire.Parse.parse 12017452527819454013
 
-MojoGrimoire.Parse.supplied 13069366332078488350
+MojoGrimoire.Parse.supplied 8533347287350499779
 
 MojoGrimoire.Parse.inferDeclared 14384103182248681081
 

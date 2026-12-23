@@ -69,6 +69,8 @@ human ruled on 2026-12-16 that both are classes of their own (#1333).
 no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
 `conflictingSignature` is a second call of the C function `name` that passes or
 takes values of other kinds than the first one, a class of its own (#1907).
+`badUnpack` is `*e` in a call that does not take any number of arguments in
+its place (#1917).
 `consumingManager` is a `with` on a value of the type `struct`, whose
 `__enter__` consumes it although an `__exit__` waits for it (#1821).
 The next five are errors that only compile-time code has (#1814).
@@ -137,6 +139,7 @@ inductive CheckError where
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
   | conflictingSignature (name : Name)
+  | badUnpack
   | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)
   | notMaterializable (ty : Ty)

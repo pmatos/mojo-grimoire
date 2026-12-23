@@ -47,7 +47,7 @@ fits. Every class of the file is reached:
 - the classes of compile-time code and `conflictingSignature` by code of its
   own (`MojoGrimoireGen.Mutations`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`);
+  (`decorated`), and `badUnpack` by `*0` in a call (`unpacked`);
 - `unhandledError` and `noCommonError` by a `try` whose handlers do not fit
   the errors of its body (`mishandled`).
 

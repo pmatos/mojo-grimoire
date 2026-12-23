@@ -21,7 +21,7 @@ def conv : P (Option Conv) := do
   | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
   | some (.ident "out"), _ => let _ ← next; pure (some .out)
   | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
-  | some (.ident k), some (.ident _) =>
+  | some (.ident k), some (.ident _) | some (.ident k), some (.sym "*") =>
     let c? : Option Conv := match k with
       | "var" => some .owned
       | "ref" => some .ref
@@ -51,6 +51,21 @@ def marker : P Unit := do
     if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
     modify fun s => { s with paramMarkers := { s.paramMarkers with star := some k } }
 
+/-- Reads the name of a parameter of the convention `c`. After a `*` it is one
+that takes any number of arguments, and gets a name that says so (`packName`,
+#1917). It counts as the `*` marker too: a parameter list has one of them at
+most, and those after it take only their names. Its convention is `imm`, `mut`
+or `var`. -/
+def paramName (c : Conv) : P Name := do
+  unless ← acceptSym "*" do return ← nonDiscardName
+  let { paramMarkers := m, paramCount := k, .. } ← get
+  if m.star.isSome then fail "cannot have two '*' markers in the same argument list"
+  match c with
+  | .out => fail "'out' convention must not be variadic"
+  | .ref => fail "variadic isn't supported with this convention"
+  | _ => modify fun s => { s with paramMarkers := { m with star := some (k + 1) } }
+  packName <$> nonDiscardName
+
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
 named `self` still needs a type. An initializer keeps its `out self`. A
@@ -67,8 +82,9 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     if (← atSym "/") || (← atSym "*") then marker
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
-    let x ← nonDiscardName
+    let x ← paramName c
     let receiver := first && !init && c != .out
+    if selfTy.isSome && first && packOf? x == some "self" then fail "'self' argument must not be variadic"
     let t ← if ← acceptSym ":" then do
         match ← someType with
         | some t => pure t
@@ -82,6 +98,7 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       | none => if untyped then pure Ty.unknown else fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
+      if (packOf? x).isSome then fail "variadic arguments must not have defaults"
       if c == .mutable || c == .out then fail "'mut' and 'out' arguments must not have defaults"
       let e ← value n
       modify fun s => { s with paramDefaults := s.paramDefaults ++ [(x, e)] }
@@ -89,7 +106,7 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       fail "required positional argument follows optional positional argument"
     modify fun s => { s with paramCount := s.paramCount + 1 }
     if ← acceptSym "," then
-      pure (p :: (← withLocals [x] (params value type selfTy init untyped n (first && c == .out))))
+      pure (p :: (← withLocals [bareName x] (params value type selfTy init untyped n (first && c == .out))))
     else
       expectSym ")"
       pure [p]

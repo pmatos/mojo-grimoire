@@ -61,7 +61,7 @@ A keyword in a call through the type parameter still names a parameter of
 the bound's method.
 :::
 
-:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
+:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
 *Rule: the instances a program has.* A program has each instance that one
 of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
@@ -111,7 +111,7 @@ MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
 MojoGrimoire.Parse.programCallNames 579069041877970346
 
-MojoGrimoire.Parse.withInstances 9701104442702301341
+MojoGrimoire.Parse.withInstances 13663986111087547292
 
 MojoGrimoire.Parse.inferInstances 10767254307397814825
 
@@ -124,4 +124,6 @@ MojoGrimoire.Parse.FnParams.structNames 17090262890851030719
 MojoGrimoire.Parse.boundMarkers 9547228752930563086
 
 MojoGrimoire.Parse.markVia 15176819777345817630
+
+MojoGrimoire.Parse.Program.adding 11717016425435840309
 ```

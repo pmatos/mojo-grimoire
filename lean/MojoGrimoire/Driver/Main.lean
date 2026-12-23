@@ -94,6 +94,7 @@ def CheckError.className : CheckError → String
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
   | .conflictingSignature .. => "conflictingSignature"
+  | .badUnpack => "badUnpack"
   | .consumingManager .. => "consumingManager"
   | .unprovenConstraint .. => "unprovenConstraint"
   | .notMaterializable .. => "notMaterializable"

@@ -61,13 +61,14 @@ each `for` with what it may bind, each condition, and then the element. In the
 rest of the statement it is a value of its type.
 :::
 
-:::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
+:::readable MojoGrimoire.Parse.packLoops MojoGrimoire.Parse.packLoop MojoGrimoire.Parse.FunDecl.packsAsLists MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
 shadowing variable under its own name. The methods that traits give and
-comparison defaults are available when inferring calls. The walk starts from the
-parameters and reports the first construct at the line of its statement.
+comparison defaults are available when inferring calls, and so are the copies of
+the functions with `*xs`. In the body of such a function `xs` is read as a list, also in a loop over it or
+over another name of it. The walk starts from the parameters and reports the first construct at the line of its statement.
 :::
 
 ```pins
@@ -99,9 +100,9 @@ MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
+MojoGrimoire.Parse.typedOutsideSubset 10863949480503288355
 
-MojoGrimoire.Parse.Declared.typedOutside 4601920420139623480
+MojoGrimoire.Parse.Declared.typedOutside 5997058217375040513
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -122,4 +123,10 @@ MojoGrimoire.Parse.Stmt.compsOutside 9907263824882953545
 MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
+
+MojoGrimoire.Parse.packLoops 4088078272559139423
+
+MojoGrimoire.Parse.packLoop 13096924490744138812
+
+MojoGrimoire.Parse.FunDecl.packsAsLists 13634459205667591365
 ```

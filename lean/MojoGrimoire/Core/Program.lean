@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Core.Raising
 
 /-!
@@ -21,6 +22,11 @@ structure Param where
   name : Name
   ty : Ty
   deriving BEq
+
+/-- The markers `m` of the parameters `ps` that stand in the text: a parameter
+`*xs` has no other `*` beside it, though those after it take only their names. -/
+def Markers.written (m : Markers) (ps : List Param) : Markers :=
+  if ps.any fun p => (packOf? p.name).isSome then { m with star := none } else m
 
 /-- A function: its name, parameters, result type, body and origin. A
 function that returns nothing has the result type `noneType`. A function

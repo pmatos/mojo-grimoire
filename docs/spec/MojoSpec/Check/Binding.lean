@@ -23,7 +23,8 @@ and by their names.
 :::readable MojoGrimoire.Check.formals
 *Definition: the parameters of a declaration.* The markers and the default
 values of a declaration give the kind and the default value of each of its
-parameters. An `out` parameter is the result and takes no argument.
+parameters, and `*xs` is of a kind of its own. An `out` parameter is the result
+and takes no argument.
 :::
 
 :::readable MojoGrimoire.Check.bindArgs
@@ -39,7 +40,7 @@ fills no parameter, the first in the text (`unexpectedKeyword`).
 :::
 
 ```pins
-MojoGrimoire.Check.formals 8205527862808985963
+MojoGrimoire.Check.formals 12619287922884440823
 
 MojoGrimoire.Check.bindArgs 1746195912307087148
 ```

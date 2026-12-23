@@ -73,6 +73,7 @@ def indexedRef (base : Result) (k : Int) : EvalM Result := do
   | .int _ | .num _ => do let _ ← position 1 k; pure base
   | .intLit n => do let _ ← position 1 k; pure (.value (.int (wrap n)))
   | .struct s fs =>
+    if isGather s then return .ref (← gatheredElem fs k)
     let some t := rangeType? (.struct s) | stuck "expected a range"
     pure (.value (← rangeIndex t fs k))
   | _ => stuck "index into a value that is not a sequence"

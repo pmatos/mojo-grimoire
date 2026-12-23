@@ -25,6 +25,7 @@ def lenOf (eval : EvalM Value) : EvalM Value := do
   | .view _ _ length => pure (.int length)
   | .int _ | .intLit _ | .num _ => pure (.int 1)
   | .struct s fs =>
+    if isGather s then return .int fs.length
     let some t := rangeType? (.struct s) | stuck "len of an unsized struct"
     rangeLength t fs
   | _ => stuck "len of an unsized value"

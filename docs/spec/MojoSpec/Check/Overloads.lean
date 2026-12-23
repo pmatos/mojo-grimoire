@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.packRank MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -52,6 +52,7 @@ fd       \mathsf{fd}
 ```grammar MojoGrimoire.Check.Score
 s
 conversions  \mathsf{conversions}
+pack         \mathsf{pack}
 mismatches   \mathsf{mismatches}
 bindings     \mathsf{bindings}
 ```
@@ -101,7 +102,8 @@ parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
 parameters, each `ref` one twice, since it binds an origin of its own:
 so `mut` fits a place better than `ref`, and `read` better than both.
-The candidate with the fewest conversions, then the fewest mismatches,
+The candidate with the fewest conversions, then one without `*xs`, then one whose
+`*xs` takes an argument, then the fewest mismatches,
 then the fewest bound parameters runs; none that fits is no matching
 call, and a tie on the best score is ambiguous. A method's receiver is
 its first argument. The candidates of a call of a free function are its
@@ -111,6 +113,8 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate.
+An argument for `*xs` mismatches a `read` one by one unless it is a place of a
+type that is not used by value.
 A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
 step, but not for a `mut` parameter.
 :::
@@ -122,7 +126,7 @@ MojoGrimoire.Check.ResArg 13563003286193197847
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
-MojoGrimoire.Check.Score 14156634775943543667
+MojoGrimoire.Check.Score 13397836074924919445
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
@@ -130,15 +134,15 @@ MojoGrimoire.Check.argConversions 1484564232751279371
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 12446244493020532690
+MojoGrimoire.Check.argMismatches 2543976701620504621
 
 MojoGrimoire.Check.boundCount 9235614058488611390
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 4858267274476235963
+MojoGrimoire.Check.candidateScore 10648360716982639919
 
-MojoGrimoire.Check.Score.better 7717919698454973506
+MojoGrimoire.Check.Score.better 3480102203650605704
 
 MojoGrimoire.Check.pickOverload 16098608983132872711
 
@@ -154,5 +158,7 @@ MojoGrimoire.Check.convertedMismatches 3725021511266973158
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 6460052767683215408
+MojoGrimoire.Check.pickBound 17632251961985277785
+
+MojoGrimoire.Check.packRank 10564326551093952155
 ```

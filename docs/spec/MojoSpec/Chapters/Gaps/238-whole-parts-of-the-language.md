@@ -43,8 +43,12 @@ be unrecognized.
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
   with a call among the indices, and names in backticks with other characters than
   letters, digits and `_`
-  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
-  variadic parameters.
+  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
+- Of the parameters that take any number of arguments
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): packs of
+  several types, `[*Ts: Copyable](*xs: *Ts)`, values in brackets,
+  `[*ns: Int]`, keywords, `var **k: Int`, such a function used as a value,
+  and the choice between several declarations of which one is generic.
 - A default value of a second index, as in `s[1]` for
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal

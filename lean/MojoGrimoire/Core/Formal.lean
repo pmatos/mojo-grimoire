@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Pack
 
 /-!
 A parameter as a call sees it (#1740): its name, how an argument may be
@@ -14,11 +14,13 @@ write.
 namespace MojoGrimoire.Core
 
 /-- How an argument may be given for a parameter: by position alone, by
-position or by its name, or by its name alone. -/
+position or by its name, or by its name alone. A `variadic` one, `*xs`, takes
+all the arguments given by position that are left. -/
 inductive ParamKind where
   | positional
   | regular
   | keyword
+  | variadic
   deriving DecidableEq, Repr
 
 /-- A parameter as a call sees it: its name, how an argument may be given
@@ -51,6 +53,7 @@ def Formal.encode (p : Formal) : Option Name :=
       | .positional => "/ "
       | .regular => ""
       | .keyword => "* "
+      | .variadic => "** "
     some (kind ++ p.name ++ default)
 
 /-- The parameter for which a function type holds the name `x`
@@ -61,7 +64,8 @@ def typeFormal : Option Name → Formal
     let (x, default) := match x.splitOn " = " with
       | [x, d] => (x, textDefault? d)
       | _ => (x, none)
-    if x.startsWith "* " then ⟨(x.drop 2).toString, .keyword, default⟩
+    if x.startsWith "** " then ⟨(x.drop 3).toString, .variadic, default⟩
+    else if x.startsWith "* " then ⟨(x.drop 2).toString, .keyword, default⟩
     else if x.startsWith "/ " then ⟨(x.drop 2).toString, .positional, default⟩
     else ⟨x, .regular, default⟩
 

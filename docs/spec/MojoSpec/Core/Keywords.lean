@@ -33,7 +33,8 @@ argument with no name is positional.
 
 :::readable MojoGrimoire.Core.Misbinding MojoGrimoire.Core.misboundCallee MojoGrimoire.Core.misbinding?
 *Definition: why arguments do not bind.* A parameter with no default value has
-no argument, a positional argument has no parameter, or a keyword fills none.
+no argument, a positional argument has no parameter, a keyword fills none, or
+the call has `*e` where no parameter `*xs` takes it.
 :::
 
 :::readable MojoGrimoire.Core.viaMethod MojoGrimoire.Core.viaParts
@@ -60,7 +61,6 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
-
 MojoGrimoire.Core.Markers 10958678841450048335
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
@@ -73,11 +73,11 @@ MojoGrimoire.Core.keywordName? 16904487811905388006
 
 MojoGrimoire.Core.splitKeyword 17489638240860132040
 
-MojoGrimoire.Core.Misbinding 6958224889671139559
+MojoGrimoire.Core.Misbinding 1756407288111789363
 
-MojoGrimoire.Core.misboundCallee 5269983981598217183
+MojoGrimoire.Core.misboundCallee 3581267023135757158
 
-MojoGrimoire.Core.misbinding? 5647916280663278603
+MojoGrimoire.Core.misbinding? 11919251293741635646
 
 MojoGrimoire.Core.viaMethod 5686676972107286868
 

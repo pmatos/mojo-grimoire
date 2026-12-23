@@ -21,7 +21,7 @@ is none of them. -/
 def formals (m : Markers) (ds : List (Name × Expr)) (ps : List Param) : List Formal :=
   ps.zipIdx.filterMap fun (p, i) =>
     if p.conv == .out then none else
-      some ⟨p.name, if m.slash.any (i < ·) then .positional
+      some ⟨p.name, if isPack p.name then .variadic else if m.slash.any (i < ·) then .positional
         else if m.keywordOnly i then .keyword else .regular, ds.lookup p.name⟩
 
 /-- Which argument of a call fills each of the parameters `ps`, in their

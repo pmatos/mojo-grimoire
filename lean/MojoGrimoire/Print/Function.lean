@@ -260,7 +260,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
   let (ds, m) := extras
   let special := fd.name == copyInitName || fd.name == moveInitName
   let name := if special then "__init__" else fd.name
-  let star := if special then some 1 else m.star
+  let star := if special then some 1 else (m.written fd.params).star
   let ps := fd.params.zipIdx.flatMap fun (p, i) =>
     (if star == some i then ["*"] else []) ++
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++

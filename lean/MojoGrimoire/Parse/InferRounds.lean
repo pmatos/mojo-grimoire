@@ -39,10 +39,12 @@ def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
 
 /-- The program `prog` with the function named `f` declared after its other
 declarations, if it returns a reference to one of two places (`pickDecl?`) or
-is one of the prelude's (`functionDecl?`). -/
-def declarePick (prog : Program) (f : Name) : Program :=
+is one of the prelude's (`functionDecl?`). `q` is what inference made of the
+program, which also declares the types that stand for the type parameters of the
+copies of a function with a parameter `*xs`. -/
+def declarePick (q prog : Program) (f : Name) : Program :=
   if prog.funs.any (·.name == f) then prog else
-  match pickDecl? prog f <|> functionDecl? prog f with
+  match pickDecl? prog f <|> functionDecl? prog f <|> functionDecl? q f with
   | none => prog
   | some fd => { prog with
       funs := prog.funs ++ [fd]
@@ -61,7 +63,7 @@ def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program
   | fuel + 1 =>
     let q := infer prog
     let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
-    let next := (programCallNames q).foldl declarePick next
+    let next := (programCallNames q).foldl (declarePick q) next
     if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel
 

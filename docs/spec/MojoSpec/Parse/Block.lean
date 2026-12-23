@@ -78,7 +78,7 @@ may end it; a `;` where a statement starts, so also `;;`, is a syntax
 error, as is $`\mathsf{return}~;` on one line, since `;` cannot start the
 returned value. After a `return` with no value, a `;` may start the next line. A block
 is empty only where the file ends, and an empty one anywhere else is a syntax
-error on the line of its `:`. A `var` pattern of several names needs a value. A variable first enters scope after its declaration, also
+error on the line of its `:`. A `var` pattern of several names needs a value. The body of a function knows `*xs` as `xs`. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
 block. A type annotation on a variable or a discard sees the same
 bindings. For example, after `var List = 5`, the brackets in
@@ -150,7 +150,7 @@ MojoGrimoire.Parse.patternRest 16388169622100272096
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 3897197316360414870
+MojoGrimoire.Parse.stmt 9636597793083193667
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 

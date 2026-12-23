@@ -50,6 +50,7 @@ import MojoSpec.Core.Foreign
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
+import MojoSpec.Core.Pack
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
@@ -121,6 +122,8 @@ import MojoSpec.Check.Binding
 import MojoSpec.Parse.BoundCalls
 import MojoSpec.Parse.Callees
 import MojoSpec.Parse.Keywords
+import MojoSpec.Parse.PackBody
+import MojoSpec.Parse.Packs
 import MojoSpec.Parse.Subscripts
 import MojoSpec.Parse.BindCalls
 
@@ -237,6 +240,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Pack "Parameters that take any number of arguments" MojoSpec.Core.Pack (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 
@@ -367,6 +372,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Callees "Declarations a call may run" MojoSpec.Parse.Callees (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Keywords "Calls with arguments given by keyword" MojoSpec.Parse.Keywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PackBody "The body of a function with any number of arguments" MojoSpec.Parse.PackBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Packs "Copies of functions with any number of arguments" MojoSpec.Parse.Packs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
 

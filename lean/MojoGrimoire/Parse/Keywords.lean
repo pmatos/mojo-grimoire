@@ -79,18 +79,18 @@ def outOfTurn (turns : List Nat) (early : List Early) : Bool :=
   ts.any (·.2 == .effect) && (ts.map (·.1)).mergeSort != ts.map (·.1)
 
 /-- The call of the declaration `f` with the values `args`, whose parameters
-`ps` are filled as `filled` tells (`bindArgs`), the others by their default
-values: with an argument for each parameter in its place, or, where the
+`ps` are each filled by the argument beside it, if any (`bindArgs`), the others by
+their default values: with an argument for each parameter in its place, or, where the
 order in which the arguments are made matters (`outOfTurn`), in that order:
 as the text gives them, the default values last (`turnedCallee`). A default
 value other than a literal has a destructor that may show the order, also
 beside an argument that is converted (#1689). -/
-def boundTo (prog : Program) (env : TyEnv) (f : Name) (ps : List (Param × Formal))
-    (filled : List (Option Nat)) (args : List Expr) : Name × List Expr :=
-  let given := (ps.zip filled).zipIdx.filterMap fun ((_, i), j) => i.bind fun i =>
+def boundTo (prog : Program) (env : TyEnv) (f : Name) (ps : List ((Param × Formal) × Option Nat))
+    (args : List Expr) : Name × List Expr :=
+  let given := ps.zipIdx.filterMap fun ((_, i), j) => i.bind fun i =>
     (args[i]?).map fun e => (i, j, e)
   let given := given.mergeSort fun a b => a.1 ≤ b.1
-  let rest := (ps.zip filled).zipIdx.filterMap fun (((_, p), i), j) =>
+  let rest := ps.zipIdx.filterMap fun (((_, p), i), j) =>
     if i.isSome then none else p.default.map (j, ·)
   let all := given.map (·.2) ++ rest
   let converted := hasConversions prog && rest.any (madeConstant ·.2)
@@ -98,7 +98,7 @@ def boundTo (prog : Program) (env : TyEnv) (f : Name) (ps : List (Param × Forma
     rest.map fun (_, e) => if computedValue e then .effect else .late
   if outOfTurn (all.map (·.1)) made then
     (turnedCallee (all.map (·.1)) f, all.map (·.2))
-  else (f, (ps.zip filled).filterMap fun ((_, p), i) => (i.bind (args[·]?)) <|> p.default)
+  else (f, ps.filterMap fun ((_, p), i) => (i.bind (args[·]?)) <|> p.default)
 
 /-- The declaration that a call runs, with its arguments. -/
 def Bound.ofCall (c : Name × List Expr) : Bound := .call c.1 c.2
@@ -108,21 +108,21 @@ of the declarations `cs`. `known` gives what a call knows of each value,
 and of the receiver of a method, to rank several (`pickBound`). -/
 def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Option Name)) (args : List Expr)
     (known : Thunk (List ResArg)) (receiver : Option ResArg := none) : Bound :=
-  match cs with
+  match cs.map (·.spread names) with
   | [c] => match bindArgs (c.params.map (·.2)) names with
-    | .ok filled => .ofCall (boundTo prog env c.cand.name c.params filled args)
+    | .ok filled => .ofCall (boundTo prog env c.cand.name (c.packFirst filled) args)
     | .error why => .misbound why
   | cs =>
     let binding := cs.filterMap fun c =>
       (bindArgs (c.params.map (·.2)) names).toOption.map (c, ·)
     let self := fun (c : Callee) => receiver.toList.filterMap fun r =>
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
-    let given := binding.map fun (c, filled) => (c.cand, self c ++
+    let given := binding.map fun (c, filled) => (c.cand, packRank c.size, self c ++
       (c.params.zip filled).filterMap fun ((prm, _), i) =>
         (i.bind (known.get[·]?)).map (prm, ·))
     match pickBound prog given with
     | .one c => match binding.find? (·.1.cand.name == c.name) with
-      | some (b, filled) => .ofCall (boundTo prog env c.name b.params filled args)
+      | some (b, filled) => .ofCall (boundTo prog env c.name (b.packFirst filled) args)
       | none => .noneFit
     | .noneFit => .noneFit
     | .ambiguous => .ambiguous
@@ -168,7 +168,7 @@ def bindValueCall (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) :
     if plain && !bindsValue formals args.length then .callValue t c args else
     match bindArgs (formals.map (·.2)) names with
     | .ok filled =>
-      let (f, vs) := boundTo prog env "" formals filled values
+      let (f, vs) := boundTo prog env "" (formals.zip filled) values
       if (calleeTurns f).1.isEmpty then .callValue t c vs else .callValue t c args
     | .error why => .call (misboundCallee why) (c :: values)
   | _ => .callValue .unknown c args
@@ -184,57 +184,6 @@ def copyOrMove (prog : Program) (env : TyEnv) (sd : StructDecl) (x : Name) (e : 
   | "move", .transfer p =>
     if (inferPlace prog env p).ty == some t then some (.transfer p) else none
   | _, _ => none
-
-/-- The call of `f` with the arguments `args`, whose own calls are bound. A
-callee that nothing declares takes the values alone, and the checker
-reports it. A function of the standard library keeps the keywords, which
-are outside the subset. -/
-def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
-  let (names, values) := (args.map splitKeyword).unzip
-  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
-  let known := Thunk.mk fun _ => values.map (env.knownArg prog)
-  let plain := names.all (·.isNone)
-  let single (ps : List (Param × Formal)) :=
-    if plain && !bindsValue ps args.length then Expr.call f args else
-    match bindArgs (ps.map (·.2)) names with
-    | .ok filled =>
-      let (g, vs) := boundTo prog env f ps filled values
-      .call (boundCallee g) vs
-    | .error why => .call (misboundCallee why) values
-  if (boundName? f).isSome || f.startsWith "$" then .call f args else
-  if isVectorName f && !plain then
-    .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
-  match env.lookup f with
-  | some (.fn ps _ _) => single (valueFormals ps)
-  | some t => match declaredMethod prog (some t) "__call__" with
-    | some (s, fd) => single ((formalParams prog (s ++ ".__call__") fd.params).drop 1)
-    | none => .call f values
-  | none =>
-    match calleeStruct prog f with
-    | some sd =>
-      let cs := initCallees prog sd
-      if plain && !marked cs || cs.isEmpty then .call f values else
-      let failed := Expr.call (noMatchName (methodCallee f "__init__")) values
-      match bindTo prog env cs names values known with
-      | .call g vs => .call (boundCallee g) vs
-      | .ambiguous => .call (ambiguousName f) values
-      | _ => match names, values with
-        | [some x], [e] => (copyOrMove prog env sd x e).getD failed
-        | _, _ => failed
-    | none =>
-      let cs := funCallees prog f
-      if cs.isEmpty then
-        if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
-        if plain then .call f args else
-        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
-          ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
-            (.call f args) fun (g, vs) => .call g vs)
-      else if plain && !marked cs then .call f args else
-      match bindTo prog env cs names values known with
-      | .call g vs => .call (boundCallee g) vs
-      | .misbound why => .call (misboundCallee why) values
-      | .noneFit => .call (noMatchName f) values
-      | .ambiguous => .call (ambiguousName f) values
 
 /-- The call `p.m(args)`, whose own calls are bound: of a method called on
 its struct, `S.m(…)`, whose receiver is an argument like any other; of a
@@ -265,12 +214,12 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match t with
     | some (.struct s) =>
       if let some e := writeText? prog env s p m names values then e else
-      let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
+      let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1, receiver := false }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else
       if !held.isEmpty then
         match bindArgs (held.map (·.2)) names with
-        | .ok filled => let (g, vs) := boundTo prog env m held filled values
+        | .ok filled => let (g, vs) := boundTo prog env m (held.zip filled) values
           .method p g vs
         | .error why => .method p (misboundCallee why) values
       else if cs.isEmpty then .method p m values
@@ -290,5 +239,58 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
         ((env.library? prog (libraryMethod t m) m names values).elim (.method p m args)
           fun (g, vs) => .method p g vs)
     | none => .method p m values
+
+/-- The call of `f` with the arguments `args`, whose own calls are bound. A
+callee that nothing declares takes the values alone, and the checker
+reports it. A function of the standard library keeps the keywords, which
+are outside the subset. -/
+def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
+  let (names, values) := (args.map splitKeyword).unzip
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
+  let known := Thunk.mk fun _ => values.map (env.knownArg prog)
+  let plain := names.all (·.isNone)
+  let single (ps : List (Param × Formal)) :=
+    if plain && !bindsValue ps args.length then Expr.call f args else
+    match bindArgs (ps.map (·.2)) names with
+    | .ok filled =>
+      let (g, vs) := boundTo prog env f (ps.zip filled) values
+      .call (boundCallee g) vs
+    | .error why => .call (misboundCallee why) values
+  if (boundName? f).isSome || f.startsWith "$" then .call f args else
+  if isVectorName f && !plain then
+    .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
+  match env.lookup f with
+  | some (.fn ps _ _) => single (valueFormals ps)
+  | some t => match declaredMethod prog (some t) "__call__" with
+    | some (s, fd) =>
+      if fd.params.any (isPack ·.name) then bindMethod prog env (.var f) "__call__" args else
+        single ((formalParams prog (s ++ ".__call__") fd.params).drop 1)
+    | none => .call f values
+  | none =>
+    match calleeStruct prog f with
+    | some sd =>
+      let cs := initCallees prog sd
+      if plain && !marked cs || cs.isEmpty then .call f values else
+      let failed := Expr.call (noMatchName (methodCallee f "__init__")) values
+      match bindTo prog env cs names values known with
+      | .call g vs => .call (boundCallee g) vs
+      | .ambiguous => .call (ambiguousName f) values
+      | _ => match names, values with
+        | [some x], [e] => (copyOrMove prog env sd x e).getD failed
+        | _, _ => failed
+    | none =>
+      let cs := funCallees prog f
+      if cs.isEmpty then
+        if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
+        if plain then .call f args else
+        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
+          ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
+            (.call f args) fun (g, vs) => .call g vs)
+      else if plain && !marked cs then .call f args else
+      match bindTo prog env cs names values known with
+      | .call g vs => .call (boundCallee g) vs
+      | .misbound why => .call (misboundCallee why) values
+      | .noneFit => .call (noMatchName f) values
+      | .ambiguous => .call (ambiguousName f) values
 
 end MojoGrimoire.Parse

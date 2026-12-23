@@ -26,7 +26,8 @@ statement `print` writes the line and keeps the variables. A `print` that names
 an output of the program writes there. `w.write(…)`
 on a String `w` locates `w`, then appends its arguments' text, with no
 separator, and gives `None`.
-The length of a view is that of the elements that it shows.
+The length of a view is that of the elements that it shows, and the length of
+`xs`, for a parameter `*xs`, is the number of arguments.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
@@ -74,7 +75,7 @@ MojoGrimoire.Interp.errorMessage 5666844526453403521
 
 MojoGrimoire.Interp.caughtError 4001372996984123526
 
-MojoGrimoire.Interp.lenOf 535338610497926250
+MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
