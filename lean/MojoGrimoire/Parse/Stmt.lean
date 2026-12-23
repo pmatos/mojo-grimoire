@@ -349,7 +349,7 @@ def parseTokens (toks : List Token) :
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
   let prog := bindBuiltinNames raw
-  pure (prog, st.bodies.reverse,
+  pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference, as `parseTokens`

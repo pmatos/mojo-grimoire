@@ -25,6 +25,7 @@ from conformance_compiler import (
     Result,
     level_differences,
     same_first_error,
+    target_flags,
 )
 from conformance_lists import Excuses, ruled_bugs
 
@@ -119,6 +120,18 @@ class Reports(unittest.TestCase):
         self.assertIsNotNone(report[1].find("skipped"))
         self.assertIsNotNone(report[2].find("failure"))
         self.assertIsNotNone(report[3].find("failure"))
+
+
+class Processor(unittest.TestCase):
+    """The processor that a program is built for (#1947)."""
+
+    def test_a_program_that_asks_is_built_for_a_plain_one(self):
+        plain = ("--target-cpu", "x86-64")
+        self.assertEqual(target_flags("CompilationTarget.has_avx2()"), plain)
+        self.assertEqual(target_flags("simd_width_of[DType.int8]()"), plain)
+
+    def test_any_other_program_is_built_as_before(self):
+        self.assertEqual(target_flags("print(MyCompilationTarget)"), ())
 
 
 class Levels(unittest.TestCase):
