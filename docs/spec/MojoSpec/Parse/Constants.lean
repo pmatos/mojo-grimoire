@@ -57,7 +57,7 @@ MojoGrimoire.Parse.constValue 14225108803560291616
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 1064145037259992070
+MojoGrimoire.Parse.constDecl 16717754074863932253
 
 MojoGrimoire.Parse.ctConstant 11046651858212141394
 

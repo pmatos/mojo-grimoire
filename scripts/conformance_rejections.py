@@ -43,7 +43,8 @@ PROGRAMS = ROOT / "tests" / "parse"
 PAGES = ROOT / "docs" / "decisions"
 RESULT = ("accepted", "line", "diagnostic")
 LOCATED = re.compile(r"^.*\.mojo:(\d+):\d+: error: (.*)$", re.MULTILINE)
-MODEL_SYNTAX = re.compile(r"^syntax error: line (\d+)", re.MULTILINE)
+# The model names the file when the program imports another.
+MODEL_SYNTAX = re.compile(r"^syntax error: (?:line |[^\s:]+\.mojo:)(\d+)", re.MULTILINE)
 HEADERS = ("Program", "Argument")
 FIELDS = {"template", "page", "rows", "cases"}
 KEY = re.compile(r"_(r\d+|prose)_")
