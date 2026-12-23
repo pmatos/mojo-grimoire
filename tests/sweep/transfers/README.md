@@ -102,7 +102,9 @@ getter's result. A *transfer* is a place followed by `^`.
    `cu_discard`, `cu_chain`), and one on a single path is enough
    (`cu_branch`); a `ref` to it that is not read is not (`cu_ref`). In a
    generic function such a copy of a value of its type parameter is made,
-   and dies at once (`cu_generic`). The
+   and dies at once (`cu_generic`), and so is one of a type whose copy only
+   copies bytes, such as a struct of numbers and of `Optional`s of numbers
+   (`cu_optional`). The
    type must be copyable all the same (`cu_not_copyable`). `x.copy()`, a
    `var` parameter, and a field or an element that is assigned get their
    copy, read or not (`cu_copy_call`, `cu_var_arg`, `cu_store_field`).
@@ -162,7 +164,9 @@ one by one (`dn_ic_init`).
 `for ref` the element where the list may change (`lp_int_forvar`,
 `lp_int_forref`; `immutablePlace` over a `read` list,
 `lp_ic_forref_rd`). Over a range, `for var` and `for ref` both bind a
-variable that may change (`lp_rg_forvar`, `lp_rg_forref`).
+variable that may change (`lp_rg_forvar`, `lp_rg_forref`). A new value for
+the element of `for ref` ends every other reference into the list
+(`lp_ref_assigned`).
 
 **Paths.** Rule 4 holds per path: a variable moved on one path of an `if`,
 in a loop body without being assigned again, or in a `try` body is
@@ -256,8 +260,8 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,270 of the 1,304 recorded probes here. The other
-34 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,270 of the 1,306 recorded probes here. The other
+36 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since

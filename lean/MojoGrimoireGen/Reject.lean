@@ -50,8 +50,8 @@ namespace MojoGrimoireGen.Reject
 
 open MojoGrimoire.Core
 
-/-- A value of the type `t`: a literal, an empty list, or a construction
-or a tuple of such values, `fuel` types deep. -/
+/-- A value of the type `t`: a literal, an empty list or `Optional`, or a
+construction or a tuple of such values, `fuel` types deep. -/
 def valueOf (prog : Program) (t : Ty) : Nat → Expr
   | 0 => .int 0
   | fuel + 1 => match t with
@@ -65,7 +65,7 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
       | none => .int 0
     | t => match Full.elemTys? t with
       | some ts => Full.tupleLit (ts.map fun et => valueOf prog et fuel)
-      | none => .int 0
+      | none => if (Full.heldTy? t).isSome then .list t [] else .int 0
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)

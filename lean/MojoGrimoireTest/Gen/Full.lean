@@ -89,6 +89,10 @@ def constructs : List (String × String) := [
   ("a replaced text", ".replace("), ("a padded text", ".ascii_"), ("a joined text", ".join("),
   ("a formatted text", ".format("), ("a test of a text's end", "with("), ("a count in a text", ".count("),
   ("a string changed in place", " += "), ("a list of strings", "List[String]"),
+  ("an optional value", "Optional["), ("an optional field", ": Optional["),
+  ("an empty optional", "None"), ("the value of an optional", ".value()"),
+  ("a taken value", ".take()"), ("a value or another", ".or_else("),
+  ("an optional struct", "Optional[S"),
   ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 

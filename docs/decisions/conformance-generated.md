@@ -31,7 +31,11 @@ one more of these types and of structs and tuples of the program, with
 literals, `len`, `append`, indexing and copies; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
-loop (#1866); one or two tuple types of one to three elements, numbers and `Bool`s or structs of the
+loop (#1866); in half of the programs, one or two types `Optional[T]`
+(#1866), of a scalar, a tuple or a struct, held by variables, fields, tuples
+and lists, with `Optional[T](e)`, a bare value, `None`, tests of all
+spellings, `value()` read, assigned and passed as fields are, `take`,
+`or_else`, `o[]` where it may raise, and comparisons; one or two tuple types of one to three elements, numbers and `Bool`s or structs of the
 program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
 and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
@@ -108,6 +112,11 @@ defined:
   program does (`r_test_after_finally.mojo.held` in `tests/sweep/finally/`);
   and no element of a list joins that list (`join_own_element` in
   `tests/sweep/string-members/`);
+- `o.value()` and `o.take()` stand only where the variable `o` holds a value
+  on every path: after an assignment that gives it one, or under a test of
+  it; a loop never empties an `Optional` from outside it that held one; and
+  `o[]` stands for a type that the error of an empty one names as the model
+  does (`c_empty_names` in `tests/sweep/optional/`);
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
   checksum, and printing it, and prints the strings and floating-point

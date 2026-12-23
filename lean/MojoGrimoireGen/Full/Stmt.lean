@@ -66,6 +66,17 @@ def callStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let call ← callExpr fi args
   pure (some [if fi.result == .noneType then .expr call else .discard call])
 
+/-- Pins the variables `xs`, which a new reference refers into. A reference
+to an element of one of them, which a loop binds, takes no new value from
+then on: the compiler then rejects a later use of the new one
+(`lp_ref_assigned` in `tests/sweep/transfers/`). -/
+def pin (xs : List Name) : GC Unit := do
+  let pinned (v : Var) : Var :=
+    if xs.contains v.name then { v with pinned := true, frozen := true }
+    else if v.element && v.roots.any (xs.contains ·) then { v with frozen := true }
+    else v
+  modify fun c => { c with vars := c.vars.map pinned }
+
 /-- `ref r = p` for a struct place, or `ref r = f(…)` for a function that
 returns a reference: `r` and the root it refers into are pinned. -/
 def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
@@ -77,7 +88,7 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let args ← fi.params.mapM fun p => genArg env p sh.exprDepth
     let some args := args.mapM id | pure none
     let roots := args.filterMap fun | .place q => some (Place.root q) | _ => none
-    for x in roots do modifyVar x fun v => { v with pinned := true, frozen := true }
+    pin roots
     let c' ← get
     let mutable := roots.all fun x => (c'.var? x).any (·.mutable)
     let r ← lift (fresh "r")
@@ -92,7 +103,7 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
           | _ => none
       else []
     let some (p, t, v) ← choose? options | pure none
-    modifyVar v.name fun w => { w with pinned := true, frozen := true }
+    pin (v.name :: v.roots)
     let r ← lift (fresh "r")
     declare { name := r, ty := t, mutable := v.mutable, pinned := true, depth := c.depth,
               roots := v.name :: v.roots }
@@ -166,7 +177,7 @@ def printStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let n ← lift (between 1 3)
   let written := (env.structs.filter (·.writable)).map (.struct ·.name)
   let args ← (List.range n).mapM fun _ => do
-    let t ← lift (pick (.int :: env.scalars ++ env.tuples.filter printable ++ written) .int)
+    let t ← lift (pick (.int :: env.scalars ++ (env.tuples ++ env.optionals).filter printable ++ written) .int)
     let whole := written.contains t
     let placed := env.isArchetype t || (← get).raises
     if whole && (placed || (← lift (chance 1 2))) then
@@ -186,10 +197,11 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (3, assignVar env sh),
     (2, assignPart env sh),
     (2, inPlaceStmt env sh),
+    (if env.optionals.isEmpty then 0 else 5, optionalStmt env sh),
     (if env.features.lists then 2 else 0, appendStmt env sh),
     (if env.features.calls then 2 else 0, callStmt env sh),
     (if env.features.methods then 2 else 0, setterStmt env sh),
-    (if env.features.raising then 8 else 0, raisingStmt env sh),
+    (if env.features.raising then 10 else 0, raisingStmt env sh),
     (if env.traits.isEmpty then 0 else 3, traitStmt env sh),
     (if env.structs.any (·.archetype) then 4 else 0, archetypeStmt env),
     (if env.features.refs then 1 else 0, refStmt env sh),
