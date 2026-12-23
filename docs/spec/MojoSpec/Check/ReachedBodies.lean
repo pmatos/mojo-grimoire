@@ -56,5 +56,5 @@ MojoGrimoire.Check.Reached.bodies 8262608217714032639
 
 MojoGrimoire.Check.reachedFrom 2843848249046945054
 
-MojoGrimoire.Check.flowPart 16665874659617784429
+MojoGrimoire.Check.flowPart 5465375646325824729
 ```

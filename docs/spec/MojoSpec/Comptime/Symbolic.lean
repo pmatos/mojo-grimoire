@@ -55,13 +55,13 @@ compile-time code.
 
 MojoGrimoire.Comptime.addError 1121006459149153239
 
-MojoGrimoire.Comptime.declareChecks 2769014263075859344
+MojoGrimoire.Comptime.declareChecks 18020383846596345824
 
-MojoGrimoire.Comptime.ordered 11907701958636521152
+MojoGrimoire.Comptime.ordered 7245100932238082090
 
 MojoGrimoire.Comptime.withStrings 3845247837153966426
 
-MojoGrimoire.Comptime.unknownParams 13648190960857967311
+MojoGrimoire.Comptime.unknownParams 4176314655968801760
 
 MojoGrimoire.Comptime.declaredClaims 13486538685228800169
 
@@ -77,11 +77,11 @@ MojoGrimoire.Comptime.plainSignature 13153977225682706256
 
 MojoGrimoire.Comptime.ofSelf 16711072889685448948
 
-MojoGrimoire.Comptime.declared 131691789823041703
+MojoGrimoire.Comptime.declared 4540243875555967433
 
-MojoGrimoire.Comptime.checkDeclared 9951915279711816873
+MojoGrimoire.Comptime.checkDeclared 11257883077313780301
 
-MojoGrimoire.Comptime.expand 10606236311273745565
+MojoGrimoire.Comptime.expand 13436485079487626019
 
 MojoGrimoire.Comptime.destroyed 11781953664531141585
 
