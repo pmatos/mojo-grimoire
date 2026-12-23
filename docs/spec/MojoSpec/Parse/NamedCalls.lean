@@ -30,7 +30,7 @@ default values of the method's parameters.
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.copyOf 0
+MojoGrimoire.Parse.TyEnv.copyOf 3551780873059020444
 
-MojoGrimoire.Parse.TyEnv.namedMethodCall 0
+MojoGrimoire.Parse.TyEnv.namedMethodCall 10584348464366561447
 ```

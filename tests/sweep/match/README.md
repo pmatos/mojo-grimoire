@@ -198,6 +198,7 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 `UM` unions with `one(T)`, `two(T, T)` and `nil()`.
 
 - `trace_*`, `mc_*`: matching, owned subjects, conditions.
+- `mix_*`: a match beside a `with`, a dictionary, or an error that passes both.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
   `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.

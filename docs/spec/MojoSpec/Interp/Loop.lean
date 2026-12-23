@@ -110,7 +110,7 @@ MojoGrimoire.Interp.unwindStep 14479326577753235382
 
 MojoGrimoire.Interp.protectedEnv 7953862066187985462
 
-MojoGrimoire.Interp.runBranches 6459104048609093652
+MojoGrimoire.Interp.runBranches 2202469888017549876
 
 MojoGrimoire.Interp.runHandler 1382215345543461017
 

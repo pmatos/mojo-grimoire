@@ -111,7 +111,7 @@ its own.
 ```pins
 MojoGrimoire.Elab.Slots.noArm 5837091715416109989
 
-MojoGrimoire.Elab.Slots.yesArm 6867899920122200281
+MojoGrimoire.Elab.Slots.yesArm 11780119806752778141
 
 MojoGrimoire.Elab.Slots.raiseDest 1695751253563610408
 
@@ -165,7 +165,7 @@ MojoGrimoire.Elab.Exits.at 14744625110945298782
 
 MojoGrimoire.Elab.Slots.wayDest 5001564157007775158
 
-MojoGrimoire.Elab.Slots.armExits 3621187250520904662
+MojoGrimoire.Elab.Slots.armExits 10481254623858375352
 
 MojoGrimoire.Elab.Slots.atLoop 4909270911290499604
 

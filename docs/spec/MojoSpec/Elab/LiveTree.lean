@@ -70,7 +70,7 @@ cleanup every destination of its body, but then goes on to those around it. A
 :::
 
 ```pins
-MojoGrimoire.Elab.armInputs 13249208430435419337
+MojoGrimoire.Elab.armInputs 6157550847574457236
 
 MojoGrimoire.Elab.expr_mem 616384810271298254
 
@@ -130,13 +130,13 @@ MojoGrimoire.Elab.WaySums.of_at 12422602168854639406
 
 MojoGrimoire.Elab.wayInput 8641701878107757521
 
-MojoGrimoire.Elab.armSums 17354170358591278093
+MojoGrimoire.Elab.armSums 171564943871019960
 
 MojoGrimoire.Elab.LiveTree.leaves 6981661078196099580
 
 MojoGrimoire.Elab.LiveTree.leaves_node 16745617663713822706
 
-MojoGrimoire.Elab.wayPasses 14778843290998979121
+MojoGrimoire.Elab.wayPasses 11048284156460534476
 
 MojoGrimoire.Elab.armWays 4735386535415966523
 
