@@ -71,8 +71,8 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    on a field only `@doc_hidden` (`dc_h_field_dep`). `@deprecated` needs a
    reason or `use=f` with a declared `f` (`dc_s_deprecated_*`, `dc_h_dep_*`).
 3. **Unknown ones.** A name that means nothing is `unknownVariable`
-   (`i_unknown`), and one that is something else has no class
-   (`i_unknown_int`).
+   (`i_unknown`), and one that is something else is `invalidDecorator`
+   (`i_unknown_int`), as most other errors of decorators are.
 4. **Which error is first.** The errors of known decorators come before unknown
    ones, and of each kind the last written is first (`dc_c_order_*`). A known
    one belongs to the signature: after its types, before the receiver and a
@@ -168,26 +168,9 @@ bindings.
 
 | Diagnostic | Probe |
 | --- | --- |
-| function has recursive call to 'always_inline' function | `i_rec` |
-| function has conflicting inline level from a previous '@no_inline' decorator | `z_both` |
-| '@always_inline' operand must be "nodebug" or "builtin" | `i_other` |
-| '@always_inline' decorator takes 0 or 1 arguments, found 2 | `i_twoargs` |
-| '@no_inline' cannot have arguments | `i_no_inline_call` |
-| '@staticmethod' cannot have arguments | `st_args` |
-| only methods on structs may be declared static | `st_free` |
-| unsupported compiler decorator | `i_unknown_int` |
 | expressions must not appear at file scope | `doc_mod_two` |
 | invalid escape sequence | `doc_escape` |
 | '@always_inline("builtin")' does not support MLIR operation … | `i_builtin_print` |
-| '@inline' decorator takes exactly 1 argument, found 2 | `dc_c_level_two` |
-| '@inline' argument must be an InlineLevel, not a string … | `dc_c_level_str` |
-| @deprecated accepts either a reason message or a replacement symbol | `dc_s_deprecated_empty` |
-| 'reason' argument must be a string literal | `dc_s_deprecated_int` |
-| @export requires a string specifying the name of the exported symbol | `dc_s_export_int` |
-| @export can not be applied on parametric functions | `dc_s_export_generic` |
-| invalid re-export of … | `dc_s_export_same` |
-| @align value must be a positive power of 2 | `dc_s_align_3` |
-| unrecognized body decorators | `dc_s_hidden_trait` |
 | decorators not supported on this statement | `dc_h_field_no` |
 
 ## Status

@@ -62,6 +62,8 @@
     "small-forms/dc_h_field_no": 1819,
     "small-forms/dc_h_field_unknown": 1819,
     "small-forms/dc_o_make_before": 1819,
+    "small-forms/dc_o_make_before_init": 1819,
+    "small-forms/dc_o_method_dup": 1819,
     "small-forms/dc_q_fun_conv_known": 1819,
     "small-forms/dc_r_and_const": 1819,
     "small-forms/dc_r_builtin": 1819,
