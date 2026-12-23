@@ -9,7 +9,7 @@ namespace MojoGrimoireTest.Soundness.FieldCall
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Soundness
 
-private def borrowed : Env := [("q", ⟨⟨0, [.field "left"]⟩, false, .struct "Pair", false⟩)]
+private def borrowed : Env := [("q", ⟨⟨0, [.field "left"]⟩, false, .struct "Pair", false, none⟩)]
 private def field (x : Name) : Expr := .place (.field (.var "q") x)
 private def params : List Param := [⟨.mutable, "a", .int⟩, ⟨.read, "copy", .int⟩, ⟨.mutable, "b", .int⟩]
 private def args := [field "a", field "a", field "b"]
@@ -31,7 +31,7 @@ private def stamp : FunDecl :=
 
 private def caller : FunDecl :=
   {name := "f", params := [⟨.mutable, "p", .struct "Outer"⟩], result := .noneType, body := []}
-private def outer : Env := [("p", ⟨⟨0, []⟩, false, .struct "Outer", false⟩)]
+private def outer : Env := [("p", ⟨⟨0, []⟩, false, .struct "Outer", false, none⟩)]
 private def pairArgs : List Expr := [.place (.field (.var "p") "left"), .place (.field (.var "p") "right")]
 private def left : Ref := ⟨0, [.field "left"]⟩
 private def first : Ref := ⟨0, [.field "left", .field "a"]⟩

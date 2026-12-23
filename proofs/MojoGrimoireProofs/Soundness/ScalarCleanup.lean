@@ -22,7 +22,7 @@ function owns it, and a part that holds a complete value of its type, a
 scalar, a list of scalars or a struct of the program `prog`, when it does not. -/
 def CleanupBindings (prog : Program) (store : Array Value) (env : Env) : Prop :=
   ∀ entry ∈ env, entry.2.alias = true ∧ entry.2.owned = false ∨
-    ∃ r owned t w, entry.2 = ⟨r, owned, t, false⟩ ∧ partAt store r = some w ∧
+    ∃ r owned t w, entry.2 = ⟨r, owned, t, false, none⟩ ∧ partAt store r = some w ∧
       (owned = true → r.path = [] ∧ (w = .uninit ∨ LocalValue t w)) ∧ (owned = false → ParamValue prog t w)
 
 /-- Bindings in the same cell, neither a reference bound with `ref`, agree

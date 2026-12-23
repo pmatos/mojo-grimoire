@@ -26,11 +26,11 @@ private def first : Ref := ⟨0, [.field "left", .field "a"]⟩
 private def second : Ref := ⟨0, [.field "left", .field "b"]⟩
 private def right : Ref := ⟨0, [.field "right"]⟩
 
-private def borrowed : Env := [("p", ⟨left, false, .struct "Pair", false⟩)]
+private def borrowed : Env := [("p", ⟨left, false, .struct "Pair", false, none⟩)]
 
 private def siblingArgs : List Arg := [.place first, .place second]
 
-private def outer : Env := [("o", ⟨⟨0, []⟩, false, .struct "Outer", false⟩)]
+private def outer : Env := [("o", ⟨⟨0, []⟩, false, .struct "Outer", false, none⟩)]
 
 example : ¬ PlacesApart [⟨.read, "p", .struct "Pair"⟩, ⟨.mutable, "q", .struct "Pair"⟩]
     [.place left, .place left] := by
