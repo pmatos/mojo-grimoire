@@ -1,0 +1,17 @@
+@fieldwise_init
+struct Holder(Movable):
+    var n: Int
+    var xs: List[Int]
+
+
+comptime Raw = MutUntrackedOrigin
+
+
+def addr[T: AnyType](ref x: T) -> Int:
+    return Int(Pointer(to=x))
+
+
+def main():
+#each
+    $body
+#end

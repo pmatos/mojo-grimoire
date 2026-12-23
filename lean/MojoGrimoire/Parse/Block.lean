@@ -99,10 +99,6 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
         match first with
         | .expr (.call "$tuple" es) => patternRest n es
         | .expr e => do
-          if let some store := sliceStore e then
-            if (← acceptSym "=") || (← acceptOp augOps).isSome then
-              let _ ← expr n
-              return [.expr store]
           -- A call that returns a reference is a place to write (#1010).
           if (e matches .call .. | .method ..) && (← atSym "=") then
             expectSym "="

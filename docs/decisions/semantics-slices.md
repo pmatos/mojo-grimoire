@@ -60,12 +60,25 @@ Rejected: a struct type with a pointer field, whose origin no check of the
 model would see, and a constructor of its own in the syntax, which would
 change the pinned definitions.
 
+## `Slice` values and slices of structs
+
+A `Slice` is a struct that the program declares when it uses one, as a type
+of tuples is, under a name that no program can write. Its parts are three
+`Optional[Int]`. A slice of a struct makes one and calls the getter or the
+setter with it. A list that is indexed by a `Slice` is a strided slice of
+its parts, so it gives a new list, also without a step. A bound that is an
+`Optional[Int]` is marked in the name of the call, as one of type `None` is.
+
+An array has one getter that takes a slice, so a part of it that does not
+fit is `noMatchingInit`, where a list and a view give `noMatchingMethod`.
+
 ## What exits 3
 
 - A view of a value that no variable holds, and a generic value whose parts
   are views.
-- A slice of an `Int` and of a struct with a `__getitem__`, and a `Slice` as
-  a value.
+- A slice of an `Int`, and one of a struct with a bound that is no integer:
+  the pin's error, "cannot be converted from slice literal", has no class.
+- A struct with several getters (#417), and `Slice.indices`.
 - A `ref` bound to the list that a strided slice gives (#124).
 - A trailer after a strided slice, such as `xs[0:3:2][1]`. The slice is a
   value that is not a place (#206).

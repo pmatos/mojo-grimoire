@@ -1,0 +1,104 @@
+from std.sys import exit
+
+
+@fieldwise_init
+struct T(Copyable, Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def use(t: T):
+    print("use", t.n)
+
+
+def take(var t: T):
+    print("take", t.n)
+
+
+def may(c: Int) raises:
+    if c == 1:
+        raise Error("e")
+
+
+def quit() -> Never:
+    print("quit")
+    exit(3)
+
+
+struct P(Movable):
+    var a: T
+    var b: T
+
+    def __init__(out self, n: Int):
+        self.a = T(n)
+        self.b = T(n + 1)
+
+
+struct W(Movable):
+    var a: T
+    var b: T
+
+    def __init__(out self, n: Int):
+        self.a = T(n)
+        self.b = T(n + 1)
+
+    def __deinit__(deinit self):
+        print("wdel", self.a.n)
+
+
+struct Q(Movable):
+    var p: P
+    var t: T
+
+    def __init__(out self, n: Int):
+        self.p = P(n)
+        self.t = T(n + 2)
+
+
+struct Eats(Movable):
+    var a: T
+    var b: T
+
+    def __init__(out self, n: Int):
+        self.a = T(n)
+        self.b = T(n + 1)
+
+    def eat(deinit self, c: Int):
+        use(self.a)
+        print("mid")
+        if c == 1:
+            exit(0)
+        print("fin")
+
+
+struct Steps(Movable):
+    var a: T
+    var b: T
+    var c: Int
+
+    def __init__(out self, n: Int, c: Int):
+        self.a = T(n)
+        print("a set")
+        if c == 1:
+            exit(0)
+        self.b = T(n + 1)
+        self.c = c
+        if c == 2:
+            exit(0)
+        print("made")
+
+    def __deinit__(deinit self):
+        use(self.a)
+        print("mid")
+        if self.c == 3:
+            exit(0)
+        print("fin")
+
+
+#each
+$body
+
+
+#end

@@ -266,8 +266,10 @@ def programOutside (raw : Program) (bodies : List (Declared × List Nat)) (decla
     | some (l, .loopHeader) => Outside.first (some ⟨l, outsideFor⟩) syntaxBody
     | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
     | none => syntaxBody
+  -- The types that the library declares, such as tuples, count as declared.
+  let named := declared.map fun d => { d with decl := FunDecl.withTuples raw d.decl }
   Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw declared [] declared)
+    (Outside.first (overloadOutside (writtenTuples raw) named [] named)
       (Outside.first (defaultOutside raw declared) body))
 
 /-- The functions and the methods of the program `prog`, as if each were

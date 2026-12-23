@@ -1,0 +1,94 @@
+from std.collections import Set
+from std.memory import ArcPointer, OwnedPointer
+
+
+@fieldwise_init
+struct Plain(Copyable, Movable):
+    var a: Int
+
+
+@fieldwise_init
+struct Empty(Copyable, Movable):
+    pass
+
+
+@fieldwise_init
+struct Register(Movable, RegisterPassable):
+    var a: Int
+
+
+@fieldwise_init
+struct Trivial(TrivialRegisterPassable):
+    var a: Int
+    var b: Float64
+
+    def here(self) -> Int:
+        return addr(self)
+
+    def here_mut(mut self) -> Int:
+        return addr(self)
+
+
+struct Remembers(Movable):
+    var at: Int
+
+    def __init__(out self):
+        self.at = 0
+        self.at = addr(self)
+
+    def here(self) -> Int:
+        return addr(self)
+
+
+comptime Raw = MutUntrackedOrigin
+
+
+def addr[T: AnyType](ref x: T) -> Int:
+    return Int(Pointer(to=x))
+
+
+def raw[T: AnyType](ref x: T) -> Pointer[T, Raw]:
+    return Pointer[T, Raw](unsafe_from_address=addr(x))
+
+
+def by_read[T: AnyType](x: T, a: Int) -> Bool:
+    return addr(x) == a
+
+
+def by_mut[T: AnyType](mut x: T, a: Int) -> Bool:
+    return addr(x) == a
+
+
+def by_ref[T: AnyType](ref x: T, a: Int) -> Bool:
+    return addr(x) == a
+
+
+def store_int(x: Int, p: Pointer[Int, Raw]):
+    p[] = 9
+    print(x)
+
+
+def store_int_ref(ref x: Int, p: Pointer[Int, Raw]):
+    p[] = 9
+    print(x)
+
+
+def store_plain(x: Plain, p: Pointer[Plain, Raw]):
+    p[].a = 9
+    print(x.a)
+
+
+def store_tuple(x: Tuple[Int, Int], p: Pointer[Tuple[Int, Int], Raw]):
+    p[] = (9, 9)
+    print(x[0])
+
+
+def store_optional(x: Optional[Int], p: Pointer[Optional[Int], Raw]):
+    p[] = Optional[Int](9)
+    print(x.value())
+
+
+def main():
+#each
+    $body
+#end

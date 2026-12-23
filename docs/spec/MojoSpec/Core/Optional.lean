@@ -13,8 +13,9 @@ open MojoSpecSite
 :::readable MojoGrimoire.Core.optionalName MojoGrimoire.Core.isOptionalName MojoGrimoire.Core.isOptionalTy MojoGrimoire.Core.isAppliedName MojoGrimoire.Core.isAppliedTy
 *Definition: a type of optional values.* `Optional[T]` is a type like that of
 a struct, and its name is its text, as for a type of tuples. Two such types
-are equal when they hold values of the same type. The types of tuples, of
-optional values and of hashers are the ones named by a text.
+are equal when they hold values of the same type. The types of tuples, those
+of optional values, those of hashers and `Slice` are declared by the programs
+that use them.
 :::
 
 :::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.heldBy
@@ -38,7 +39,7 @@ MojoGrimoire.Core.isOptionalName 3884483681301797035
 
 MojoGrimoire.Core.isOptionalTy 14975550652467378426
 
-MojoGrimoire.Core.isAppliedName 16849911028114242776
+MojoGrimoire.Core.isAppliedName 3575207311228823197
 
 MojoGrimoire.Core.isAppliedTy 9627911123444486924
 

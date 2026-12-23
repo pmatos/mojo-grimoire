@@ -24,6 +24,9 @@ Tier: direction; area: semantics
   evidence: the Mojo docs, the compiler's own rule for a related case, or a
   nightly that fixes it. There is no third kind of departure. Each departure
   is recorded in `docs/conformance/decision-log.md`.
+- One case has no compiler behaviour to follow: a use, through an address, of
+  memory whose value has gone. There the model stops with an error of its own
+  (ADR-2026-12-23-0624).
 - A ruling on a compiler bug is provisional until the human has discussed it
   with Modular's engineers. If that discussion changes the semantics, the
   model follows.
