@@ -115,12 +115,13 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
     if r.number != 0 then
       for (m, _) in ms do
         if let .error e ← attempt (locate linkFuel file line m) then out ← instead e
-  -- The main file's own imports are checked even when nothing uses them.
+  -- The main file's own imports are checked even when nothing uses them, but
+  -- for the names that one in a `comptime if` or `for` takes.
   if r.number == 0 then
     let late (e : LinkError) : Walk Unit := do
       let _ ← reportName e
       modify fun s => { s with late := s.late ++ ((s.errors.findIdx? (· == e)).toList) }
-    for (x, _) in new do
+    for (x, _) in if b.compileTime && !(form matches .modules _) then [] else new do
       match ← attempt (lookupLocal r x (b :: bs)) with
       | .ok (some (some (.declared k n))) => if k != 0 then modify fun s => { s with needed := (k, n) :: s.needed }
       | .ok _ => pure ()
@@ -203,7 +204,7 @@ def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : B
     | [] => return ([], {})
   | "for" =>
     let (target, rest) := splitOutside (· == .ident "in") 0 [] ts
-    return (target ++ (← renameUses all rest), { ({} : Block).bind (patternNames target) with imports := comptimeWord })
+    return (target ++ (← renameUses all rest), { ({} : Block).bind (patternNames target) with imports := comptimeWord, compileTime := comptimeWord })
   | "except" => match ts with
     | [⟨.ident x, l⟩] =>
       if ← catchesType all x then return (← renameUses all [⟨.ident x, l⟩], {})
@@ -225,7 +226,7 @@ def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : B
     return (out, body)
   | _ =>
     let imports := comptimeWord || (b.comptimeIf && (word == "elif" || word == "else"))
-    return (← renameUses all ts, { imports })
+    return (← renameUses all ts, { imports, compileTime := imports })
 
 /-- The logical line `ts`, without its end, in the innermost of the blocks
 `b :: bs`, renamed; that block after it; and the block that the lines

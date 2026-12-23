@@ -1,0 +1,14 @@
+{"template": "plain.template", "cases": [
+{"name": "br_abs", "statements": ["print(abs[Int](3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "br_abs_empty", "statements": ["print(abs[](3))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "br_divmod", "statements": ["print(divmod[Int](7, 2))"], "outcome": "finished", "stdout": ["(3, 1)"]},
+{"name": "br_swap", "statements": ["var a = 1", "var b = 2", "swap[Int](a, b)", "print(a, b)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "br_round", "statements": ["print(round[Float64](3.5))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'round'"},
+{"name": "br_pow", "statements": ["print(pow[Int](7, 2))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'pow'"},
+{"name": "br_hex", "statements": ["print(hex[Int](3))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'hex'"},
+{"name": "br_any", "statements": ["print(any[List[Bool]]([True]))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "br_abs_string", "statements": ["print(abs[String](3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'abs': 'abs' parameter 'T' has 'Absable' type, but value has type 'AnyStruct[String]'"},
+{"name": "br_abs_misfit", "statements": ["print(abs[Int](\"x\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'abs': value passed to 'value' cannot be converted from 'StringLiteral[\"x\"]' to 'Int'"},
+{"name": "br_max_misfit", "statements": ["print(max[Int](\"x\", \"y\"))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"},
+{"name": "br_max_two", "statements": ["print(max[Int, Int](3, 4))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'max'"}
+]}
