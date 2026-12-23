@@ -1,0 +1,148 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self):
+        self.n += 10
+
+
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self):
+        self.n += 10
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def use(t: T):
+    print("use", t.n)
+
+
+def take(var t: T):
+    print("take", t.n)
+
+
+def takem(var t: M):
+    print("take", t.n)
+
+
+struct MV(Copyable, Movable, Comparable, Writable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def __eq__(self, other: Self) -> Bool:
+        print("eq", self.n, other.n)
+        return self.n == other.n
+
+    def __lt__(self, other: Self) -> Bool:
+        print("lt", self.n, other.n)
+        return self.n < other.n
+
+
+@fieldwise_init
+struct EA(Copyable, Writable):
+    var n: Int
+
+
+@fieldwise_init
+struct EB(Copyable, Writable):
+    var s: String
+
+
+@fieldwise_init
+struct EN(Movable):
+    var n: Int
+
+
+struct EI(ImplicitlyCopyable, Writable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    @implicit
+    def __init__(out self, e: EA):
+        print("conv", e.n)
+        self.n = e.n + 1000
+
+
+def ra(n: Int) raises EA -> Int:
+    if n < 0:
+        raise EA(n)
+    return n
+
+
+def rb(n: Int) raises EB -> Int:
+    if n < 0:
+        raise EB("b")
+    return n
+
+
+def ri(n: Int) raises EI -> Int:
+    if n < 0:
+        raise EI(n)
+    return n
+
+
+def rn(n: Int) raises EN -> Int:
+    if n < 0:
+        raise EN(n)
+    return n
+
+
+def rr(n: Int) raises -> Int:
+    if n < 0:
+        raise Error("err")
+    return n
+
+
+def rt(n: Int) raises T -> Int:
+    if n < 0:
+        raise T(n)
+    return n
+
+
+def rm(n: Int) raises MV -> Int:
+    if n < 0:
+        raise MV(n)
+    return n
+
+
+#each
+$body
+#end
