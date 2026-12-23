@@ -69,7 +69,5 @@ MojoGrimoire.Parse.namedParts 2465389705654050976
 
 MojoGrimoire.Parse.markParts 6673509662565716501
 
-MojoGrimoire.Parse.boundIn 0
-
-MojoGrimoire.Parse.atEnd 0
+MojoGrimoire.Parse.atEnd 5584173104322144393
 ```
