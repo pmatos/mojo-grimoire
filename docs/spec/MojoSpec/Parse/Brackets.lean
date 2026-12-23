@@ -33,7 +33,7 @@ type may have members after its brackets, as in `Box[Int].T`.
 *Rule: types that need an import.* `DictEntry[K, V]` is the type of the
 pairs of a dictionary only in a file that imports `DictEntry`. In any other
 file it is a type of that name that the program declares, or none, although
-the program may have such pairs.
+the program may have such pairs. `Atomic[T]` follows the same rule.
 :::
 
 :::readable MojoGrimoire.Parse.appliedPlace
@@ -69,7 +69,7 @@ MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
 MojoGrimoire.Parse.appliedPlace 12765865183922512466
 
-MojoGrimoire.Parse.importedGenerics 6627286386701476951
+MojoGrimoire.Parse.importedGenerics 4591910118114362469
 
 MojoGrimoire.Parse.ownName 10680956091985693565
 ```

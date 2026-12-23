@@ -324,7 +324,7 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      let imported := importedFunctions.filter fun f =>
+      let imported := ("Atomic" :: importedFunctions).filter fun f =>
         st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures

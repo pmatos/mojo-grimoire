@@ -22,7 +22,7 @@ def genericOf? (s : Name) : Option Name :=
 
 /-- The generic types that hold a hash table, the pairs of one and the hash of
 a value, with the number of their arguments. -/
-def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Hasher", 1)]
+def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Hasher", 1), ("Atomic", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -30,7 +30,8 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
-  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[" ||
+    s.startsWith "Atomic[") && s.endsWith "]"
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"

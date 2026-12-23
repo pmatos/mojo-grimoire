@@ -7,6 +7,7 @@ import MojoSpec.Parse.TupleTypes
 import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
+import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.DictTypes
 import MojoSpec.Parse.LibraryTypes
@@ -90,6 +91,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.DictSource "The methods of dictionaries" MojoSpec.Parse.DictSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 

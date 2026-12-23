@@ -118,7 +118,7 @@ def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
 
 /-- The generic types of the library that a file names only once it imports
 them. -/
-def importedGenerics : List Name := ["DictEntry"]
+def importedGenerics : List Name := ["DictEntry", "Atomic"]
 
 /-- What the name `s` before brackets begins the text of. In a file that does
 not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which

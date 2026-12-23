@@ -19,8 +19,9 @@ $$`\begin{array}{lcl}
 \mathit{names} & ::= & x~(,~x)^* \mid (x~(,~x)^*~,^?)
 \end{array}`
 
-An import stands among the declarations of a file. It may name `Hasher`,
-`Hashable` and `hash` of the module `std.hash`, `Dict`, `List` and `Optional` of
+An import stands among the declarations of a file. It may name `Atomic` of the
+module `std.atomic`, `Hasher`,
+`Hashable` and `hash` of `std.hash`, `Dict`, `List` and `Optional` of
 `std.collections`, and `DictEntry` of `std.collections.dict`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
 `std.collections.optional`, which declare all of these but `List`, may stand
@@ -32,7 +33,7 @@ imports have more forms and rules of their own.
 
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher`, `DictEntry` and
+file, also before the line that imports it. `Atomic`, `Hasher`, `DictEntry` and
 the names of `std.math` and `std.testing` are known only in a file that
 imports them. The other names above are known in every file.
 :::
@@ -57,7 +58,7 @@ MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 1065860702564941763
+MojoGrimoire.Parse.importable 2187674974109174484
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

@@ -61,6 +61,15 @@ def optionalConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   | [r] => if (materialized r.1 r.2).isSome then some (bareOptional r) else none
   | _ => none
 
+/-- The call `Atomic(x)` in a program that imports the type: it holds a value
+of the type that `x` has on its own (#1906). -/
+def atomicConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == "Atomic" && prog.imported.contains f)
+  let [(e, t)] := args.get | none
+  let s := appliedName f [Print.tyText (← materialized e t)]
+  pure (.call s [e], some (.struct s))
+
 /-- The test whether the optional value `r` is empty, or full when `full`
 holds: what `__bool__` gives, or its opposite. -/
 def emptyTest (prog : Program) (full : Bool) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do

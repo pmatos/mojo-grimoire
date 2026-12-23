@@ -14,11 +14,12 @@ open MojoSpecSite
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
+It declares each type `Atomic[T]` that it uses too.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 16629890888366955537
+MojoGrimoire.Parse.libraryDecl 10454806807045411125
 
-MojoGrimoire.Parse.libraryParts 872173670740464863
+MojoGrimoire.Parse.libraryParts 10778696391077458741
 ```

@@ -67,7 +67,7 @@ hidden by a variable, and a declaration of the program takes precedence. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
-  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
+  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> atomicConversion prog f args <|>
       hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => match args.get with

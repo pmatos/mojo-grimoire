@@ -126,6 +126,7 @@ its functions or methods takes a hasher, and those of the functions that it
 imports. -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
+  (if prog.imported.contains "Atomic" then ["from std.atomic import Atomic"] else []) ++
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
     [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
       let used := prog.imported.filter xs.contains

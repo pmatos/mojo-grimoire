@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AtomicSource
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
 
@@ -18,6 +19,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Dict", [k, v] => dictDecl prog s k v
   | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "Hasher", [] => hasherDecl
+  | some "Atomic", [t] => atomicDecl s t
   | some "Hasher", [t] => hashDecl prog s t
   | _, _ => none
 
@@ -26,7 +28,7 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
-  | some "Hasher", [_] => [hasherName]
+  | some "Hasher", [_] | some "Atomic", [_] => [hasherName]
   | _, _ => []
 
 end MojoGrimoire.Parse
