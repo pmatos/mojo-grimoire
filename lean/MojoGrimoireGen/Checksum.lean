@@ -6,8 +6,8 @@ accumulator `h` that `main` declares first and every generated function
 takes as `mut h: Int`, into which a program folds the values it computes,
 `h = h * 31 + x`, wrapping as `Int` does. A `Bool` folds in as `1` or `0`,
 by an `if`, and an integer of another type as the `Int` it converts to,
-which wraps. A floating-point number is printed instead: no conversion to
-an `Int` holds all of its value. The checksum is printed at checkpoints, before each generated
+which wraps. A floating-point number or a string is printed instead: no
+conversion to an `Int` holds all of its value. The checksum is printed at checkpoints, before each generated
 function returns and at the end of `main`, each with the name of its
 function, so that the first line that differs between two runs locates
 the difference.
@@ -44,7 +44,7 @@ def foldWith (e : Expr) : Stmt :=
 
 /-- The statements that fold the value `e` of the type `t`, a number or a
 `Bool`, into the accumulator, printed first in the verbose mode. A
-floating-point number is only printed. -/
+floating-point number or a string is only printed. -/
 def fold (verbose : Bool) (e : Expr) (t : Ty) : List Stmt :=
   let shown := if verbose then [Stmt.print [e]] else []
   match t with

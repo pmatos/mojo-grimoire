@@ -148,7 +148,8 @@ loop. Only the `finally` gives a struct or tuple variable from outside the
 statement another value whole, and the handler moves none. What the
 handler uses of these the `else` does not move, and it is read after the
 statement when its end shows, so that no value lives on for the handler
-alone. No `try` in a `finally` has a `finally` of its own, on which the
+alone, and a `finally` that gives such a variable another value reads it
+first (`e_cleanup_assigns` in `tests/sweep/finally/`). No `try` in a `finally` has a `finally` of its own, on which the
 compiler crashes. -/
 def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   newStatement
@@ -185,7 +186,8 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       { v with moved := false, reset := false, kept := (c.var? v.name).any (·.kept) }
     modify fun c' => { c' with vars := start, raises := false, inFinally := true, next? := none }
     let (ss, vf) ← inBlock (genBlock env sh n)
-    last := ss
+    let given := start.filter fun v => v.init && showsEnd v.ty && vf.any fun w => w.name == v.name && w.reset
+    last := given.reverse.flatMap (printPart env) ++ ss
     after := afterFinally after vf
   after := after.map fun v => match c.var? v.name with
     | some w =>

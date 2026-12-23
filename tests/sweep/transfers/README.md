@@ -100,7 +100,9 @@ getter's result. A *transfer* is a place followed by `^`.
    list included (`cu_loop_copies`). Reading it, changing it or a part of it,
    `_ = y` and copying it on are uses (`cu_store_part`, `cu_method`,
    `cu_discard`, `cu_chain`), and one on a single path is enough
-   (`cu_branch`); a `ref` to it that is not read is not (`cu_ref`). The
+   (`cu_branch`); a `ref` to it that is not read is not (`cu_ref`). In a
+   generic function such a copy of a value of its type parameter is made,
+   and dies at once (`cu_generic`). The
    type must be copyable all the same (`cu_not_copyable`). `x.copy()`, a
    `var` parameter, and a field or an element that is assigned get their
    copy, read or not (`cu_copy_call`, `cu_var_arg`, `cu_store_field`).
@@ -254,8 +256,8 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,270 of the 1,303 recorded probes here. The other
-33 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,270 of the 1,304 recorded probes here. The other
+34 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since

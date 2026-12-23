@@ -99,6 +99,7 @@
     "transfers/cf_store_self_read": 1594,
     "transfers/cr_elem_overlap": 1594,
     "transfers/cr_raises": 1594,
+    "transfers/cu_generic": 1594,
     "transfers/dn_ic_take_self": 1594,
     "transfers/dn_mo_take_self": 1594,
     "transfers/fr_branch": 1594,
