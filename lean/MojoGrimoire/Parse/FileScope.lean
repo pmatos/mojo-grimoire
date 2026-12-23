@@ -133,7 +133,7 @@ def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxE
           let inline := ((ts.takeWhile (·.tok != .newline)).getLast?.map (·.tok)) != some (.sym ":")
           walkLines error body
             { start := false, decorator := u == .sym "@"
-              constant := u == .ident "comptime" || u == .ident "var" || u == .ident "struct" && inline
+              constant := u == .ident "comptime" || u == .ident "var" || body && u == .ident "case" || u == .ident "struct" && inline
               parts := ![.sym "@", .ident "def", .ident "struct", .ident "trait", .ident "enum", .ident "union", .ident "async"].contains u } ts
 
 /-- The tokens of a file after its docstring: a string literal alone on the

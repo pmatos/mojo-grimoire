@@ -198,6 +198,8 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 `UM` unions with `one(T)`, `two(T, T)` and `nil()`.
 
 - `trace_*`, `mc_*`: matching, owned subjects, conditions.
+- `ln_*`: cases, guards and their `else` on lines of their own. The layouts that
+  are rejected while parsing are in `tests/parse/pattern.cases.json`.
 - `mix_*`: a match beside a `with`, a dictionary, or an error that passes both.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
@@ -209,9 +211,9 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
-folders, 1,392 probes recorded at both of the suite's compiler settings. The
+folders, 1,449 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 62 in the folders' `behind.json`:
+and agrees with all but the 67 in the folders' `behind.json`:
 
 - Forms that other features bring: types with cases that have parameters, and
   `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
@@ -229,6 +231,9 @@ and agrees with all but the 62 in the folders' `behind.json`:
   `z_two_err_or`).
 - A name for the slice after `*` can be assigned as a whole in the model
   (`rest_assign`).
+- Two layouts: the `if` of a case on the next line at the column of its `case`
+  (`ln_if_line_same`), and a later `case` less deep than the first but deeper
+  than its `match` (`ln_shallower_case`).
 
 The random programs of the predictors were also run by the model: 12,000
 that match values and 16,000 that call `__eq__`. It printed what the

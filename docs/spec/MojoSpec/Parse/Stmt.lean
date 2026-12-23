@@ -31,10 +31,10 @@ and say how it is copied: `ImplicitlyCopyable` implicitly, as
 `TrivialRegisterPassable`, which implies it; `Copyable` explicitly; and
 otherwise not at all. A struct's body may stand on the line of its `:`. A
 string literal alone on the first line of a struct's body is the struct's
-docstring, and one alone on the line after a field is the field's; every
+docstring, and one alone on the line after a field or a case belongs to it; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -45,7 +45,7 @@ $$`\begin{array}{lcl}
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{case}~c~((\mathit{type}^*))^?
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{case}~c~((\mathit{type}^*))^?~(\mathsf{newline}~\mathit{string})^?
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
@@ -88,9 +88,9 @@ at file scope is reported before it (`fileScopeError`). A docstring alone on the
 of the `:` is also the whole body unless the next line is deeper. The members
 that are none, or have no name, are syntax errors before all others of the
 declaration (`checkMembers`). A string
-literal alone on the line after a field, when no
-`;` ends the field, is the field's docstring, and a `;` that starts the
-line after it continues the field's line (`simpleMember`). Every other
+literal alone on the line after a field or a case, when no
+`;` ends that member, is its docstring, and a `;` that starts the
+line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
 "bare expressions must not appear within structs".
 :::
@@ -146,7 +146,7 @@ MojoGrimoire.Parse.memberEnd 10052322056530488715
 
 MojoGrimoire.Parse.members 4367553790453592543
 
-MojoGrimoire.Parse.structDecl 14709403339239492978
+MojoGrimoire.Parse.structDecl 17316545006055544725
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -166,7 +166,7 @@ MojoGrimoire.Parse.parseTokens 17335002129467165363
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 13830446684868585545
+MojoGrimoire.Parse.simpleMember 5375322623909895029
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
@@ -182,5 +182,5 @@ MojoGrimoire.Parse.caseMember 14406581460200085018
 
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
-MojoGrimoire.Parse.declaration 13619222205550511740
+MojoGrimoire.Parse.declaration 14088671183354755420
 ```

@@ -139,4 +139,24 @@ private def rejection (body : List String) : Option CheckError :=
 #guard rejection ["match (1, 2):", "    case (a, a): print(a)"]
   matches some (.duplicate ..)
 
+-- The `else` of a `guard` on a line of its own, and the docstring of a case.
+#guard runMain ["var o: Optional[Int] = 3", "for i in range(2):", "    guard case .some(x) = o",
+    "    else: break", "    print(i, x)", "    o = None"] ==
+  some (.finished ["0 3"])
+
+/-- What a program with the lines `ls` before its `main` prints, or the line
+of its syntax error. -/
+private def around (ls : List String) : Option Outcome ⊕ Nat :=
+  match parseSubset ("\n".intercalate (ls ++ ["def main():", "    print(1)"])) with
+  | .ok prog => .inl (some (run prog 100000))
+  | .error (.syntax e) => .inr e.line
+  | .error _ => .inl none
+
+#guard around ["enum E:", "    case a", "    \"\"\"Doc.\"\"\"", "    case b"] == .inl (some (.finished ["1"]))
+#guard around ["enum", "    E:", "    case a"] == .inr 2
+#guard around ["enum E:", "    case a", "    case if"] == .inr 3
+#guard around ["struct S:", "    var a: Nope", "    case b"] == .inr 3
+#guard around ["def f():", "    match 1:", "    print(1)"] == .inr 2
+#guard around ["def f():", "    match 1:", "        print(1)", "        case _: pass"] == .inr 2
+
 end MojoGrimoireTest.Parse.Matching

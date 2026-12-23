@@ -313,6 +313,7 @@ def matchRest (f : Name) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
+    let line := (← get).last
     let e ← exprs n
     expectSym ":"
     unless ← atKw "case" do expectNewline
@@ -320,10 +321,10 @@ def matchRest (f : Name) (fuel : Nat) : P (List Stmt) :=
       | some (.indent _) => do
         let _ ← next
         let cs ← matchCases n
-        unless (← next) == .dedent do fail "expected a `case`"
+        unless cs.isEmpty || (← next) == .dedent do fail "expected a `case`"
         pure cs
       | _ => matchCases n
-    if cs.isEmpty then fail "'match' statement must have at least one 'case' block"
+    if cs.isEmpty then throw ⟨line, "'match' statement must have at least one 'case' block"⟩
     pure [.ifElse (.call f [e]) cs []]
 
 /-- Reads the cases of a `match`. -/

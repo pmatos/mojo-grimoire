@@ -68,8 +68,8 @@ is missing. Neither `while` nor `for` sets a limit.
 
 :::readable MojoGrimoire.Parse.Layout.names MojoGrimoire.Parse.Layout.opensSignature
 *Definition: the name of a declaration.* The name after `def`, `struct`,
-`trait` or `comptime`, and that of a field after `var`, stands on the line of
-the word before it. The `(` or `[` that opens the signature stands on the line
+`enum`, `union`, `trait` or `comptime`, that of a field after `var` and that of
+a case after `case` stand on the line of the word before them. The `(` or `[` that opens the signature stands on the line
 of the name.
 :::
 
@@ -81,7 +81,7 @@ goes on with the statement before it in these cases:
 
   when the line before ends in an operator, a dot, an arrow, the `:` of a type
   or a word that takes an operand, other than `return` and `raise`; at an
-  `else` when a conditional expression waits for it; at the `in` of a `for`; at
+  `else` when a conditional expression or a `guard` waits for it; at the `in` of a `for`; at
   the `:` of a header that is no function and no type; and, in an `assert`, at a
   comma or after one;
 
@@ -129,7 +129,7 @@ the line after the docstring sets the column instead.
 
 Any other statement belongs to the block with its column. Every block with a
 greater column ends before it. A column that belongs to no open block is a
-syntax error on that line. The docstring of a field or a constant may stand
+syntax error on that line. The docstring of a field, a case or a constant may stand
 at another column of the same block.
 :::
 

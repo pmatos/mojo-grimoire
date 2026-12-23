@@ -107,6 +107,14 @@ def memberEnd : P Bool := do
     unless (← atKw "var") || (← atKw "pass") || ((← get).caseType.isSome && (← atKw "case")) do fail "expected a field or `pass` after `;`"
   pure more
 
+/-- Skips the docstring of a field or a case: a string literal alone on the
+line after it. -/
+def memberDocstring : P Unit := do
+  if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
+    let _ ← next
+    let _ ← next
+    if (← peek2) == some (.sym ";") then let _ ← next
+
 /-- Reads a field or a `pass` of a struct, after the members `ms` of `sd`,
 and, when `docs` holds, the field's docstring: a string literal alone on
 the line after it, which leaves that line's end to `memberEnd` (#939). A
@@ -115,17 +123,16 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
-  | some (.ident "case") => caseMember n sd ms
+  | some (.ident "case") =>
+    let r ← caseMember n sd ms
+    if docs then memberDocstring
+    pure r
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
-    if docs then
-      if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
-        let _ ← next
-        let _ ← next
-        if (← peek2) == some (.sym ";") then let _ ← next
+    if docs then memberDocstring
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"
   | _ => fail "expected a field or a method"
