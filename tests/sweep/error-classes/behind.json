@@ -1,6 +1,12 @@
 {
   "note": "Probes of tests/sweep/error-classes/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "error-classes/conforms_itself": 1596,
+    "error-classes/conforms_list": 1596,
+    "error-classes/eq_arrays_no_equality": 1596,
+    "error-classes/eq_list_empty_literal": 1596,
+    "error-classes/eq_lists_implicit": 1596,
+    "error-classes/eq_lists_no_equality": 1596,
     "error-classes/i1123": 1596,
     "error-classes/i1154": 1596,
     "error-classes/i1166": 1596,
@@ -16,6 +22,7 @@
     "error-classes/i922": 1596,
     "error-classes/i933": 1596,
     "error-classes/i976": 1596,
+    "error-classes/out_generic_unset": 1596,
     "error-classes/pre_AddressSpace_ann": 1596,
     "error-classes/pre_AddressSpace_list": 1596,
     "error-classes/pre_Array_ann": 1596,
