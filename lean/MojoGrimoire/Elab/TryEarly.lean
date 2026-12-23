@@ -20,17 +20,15 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether a call of `f` may raise: `raise` itself, a function, method or
-initializer declared `raises`, a number read from text, or `format` of a
-text that is no literal. Any other built-in function returns. -/
+initializer declared `raises`, or an operation on a text that may
+(`StringOp.raises`), such as a number read from it. Any other built-in
+function returns. -/
 def callRaises (prog : Program) (f : Name) : Bool :=
   f == "$raise" ||
   match findCallee prog f, calleeStruct prog f with
   | some fd, _ => fd.raises
   | none, some sd => sd.init.any (·.raises)
-  | none, none => match stringOp f with
-    | some .toInt => true
-    | some (.format _) => !stringLiteralCall f
-    | _ => false
+  | none, none => (stringOp f).any (·.raises (stringLiteralCall f))
 
 /-- Whether a call of the method `m` may raise: some struct declares a
 method `m` that raises, or `m` is a built-in one that does, the search of a
