@@ -18,8 +18,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A variable given to a destination that owns it, such as a `var`
 parameter, a `var` binding, an assignment, an element of a list literal or
-a field of a `@fieldwise_init` initializer, is copied, and when that copy
-is its last use it dies right after it. Mojo moves it instead: the
+a field of a `@fieldwise_init` initializer, would be copied, and when that
+copy is its last use would die right after it. It is moved instead: the
 destination takes the value, no copy is made, and the variable's
 destructor does not run. So with
 

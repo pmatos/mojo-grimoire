@@ -21,8 +21,8 @@ The declarations of the core calculus: functions, structs and programs.
 A struct declares its fields, whether its values can be copied, and its
 lifecycle methods. Every struct can be moved: Mojo synthesizes a move
 initializer for a struct that declares no conformance, and the core
-calculus has no immovable struct. Copy and move initializers are always
-the synthesized ones.
+calculus has no immovable struct. A struct may declare its own copy
+and move initializers; Mojo synthesizes those it leaves out.
 
 :::readable MojoGrimoire.Core.Param
 *Definition: parameters.* A parameter $`c~x : t` has a convention $`c`, a

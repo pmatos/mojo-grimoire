@@ -125,7 +125,7 @@ $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\m
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
 its parentheses are the ones it refines, and its body, which may start with
-a docstring, holds methods, `pass` and fields, read as a struct's
+a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
