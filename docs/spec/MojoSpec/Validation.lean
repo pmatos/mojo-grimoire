@@ -22,6 +22,7 @@ import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
+import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
 import MojoSpec.Check.PointerPlaces
@@ -169,6 +170,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 

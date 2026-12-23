@@ -315,8 +315,7 @@ def primary (fuel : Nat) : P Term :=
           return .expr (.listInit t args)
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
-        expectSym "("
-        return .expr (.list t (← exprList n ")"))
+        return .expr (← appliedCall t (exprList n ")") (argList n))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t := pointerApplied (← annotation n)
         expectSym "("

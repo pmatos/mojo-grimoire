@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.RefCalls
 
 /-!
@@ -61,5 +62,19 @@ def appliedCallee (p : Place) (applied : P (Option Place)) : P (Option Place) :=
   if ← atSym "(" then return q
   set st
   return none
+
+/-- Reads what follows the applied type `t` in an expression: the arguments
+that make a value of it, which `values` reads, or, after an `Atomic[T]`, the
+call of an operation, `.m(…)`, whose arguments `args` reads (#1906). -/
+def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
+  let atomic := match t with
+    | .fn _ r _ => appliedGeneric? r == some "Atomic"
+    | _ => false
+  if atomic && (← acceptSym ".") then
+    let m ← memberName
+    expectSym "("
+    return .list t [.call (staticMark ++ pointedForm m) (← args)]
+  expectSym "("
+  return .list t (← values)
 
 end MojoGrimoire.Parse

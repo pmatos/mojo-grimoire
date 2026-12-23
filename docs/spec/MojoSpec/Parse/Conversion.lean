@@ -36,7 +36,7 @@ zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. A call that is an
 operation on vectors comes first (`vectorConversion`). `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
-`Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`), and so
+`Optional(x)` and `Atomic(x)` hold $`x`. `hash(x)` has its own rule (`hashConversion`), and so
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
 of them.

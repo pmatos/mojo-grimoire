@@ -36,6 +36,8 @@ expects does not count.
   or 1. `chr` takes an `Int`.
 - `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write.
+- `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
+- `prefetch` takes a pointer to a number.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
   of them by `read`, gives a `Bool` and does not raise.
@@ -56,6 +58,13 @@ argument gives the type, and the later ones convert to it.
   `Equatable` and that `print` can write. `assert_true` and `assert_false` take
   one that can be tested for truth, and `assert_almost_equal` two
   floating-point numbers. A message may follow, which is a `String`.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.systemCall
+*Rule: the environment and the clock.* The texts that `getenv`, `setenv` and
+`unsetenv` take are of the type `String`, and `overwrite` is a `Bool`. `sleep`
+takes an `Int` or a `Float64`. A parameter that owns its value takes a variable by
+a transfer, or a copy of it.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.functionCall MojoGrimoire.Parse.libraryNames MojoGrimoire.Parse.unmet
@@ -89,9 +98,9 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 14525802876377416629
+MojoGrimoire.Parse.TyEnv.fittingCall 18433395772580944429
 
-MojoGrimoire.Parse.TyEnv.functionCall 17202825472195122131
+MojoGrimoire.Parse.TyEnv.functionCall 13244484702605142031
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
@@ -106,4 +115,6 @@ MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 MojoGrimoire.Parse.typedFunctions 680957925873325401
 
 MojoGrimoire.Parse.explicitFunction 13461322825855784299
+
+MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 ```

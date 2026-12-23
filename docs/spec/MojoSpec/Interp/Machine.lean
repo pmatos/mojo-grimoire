@@ -69,6 +69,7 @@ If evaluation reaches a value outside the subset, `outside` carries
 the reason and evaluation stops with the output so far.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
+`exit(c)` stops the run with its code $`c`, which no handler catches.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
@@ -194,7 +195,7 @@ MojoGrimoire.Interp.Binding 7813640023825317684
 
 MojoGrimoire.Interp.Env 1085648136421704798
 
-MojoGrimoire.Interp.RunError 8528747309887504325
+MojoGrimoire.Interp.RunError 14170722670006966717
 
 MojoGrimoire.Interp.Result 16336357655891057598
 

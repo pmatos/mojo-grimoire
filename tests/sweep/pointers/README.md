@@ -136,6 +136,25 @@ four differences of rule 2.
    then uninitialized and invalid values over the whole body
    (`ms_two_errs*`).
 
+10. **A pointer that chooses a function.** Among several functions of one
+    name, a call takes the one with the fewest conversions, and then the one
+    with the fewest parameters left open, as for every other argument.
+    - `Pointer[T, _]` and `[o: Origin]` take any pointer with no conversion and
+      leave two parameters open: the origin, and whether the target may change
+      (`ov_P_M_mut`, `ov_O_OM_imm`).
+    - `MutPointer[T, _]` and `[o: MutOrigin]` take a pointer that may change its
+      target, and leave one open (`ov_M_U_imm`, `ov_M_U_unt`).
+    - `ImmPointer[T, _]` leaves one open too. A pointer that may change its
+      target is one conversion away (`ov_P_I_mut`, `ov_P_I_imm`, `ov_M_I_mut`).
+    - A type with a named origin leaves none open. It takes a pointer of that
+      very type with no conversion, and one that converts to it with one
+      (`ov_I_A_mut`, `ov_U_A_unt`, `ov_A_V_unt`). One conversion widens the
+      origin or gives up changing, not both (`ov_U_B_mut`).
+    - `_` and an origin parameter of the same kind are one signature: the second
+      function is a redefinition (`ov_P_O_mut`, `ov_M_OM_mut`).
+    - A static method may stand beside others of its name, also beside a method
+      with a receiver (`ov_static`, `ov_static_mixed`).
+
 ## Not recorded
 
 - `if p:` is rejected with a message that has no class yet: "Pointer is
@@ -189,6 +208,9 @@ move.
 - `ex_`: aliasing and order; `tmp_`, `rng`: pointers to temporaries and loop
   variables.
 - `r_`, `rb_`, `rf_`: random functions.
+- `ov_`: two functions of one name and a pointer. The name `ov_P_I_mut` says
+  which parameter each has, and what the pointer may do; `unt` is one with an
+  untracked origin.
 - `mo_`: written while the model was made, on what the others leave open:
   pointers to values of other types, a copy of a value onto itself through a
   pointer, and what a returned pointer to a temporary keeps alive.

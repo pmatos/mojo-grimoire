@@ -26,10 +26,10 @@ argument is. `Optional[T]()` and `Optional[T](None)` are empty, and
 *Rule: an empty dictionary.* `Dict[K, V]()` calls the initializer that the type declares.
 :::
 
-:::readable MojoGrimoire.Parse.bareOptional MojoGrimoire.Parse.optionalConversion
+:::readable MojoGrimoire.Parse.bareOptional MojoGrimoire.Parse.optionalConversion MojoGrimoire.Parse.atomicConversion
 *Rule: a type found from the value.* `Optional(x)`, and a variable declared
 with the type `Optional` alone, hold a value of the type that $`x` has with
-nothing expected of it.
+nothing expected of it. So does `Atomic(x)`, in a file that imports `Atomic`.
 :::
 
 :::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
@@ -82,4 +82,6 @@ MojoGrimoire.Parse.optionalComparison 6029173483268922224
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 
 MojoGrimoire.Parse.libraryInit 765010192496331134
+
+MojoGrimoire.Parse.atomicConversion 1914860747532478170
 ```

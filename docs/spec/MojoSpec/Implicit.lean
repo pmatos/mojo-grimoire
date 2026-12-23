@@ -8,6 +8,7 @@ import MojoSpec.Parse.VectorTypes
 import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
+import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.DictTypes
 import MojoSpec.Parse.SetSource
@@ -85,6 +86,7 @@ import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.InferOne
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.NeverReturns
 import MojoSpec.Parse.StandingLiterals
 
 open Verso.Genre Manual
@@ -126,6 +128,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.SetSource "The methods of sets" MojoSpec.Parse.SetSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
@@ -219,6 +223,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.StandingLiterals "Literals that give a value" MojoSpec.Parse.StandingLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NeverReturns "Calls that never return" MojoSpec.Parse.NeverReturns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RefValues "References bound to values" MojoSpec.Parse.RefValues (level := 1)}
 

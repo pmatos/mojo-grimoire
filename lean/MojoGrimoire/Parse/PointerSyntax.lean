@@ -27,6 +27,14 @@ def namedOrigin? : Name → Option (PointerKind × PointerOrigin)
   | "ImmStaticOrigin" => some (.reading, .static)
   | _ => none
 
+/-- The constants of the file `toks` whose value is an origin of the library,
+such as `comptime Raw = MutUntrackedOrigin` (#1903). -/
+def originConstants : List Tok → List (Name × Name)
+  | .ident "comptime" :: .ident x :: .sym "=" :: .ident o :: .newline :: rest =>
+    if (namedOrigin? o).isSome then (x, o) :: originConstants rest else originConstants rest
+  | _ :: rest => originConstants rest
+  | [] => []
+
 /-- What a pointer whose origin is a parameter `[o: …]` of the function may
 do, by the bound of the parameter. -/
 def originBound? (o : Name) : List Name → Option PointerKind
@@ -74,7 +82,8 @@ def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
   if x == "origin_of" && (← acceptSym "(") then
     let ps ← pointerPlaces fuel
     return if ps.isEmpty then (.reading, .untracked) else (.inferred, .parts ps)
-  if let some o := namedOrigin? x then return o
+  let named := ((← get).originNames.lookup x).getD x
+  if let some o := namedOrigin? named then return o
   if ← atSym "." then return (.inferred, .parts [⟨x, ← pointerPath fuel⟩])
   let kind := ((← get).originParams.lookup x).getD .inferred
   return (kind, .parts [⟨openRoot x, []⟩])

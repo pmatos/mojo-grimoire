@@ -64,9 +64,17 @@ def FnParams.withTuples (prog : Program) : FnParams → FnParams
   | .cons x c t ps => .cons x c (Ty.withTuples prog t) (FnParams.withTuples prog ps)
 end
 
+/-- The expression `e`, where `T(…)` that stands for a call of a method of the
+type `T` (`staticMark`) is that call. -/
+def staticCall (e : Expr) : Expr :=
+  match e with
+  | .list (.struct s) [.call f args] =>
+    if f.startsWith staticMark then .method (.var s) (f.drop staticMark.length).toString args else e
+  | e => e
+
 /-- The function `fd` with the tuple types in it as structs. -/
 def FunDecl.withTuples (prog : Program) (fd : FunDecl) : FunDecl :=
-  FunDecl.mapIn (Ty.withTuples prog) id fd
+  FunDecl.mapIn (Ty.withTuples prog) staticCall fd
 
 /-- The program `prog` with the tuple types that it writes as structs. -/
 def namesTuples (prog : Program) : Program :=
@@ -163,7 +171,7 @@ def declareTuple : Nat → Program → Name → Program
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if [hasherName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
+    match if [hasherName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
       else appliedArguments prog s with
     | none => prog
     | some ts =>

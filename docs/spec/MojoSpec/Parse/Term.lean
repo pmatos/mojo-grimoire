@@ -45,7 +45,15 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
+:::readable MojoGrimoire.Parse.appliedCall
+*Definition: what follows an applied type.* After `T[…]` stand the arguments
+that make a value of the type, in parentheses. After `Atomic[T]` a name may
+stand first, `.m(…)`, which calls that operation.
+:::
+
 ```pins
+MojoGrimoire.Parse.appliedCall 1000000
+
 MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652

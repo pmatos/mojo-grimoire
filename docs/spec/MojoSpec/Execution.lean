@@ -18,6 +18,7 @@ import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.InputCalls
 import MojoSpec.Interp.VectorCalls
 import MojoSpec.Interp.TableCalls
+import MojoSpec.Interp.SystemCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.TextViews
@@ -89,6 +90,7 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.TableCalls "The table operations" MojoSpec.Interp.TableCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.SystemCalls "The environment and the clock" MojoSpec.Interp.SystemCalls (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.TextViews "Views of a text" MojoSpec.Interp.TextViews (level := 1)}

@@ -91,6 +91,9 @@ structure PState where
   originParams : List (Name × PointerKind) := []
   /-- Whether a `raise` of a t-string was read (#1820). -/
   raisedTemplate : Bool := false
+  /-- The constants of the file that name an origin of the library (#1903),
+  each with that name. -/
+  originNames : List (Name × Name) := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

@@ -21,8 +21,10 @@ def genericOf? (s : Name) : Option Name :=
   if s.endsWith "]" then some (s.takeWhile (· != '[')).toString else none
 
 /-- The generic types that hold a hash table, the pairs of one, the hash of a
-value and the search for a value in another, with the number of their arguments. -/
-def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1)]
+value, the search for a value in another and an atomic value, with the number of
+their arguments. -/
+def libraryGenerics : List (Name × Nat) :=
+  [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("Atomic", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -33,7 +35,7 @@ type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
 numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Contains[" || s.startsWith "SetLiteral[" ||
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "TString[" && (s.drop 8).toString.all fun c => c.isDigit || c == ',' || c == ']') && s.endsWith "]"
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
@@ -45,6 +47,10 @@ def hiddenFileTypes : List Name :=
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
+
+/-- The name of the type `Never` of the calls that never return (#1906), which
+has no values. -/
+def neverName : Name := "Never[]"
 
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library
@@ -84,8 +90,35 @@ def bitFunctions : List Name :=
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
 
+/-- The functions of `std.sys` that a text of the library declares. -/
+def exitFunctions : List Name := ["exit"]
+
+/-- The functions of `std.sys` that only advise the machine (#1906). -/
+def adviceFunctions : List Name := ["prefetch"]
+
+/-- The operations of an `Atomic`, by their names (#1906). -/
+def atomicOperations : List Name := ["load", "store", "fetch_add", "fetch_sub", "max", "min", "compare_exchange"]
+
+/-- The method that the call `Atomic[T].m(…)` runs: for an operation, one that
+takes the pointer or the `Atomic` as an argument, whose name no program can
+write. -/
+def pointedForm (m : Name) : Name := if atomicOperations.contains m then "$" ++ m else m
+
+/-- What the callee of `Atomic[T].m(…)` starts with, before the name of the
+method, until the type is known. The call stands as the argument of `T(…)`. -/
+def staticMark : String := "$static "
+
+/-- The functions of `std.os` on the environment (#1906). -/
+def environmentFunctions : List Name := ["getenv", "setenv", "unsetenv"]
+
+/-- The functions of `std.time` that read the clock or wait (#1906). -/
+def clockFunctions : List Name :=
+  ["perf_counter_ns", "perf_counter", "monotonic", "global_perf_counter_ns", "sleep"]
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
+def importedFunctions : List Name :=
+  mathFunctions ++ assertFunctions ++ bitFunctions ++ exitFunctions ++ adviceFunctions ++
+    environmentFunctions ++ clockFunctions
 
 /-- The functions of `std.memory` that are operations on vectors (#1813). Only
 a program that imports one has it. -/

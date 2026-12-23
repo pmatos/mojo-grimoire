@@ -134,6 +134,8 @@ name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
 The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
+`Atomic[T](e)` makes an `Atomic`, and `Atomic[T].m(…)` calls one of its
+operations by the name of the type (`appliedCall`).
 :::
 
 ```pins
