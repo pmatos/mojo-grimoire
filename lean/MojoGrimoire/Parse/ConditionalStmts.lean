@@ -15,33 +15,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The parts of the conditional `e`, if it is one that makes a value. -/
-def valueConditional? (prog : Program) (env : TyEnv) : Expr → Option (Expr × Expr × Expr)
-  | .call "$if" [c, a, b] => if (env.picked prog a b).isNone then some (c, a, b) else none
-  | _ => none
-
-/-- The conditional `e` that makes a value of the type `t`, of which the
-type `exp` is expected, with that type: any other `t` than `None`, and no
-other than `exp` where one is. -/
-def BodyScope.madeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) :
-    Option (Ty × Expr × Expr × Expr) := do
-  let parts ← valueConditional? sc.prog env e
-  let t ← sc.typeOf env exp e
-  guard (t != .noneType && (exp == .unknown || t == exp))
-  pure (t, parts)
-
-/-- Whether an assignment to the place `p` stores into it directly: it is a
-variable, what a returned reference points to, or a field or an element of
-one that no setter writes, whose index runs no call. -/
-def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
-  | .var _ => true
-  | .field p _ => storesDirectly prog env p
-  | .index p i => storesDirectly prog env p && !lateBase prog env p &&
-      (declaredMethod prog (env.placeTy prog p) "__getitem__").isNone &&
-      !exprRunsCall (inferExpr prog env .unknown i).1
-  | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
-  | _ => false
-
 /-- The parts of the place `p = q[i]`, when `p = e` calls a setter whose
 arguments are converted after `e` has the type given (`TyEnv.storedAs`). -/
 def storedAs? (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Option (Place × Expr × Ty) :=

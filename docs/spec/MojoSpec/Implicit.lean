@@ -40,10 +40,15 @@ import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
 import MojoSpec.Parse.RefValues
 import MojoSpec.Parse.Loops
+import MojoSpec.Parse.LoopElse
+import MojoSpec.Parse.RunsCall
+import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.ConversionOrder
+import MojoSpec.Parse.Assigned
+import MojoSpec.Parse.Lowering
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
@@ -137,6 +142,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ViewOperators "Comparing views" MojoSpec.Parse.ViewOperators (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.RunsCall "Operands that run a call" MojoSpec.Parse.RunsCall (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
@@ -145,6 +152,10 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Loops "Traversals" MojoSpec.Parse.Loops (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.LoopElse "The else block of a loop" MojoSpec.Parse.LoopElse (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BareTypes "Types written without parameters" MojoSpec.Parse.BareTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
@@ -152,6 +163,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ConversionOrder "When arguments are converted" MojoSpec.Parse.ConversionOrder (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Assigned "Expressions that assign" MojoSpec.Parse.Assigned (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Lowering "Statements before a statement" MojoSpec.Parse.Lowering (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 

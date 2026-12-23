@@ -145,6 +145,7 @@ def exprText (ctx : Nat) : Expr → String
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
+  | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
   | .call f [a, b] =>
     if f == isCall || f == isNotCall then
       let (l, r) := operandPrecs .eq

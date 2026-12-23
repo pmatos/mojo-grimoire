@@ -62,7 +62,7 @@
 {"name": "syntax_prose_dt_1line_fun_sp", "statements": ["def main(): \"\"\"D.\"\"\" print(1)"], "line": 1, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_dt_struct_only", "statements": ["struct S:\n    \"\"\"D.\"\"\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "body must not be empty; use 'pass' or check that the lines below are indented"},
 {"name": "syntax_prose_dt_if_two", "statements": ["def main():\n    if True:\n          \"\"\"D.\"\"\"\n        print(2)\n    print(1)"], "line": 4, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
-{"name": "syntax_prose_dt_mod_deeper", "statements": ["\"\"\"D.\"\"\"\n  \"x\"\ndef main():\n    print(1)"], "excused": "#1600", "line": 2, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "syntax_prose_dt_mod_deeper", "statements": ["\"\"\"D.\"\"\"\n  \"x\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
 {"name": "syntax_prose_dt_deco_doc", "statements": ["@fieldwise_init\n\"\"\"D.\"\"\"\nstruct S:\n    var x: Int\ndef main():\n    print(1)"], "line": 2, "diagnostic": "statement does not support decorators; remove the decorator"},
 {"name": "syntax_prose_id_backtick_empty", "statements": ["def main():\n    var `` = 1\n    print(1)"], "line": 2, "diagnostic": "backtick identifier must not be empty; add content between the backticks"},
 {"name": "syntax_prose_id_backtick_open", "statements": ["def main():\n    var `a = 1\n    print(1)"], "line": 2, "diagnostic": "unterminated backtick identifier"},

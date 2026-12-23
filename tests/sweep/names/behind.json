@@ -36,7 +36,6 @@
     "names/ex_type_string": 1597,
     "names/fn_hides_type_elsewhere": 1597,
     "names/fn_name_implicit_overl": 1597,
-    "names/for_else_scope": 1597,
     "names/gparam_redecl_inner": 1597,
     "names/gparam_shadows_type": 1597,
     "names/imp_as_same": 1597,
@@ -104,9 +103,6 @@
     "names/trait_self": 1597,
     "names/type_Self_free_var": 1597,
     "names/var_local_dup_comptime": 1597,
-    "names/walrus_new": 1597,
-    "names/walrus_old": 1597,
-    "names/while_else_scope": 1597,
     "names/with_as": 1597,
     "names/with_as_after": 1597,
     "names/with_as_shadow": 1597

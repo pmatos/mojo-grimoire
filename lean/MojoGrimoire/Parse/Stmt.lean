@@ -86,6 +86,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.sym ".") => if ← acceptEllipsis then pure (sd, ms) else fail "expected a field or a method"
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -330,6 +331,10 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants, decorators := st.decorators, imported }
     | some .newline => let _ ← next; decls n prog
+    | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym ".") =>
+      unless bareLine (← get).toks do fail "expected a struct or a function"
+      modify fun st => { st with toks := st.toks.dropWhile (·.tok != .newline) }
+      decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
 
@@ -343,6 +348,10 @@ error is that of a declaration or `layout`, the first dedent to no enclosing
 indentation, the latter when both are on one line. -/
 def parseTokens (toks : List Token) (layout : Option SyntaxError := none) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  -- A string literal alone at the start of the file is its docstring.
+  let toks := match toks with
+    | ⟨.str _, _⟩ :: end_@⟨.newline, _⟩ :: rest => end_ :: rest
+    | _ => toks
   let imports := importsOf toks
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports toks, lines := [], bodies := [], imports }

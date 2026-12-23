@@ -51,8 +51,10 @@ innermost loop, and a `continue` with those of its next test
 slots `X` live at its end and at its `continue` statements, so the
 loop's head, the least `H` with `H = S ∪ G ∪ (H ∩ K)` where `S` is the
 condition's and those live after the loop, is `S ∪ G`: one pass from `S`
-reaches it. The body itself is made explicit with the head at its end and
-its `continue` statements. A `raise` uses its message and the slots live
+reaches it. When the condition is never false, only a `break` leaves the
+loop, so `S` is the condition's alone, and no slot dies after the test. The
+body itself is made explicit with the head at its end and its `continue`
+statements. A `raise` uses its message and the slots live
 where its error goes (`Slots.raiseDest`): in the protected body of a `try`,
 those that the handler uses and those live after the statement; in that of
 a `finally`, those that the cleanup uses as the error goes on from it
@@ -88,14 +90,17 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     let live := union (uses sl c) (union arms.1 arms.2)
     union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
-    let start := union (uses sl c) after
-    let first := liveBlock prog (sl.atLoop after start) env body start
-    let head := union start first
-    match heldBy sl (union (diff head first) (diff head after)) [] with
-    | [] => head
-    | held =>
-      let start := union start held
-      union start (liveBlock prog (sl.atLoop after start) env body start)
+    if !canTake c false then
+      union (uses sl c) (liveBlock prog (sl.atLoop after (uses sl c)) env body (uses sl c))
+    else
+      let start := union (uses sl c) after
+      let first := liveBlock prog (sl.atLoop after start) env body start
+      let head := union start first
+      match heldBy sl (union (diff head first) (diff head after)) [] with
+      | [] => head
+      | held =>
+        let start := union start held
+        union start (liveBlock prog (sl.atLoop after start) env body start)
   | .ret value =>
     let live := union (retUses sl value) (sl.atReturn value)
     union live (heldBy sl (diff live (sl.atReturn value)) [])

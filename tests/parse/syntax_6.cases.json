@@ -31,7 +31,7 @@
 {"name": "syntax_prose_ko_member_field_order2", "statements": ["struct S:\n    print(1)\n    var c: Nosuch\ndef main(): pass"], "line": 2, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
 {"name": "syntax_prose_ko_conf_colon", "statements": ["struct S(Nosuch)\n    pass\ndef main(): pass"], "line": 1, "diagnostic": "expected ':' in struct definition"},
 {"name": "syntax_prose_ko_sig_result", "statements": ["def f(a: Nosuch) -> : pass\ndef main(): pass"], "line": 1, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_ko_deco_sig", "statements": ["@nosuch\ndef f(a Int): pass\ndef main(): pass"], "excused": "#1600", "line": 2, "diagnostic": "expected ')' in argument list"},
+{"name": "syntax_prose_ko_deco_sig", "statements": ["@nosuch\ndef f(a Int): pass\ndef main(): pass"], "line": 2, "diagnostic": "expected ')' in argument list"},
 {"name": "syntax_prose_ko_if_cond_colon", "statements": ["def main():\n    if nosuch\n        pass"], "line": 2, "diagnostic": "expected ':' after 'if' condition"},
 {"name": "syntax_prose_ko_if_body_junk", "statements": ["def main():\n    if True:\n        print(nosuch)\n    else\n        pass"], "line": 4, "diagnostic": "expected ':' after else"},
 {"name": "syntax_prose_ko_var_type_init", "statements": ["def main():\n    var x: Nosuch = 1 +"], "excused": "#1600", "line": 3, "diagnostic": "unexpected token in expression"},

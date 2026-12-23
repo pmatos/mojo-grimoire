@@ -18,14 +18,15 @@ functions that hash a $`T`. The name of each is a text with brackets, as
 for a type of tuples.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr` and `sort`
 are functions that a text in the language declares, once for each list of
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
-two elements, and one that exchanges them.
+two elements, and one that exchanges them. The statement `assert c, m` is a
+call of a function of this kind too.
 :::
 
 :::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.importedFunctions
@@ -49,7 +50,7 @@ MojoGrimoire.Core.hasherName 5916206096141227314
 
 MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 2162786217507334886
+MojoGrimoire.Core.libraryFunctions 4059547498009099683
 
 MojoGrimoire.Core.libraryFunction? 2437136177648650549
 
@@ -60,4 +61,6 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
 MojoGrimoire.Core.importedFunctions 11404001535482298494
+
+MojoGrimoire.Core.assertCall 16067737951693089794
 ```

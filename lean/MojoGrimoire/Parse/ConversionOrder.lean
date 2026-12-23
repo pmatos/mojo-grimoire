@@ -58,7 +58,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     (converts.zipIdx.any fun (c, i) => c && (turned || (es.drop (i + 1)).any (!env.inert prog ·)))
   if !hasConversions prog then false else
   match e with
-  | .call f es => f != condCall && f != tupleCall && es.length ≥ 2 &&
+  | .call f es => f != condCall && f != typedRefCall && f != tupleCall && es.length ≥ 2 &&
       late es ((boundName? f).any fun g => !(calleeTurns g).1.isEmpty)
   | .method _ _ es => es.length ≥ 2 && late es
   | _ => false

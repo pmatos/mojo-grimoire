@@ -72,6 +72,12 @@ number is its own truth value.
 `0x`, `0b` or `0o`, then the digits of its magnitude in the base 16, 2 or 8.
 :::
 
+:::readable MojoGrimoire.Parse.uncheckedSource
+*Rule: `assert`.* `assert c, m` evaluates the `Bool` $`c` and the message
+$`m`, and does nothing with them: a program runs with its asserts off. So
+`assert False` ends no path.
+:::
+
 :::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
@@ -114,9 +120,11 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 11236764347357711268
+MojoGrimoire.Parse.functionSource 3967463466250975674
 
-MojoGrimoire.Parse.functionNames 12518243447113801021
+MojoGrimoire.Parse.functionNames 12148884680434640480
 
 MojoGrimoire.Parse.functionDecl 5094027741929361107
+
+MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 ```

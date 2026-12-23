@@ -75,7 +75,7 @@ value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
 two calls.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -154,19 +154,9 @@ MojoGrimoire.Parse.targetCall 13850750754608630769
 
 MojoGrimoire.Parse.bindTarget 17725322727444391397
 
-MojoGrimoire.Parse.saveDestination 14100079108243466380
-
-MojoGrimoire.Parse.genericIndexArg 15788135673309832092
-
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
 MojoGrimoire.Parse.intIndices 13606429134506947076
-
-MojoGrimoire.Parse.placeRunsCall 4220768538867406399
-
-MojoGrimoire.Parse.exprRunsCall 10413759150024202468
-
-MojoGrimoire.Parse.anyRunsCall 3700036221347523856
 
 MojoGrimoire.Parse.inElement 16128143565911293704
 
@@ -209,4 +199,8 @@ MojoGrimoire.Parse.eagerElems 9736311119563269400
 MojoGrimoire.Parse.eagerList 9841241705348006618
 
 MojoGrimoire.Parse.standing 17622393737211201234
+
+MojoGrimoire.Parse.saveDestination 14100079108243466380
+
+MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 ```

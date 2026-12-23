@@ -1,0 +1,143 @@
+import MojoGrimoire.Check.Exit
+import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Parse.Shadows
+
+/-!
+The `else` block of a loop (#1819, `tests/sweep/loop-else/README.md`).
+
+The block runs once, when the condition of the loop is false or its iterator
+has nothing left, and not after a `break`. It stands outside the loop: a
+`break` in it leaves the loop around, and it sees no name of the body. The
+parser gives `while c: b` with `else: e` as an `if` under the head `$else`,
+whose first block holds the loop alone. Once inference has given a `for` its
+iterator, the loop is one that ends by `break` alone:
+
+```
+while True:
+    if c:
+        b
+    else:
+        e
+        break
+```
+
+A `break` in `b` thus leaves past `e`, and each side has its own path to what
+follows, on which its values die. A `break` or a `continue` in `e` belongs to
+the loop around. When nothing in `b` leaves the loop, `e` stands after the
+loop instead. Otherwise such a jump leaves this loop first, with a hidden
+variable that says where it goes on.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+mutual
+/-- Whether the statement `s` holds a `break` of the loop around it. -/
+def Stmt.ownBreak : Stmt → Bool
+  | .loopExit k => k == .breakLoop
+  | .ifElse _ a b => blockOwnBreak a || blockOwnBreak b
+  | _ => false
+
+/-- Whether the block holds a `break` of the loop around it. -/
+def blockOwnBreak : List Stmt → Bool
+  | [] => false
+  | s :: ss => Stmt.ownBreak s || blockOwnBreak ss
+end
+
+/-- The number that the hidden variable of an `else` block holds for a jump
+of the kind `k`. It is 0 when there is none. -/
+def jumpCode (k : LoopExit) : Expr := .int (if k == .breakLoop then 1 else 2)
+
+mutual
+/-- The statement of an `else` block, with each jump that belongs to the loop
+around recorded in the variable `j`, and a `break` in its place. -/
+def Stmt.recordJumps (j : Name) : Stmt → List Stmt
+  | .loopExit k => [.assign (.var j) (jumpCode k), .loopExit .breakLoop]
+  | .ifElse c a b => [.ifElse c (blockRecordJumps j a) (blockRecordJumps j b)]
+  | s => [s]
+
+/-- The statements of an `else` block with their jumps recorded
+(`Stmt.recordJumps`). -/
+def blockRecordJumps (j : Name) : List Stmt → List Stmt
+  | [] => []
+  | s :: ss => Stmt.recordJumps j s ++ blockRecordJumps j ss
+end
+
+/-- What a loop runs before each test of its condition, the condition, and
+its body. A condition that needs statements of its own stands in the body, as
+an `if` that leaves the loop. -/
+def loopParts (c : Expr) (body : List Stmt) : List Stmt × Expr × List Stmt :=
+  let exits : Stmt → Bool
+    | .ifElse _ [] [.loopExit .breakLoop] => true
+    | _ => false
+  let hidden := match body.head? with
+    | some (.decl x _ _) => x.startsWith condMark
+    | _ => false
+  let (first, rest) := body.span (!exits ·)
+  match c, hidden, rest with
+  | .bool true, true, .ifElse test _ _ :: rest => (first, test, rest)
+  | _, _, _ => ([], c, body)
+
+/-- Whether nothing runs after the statement `s` in its block. -/
+def leaves : Stmt → Bool
+  | .ret _ | .loopExit _ | .expr (.call "$raise" _) => true
+  | _ => false
+
+/-- The statements `setup`, then the loop on `c` with the body `body`, and its
+`else` block `e`. The variables of `setup` get names of their own with the
+number `n`: those of a loop in `e` have the same ones otherwise. -/
+def joinElse (n : Nat) (setup : List Stmt) (c : Expr) (body e : List Stmt) : List Stmt :=
+  let own := setup.filterMap fun
+    | .decl x _ _ | .refDecl x _ => some (x, x ++ "$else" ++ toString n)
+    | _ => none
+  let whole := (Stmt.blockUnshadow [own] 0 (setup ++ [.whileLoop c body])).1
+  let (setup, c, body) := match whole.getLast? with
+    | some (.whileLoop c body) => (whole.dropLast, c, body)
+    | _ => (setup, c, body)
+  let (first, test, rest) := loopParts c body
+  let jumps := blockOwnExits e
+  if jumps && !blockOwnBreak rest then setup ++ [.whileLoop c body, .ifElse (.bool true) e []] else
+  let j := "$jump" ++ toString n
+  let e' := if jumps then blockRecordJumps j e else e
+  let e' := if e'.getLast?.any leaves then e' else e' ++ [.loopExit .breakLoop]
+  let loop : Stmt := .whileLoop (.bool true) (first ++ [.ifElse test rest e'])
+  if !jumps then setup ++ [loop] else
+  let went (k : LoopExit) : Expr := .binary .eq (.place (.var j)) (jumpCode k)
+  .decl j .int (some (.int 0)) :: setup ++
+    [loop, .ifElse (went .breakLoop) [.loopExit .breakLoop] [],
+     .ifElse (went .continueLoop) [.loopExit .continueLoop] []]
+
+mutual
+/-- The statement with each loop that has an `else` block as `joinElse` gives
+it. The state counts them. -/
+def Stmt.joinElses : Stmt → StateM Nat (List Stmt)
+  | .ifElse c a b => do
+    let a ← blockJoinElses a
+    let b ← blockJoinElses b
+    match c, a.getLast? with
+    | .call "$else" [], some (.whileLoop c body) =>
+      let n ← get
+      set (n + 1)
+      pure (joinElse n a.dropLast c body b)
+    | _, _ => pure [.ifElse c a b]
+  | .whileLoop c body => do pure [.whileLoop c (← blockJoinElses body)]
+  | s => pure [s]
+
+/-- The statements of a block, each as `Stmt.joinElses` gives it. -/
+def blockJoinElses : List Stmt → StateM Nat (List Stmt)
+  | [] => pure []
+  | s :: ss => do pure ((← Stmt.joinElses s) ++ (← blockJoinElses ss))
+end
+
+/-- The program with the `else` block of each loop where the loop ends. -/
+def joinLoopElses (prog : Program) : Program :=
+  let block (b : List Stmt) : List Stmt := ((blockJoinElses b).run 0).1
+  let fn (fd : FunDecl) : FunDecl := { fd with body := block fd.body }
+  { prog with
+    funs := prog.funs.map fn
+    structs := prog.structs.map fun sd => { sd with
+      init := sd.init.map fn, replacedInits := sd.replacedInits.map fn
+      methods := sd.methods.map fn, deinit := sd.deinit.map block } }
+
+end MojoGrimoire.Parse

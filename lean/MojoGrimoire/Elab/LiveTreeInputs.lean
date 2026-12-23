@@ -69,15 +69,16 @@ theorem treeBlock_yesArm (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) 
   rw [show ({sl with exits := sl.exits} : Slots) = sl from rfl] at h
   rw [h, treeBlock_exits]
 
-/-- The slots before a loop, with both exits bound on each iteration. -/
-theorem loop_live (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) (body : List Stmt) (A : List Place) :
+/-- The slots before a loop that may end by its test, with both exits bound on each iteration. -/
+theorem loop_live (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) (body : List Stmt) (A : List Place)
+    (hc : canTake c false = true) :
     liveStmt prog sl env (.whileLoop c body) A =
       (let step := fun X => liveBlock prog (sl.atLoop A X) env body X
        let start := union (uses sl c) A
        let held := heldBy sl (union (diff (union start (step start)) (step start))
          (diff (union start (step start)) A)) []
        union (union start held) (step (union start held))) := by
-  simp only [liveStmt]
+  simp only [liveStmt, hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   split
   · next h => rw [h]; simp [union]
   · rfl
@@ -203,7 +204,6 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     refine ifSum_mem sl _ _ _ (fun d => ?_) (fun d => ?_) q <;> simp only [runArms] <;> split <;>
       first | exact hy d | exact hno d
   | .whileLoop c body =>
-    rw [loop_live]
     simp only [treeStmt, LiveTree.apply]
     refine closing_mem hx fun j B hj how => ?_
     have he : ExitInputs sl (fun w => (treeStmt prog sl env (.whileLoop c body)).leaves w) j B := by
@@ -212,18 +212,24 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
         simp only [treeStmt, LiveTree.leaves_node, none, List.contains_nil, Bool.false_eq_true] at hw
       · exact he
     simp only [treeStmt, LiveTree.leaves_node, loopWays_contains] at he
-    refine loopSum_mem sl _ (blockSum (treeBlock prog sl env body))
-      (fun Y => liveBlock prog (sl.atLoop X Y) env body Y) B X j hj ?_ q
-    intro Y S hY d
-    rw [← treeBlock_atLoop prog sl env body X Y]
-    apply treeBlock_inputs prog _ env body B Y (atLoop S j) hY
-    rw [treeBlock_atLoop]
-    intro w hw hjump d
-    rcases w with ⟨_ | _⟩ | _ | _
-    · exact hj d
-    · exact hY d
-    · exact he .raised (by simp [hw]) hjump d
-    · exact he .returned (by simp [hw]) hjump d
+    have hb : ∀ Y (S : LiveSum), (∀ d, Y.contains d = S.mem B d) → ∀ d,
+        (liveBlock prog (sl.atLoop X Y) env body Y).contains d =
+          (blockSum (treeBlock prog sl env body) (atLoop S j)).mem B d := by
+     intro Y S hY d
+     rw [← treeBlock_atLoop prog sl env body X Y]
+     apply treeBlock_inputs prog _ env body B Y (atLoop S j) hY
+     rw [treeBlock_atLoop]
+     intro w hw hjump d
+     rcases w with ⟨_ | _⟩ | _ | _
+     · exact hj d
+     · exact hY d
+     · exact he .raised (by simp [hw]) hjump d
+     · exact he .returned (by simp [hw]) hjump d
+    cases hc : canTake c false
+    · simp only [liveStmt, hc, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
+      exact foreverSum_mem _ _ (fun Y => liveBlock prog (sl.atLoop X Y) env body Y) B j hb q
+    · rw [loop_live _ _ _ _ _ _ hc]
+      exact loopSum_mem sl _ _ (fun Y => liveBlock prog (sl.atLoop X Y) env body Y) B X j hj hb q
   | .expr e =>
     by_cases hj : jumpsOut sl (.expr e) = true
     · simp only [jumpsOut, Bool.and_eq_true, beq_iff_eq] at hj

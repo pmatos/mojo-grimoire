@@ -34,6 +34,7 @@ expects does not count.
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1.
+- `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
@@ -88,9 +89,9 @@ MojoGrimoire.Parse.ordersValues 13944155853866541104
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8029626463143457549
+MojoGrimoire.Parse.TyEnv.fittingCall 12615762285417295318
 
-MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
+MojoGrimoire.Parse.TyEnv.functionCall 17202825472195122131
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 

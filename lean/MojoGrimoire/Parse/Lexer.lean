@@ -66,7 +66,7 @@ structure Lexed where
 /-- The symbols, longest first, so that `->` is read before `-`. -/
 def symbols : List String :=
   ["**=", "//=", "<<=", ">>=", "->", "**", "//", "<<", ">>", "==", "!=", "<=", ">=", "+=", "-=",
-   "*=", "/=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", ",", ":", ";", ".", "=", "+", "-", "~",
+   "*=", "/=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", ",", ":=", ":", ";", ".", "=", "+", "-", "~",
    "*", "/", "%", "<", ">", "^", "@", "&", "|"]
 
 /-- Whether `c` may start a name. -/
@@ -175,12 +175,14 @@ def stringEscape (opened line : Nat) (c : Char) (cs : List Char) :
     throw ⟨line, "invalid escape sequence"⟩
 
 /-- A string in progress. Its opening line and delimiter stay fixed.
-The text so far includes any physical line breaks that belong to it.
+The text so far includes any physical line breaks that belong to it. In a
+`raw` one, a backslash and the character after it stand for themselves.
 The last bad escape is reported only if the string closes. -/
 structure OpenString where
   opened : Nat
   quote : Char
   triple : Bool
+  raw : Bool := false
   text : String := ""
   invalid : Option SyntaxError := none
 
@@ -193,8 +195,10 @@ def scanString (line : Nat) (s : OpenString) :
     if s.triple then pure (.inl { s with text := s.text.push '\n' })
     else throw ⟨s.opened, "unterminated string"⟩
   | 0, _ :: _ => throw ⟨line, "a line too long to read"⟩
-  | _ + 1, ['\\'] | _ + 1, ['\\', '\r'] => pure (.inl s)
+  | _ + 1, ['\\'] | _ + 1, ['\\', '\r'] =>
+    pure (.inl (if s.raw then { s with text := s.text ++ "\\\n" } else s))
   | fuel + 1, '\\' :: c :: cs =>
+    if s.raw then scanString line { s with text := (s.text.push '\\').push c } fuel cs else
     match stringEscape s.opened line c cs with
     | .ok (d, rest) => scanString line { s with text := s.text.push d } fuel rest
     | .error e => scanString line { s with invalid := some e } fuel cs
@@ -229,6 +233,9 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
     let next (t : Tok) (rest : List Char) (depth' : Nat) := do
       let (toks, d, pending) ← lexChars line fuel rest depth' none
       pure (⟨t, line⟩ :: toks, d, pending)
+    let openString (quote : Char) (cs : List Char) (raw : Bool) :=
+      let triple := cs.take 2 == [quote, quote]
+      lexChars line fuel (if triple then cs.drop 2 else cs) depth (some { opened := line, quote, triple, raw })
     if c == ' ' || c == '\t' || c == '\r' then lexChars line fuel cs depth none
     else if c == '#' then pure ([], depth, none)
     else if c.isDigit || c == '.' && cs.head?.any Char.isDigit then do
@@ -236,11 +243,12 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
       next t rest depth
     else if isNameStart c then
       let name := (c :: cs).takeWhile isNameChar
-      next (.ident (String.ofList name)) ((c :: cs).dropWhile isNameChar) depth
-    else if c == '"' || c == '\'' then
-      let triple := cs.take 2 == [c, c]
-      lexChars line fuel (if triple then cs.drop 2 else cs) depth
-        (some { opened := line, quote := c, triple })
+      let rest := (c :: cs).dropWhile isNameChar
+      match name, rest with
+      | ['r'], q :: qs | ['R'], q :: qs =>
+        if q == '"' || q == '\'' then openString q qs true else next (.ident (String.ofList name)) rest depth
+      | _, _ => next (.ident (String.ofList name)) rest depth
+    else if c == '"' || c == '\'' then openString c cs false
     else
       match symbols.find? fun s => (c :: cs).take s.length == s.toList with
       | some s =>

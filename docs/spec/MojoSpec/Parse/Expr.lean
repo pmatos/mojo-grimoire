@@ -95,11 +95,12 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
-e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
+e & ::= & p \mathrel{:=} e \\
+ & \mid & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e~(\mathit{cmp}~e)^+ \qquad \mathit{cmp} ::= {<} \mid {\le} \mid {>} \mid {\ge} \mid {==} \mid {\ne} \mid \mathsf{is} \mid \mathsf{is}~\mathsf{not} \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
@@ -120,6 +121,8 @@ rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left, and a conditional to
 the right: `a if c else b if d else e` is `a if c else (b if d else e)`.
+`:=` is the loosest of all and associates to the left. A part of a conditional
+or of a slice holds one only in parentheses.
 Comparisons, `is` and `is not` among them, chain: `a < b < c` is no comparison of
 `a < b` with `c`. `not` takes the comparisons that follow it or another `not`, also
 as the right operand of a comparison: `a == not b < c` is `a == (not b < c)`. After
@@ -180,7 +183,7 @@ MojoGrimoire.Parse.startsOperand 6076358665725278710
 
 MojoGrimoire.Parse.stringRest 2778415669553568769
 
-MojoGrimoire.Parse.expr 375479374676040240
+MojoGrimoire.Parse.expr 2395104475267093591
 
 MojoGrimoire.Parse.orRest 7078733576157587827
 
@@ -201,7 +204,7 @@ MojoGrimoire.Parse.primary 10903080237933644952
 
 MojoGrimoire.Parse.exprList 7146525961933269165
 
-MojoGrimoire.Parse.sliceBound 12524558909309915137
+MojoGrimoire.Parse.sliceBound 11639812638988729287
 
 MojoGrimoire.Parse.Term.asPlace 12257348088646559222
 
@@ -225,9 +228,13 @@ MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
 MojoGrimoire.Parse.argList 7035561193437032008
 
-MojoGrimoire.Parse.condRest 16221645734247142224
+MojoGrimoire.Parse.condRest 363179228820259498
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
+
+MojoGrimoire.Parse.assignRest 11619950056637455950
+
+MojoGrimoire.Parse.valueExpr 13561527008748332595
 
 MojoGrimoire.Parse.comparand 5296520794195784176
 

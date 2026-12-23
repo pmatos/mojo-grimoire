@@ -1,0 +1,89 @@
+import VersoManual
+import MojoGrimoire.Parse.LoopElse
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The `else` block of a loop: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.Stmt.ownBreak MojoGrimoire.Parse.blockOwnBreak MojoGrimoire.Parse.jumpCode MojoGrimoire.Parse.Stmt.recordJumps MojoGrimoire.Parse.blockRecordJumps
+*Definition: jumps out of a block.* A `break` or a `continue` belongs to the
+innermost loop around it, so one inside a loop of the block is not one of the
+block. A jump of an `else` block belongs to the loop around the whole
+statement. It is recorded in a hidden variable, which holds 1 for a `break`
+and 2 for a `continue`, and a `break` stands in its place.
+:::
+
+:::readable MojoGrimoire.Parse.loopParts MojoGrimoire.Parse.leaves MojoGrimoire.Parse.joinElse
+*Rule: the `else` of a loop.* The block after `else` runs once, when the
+condition of a `while` is false or the iterator of a `for` has nothing left,
+and not after a `break`. So
+
+```
+while c:
+    b
+else:
+    e
+```
+
+is the loop
+
+```
+while True:
+    if c:
+        b
+    else:
+        e
+        break
+```
+
+where a `continue` of `b` tests `c` again. The two sides are two paths to
+what follows. A variable that only `e` initializes has no value after a
+`break`, and a value last read in `e` dies before what follows a `break`
+goes on. The names of `b`, and the variable of a `for`, are not
+in scope in `e`.
+
+A `break` or a `continue` in `e` leaves this loop first. The loop around then
+takes the jump that the hidden variable records. When `b` has no `break` of
+its own, every end of the loop leads to `e`, which stands after the loop, and
+its jumps are those of the loop around.
+
+The statements that a `for` needs before its first value, such as the one
+that makes its iterator, stand before the loop. Their variables get names of
+their own, since a loop in `e` makes its iterator too.
+:::
+
+:::readable MojoGrimoire.Parse.Stmt.joinElses MojoGrimoire.Parse.blockJoinElses MojoGrimoire.Parse.joinLoopElses
+*Definition: the loops of a program.* Each loop with an `else` takes the form
+above once the types of the program are known, the loops inside it first.
+The hidden variables are numbered in each body.
+:::
+
+```pins
+
+MojoGrimoire.Parse.Stmt.ownBreak 11059786932934980267
+
+MojoGrimoire.Parse.blockOwnBreak 757201738345252696
+
+MojoGrimoire.Parse.jumpCode 10137918867060428708
+
+MojoGrimoire.Parse.Stmt.recordJumps 2609680879012226501
+
+MojoGrimoire.Parse.blockRecordJumps 16168989183724490757
+
+MojoGrimoire.Parse.loopParts 6745480045505592616
+
+MojoGrimoire.Parse.leaves 12441046680588906289
+
+MojoGrimoire.Parse.joinElse 9886817489272671513
+
+MojoGrimoire.Parse.Stmt.joinElses 8992724331511116827
+
+MojoGrimoire.Parse.blockJoinElses 1912438602878849054
+
+MojoGrimoire.Parse.joinLoopElses 6267525978716403
+```

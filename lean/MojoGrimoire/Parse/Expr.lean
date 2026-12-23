@@ -121,6 +121,20 @@ mutual
 def expr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
+  | n + 1 => do assignRest n (← valueExpr n)
+
+/-- Reads the rest of a chain of `:=`, which binds more loosely than any
+operator, and from the left (#1819). -/
+def assignRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n]) else pure a
+
+/-- Reads an expression without a `:=` of its own. -/
+def valueExpr (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     condRest n (← orRest n (← andExpr n))
 
@@ -132,7 +146,7 @@ def condRest (fuel : Nat) (a : Expr) : P Expr :=
     unless ← acceptTernaryIf do return a
     let c ← orRest n (← andExpr n)
     expectTernaryElse
-    pure (.call condCall [c, a, ← expr n])
+    pure (.call condCall [c, a, ← valueExpr n])
 
 /-- Reads the rest of a chain of `or`. -/
 def orRest (fuel : Nat) (a : Expr) : P Expr :=
@@ -322,8 +336,8 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     match ← peek with
-    | some (.sym s) => if ends.contains s then pure none else some <$> expr n
-    | _ => some <$> expr n
+    | some (.sym s) => if ends.contains s then pure none else some <$> valueExpr n
+    | _ => some <$> valueExpr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
 expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field

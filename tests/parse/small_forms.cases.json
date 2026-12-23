@@ -1,0 +1,15 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "small_forms_prose_doc_mod_two", "statements": ["\"\"\"Doc.\"\"\"\n\"\"\"Two.\"\"\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_doc_t", "statements": ["t\"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_doc_paren", "statements": ["(\"\"\"Doc.\"\"\")\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_doc_noncomment", "statements": ["\"Doc\" \"two\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_doc_mod_num", "statements": ["3\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_doc_escape", "statements": ["\"\"\"Doc \\q.\"\"\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "invalid escape sequence"},
+{"name": "small_forms_prose_doc_after_import", "statements": ["from std.math import sqrt\n\"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_doc_expr", "statements": ["\"a\" + \"b\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "small_forms_prose_loop_else_f_elif", "statements": ["def main():\n    for i in range(2):\n        print(i)\n    elif True:\n        print(\"e\")"], "line": 4, "diagnostic": "unexpected token in expression"},
+{"name": "small_forms_prose_loop_else_f_else_else", "statements": ["def main():\n    for i in range(2):\n        print(i)\n    else:\n        print(\"e\")\n    else:\n        print(\"f\")"], "line": 6, "diagnostic": "unexpected token in expression"},
+{"name": "small_forms_prose_loop_else_t_type_ann", "statements": ["def main():\n    for i: Int in range(2):\n        print(i)"], "line": 2, "diagnostic": "expected 'in' after target identifier"}
+]}

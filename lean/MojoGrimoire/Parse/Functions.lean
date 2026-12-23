@@ -150,6 +150,11 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "swap", 2 => some (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
+  | "assert", _ => do
+    guard (t == .bool)
+    let us ← (rs.drop 1).mapM fun r => materialized r.1 r.2
+    guard (us.all (printable prog))
+    callFor prog env f (t :: us) rs .noneType
   | "repr", 1 => do
     guard (t == .noneType || printable prog t)
     if t == .noneType then return (.str "None", some .string)
@@ -192,7 +197,7 @@ error of its own. -/
 def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg)) :
     Option (Expr × Option Ty) := do
   let (given, f) := givenNames callee
-  guard (libraryNames prog f)
+  guard (f == Core.assertCall || libraryNames prog f)
   let some rs := settled f given args.get
     | return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   if rs.isEmpty then if let some k := divisorOfNone f then return (.int k, some .int)

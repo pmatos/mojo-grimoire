@@ -55,7 +55,7 @@ tokens or in the grammar, gives a line and a message.
 :::readable MojoGrimoire.Parse.symbols MojoGrimoire.Parse.isNameStart MojoGrimoire.Parse.isNameChar
 *Definition: symbols and names.* The symbols are listed longest first, so
 that the longest symbol at a position is read: `->` before `-`, `==`
-before `=`. So are `**=` before `**`, and `//=` before `//`. The symbol `&` also joins
+before `=`. So are `**=` before `**`, `//=` before `//`, and `:=` before `:`. The symbol `&` also joins
 traits in a struct's conformance list. The symbol `~` inverts its operand.
 A name starts with a letter or `_` and continues with letters,
 digits and `_`.
@@ -133,6 +133,11 @@ Triple-quoted strings may span lines and retain their line breaks.
 With any delimiter a backslash immediately before a line break removes
 both the backslash and the break. The next line's leading spaces remain.
 An ordinary string must otherwise close on its opening line.
+
+An `r` or `R` right before the opening quotes makes a *raw* string, in which a
+backslash and the character after it are both text: `r"a\nb"` has four
+characters. A quote after a backslash does not end it, and the backslash
+stays. So does one before a line break, with the break.
 :::
 
 :::readable MojoGrimoire.Parse.lexChars MojoGrimoire.Parse.lexLine
@@ -202,7 +207,7 @@ MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 16474291714392651199
+MojoGrimoire.Parse.symbols 14143408021079496292
 
 MojoGrimoire.Parse.isNameStart 14760847261660135944
 
@@ -216,7 +221,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 934542921578649223
+MojoGrimoire.Parse.lexChars 11204251599839769462
 
 MojoGrimoire.Parse.lexLine 6243607870575604677
 
@@ -238,9 +243,9 @@ MojoGrimoire.Parse.escapeDigits 3508280918784367033
 
 MojoGrimoire.Parse.stringEscape 15739558306238146455
 
-MojoGrimoire.Parse.OpenString 806312218978061194
+MojoGrimoire.Parse.OpenString 12560332581352725112
 
-MojoGrimoire.Parse.scanString 4603531368400449823
+MojoGrimoire.Parse.scanString 12833103104635977195
 
 MojoGrimoire.Parse.scanNumber 17549419955886447730
 

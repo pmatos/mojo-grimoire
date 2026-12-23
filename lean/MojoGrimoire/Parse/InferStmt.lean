@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BareTypes
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
@@ -96,7 +97,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.decl "_" t (init.map fun e =>
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
-    let t := env.collectionType prog false t
+    let (t, init) := bareDecl prog (inferExpr prog env .unknown) (env.collectionType prog false t) init
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (inferExpr prog env t raw)
@@ -115,6 +116,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       else (.decl x t' (some (standing prog t raw e)), env.push x t')
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
+    let (written, e) := typedRef e
+    let written := written.map (env.collectionType prog false)
+    if let some (t, e) := misfitRef prog (inferExpr prog env .unknown) written e then
+      (.decl x t (some e), env.push x t) else
     -- A subscript of a struct whose getter returns a reference, and that
     -- has no setter, binds the getter's reference (#1594).
     let e := match e with
