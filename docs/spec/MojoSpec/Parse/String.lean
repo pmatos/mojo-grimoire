@@ -19,7 +19,7 @@ that supplies a String is itself an operand. For example, in
 returns.
 :::
 
-:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
+:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.textDefaults MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
 Pass the receiver first. Borrow a transfer used by a read operation.
 A quoted literal receiver calls the literal's own method, except for
 a slice, which is the String's, and an operator on a literal calls its
@@ -28,7 +28,8 @@ the same text (`receiverCall`, `StringOp.literalResult`). The `__hash__`
 of a String takes it into the hasher given. For `startswith` and `endswith` supply the missing byte bounds. With
 only the affix, use `0` and `-1`. With the start present, use `-1`
 for the end. For a padding method with only a width, supply a space as
-the fill. Any other argument count is checked as written.
+the fill. A search with no start begins at 0, and a number is read in the
+base 10 when none is given. Any other argument count is checked as written.
 :::
 
 :::readable MojoGrimoire.Parse.textWriterFits MojoGrimoire.Parse.textWriterName (pin := MojoGrimoire.Check.textWriterMethod) (pin := MojoGrimoire.Check.printable)
@@ -50,8 +51,8 @@ respectively.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.stringTemporary (pin := MojoGrimoire.Parse.TyEnv.refResult)
-Binding a reference to a computed String or to the result of its
-conversion to `Int` gives the value its own mutable storage. For example,
+Binding a reference to a computed String, or to an `Int` that `Int(s)`, `atol` or
+`ord` reads from one, gives the value its own mutable storage. For example,
 after `ref t = s.upper()`, appending to `t` leaves `s` unchanged.
 A place or a returned reference keeps its location instead.
 :::
@@ -63,17 +64,17 @@ MojoGrimoire.Parse.TyEnv.stringGetter 10505408647887756865
 
 MojoGrimoire.Parse.affixBounds 12044741882129001921
 
-MojoGrimoire.Parse.stringCall 8379215349826320268
+MojoGrimoire.Parse.stringCall 11784626081893857590
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Check.StringOp.signature 10819400340295131488
+MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Parse.TyEnv.stringConversion 8373684798440251780
 
 MojoGrimoire.Parse.TyEnv.printArg 1478943294341118926
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 12937538958626936628
+MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
@@ -90,4 +91,6 @@ MojoGrimoire.Parse.textWriterName 2655406628051143688
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
 MojoGrimoire.Check.printable 16385775086804750166
+
+MojoGrimoire.Parse.textDefaults 16095951882901999917
 ```

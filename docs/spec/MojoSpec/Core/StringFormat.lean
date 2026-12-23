@@ -56,7 +56,7 @@ MojoGrimoire.Core.strayClose 9768142640403042258
 
 MojoGrimoire.Core.mixedIndexing 427866231039568854
 
-MojoGrimoire.Core.formatField 981367502827206821
+MojoGrimoire.Core.formatField 782680587780244558
 
 MojoGrimoire.Core.formatPieces 4743449103401049543
 
