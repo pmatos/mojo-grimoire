@@ -53,16 +53,20 @@ def bodiless (prog : Program) : Program :=
 
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
-of it. The type `t` is expected of it, if it is known. -/
+of it. The type `t` is expected of it, if it is known. Only the function that
+declares `valueName` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
-    Option (Ty × Expr) := do
+    M (Option (Ty × Expr)) := do
   let prog := bodiless prog
-  let fd : FunDecl := { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
-  let fd ← ((inferRaw { prog with funs := prog.funs ++ [fd] }).funs.find? (·.name == valueName))
+  let r := match (← get).ready with
+    | some r => if r.raw == prog then r else ready prog
+    | none => ready prog
+  let (fd, r) := r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
+  modify fun st => { st with ready := some r }
   -- A conditional expression stands before the declaration, which then has no
   -- initializer.
-  let (t, e') ← Stmt.blockValueDecl fd.body
-  if t == .unknown then none else some (t, e'.getD e)
+  let some (t, e') := Stmt.blockValueDecl fd.body | return none
+  pure (if t == .unknown then none else some (t, e'.getD e))
 
 /-- The type `t` as a program writes it: a type of tuples or of optional
 values is the application of the generic type again. -/
@@ -136,7 +140,7 @@ nothing left to look up. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
-  let some (u, e') := typeWhere prog (main [] .noneType valueName) id t e
+  let some (u, e') ← typeWhere prog (main [] .noneType valueName) id t e
     | reject sc .failedEvaluation
   match e', t with
   | .int _, .unknown => return (e', u)
