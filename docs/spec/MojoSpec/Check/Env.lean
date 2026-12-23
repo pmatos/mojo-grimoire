@@ -66,6 +66,7 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a tuple literal whose elements give no type.
+A chain of comparisons that give no one type passed by value is `typeMismatch`.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -255,7 +256,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 10555641383905888218
+MojoGrimoire.Check.callSig 12446981877311161080
 
 MojoGrimoire.Check.methodSig 1097884935546926555
 

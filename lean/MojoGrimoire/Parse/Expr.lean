@@ -169,13 +169,44 @@ def notExpr (fuel : Nat) : P Expr :=
       let a ← notExpr n
       pure (.unary .not a)
     else
-      let a ← arith n binaryLevels
-      if let some f ← acceptIs then return .call f [a, ← arith n binaryLevels]
-      match ← acceptOp compOps with
-      | some op =>
-        let b ← arith n binaryLevels
-        pure (.binary op a b)
-      | none => pure a
+      compareRest n (← arith n binaryLevels)
+
+/-- Reads an operand of a comparison after its operator. A `not` there takes
+the rest of the comparisons with it: `a == not b < c` is `a == (not b < c)`. -/
+def comparand (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
+
+/-- Reads the comparison whose first operand is `a`, or the chain of them
+(#1819), if a comparison operator is next. -/
+def compareRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    match ← comparisonOp with
+    | none => pure a
+    | some compare =>
+      let first := compare a (← comparand n)
+      match ← chainLinks n with
+      | [] => pure first
+      | links => pure (.call chainCall (first :: links))
+
+/-- Reads the comparisons of a chain after the first, each with
+`chainMiddle` as its left operand. There `is not x` is `is (not x)`. -/
+def chainLinks (fuel : Nat) : P (List Expr) :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    let middle : Expr := .place (.var chainMiddle)
+    if ← acceptKw "is" then
+      let b ← comparand n
+      return .call isCall [middle, b] :: (← chainLinks n)
+    match ← comparisonOp with
+    | none => pure []
+    | some compare =>
+      let b ← comparand n
+      pure (compare middle b :: (← chainLinks n))
 
 /-- Reads an expression of the operators of `levels`, loosest first, or
 that bind tighter. -/

@@ -306,6 +306,13 @@ Two exported functions of one symbol, "invalid re-export of f", are
 function, and those of the decorators that the model does not have, record no
 class.
 
+## Chained comparisons
+
+A chain whose comparisons give different types, "comparison result types of
+chained comparison must match", and one whose type is not passed by value,
+"does not currently support memory-only return types", are `typeMismatch`
+(#1819).
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

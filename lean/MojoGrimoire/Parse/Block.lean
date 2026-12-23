@@ -144,9 +144,7 @@ def exprTail (fuel : Nat) (e : Expr) : P Expr :=
     -- From the tightest level out, each reads what follows `e` on it.
     let (e, _) ← binaryLevels.foldrM (init := (e, [])) fun ops (e, tighter) => do
       pure (← arithRest n ops tighter e, ops :: tighter)
-    let e ← if let some f ← acceptIs then pure (.call f [e, ← arith n binaryLevels]) else match ← acceptOp compOps with
-      | some op => pure (.binary op e (← arith n binaryLevels))
-      | none => pure e
+    let e ← compareRest n e
     condRest n (← orRest n (← andRest n e))
 
 /-- Reads simple statements that `;` separates, an optional `;` after

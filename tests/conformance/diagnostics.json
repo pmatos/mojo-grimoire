@@ -138,6 +138,7 @@
     {"pattern": "^'@parameter' closures are no longer supported; .*$", "class": "invalidDecorator"},
     {"pattern": "^function has recursive call to 'always_inline' function$", "class": "inlinedRecursion"},
     {"pattern": "^(invalid re-export of .*|only 'main' can be exported as 'main')$", "class": "duplicate"},
+    {"pattern": "^(comparison result types of chained comparison must match|chained comparison operator does not currently support memory-only return types)$", "class": "typeMismatch"},
     {"pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)", "class": "transferFromBorrowed"},
     {"pattern": "expression must be mutable|cannot (assign|mutate)", "class": "immutablePlace"},
     {"pattern": "value passed to mutable argument", "class": "immutablePlace"},

@@ -22,10 +22,11 @@ and then for itself, with a hidden variable moved in place of an expression.
 :::readable MojoGrimoire.Parse.Place.splits MojoGrimoire.Parse.Expr.splits MojoGrimoire.Parse.Expr.listSplits
 *Definition: what holds a conditional.* An expression makes the value of a
 conditional when it is one, or when one of its parts is, unless the
-conditional is a reference to one of two places.
+conditional is a reference to one of two places. A chain of comparisons makes
+its value in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.elementsOf
+:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.elementsOf MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
 *Rule: evaluating a conditional.* The statement that holds `a if c else b`
 runs the condition first and then only the arm that it chooses, which gives
 its value to a hidden variable:
@@ -42,7 +43,34 @@ The statement then takes the value out of the variable, as it takes the
 result of a call. In the right operand of `and` and `or`, the conditional is
 evaluated only when the left operand does not decide the result. When the
 arms have no type in common, an error inside one of the three parts comes
-before their `typeMismatch`.
+before their `typeMismatch`. A chain of comparisons becomes statements in the
+same way, by the next rule.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.twoUses MojoGrimoire.Parse.BodyScope.keepSecond MojoGrimoire.Parse.BodyScope.literalChain?
+*Rule: evaluating a chain of comparisons.* The statement that holds
+`a < b < c < d` compares `a` and `b` first, and each other pair only when the
+comparison before it is true:
+
+```
+var h = a < b
+var m = b
+if h:
+    h = m < c
+    if h:
+        h = c < d
+```
+
+The second operand becomes a value of its own right after the first
+comparison, even when that one is false: a variable at its last use moves into
+it, and any other place is copied. A value that an operation made, and `b^`,
+stay as they are. Each later operand is only borrowed by its two comparisons.
+A getter whose place also has a setter runs for each comparison that reads it,
+with the index that it had.
+
+Every comparison but the last needs a truth value. All of them give one type,
+which is passed by value, and the first may not raise. A chain in which every
+comparison is one of literals is a constant.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
@@ -82,11 +110,11 @@ MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 196372484923829360
+MojoGrimoire.Parse.Expr.splits 2429505985214261569
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 11383947336878284017
+MojoGrimoire.Parse.BodyScope.lower 13140985802917341002
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
@@ -111,4 +139,16 @@ MojoGrimoire.Parse.madeByCall 6748596588528376571
 MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
 MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
+
+MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
+
+MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
+
+MojoGrimoire.Parse.BodyScope.lowerLink 6884023619641567230
+
+MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
+
+MojoGrimoire.Parse.BodyScope.keepSecond 16097748303618103375
+
+MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 ```

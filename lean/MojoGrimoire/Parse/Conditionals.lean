@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Reach
 import MojoGrimoire.Parse.ConversionOrder
 import MojoGrimoire.Parse.InferLine
 
@@ -90,6 +91,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
+  | .call "$chain" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es)
@@ -216,6 +218,40 @@ def elementsOf (prog : Program) (t : Ty) (n : Nat) : List Ty :=
   | .list u | .array u _ => List.replicate n u
   | t => (tupleTypes? prog t).getD []
 
+/-- The two uses of the operand `e` that two comparisons of a chain borrow,
+the first and the last, once `e` is evaluated (#1819). A literal has no type
+of its own, and a getter that is read late runs for each. -/
+def BodyScope.twoUses (sc : BodyScope) (e : Expr) : LowerM (Expr × Expr) := do
+  match ← sc.hoist e with
+  | .transfer p => pure (.place p, .transfer p)
+  | .place (.transferred p) => pure (.place p, .place (.transferred p))
+  | e => pure (e, e)
+
+/-- The use of the second operand `e` of a chain that the comparisons after
+the first take, once the first has run, given its two uses as a borrowed one
+(`twoUses`): the value of a place is moved or copied into a hidden variable,
+by a getter too, and any other stays as it is. -/
+def BodyScope.keepSecond (sc : BodyScope) (e : Expr) : LowerM Expr := do
+  match e with
+  | .place (.transferred _) => pure e
+  | .place _ =>
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some e))
+    sc.heldValue h
+  | e => pure e
+
+/-- The value of a chain whose first comparison is `e` and whose last operand so
+far is `middle`, before the comparisons `links`, when each comparison is one of
+literals. -/
+def BodyScope.literalChain? (sc : BodyScope) (env : TyEnv) (e middle : Expr) (links : List Expr) : Option Bool :=
+  let first := match flowLiteral (inferExpr sc.prog env .unknown e).1 with
+    | some (.boolean x) => some x
+    | _ => none
+  match links with
+  | [] => first
+  | .binary op _ b :: links => first.bind fun x => (sc.literalChain? env (.binary op middle b) b links).map (x && ·)
+  | _ => none
+
 mutual
 /-- The place `p`, with the values of the conditionals in it made. A member
 of such a value is one of the hidden variable's, which does not change. -/
@@ -257,6 +293,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.choose (fun e => sc.emit (.discard e)) none .noneType c a b
         sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
         pure (.call noneCall [])
+  | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
+  | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links
   | .call f es => do
     let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
     sc.lowerCall f es
@@ -293,6 +331,53 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     sc.heldValue h
   | e => pure e
   termination_by e => sizeOf e
+
+/-- The value of the chain that first compares `a` and `b` by `compare`, and
+then runs its other comparisons, `links` (`chainCall`), as long as each one
+before is true. One of literals alone has its value at once. -/
+def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a b : Expr) (links : List Expr) :
+    LowerM Expr := do
+  if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
+  let x ← sc.hoist (← sc.lower .unknown a)
+  let (first, last) ← sc.twoUses (← sc.lower .unknown b)
+  let h ← hiddenName
+  sc.emit (.decl h .unknown (some (compare x first)))
+  let middle ← sc.keepSecond last
+  let env := (← get).env
+  let t := (env.lookup h).getD .unknown
+  let raises := match (inferExpr sc.prog env .unknown (compare x first)).1 with
+    | .call f _ => (findCallee sc.prog f).any (·.raises)
+    | _ => false
+  let same ← sc.lowerLinks h t middle links
+  if same && !raises && (t == .unknown || registerValue sc.prog t) then sc.heldValue h
+  else pure (.call chainMisfit [])
+  termination_by sizeOf a + sizeOf b + sizeOf links + 1
+
+/-- Runs the comparisons `links` of a chain, whose result so far the hidden
+variable `h` of the type `t` holds and whose last operand is `middle`, while
+`h` is true. Gives whether each has the type `t`. -/
+def BodyScope.lowerLinks (sc : BodyScope) (h : Name) (t : Ty) (middle : Expr) : List Expr → LowerM Bool
+  | .binary op _ b :: links => sc.lowerLink h t (.binary op) middle b links
+  | .call f [_, b] :: links => sc.lowerLink h t (fun x y => .call f [x, y]) middle b links
+  | _ => pure true
+  termination_by links => sizeOf links
+
+/-- Runs the comparison `compare` of `middle` and `b`, and then those of
+`links` (`lowerLinks`). -/
+def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr → Expr → Expr) (middle b : Expr)
+    (links : List Expr) : LowerM Bool := do
+  let outer ← get
+  let test := inferCond sc.prog outer.env (.place (.var h))
+  set { outer with done := [] }
+  let y ← sc.lower .unknown b
+  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses y
+  let e := compare middle first
+  let same := (sc.typeOf (← get).env .unknown e).all (· == t)
+  sc.emit (if same then .assign (.var h) e else .discard e)
+  let others ← sc.lowerLinks h t last links
+  set { outer with done := .ifElse test (← get).done.reverse [] :: outer.done }
+  pure (same && others)
+  termination_by sizeOf b + sizeOf links + 1
 
 /-- Runs the condition `c`, and gives the arm that it chooses, `a` or `b`,
 of the type `t`, to `put` (`giveArm`). -/

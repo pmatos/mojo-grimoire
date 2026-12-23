@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Chain
 
 /-!
 The operators of the concrete syntax by their level of precedence, and the
@@ -58,6 +59,12 @@ def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
 def acceptIs : P (Option Name) := do
   unless ← acceptKw "is" do return none
   if ← acceptKw "not" then pure (some isNotCall) else pure (some isCall)
+
+/-- Reads a comparison operator, if one is next, as what compares two
+operands. -/
+def comparisonOp : P (Option (Expr → Expr → Expr)) := do
+  if let some f ← acceptIs then return some fun a b => .call f [a, b]
+  pure ((← acceptOp compOps).map .binary)
 
 /-- The float literal `d` as an expression: its exact number. -/
 def floatLiteral (d : Decimal) : P Expr :=

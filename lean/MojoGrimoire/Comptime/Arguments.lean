@@ -196,7 +196,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   for c in sig.claims do
     let claim ← r.expr (own all) c
     let st ← get
-    match proved? sc.facts (claimOf st.table claim) with
+    match proved? sc.facts (claimOf st.table (joinChains claim)) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)

@@ -31,7 +31,7 @@ lie:
 
 The printer puts parentheses only where the grammar needs them, by the
 precedence of `MojoGrimoire.Parse.expr`, loosest first: `or`, `and`, `not`,
-comparisons, which do not chain, `+` and `-`, `*`, `//` and `%`,
+comparisons, two of which in a row are a chain, `+` and `-`, `*`, `//` and `%`,
 unary `-` and `~`, and the postfix forms. An operator’s operand `p^` is
 parenthesized, since `p^` before an operand is XOR. A statement that
 begins with `-` or `not` is parenthesized too, as is a string literal

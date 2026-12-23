@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.RangeMethods
@@ -110,7 +111,8 @@ function `unknownVariable` (#126). The built-in `len`, `print`,
 have their own signature (`numInPlaceSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
-no such operator lacks its method. A tuple literal that still has no type,
+no such operator lacks its method. A chain whose comparisons give no common
+type is a mismatch of types (`chainMisfit`). A tuple literal that still has no type,
 since an element has none, is `noMatchingInit`.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
@@ -130,6 +132,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
+  if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match calleeStruct prog f, findCallee prog f with

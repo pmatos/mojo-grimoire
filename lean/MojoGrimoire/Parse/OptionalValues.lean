@@ -81,16 +81,21 @@ def noneTest (prog : Program) (full either : Bool) (a b : Expr × Option Ty) :
   else none
 
 /-- `a is b`, or `a is not b` when `full` holds, on the inferred operands.
-Only an optional value has the operator, and only `None` fits it. -/
+An optional value has the operator, and only `None` fits it. A struct has it by
+its method `__is__`, or `__isnot__`. -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := noneTest prog full false a b then r
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)
+  else if let some (s, fd) := declaredMethod prog a.2 (if full then "__isnot__" else "__is__") then
+    (.call (methodCallee s fd.name) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
   else (.call isNotCall [], some .bool)
 
 /-- The operator that the callee `f` stands for on the operands that `args`
-gives, if it is `is` or `is not` (`identity`). -/
+gives, if it is `is` or `is not` (`identity`), or a chain of comparisons,
+which gives what the first of them does (`chainCall`). -/
 def identityCall (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) :=
+  if f == chainCall then some (.call chainCall (args.get.map (·.1)), args.get.head?.bind (·.2)) else
   if f != isCall && f != isNotCall then none else
   match args.get with
   | [a, b] => some (identity prog (f == isNotCall) a b)
