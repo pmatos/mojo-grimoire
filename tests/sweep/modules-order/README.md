@@ -59,13 +59,16 @@ This rule explains the recorded result of every probe in the folder.
    a local `comptime` or `from` import that is not used is not checked
    (`need_ct_local_unused`, `rounds_missing_in_local`), while in the `main`
    file it is, after the bodies of all functions (`fn_order*` in modules).
+   There too a `from` import in a `comptime if` or `for` is not checked before
+   its name is used, taken or not, while an unknown module in an `import` or a
+   star import is an error (`imported_comptime_*`).
 3. **The order of these checks.** The `main` file comes first, whole: its
    reading, then its turns and rounds as in a program of one file. A `from`
    import has its turn at its place in the text, where the signature of a
    function, the traits of a struct or the value of a constant is checked
-   (`first_named_sig_vs_*`, `load_*_vs_main`, `first_missing_vs_before`), and
-   no body. Then the imported files, in passes until nothing new is needed
-   (`rounds_*`, `turns_*`, `queue_*`). Each pass
+   (`first_named_sig_vs_*`, `load_*_vs_main`, `first_missing_vs_before`,
+   `imported_turn_*`), and no body. Then the imported files, in passes until
+   nothing new is needed (`rounds_*`, `turns_*`, `queue_*`). Each pass
    - goes through the files in the order in which they were first read
      (`rounds_load_*`, `queue_fn_passes_back*`), a file read during the pass
      included, and through each file in the order of the text: the bodies of
@@ -89,6 +92,6 @@ kind.
 
 ## Status
 
-All 405 probes are recorded and explained. The model agrees on 371 of them.
+All 433 probes are recorded and explained. The model agrees on 401 of them.
 What the others need, and the state of the feature, is in
 [modules](../modules/README.md#status).

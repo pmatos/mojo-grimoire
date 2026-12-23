@@ -157,7 +157,7 @@ MojoGrimoire.Check.checkInstBodies 3478733137240452574
 
 MojoGrimoire.Check.checkInst 16674635119175891693
 
-MojoGrimoire.Check.checkTiers 3770202015242297953
+MojoGrimoire.Check.checkTiers 15735029693746623014
 
 MojoGrimoire.Check.checkProgramAs 7978008614184111697
 

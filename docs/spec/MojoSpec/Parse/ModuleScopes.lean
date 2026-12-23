@@ -57,7 +57,7 @@ variables of a comprehension hide other names inside its brackets.
 
 MojoGrimoire.Parse.LocalBinding 1849176338665748617
 
-MojoGrimoire.Parse.Block 6565712810355111307
+MojoGrimoire.Parse.Block 2981848194049297193
 
 MojoGrimoire.Parse.WalkState 6586447451368778803
 

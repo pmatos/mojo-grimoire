@@ -127,6 +127,9 @@ structure State where
   /-- For each `if` of the program that the first pass has read, by its number
   (`numbered`), whether its condition is known there, and what it is. -/
   decided : List (Nat × Option Bool) := []
+  /-- The branches that a `comptime if` does not choose, each with the place of
+  its body. -/
+  unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
 
@@ -235,6 +238,21 @@ def takeExtra : M (List Stmt) := modifyGet fun st => (st.extra, { st with extra 
 /-- The body of a function that is not read yet: it never ends, so that it
 misses no `return`. -/
 def stubBody : List Stmt := [.whileLoop (.bool true) [.pass]]
+
+/-- The function or the struct of the program that the body at `slot` belongs
+to. -/
+def Slot.owner (prog : Program) : Slot → Option Name
+  | .func i => prog.funs[i]?.map (·.name)
+  | .init s | .deinit s | .method s _ | .replaced s _ => prog.structs[s]?.map (·.name)
+
+/-- The place of the body at `slot`, as the checks name it. -/
+def Slot.place (prog : Program) (slot : Slot) : Name :=
+  let owner := (slot.owner prog).getD ""
+  match slot with
+  | .func _ => owner
+  | .init _ | .replaced .. => methodCallee owner "__init__"
+  | .deinit _ => methodCallee owner "__deinit__"
+  | .method s i => methodCallee owner (((prog.structs[s]?).bind (·.methods[i]?)).elim "" (·.name))
 
 /-- The program with the body at `slot` replaced by `body`. -/
 def setBody (prog : Program) (slot : Slot) (body : List Stmt) : Program :=

@@ -25,7 +25,11 @@ This rule explains the recorded result of every probe in the folder.
      call in a branch that a constant test rules out (`turns_flow_dead_branch`,
      `reach_const_if`, `reach_and_false`). One after a `return` is, and one
      in a `comptime if` that is false (`turns_flow_after_return`,
-     `reach_comptime_if`).
+     `reach_comptime_if`, and `imported_flow_*` in modules-order).
+   - A constant reaches what its value calls only where something reached uses
+     it. In the `main` file, declaring a constant is such a use
+     (`turns_flow_ct_named`, `reach_ct_only`, and `imported_const_flow_*` in
+     modules-order).
    - A value or parameter of a struct reaches its destructor and what its
      traits require, copying included, but no other initializer
      (`turns_flow_init_*`, `turns_flow_traitmeth`, `reach_types_ref`,
@@ -40,7 +44,6 @@ This rule explains the recorded result of every probe in the folder.
 
 ## Status
 
-All 85 probes are recorded and explained. The model agrees on 80 of them. The
-other 5 only name a constant whose value has the error, branch on a constant,
-or use a nested function (#937) or a default value that the model lacks. The state of
+All 85 probes are recorded and explained. The model agrees on 82 of them. The
+other 3 use a nested function (#937) or a default value that the model lacks. The state of
 the feature is in [modules](../modules/README.md#status).
