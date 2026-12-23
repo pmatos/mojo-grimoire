@@ -1,6 +1,8 @@
 {"template": "program.template", "page": "conformance-parse-order.md", "rows": {
 
 }, "cases": [
+{"name": "small_forms_prose_chain_notin", "statements": ["def main():\n    print(1 < 3\n          not in [1, 2])"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "small_forms_prose_chain_notin_last", "statements": ["def main():\n    print(3 in [3] not in [[1], [2]])"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "small_forms_prose_doc_mod_two", "statements": ["\"\"\"Doc.\"\"\"\n\"\"\"Two.\"\"\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
 {"name": "small_forms_prose_doc_t", "statements": ["t\"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
 {"name": "small_forms_prose_doc_paren", "statements": ["(\"\"\"Doc.\"\"\")\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},

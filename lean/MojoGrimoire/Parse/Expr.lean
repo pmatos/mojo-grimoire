@@ -147,7 +147,7 @@ def chainLinks (fuel : Nat) : P (List Expr) :=
     if ← acceptKw "is" then
       let b ← comparand n
       return .call isCall [middle, b] :: (← chainLinks n)
-    if ← atKw "not" then return []
+    if ← atKw "not" then fail "unexpected token in expression"
     match ← comparisonOp with
     | none => pure []
     | some compare =>

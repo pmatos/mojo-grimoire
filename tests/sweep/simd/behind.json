@@ -30,7 +30,6 @@
     "simd/n_generic": 1813,
     "simd/n_generic2": 1813,
     "simd/n_hash": 1813,
-    "simd/n_list": 1813,
     "simd/n_widthconst": 1813,
     "simd/n_widthvar": 1813,
     "simd/o_matmul": 1813,

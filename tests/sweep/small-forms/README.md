@@ -194,6 +194,8 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
   constructor (`u_list_ctor_*`);
 - `Dict`, `Set`, `Optional`, `Tuple` and `Span` without parameters, for the most
   part (`u_dict*`, `v_t_set*`, `v_t_opt_*`, `v_t_tuple_*`, `v_t_span`);
+- the class of the error of a comprehension given to a plain `List`
+  (`mx_bare_comp`);
 - the class of the error of a list literal whose elements do not convert
   (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
 - `(a, b) := …` (`wb_unpack`);

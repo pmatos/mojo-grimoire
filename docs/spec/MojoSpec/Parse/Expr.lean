@@ -183,7 +183,7 @@ MojoGrimoire.Parse.comparand 5296520794195784176
 
 MojoGrimoire.Parse.compareRest 1853366384269718739
 
-MojoGrimoire.Parse.chainLinks 4736995480301900019
+MojoGrimoire.Parse.chainLinks 13120146580984300946
 
 MojoGrimoire.Parse.keywordIndex 16745557508899711649
 ```

@@ -41,7 +41,9 @@ This rule explains the recorded result of every probe in this folder
    - It chains with them: `1 < 2 in xs` is `1 < 2 and 2 in xs`, with the
      middle evaluated once (`in_chain2`, `in_chain_calls`). The middle is
      copied, so a list held in a variable there is `implicitCopy`
-     (`in_chain_places`).
+     (`in_chain_places`). `not in` can be only the first comparison of a chain
+     (`in_chain_notin_first`); later it is a syntax error
+     (`small_forms_prose_chain_notin*` in `tests/parse/`).
    - A line inside parentheses can start with it (`in_paren_newline`).
 
 ## Probes
@@ -52,5 +54,5 @@ operator by itself; `oo_*` combine it with calls that change its operands,
 
 ## Status
 
-The model has both operators, and no chains of them: `behind.json` lists
-every probe here on which it is behind.
+The model has both operators, also in chains. `behind.json` lists every probe
+here on which it is behind.
