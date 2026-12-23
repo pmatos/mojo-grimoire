@@ -66,8 +66,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 \end{array}`
 
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
-statement of a block on its own lines, $`\mathit{stmt}`, is an
-`if`, `while`, `for` or $`\mathit{line}`. The value after `return` or
+statement of a block on its own lines, $`\mathit{stmt}`, is one of the
+forms from $`\mathsf{if}` on or a $`\mathit{line}`. The value after `return` or
 `=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). The place $`p` written may be
 a call, `f(x) = e` or `s.m() += e`, which writes through the reference
 the call returns. A block follows
@@ -91,7 +91,7 @@ start of its body, is no statement: a `;` that starts the next line is a
 `;` where a statement starts, and on the line of the `:` it is a
 statement of its own, which no `;` on the next line continues. A body
 that holds only the docstring, where it is no syntax error
-(`docstringOnly`), is read as $`\mathsf{pass}`. A
+(`docstringOnly`), is read as $`\mathsf{pass}`.
 In the body of a trait's method, the statement `...` is read as
 $`\mathsf{pass}` and marks the method as a requirement. A
 statement that starts with unary `-`, `+`, `~` or `not` is an expression statement

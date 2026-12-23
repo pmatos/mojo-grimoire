@@ -25,8 +25,10 @@ set_option pp.rawOnError true
 Mojo is a programming language in the Python family for systems and
 accelerator programming. This document specifies a subset of Mojo: structs
 and their methods, the argument conventions, ownership, moves, copies and
-references, the destruction of values, control flow, `Int`, `Bool`, lists
-and arrays. It says which programs of the subset are valid, which error an
+references, the destruction of values, control flow, the number types,
+`Bool`, `String`, lists, arrays, tuples and optional values, traits and
+generic code, code that runs at compile time, and programs of several
+files. It says which programs of the subset are valid, which error an
 invalid program reports, and what a valid program does when it runs.
 
 Mojo has no written specification of its own. This specification was
