@@ -24,11 +24,11 @@ structure Shape where
 
 /-- The types a variable may have: `Int`, `Bool`, and, as the features
 allow, the program's other number types, `String`, the structs, the tuple
-types, `List[Int]`, lists of another number type and of strings, and lists of structs and tuples. -/
+types, the types of optional values, `List[Int]`, lists of another number type and of strings, and lists of structs and tuples. -/
 def varTypes (env : Env) : List Ty :=
   let numbers := env.features.numbers.map .num
   [.int, .int, .bool] ++ numbers ++ (if env.features.structs then (env.structs.filter (!·.archetype)).map (.struct ·.name) else []) ++
-    env.tuples ++
+    env.tuples ++ env.optionals ++
     (if env.features.strings then [Ty.string, .string] else []) ++
     (if env.features.lists then [.list .int] ++
       (numbers.take 1 ++ (if env.features.strings then [Ty.string] else []) ++ env.elems).map .list else [])
@@ -41,12 +41,12 @@ def declareFresh (pfx : String) (t : Ty) (init : Bool) (minLen : Nat := 0) : GC 
   pure x
 
 /-- A `print` of a part of the variable `v`: a number or a `Bool`, or else a
-tuple of these, or the length of a list. -/
+tuple of these, or the length of a list, or whether an `Optional` is empty. -/
 def printPart (env : Env) (v : Var) : List Stmt :=
   if isList v.ty then [.print [.call "len" [.place (.var v.name)]]] else
   match (paths env v).find? (isScalar ·.2) <|> (paths env v).find? (printable ·.2) with
   | some (p, _) => [.print [.place p]]
-  | none => []
+  | none => if (heldTy? v.ty).isSome then [.print [isNone (.var v.name)]] else []
 
 /-- The function that `e` calls, if its value has parts or is a string. -/
 def wholeCall? (env : Env) (e : Expr) : Option FInfo :=
@@ -59,7 +59,8 @@ def wholeCall? (env : Env) (e : Expr) : Option FInfo :=
 a `print` of a part of `x` when `e` is a call of a function. When such a
 value is never read, the model destroys it after the temporaries of the
 call (`u_call_temp` in `tests/sweep/destruction/`), and gets stuck when the
-call raises (`a_unread_result` in `tests/sweep/raising/`). -/
+call raises (`a_unread_result` in `tests/sweep/raising/`), as `o[]` does
+(`optionalStmt`). -/
 def readResult (env : Env) (x : Name) (e : Expr) : GC (List Stmt) := do
   let some v := (← get).var? x | pure []
   pure (if (wholeCall? env e).isSome then printPart env v else [])
@@ -73,7 +74,9 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     if ← lift (chance 2 3) then
       let n ← lift (below 4)
       let es ← (List.range n).mapM fun _ =>
-        if u == .string then textArg env sh.exprDepth else genE env u sh.exprDepth
+        if u == .string then textArg env sh.exprDepth
+        else if (heldTy? u).isSome then return (← optionalFor env u sh.exprDepth).1
+        else genE env u sh.exprDepth
       let x ← declareFresh "xs" t true n
       pure [.decl x t (some (.list .unknown es))]
     else
@@ -96,15 +99,46 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
           | .string => lift textLit
           | _ => do pure (.bool (← lift (chance 1 2)))
         return [.decl (← declareFresh "v" t true) t (some (tupleLit es))]
-    let e ← genE env t sh.exprDepth
+    if (heldTy? t).isSome && (← lift (chance 3 4)) then
+      let (e, held) ← optionalFor env t sh.exprDepth
+      let x ← declareFresh "v" t true (if held then 1 else 0)
+      return .decl x t (some e) :: (← readResult env x e)
+    let e := filling env t (← genE env t sh.exprDepth)
     let annot ← if ← lift (chance 2 3) then pure t else pure .unknown
     let x ← declareFresh "v" t true
     pure (.decl x annot (some e) :: (← readResult env x e))
+
+/-- `var v = e` for a value `e` out of an optional place (`heldOf`), or
+`_ = o.take()`, also after the declaration of `o`, or `o = None`. -/
+def optionalStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
+  let some t ← choose? env.optionals | pure none
+  let u := (heldTy? t).getD .int
+  if ← lift (chance 1 4) then
+    let c ← get
+    let some v ← choose? (c.vars.filter fun v => v.ty == t && replaceable v && lockable c v && emptiable c v)
+      | return none
+    modifyVar v.name fun w => { w with init := true, minLen := 0, reset := true }
+    return some [.assign (.var v.name) noneLit]
+  if ← lift (chance 1 4) then
+    if let some e ← takeOf u then return some [.discard e]
+    let e ← genE env u sh.exprDepth
+    let x ← declareFresh "v" t true
+    let y ← declareFresh "v" u true
+    modifyVar x fun w => { w with reset := true }
+    return some [.decl x t (some e), .decl y .unknown (some (.method (.var x) "take" []))]
+  let some e ← heldOf env u (sh.exprDepth - 1) | pure none
+  let y ← declareFresh "v" u true
+  let c ← get
+  let read := match e with
+    | .method _ "__getitem__" _ => (c.var? y).map (printPart env ·)
+    | _ => none
+  pure (some (.decl y (if ← lift (chance 1 2) then u else .unknown) (some e) :: read.getD []))
 
 /-- A value of the type `t` for the variable `v` or a part of it. A string
 from outside the loop is given no text that another string goes into, or a
 bare literal. -/
 def valueFor (env : Env) (sh : Shape) (v : Var) (t : Ty) : GC Expr := do
+  if (heldTy? t).isSome then return (← optionalFor env t sh.exprDepth).1
   if t != .string then return ← genE env t sh.exprDepth
   if ← lift (chance 1 4) then return ← lift textLit
   if !outside (← get) v then return ← genE env t sh.exprDepth
@@ -119,8 +153,11 @@ def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     (!isList v.ty || v.depth == c.depth)
   let some v ← choose? targets | pure none
   markPassed v
-  let e ← valueFor env sh v v.ty
-  modifyVar v.name fun w => { w with init := true, minLen := 0, reset := true }
+  let (e, held) ← match heldTy? v.ty with
+    | some u => if emptiable c v then optionalFor env v.ty sh.exprDepth else do
+        pure (← genE env u sh.exprDepth, true)
+    | none => do pure (filling env v.ty (← valueFor env sh v v.ty), false)
+  modifyVar v.name fun w => { w with init := true, minLen := if held then 1 else 0, reset := true }
   pure (some (.assign (.var v.name) e :: (← readResult env v.name e)))
 
 /-- Whether the compiler may crash on an assignment to the place `p` of type
@@ -197,7 +234,7 @@ and that the statement may both replace. -/
 def swapStmt (env : Env) : GC (Option (List Stmt)) := do
   let c ← get
   let vs := c.vars.filter fun v => readable c v && lockable c v && replaceable v &&
-    env.copying v.ty == .implicit
+    env.copying v.ty == .implicit && (heldTy? v.ty).isNone
   let some v ← choose? vs | pure none
   let some w ← choose? (vs.filter fun w => w.ty == v.ty && w.name != v.name) | pure none
   let (a, b) := (Expr.place (.var v.name), Expr.place (.var w.name))
@@ -224,11 +261,11 @@ def unpackStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let mut names : List Name := []
     for et in ts do
       let c ← get
-      let some v ← choose? (c.vars.filter fun v => v.ty == et && replaceable v && lockable c v) | return none
+      let some v ← choose? (c.vars.filter fun v => v.ty == et && replaceable v && lockable c v && emptiable c v) | return none
       markLocked v.name
       names := names ++ [v.name]
     let e ← value
-    for x in names do modifyVar x fun w => { w with init := true, reset := true }
+    for x in names do modifyVar x fun w => { w with init := true, minLen := 0, reset := true }
     pure (some (unpackStmts .assign (names.map (.place ∘ .var)) .unknown e))
   else
     let e ← value

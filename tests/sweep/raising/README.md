@@ -292,6 +292,9 @@ reads every program under `tests/`, would fail on it. It becomes a
   - `try_else_after_inner`: a value that only the handler uses, after a
     body that holds another `try` with `except e:`. It dies before the
     statement; the model destroys it after the `else`.
+  - `try_else_last_use`: a value that the `else` reads for the last time,
+    and the handler reads too. It dies at that read; the model destroys it
+    at the end of the statement (#1866).
   - `a_unread_result`: a value with a destructor that a call which may
     raise gives to a variable or a field, and that is never read. When the
     call raises, the model gets stuck on destroying it.
@@ -314,3 +317,5 @@ reads every program under `tests/`, would fail on it. It becomes a
 A `try` with a `finally`, inside the `finally` of another, crashes the
 compiler when both bodies may raise. The draft report is
 [issue-1593-nested-finally.json](../../../docs/conformance/compiler-bugs/issue-1593-nested-finally.json).
+A `try` after a loop that always raises crashes it too, when optimized
+([issue-1593-raising-loop-crash.json](../../../docs/conformance/compiler-bugs/issue-1593-raising-loop-crash.json)).

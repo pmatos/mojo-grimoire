@@ -21,7 +21,8 @@ terms a generator needs to pick only valid productions:
   declared in the innermost loop may be moved there, or a later iteration
   would read it after the move;
 - `minLen`: for a list, a length it has at least on every path, so
-  that a constant index below it is in bounds;
+  that a constant index below it is in bounds; for an `Optional`, 1 when it
+  holds a value on every path;
 - `stored`: the innermost loop so far stores into a part of it;
 - `moved`, `reset`: the innermost `try` body so far moves its value out,
   or gives it another, so that a handler, which may run after any step of
@@ -64,6 +65,7 @@ structure Features where
   numbers : List NumTy := []
   strings : Bool := false
   tuples : Bool := false
+  optionals : Bool := false
   raising : Bool := false
   traits : Bool := false
   deriving Repr
@@ -147,12 +149,14 @@ structure FInfo where
   typeArgs : List Name := []
 
 /-- What the declarations so far give: the structs, the functions that a
-later function may call, the tuple types that the program uses, the structs
+later function may call, the tuple types and the types of optional values
+that the program uses, the structs
 and tuples that its lists may hold beside numbers, its traits, and its
 features. -/
 structure Env where
   structs : List SInfo := []
   tuples : List Ty := []
+  optionals : List Ty := []
   elems : List Ty := []
   funs : List FInfo := []
   traits : List TInfo := []
@@ -186,9 +190,19 @@ def elemTys? : Ty → Option (List Ty)
   | .fn ps r _ => if appliedGeneric? r == some "Tuple" then some ps.types else none
   | _ => none
 
-/-- Whether `print` writes a value of the type `t`: a scalar, or a tuple of
-scalars. -/
-def printable (t : Ty) : Bool := isScalar t || (elemTys? t).any (·.all isScalar)
+/-- The type `Optional[t]` as the parser reads it. -/
+def optionalTy (t : Ty) : Ty := appliedTy "Optional" [t]
+
+/-- The type of the value that a `t` may hold, if it is an `Optional`. -/
+def heldTy? : Ty → Option Ty
+  | .fn ps r _ => if appliedGeneric? r == some "Optional" then ps.types.head? else none
+  | _ => none
+
+/-- Whether `print` writes a value of the type `t`: a scalar, a tuple of
+scalars, or an `Optional` of one of these. -/
+def printable (t : Ty) : Bool :=
+  let whole (t : Ty) := isScalar t || (elemTys? t).any (·.all isScalar)
+  whole ((heldTy? t).getD t)
 
 /-- The more restrictive of two ways of copying. -/
 def meetCopying : Copying → Copying → Copying
@@ -196,12 +210,18 @@ def meetCopying : Copying → Copying → Copying
   | .explicit, _ | _, .explicit => .explicit
   | .implicit, .implicit => .implicit
 
-/-- How a value of the type `t`, which is no tuple and no list, is copied: a
+/-- How a value of the type `t`, which holds no other, is copied: a
 number, a `Bool` and a `String` implicitly, a struct as it declares. -/
-def Env.partCopying (env : Env) : Ty → Copying
+def Env.ownCopying (env : Env) : Ty → Copying
   | .num _ | .bool | .string => .implicit
   | .struct s => ((env.struct? s).map (·.copying)).getD .none
   | _ => .none
+
+/-- How a value of the type `t`, which is no tuple and no list, is copied: an
+`Optional` as the value, or the elements of the tuple, that it holds. -/
+def Env.partCopying (env : Env) (t : Ty) : Copying :=
+  let u := (heldTy? t).getD t
+  (((elemTys? u).getD [u]).map env.ownCopying).foldl meetCopying .implicit
 
 /-- How a value of the type `t` is copied: a tuple as the least free of its
 elements, a list explicitly when its elements can be copied. -/
@@ -323,8 +343,12 @@ def markPassed (v : Var) : GC Unit :=
 /-- Starts a new statement: nothing read or locked yet. -/
 def newStatement : GC Unit := modify fun c => { c with busy := [], locked := [] }
 
-/-- The root variable of a place. -/
+/-- The value `p.value()` of the optional place `p`. -/
+def valueOf (p : Place) : Place := .deref "" (.method p "value" [])
+
+/-- The root variable of a place, also of the value of an `Optional`. -/
 def Place.root : Place → Name
+  | .deref _ (.method p "value" _) => Place.root p
   | .var x | .deref x _ => x
   | .field p _ | .index p _ | .transferred p => Place.root p
 
@@ -333,8 +357,8 @@ nothing refers to it, it is no loop's counter, and it is not `kept`. -/
 def replaceable (v : Var) : Bool :=
   v.mutable && (!v.pinned || v.element) && !v.frozen && !v.counter && !v.kept
 
-/-- Whether `t` has parts: a struct or a tuple. -/
-def hasParts (t : Ty) : Bool := t matches .struct _ || (elemTys? t).isSome
+/-- Whether `t` has parts: a struct, a tuple or an `Optional`. -/
+def hasParts (t : Ty) : Bool := t matches .struct _ || (elemTys? t).isSome || (heldTy? t).isSome
 
 /-- Whether the end of a value of the type `t` may show: a struct, a tuple,
 or a list of these. -/
@@ -343,7 +367,8 @@ def showsEnd (t : Ty) : Bool := hasParts t || match t with
   | _ => false
 
 /-- The places of the variable `v` of type `t`, at most two parts deep, a
-field of a struct, an element of a tuple, or one of the first two elements
+field of a struct, an element of a tuple, the value of an `Optional` that
+holds one on every path, or one of the first two elements
 of a list of structs or tuples that has them on every path, with their
 types. -/
 def paths (env : Env) (v : Var) : List (Place × Ty) :=
@@ -353,7 +378,9 @@ def paths (env : Env) (v : Var) : List (Place × Ty) :=
     | .list u => if hasParts u then
         (List.range (min v.minLen 2)).map fun k => (.index p (.int (k : Nat)), u) else []
     | t => ((elemTys? t).getD []).zipIdx.map fun (et, k) => (.index p (.int k), et)
-  let one := fieldsOf base v.ty
+  let one := match heldTy? v.ty with
+    | some u => if v.minLen > 0 then [(valueOf base, u)] else []
+    | none => fieldsOf base v.ty
   (base, v.ty) :: one ++ one.flatMap fun (p, t) => fieldsOf p t
 
 /-- The places of type `t` that the statement may read, with whether their
