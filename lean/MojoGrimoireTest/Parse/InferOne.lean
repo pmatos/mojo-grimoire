@@ -55,4 +55,12 @@ private def structs : List String := [
   "def f() -> Int:", "    var b = List(3)", "    var n = b.size", "    return n",
   "def main():", "    print(f())"]
 
+-- The origins in the signature of a function are found among the declarations.
+#guard agrees [
+  "@fieldwise_init", "struct P(Copyable):", "    var a: Int", "    var b: List[Int]",
+  "def f(ref p: P) -> Pointer[Int, origin_of(p.a)]:", "    return Pointer(to=p.a)",
+  "def g(q: Pointer[Int, _], p: P) -> Int:", "    var r = Pointer(to=p.b[0])", "    return q[] + r[]",
+  "def h(mut p: P):", "    f(p)[] = 3", "    var n = g(f(p), p)", "    print(n)",
+  "def main():", "    var p = P(1, [2])", "    h(p)", "    print(p.a)"]
+
 end MojoGrimoireTest.Parse.InferOne

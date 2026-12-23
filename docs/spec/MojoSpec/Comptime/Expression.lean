@@ -50,7 +50,7 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
+:::readable MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
 *Rule: questions about types.* `conforms_to(T, K & L)` holds when the type
 `T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
 parameter the first is known only when its bounds give the trait, and the
@@ -61,7 +61,10 @@ that a claim or a `comptime if` may decide.
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
-declaration that it runs. The rest of the expression stays as it is.
+declaration, or of the C function, that it runs. `external_call` with no
+arguments after it is outside the subset. The rest of the expression stays as it is.
+A function of the library that stands behind a name, such as the one that gives
+`stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`.
 :::
 
@@ -101,13 +104,11 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 17655003789651360770
 
-MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
-
 MojoGrimoire.Comptime.conforms 17970536078396594006
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 10579308021901457169
+MojoGrimoire.Comptime.callStep 17145392320050179470
 
-MojoGrimoire.Comptime.exprStep 14464773263490318022
+MojoGrimoire.Comptime.exprStep 1048610292676664919
 ```

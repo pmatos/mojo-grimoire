@@ -50,11 +50,12 @@ code has an error, which is found while that code is replaced. Of two constructs
 line that holds both.
 :::
 
-:::readable MojoGrimoire.Parse.isThin MojoGrimoire.Parse.nestedLine
+:::readable MojoGrimoire.Parse.thinFollows MojoGrimoire.Parse.isThin MojoGrimoire.Parse.nestedLine
 *Rule: functions inside functions.* A `def` that stands in the block of a
 function, or deeper in the block of a struct than its methods do, is a function
 inside a function. It puts the program outside the subset wherever it stands,
-as do a `lambda` and a function type without `thin`. A word after `.` or `def`
+as do a `lambda` and a function type without `thin`, which may stand before or
+after its other effects, `raises` and `abi("C")`. A word after `.` or `def`
 is a name, so a method may be named `lambda`.
 :::
 
@@ -95,7 +96,9 @@ MojoGrimoire.Parse.outsideValueCall 8401396810017132692
 
 MojoGrimoire.Parse.outsideNested 15902236428740649290
 
-MojoGrimoire.Parse.isThin 6825994032613853426
+MojoGrimoire.Parse.isThin 12527225895785108232
 
 MojoGrimoire.Parse.nestedLine 1021986079433953231
+
+MojoGrimoire.Parse.thinFollows 8121384863584726275
 ```

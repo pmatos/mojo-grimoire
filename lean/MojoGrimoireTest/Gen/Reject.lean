@@ -1,6 +1,6 @@
 import Lean.Elab.Command
 import MojoGrimoireGen.Full.Program
-import MojoGrimoireGen.Reject
+import MojoGrimoireGen.Mutations
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Driver.Main

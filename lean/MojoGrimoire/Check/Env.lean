@@ -1,12 +1,14 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Check.TableCalls
 
 /-!
@@ -47,6 +49,7 @@ def typeName : Ty → Name
   | .list _ => "List"
   | .listIter (.struct "$text") (.view _) => "StringSpan"
   | .listIter _ (.view _) => "Span"
+  | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -127,7 +130,7 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
@@ -220,10 +223,11 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
+  if m == pointerMaker then pure (pointerMakerSig t) else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
-  | .listIter u k => match viewMethod u k m <|> iteratorMethod u k m with
+  | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
       if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
@@ -319,14 +323,14 @@ which no value converts to, and which is no type argument and no field's
 type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
-one or `None` (#418). -/
+one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
   | .listIter (.struct "$text") _ => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
-  | .fn ps r _ =>
-    !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+  | .fn ps r effect =>
+    !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && (r == .noneType || validTy prog r)
   | .noneType | .unknown => false
 
