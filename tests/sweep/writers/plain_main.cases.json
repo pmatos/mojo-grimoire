@@ -1,0 +1,6 @@
+{"template": "plain_main.template", "cases": [
+{"name": "wt_self_alias", "statements": ["var s = String(\"ab\")\ns.write_to(s)\nprint(s)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed immutably to 'self' argument and passed mutably to 'writer' argument in 'write_to' call"},
+{"name": "wt_self_write", "statements": ["var s = String(\"ab\")\ns.write(s)\nprint(s)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'value' argument in 'write' call"},
+{"name": "wt_self_write2", "statements": ["var s = String(\"ab\")\ns.write(s, s)\nprint(s)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'args' argument in 'write' call"},
+{"name": "wt_span_field", "statements": ["var xs = [1, 2, 3]\nprint(xs[0:2])\nprint(repr(xs[0:2]))"], "outcome": "finished", "stdout": ["[1, 2]", "Span[mut=True, SIMD[DType.int, 1]]([Int(1), Int(2)])"]}
+]}
