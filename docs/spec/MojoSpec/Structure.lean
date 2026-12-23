@@ -36,6 +36,7 @@ import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
+import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.NumberFunctions
 import MojoSpec.Core.TypeText
@@ -184,6 +185,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.TextLayout "Separator and end of written text" MojoSpec.Core.TextLayout (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Layout "Byte layout" MojoSpec.Core.Layout (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TypeLayout "The layout of each type" MojoSpec.Core.TypeLayout (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
 
