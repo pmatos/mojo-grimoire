@@ -15,7 +15,8 @@ open MojoSpecSite
 file means that holds every declaration it needs, each under a name of its own
 (`joinedName`). The mark in those names has more underscores when a file
 already writes such a name (`freshMark`). Each line keeps its file and its
-place there.
+place there. Each file has a name as a module: `pk.sub` for `pk/sub.mojo`, and
+for the main file its own name without its directory.
 :::
 
 :::readable MojoGrimoire.Parse.Join MojoGrimoire.Parse.inFile MojoGrimoire.Parse.errorItem MojoGrimoire.Parse.importTurn MojoGrimoire.Parse.joinMain
@@ -44,7 +45,7 @@ one file.
 
 ```pins
 
-MojoGrimoire.Parse.JoinedFiles 10079216781306061604
+MojoGrimoire.Parse.JoinedFiles 3366674614999836683
 
 MojoGrimoire.Parse.freshMark 9248352019354016864
 
@@ -64,11 +65,11 @@ MojoGrimoire.Parse.OtherFiles 4851218308505766848
 
 MojoGrimoire.Parse.joinOthers 16176543829236566492
 
-MojoGrimoire.Parse.joinFiles 17171319496245548039
+MojoGrimoire.Parse.joinFiles 1210167577941607946
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 2644771169377808811
 
-MojoGrimoire.Parse.JoinedFiles.parse 15588057832014840398
+MojoGrimoire.Parse.JoinedFiles.parse 1839430482364997919
 
 MojoGrimoire.Parse.importTurn 16744580148340136044
 ```

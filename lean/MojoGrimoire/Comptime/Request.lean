@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.PrintedName
 
 /-!
 The structs and functions of the program that a run needs.
@@ -137,6 +137,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
   let source := (← get).source
+  unless params.isEmpty do
+    let name := (printedName (← get).out s params).getD ""
+    modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
