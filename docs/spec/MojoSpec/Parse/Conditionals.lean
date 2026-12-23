@@ -20,7 +20,7 @@ conditional is a reference to one of two places. A chain of comparisons makes
 its value in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.elementsOf MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
+:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
 *Rule: evaluating a conditional.* The statement that holds `a if c else b`
 runs the condition first and then only the arm that it chooses, which gives
 its value to a hidden variable:
@@ -42,7 +42,7 @@ the same way, as the loops and tests that they stand for. A chain of
 comparisons becomes statements in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.twoUses MojoGrimoire.Parse.BodyScope.keepSecond MojoGrimoire.Parse.BodyScope.literalChain?
+:::readable MojoGrimoire.Parse.BodyScope.twoUses
 *Rule: evaluating a chain of comparisons.* The statement that holds
 `a < b < c < d` compares `a` and `b` first, and each other pair only when the
 comparison before it is true:
@@ -57,15 +57,12 @@ if h:
 ```
 
 The second operand becomes a value of its own right after the first
-comparison, even when that one is false: a variable at its last use moves into
-it, and any other place is copied. A value that an operation made, and `b^`,
-stay as they are. Each later operand is only borrowed by its two comparisons.
+comparison. Each later operand is only borrowed by its two comparisons.
 A getter whose place also has a setter runs for each comparison that reads it,
 with the index that it had.
 
 Every comparison but the last needs a truth value. All of them give one type,
-which is passed by value, and the first may not raise. A chain in which every
-comparison is one of literals is a constant.
+which is passed by value, and the first may not raise.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
@@ -79,33 +76,12 @@ later one does something, or when they stand in another order than the
 parameters: what is left of the call then follows the parameters.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
+:::readable MojoGrimoire.Parse.BodyScope.giveArm
 *Rule: the value of an arm.* An arm that names a place gives its value as an
 assignment takes it: a variable at its last use moves, and any other place
 is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
-:::
-
-:::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
-*Rule: evaluating a comprehension.* `[e for x in xs if c]` is a hidden variable
-and the statements that the comprehension abbreviates, which run before the
-statement that holds it:
-
-```
-var h = X()
-for x in xs:
-    if c:
-        h.append(e)
-```
-
-The clauses nest in the order of the text. `X` is the type expected of the
-comprehension, if there is one: any type that makes a value without an
-argument and has the method `append`. A type without the method is
-`missingMethod`. An element `[]` is `invalidType`, whatever is expected.
-With no type expected, `X` is `List[T]`, where `T` is the
-type that `var y = e` gives `y`. The parameter of a call, an operand, an
-arm of a conditional and the element of another comprehension expect no type.
 :::
 
 ```pins
@@ -126,8 +102,6 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 10040607415574876062
 
 MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
 
-MojoGrimoire.Parse.elementsOf 4948928353019047182
-
 MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
 
 MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
@@ -135,10 +109,6 @@ MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
 MojoGrimoire.Parse.BodyScope.lowerLink 6884023619641567230
 
 MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
-
-MojoGrimoire.Parse.BodyScope.keepSecond 16097748303618103375
-
-MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 
 MojoGrimoire.Parse.BodyScope.hoist 624809244110088739
 
@@ -153,12 +123,4 @@ MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
 
 MojoGrimoire.Parse.BodyScope.giveArm 15209844368666801602
-
-MojoGrimoire.Parse.madeByCall 6748596588528376571
-
-MojoGrimoire.Parse.emptyValue 5802110229557791313
-
-MojoGrimoire.Parse.appends 8056997196147903162
-
-MojoGrimoire.Parse.dryRun 4306499214311671483
 ```
