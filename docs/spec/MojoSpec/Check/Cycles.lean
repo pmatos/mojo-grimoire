@@ -38,7 +38,7 @@ type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
 or through arrays, has no finite layout. A cycle with a field through a
 list is accepted, whatever its other fields, since the list keeps it
-finite, which Appendix A lists as a divergence. Whether a struct $`S` can
+finite. Whether a struct $`S` can
 be moved trivially is decided by a search from each of its fields
 that is not through a list: it follows the fields of each struct in
 order, none through a list, and rejects the first struct that it enters

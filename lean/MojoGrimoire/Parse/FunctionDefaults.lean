@@ -1,0 +1,43 @@
+import MojoGrimoire.Parse.FunctionSource
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Core.Keywords
+
+/-!
+The arguments of a call of a library function that its parameters left out
+stand for (#1824).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The arguments of a call of the library's function `f` with a value for
+each parameter that only a keyword reaches. The last of the inferred
+arguments `rs` fill the parameters `xs` (`givenCallee`); the others have their
+default values. It gives none for a prefix that is not a string literal, which
+no declaration takes. -/
+def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option (List (Expr × Option Ty)) :=
+  let front := rs.take (rs.length - xs.length)
+  let named := xs.zip (rs.drop front.length)
+  let value (x : Name) (d : Expr × Option Ty) := (named.lookup x).getD d
+  let tolerance (q : Rat) := (Expr.num (.literal (.finite q)), some (Ty.num (.float .float64)))
+  let closeness := [value "rtol" (tolerance (1 / 100000)), value "atol" (tolerance (1 / 100000000)),
+    value "equal_nan" (.bool false, some .bool)]
+  match f with
+  | "hex" | "bin" | "oct" => match named with
+    | [(_, p)] => if p.1 matches .str _ then some (front ++ [p]) else none
+    | _ => if front.length != 1 then none else
+      (digitBase? f).map fun (_, before) => front ++ [(.str before, some (.str before))]
+  | "any" | "all" => match named with
+    | [(x, r)] => if (x == "value") == (r.2 matches some (.num _)) then some [r] else none
+    | _ => some front
+  | "isclose" => some (if front.length == 2 then front ++ closeness else front)
+  | "assert_almost_equal" => some (match front with
+    | [_, _] => front ++ (.str "", some (.str "")) :: closeness
+    | [_, _, _] => front ++ closeness
+    | _ => front)
+  | "perm" => some (if front.length == 1 then front ++ [(.int (-1), some .int)] else front)
+  | "sort" => some (front ++ [value "stable" (.bool false, some .bool)])
+  | _ => some front
+
+end MojoGrimoire.Parse
