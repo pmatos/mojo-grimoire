@@ -51,16 +51,16 @@ private def inMain (body : List String) : List String :=
 -- `if`'s condition, a block, an `elif`, an `else`, a `while`, a block on the
 -- line of its `:`, and a statement that goes on over several lines.
 #guard runLines (inMain ["if len(range(2)) == 2:", "    print(1)"]) == some (.finished ["1"])
-#guard outside (inMain ["if reversed(range(2)):", "    pass"]) 7 outsideRange
+#guard outside (inMain ["if reversed(range(2)):", "    pass"]) 7 outsideIterator
 #guard outside (inMain ["if True:", "    pass", "elif reversed(range(1)):", "    pass"]) 9
-  outsideRange
+  outsideIterator
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
-  "    var s = reversed(range(1))"]) 12 outsideRange
+  "    var s = reversed(range(1))"]) 12 outsideIterator
 #guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(reversed(range(1)))"])
-  10 outsideRange
+  10 outsideIterator
 #guard runLines (inMain ["if True: var r = len(range(1))"]) == some (.finished [])
-#guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideRange
-#guard outside (inMain ["print(1,", "  reversed(range(1)))"]) 7 outsideRange
+#guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideIterator
+#guard outside (inMain ["print(1,", "  reversed(range(1)))"]) 7 outsideIterator
 -- The same lines for a construct that needs no types.
 #guard outside (inMain ["if True:", "    pass", "elif f.x:", "    pass"]) 9 fValue
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
@@ -70,13 +70,14 @@ private def inMain (body : List String) : List String :=
 -- Of the two walks, the first construct in the file wins, and a loop
 -- header comes before a construct that needs no types on its line.
 #guard outside (inMain ["print(f.x)", "print(reversed(range(1)))"]) 7 fValue
-#guard outside (inMain ["print(reversed(range(1)))", "print(f.x)"]) 7 outsideRange
+#guard outside (inMain ["print(reversed(range(1)))", "print(f.x)"]) 7 outsideIterator
 #guard outside (inMain ["for i in \"ab\": print(f.x)"]) 7 outsideFor
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
 -- initializer.
-#guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
+#guard outside ["struct S(Movable):", "    var n: Int", "    def k(self) -> Int:",
+  "        var r: range = range(1)", "    def m(self) -> Int:",
   "        return reversed(range(1))", "    def __init__(out self):",
   "        self.n = String(1).reserve_bytes(2)", "def main():", "    print(String(1).reserve_bytes(2))"] 4 outsideRange
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
@@ -95,7 +96,7 @@ private def inMain (body : List String) : List String :=
   6 fValue
 -- Whatever other error the program has, before the construct or after it.
 #guard outside (inMain ["print(nope)", "var s = reversed(range(1))", "var t: Int = True"]) 8
-  outsideRange
+  outsideIterator
 -- A syntax error anywhere comes first, since the program is parsed whole.
 #guard readError (inMain ["var s = reversed(range(1))", "var = 1"]) ==
   some (.syntax ⟨8, "expected a name"⟩)

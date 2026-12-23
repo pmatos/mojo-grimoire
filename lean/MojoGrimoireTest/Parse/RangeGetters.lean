@@ -168,7 +168,7 @@ private def literalIndex := ["var r = range(5)", "var xs: List[Int] = [1]"]
 #guard rejects ["var r = range()", "for i in r.__getitem__(1): print(i)"] "noMatchingInit"
 #guard outside ["var r = range(5)", "for i in r[1]: print(i)"] 2
 #guard outside ["var r = range(5)", "for i in r.__getitem__(1): print(i)"] 2
-#guard outside ["var r = range(5)", "print(reversed(r.__getitem__()))"] 2
+#guard rejects ["var r = range(5)", "print(reversed(r.__getitem__()))"] "arityMismatch"
 #guard outside ["var r = range(5)", "var getter = r.__getitem__"] 2
 #guard roundTrip ["var r = range(3)", "print(r[-1], r[1][0], r.__getitem__(2))"]
 

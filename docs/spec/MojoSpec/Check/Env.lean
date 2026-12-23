@@ -80,7 +80,8 @@ takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
 the signatures of `hashSig`, and the hidden functions of numbers those of
 `numberSig`. A call that does not fit a function of the prelude with one
-declaration has the signature of `unfitSig`.
+declaration has the signature of `unfitSig`. The step that names an element
+which a loop made itself takes the value and gives it back.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -256,7 +257,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 10555641383905888218
 
-MojoGrimoire.Check.methodSig 15390654269244063155
+MojoGrimoire.Check.methodSig 1097884935546926555
 
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
