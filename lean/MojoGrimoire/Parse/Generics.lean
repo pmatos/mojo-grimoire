@@ -251,16 +251,21 @@ def FnParams.structNames : FnParams → List Name
   | .cons _ _ t ps => Ty.structNames t ++ FnParams.structNames ps
 end
 
+/-- What `Expr.callNames` gives for a use of the name `x` that is no call. If
+`x` is a function, its value may be called elsewhere. -/
+def namedValue (x : Name) : Name := "$value of " ++ x
+
 mutual
 /-- The names of the functions that the place `p` calls, and of the structs
-in the types written there. -/
+in the types written there, and what it names (`namedValue`). -/
 def Place.callNames : Place → List Name
-  | .var _ => []
+  | .var x => [namedValue x]
   | .field p _ | .transferred p => Place.callNames p
   | .index p i => Place.callNames p ++ Expr.callNames i
   | .deref _ e => Expr.callNames e
 
-/-- The names of the functions that the expression `e` calls. -/
+/-- The names of the functions that the expression `e` calls, or names
+(`namedValue`). -/
 def Expr.callNames : Expr → List Name
   | .place p | .transfer p | .copy p => Place.callNames p
   | .call f args => f :: Expr.listCallNames args
@@ -270,6 +275,7 @@ def Expr.callNames : Expr → List Name
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
   | .callValue _ c args => Expr.callNames c ++ Expr.listCallNames args
   | .withDrops x .. => Expr.callNames x
+  | .funRef f => [namedValue f]
   | _ => []
 
 /-- The names of the functions that the expressions `es` call. -/

@@ -113,8 +113,9 @@ or gives. -/
 def foreignDepth : Nat := 100
 
 /-- Calls the C function `f` with the values `args`, for a result of the type
-`t`. -/
+`t`. No C function runs at compile time. -/
 def callForeign (prog : Program) (f : Name) (t : Ty) (args : List Value) : EvalM Value := do
+  if (← get).system.isNone then stuck "a call of a C function at compile time"
   let some ns := args.mapM (foreignNumbers foreignDepth)
     | throw (.outside s!"an address passed to the C function `{f}`")
   let rs ← runForeign f ns.flatten

@@ -92,7 +92,7 @@ surrounds the run, or nothing for code that runs at compile time.
 :::readable MojoGrimoire.Interp.onSystem
 *Definition: using the surroundings.* An operation on the surroundings updates
 them and gives its result, or an error that the evaluation goes on with. At
-compile time there are none, and the operation is outside the subset.
+compile time there are none, and the operation fails.
 :::
 
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef
@@ -271,7 +271,7 @@ MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
-MojoGrimoire.Interp.onSystem 12834849791408736274
+MojoGrimoire.Interp.onSystem 696025679822583806
 
 MojoGrimoire.Interp.raiseText 10636439389747042117
 ```

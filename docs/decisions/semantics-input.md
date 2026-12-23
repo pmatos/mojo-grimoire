@@ -16,9 +16,10 @@ which would make a result depend on the machine.
   have. On 1,500 random sequences, 56,280 operations, the results and the files
   left were those of Linux, except where the operation is outside the subset.
 - **Outside the subset:** a path that starts with `/` or leads out of the
-  directory of the run, a move in standard input or in a directory, and any
-  operation at compile time (`Machine.system` is `none` there). There are no
-  permissions and no links.
+  directory of the run, and a move in standard input or in a directory. There
+  are no permissions and no links.
+- **At compile time** `Machine.system` is `none`, and an operation fails, which
+  rejects the program (`failedEvaluation`). So does a call of a C function.
 - **The library** gets its functions one by one. Each is made of these
   operations through `onSystem` and gives the text of its own errors.
 - **The command line** gives a program only what it names: `--root DIR`,

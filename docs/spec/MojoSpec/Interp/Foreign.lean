@@ -49,7 +49,8 @@ arguments than the function takes. Further arguments change nothing.
 :::readable MojoGrimoire.Interp.foreignDepth MojoGrimoire.Interp.callForeign
 *Rule: calling a C function.* A call reads its arguments, runs the function on
 their numbers and makes a value of the type of the result. An argument that is
-an address is outside the subset.
+an address is outside the subset. No C function runs at compile time: the call
+fails.
 :::
 
 ```pins
@@ -69,5 +70,5 @@ MojoGrimoire.Interp.runForeign 5956658436723696320
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
-MojoGrimoire.Interp.callForeign 1551718391203531160
+MojoGrimoire.Interp.callForeign 3819515968432220923
 ```

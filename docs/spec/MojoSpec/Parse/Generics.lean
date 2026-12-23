@@ -61,13 +61,14 @@ A keyword in a call through the type parameter still names a parameter of
 the bound's method.
 :::
 
-:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
+:::readable MojoGrimoire.Parse.namedValue MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
 *Rule: the instances a program has.* A program has each instance that one
 of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls.
+The types of vectors that a call takes or gives count as names it calls. A name
+that stands for a value is told apart from one that is called.
 :::
 
 ```pins
@@ -99,9 +100,9 @@ MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 
 MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
-MojoGrimoire.Parse.Place.callNames 11885760813733680880
+MojoGrimoire.Parse.Place.callNames 11059579498984225860
 
-MojoGrimoire.Parse.Expr.callNames 6729917950535743041
+MojoGrimoire.Parse.Expr.callNames 15169852074116928818
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
@@ -126,4 +127,6 @@ MojoGrimoire.Parse.boundMarkers 9547228752930563086
 MojoGrimoire.Parse.markVia 15176819777345817630
 
 MojoGrimoire.Parse.Program.adding 11717016425435840309
+
+MojoGrimoire.Parse.namedValue 6364224630858686277
 ```

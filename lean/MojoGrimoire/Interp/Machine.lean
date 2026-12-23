@@ -259,10 +259,10 @@ def take (r : Ref) : EvalM Value := do
   pure v
 
 /-- Does an operation on what surrounds the run, and gives its result or its
-error. Code that runs at compile time leaves the subset. -/
+error. Code that runs at compile time has no surroundings, and fails. -/
 def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
   let some s ← modifyGet fun m => (m.system, { m with system := none })
-    | throw (.outside "what surrounds a run, at compile time")
+    | stuck "a use of what surrounds a run, at compile time"
   match act s with
   | .done (a, s) => modify fun m => { m with system := some s }; pure (.ok a)
   | .failed e => modify fun m => { m with system := some s }; pure (.error e)

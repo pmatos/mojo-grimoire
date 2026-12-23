@@ -80,11 +80,13 @@ def removeParents (path : String) : Nat → EvalM Unit
     | .error _ => pure ()
 
 /-- Writes `text` to the descriptor `d`: 1 is what the program prints, 2 the
-standard error output. What is written to a file that is only read is lost. -/
+standard error output. What is written to a file that is only read is lost, and
+so is what goes to the standard error output at compile time. -/
 def writeText (d : Nat) (text : String) : EvalM Unit := do
   match d with
   | 1 => emit text
-  | 2 => let _ ← onSystem fun s => .done ((), { s with errorOutput := s.errorOutput.push text })
+  | 2 => modify fun m => { m with
+      system := m.system.map fun s => { s with errorOutput := s.errorOutput.push text } }
   | d => let _ ← onSystem (changing (·.write d text.toUTF8))
 
 /-- Reads at most `size` bytes of the file `d`, or all that are left when

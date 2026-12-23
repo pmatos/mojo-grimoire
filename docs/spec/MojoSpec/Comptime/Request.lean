@@ -52,10 +52,11 @@ several have that name and one has parameters in brackets, this specification do
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
 :::
 
-:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
+:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.namesFunction MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
 *Definition: the order of expansion.* The bodies that wait are read one by
 one until none is left. A constant that calls a function needs its body, and
-the bodies that this may run, before the others.
+the bodies that this may run, before the others. A function that is named as a
+value may run too.
 :::
 
 ```pins
@@ -79,11 +80,11 @@ MojoGrimoire.Comptime.readTask 1128513138131600846
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.mayCall 2684821139519972312
+MojoGrimoire.Comptime.mayCall 16911154879753654551
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 1959489068271116203
+MojoGrimoire.Comptime.drainFor 2990486597939053649
 
 MojoGrimoire.Comptime.defaultValue 11903944133940832853
 
@@ -102,4 +103,6 @@ MojoGrimoire.Comptime.requestStruct 12786546374139808982
 MojoGrimoire.Comptime.requestMethod 11006219742613295004
 
 MojoGrimoire.Comptime.requestInit 8383191785934198501
+
+MojoGrimoire.Comptime.namesFunction 10184343448069579539
 ```

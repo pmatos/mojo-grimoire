@@ -143,8 +143,8 @@ of `read` arguments, as `print` has, copies, deaths
 - A C function that does not exist. The program fails to link, with no error
   of the compiler's own.
 - A result or an argument that is wider than what C gives or takes (point 5).
-- `external_call` in a value computed at compile time, which is rejected with
-  a message about an operation that cannot be interpreted.
+- `external_call` in a value computed at compile time: the probes are with
+  [compile-time code](../comptime/README.md) (`run_c_*`).
 - `def main() abi("C")`, on which the compiler never ends
   ([a likely compiler bug](../../../docs/conformance/compiler-bugs/issue-1907-main-abi.json)).
 - `def(Int) abi("C") -> Int` without `thin` as the type of a parameter, which

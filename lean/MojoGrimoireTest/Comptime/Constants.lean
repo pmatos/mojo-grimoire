@@ -110,4 +110,54 @@ def main():
 "
   ["g", "two 1 2", "del 1", "del 2"]
 
+-- Code that runs at compile time has no C functions and no files around it. No
+-- `try` helps, and it matters only if the run gets there.
+private def around (e : String) : String := "from std.ffi import external_call
+from std.os.path import exists
+def size(n: Int) -> Int:
+    if n > 0:
+        return n
+    return external_call[\"labs\", Int](n)
+def safe() -> Int:
+    try:
+        if exists(\"a\"):
+            raise Error(\"b\")
+    except:
+        return 1
+    return 2
+def given(n: Int, by: Int = size(-3)) -> Int:
+    return n * by
+comptime N = " ++ e ++ "
+def main():
+    print(N, size(-4), given(2, 5))
+"
+#guard prints (around "size(3)") ["3 4 10"]
+#guard rejected (around "size(-3)") "failedEvaluation" "N"
+#guard rejected (around "external_call[\"labs\", Int](-3)") "failedEvaluation" "N"
+#guard rejected (around "safe()") "failedEvaluation" "N"
+#guard rejected (around "given(2)") "failedEvaluation" "N"
+
+-- What it prints is lost, also to the standard error output.
+#guard prints "from std.sys import stderr
+def f() -> Int:
+    print(\"a\", file=stderr)
+    return 3
+comptime N = f()
+def main():
+    print(N)
+" ["3"]
+
+-- It may call a function through its value.
+#guard prints "def base(a: Int) -> Int:
+    return a * 3
+def mid(a: Int) -> Int:
+    var h = base
+    return h(a) + 1
+def ap(g: def(Int) thin -> Int) -> Int:
+    return g(2)
+comptime N = ap(mid)
+def main():
+    print(N)
+" ["7"]
+
 end MojoGrimoireTest.Comptime.Constants

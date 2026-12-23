@@ -313,15 +313,20 @@ def drain (r : Reader) : Nat → M Unit
     readTask r t
     drain r n
 
+/-- Whether the function `f` of the file is among `names`, called or as a
+value. -/
+def namesFunction (names : List Name) (f : Name) : Bool := names.contains f || names.contains (namedValue f)
+
 /-- The names that the run of the code that names `names` may call, by the
 bodies of the program `out`: a struct stands for its initializers, its
-destructor and the methods that the language calls. -/
+destructor and the methods that the language calls, and a function named as a
+value may be called. -/
 def mayCall (out : Program) : Nat → List Name → List Name → List Name
   | 0, seen, _ => seen
   | n + 1, seen, names =>
     let new := (names.filter (!seen.contains ·)).eraseDups
     if new.isEmpty then seen else
-    let next := (out.funs.filter (new.contains ·.name)).flatMap (Stmt.blockCallNames ·.body) ++
+    let next := (out.funs.filter (namesFunction new ·.name)).flatMap (Stmt.blockCallNames ·.body) ++
       out.structs.flatMap fun sd =>
         let whole := new.contains sd.name
         (if whole then ((sd.init.toList ++ sd.replacedInits).flatMap (Stmt.blockCallNames ·.body)) ++
@@ -339,7 +344,7 @@ def Slot.mayRun (out : Program) (names : List Name) : Slot → Bool
       names.contains fd.name || (names.contains sd.name && calledByLanguage fd.name)
 
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
-still being read cannot run. -/
+still being read cannot run, but its function may be named as a value. -/
 def drainFor (r : Reader) (e : Expr) : Nat → M Unit
   | 0 => outside "a program that never stops growing"
   | n + 1 => do
@@ -349,7 +354,8 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
-    let (now, later) := st.pending.partition (·.slot.mayRun st.out names)
+    let valued := (st.out.funs.map (·.name)).filter (names.contains <| namedValue ·)
+    let (now, later) := st.pending.partition (·.slot.mayRun st.out (valued ++ names))
     if now.isEmpty then return
     set { st with pending := later }
     now.forM (readTask r)
