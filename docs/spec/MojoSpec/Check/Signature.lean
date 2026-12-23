@@ -43,7 +43,8 @@ type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 `def g(x: Int, x: List[Pair])` is `Pair`'s cycle when
 `@fieldwise_init struct Pair: var halves: Array[Pair, 2]` is rejected at
 its declaration.
-A result that is a view must name an origin, or it is `invalidType`.
+A result that is a view must name an origin, or it is `invalidType`. Last come
+the function's decorators that Mojo knows (`decoratorErrors`).
 :::
 
 :::readable MojoGrimoire.Check.registerOrigins
@@ -78,8 +79,10 @@ signature. For each parameter check the type, the `deinit` restriction
 and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
-remaining register-passable origins, then the receiver, then an operator
-method's operand count and finally any result requirement.
+remaining register-passable origins, then the decorators that Mojo knows
+(`decoratorErrors`), then the receiver, then an operator
+method's operand count and any result requirement, and finally the other
+decorators (`unknownDecorators`).
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin
@@ -158,13 +161,13 @@ MojoGrimoire.Check.resolveConformances 4925080503002273990
 
 MojoGrimoire.Check.resolveParams 18067638535135051351
 
-MojoGrimoire.Check.resolveSignature 11546152519467064841
+MojoGrimoire.Check.resolveSignature 18429564316859849542
 
 MojoGrimoire.Check.checkOrigin 8518499984250578250
 
 MojoGrimoire.Check.originNames 9876735308171453155
 
-MojoGrimoire.Check.methodSignature 9023502992535495887
+MojoGrimoire.Check.methodSignature 18227530861200327316
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 

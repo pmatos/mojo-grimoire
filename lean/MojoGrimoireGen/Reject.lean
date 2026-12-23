@@ -1,8 +1,9 @@
-import MojoGrimoireGen.Checksum
+import MojoGrimoireGen.Changes
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Comptime.Program
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.WithForm
 
 /-!
 Rejected programs (#503): for each class of rejection that
@@ -44,16 +45,19 @@ fits. Every class of the file is reached:
 - `notMovable` and `missingExplicitDestruction` by a generic function
   whose type parameter's bound is only `Writable`, that returns its `var`
   parameter with `^` or leaves it;
+- `consumingManager` by a `with` on a struct of its own;
 - `unprovenConstraint`, `notMaterializable`, `failedEvaluation`,
   `transferFromConstant` and `invalidParameter` by compile-time code of its
-  own (`comptimeCode`).
+  own (`comptimeCode`);
+- `invalidDecorator` and `inlinedRecursion` by a function with a decorator
+  (`decorated`).
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
 
 namespace MojoGrimoireGen.Reject
 
-open MojoGrimoire MojoGrimoire.Core
+open MojoGrimoire MojoGrimoire.Core MojoGrimoire.Parse
 
 /-- A value of the type `t`: a literal, an empty list or `Optional`, or a
 construction or a tuple of such values, `fuel` types deep. -/
@@ -74,20 +78,6 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)
-
-/-- `prog` with its declarations in the default order, after one was added
-or changed. -/
-def reorder (prog : Program) : Program := { prog with order := { prog with order := [] }.declOrder }
-
-/-- `prog` with the statements `ss` at the end of `main`. -/
-def atEnd (prog : Program) (ss : List Stmt) : Program :=
-  { prog with funs := prog.funs.map fun fd =>
-      if fd.name == "main" then { fd with body := fd.body ++ ss } else fd }
-
-/-- `prog` with the function `fd` added before `main`. -/
-def addFun (prog : Program) (fd : FunDecl) : Program :=
-  let (mains, others) := prog.funs.partition (·.name == "main")
-  reorder { prog with funs := others ++ [fd] ++ mains }
 
 /-- `prog` with the struct `sd` added after its own. -/
 def addStruct (prog : Program) (sd : StructDecl) : Program :=
@@ -215,6 +205,12 @@ def bodies : List (String × (Program → Program)) := [
       methods := [⟨"mm", [⟨.read, "a", .int⟩], .noneType, [.pass], none, false⟩] }),
   ("invalidReturn", fun p => addFun p ⟨"mf", [⟨.out, "r", .int⟩], .noneType,
     [.ret (some (.place (.var "r")))], none, false⟩),
+  ("consumingManager", fun p =>
+    atEnd (addStruct p { plainStruct "M1" [("a", .int)] with
+      methods := [⟨"__enter__", [⟨.owned, "self", .struct "M1"⟩], .int, [.ret (some (.int 1))], none, false⟩,
+        ⟨"__exit__", [⟨.read, "self", .struct "M1"⟩], .noneType, [.pass], none, false⟩] })
+      (let held := heldManager (.call "M1" [.int 0])
+      [withForm held (bindEntered none (enterCall held.2)) [.pass]])),
   ("missingReturn", fun p => match (funsOf p).find? (·.result != .noneType) with
     | some fd => changeFun p fd.name dropReturn
     | none => addFun p ⟨"mf", [], .int, [.pass], none, false⟩),
@@ -334,7 +330,7 @@ def comptimeCode : List (String × (Program → Program)) := [
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated
 
 /-- The rejection of the program `prog` as parsed, whose compile-time code, if
 it has any, is read first. -/

@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.WriteTo
+import MojoGrimoire.Parse.Decorators
 
 /-!
 The parsing of a function's declaration: its name, its type parameters
@@ -138,8 +139,8 @@ the struct it belongs to, the line of its `def` and whether it declares
 leaves in the parser's state (`PState.typeParams`), or other parameters in
 brackets and claims, which go to `PState.signatures`, and the default
 values and the markers of its parameters go to `PState.defaults` and
-`PState.markers`. -/
-def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
+`PState.markers`, and its decorators `ds` to `PState.decorators`. -/
+def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P FunDecl := do
   modify fun s =>
     { s with lines := [], nextRef := 0, typeParams := [], paramDefaults := [], paramCount := 0,
              paramMarkers := {} }
@@ -199,40 +200,20 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }
-  let ds := (← get).paramDefaults
-  unless ds.isEmpty do modify fun s => { s with defaults := s.defaults ++ [(key, ds)] }
+  let values := (← get).paramDefaults
+  unless values.isEmpty do modify fun s => { s with defaults := s.defaults ++ [(key, values)] }
+  unless ds.isEmpty do
+    let key := if f == "__del__" then owner.elim f (· ++ ".__deinit__") else key
+    modify fun s => { s with decorators := s.decorators ++ [(key, ds)] }
   unless m == {} || f == copyInitName || f == moveInitName do
     modify fun s => { s with markers := s.markers ++ [(key, m)] }
   pure fd
 
-/-- The decorators of a method: `@staticmethod`, whose method takes no
-receiver, and `@implicit`, which makes an initializer a conversion
-(`MojoGrimoire.Parse.implicitInit?`). -/
-inductive MethodDecorator where
-  | static
-  | implicit
-  deriving BEq
-
-/-- Reads the decorator of a struct's or a trait's method, on a line of its
-own before the method's `def`, if there is one. Any other decorator there is
-a syntax error. -/
-def methodDecorator : P (Option MethodDecorator) := do
-  unless ← acceptSym "@" do return none
-  let d ← name
-  let decorator ← match d with
-    | "staticmethod" => pure MethodDecorator.static
-    | "implicit" => pure MethodDecorator.implicit
-    | _ => fail s!"unknown decorator @{d}"
-  expectNewline
-  if ← atKw "fn" then fnRemoved
-  unless ← atKw "def" do fail s!"expected a method after @{d}"
-  pure (some decorator)
-
-/-- Rejects the decorator `d` of the method `fd`, which was just read, where
-it is `@implicit` and the method is no `__init__` that one positional
-argument can call. -/
-def checkImplicit (d : Option MethodDecorator) (fd : FunDecl) : P Unit := do
-  unless d == some .implicit do return
+/-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
+holds, where the method is no `__init__` that one positional argument can
+call. -/
+def checkImplicit (implicit : Bool) (fd : FunDecl) : P Unit := do
+  unless implicit do return
   unless fd.name == "__init__" do fail "'@implicit' may only be applied to '__init__' methods"
   let defaults := (← get).paramDefaults
   let required := fd.params.tail.filter fun p => p.conv != .out && !defaults.any (·.1 == p.name)

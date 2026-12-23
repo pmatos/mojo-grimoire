@@ -288,10 +288,33 @@ square brackets take it too, and so does a keyword of a subscript that
 names the parameter of the new value. A missing argument and a positional argument
 too many stay `arityMismatch`.
 
+## A context manager that `__enter__` consumes
+
+A `with` on a value whose type has an `__exit__`, and an `__enter__` that
+takes `var self` or `deinit self`, has a class of its own (#1821):
+`consumingManager`, for "context manager of type 'X' defines a consuming
+__enter__ method as well as an __exit__ method". On 2026-12-23 the human said
+that the name of an error class needs no ruling. It is an error of the type
+phase, found once the manager is typed, before the errors of the target and
+the body.
+
 ## Errors of compile-time code
 
 See [compile-time code](conformance-classes-comptime.md) for the classes
 that only such code has, and for the messages it shares with older classes.
+
+## Errors of decorators
+
+The human leaves the names of classes to the implementer since 2026-12-23
+(#1819). `invalidDecorator` is a decorator on a declaration that cannot have it,
+one with arguments that it does not take, and one that contradicts another, as
+`@always_inline` beside `@no_inline`. The compiler has a message for each decorator;
+they are one class, since each says that the decorator is wrong there.
+`inlinedRecursion` is "function has recursive call to 'always_inline' function".
+Two exported functions of one symbol, "invalid re-export of f", are
+`duplicate`. The messages of `@always_inline("builtin")` about the body of its
+function, and those of the decorators that the model does not have, record no
+class.
 
 ## Bound List methods
 

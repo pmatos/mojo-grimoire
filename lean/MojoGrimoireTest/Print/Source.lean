@@ -74,6 +74,13 @@ private def y : Expr := .place (.var "y")
   "    ref r = x", "    print(x, \"done\")", "    while x < 3:", "        x = x + 1",
   "        break", "    if x == 1:", "        pass", "    elif x == 2:", "        continue",
   "    else:", "        return"]
+-- A `with`, with each kind of target; one with two managers is printed as
+-- two, one in the other, which reads the same (#1821).
+#guard printsAs ["def main():", "    with f(1):", "        pass", "    with c.d as x:", "        print(x)",
+  "        return", "    with c^ as ref r:", "        r = 1", "    with xs[0] as var (a, (b, d)):", "        pass",
+  "    with f(2) as s.k:", "        with g() as xs[i]:", "            pass", "        print(1)"]
+#guard raw ["def main():", "    with f(1) as x, x as _, c:", "        print(x)"] ==
+  raw ["def main():", "    with f(1) as x:", "        with x:", "            with c:", "                print(x)"]
 -- Calls, methods, copies, transfers of fields, lists and arrays.
 #guard printsAs ["def f(xs: List[Int], mut a: Array[Int, 2], var s: S) -> Int:",
   "    var ys = List[Int](xs)", "    xs.append(s^.k)", "    var t = s^.copy()",

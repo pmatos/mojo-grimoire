@@ -80,26 +80,33 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   if c matches .unary .truth _ then rejectFolded
   expect .bool t
 
-/-- The private heads for protected code, normal completion, cleanup and
-the copies of a cleanup for the ways out (`wayOf`). -/
+/-- The private heads for protected code, normal completion, cleanup, cleanup
+but after an error, and the copies of a cleanup for the ways out (`wayOf`). -/
 def guardedHead : Expr → Bool
-  | .call "$try" [] | .call "$success" [] | .call "$finally" [] => true
+  | .call "$try" [] | .call "$success" [] | .call "$finally" [] | .call "$leaving" [] => true
   | c => (wayOf c).isSome
+
+/-- Whether the protected body `b` of a `try` is that of a `with` whose
+`__exit__` takes its error (#1821). -/
+def leavingBody (b : List Stmt) : Bool := b matches [.ifElse (.call "$leaving" []) ..]
 
 /-- Only the protected body of a handler gains permission to raise.
 An `else` follows a normal exit. A
 handler starts from what the error edges of its body leave, and cannot
 be reached when none does (`onEdge`); an `else` and a handler send their
-own edges to the clause around them (#1593). -/
-def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM Unit := do
+own edges to the clause around them (#1593). A handler that is there only if
+an error of the body reaches it, as `optional` says, is not checked
+otherwise: that of a `with` (#1821). -/
+def checkGuarded (c : Expr) (raises optional : Bool) (body clause : CheckM Unit) : CheckM Unit := do
   let s0 ← get
   if c == .call "$try" [] then
     set { s0 with tries := { depth := s0.vars.length, cleanup := false } :: s0.tries, raises := true }
     body
     let s1 ← get
-    restoreKeeping (onEdge { s0 with handling := true } (s1.tries.head?.bind (·.raised)))
+    let edge := s1.tries.head?.bind (·.raised)
+    restoreKeeping (onEdge { s0 with handling := true } edge)
     modify fun s => { s with tries := s.tries.drop 1 }
-    clause
+    if edge.isSome || !optional then clause
     restoreKeeping { joinStates s1 (← get) with raises := s0.raises, handling := s0.handling }
   else
     body
@@ -153,12 +160,15 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         if (← get).path == some w then checkScope prog sig thenBlock else checkScope prog sig elseBlock
       else if c == .call "$finally" [] then
         checkFinally prog sig (checkScope prog sig thenBlock) (checkScope prog sig elseBlock)
+      else if c == .call "$leaving" [] then
+        checkLeaving prog sig (checkScope prog sig thenBlock) (checkScope prog sig elseBlock)
       else
         -- The normal continuation of this try inherits the surrounding
         -- permission, which may come from an outer handler.
         let allowed := (← get).raises
         let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
-        checkGuarded c sig.raises (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
+        checkGuarded c sig.raises (leavingBody thenBlock)
+          (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
     else do
       checkCond prog c
       let s0 ← get

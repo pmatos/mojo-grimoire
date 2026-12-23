@@ -144,7 +144,9 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv × Option Na
         let sig := initSignature prog s sigs.length fd
         if sigs.contains sig then
           { params with result := .error (.duplicate "__init__") }
-        else
+        else match allDecorators prog .method (overloadName (s ++ "." ++ fd.name) sigs.length) with
+        | .error e => { params with result := .error e }
+        | .ok () =>
           let rest := checkInits prog s (sig :: sigs) fds
           { rest with reached := params.reached ++ rest.reached }
 

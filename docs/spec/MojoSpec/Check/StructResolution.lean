@@ -114,7 +114,7 @@ is `duplicate` (`repeatedFieldwise`). Such a struct synthesizes no
 fieldwise initializer, so its fields are never rejected as a cycle, and
 the repeat comes first. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
-`duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
+`duplicate` (`checkCopyField`), and then its decorators (`allDecorators`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
 A pointer type that leaves its origin open is no type of a field, `invalidType`.
 :::
@@ -126,7 +126,7 @@ MojoGrimoire.Check.PendingStruct 6802589160569996315
 
 MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
 
-MojoGrimoire.Check.resolveStruct 16026941303051815310
+MojoGrimoire.Check.resolveStruct 96822159410763595
 
 MojoGrimoire.Check.resolveRoot 15314193178183866241
 

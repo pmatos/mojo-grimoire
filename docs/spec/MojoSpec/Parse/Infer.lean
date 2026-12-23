@@ -47,7 +47,8 @@ the variables of an inner block do not leave it. A statement that holds a
 conditional expression comes after the statements that make its value. Those
 of a loop's condition run before each round: the loop is then one without
 end, whose body starts with them and leaves the loop when the condition does
-not hold.
+not hold. A `with` is replaced by what it stands for once its manager is
+inferred, and its body once the target has its type.
 :::
 
 :::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
@@ -96,9 +97,9 @@ The origins in the types of each signature are found before inference
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 4068280807600911894
+MojoGrimoire.Parse.FunDecl.inferStart 13609859674872770327
 
-MojoGrimoire.Parse.inferBlock 15052616251255960837
+MojoGrimoire.Parse.inferBlock 17429570750950112732
 
 
 
