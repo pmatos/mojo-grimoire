@@ -276,7 +276,7 @@ have their own lists. Listing a call does not evaluate it.
 :::
 
 ```pins
-MojoGrimoire.Core.Place.heldIn 7490597245364922669
+MojoGrimoire.Core.Place.heldIn 15813650761545884037
 
 MojoGrimoire.Core.Place 3049627717320149117
 
@@ -284,81 +284,81 @@ MojoGrimoire.Core.Expr 16997033209503428269
 
 MojoGrimoire.Core.Stmt 6024465665840456387
 
-MojoGrimoire.Core.tempName 3102838610598899545
+MojoGrimoire.Core.tempName 12027615180748258119
 
-MojoGrimoire.Core.isTempName 15625272700452964888
+MojoGrimoire.Core.isTempName 2238392724899210486
 
-MojoGrimoire.Core.tempsIn 9044367930526138480
+MojoGrimoire.Core.tempsIn 5603544769907274333
 
-MojoGrimoire.Core.tempsList 1253913538173496302
+MojoGrimoire.Core.tempsList 12468348240173800942
 
-MojoGrimoire.Core.methodCallee 14960764588044258106
+MojoGrimoire.Core.methodCallee 16943423859498266162
 
-MojoGrimoire.Core.calleeMethod 2175520020605458417
+MojoGrimoire.Core.calleeMethod 15445872703816981238
 
-MojoGrimoire.Core.inPlaceCallee 11668075239845913782
+MojoGrimoire.Core.inPlaceCallee 8964843172228481350
 
-MojoGrimoire.Core.boolTest 17555683017574174729
+MojoGrimoire.Core.boolTest 1877369061317266151
 
 MojoGrimoire.Core.LoopExit 16051971981709104493
 
-MojoGrimoire.Core.LoopExit.keyword 10487624744176691293
+MojoGrimoire.Core.LoopExit.keyword 14084475138145968892
 
-MojoGrimoire.Core.forHeader 8987271281757530386
+MojoGrimoire.Core.forHeader 3822790827266465733
 
-MojoGrimoire.Core.rangeMore 8768640795133659310
+MojoGrimoire.Core.rangeMore 5508938332731540573
 
-MojoGrimoire.Core.rangeNext 17799193407722452029
+MojoGrimoire.Core.rangeNext 13477128332558440295
 
-MojoGrimoire.Core.Place.refCalls 10820736284215317099
+MojoGrimoire.Core.Place.refCalls 4385408214747546823
 
-MojoGrimoire.Core.Expr.refCalls 9509019483480249277
+MojoGrimoire.Core.Expr.refCalls 13627828040614175790
 
-MojoGrimoire.Core.refCallsIn 11408610981142751597
+MojoGrimoire.Core.refCallsIn 15596610118247619146
 
-MojoGrimoire.Core.Stmt.refCalls 1274052793807496599
+MojoGrimoire.Core.Stmt.refCalls 16973743379636357744
 
-MojoGrimoire.Core.rootTemps 4705107940402127017
+MojoGrimoire.Core.rootTemps 13947122692679895703
 
-MojoGrimoire.Core.setterCallee 12741270477827170471
+MojoGrimoire.Core.setterCallee 12877042547002268821
 
-MojoGrimoire.Core.reflectedCallee 13776870662275014099
+MojoGrimoire.Core.reflectedCallee 15181925190670606095
 
-MojoGrimoire.Core.movedOf 9766389197885133514
+MojoGrimoire.Core.movedOf 11073819981294418232
 
-MojoGrimoire.Core.Expr.movedVar? 17474551455499539913
+MojoGrimoire.Core.Expr.movedVar? 253905761558441845
 
 MojoGrimoire.Core.movedVar?_movedOf 5952774366163250559
 
-MojoGrimoire.Core.Expr.asTransfer 15296752393894099276
+MojoGrimoire.Core.Expr.asTransfer 12797566160073403228
 
 MojoGrimoire.Core.LoopBinding 6996456948178585849
 
-MojoGrimoire.Core.LoopBinding.header 10653911204169143763
+MojoGrimoire.Core.LoopBinding.header 5107493949683539563
 
-MojoGrimoire.Core.loopBinding? 2620209191924631251
+MojoGrimoire.Core.loopBinding? 4208460115066449722
 
-MojoGrimoire.Core.LoopBinding.keyword 5564525673318610060
+MojoGrimoire.Core.LoopBinding.keyword 1353674779386939106
 
-MojoGrimoire.Core.LoopBinding.bind 11010901452178884148
+MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
 
-MojoGrimoire.Core.inPlaceOperator 12707545562986700499
+MojoGrimoire.Core.inPlaceOperator 189283520860108739
 
-MojoGrimoire.Core.unmadeOf 6699207313377747462
+MojoGrimoire.Core.unmadeOf 3331402479040854487
 
-MojoGrimoire.Core.Expr.unmade? 12812531608205280013
+MojoGrimoire.Core.Expr.unmade? 2066298959635735657
 
-MojoGrimoire.Core.Stmt.unmade? 4164488415636221321
+MojoGrimoire.Core.Stmt.unmade? 14300446819756168688
 
-MojoGrimoire.Core.dyingAfter 16136547219483571404
+MojoGrimoire.Core.dyingAfter 13671543161485451750
 
-MojoGrimoire.Core.Expr.dyingAfter? 12114723334419258906
+MojoGrimoire.Core.Expr.dyingAfter? 7780444565312237995
 
-MojoGrimoire.Core.takenReceiver 16416675919327801821
+MojoGrimoire.Core.takenReceiver 4057806250010892197
 
-MojoGrimoire.Core.Expr.takenReceiver? 2371428892621251381
+MojoGrimoire.Core.Expr.takenReceiver? 3126912508144245168
 
-MojoGrimoire.Core.operandTurns 12705862937368358253
+MojoGrimoire.Core.operandTurns 16966069897498059438
 
-MojoGrimoire.Core.resultName 18229700242914446116
+MojoGrimoire.Core.resultName 12468819188964678822
 ```

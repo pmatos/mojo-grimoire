@@ -147,59 +147,59 @@ expressions with vectors.
 :::
 
 ```pins
-MojoGrimoire.Parse.Declared.memResult 14917122435060763740
+MojoGrimoire.Parse.Declared.memResult 11132317303470654128
 
-MojoGrimoire.Parse.Declared.distinct 18402743745784137300
+MojoGrimoire.Parse.Declared.distinct 5737151566445505936
 
-MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
+MojoGrimoire.Parse.pairwiseDistinct 2420756751560744417
 
-MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
+MojoGrimoire.Parse.Declared.fieldwiseOf 6041039368217015655
 
-MojoGrimoire.Parse.Declared.repeatsFieldwise 986001783760983339
+MojoGrimoire.Parse.Declared.repeatsFieldwise 13371453581033467248
 
-MojoGrimoire.Parse.overloads 15658929210929128188
+MojoGrimoire.Parse.overloads 11583705832682948278
 
-MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
+MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 3672947997491762376
+MojoGrimoire.Parse.resolvedName 5808945357407633595
 
-MojoGrimoire.Parse.supportedOverloads 16574262095360902905
+MojoGrimoire.Parse.supportedOverloads 12204191816112982094
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
-MojoGrimoire.Parse.groupOf 1318028020456326864
+MojoGrimoire.Parse.groupOf 3012262113869843045
 
-MojoGrimoire.Parse.overloadGroups 7425645932809345239
+MojoGrimoire.Parse.overloadGroups 14998970350921980567
 
-MojoGrimoire.Parse.renameDecls 1166936180641707990
+MojoGrimoire.Parse.renameDecls 15105904314370526722
 
-MojoGrimoire.Parse.renameOverloads 13084236373410862924
+MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
-MojoGrimoire.Parse.callCandidates 8200228796364231477
+MojoGrimoire.Parse.callCandidates 15306046701635044320
 
-MojoGrimoire.Parse.untypedList 15638051525969570892
+MojoGrimoire.Parse.untypedList 2971266419241208922
 
-MojoGrimoire.Parse.TyEnv.knownLeaves 6886159214892663207
+MojoGrimoire.Parse.TyEnv.knownLeaves 10668272936315030910
 
-MojoGrimoire.Parse.TyEnv.knownLeavesAll 15463362106766339008
+MojoGrimoire.Parse.TyEnv.knownLeavesAll 4079804601524022496
 
-MojoGrimoire.Parse.constantArg 17596087116880193402
+MojoGrimoire.Parse.constantArg 2506521597989654545
 
-MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
+MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 16599226624896714353
+MojoGrimoire.Parse.TyEnv.resArg 10674276504268882897
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 16360454702088429989
+MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
 
 
-MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
+MojoGrimoire.Parse.TyEnv.overloadCall 4188026461253216905
 
-MojoGrimoire.Parse.TyEnv.setterSubscript 3312980507152409282
+MojoGrimoire.Parse.TyEnv.setterSubscript 3704770248087719016
 
-MojoGrimoire.Parse.elementMethod 7376749279166592936
+MojoGrimoire.Parse.elementMethod 15040961937332812256
 
-MojoGrimoire.Parse.TyEnv.elementCall 15668000754307233645
+MojoGrimoire.Parse.TyEnv.elementCall 10273494988393248667
 
-MojoGrimoire.Parse.TyEnv.coveredBinding 3301396072253777397
+MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 ```

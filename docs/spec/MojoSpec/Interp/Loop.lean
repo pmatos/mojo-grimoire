@@ -85,58 +85,58 @@ outside the subset bypasses these clauses.
 :::
 
 ```pins
-MojoGrimoire.Interp.returnStmt 954742498610653723
+MojoGrimoire.Interp.returnStmt 9961088903266673563
 
-MojoGrimoire.Interp.leadingDrops 11003293521278677510
+MojoGrimoire.Interp.leadingDrops 16519393379777648078
 
-MojoGrimoire.Interp.topCall 8868718706306831899
+MojoGrimoire.Interp.topCall 7544131187031860338
 
-MojoGrimoire.Interp.unwindOrder 701821301844676659
+MojoGrimoire.Interp.unwindOrder 14192561548234227676
 
-MojoGrimoire.Interp.frameMark 5296716421579806943
+MojoGrimoire.Interp.frameMark 12047403995741767314
 
-MojoGrimoire.Interp.writePosition 5553105517048079350
+MojoGrimoire.Interp.writePosition 5237825300598352927
 
-MojoGrimoire.Interp.readCursor 8634682914956277550
+MojoGrimoire.Interp.readCursor 14359296742855638920
 
 
-MojoGrimoire.Interp.rangeProgression 14453243320177275772
+MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Interp.unwindStep 16005867474848299273
+MojoGrimoire.Interp.unwindStep 14479326577753235382
 
-MojoGrimoire.Interp.protectedEnv 13458309521516892540
+MojoGrimoire.Interp.protectedEnv 7953862066187985462
 
-MojoGrimoire.Interp.runBranches 12334210407722104019
+MojoGrimoire.Interp.runBranches 3512499749219519033
 
-MojoGrimoire.Interp.runHandler 340762239806645397
+MojoGrimoire.Interp.runHandler 15607090089268251547
 
-MojoGrimoire.Interp.runFinally 14018717988658131840
+MojoGrimoire.Interp.runFinally 1635521483532413452
 
-MojoGrimoire.Interp.iterate 13729767280888000017
+MojoGrimoire.Interp.iterate 10065702915195399555
 
-MojoGrimoire.Interp.loopTest 9078752024560339923
+MojoGrimoire.Interp.loopTest 17473019910894780311
 
-MojoGrimoire.Interp.rangeStep 8098325096590294639
+MojoGrimoire.Interp.rangeStep 2281086885268958234
 
-MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
+MojoGrimoire.Core.IntRange.hasNext 13261181198450487577
 
-MojoGrimoire.Core.IntRange.advance? 6343130024982588761
+MojoGrimoire.Core.IntRange.advance? 2466843140798741563
 
-MojoGrimoire.Core.IntRange.unit 16159984945676703313
+MojoGrimoire.Core.IntRange.unit 7102963864985044211
 
-MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
+MojoGrimoire.Core.RangeProgression.strided 15996876423554781664
 
-MojoGrimoire.Core.IntBounds.position 13748053019653927803
+MojoGrimoire.Core.IntBounds.position 14101872852544671840
 
-MojoGrimoire.Interp.rangeState 12520462331852613158
+MojoGrimoire.Interp.rangeState 12023782327815882788
 
-MojoGrimoire.Interp.writeIdx 18003548105328976140
+MojoGrimoire.Interp.writeIdx 1656748759008456016
 
-MojoGrimoire.Interp.floatRangeHasNext 862178625486403873
+MojoGrimoire.Interp.floatRangeHasNext 18107128456720170497
 
-MojoGrimoire.Core.FloatRange.element 1355933606220402694
+MojoGrimoire.Core.FloatRange.element 3072847740567748215
 
-MojoGrimoire.Interp.Signal.way? 12749210832130034026
+MojoGrimoire.Interp.Signal.way? 18008736146215496669
 
-MojoGrimoire.Interp.holdingResult 13335066315663407200
+MojoGrimoire.Interp.holdingResult 10633835339848970958
 ```

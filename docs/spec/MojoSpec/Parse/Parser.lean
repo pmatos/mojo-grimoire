@@ -106,60 +106,60 @@ hold views, such as a list of views, is outside the subset.
 :::
 
 ```pins
-MojoGrimoire.Core.Name.keywords 5512139460937007926
+MojoGrimoire.Core.Name.keywords 16705694696628628281
 
-MojoGrimoire.Parse.loopExits 13999457515259845351
+MojoGrimoire.Parse.loopExits 504114154156664219
 
-MojoGrimoire.Parse.keywords 14809911561631476065
+MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 12292543897708582914
+MojoGrimoire.Parse.name 5994921127374061363
 
-MojoGrimoire.Parse.memberName 13309694864398304723
+MojoGrimoire.Parse.memberName 5356130517085408949
 
-MojoGrimoire.Parse.fnRemoved 2049785970913906867
+MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
-MojoGrimoire.Parse.declName 6990126213935249565
+MojoGrimoire.Parse.declName 14020830145211832369
 
-MojoGrimoire.Parse.nonDiscardName 17355516790029495183
+MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
-MojoGrimoire.Parse.namedType 11020201862319995994
+MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 4330121004402276372
-
-
-MojoGrimoire.Parse.typeArgument 9038783554731112051
-
-MojoGrimoire.Parse.reservedWords 16679267944137123501
-
-MojoGrimoire.Parse.unbindableNames 5077959854918325628
-
-MojoGrimoire.Parse.bindingName 17561934242619284808
-
-MojoGrimoire.Parse.expressionKeywords 3671478587881352742
-
-MojoGrimoire.Parse.fnParams 7441559404389569740
-
-MojoGrimoire.Parse.fnConv 6252249467066680369
-
-MojoGrimoire.Parse.fnEffects 11281004091498224776
-
-MojoGrimoire.Parse.typeArgs 9390011043050911691
+MojoGrimoire.Parse.ty 17533957936429746874
 
 
-MojoGrimoire.Parse.appliedGenerics 10322195547544613556
+MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.appliesHere 1785821161174863323
+MojoGrimoire.Parse.reservedWords 3559082485805314603
 
-MojoGrimoire.Parse.heldType 4792731945680402919
+MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.viewName? 15651674511094518729
+MojoGrimoire.Parse.bindingName 2563797708619309862
 
-MojoGrimoire.Parse.viewMut 14933646048859734808
+MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
-MojoGrimoire.Parse.originPath 15535796996129065677
+MojoGrimoire.Parse.fnParams 8994693424619366845
 
-MojoGrimoire.Parse.originPlaces 17863842972883319846
+MojoGrimoire.Parse.fnConv 5507441143185307144
 
-MojoGrimoire.Parse.viewOrigin 9200309691427056101
+MojoGrimoire.Parse.fnEffects 8666643670316333642
+
+MojoGrimoire.Parse.typeArgs 15958838934295243951
+
+
+MojoGrimoire.Parse.appliedGenerics 10954868715731082053
+
+MojoGrimoire.Parse.appliesHere 14235626609886490904
+
+MojoGrimoire.Parse.heldType 7259496835595421475
+
+MojoGrimoire.Parse.viewName? 4082834582365626378
+
+MojoGrimoire.Parse.viewMut 11197351983360356590
+
+MojoGrimoire.Parse.originPath 7601396701157422426
+
+MojoGrimoire.Parse.originPlaces 2316204971265821610
+
+MojoGrimoire.Parse.viewOrigin 1312474595681935654
 
 ```

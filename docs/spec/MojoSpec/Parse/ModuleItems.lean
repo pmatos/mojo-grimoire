@@ -38,15 +38,15 @@ MojoGrimoire.Parse.ItemForm 8639632012860929197
 
 MojoGrimoire.Parse.Item 7152269635537468108
 
-MojoGrimoire.Parse.fileScopePieces 6948262626263314574
+MojoGrimoire.Parse.fileScopePieces 7026171248256816831
 
-MojoGrimoire.Parse.joinDecorators 1661160251930617029
+MojoGrimoire.Parse.joinDecorators 10493617752523576168
 
-MojoGrimoire.Parse.afterDecorators 14377728668935804683
+MojoGrimoire.Parse.afterDecorators 675867765856382154
 
-MojoGrimoire.Parse.itemsOf 17045446180706756645
+MojoGrimoire.Parse.itemsOf 2731161102993179809
 
 MojoGrimoire.Parse.FileItems 9679352612869875403
 
-MojoGrimoire.Parse.fileItems 105474786624407123
+MojoGrimoire.Parse.fileItems 10471468351347468359
 ```

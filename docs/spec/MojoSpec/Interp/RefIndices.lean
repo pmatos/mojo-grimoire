@@ -38,13 +38,13 @@ requires a temporary.
 :::
 
 ```pins
-MojoGrimoire.Interp.plainIndex 10261807584501299919
+MojoGrimoire.Interp.plainIndex 5231697466794295802
 
-MojoGrimoire.Interp.plainIndices 6450169897866841334
+MojoGrimoire.Interp.plainIndices 16957694794781841711
 
-MojoGrimoire.Interp.byRef 5336416687477904300
+MojoGrimoire.Interp.byRef 902222520146227621
 
-MojoGrimoire.Interp.refIndices 4532349180914789107
+MojoGrimoire.Interp.refIndices 12676003229828564566
 
-MojoGrimoire.Interp.byRefIndices 7106435826178818554
+MojoGrimoire.Interp.byRefIndices 2449144994136085699
 ```

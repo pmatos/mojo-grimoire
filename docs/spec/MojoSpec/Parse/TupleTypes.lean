@@ -54,36 +54,36 @@ so are those of vectors, and `Slice`, after the type of its parts.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 8293327668936888969
+MojoGrimoire.Parse.tupleDecl 6399070215500657702
 
-MojoGrimoire.Parse.ordered 16435418126249678299
+MojoGrimoire.Parse.ordered 5909451493399574037
 
-MojoGrimoire.Parse.tupleEquality 7085358466724609995
+MojoGrimoire.Parse.tupleEquality 14746945021260389601
 
-MojoGrimoire.Parse.tupleOrder 9615886870129493546
+MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
-MojoGrimoire.Parse.tupleWriter 13609191442104421123
+MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
-MojoGrimoire.Parse.elementTy 11966968524797059748
+MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 1774917531859567845
+MojoGrimoire.Parse.Ty.withTuples 17486618929549086443
 
-MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
+MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
-MojoGrimoire.Parse.FunDecl.withTuples 11801892300891834010
+MojoGrimoire.Parse.FunDecl.withTuples 12395973197493774392
 
-MojoGrimoire.Parse.namesTuples 14238897805503375218
+MojoGrimoire.Parse.namesTuples 4189354386302456029
 
-MojoGrimoire.Parse.appliedArguments 2378461637239608590
+MojoGrimoire.Parse.appliedArguments 4186334410002796318
 
-MojoGrimoire.Parse.programTuples 3260158167624253786
+MojoGrimoire.Parse.programTuples 7720734023419694703
 
-MojoGrimoire.Parse.declareTuple 11024771987076601317
+MojoGrimoire.Parse.declareTuple 18304352298928648177
 
 
-MojoGrimoire.Parse.writtenTuples 11715758475339219366
+MojoGrimoire.Parse.writtenTuples 16442205302628422366
 
-MojoGrimoire.Parse.tuplePart 5166647348705338942
+MojoGrimoire.Parse.tuplePart 3580742161669009174
 
-MojoGrimoire.Parse.tupleComparison 6022496560313755542
+MojoGrimoire.Parse.tupleComparison 7677090338647023350
 ```

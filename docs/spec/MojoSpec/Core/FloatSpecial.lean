@@ -118,73 +118,73 @@ to print its value.
 ```pins
 MojoGrimoire.Core.SpecialFloatFormat 9403051498785229846
 
-MojoGrimoire.Core.SpecialFloatFormat.width 6790511806769108114
+MojoGrimoire.Core.SpecialFloatFormat.width 13054015992279952998
 
-MojoGrimoire.Core.SpecialFloatFormat.name 1896520551924619943
+MojoGrimoire.Core.SpecialFloatFormat.name 12282366246898415442
 
-MojoGrimoire.Core.SpecialFloatFormat.all 15312502374225435910
+MojoGrimoire.Core.SpecialFloatFormat.all 13179911842670550333
 
-MojoGrimoire.Core.SpecialFloatFormat.ofName? 4952065469809093773
+MojoGrimoire.Core.SpecialFloatFormat.ofName? 6793688830941281465
 
-MojoGrimoire.Core.SpecialFloatFormat.ofDType? 12283073359243680034
+MojoGrimoire.Core.SpecialFloatFormat.ofDType? 11309822413399918157
 
 MojoGrimoire.Core.SpecialFloat 3097845363662735677
 
-MojoGrimoire.Core.SpecialFloat.ofBits 17038432434986917046
+MojoGrimoire.Core.SpecialFloat.ofBits 4625259425817106196
 
-MojoGrimoire.Core.SpecialFloat.value 15185754728342102714
+MojoGrimoire.Core.SpecialFloat.value 7567613965140763545
 
-MojoGrimoire.Core.FloatNumber.neg 14383977424801570455
+MojoGrimoire.Core.FloatNumber.neg 5981978502572767588
 
-MojoGrimoire.Core.SpecialFloat.cast 3918206897744172677
+MojoGrimoire.Core.SpecialFloat.cast 16533442326912299313
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
+MojoGrimoire.Core.ScalarFloat.cast 12081445404907156817
 
-MojoGrimoire.Core.FloatFormat.nan 15866727762807521799
+MojoGrimoire.Core.FloatFormat.nan 2517712210517965190
 
-MojoGrimoire.Core.SpecialFloat.roundFour 5130179823877685184
+MojoGrimoire.Core.SpecialFloat.roundFour 6978598099089613327
 
-MojoGrimoire.Core.binaryExponent 16297047067533815455
+MojoGrimoire.Core.binaryExponent 2399307286565249700
 
-MojoGrimoire.Core.nearestEven 7327148449409628832
+MojoGrimoire.Core.nearestEven 548110924277582013
 
-MojoGrimoire.Core.SpecialFloat.ofFloat 17372464836001112241
+MojoGrimoire.Core.SpecialFloat.ofFloat 14037686184945277358
 
-MojoGrimoire.Core.ScalarFloat.value 17497051532536569313
+MojoGrimoire.Core.ScalarFloat.value 18372156414811768926
 
-MojoGrimoire.Core.ScalarFloat.negative 1787893253562675976
+MojoGrimoire.Core.ScalarFloat.negative 13439169261927828915
 
-MojoGrimoire.Core.ScalarFloat.exponent 3624236530984625134
+MojoGrimoire.Core.ScalarFloat.exponent 7984290079580276565
 
-MojoGrimoire.Core.ScalarFloat.significand 992828832297570380
+MojoGrimoire.Core.ScalarFloat.significand 7501511965356117969
 
-MojoGrimoire.Core.FloatFormat.hiddenBit 8629194576192992050
+MojoGrimoire.Core.FloatFormat.hiddenBit 585086003353238072
 
-MojoGrimoire.Core.SpecialFloat.ofDecimal 14769353779533495085
+MojoGrimoire.Core.SpecialFloat.ofDecimal 6717731031310699513
 
-MojoGrimoire.Core.ScalarFloat.ofDecimal 6430311498979280014
+MojoGrimoire.Core.ScalarFloat.ofDecimal 135655897137932107
 
-MojoGrimoire.Core.SpecialFloat.ofIntLiteral 11463519116113176705
+MojoGrimoire.Core.SpecialFloat.ofIntLiteral 6874975844183675286
 
-MojoGrimoire.Core.SpecialFloat.ofInt 17333750356096133283
+MojoGrimoire.Core.SpecialFloat.ofInt 4291462022966066058
 
-MojoGrimoire.Core.ScalarFloat.ofRuntimeInt 11882206276693852944
+MojoGrimoire.Core.ScalarFloat.ofRuntimeInt 6172774768262771551
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
-MojoGrimoire.Core.SpecialFloat.abs 8506273028967497407
+MojoGrimoire.Core.SpecialFloat.abs 12187762000297322434
 
-MojoGrimoire.Core.SpecialFloat.mul? 4769565728607171943
+MojoGrimoire.Core.SpecialFloat.mul? 8154639031935043998
 
-MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+MojoGrimoire.Core.FloatNumber.mul 15371773127588889796
 
-MojoGrimoire.Core.FloatCmp.evalSpecial? 8586731336536125092
+MojoGrimoire.Core.FloatCmp.evalSpecial? 11653468245465989851
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatNumber.order? 1949584794913624300
+MojoGrimoire.Core.FloatNumber.order? 18292138508246213183
 
-MojoGrimoire.Core.SpecialFloat.render? 13917678258424575802
+MojoGrimoire.Core.SpecialFloat.render? 3466087691148734168
 ```

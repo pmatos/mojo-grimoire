@@ -230,68 +230,68 @@ its convention.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 6985041296482454891
+MojoGrimoire.Check.rangeMethod 15859336576579010222
 
-MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
+MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Check.iterationMisfit 5385020133636520054
+MojoGrimoire.Check.iterationMisfit 13558840212062395865
 
-MojoGrimoire.Check.iterationResult 8210781129244449919
+MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.builtinIteration 8364736684392711597
+MojoGrimoire.Check.builtinIteration 14960901605216731727
 
-MojoGrimoire.Check.declaredResult 15085948307730834526
+MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 18224093344923808075
+MojoGrimoire.Check.fieldOf 13243844209776771288
 
-MojoGrimoire.Check.fieldNames 7433143891777129188
+MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 5054152738192320482
+MojoGrimoire.Check.typeName 16909586586443073746
 
-MojoGrimoire.Check.asCallee 1025663493490606582
+MojoGrimoire.Check.asCallee 10398533134286054982
 
-MojoGrimoire.Check.findCallee 7780148369087444773
+MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.lateGetter 1953889125103530822
+MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 11743437596454789759
+MojoGrimoire.Check.callSig 12108905616489949455
 
-MojoGrimoire.Check.methodSig 11548822019838699946
+MojoGrimoire.Check.methodSig 15390654269244063155
 
 
-MojoGrimoire.Check.builtinPrint 4224650480880936574
+MojoGrimoire.Check.builtinPrint 5034768518519786675
 
-MojoGrimoire.Check.builtinName 1574437146624738062
+MojoGrimoire.Check.builtinName 17728861036149340203
 
-MojoGrimoire.Check.builtinRange 3852222911445177486
+MojoGrimoire.Check.builtinRange 7744336694334978188
 
-MojoGrimoire.Check.rangeParams 12928518972267560427
+MojoGrimoire.Check.rangeParams 2093361510422822175
 
-MojoGrimoire.Check.copyingOf 13772169931583622724
+MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 7145012009333508102
+MojoGrimoire.Check.validTy 17894402501894909227
 
-MojoGrimoire.Check.declarableTy 9281051138973713621
+MojoGrimoire.Check.declarableTy 4606169402504399341
 
-MojoGrimoire.Check.elemBase 9024847962565783334
+MojoGrimoire.Check.elemBase 7420372467220456614
 
-MojoGrimoire.Check.byValueIn 1035613878357424913
+MojoGrimoire.Check.byValueIn 5722922393089626728
 
-MojoGrimoire.Check.passedByValue 1577395880473181318
+MojoGrimoire.Check.passedByValue 13758453338398645254
 
-MojoGrimoire.Check.consumedReceiver 4844834985538197399
+MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 13701542724540715214
+MojoGrimoire.Check.equatable 8806868057305850712
 
-MojoGrimoire.Check.fieldEquality 6402555823403147589
+MojoGrimoire.Check.fieldEquality 380827224997432843
 
-MojoGrimoire.Check.operatorNoMatch 14113842280271243426
+MojoGrimoire.Check.operatorNoMatch 10172505016072624333
 
-MojoGrimoire.Check.failedOperator 5481739824526496766
+MojoGrimoire.Check.failedOperator 1040901672830759040
 
-MojoGrimoire.Check.validParams 13586021599146582437
+MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 6117812456380080479
+MojoGrimoire.Check.StringOp.signature 10819400340295131488
 
-MojoGrimoire.Check.keptByTransfer 15765688456212963940
+MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

@@ -79,55 +79,55 @@ raises an error.
 :::
 
 ```pins
-MojoGrimoire.Interp.Arg.read 12995874260835769979
+MojoGrimoire.Interp.Arg.read 15426421189072208981
 
-MojoGrimoire.Interp.Arg.text 18084631518206715041
+MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 46975071251500187
-
-
-MojoGrimoire.Core.stringUpper 12708157678191708262
-
-MojoGrimoire.Core.stringLower 1524135086659761234
-
-MojoGrimoire.Core.stringAffixMatches 3069569755890227316
-
-MojoGrimoire.Core.intOfString 12552796595614973222
-
-MojoGrimoire.Interp.stringResult 12162414944605218007
-
-MojoGrimoire.Interp.countIn 5683089292279212206
-
-MojoGrimoire.Interp.stringCount 567930059196395281
-
-MojoGrimoire.Interp.stringIsCase 15827423845243722506
-
-MojoGrimoire.Interp.stringRepeat 15951880454848996648
-
-MojoGrimoire.Interp.stringJustify 15734127808034556141
-
-MojoGrimoire.Interp.Arg.cell 13860902591516613625
-
-MojoGrimoire.Interp.replaceIn 15548649093917179039
-
-MojoGrimoire.Interp.stringReplace 17729343003785573548
-
-MojoGrimoire.Interp.Value.hasStruct 8851364438309486455
+MojoGrimoire.Interp.stringValue 17658086217676212905
 
 
-MojoGrimoire.Interp.hexByte 16962508517438823462
+MojoGrimoire.Core.stringUpper 13762860404100406425
 
-MojoGrimoire.Interp.reprText 17194712342599124933
+MojoGrimoire.Core.stringLower 12995069881913597477
 
-MojoGrimoire.Interp.reprValue 13839235683167128638
+MojoGrimoire.Core.stringAffixMatches 16656637012084168879
+
+MojoGrimoire.Core.intOfString 18158279182383728606
+
+MojoGrimoire.Interp.stringResult 12582258141987134503
+
+MojoGrimoire.Interp.countIn 8368126203256578751
+
+MojoGrimoire.Interp.stringCount 5413914426983352144
+
+MojoGrimoire.Interp.stringIsCase 10242482704832131248
+
+MojoGrimoire.Interp.stringRepeat 9913811932121833210
+
+MojoGrimoire.Interp.stringJustify 11837070871904378399
+
+MojoGrimoire.Interp.Arg.cell 15342157288140346335
+
+MojoGrimoire.Interp.replaceIn 3134164442832557849
+
+MojoGrimoire.Interp.stringReplace 14934544153759848765
+
+MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
 
 
-MojoGrimoire.Interp.stringFormat 15412628385756557605
+MojoGrimoire.Interp.hexByte 2578265514383689843
 
-MojoGrimoire.Interp.stringJoin 4641385699738588601
+MojoGrimoire.Interp.reprText 16401424407209975598
 
-MojoGrimoire.Core.formatTemplate 15766538413868762508
+MojoGrimoire.Interp.reprValue 18159215839774890840
 
-MojoGrimoire.Interp.Value.show 9672177794868327214
+
+MojoGrimoire.Interp.stringFormat 2876538777386350066
+
+MojoGrimoire.Interp.stringJoin 5361885587653746784
+
+MojoGrimoire.Core.formatTemplate 13751744884269837875
+
+MojoGrimoire.Interp.Value.show 3843744595027837951
 
 ```

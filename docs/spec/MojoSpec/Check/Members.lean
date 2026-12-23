@@ -66,29 +66,29 @@ in declaration order, equals it.
 :::
 
 ```pins
-MojoGrimoire.Check.findFun 11627529209740234485
+MojoGrimoire.Check.findFun 2617531712778524561
 
-MojoGrimoire.Check.findMethod 3480572130732337297
+MojoGrimoire.Check.findMethod 8128808853612838083
 
-MojoGrimoire.Check.declaresDestructor 17886954654791450062
+MojoGrimoire.Check.declaresDestructor 14588162471256059080
 
-MojoGrimoire.Check.fieldTy 13685000214102700100
+MojoGrimoire.Check.fieldTy 3342129472323226436
 
-MojoGrimoire.Check.outsideElementTy 2223135852916541991
+MojoGrimoire.Check.outsideElementTy 6068131152181372763
 
-MojoGrimoire.Check.implicitMembers 2982419655766321168
+MojoGrimoire.Check.implicitMembers 11426641313847022288
 
-MojoGrimoire.Check.hasMember 16817580416946421624
+MojoGrimoire.Check.hasMember 3274137854846114089
 
-MojoGrimoire.Check.uncopyable 7124154315721977570
+MojoGrimoire.Check.uncopyable 17845624555628169130
 
-MojoGrimoire.Check.lackedMember 3552478828413949029
+MojoGrimoire.Check.lackedMember 17031351869270479104
 
-MojoGrimoire.Check.memberCallError 5741964707538953742
+MojoGrimoire.Check.memberCallError 3552758324668195594
 
-MojoGrimoire.Check.repeatsFieldwise 17611572902339508687
+MojoGrimoire.Check.repeatsFieldwise 6509758633838644828
 
-MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
+MojoGrimoire.Check.repeatedFieldwise 2880763102665129693
 
-MojoGrimoire.Check.turnedDecl 11794746015756704473
+MojoGrimoire.Check.turnedDecl 16402837330960697362
 ```

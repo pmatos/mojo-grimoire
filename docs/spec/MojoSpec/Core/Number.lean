@@ -76,65 +76,65 @@ give $`0`.
 ```pins
 MojoGrimoire.Core.NumTy 14795751172626021800
 
-MojoGrimoire.Core.NumTy.name 1932115833428094849
+MojoGrimoire.Core.NumTy.name 17115327272769759092
 
-MojoGrimoire.Core.NumTy.ofName? 14993745261050676466
+MojoGrimoire.Core.NumTy.ofName? 3407205643105183145
 
-MojoGrimoire.Core.NumTy.ofPrelude? 14842026555684484909
+MojoGrimoire.Core.NumTy.ofPrelude? 9355959469925315858
 
-MojoGrimoire.Core.NumTy.ofDType? 1006962634569510163
+MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
-MojoGrimoire.Core.NumTy.simdName 8879355554862339976
+MojoGrimoire.Core.NumTy.simdName 2373031934411418529
 
-MojoGrimoire.Core.NumTy.key 11442577814080452820
+MojoGrimoire.Core.NumTy.key 18290570475612689843
 
-MojoGrimoire.Core.NumTy.ofKey? 2773075684804885407
+MojoGrimoire.Core.NumTy.ofKey? 2402847065525082632
 
 MojoGrimoire.Core.Number 14011383565980435483
 
-MojoGrimoire.Core.Number.ty 5954831269607313354
+MojoGrimoire.Core.Number.ty 10753524422608549427
 
-MojoGrimoire.Core.Number.ofInt 864531371149240249
+MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
-MojoGrimoire.Core.Number.truth 2789203573420386280
+MojoGrimoire.Core.Number.truth 5842663789158416627
 
 MojoGrimoire.Core.IntDivision 4850715357633576328
 
-MojoGrimoire.Core.IntDivision.settled 732331977868663947
+MojoGrimoire.Core.IntDivision.settled 5630468028535701809
 
-MojoGrimoire.Core.IntKind.width 4760916758207829325
+MojoGrimoire.Core.IntKind.width 9203908657130596544
 
-MojoGrimoire.Core.IntKind.signed 2246795159117466663
+MojoGrimoire.Core.IntKind.signed 7134836562974369357
 
-MojoGrimoire.Core.NumTy.all 8485929203339710149
+MojoGrimoire.Core.NumTy.all 18343886154167035538
 
-MojoGrimoire.Core.NumTy.isInt 4534805510161596148
+MojoGrimoire.Core.NumTy.isInt 795133026133833792
 
-MojoGrimoire.Core.NumTy.isFloat 1111842246104948421
+MojoGrimoire.Core.NumTy.isFloat 14362474579781249948
 
-MojoGrimoire.Core.Number.value 6212783438929926923
+MojoGrimoire.Core.Number.value 12870760136478011429
 
-MojoGrimoire.Core.Number.toInt? 10235341180082133410
+MojoGrimoire.Core.Number.toInt? 1794935969255963948
 
-MojoGrimoire.Core.Number.cast? 5421050068149660102
+MojoGrimoire.Core.Number.cast? 8603685692609129461
 
-MojoGrimoire.Core.ScalarFloat.ofInt 10872143211978955443
+MojoGrimoire.Core.ScalarFloat.ofInt 8241367595390293542
 
-MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
+MojoGrimoire.Core.ScalarFloat.cast 12081445404907156817
 
-MojoGrimoire.Core.FloatNumber.truncate? 797184126097541389
+MojoGrimoire.Core.FloatNumber.truncate? 293652479579470427
 
-MojoGrimoire.Core.Number.ofLiteral? 8507850371464654596
+MojoGrimoire.Core.Number.ofLiteral? 1119449259631060973
 
-MojoGrimoire.Core.Number.settled 15657712806109230783
+MojoGrimoire.Core.Number.settled 6957424615997145337
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.Number.show? 4965097934777853883
+MojoGrimoire.Core.Number.show? 17578920727923370402
 
-MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
+MojoGrimoire.Core.FloatNumber.toBool 13169503225850844850
 
-MojoGrimoire.Core.ScalarFloat.render 6707467130514213344
+MojoGrimoire.Core.ScalarFloat.render 14657606400686307450
 ```

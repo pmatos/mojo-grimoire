@@ -32,15 +32,15 @@ its values is rejected.
 
 ```pins
 
-MojoGrimoire.Parse.hashConversion 7478269525017046715
+MojoGrimoire.Parse.hashConversion 1410065575776479104
 
-MojoGrimoire.Parse.hashUpdate 2534478394320191113
+MojoGrimoire.Parse.hashUpdate 2632021151706366204
 
-MojoGrimoire.Parse.placeValue 15044300402352252986
+MojoGrimoire.Parse.placeValue 15498059477092665006
 
-MojoGrimoire.Parse.hashingCall 1936645829392795073
+MojoGrimoire.Parse.hashingCall 9436691375995941600
 
-MojoGrimoire.Parse.withHash 12160784702146896636
+MojoGrimoire.Parse.withHash 10575555844058511139
 
-MojoGrimoire.Parse.hashedField 12752935588590783879
+MojoGrimoire.Parse.hashedField 2776768893159656604
 ```

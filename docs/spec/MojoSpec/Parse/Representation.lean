@@ -48,27 +48,27 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 1304806301951186733
+MojoGrimoire.Parse.structText 5843902603253786211
 
-MojoGrimoire.Parse.reprHead 12235290631816478746
+MojoGrimoire.Parse.reprHead 5083755999734564691
 
-MojoGrimoire.Parse.reprPlainSource 3692819463605970765
+MojoGrimoire.Parse.reprPlainSource 994987555569418357
 
-MojoGrimoire.Parse.reprErrorSource 14965645529133745113
+MojoGrimoire.Parse.reprErrorSource 14104076043101766696
 
-MojoGrimoire.Parse.reprListSource 20301265357480629
+MojoGrimoire.Parse.reprListSource 2931451704033071916
 
-MojoGrimoire.Parse.reprOptionalSource 15646514739403695566
+MojoGrimoire.Parse.reprOptionalSource 11670524263971118703
 
-MojoGrimoire.Parse.reprPartsSource 9126646044946360691
+MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
-MojoGrimoire.Parse.reprOwnSource 8295065147586986361
+MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 3069326946524870239
+MojoGrimoire.Parse.reprSource 7625815868942651918
 
-MojoGrimoire.Parse.reprDecl 550304607466425214
+MojoGrimoire.Parse.reprDecl 2648634728270350728
 
-MojoGrimoire.Parse.representable 1958869911740258715
+MojoGrimoire.Parse.representable 10785006588280171794
 
-MojoGrimoire.Parse.unnamedRepr 3092675624073765789
+MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 ```

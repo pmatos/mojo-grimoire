@@ -152,67 +152,67 @@ function, destroying values and evaluating `b`.
 :::
 
 ```pins
-MojoGrimoire.Interp.Result.read 5244229365969528984
+MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.explicitBuiltinCopy 5975354101903736763
+MojoGrimoire.Interp.explicitBuiltinCopy 14136170622777912716
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
-MojoGrimoire.Interp.madeBy 6109969706519058639
+MojoGrimoire.Interp.madeBy 10537991006059979376
 
-MojoGrimoire.Interp.dropMade 13483555469482145909
+MojoGrimoire.Interp.dropMade 11015394109906807040
 
-MojoGrimoire.Interp.declareWith 12240146041192731514
+MojoGrimoire.Interp.declareWith 5791832882096677551
 
-MojoGrimoire.Interp.discardWith 12356564434973242986
+MojoGrimoire.Interp.discardWith 17086231650201002710
 
-MojoGrimoire.Interp.discardDeclWith 121536540803847564
+MojoGrimoire.Interp.discardDeclWith 6243142015456426031
 
-MojoGrimoire.Interp.Result.owned 14008639374166575957
+MojoGrimoire.Interp.Result.owned 5976900713916902505
 
-MojoGrimoire.Interp.asInt 12217300068653255587
+MojoGrimoire.Interp.asInt 537558140224353902
 
-MojoGrimoire.Interp.asBool 3032059439680972558
-
-
-MojoGrimoire.Interp.lookupVar 7423283784646847486
-
-MojoGrimoire.Interp.fillTemp 15124896967112799364
-
-MojoGrimoire.Interp.intElem 1797258790640023273
-
-MojoGrimoire.Interp.testedResult 5543794586588491712
-
-MojoGrimoire.Interp.copiedTest 11492609385923160208
-
-MojoGrimoire.Interp.listMethodOn 7666564466555503741
-
-MojoGrimoire.Interp.logicWith 8340978420858972024
+MojoGrimoire.Interp.asBool 3138541744479935456
 
 
-MojoGrimoire.Interp.tempNumber 10873864522817454043
+MojoGrimoire.Interp.lookupVar 9046589251107712285
 
-MojoGrimoire.Interp.fillOrder 12179612013247539754
+MojoGrimoire.Interp.fillTemp 5520031507296554525
 
-MojoGrimoire.Interp.readRef 16452021495386654476
+MojoGrimoire.Interp.intElem 14874337496032384127
 
+MojoGrimoire.Interp.testedResult 1940447237642308953
 
-MojoGrimoire.Interp.placePart 11611937876996807550
+MojoGrimoire.Interp.copiedTest 12183279112445709472
 
-MojoGrimoire.Interp.placeResult 4799282669864729407
+MojoGrimoire.Interp.listMethodOn 14559700727794139173
 
-MojoGrimoire.Interp.writtenParts 12075689413604728870
-
-MojoGrimoire.Interp.writerCall 15812139264229774421
-
-MojoGrimoire.Interp.writeValue 876027145532378384
+MojoGrimoire.Interp.logicWith 13816343982005795447
 
 
-MojoGrimoire.Interp.destroyerCall 5928579976478970968
+MojoGrimoire.Interp.tempNumber 17033952621650161466
 
-MojoGrimoire.Interp.destroyWritten 17431185733560866644
+MojoGrimoire.Interp.fillOrder 13921814464266836030
 
-MojoGrimoire.Interp.destroyWith 9740370374193643342
+MojoGrimoire.Interp.readRef 14539357525652201071
+
+
+MojoGrimoire.Interp.placePart 6335671427953712727
+
+MojoGrimoire.Interp.placeResult 13570228524168689106
+
+MojoGrimoire.Interp.writtenParts 7873578609324648647
+
+MojoGrimoire.Interp.writerCall 745714404569803391
+
+MojoGrimoire.Interp.writeValue 3519457358724887305
+
+
+MojoGrimoire.Interp.destroyerCall 11751669333857090009
+
+MojoGrimoire.Interp.destroyWritten 12201921644101378011
+
+MojoGrimoire.Interp.destroyWith 8347060745356049753
 
 MojoGrimoire.Interp.CallTemps 3600644257054640845
 ```

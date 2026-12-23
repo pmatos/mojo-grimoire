@@ -49,31 +49,31 @@ of lanes that is not written as one, and a parameter that is not a member of
 :::
 
 ```pins
-MojoGrimoire.Parse.compOps 1546868115845841154
+MojoGrimoire.Parse.compOps 10783235882272801618
 
-MojoGrimoire.Parse.addOps 2473460508631056529
+MojoGrimoire.Parse.addOps 2834232228348425493
 
-MojoGrimoire.Parse.mulOps 15669715484347288561
+MojoGrimoire.Parse.mulOps 15721128989585286098
 
-MojoGrimoire.Parse.OpLevel 17637295615511054925
+MojoGrimoire.Parse.OpLevel 14728404743327447493
 
-MojoGrimoire.Parse.binaryLevels 5740250444058543272
+MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.powOps 9686067315553277007
+MojoGrimoire.Parse.powOps 4692272205872146578
 
-MojoGrimoire.Parse.acceptOp 9649063456534514178
+MojoGrimoire.Parse.acceptOp 38210782217467559
 
-MojoGrimoire.Parse.augOps 10506839826781507412
+MojoGrimoire.Parse.augOps 17269632916365571990
 
-MojoGrimoire.Parse.augCallee 12094097229775910933
+MojoGrimoire.Parse.augCallee 5103374817292484562
 
-MojoGrimoire.Parse.isSimdName 14027077901595894499
+MojoGrimoire.Parse.isSimdName 1694692389086477316
 
-MojoGrimoire.Parse.simdArguments 2923431170258816321
+MojoGrimoire.Parse.simdArguments 2120302520037856059
 
-MojoGrimoire.Core.NumTy.ofDType? 1006962634569510163
+MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
-MojoGrimoire.Parse.floatLiteral 4855821096396641160
+MojoGrimoire.Parse.floatLiteral 12756067411065991763
 
-MojoGrimoire.Parse.acceptIs 2493085734367138558
+MojoGrimoire.Parse.acceptIs 11372085219221123604
 ```

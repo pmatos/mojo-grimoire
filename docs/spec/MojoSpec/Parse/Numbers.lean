@@ -91,55 +91,55 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 9068541498687574994
+MojoGrimoire.Parse.given 5128869759475380658
 
-MojoGrimoire.Core.Number.ofInt 864531371149240249
+MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.balanced 14985940362272793777
+MojoGrimoire.Parse.balanced 4749072097670899197
 
-MojoGrimoire.Parse.mergedElems 14382063529450411845
+MojoGrimoire.Parse.mergedElems 6507471215900396007
 
-MojoGrimoire.Parse.foldBinary 364434974303599604
+MojoGrimoire.Parse.foldBinary 1945846629470405704
 
-MojoGrimoire.Parse.foldUnary 288115166621961438
+MojoGrimoire.Parse.foldUnary 9803134708561784031
 
-MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
+MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
-MojoGrimoire.Parse.intIndex 11266523781810639293
+MojoGrimoire.Parse.intIndex 10743970903141799291
 
-MojoGrimoire.Parse.numberCallee? 17556078145968708453
+MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
-MojoGrimoire.Parse.numberBound 18182399455066696346
+MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
-MojoGrimoire.Parse.literalNumber? 5128328026176834383
+MojoGrimoire.Parse.literalNumber? 11291291764462331427
 
-MojoGrimoire.Parse.literalTruth? 10112852268296571585
+MojoGrimoire.Parse.literalTruth? 8245221070388253719
 
-MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
+MojoGrimoire.Core.FloatNumber.toBool 13169503225850844850
 
-MojoGrimoire.Parse.float64 11244939439303880045
+MojoGrimoire.Parse.float64 16545909385476394634
 
-MojoGrimoire.Parse.powerOperands 8678282954339248552
+MojoGrimoire.Parse.powerOperands 14069520154839847929
 
-MojoGrimoire.Parse.foldIntegers 6354437978498502827
+MojoGrimoire.Parse.foldIntegers 11696251744585581405
 
-MojoGrimoire.Core.FloatOp.evalLiteral 4908392795877858380
+MojoGrimoire.Core.FloatOp.evalLiteral 7360747101960458692
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatFormat.maxFinite 2484597818601327209
+MojoGrimoire.Core.FloatFormat.maxFinite 9759899685804441055
 
-MojoGrimoire.Parse.viewable 8680347228371921032
+MojoGrimoire.Parse.viewable 5072155147125462541
 
-MojoGrimoire.Core.Param.keepsPlace 8172935082082711847
+MojoGrimoire.Core.Param.keepsPlace 6430304888679221215
 
-MojoGrimoire.Parse.wholeSlice 10199094251740563672
+MojoGrimoire.Parse.wholeSlice 2135124133628709844
 
-MojoGrimoire.Parse.wholeView 16949782736610861985
+MojoGrimoire.Parse.wholeView 1469891141094916111
 
-MojoGrimoire.Parse.takenAsList 9473424353428389595
+MojoGrimoire.Parse.takenAsList 4326356162506300392
 
-MojoGrimoire.Parse.readingView 16630196950987296231
+MojoGrimoire.Parse.readingView 14683855632774569090
 ```

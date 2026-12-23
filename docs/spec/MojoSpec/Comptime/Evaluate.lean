@@ -33,27 +33,27 @@ runs to make it, but its destructor runs when it dies.
 
 ```pins
 
-MojoGrimoire.Comptime.valueName 11774304499842307547
+MojoGrimoire.Comptime.valueName 13692197117796397034
 
-MojoGrimoire.Comptime.Stmt.valueDecl 7779429790424908397
+MojoGrimoire.Comptime.Stmt.valueDecl 9632033545973930017
 
-MojoGrimoire.Comptime.Stmt.blockValueDecl 2415064708195538679
+MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
-MojoGrimoire.Comptime.bodiless 5957934484219281026
+MojoGrimoire.Comptime.bodiless 12511601043495227629
 
-MojoGrimoire.Comptime.typeWhere 10116580910646745367
+MojoGrimoire.Comptime.typeWhere 6382734515993241693
 
-MojoGrimoire.Comptime.writtenTy 2826077385029196137
+MojoGrimoire.Comptime.writtenTy 13726509577125762528
 
-MojoGrimoire.Comptime.evalFuel 2122546974996498731
+MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 11222304321008504145
+MojoGrimoire.Comptime.evaluate 7806722720998276084
 
-MojoGrimoire.Comptime.elementValues 3190144216968652546
+MojoGrimoire.Comptime.elementValues 3808267197474360565
 
-MojoGrimoire.Comptime.reifyAll 3575825594857198175
+MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 9340391038713645541
+MojoGrimoire.Comptime.reify 14558278065113260319
 
-MojoGrimoire.Comptime.typed 7089032965488745497
+MojoGrimoire.Comptime.typed 8584177659825172468
 ```

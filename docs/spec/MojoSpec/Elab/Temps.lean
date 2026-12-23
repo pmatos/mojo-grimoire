@@ -108,37 +108,37 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
-MojoGrimoire.Elab.valueRootTy 15963160138407363991
+MojoGrimoire.Elab.valueRootTy 2626392500018926709
 
-MojoGrimoire.Elab.isTempArg 15868142850322606190
+MojoGrimoire.Elab.isTempArg 452870463063557742
 
-MojoGrimoire.Elab.tempParams 8376190202528406239
+MojoGrimoire.Elab.tempParams 11619002517782206806
 
-MojoGrimoire.Elab.Temps 17848351856455529349
+MojoGrimoire.Elab.Temps 1413253150785387039
 
-MojoGrimoire.Elab.wrapTemp 4745317682101242969
+MojoGrimoire.Elab.wrapTemp 18429620837649448093
 
-MojoGrimoire.Elab.intElemPlace 15996537637075427294
+MojoGrimoire.Elab.intElemPlace 10330907777839933515
 
-MojoGrimoire.Elab.tempPlace 11662103846508014157
+MojoGrimoire.Elab.tempPlace 11862229850688754584
 
-MojoGrimoire.Elab.tempExpr 11073257396888666744
+MojoGrimoire.Elab.tempExpr 14176685898712800133
 
-MojoGrimoire.Elab.tempArgs 9310078010881368734
+MojoGrimoire.Elab.tempArgs 13138677414949734228
 
-MojoGrimoire.Elab.tempDecls 8041399497542698968
+MojoGrimoire.Elab.tempDecls 8931579115374811654
 
-MojoGrimoire.Elab.withTemps 11318944045606890213
+MojoGrimoire.Elab.withTemps 15160033427945691899
 
-MojoGrimoire.Elab.tempStmt 13256980495755222034
+MojoGrimoire.Elab.tempStmt 10345878718632278648
 
-MojoGrimoire.Elab.tempBlock 147818026618726626
+MojoGrimoire.Elab.tempBlock 12782434361860043172
 
-MojoGrimoire.Elab.wrapLateGetters 17148253471989533787
+MojoGrimoire.Elab.wrapLateGetters 11397184581297453235
 
 MojoGrimoire.Elab.wrapLateGetters_nil 4288810768146308062
 
-MojoGrimoire.Check.computedElement 13083401612233211861
+MojoGrimoire.Check.computedElement 5651054008451001870
 
-MojoGrimoire.Elab.shownLast 3317694367779069122
+MojoGrimoire.Elab.shownLast 4010392979976920042
 ```

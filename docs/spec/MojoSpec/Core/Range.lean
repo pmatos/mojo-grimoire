@@ -86,45 +86,45 @@ when the new position wraps.
 ```pins
 MojoGrimoire.Core.IntRange 14853974271219506241
 
-MojoGrimoire.Core.IntRange.ofArgs 2819222507620237818
+MojoGrimoire.Core.IntRange.ofArgs 12943564576168305868
 
-MojoGrimoire.Core.IntRange.length 674827993674443275
+MojoGrimoire.Core.IntRange.length 8908310461363323702
 
-MojoGrimoire.Core.IntRange.get 6653265456252338281
+MojoGrimoire.Core.IntRange.get 17385568241581420380
 
-MojoGrimoire.Core.IntRange.get? 5477920206716848552
+MojoGrimoire.Core.IntRange.get? 2458619547362345291
 
-MojoGrimoire.Core.IntRange.unit 16159984945676703313
+MojoGrimoire.Core.IntRange.unit 7102963864985044211
 
-MojoGrimoire.Core.IntKind.width 4760916758207829325
+MojoGrimoire.Core.IntKind.width 9203908657130596544
 
 MojoGrimoire.Core.RangeProgression 9162678108600664349
 
-MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
+MojoGrimoire.Core.RangeProgression.strided 15996876423554781664
 
-MojoGrimoire.Core.IntKind.signed 2246795159117466663
+MojoGrimoire.Core.IntKind.signed 7134836562974369357
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
-MojoGrimoire.Core.IntKind.rangeIndex 14060903424140411381
+MojoGrimoire.Core.IntKind.rangeIndex 10370749487470959199
 
-MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
+MojoGrimoire.Core.IntRange.hasNext 13261181198450487577
 
 MojoGrimoire.Core.RangeCursor 8181615361272542955
 
-MojoGrimoire.Core.IntRange.advance? 6343130024982588761
+MojoGrimoire.Core.IntRange.advance? 2466843140798741563
 
 MojoGrimoire.Core.RangeForm 12828672632570302964
 
-MojoGrimoire.Core.IntRange.foldr 5779595200346373441
+MojoGrimoire.Core.IntRange.foldr 14825081109389698918
 
 MojoGrimoire.Core.IntBounds 6459001041082251797
 
-MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
-MojoGrimoire.Core.IntBounds.fits 6990494559881874258
+MojoGrimoire.Core.IntBounds.fits 15832075025491128436
 
-MojoGrimoire.Core.IntBounds.position 13748053019653927803
+MojoGrimoire.Core.IntBounds.position 14101872852544671840
 ```
