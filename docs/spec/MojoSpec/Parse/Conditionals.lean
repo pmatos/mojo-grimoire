@@ -18,8 +18,8 @@ What it does is written here with the statement `if`.
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places. What evaluates its operands
 before it, because a conversion or a getter waits for them, is treated alike,
-and so is a call that gives a pointer to a value that no variable holds. A chain
-of comparisons makes its value in the same way.
+and so is a call that gives a pointer to a value that no variable holds, or that
+changes a part of a subscript. A chain of comparisons makes its value in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
@@ -57,7 +57,7 @@ MojoGrimoire.Parse.Expr.splits 15069709501498919359
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 0
+MojoGrimoire.Parse.BodyScope.lower 7281025559831981585
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 

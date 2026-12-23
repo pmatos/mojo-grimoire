@@ -89,7 +89,7 @@ MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
 
-MojoGrimoire.Parse.BodyScope.lowerCall 0
+MojoGrimoire.Parse.BodyScope.lowerCall 3811474211367220460
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
