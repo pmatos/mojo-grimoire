@@ -60,15 +60,15 @@ MojoGrimoire.Parse.decoratorArgs 28262462946758720
 
 MojoGrimoire.Parse.outsideDecorators 9890381243154268275
 
-MojoGrimoire.Parse.decorators 9642594221570068820
+MojoGrimoire.Parse.decorators 14802171883946322630
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
-MojoGrimoire.Parse.MethodDecorators 238466206595499071
+MojoGrimoire.Parse.MethodDecorators 14825716978381100334
 
-MojoGrimoire.Parse.methodDecorators 8600922173868668866
+MojoGrimoire.Parse.methodDecorators 10952658583372850753
 
-MojoGrimoire.Parse.valueDecorators 13295311784255294045
+MojoGrimoire.Parse.valueDecorators 15941125953060469838
 
 MojoGrimoire.Parse.checkFieldwise 8830124463674157101
 ```
