@@ -33,7 +33,9 @@ temporaries that the arguments make run in the order of the text. Every later
 step goes in the order of the parameters: conversions, copies, the getters of
 late subscripts, reads and transfers. The two orders differ only where some
 argument has an effect before those later steps. Default values come after the
-arguments that the call gives.
+arguments that the call gives and after their conversions, and die before
+them. In `f(b=1)`, where `1` converts to the type of `b`, the default value of
+`a` is made after the conversion.
 :::
 
 :::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue MojoGrimoire.Parse.bindValueCall
@@ -76,7 +78,7 @@ MojoGrimoire.Parse.TyEnv.early 10207698667604094375
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
-MojoGrimoire.Parse.boundTo 17428868034179087756
+MojoGrimoire.Parse.boundTo 10205437308149437846
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 

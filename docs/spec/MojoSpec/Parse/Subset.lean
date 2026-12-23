@@ -135,7 +135,8 @@ A field or a method after the call of an element is outside the subset.
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
-constant or takes a parameter in brackets other than a type bounded by traits.
+constant, takes a parameter in brackets other than a type bounded by traits, or
+has a default value that must be computed (`computedDefault`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -150,7 +151,7 @@ with its parameters in scope, and the first construct is reported at the
 line recorded for its statement. A syntax error comes first. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
-overload, then an excluded default value (`defaultOutside`), then a
+overload, then a
 construct in a body. Within a body, a `for` over
 an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
@@ -194,13 +195,13 @@ MojoGrimoire.Parse.parseSubset 12864331451036674750
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 8064224329182287147
+MojoGrimoire.Parse.subsetProgram 16428757692131254646
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 503073642997310716
+MojoGrimoire.Parse.comptimeLine 16531436380803911507
 
-MojoGrimoire.Parse.programOutside 12097263665173741516
+MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
 ```

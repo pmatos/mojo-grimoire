@@ -20,8 +20,16 @@ the value of `a` first. An element of a list or a tuple literal converts as soon
 as it is evaluated.
 :::
 
+:::readable MojoGrimoire.Parse.constantTurns
+*Rule: constants come after conversions.* The constants among the arguments and
+the default values are made once every other argument is evaluated and
+converted, in the order of their parameters. In `f(1, N, 6)`, where `1` and `6`
+convert, both conversions come before the value of `N` is made, and that value
+dies first.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.inert MojoGrimoire.Parse.TyEnv.settled
-*Definition: an argument that does nothing.* A constant does nothing before
+*Definition: an argument that does nothing.* A literal does nothing before
 the call that takes it. Nor does a place found without a call, which is read
 when its value is converted, borrowed or copied. So a conversion of `x` sees
 what a later argument assigned to `x`.
@@ -37,8 +45,7 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 :::
 
 ```pins
-
-MojoGrimoire.Parse.TyEnv.waits 12283126120397035193
+MojoGrimoire.Parse.TyEnv.waits 10218343163314260655
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
@@ -49,4 +56,6 @@ MojoGrimoire.Parse.TyEnv.inert 17917919962670200934
 MojoGrimoire.Parse.TyEnv.settled 18194814828640365097
 
 MojoGrimoire.Parse.TyEnv.storedAs 148599141326192887
+
+MojoGrimoire.Parse.constantTurns 5316265460817126126
 ```

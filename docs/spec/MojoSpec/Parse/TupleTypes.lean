@@ -74,7 +74,7 @@ MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
 MojoGrimoire.Parse.FunDecl.withTuples 12395973197493774392
 
-MojoGrimoire.Parse.namesTuples 4189354386302456029
+MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 4186334410002796318
 

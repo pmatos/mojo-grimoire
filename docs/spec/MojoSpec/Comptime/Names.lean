@@ -45,7 +45,6 @@ the error of its type. The name of a type of the prelude, such as `Int` or
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
@@ -58,11 +57,11 @@ MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
 MojoGrimoire.Comptime.constantOf 15713614287339604202
 
-MojoGrimoire.Comptime.promised 7839622524545261523
+MojoGrimoire.Comptime.promised 12231161122837599063
 
 MojoGrimoire.Comptime.force 6957040282646543675
 
-MojoGrimoire.Comptime.memberOf 6598229311350627744
+MojoGrimoire.Comptime.memberOf 7209269443240763368
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 

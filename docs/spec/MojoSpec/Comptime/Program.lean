@@ -18,8 +18,9 @@ of this chapter.
 :::readable MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
-type with traits as its bounds, or a statement of compile time, or when it
-imports a question about the build. Any other
+type with traits as its bounds, a statement of compile time, or a default value
+that is computed (`computedDefault`), or when it imports a question about the
+build. Any other
 program stays as it is.
 :::
 
@@ -36,12 +37,11 @@ give it, besides its own.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.reader 7597429976786301951
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 4170460426594523562
+MojoGrimoire.Comptime.usesComptime 8356535752687516901
 
 MojoGrimoire.Comptime.openedParams 6259914376215628821
 
@@ -51,7 +51,7 @@ MojoGrimoire.Comptime.withOpened 12052467870797787606
 
 MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
-MojoGrimoire.Comptime.withDefaults 10610853811171309571
+MojoGrimoire.Comptime.withDefaults 13093609428976260506
 
 MojoGrimoire.Comptime.reached 3082191203247928445
 ```
