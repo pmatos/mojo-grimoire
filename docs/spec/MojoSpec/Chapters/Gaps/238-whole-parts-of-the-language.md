@@ -23,7 +23,12 @@ be unrecognized.
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statements `with`, `match` and `assert`.
+- The statements `match` and `assert`.
+- Some forms of `with`
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): an
+  `__exit__` for errors that is generic or takes an error of the program's
+  own type in a function declared `raises T`, a static `__enter__` or
+  `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
 - Closures, nested functions and function types that are not `thin`
   ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
   overloaded operators and the other overloaded methods that the
