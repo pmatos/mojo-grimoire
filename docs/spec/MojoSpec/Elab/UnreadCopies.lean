@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Copies that nothing reads" =>
+#doc (Manual) "Copies and results that nothing reads" =>
 
 :::moduleDocs
 :::
@@ -17,6 +17,19 @@ reference, or the element that a loop over a borrowed list or array visits.
 When the variable dies right after it, no copy is made: no copy initializer
 runs, and no destructor for the variable. A copy that copies the bits of a
 type that is not register-passable is made all the same.
+
+*Rule: a result that is not read.* A call that cannot raise itself builds its
+result in the new variable that it initializes. When the variable dies right
+after its declaration, the result dies as the call ends, before the
+temporaries that the call borrowed. An assignment, a call that may raise and
+a literal that holds the result end their temporaries first.
+:::
+
+:::readable MojoGrimoire.Elab.buildsResult
+*Definition: a call that builds its result in place.* It is a call of a
+function, a method, an initializer or a function value that does not raise,
+whatever its operands do. An explicit copy `x.copy()` and a list built from
+another, `List[T](x)`, are such calls.
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_withoutDrop MojoGrimoire.Elab.stripBlock_unmadeCopy

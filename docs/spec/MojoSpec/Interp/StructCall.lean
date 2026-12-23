@@ -43,7 +43,7 @@ A view is copied as it is. A list made from the elements of another value
 holds copies of them, made in their order: each is copied, then moved
 three times on its way into the list, before the next one is copied. The
 other value is only borrowed. If the call makes it, it is destroyed once
-the list is done.
+the list is done, and after the list itself when nothing uses the list.
 :::
 
 :::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.fieldsMoved

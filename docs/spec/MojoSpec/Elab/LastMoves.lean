@@ -71,8 +71,8 @@ is written as dying once the operands are read. The type
 and ownership rules read an explicit program that way, so a variable
 that moves is no longer initialized after its move, as after `x^`. A
 variable that dies at a copy among some operands is written as dying after
-them, and a copy that is not made as one that is made and dies at once; the
-result of a `return` dies in the cleanup that it goes to.
+them, and a copy that is not made, or a result that is not read, as one that
+is made and dies at once; the result of a `return` dies in the cleanup that it goes to.
 :::
 
 ```pins

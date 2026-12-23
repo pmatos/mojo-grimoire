@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.Return
 import MojoGrimoire.Elab.Strip
+import MojoGrimoire.Elab.TryEarly
 
 /-!
 Copies that nothing reads (#1594, rule 3 of `tests/sweep/transfers/README.md`).
@@ -16,6 +17,13 @@ it, is a use, and so is `_ = y`.
 Elaboration has already put the death of such a variable right after the
 statement that fills it. This pass takes the two as one, `unmadeOf y e`,
 which leaves `y` with no value.
+
+A call builds the value of a new variable in the variable. When nothing uses
+it, `var y = f(T(1))`, the value dies as the call ends: after the `var`
+parameters that die there, and before the temporaries that the call borrowed
+(`unreadOf`, #1592). A call that may raise builds its value elsewhere and
+moves it in once it has returned, so its temporaries die first. So they do
+before the value of an assignment, and before one that some path still uses.
 -/
 
 namespace MojoGrimoire.Elab
@@ -28,14 +36,28 @@ def withoutDrop (y : Name) : List Stmt → Option (List Stmt)
   | .drop p :: rest => if p == .var y then some rest else (withoutDrop y rest).map (.drop p :: ·)
   | _ => none
 
+/-- Whether `e` is a call of a function, a method or an initializer that does
+not raise itself, whatever its operands do: it builds its result where the
+result goes. -/
+def buildsResult (prog : Program) : Expr → Bool
+  | .withDrops e .. => buildsResult prog e
+  | .call f _ => !callRaises prog f
+  | .method _ m _ => !methodRaises prog m
+  | .callValue (.fn _ _ raises) _ _ => !raises
+  | .copy _ | .listInit _ [_] => true
+  | _ => false
+
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
-(`unmadeOf`). -/
+(`unmadeOf`). When `s` gives a new variable the result of a call, which dies
+at once, it dies as the call ends (`unreadOf`). -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
     if copiesFrom prog env e && !isTempName y && !bitCopied prog t then
       (withoutDrop y rest).map (.decl y t (some (unmadeOf y e)) :: ·)
+    else if buildsResult prog e && !isTempName y then
+      (withoutDrop y rest).map (.decl y t (some (unreadOf y e)) :: ·)
     else none
   | .assign (.var y) e =>
     if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) then
@@ -64,12 +86,10 @@ theorem stripBlock_withoutDrop {y : Name} {rest rest' : List Stmt} (h : withoutD
 theorem stripBlock_unmadeCopy {prog : Program} {env : TyEnv} {s : Stmt} {rest out : List Stmt}
     (h : unmadeCopy prog env s rest = some out) : stripBlock out = stripStmt s ++ stripBlock rest := by
   unfold unmadeCopy at h
-  split at h
+  repeat' split at h
   all_goals first
-    | (split at h
-       · obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
-         simp [stripBlock, stripStmt, unmadeOf, stripExpr, stripBlock_withoutDrop hm]
-       · cases h)
+    | (obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
+       simp [stripBlock, stripStmt, unmadeOf, unreadOf, stripExpr, stripBlock_withoutDrop hm])
     | cases h
 
 end MojoGrimoire.Elab
