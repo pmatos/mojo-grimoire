@@ -61,6 +61,12 @@ A name starts with a letter or `_` and continues with letters,
 digits and `_`.
 :::
 
+:::readable MojoGrimoire.Parse.grammarWords MojoGrimoire.Parse.quotedName
+*Definition: names in backticks.* A word of letters, digits and `_` between
+backticks is a name, whatever the word is: a keyword, `True`, `_` or a word that
+starts with a digit. Around any other word the backticks change nothing.
+:::
+
 :::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits
 *Integer literals.* Each literal denotes an exact natural number.
 The sign in `-0xF` is a separate operator. A decimal literal starts with
@@ -216,7 +222,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 934542921578649223
+MojoGrimoire.Parse.lexChars 10456468326879636213
 
 MojoGrimoire.Parse.lexLine 6243607870575604677
 
@@ -253,4 +259,8 @@ MojoGrimoire.Parse.wordsBeforeOperand 9372677984829865501
 MojoGrimoire.Parse.endsOperand 6690134386346052512
 
 MojoGrimoire.Parse.carriesOn 7577624829691208511
+
+MojoGrimoire.Parse.grammarWords 5084020889950670470
+
+MojoGrimoire.Parse.quotedName 12883527286376310277
 ```

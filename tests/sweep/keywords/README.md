@@ -219,7 +219,8 @@ take them in step 4.
 | `def f(a: Int = 1, b: Int)` | required positional argument follows optional positional argument |
 
 The name before `=` is an identifier, `mut` or one in backticks included
-(`nm_*`). Newlines may stand on either side of the `=` (`ex_newlines`), and
+(`nm_*`). A word in backticks is a name anywhere, also a keyword, `True`, `_` or
+one that starts with a digit, and `` `a` `` is `a` (`nm_quoted_*`). Newlines may stand on either side of the `=` (`ex_newlines`), and
 `f(a == 1)` is a comparison (`nm_shorthand`, `ex_cmp`).
 
 ## Classes
@@ -231,7 +232,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 887 of the 936 probes. This folder's own `behind.json`
+The model agrees with 901 of the 949 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
@@ -247,8 +248,8 @@ a syntax error, by cause:
   function as a value (`ta_value*`), or that is a list (`ta_list`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`);
-- a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
-  value other than a literal (`df_*`);
+- a parameter `*xs` (`vr_*`), a name in backticks with a space
+  (`nm_quoted_space`), and a default value other than a literal (`df_*`);
 - constructs of other features: `assert`, a result `ref[a, b]`, `Int(copy=x)`
   and a `var` argument copied before a later one converts
   (`cv_conv_order`, #1753).

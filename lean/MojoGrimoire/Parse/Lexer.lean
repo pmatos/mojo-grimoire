@@ -206,6 +206,18 @@ def scanString (line : Nat) (s : OpenString) :
     else if !s.triple && c == '\r' then throw ⟨s.opened, "unterminated string"⟩
     else scanString line { s with text := s.text.push c } fuel cs
 
+/-- The words that the grammar reads as more than a name, in some place. -/
+def grammarWords : List String :=
+  Core.Name.keywords ++
+  ["assert", "async", "await", "class", "comptime", "deinit", "del", "except", "finally", "for",
+   "from", "global", "imm", "import", "in", "is", "lambda", "match", "mut", "None", "nonlocal", "out",
+   "raise", "raises", "read", "thin", "trait", "try", "with", "yield", "_"]
+
+/-- The name written `w` between backticks, which is a name whatever `w` is:
+`w` itself, or, when `w` alone would not be one, `w` in its backticks. -/
+def quotedName (w : String) : Core.Name :=
+  if Core.Name.isIdentifier w && !grammarWords.contains w then w else "`" ++ w ++ "`"
+
 /-- The tokens completed on one physical line, the resulting bracket
 depth and any string still open. A string token keeps its opening line.
 Each step consumes characters or finishes the line. -/
@@ -237,6 +249,14 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
     else if isNameStart c then
       let name := (c :: cs).takeWhile isNameChar
       next (.ident (String.ofList name)) ((c :: cs).dropWhile isNameChar) depth
+    else if c == '`' then
+      let name := cs.takeWhile (· != '`')
+      let rest := cs.dropWhile (· != '`')
+      if rest.isEmpty then throw ⟨line, "unterminated backtick identifier"⟩
+      else if name.isEmpty then throw ⟨line, "backtick identifier must not be empty"⟩
+      else if !name.all isNameChar then
+        throw ⟨line, "a name in backticks with other characters than letters, digits and `_`"⟩
+      else next (.ident (quotedName (String.ofList name))) rest.tail depth
     else if c == '"' || c == '\'' then
       let triple := cs.take 2 == [c, c]
       lexChars line fuel (if triple then cs.drop 2 else cs) depth

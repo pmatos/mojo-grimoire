@@ -50,11 +50,12 @@ def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"
 
 /-- Reads a name where the compiler also takes every keyword, since it reads
 it with `allowKeyword`: a method's name in a struct, and the name of a field
-or a method after `.` (#268, #278). -/
+or a method after `.` (#268, #278). A keyword there is the name that
+backticks give elsewhere (`quotedName`). -/
 def memberName : P Name := do
   let some (.ident x) ← peek | fail "expected a name"
   let _ ← next
-  pure x
+  pure (if keywords.contains x then quotedName x else x)
 
 /-- Reads a name, or fails at a keyword: at the token after it for one
 that starts an expression, and at its own line otherwise. -/
