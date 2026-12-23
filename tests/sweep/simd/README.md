@@ -242,6 +242,8 @@ predicts. This folder's own `behind.json` lists the others under #1813:
 - `SIMD` with parameters missing or inferred (`c_infer*`, `n_ann_*`), a type of
   lanes that is a parameter (`n_generic2`, `w_dt*`), `v.dtype` (`p_dtype`,
   `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).
+- An unknown name after `DType` (`x_params_dbad`, `x_params_shortbad`), and a list
+  of vectors with a length that is no power of two (`x_len_list_only`).
 - `join`, `split`, `interleave` and `deinterleave` on a number of lanes that is a
   parameter (`w_l_mul*`, `w_s_split`), and a `SIMDLength` in a variable or an
   argument (`w_o_var*`, `w_o_user`). The model says that both are outside its

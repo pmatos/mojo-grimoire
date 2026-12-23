@@ -27,7 +27,7 @@ type of its own.
 
 ```pins
 
-MojoGrimoire.Comptime.conforms 5787384768636017551
+MojoGrimoire.Comptime.conforms 17970536078396594006
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 

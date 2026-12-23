@@ -114,4 +114,12 @@ def simdArguments (x : Name) : P VectorTy := do
   expectSym "]"
   pure ⟨t, n⟩
 
+/-- Reads the parameters after the name `x`, `Scalar` or `SIMD`, and gives
+the name of the type. Where they are not written out, `text` reads their
+text. -/
+def simdTypeName (x : Name) (text : P String) : P Name := do
+  match (simdArguments x).run (← get) with
+  | .ok (v, st) => set st; pure v.name
+  | .error _ => return x ++ (← text)
+
 end MojoGrimoire.Parse

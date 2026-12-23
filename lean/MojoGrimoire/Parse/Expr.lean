@@ -347,9 +347,7 @@ def primary (fuel : Nat) : P Term :=
         return .expr (.list t (← exprList n ")"))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
-        match (simdArguments x).run (← get) with
-        | .ok (v, st) => set st; return .place (.var v.name)
-        | .error _ => return .place (.var (x ++ (← bracketText (expr n) (annotation n) n)))
+        return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
