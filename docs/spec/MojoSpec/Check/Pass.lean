@@ -196,7 +196,7 @@ MojoGrimoire.Check.lift 5963033531978230434
 
 MojoGrimoire.Check.expect 7955286609129940618
 
-MojoGrimoire.Check.checkTemp 154396926766614910
+MojoGrimoire.Check.checkTemp 3976020520989589661
 
 MojoGrimoire.Check.lateErrors 15336877659919807914
 
