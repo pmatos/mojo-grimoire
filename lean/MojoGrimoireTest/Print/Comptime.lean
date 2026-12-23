@@ -54,9 +54,10 @@ private def errorLine (ls : List String) : Option Nat :=
 #guard errorLine ["def main():", "    print(1)", "    f[1, var](2)"] == some 3
 #guard errorLine ["def f[n: Int(x: Int):", "    pass"] == some 1
 
--- The model gives such a program no meaning yet.
-#guard match parseSubset "def main():\n    print(1)\n    comptime N = 3\n" with
-  | .error (.outside o) => o.line == 3 && o.message == outsideComptime
+-- An excluded construct of such a program is reported at the first line of
+-- compile-time code.
+#guard match parseSubset "def main():\n    print(1)\n    comptime if \"a\":\n        print(2)\n" with
+  | .error (.outside o) => o.line == 3
   | _ => false
 
 end MojoGrimoireTest.Print.Comptime

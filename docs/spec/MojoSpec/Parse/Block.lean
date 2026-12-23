@@ -147,5 +147,4 @@ MojoGrimoire.Parse.ifRest 998711355166700752
 MojoGrimoire.Parse.stmts 13889872791721044704
 
 MojoGrimoire.Parse.patternRest 11474770327826337812
-
 ```

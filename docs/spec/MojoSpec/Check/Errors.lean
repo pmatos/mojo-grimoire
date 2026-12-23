@@ -119,7 +119,9 @@ of these classes, each with the names or types it concerns:
   reference that may point outside the function's origin (`escapingReference`), and a use of a reference into
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
-  class for both, named by its keyword).
+  class for both, named by its keyword);
+* compile-time code: an error whose class is not chosen yet (`unclassed`),
+  with what it is.
 :::
 
 :::readable MojoGrimoire.Check.Rejection
@@ -130,7 +132,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 7384237428325905027
+MojoGrimoire.Check.CheckError 3433213566029317871
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```
