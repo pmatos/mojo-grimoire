@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements

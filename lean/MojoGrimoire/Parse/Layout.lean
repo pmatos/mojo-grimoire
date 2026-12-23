@@ -9,7 +9,7 @@ which it starts, an `indent`, and its end, a `newline`. `layout` decides at
 each line what it is.
 
 A line goes on with the statement before it when something is still needed
-there, as an operand is after an operator, whatever its column. A line that
+there, as an operand is after an operator, even if it is no deeper. A line that
 starts with what can go on with a statement that is complete, as an operator
 or a `(` does, goes on with it when it is deeper than the first line of the
 statement. Brackets change this only when they hold the arguments of a call,

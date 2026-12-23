@@ -64,8 +64,7 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
 `raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a logical line, a change of indentation and a
-`;` that starts a line start no expression.
+`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
 :::
 
 :::readable MojoGrimoire.Parse.atListField
@@ -78,7 +77,8 @@ is a member of `List` that `=` or an augmented assignment follows.
 *Definition: adjacent string literals.* In an expression, a run of string
 literal tokens forms one string. Join their decoded text in order with
 no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses.
+comment and a line break between the literals inside the parentheses. An
+error after the run is on the line of its last literal.
 A comma separates arguments, so `print("a", "b")` prints `a b`. A
 docstring must be a single token.
 :::

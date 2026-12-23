@@ -84,23 +84,20 @@ lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
 (`emptyBody`), unless the file ends after it (`docstringOnly`); an error
 at file scope is reported before it (`fileScopeError`). A docstring alone on the line
-of the `:` is also the whole body unless the next line is deeper or
-starts with `;`, which then stands where a member starts. A string
+of the `:` is also the whole body unless the next line is deeper. The members
+that are none, or have no name, are syntax errors before all others of the
+declaration (`checkMembers`). A string
 literal alone on the line after a field, when no
 `;` ends the field, is the field's docstring, and a `;` that starts the
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs". A `;` that starts a
-line among the members continues the line before when it stands right of
-the `struct`, and in a method's body when it stands right of the `def`.
+"bare expressions must not appear within structs".
 :::
 
 :::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
-(`firstFileError`). Of the others, a dedent to no enclosing indentation and
-the first error of a declaration are reported in the order of the file, the
-former when both are on one line. A program is a
+(`firstFileError`). The others are reported in the order of the file. A program is a
 sequence of structs, traits, functions and constants,
 in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
