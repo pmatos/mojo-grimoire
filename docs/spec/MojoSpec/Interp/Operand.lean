@@ -144,7 +144,16 @@ hold what it reads. Those die right after the copy, or at once when the
 operand is a value already.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
+:::readable MojoGrimoire.Interp.literalValue
+*Rule: the elements of a literal move into it.* The elements of a list or
+array literal are read in order: a place is copied, and a variable at its
+last use moves. A place written `x^` is read after all of these, without a
+move. Then each element moves into the literal, the first one first,
+wherever the literal stands: in a declaration, an argument or another
+literal.
+:::
+
+:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
 three rounds, each in order. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
@@ -176,7 +185,7 @@ MojoGrimoire.Interp.Arg 6246624517509629269
 
 MojoGrimoire.Interp.bindParams 8313348580753096570
 
-MojoGrimoire.Interp.Operand 2372424404725184576
+MojoGrimoire.Interp.Operand 843549931259546344
 
 MojoGrimoire.Interp.Pending 10586452866549952258
 
@@ -192,11 +201,11 @@ MojoGrimoire.Interp.fieldRank 12628336995969015616
 
 MojoGrimoire.Interp.loadFirst 5645646184288830864
 
-MojoGrimoire.Interp.Operand.literalRank 17999778104124164390
+MojoGrimoire.Interp.Operand.literalRank 8947369204564870480
 
 MojoGrimoire.Interp.literalValues 1621032993678331239
 
-MojoGrimoire.Interp.literalValue 4988965067594135022
+MojoGrimoire.Interp.literalValue 5151228256660999875
 
 MojoGrimoire.Interp.lateTemp 2236276111305537389
 

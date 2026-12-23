@@ -1,0 +1,21 @@
+{
+  "program": 230626801827916,
+  "outcome": "finished",
+  "stdout": [
+    "del T 4",
+    "140081518610376",
+    "del T 140731879555880"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "unoptimized": {
+    "outcome": "finished",
+    "stdout": [
+      "del T 4",
+      "4",
+      "del T 4"
+    ],
+    "class": null,
+    "diagnostic": null
+  }
+}

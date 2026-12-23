@@ -284,7 +284,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1258 probes here and 549 in
+Steps 1 to 3 of the loop are done, with 1256 probes here and 495 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -298,8 +298,8 @@ Steps 1 to 3 of the loop are done, with 1258 probes here and 549 in
 - The order of point 12, where a type error can come before a syntax error,
   is last.
 
-The model disagrees with 322 of the probes here, listed in `behind.json`, and
-reports another line for 22 of those in `tests/parse/`, marked `excused`.
+The model disagrees with 320 of the probes here, listed in `behind.json`, and
+reports another line for 20 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.

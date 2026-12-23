@@ -97,14 +97,6 @@ theorem WholeValue.toScalar {prog : Program} {t : Ty} {v : Value} (h : WholeValu
   | scalar typed => exact typed
   | struct => rcases scalar with h | h <;> cases h
 
-/-- The struct a program finds is one of its structs, under the name it was
-found by. -/
-theorem findStruct_mem {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
-    sd ∈ prog.structs ∧ sd.name = s := by
-  have mem := List.mem_of_find?_eq_some found
-  have name := List.find?_some found
-  exact ⟨mem, by simpa using name⟩
-
 /-- The field `f` of whole fields that follow the declared fields `ds`
 holds a whole value of the type that `ds` declares for it. -/
 theorem WholeFields.lookup {prog : Program} {f : Name} {t : Ty} : {ds : List (Name × Ty)} →
@@ -129,22 +121,5 @@ inductive FieldPath (prog : Program) : Ty → List Step → Ty → Prop where
   | nil {t} : FieldPath prog t [] t
   | field {s sd f t u rest} (found : findStruct prog s = some sd) (declared : fieldTy sd f = some t)
       (tail : FieldPath prog t rest u) : FieldPath prog (.struct s) (.field f :: rest) u
-
-/-- Following a path of fields from a whole value reaches a whole value of
-the type the path leads to. -/
-theorem WholeValue.get {prog : Program} {t u : Ty} {path : List Step} (typed : FieldPath prog t path u) :
-    {v : Value} → WholeValue prog t v → ∃ w, v.get path = some w ∧ WholeValue prog u w := by
-  induction typed with
-  | nil => intro v h; exact ⟨v, rfl, h⟩
-  | @field s sd f t u rest found declared tail ih =>
-    intro v h
-    cases h with
-    | scalar typed => cases typed
-    | struct found' fields =>
-      rw [found] at found'
-      cases found'
-      obtain ⟨w, look, whole⟩ := fields.lookup declared
-      obtain ⟨w', get, whole'⟩ := ih whole
-      exact ⟨w', by simp [Value.get, look, get], whole'⟩
 
 end MojoGrimoire.Soundness

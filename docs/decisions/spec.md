@@ -262,14 +262,11 @@ failed. It restores the elan installer that `ci.yml` saves, and saves the
 Lean toolchain and Verso's build for `main`, since CI on `main` does not
 render the spec.
 
-A newer push to `main` cancels a `build` still running, so a burst of merges
-renders the spec once, from its last commit. The `deploy` job is never
-cancelled: it has its own concurrency group, a newer deploy waits for it, and
-a deploy still waiting is replaced by a newer one. Pages serves the last
-finished deploy until the next one finishes, so a cancelled build leaves the
-site as it was. Over 100 pushes from 2026-12-13 to 2026-12-17, 22 came less
-than a build's 7.5 minutes after the one before; cancelling those builds
-would have left the site at most 19 minutes behind `main`.
+A newer push to `main` waits for a run in progress, and replaces any push
+that waited before it, so the site is at most two runs behind `main`. Until
+2026-12-23 it cancelled the build in progress. Replayed over the last 144
+pushes with a run of 20 minutes, that left the site up to 96 minutes behind,
+and waiting leaves it at most 40.
 
 Rejected: building the site nightly. It would leave the site up to a day
 behind `main` and catch no breakage that the merge queue's `spec` hook does

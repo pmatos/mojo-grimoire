@@ -7,7 +7,6 @@
     "implicit/meth_impl": 1753,
     "implicit/moveimpl": 1753,
     "implicit/no_params": 1753,
-    "implicit/opt_c2": 1753,
     "implicit/ord_var_copy": 1753,
     "implicit/ord_var_copy2": 1753,
     "implicit/r_4": 1753,

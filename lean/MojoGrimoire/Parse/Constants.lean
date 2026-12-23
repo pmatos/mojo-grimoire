@@ -19,6 +19,13 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- Reads the name of a trait, or a function type that is one. -/
+def boundName (fuel : Nat) : P Name := do
+  unless ← atKw "def" do return ← name
+  match ← annotation fuel with
+  | .struct k => pure k
+  | _ => fail "expected a trait"
+
 /-- Reads what follows the `:` of a parameter in brackets: names joined by
 `&`, or a type that is no name. -/
 def paramBound (fuel : Nat) : P (List Name × Ty) := do
@@ -35,7 +42,7 @@ where
   names : Nat → P (List Name)
     | 0 => fail "a bound too long"
     | n + 1 => do
-      let k ← name
+      let k ← boundName n
       if ← acceptSym "&" then pure (k :: (← names n)) else pure [k]
 
 /-- Reads parameters in brackets after their `[`, up to their `]`. After `*`

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TypedArg MojoGrimoire.Parse.argumentFor MojoGrimoire.Parse.callFor
+:::readable MojoGrimoire.Parse.argumentFor MojoGrimoire.Parse.callFor
 *Rule: the type of the arguments.* The first argument gives the type $`T` of
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
@@ -71,8 +71,6 @@ which convert to it. Anything but a type in the brackets is
 :::
 
 ```pins
-
-MojoGrimoire.Parse.TypedArg 5473650941349002676
 
 MojoGrimoire.Parse.argumentFor 5366040928508031086
 

@@ -122,8 +122,8 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
   "print(xs.__lt__(ys))"] (.unknownAttribute "List" "__lt__")
 -- The receiver may be a literal or a new list (#1600). A call that gives a
 -- number is outside the subset (#206).
-#guard runMain ["print([1].__lt__([2]))"] == some (.finished ["True"])
-#guard runMain ["print(List[Int]().__eq__(List[Int]()))"] == some (.finished ["True"])
+#guard prints ["print([1].__lt__([2]))"] ["True"]
+#guard prints ["print(List[Int]().__eq__(List[Int]()))"] ["True"]
 #guard parseSubset ("\n".intercalate (pre ++ ["def main():", "    var a = [1]",
   "    print(len(a).__lt__(1))"])) matches .error (.outside _)
 
