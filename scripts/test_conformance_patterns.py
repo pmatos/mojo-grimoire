@@ -143,7 +143,9 @@ class EmptyOptional(unittest.TestCase):
 
     def observe(self, stdout, code=-4, program=program):
         build = subprocess.CompletedProcess([], 0, "", "")
-        run = subprocess.CompletedProcess([], code, stdout, "runtime detail\n")
+        run = subprocess.CompletedProcess(
+            [], code, stdout.encode(), b"runtime detail\n"
+        )
         with mock.patch(
             "conformance_compiler.subprocess.run", side_effect=[build, run]
         ):
