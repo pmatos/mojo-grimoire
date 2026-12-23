@@ -342,7 +342,7 @@ def listCall (equal : Bool → Ty → Side → Side → EvalM Bool) (t : Option 
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit)
     (copy : Value → EvalM Value) (move : Option (Value → EvalM Value)) (before : EvalM Unit) (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
-  let m := if m == "__iter__" && (t matches some (.listIter _ .consuming))
+  let m := if (toArrayLength? m).isSome || m == "__iter__" && (t matches some (.listIter _ .consuming))
     then "$intoIter" else m
   let (ss, ts) ← listArgs operand load drop copy (t.any isView) m args
   before

@@ -126,7 +126,7 @@ def cutBehind (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (
   starts.reverse.findSome? fun s =>
     let line := (ts.drop s.index).takeWhile (·.tok != .newline)
     (List.range line.length).reverse.findSome? fun i =>
-      let body := ts.take (s.index + i + 1) ++ ⟨.newline, s.line⟩ :: endBlocks (markedLine n s.line) s.line s.opened
+      let body := ts.take (s.index + i + 1) ++ ⟨.sym ";", s.line⟩ :: endBlocks (markedLine n s.line) s.line s.opened
       if (s.word == "var" && i < 2) || (errorWith ps k body).isSome then none else some body
 
 /-- The body `ts` of the function at `k` in the file `ps` with its syntax error

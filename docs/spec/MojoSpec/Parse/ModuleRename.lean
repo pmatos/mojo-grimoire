@@ -62,7 +62,7 @@ MojoGrimoire.Parse.renameHeader 11322856496654507817
 
 MojoGrimoire.Parse.importError 2732816346610835139
 
-MojoGrimoire.Parse.renameImport 14465511371953495262
+MojoGrimoire.Parse.renameImport 11722598785566339201
 
 MojoGrimoire.Parse.renameSimple 2007580872942164346
 
@@ -78,7 +78,7 @@ MojoGrimoire.Parse.renameLine.renameLineIn 903623871929288724
 
 MojoGrimoire.Parse.renameDeclared 11354686202883187808
 
-MojoGrimoire.Parse.renameLines 10228811882138390654
+MojoGrimoire.Parse.renameLines 14119502878584381516
 
 MojoGrimoire.Parse.renameItem 4532340580368881597
 ```

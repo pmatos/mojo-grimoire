@@ -321,16 +321,15 @@ Steps 1 to 3 of the loop are done, with 1300 probes here and 547 in
   loop over an unknown name is outside the subset). The model takes each syntax
   error for a name that nothing declares, at its place, and reports the first
   error that this program has. Of 8,000 random programs
-  with two or three errors, compiler and model agree on 7,793. Nearly all of
-  the others have a nested function whose name is on the next line, which the
-  model has not (#937). Of 4,210 programs of the test suite that were broken at
+  with two or three errors, compiler and model agree on 7,974. Most of
+  the others have a nested function whose name is on the next line (#937). Of 4,210 programs of the test suite that were broken at
   random, once or twice, compiler and model agree on 4,051, on the line of a
   syntax error or on the class of another. The second half of them, 2,099, was
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 299 of the probes here, listed in `behind.json`, and
-reports another line for 18 of those in `tests/parse/`, marked `excused`.
+The model disagrees with 295 of the probes here, listed in `behind.json`, and
+reports another line for 17 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.

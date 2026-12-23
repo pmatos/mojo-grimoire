@@ -88,7 +88,7 @@ MojoGrimoire.Parse.fileTokens 7728067423888281620
 
 MojoGrimoire.Parse.PieceKey 884741672274766764
 
-MojoGrimoire.Parse.PieceKey.before 15182102446799337725
+MojoGrimoire.Parse.PieceKey.before 13833074997608404734
 
 MojoGrimoire.Parse.pieceAt 5784392949277919986
 
@@ -100,5 +100,5 @@ MojoGrimoire.Parse.pieceOrder 4829471128468084772
 
 MojoGrimoire.Parse.Piece.startsBy 2440807589778278998
 
-MojoGrimoire.Parse.pieceOfLine 17582160404468347354
+MojoGrimoire.Parse.pieceOfLine 2143931379274849324
 ```

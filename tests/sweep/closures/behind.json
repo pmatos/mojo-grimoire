@@ -229,6 +229,7 @@
     "closures/mk_never_called_move": 937,
     "closures/mk_never_called_t": 937,
     "closures/mk_nocopy": 937,
+    "closures/mk_nomove": 937,
     "closures/mk_order_of_list": 937,
     "closures/mk_order_of_use": 937,
     "closures/mk_two": 937,

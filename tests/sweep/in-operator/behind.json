@@ -3,7 +3,6 @@
   "behind": {
     "in-operator/er_in_left_unknown": 1770,
     "in-operator/er_in_noncontains_unknown": 1770,
-    "in-operator/er_in_wt": 1770,
     "in-operator/in_array": 1770,
     "in-operator/in_as_stmt": 1770,
     "in-operator/in_chain": 1770,

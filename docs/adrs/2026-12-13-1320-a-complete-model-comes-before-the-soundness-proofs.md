@@ -13,14 +13,17 @@ scope of the roadmap, work goes to the model, in this order of need:
 1. the language the model lacks (gate GM below), widest use first;
 2. conformance at scale: more programs from the compiler's tests, the
    manual and the generators;
-3. proofs, only after GM, restated on the complete model.
+3. proofs.
+
+The proofs are repaired beside this work since 2026-12-23, by the human's
+ruling, the easiest first and the harder parts as features arrive. No
+feature waits for a proof.
 
 Gate GM, a complete v1 model, comes before gate G2: every construct of the
 roadmap's v1 scope runs in the model, or leaves the subset by a ruling,
 and the suite agrees with the compiler except where `known.json` says
-otherwise. Epic #30 (soundness) is parked until GM. The proofs already
-written stay in the repository and build nightly, outside the PR gate
-(ADR-2026-12-13-1321). The human ruled this on 2026-12-13.
+otherwise. The proofs already written stay in the repository, and those
+that hold build nightly, outside the PR gate (ADR-2026-12-13-1321). The human ruled this on 2026-12-13.
 
 ## Why
 

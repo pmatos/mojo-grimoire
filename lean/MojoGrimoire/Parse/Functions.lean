@@ -20,9 +20,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- An inferred argument with the type that a variable holding it has. -/
-abbrev TypedArg := Expr × Option Ty
-
 /-- The argument `r` where a value of the type `t` is read, when it is one or
 becomes one. A literal of a float beside an integer stays under the
 conversion, which is an error of its own. -/

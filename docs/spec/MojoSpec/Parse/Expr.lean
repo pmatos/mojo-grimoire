@@ -113,11 +113,13 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
  & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
- & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
+ & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
-An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). The
+An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). A
+`lambda` has the form that `lambdaRest` gives, and is looser than every
+operator. The
 rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left, and a conditional to
@@ -185,7 +187,7 @@ MojoGrimoire.Parse.startsOperand 13913076104536322388
 
 MojoGrimoire.Parse.stringRest 18255458067004723072
 
-MojoGrimoire.Parse.expr 375479374676040240
+MojoGrimoire.Parse.expr 15177541071817879316
 
 MojoGrimoire.Parse.orRest 7078733576157587827
 
@@ -199,9 +201,9 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 12890220140032712533
+MojoGrimoire.Parse.trailers 2697843065081949331
 
-MojoGrimoire.Parse.primary 3608480620724400687
+MojoGrimoire.Parse.primary 15136216041810601394
 
 
 MojoGrimoire.Parse.exprList 9371572756956909137

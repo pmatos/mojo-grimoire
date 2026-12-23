@@ -1,0 +1,13 @@
+{
+  "program": 218297211455739,
+  "outcome": "finished",
+  "stdout": [
+    "no 2",
+    "wdrop 1 2",
+    "drop 1",
+    "drop 2",
+    "tail"
+  ],
+  "class": null,
+  "diagnostic": null
+}
