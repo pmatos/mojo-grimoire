@@ -18,7 +18,7 @@ variables in scope.
 name bound with `ref` stands for the places that it is bound to.
 :::
 
-:::readable MojoGrimoire.Parse.pointerMade MojoGrimoire.Parse.pointerCreation? MojoGrimoire.Parse.typedArguments MojoGrimoire.Parse.madeRoot?
+:::readable MojoGrimoire.Parse.pointerMade MojoGrimoire.Parse.pointerCreation? MojoGrimoire.Parse.typedArguments
 *Rule: `Pointer(to=e)`.* When `e` is a place, the pointer points to it.
 Otherwise a hidden variable holds the value of `e`, and the pointer points to
 that. Any other arguments fit no initializer, `noMatchingInit`. A program's own
@@ -46,8 +46,6 @@ MojoGrimoire.Parse.pointerMade 14902998576299473584
 MojoGrimoire.Parse.pointerCreation? 2510326995380615639
 
 MojoGrimoire.Parse.typedArguments 9540650330006724060
-
-MojoGrimoire.Parse.madeRoot? 16447188835369939787
 
 MojoGrimoire.Parse.TyEnv.settle 2166847070122451087
 
