@@ -22,8 +22,7 @@ construction or $`p \mathrel{+}= e` calls.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-or of a quoted literal that are not specified yet, such as `find` or
-`strip`, when called, or when they are not methods, such as
+or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`). A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
@@ -94,7 +93,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 9387147379225504251
+MojoGrimoire.Parse.TypedScope.memberOutside 2089086500476412997
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -138,5 +137,5 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 5500050322009214146
+MojoGrimoire.Parse.inferSimpleStmt 7089965475632201476
 ```

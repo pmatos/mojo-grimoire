@@ -4,7 +4,7 @@ import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
-import MojoGrimoire.Check.String
+import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.TableCalls
@@ -45,6 +45,7 @@ def typeName : Ty → Name
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
+  | .listIter (.struct "$text") (.view _) => "StringSpan"
   | .listIter _ (.view _) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
@@ -124,7 +125,7 @@ that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). Numbers of a kind that a function of `std.math`
 does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
-  if let some op := stringOp f then pure op.signature else
+  if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
@@ -293,7 +294,8 @@ def builtinPrint (prog : Program) : Bool :=
   builtinName prog "print"
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
-integer length. Struct fields have their declared types. -/
+integer length. Struct fields have their declared types. A view of a text
+has methods alone (`boundSpanMember`). -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
@@ -301,6 +303,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
     let some sd := dataStruct prog s | throw (.unknownStruct s)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
+  | .listIter (.struct "$text") _ => throw (boundSpanMember f)
   | t => throw (.unknownAttribute (typeName t) f)
 
 /-- The names of the fields of a value of type `t`: none unless `t` is a
@@ -320,6 +323,7 @@ one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r _ =>
     !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

@@ -38,7 +38,8 @@ index or slice receives its own diagnostic. A list has `__add__`, `__mul__`, `__
 it declares and those its comparison traits supply. A function value has
 `__call__` only. `None` has none, nor has $`?`. A quoted literal has
 the members of its own type (`literalHasMember`).
-A view has `__eq__`, `__ne__` and `__bool__`.
+A view has `__eq__`, `__ne__` and `__bool__`, and a view of a text
+what the operations on texts allow.
 :::
 
 :::readable MojoGrimoire.Check.boolLiteralMisfit
@@ -205,7 +206,7 @@ MojoGrimoire.Check.repeatMisfit 14448370702168320740
 
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.StringOp.ofMethod 16868345656771508901
+MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
 
 MojoGrimoire.Check.textual 13132904508370128358
 

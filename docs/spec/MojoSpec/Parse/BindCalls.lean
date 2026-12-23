@@ -27,10 +27,16 @@ parameter of the method that it calls is not filled.
 does, and those within a subscript before the subscript.
 :::
 
-:::readable MojoGrimoire.Parse.sortBrackets MojoGrimoire.Parse.bindSort
+:::readable MojoGrimoire.Parse.bracketsOf MojoGrimoire.Parse.bindSort
 *Rule: `sort[…](xs)`.* The brackets may give `stable`, a `Bool` that says whether
 equal elements keep their order, and `T`, the type of the elements, both by
 keyword. Anything else in them is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Parse.turnFunction MojoGrimoire.Parse.turnCall MojoGrimoire.Parse.bindTurn
+*Rule: `rotate_bits_left[k](x)`.* The count $`k` of a turn of bits stands in
+brackets, with or without its name `shift`, and is a whole number. The call
+binds its argument $`x` as any other call does.
 :::
 
 ```pins
@@ -38,7 +44,7 @@ MojoGrimoire.Parse.bindBinary 16431434603628863863
 
 MojoGrimoire.Parse.bindPlace 2504218784981348193
 
-MojoGrimoire.Parse.bindExpr 9830717993113872369
+MojoGrimoire.Parse.bindExpr 13604399311925136542
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
@@ -46,7 +52,13 @@ MojoGrimoire.Parse.bindCalls 10584459060873027930
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
-MojoGrimoire.Parse.sortBrackets 4343516144014940369
-
 MojoGrimoire.Parse.bindSort 11739208403584474822
+
+MojoGrimoire.Parse.bracketsOf 9595222516154592173
+
+MojoGrimoire.Parse.turnFunction 17238745734769611230
+
+MojoGrimoire.Parse.turnCall 16316931514190888672
+
+MojoGrimoire.Parse.bindTurn 17708959770519871421
 ```

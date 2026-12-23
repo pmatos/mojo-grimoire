@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Core.TextView
 import MojoGrimoire.Core.Vector
 
 /-!
@@ -32,7 +33,8 @@ the program declares as a struct: one of tuples, of optional values, of
 dictionaries, of their pairs or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
   -- A type of vectors is declared in the same way (#1813).
-  isTupleName s || isOptionalName s || isLibraryName s || isVectorName s || s == sliceTyName
+  isTupleName s || isOptionalName s || isLibraryName s || isVectorName s || s == sliceTyName ||
+    s == staticName -- `StaticString` is written with no arguments either.
 
 /-- Whether `t` is a type whose name `isAppliedName` accepts. -/
 def isAppliedTy : Ty → Bool

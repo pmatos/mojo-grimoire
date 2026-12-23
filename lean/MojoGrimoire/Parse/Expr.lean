@@ -374,7 +374,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let e ← expr n
+    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
     let e := x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
@@ -409,11 +409,28 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
+/-- Reads an index given by keyword: an expression, or a slice, as a call
+whose name is the slice's (`sliceCall`). -/
+def keywordIndex (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    let start ← sliceBound n [":", "]", ","]
+    unless ← acceptSym ":" do
+      let some e := start | fail "expected an index"
+      return e
+    let stop ← sliceBound n [":", "]", ","]
+    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
+    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
+    return .call m vs
+
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+  | n + 1 => do
+    if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
+    ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the

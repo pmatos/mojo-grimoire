@@ -239,6 +239,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)
+  | .string s => do
+    -- The methods of a view of a text that are no operations on the text.
+    unless ["copy", "__iter__", "$reading", "$moveIterator"].contains m do
+      stuck s!"unknown method {m} of a view of a text"
+    dropPre
+    fin 0 [] (pure .none) []
+    pure (.ref (← alloc (.string s)))
   | _ => stuck "a method call on a value that is not a struct"
 
 end MojoGrimoire.Interp

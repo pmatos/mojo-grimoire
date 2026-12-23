@@ -102,8 +102,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
-  if let some op := Check.stringOp f then
-    return ← stringResult fuel op (prepare op.signature.params args) load drop cleanup
+  if let (some op, some sig) := (Check.stringOp f, Check.stringSig f) then
+    return ← stringResult fuel op (prepare sig.params args) load drop cleanup
   if let (some (_, op, _), some sig) := (Check.numInPlaceOp f, Check.numInPlaceSig f) then
     return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
   if let (some c, some sig) := (VectorCall.ofName? f, Check.vectorSig f) then

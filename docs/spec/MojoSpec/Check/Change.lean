@@ -89,7 +89,8 @@ $`\mathsf{Int}`, `n[i]`, is read late in the same way, with the places its
 index reads: `show(n[xs[0]], grow(xs))` is rejected when `grow` changes
 `xs`, but not as an element of a literal that stands, which reads it in
 its turn; what the getters in its index destroy once they are called,
-and every part of it, is not read again (`dropCovered`). The same rule applies
+and every part of it, is not read again (`dropCovered`), and neither is what
+dies once a literal among the operands is built. The same rule applies
 to the first element of a bare literal, including one passed to `len`.
 For example, `[w[0], take(w^)]` is rejected. So is
 `[sel(xs[0], y), grow(xs)]` when `sel` returns a reference with both
@@ -169,13 +170,13 @@ MojoGrimoire.Check.requireUnchanged 2176942733294953472
 
 MojoGrimoire.Check.recheckLocs 6790993067982289375
 
-MojoGrimoire.Check.lateLocs 11908535145180963945
+MojoGrimoire.Check.lateLocs 10143544242849282641
 
 MojoGrimoire.Check.locsOf 432649671253832228
 
 MojoGrimoire.Check.nestedLocs 2103134928815743318
 
-MojoGrimoire.Check.literalLocs 16157216884428557224
+MojoGrimoire.Check.literalLocs 4583675820385524574
 
 MojoGrimoire.Check.recheckPlaces 2539132271786301990
 
@@ -213,5 +214,5 @@ MojoGrimoire.Check.calleeParams 7044324003262474580
 
 MojoGrimoire.Check.getterArgLocs 11512054390920888132
 
-MojoGrimoire.Check.viewedLocs 14051263330292673984
+MojoGrimoire.Check.viewedLocs 5654875288269135059
 ```
