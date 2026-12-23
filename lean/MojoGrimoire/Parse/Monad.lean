@@ -68,6 +68,8 @@ structure PState where
   /-- The markers of the functions read so far, under the names that
   `defaults` uses. -/
   markers : List (Name × Markers) := []
+  /-- The decorators of the declarations read so far, as in the program. -/
+  decorators : List (Name × List Decorator) := []
   /-- The names that the file imports. -/
   imports : List Name := []
   /-- The parameters in brackets and the claims of the declarations read so

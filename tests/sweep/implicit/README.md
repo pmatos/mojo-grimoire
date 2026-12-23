@@ -142,14 +142,13 @@ still misses under #1753:
 - A `var` argument that is copied, with a conversion after it, is copied
   after that conversion instead of before it (`ord_var_copy`,
   `ord_var_copy2`, `r_4`, `r_7`).
-- `@implicit` with parentheses or written twice (`paren`, `twice`, `dep`), a
-  `ref` with a type (`refbind`, `vref`, `vref2`), an argument given by its
+- A `ref` with a type (`refbind`, `vref`, `vref2`), an argument given by its
   keyword (`expl_kw`) and a default value that converts (`deflt`) are not
   read.
 - An `Optional` moves no value with a move initializer into itself
   (`opt_c2`).
-- A misplaced decorator is a syntax error, and the recorded rejection has no
-  class to compare with (`copyimpl`, `def_impl`, `meth_impl`, `moveimpl`,
+- A misplaced decorator in a struct is a syntax error, and the recorded
+  rejection has no class to compare with (`copyimpl`, `meth_impl`, `moveimpl`,
   `no_params`, `two_req`).
 - A list literal passed to a struct has another error class
   (`listlit_arg`).

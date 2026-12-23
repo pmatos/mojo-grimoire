@@ -283,8 +283,8 @@ def declared (r : Reader) : M Program := do
         order := order ++ (← ordered do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
-          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1)).eraseDups do
-            if x.startsWith (sd.name ++ ".") then copyDefaults r x x names)
+          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
+            if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x names)
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
           if fd.name == "__init__" then body (.replaced i k) fd names facts []
