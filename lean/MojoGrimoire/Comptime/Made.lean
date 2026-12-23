@@ -31,7 +31,7 @@ among them are made last. A conversion makes a value of any argument when the
 program `p` declares one, and a default value is a constant too. -/
 def movesConstants (p : Program) (args : List MadeArg) : Bool :=
   let after := args.dropWhile fun (_, made) => !made
-  after.any fun (e, made) => !made && (hasConversions p || mayAct e) || p.defaults.any (·.2.any (madeConstant ·.2))
+  after.any fun (e, made) => !made && (hasConversions p || mayAct (splitKeyword e).2) || p.defaults.any (·.2.any (madeConstant ·.2))
 
 /-- The call of the declaration `c` with the arguments `args`, its constants
 last, or none when they do not fill its parameters. -/
@@ -47,13 +47,15 @@ def constantsLast (c : Callee) (args : List MadeArg) : Option Expr := do
   guard (all.length == c.params.length)
   pure (.call (boundCallee (turnedCallee (all.map (·.1)) c.cand.name)) (all.map (·.2)))
 
-/-- The declaration that a call of `f` runs, when it is the only one of its
-name in the program `p`. -/
-def onlyCallee (p : Program) (f : Name) : Option Callee :=
+/-- The declaration that a call of `f` with the arguments `args` runs, when it is
+the only one of its name in the program `p`, or an initializer that the call
+names (`taggedInit`). -/
+def onlyCallee (p : Program) (f : Name) (args : List MadeArg) : Option Callee :=
+  let tag := (args.getLast?.bind fun (e, _) => (splitKeyword e).1).filter (·.startsWith "$o")
   let cs := match findStruct p f with
     | some sd => initCallees p sd
     | none => funCallees p f
-  match cs with
+  match cs.filter fun c => tag.all fun x => c.params.any (·.1.name == x) with
   | [c] => some c
   | _ => none
 
@@ -85,6 +87,9 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
   let p := (← get).out
   let flagged (src out : List Expr) : M (List MadeArg) := do
     -- A trait has given the values of some parameters (`withTraitValues`).
+    if let some last := out.getLast?.filter fun _ => src.length + 1 == out.length then
+      if (splitKeyword last).1.any (·.startsWith "$o") then
+        return (← (src.zip out).mapM fun (s, o) => do pure (o, ← makesConstant r sc s)) ++ [(last, false)]
     if src.length != out.length then return out.map fun o => (o, madeConstant (splitKeyword o).2)
     (src.zip out).mapM fun (s, o) => do pure (o, ← makesConstant r sc s)
   let viaMethod (recv : Expr) (m : Name) (args : List MadeArg) : M (Option Expr) := do
@@ -95,7 +100,12 @@ def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
   let other ← match e, out with
     | .call _ src, .call f args | .callValue _ _ src, .call f args =>
       let args ← flagged src args
-      pure (if movesConstants p args then (onlyCallee p f).bind (constantsLast · args) else none)
+      if !movesConstants p args then pure none else
+        let c := onlyCallee p f args
+        -- The name of the copy for this number of arguments changes with each initializer that is added.
+        if (findStruct p f).isSome && c.any (fun c => c.params.any (·.2.kind == .variadic) && c.params.any (·.1.name.startsWith "$o")) then
+          outside "a constant before other arguments of an initializer with `*xs` and parameters in brackets"
+        pure (c.bind (constantsLast · args))
     | .method q _ src, .method q' m args | .callValue _ (.place (.field q _)) src, .method q' m args =>
       let args ← flagged src args
       -- `S.m(x, …)` gives the receiver as an argument.

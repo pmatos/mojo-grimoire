@@ -51,14 +51,6 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .num k => .call k.name args
   | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
-/-- The initializers of the struct `s` as written, by their names in
-`Program.defaults` with their parameters: its fields for the one that
-`@fieldwise_init` gives. -/
-def initParams (sd : StructDecl) : List (Name × List Param) :=
-  let inits := (sd.earlierInits ++ sd.init.toList).zipIdx
-  (if sd.fieldwiseInit then [("", sd.fields.map fun (f, t) => ⟨.read, f, t⟩)] else []) ++
-    inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
-
 /-- Tries each of the readings `xs` in order, and gives the first that is not
 rejected, or the error of the last. -/
 def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
@@ -70,20 +62,6 @@ def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
     | .ok (b, st) => set st; pure b
     | .error (.rejected _) => firstOf other f as
     | .error e => throw e
-
-/-- Creates a value of the struct `s`, which has parameters, with the
-arguments `args`: those that the brackets `brackets` leave open come from the
-arguments of the call. -/
-def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Expr := do
-  let some sd ← sourceStruct? s | outside "a struct that is not there"
-  let sig := (signature? (← get).source s).getD {}
-  let source := (← get).source
-  let one (init : Name × List Param) : M Expr := do
-    let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
-    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
-    pure (.call (← requestStruct r s params) args)
-  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
 
 /-- The functions of the program named `g`, each with its index and its
 signature in brackets. -/

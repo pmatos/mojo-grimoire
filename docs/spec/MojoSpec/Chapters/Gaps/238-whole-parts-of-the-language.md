@@ -48,7 +48,7 @@ be unrecognized.
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): packs of
   several types, `[*Ts: Copyable](*xs: *Ts)`, values in brackets,
   `[*ns: Int]`, keywords, `var **k: Int`, and such a function used as a value.
-- An initializer with parameters of its own in brackets,
+- A conversion by an `@implicit` initializer with parameters of its own in brackets,
   `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
   that have the same parameters for one type, such as `f(self, x: Int)` and
   `f(self, x: Self.T)` in `Box[Int]`

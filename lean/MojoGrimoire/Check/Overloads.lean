@@ -120,7 +120,8 @@ def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
 
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p`, which are more for one taken in memory (`memoryMismatches`), such as a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
-a place that may change, and no `out` parameter is a caller's. -/
+a place that may change, and no `out` parameter is a caller's. A constant `Bool` is
+copied for a `var` parameter, as a variable is. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := byValueIn prog p.ty
   let lvalue := a.form matches .place _
@@ -128,9 +129,9 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let literal := a.untypedLiteral
   match p.conv with
   | .read => some (if literal then 1 else if a.inMemory || standsForPack p.name then memoryMismatches reg a else if value && !(reg && a.constant) then 1 else 0)
-  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue then 2 else 0))
+  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue || a.constant && a.ty == some .bool then 2 else 0))
   | .ref => some (if literal then 1
-    else (if reg then 1 else 0) + (if value then 1 else 0))
+    else (if reg then 1 else 0) + (if value && !(reg && a.constant) then 1 else 0))
   | .mutable => match a.form with
     | .place m => if m then some (if reg then 1 else 0) else none
     | _ => none

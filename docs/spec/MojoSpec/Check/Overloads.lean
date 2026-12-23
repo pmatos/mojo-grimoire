@@ -95,7 +95,9 @@ parameter, which takes it in memory; by one more when it is a temporary
 passed to a `ref` parameter; by two when it is a place passed to a `var`
 parameter, which copies it; and by one when it is a temporary passed to
 a `read` parameter, but a constant used by value, made of literals and
-operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. A list literal with no type of its
+operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. Such a constant
+mismatches a `ref` parameter by one only, and one of type `Bool` a `var` parameter
+as a place does. A list literal with no type of its
 own mismatches a `read` or `ref` parameter by one, and a `var` one by
 one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `mut`
@@ -141,7 +143,7 @@ MojoGrimoire.Check.argConversions 1484564232751279371
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 6597206974537968226
+MojoGrimoire.Check.argMismatches 18089680561751492491
 
 MojoGrimoire.Check.boundCount 752212566723683595
 

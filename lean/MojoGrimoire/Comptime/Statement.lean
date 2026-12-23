@@ -25,7 +25,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 the blocks reads. -/
 def usesOf (sc : Scope) (blocks : List (List Stmt)) : List Stmt :=
   let reads (x : Name) := blocks.any fun ss => (Stmt.blockReadsFirst x ss).1
-  let xs := (sc.names.filter fun (x, m) => m matches .dynamic && reads x).map (·.1)
+  let made (x : Name) := sc.within.params.any fun p => p.name == x && p.conv == .out
+  let xs := (sc.names.filter fun (x, m) => m matches .dynamic && reads x && !made x).map (·.1)
   xs.eraseDups.map fun x => .discard (.place (.var x))
 
 /-- A condition that is false, but not known to be before the program runs. -/

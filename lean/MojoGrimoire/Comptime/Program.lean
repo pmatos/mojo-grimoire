@@ -114,7 +114,9 @@ def withOpened (p : Program) : Program :=
   p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
     fun (q : Program) (sd : StructDecl) =>
       let (methods, new) := openedDecls p (some sd.name) sd.methods
-      { q with structs := q.structs ++ [{ sd with methods }], signatures := new ++ q.signatures }
+      let (inits, more) := openedDecls p (some sd.name) (writtenInits sd)
+      { q with structs := q.structs ++ [withWrittenInits { sd with methods } inits]
+               signatures := more ++ new ++ q.signatures }
 
 /-- The program `source` with each struct given the methods that it takes from
 its traits. -/

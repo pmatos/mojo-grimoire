@@ -22,12 +22,14 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- A declaration that a call may run: its place among those of its name, its
 name in `Program.defaults`, its parameters but the receiver, and its signature
-in brackets. -/
+in brackets. `skipped` counts the parameters before these, which are the value
+that an initializer makes. -/
 structure Rival where
   index : Nat
   key : Name
   params : List Param
   sig : CtSig
+  skipped : Nat := 0
 
 /-- The name under which the rivals of a call stand in the program where it
 chooses among them. -/
@@ -41,7 +43,10 @@ def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Ma
       | some q, some (.type _) => !(boundNames st.source (st.source.structs.length + 1) q.bounds).contains "TrivialRegisterPassable"
       | _, _ => false
     | _ => false
-  { (st.source.markers.lookup c.key).getD {} with
+  let m := (st.source.markers.lookup c.key).getD {}
+  { m with
+    slash := m.slash.map (· - c.skipped)
+    star := m.star.map (· - c.skipped)
     brackets := (c.sig.params.map fun q => if q.kind == .variadic then 2 else 1).sum
     generic := (c.params.filter any).map (·.name) }
 

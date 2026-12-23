@@ -89,6 +89,23 @@ A call in a generic body chooses once for all types. The pass that checks every
 declaration makes the choice with the type parameters unknown and keeps it, and the
 copies of the body look it up by the body and the text of the call.
 
+## Initializers with parameters in brackets
+
+A call of a struct chooses among its initializers in the same way. The copy is harder
+to name. All initializers of a struct are called `__init__`, and a call finds one by
+its arguments, not by a name. Two copies of one initializer may even have equal
+parameters. So each copy gets one more parameter, which can be given only by its name,
+`$of3`, and the call that chose this copy passes it (`Comptime.taggedInit`). Then the
+ordinary choice finds that copy and no other.
+
+The alternative was a name of its own for each copy, as functions have. But the
+checker, the calculus and the proofs know what an initializer is by its place in the
+struct, and each of them would have needed a second kind.
+
+A conversion by an `@implicit` initializer is found by inference, which runs after this
+pass. The model says that it does not cover a struct that has such an initializer with
+parameters in brackets.
+
 ## What is left
 
 Packs of several types, `[*ns: Int]`, `**k`, and such a function as a value. The

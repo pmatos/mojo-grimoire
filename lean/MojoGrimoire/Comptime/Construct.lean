@@ -1,0 +1,78 @@
+import MojoGrimoire.Comptime.Expression
+
+/-!
+The calls that create a value of a struct of the program.
+
+An initializer with parameters in brackets of its own competes with the other
+initializers as a function with them does with others of its name
+(`MojoGrimoire.Comptime.chosenRival`), and with the one that `@fieldwise_init`
+gives. Whatever makes it unfit, such as a bound that a type does not meet, a
+claim that does not hold or a parameter that nothing tells, leaves the call
+without an initializer (`tests/sweep/variadic-overloads/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- Creates a value of the struct `x` of the program with the arguments `args`,
+and `brackets` in brackets after the name of the initializer: `S.__init__[Int](3)`.
+`call` is the text of the call. -/
+def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketArg) (args : List Expr) :
+    M Expr := do
+  let some (s, _) := (← get).structs.lookup x | return .call x args
+  let some sd ← sourceStruct? s | return .call x args
+  let source := (← get).source
+  let inits := initSignatures source sd
+  if inits.all (·.2 == {}) then return .call x args
+  let names := [("Self", Meaning.type (.struct x))]
+  let written := inits.zipIdx.map fun ((fd, sig), i) =>
+    ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1 } : Rival)
+  let out := (← get).out
+  let fields := (((findStruct out x).map (·.fields)).getD []).map (·.2)
+  let fieldwise : Rival :=
+    { index := inits.length, key := "", sig := {}
+      params := (sd.fields.zip fields).map fun ((f, t), u) => ⟨if byValueIn out u then .read else .owned, f, t⟩ }
+  let bind (c : Rival) : M (List (Name × Meaning)) := do
+    let all := ((inits[c.index]?).map (·.1.params)).getD c.params
+    let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
+    bindParams r sc s c.sig names brackets fun f => inferFrom sc given f >>= inferDefaults r c.key all names args
+  match ← chosenRival r sc x call (written ++ if sd.fieldwiseInit then [fieldwise] else []) names args bind with
+  | .error f =>
+    -- `S(copy=x)` copies when no initializer has a parameter of this name.
+    let copies := args matches [.call "$keyword copy" _] | [.call "$keyword move" _]
+    pure (.call (if copies && isNoMatchName f then x else f) args)
+  | .ok c =>
+    if c.sig == {} then pure (.call x args) else
+      pure (taggedCall x (← requestInit r x c.index (← bind c)) args)
+
+/-- Creates a value of the type `t` with the arguments `args`. `call` is the text
+of the call. -/
+def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Expr) : M Expr :=
+  match t with
+  | .struct x => initOpen r sc x call [] args
+  | t => pure (construct t args)
+
+/-- The initializers of the struct `s` as written, by their names in
+`Program.defaults` with their parameters: its fields for the one that
+`@fieldwise_init` gives. -/
+def initParams (sd : StructDecl) : List (Name × List Param) :=
+  let inits := (sd.earlierInits ++ sd.init.toList).zipIdx
+  (if sd.fieldwiseInit then [("", sd.fields.map fun (f, t) => ⟨.read, f, t⟩)] else []) ++
+    inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
+
+/-- Creates a value of the struct `s`, which has parameters, with the
+arguments `args`: those that the brackets `brackets` leave open come from the
+arguments of the call. `call` is the text of the call. -/
+def constructOpen (r : Reader) (sc : Scope) (s call : Name) (brackets : List BracketArg) (args : List Expr) :
+    M Expr := do
+  let some sd ← sourceStruct? s | outside "a struct that is not there"
+  let sig := (signature? (← get).source s).getD {}
+  let source := (← get).source
+  let one (init : Name × List Param) : M Expr := do
+    let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
+    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
+    initOpen r sc (← requestStruct r s params) call [] args
+  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+
+end MojoGrimoire.Comptime

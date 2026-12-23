@@ -25,6 +25,8 @@ the constants first, the last one first, and then the others. `f(N, g(5))` runs
 `g`, then `f`, then destroys the value of `N`, then that of `g(5)`. The operands
 of an operator, the receiver of a method and the index of a subscript are
 arguments too. The constants among the arguments for `*xs` come before the others.
+A constant before another argument of an initializer with both `*xs` and parameters
+in brackets is outside this semantics.
 :::
 
 ```pins
@@ -32,17 +34,17 @@ MojoGrimoire.Comptime.MadeArg 10453310917051860268
 
 MojoGrimoire.Comptime.mayAct 2717326071128157434
 
-MojoGrimoire.Comptime.movesConstants 16553209048569689702
+MojoGrimoire.Comptime.movesConstants 3766116089743482695
 
 MojoGrimoire.Comptime.makesConstant 15209220351425027100
 
 MojoGrimoire.Comptime.constantsLast 3754394579176681596
 
-MojoGrimoire.Comptime.onlyCallee 12078890775877751607
+MojoGrimoire.Comptime.onlyCallee 3057972726260928613
 
 MojoGrimoire.Comptime.onlyMethod 1507217059881899198
 
 MojoGrimoire.Comptime.receiverArg 11710411077846345830
 
-MojoGrimoire.Comptime.madeLast 1848120060206318330
+MojoGrimoire.Comptime.madeLast 14285222787017281104
 ```

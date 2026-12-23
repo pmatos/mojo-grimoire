@@ -48,11 +48,11 @@ or another claim makes an overload.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Rival 18120131745754956573
+MojoGrimoire.Comptime.Rival 17924504977401332223
 
 MojoGrimoire.Comptime.rivalName 13676194847161846421
 
-MojoGrimoire.Comptime.Rival.markers 7246693493502686063
+MojoGrimoire.Comptime.Rival.markers 7514513997131547380
 
 MojoGrimoire.Comptime.chooseRival 9514580921917480999
 

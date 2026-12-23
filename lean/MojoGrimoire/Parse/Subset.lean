@@ -8,7 +8,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
-import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Comptime.Expand
 
 /-!
 The constructs outside the subset that the model covers (#180).

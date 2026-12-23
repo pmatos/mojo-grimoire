@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Parse.DefaultValues
 
@@ -34,14 +35,6 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
 program. -/
 def calledByLanguage (m : Name) : Bool :=
   m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
-
-/-- Whether a `with` never calls the method `m` with the parameters in brackets
-`sig`, where the struct `s` also declares `others` without any: an `__exit__` that
-asks its error for more than any value may have, or beside another that takes an
-error (#1821). -/
-def neverExit (p : Program) (s m : Name) (others : List FunDecl) (sig : CtSig) : Bool :=
-  m == "__exit__" && (others.any (fun fd => fd.name == m && takesError p s fd) || sig.params.any fun q => q.bounds.any
-    (!["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable"].contains ·))
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
@@ -111,38 +104,18 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     checks ++ [.ifElse (.call "Bool" [.bool false]) (st.extra ++ stubBody) []] }
   return e
 
-/-- Whether `fd` is the initializer that makes a constant from the values of its
-fields (`madeMark`). -/
-def isMadeInit (fd : FunDecl) : Bool := (fd.params[1]?).any (·.ty == .struct madeMark)
-
-/-- The name `key` of a declaration in `Program.defaults`, in the program `p`:
-the last initializer of a struct counts the one that makes constants before
-it. -/
-def countedKey (p : Program) (key : Name) : Name :=
-  match key.splitOn "." with
-  | [s, m] =>
-    let last := (findStruct p s).bind fun (sd : StructDecl) =>
-      if sd.init.isSome && sd.earlierInits.any isMadeInit then some (sd.earlierInits.length - 1) else none
-    if last.any (m == overloadName "__init__" ·) then
-      s ++ "." ++ overloadName "__init__" ((last.getD 0) + 1)
-    else key
-  | _ => key
-
-/-- The keys under which the program `p` keeps default values, markers and
-decorators, each once. -/
-def declaredKeys (p : Program) : List Name :=
-  (p.defaults.map (·.1) ++ p.markers.map (·.1) ++ p.decorators.map (·.1)).eraseDups
-
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
-constant is (`defaultValue`), so it may name no parameter before its own. -/
+constant is (`defaultValue`), so it may name no parameter before its own. `place`
+gives the name in the program for `key'`. -/
 def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List (Name × Meaning))
-    (own : Bool := false) : M Unit := do
+    (own : Bool := false) (place : Program → Name := (countedKey · key')) : M Unit := do
   let source := (← get).source
-  if let some m := source.markers.lookup key then
-    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(countedKey st.out key', m)] } }
+  let out := (← get).out
+  if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
-    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(countedKey st.out key', ds)] } }
+    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then
     addExtra (.expr (.call (← marked (.recursiveStruct key)) []))
@@ -151,7 +124,7 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     let some p := ps.find? (·.name == x) | pure (x, e)
     let before := (ps.takeWhile (·.name != x)).map fun q => (q.name, Meaning.dynamic)
     pure (x, ← defaultValue r { names := before ++ names, within := declScope key, static := true } p e own)
-  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(countedKey st.out key', ds)] } }
+  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(place st.out, ds)] } }
 
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. -/
@@ -180,11 +153,6 @@ def requestPlain (r : Reader) (x : Name) : M Unit := do
       let earlier := (p.funs.take i).countP (·.name == x)
       if (signature? p (signatureKey none x earlier)).isNone then
         let _ ← requestFun r i []
-
-/-- Puts the declaration `sd` in the place of the struct of index `i` of the
-program. -/
-def setStruct (i : Nat) (sd : StructDecl) : M Unit :=
-  modify fun st => { st with out := { st.out with structs := st.out.structs.set i sd } }
 
 /-- The declaration `fd` of the struct `s` with the type `Self` for each
 parameter of the type `s`, such as the receiver. -/
@@ -220,7 +188,7 @@ def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
 /-- The struct `s` of the program with the parameters `params`, by its name
 there. Its other methods stand there once something calls them
 (`callMethod`), but for those that a trait promises or that the language calls,
-and those with parameters of their own (`requestMethod`). -/
+and those with parameters of their own (`requestMethod`, `requestInit`). -/
 def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M Name := do
   let key ← instanceKey s params
   if let some x := (← get).instances.lookup key then return x
@@ -231,6 +199,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   unless params.isEmpty do
     let name := (printedName (← get).out s params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
+  let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
@@ -266,7 +235,10 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if let some fd := sd.init.map (withSelf s) then addTask ⟨.init i, fd, bodyNames fd names, []⟩
   for key in declaredKeys source do
     if key.startsWith (s ++ ".") then
-      copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
+      let own := x ++ (key.drop s.length).toString
+      let own := if baseName key != s ++ ".__init__" then some own else
+        (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
+      if let some own := own then copyDefaults r key own (defaultParams source key).1 names
   pure x
 
 /-- The method of index `k` of the struct that the struct `x` of the program
@@ -291,6 +263,28 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   copyDefaults r (s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name)))
     (x ++ "." ++ m) fd.params names
   pure m
+
+/-- The initializer at the place `k` of the struct that the struct `x` of the
+program is, with the parameters `params` of its own, by the parameter that tells
+it from the others (`taggedInit`). -/
+def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meaning)) : M Name := do
+  let some (s, _) := (← get).structs.lookup x | outside "a struct that is not there"
+  let some sd ← sourceStruct? s | outside "a struct that is not there"
+  let some fd := (writtenInits sd)[k]? | outside "an initializer that is not there"
+  let key ← instanceKey s!"{x}.__init__#{k}" params
+  if let some tag := (← get).instances.lookup key then return tag
+  let tag := instanceTag (← get).instances.length
+  modify fun st => { st with instances := (key, tag) :: st.instances }
+  let names := params ++ [("Self", Meaning.type (.struct x))]
+  let fd := withSelf s fd
+  let slot ← addInit x (← stub r names (taggedInit tag fd))
+  addTask ⟨slot, fd, bodyNames fd names, []⟩
+  let own := overloadName (s ++ ".__init__") k
+  modify fun st =>
+    let m := taggedMarkers fd ((st.source.markers.lookup own).getD {})
+    { st with out := { st.out with markers := st.out.markers ++ [(taggedKey x tag st.out, m)] } }
+  copyDefaults r own "" fd.params names (place := taggedKey x tag)
+  pure tag
 
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do

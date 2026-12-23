@@ -81,6 +81,14 @@ def errorExit? (prog : Program) (s : Name) (ds : List FunDecl) : Option FunDecl 
   | [fd] => some fd
   | _ => none
 
+/-- Whether a `with` never calls the method `m` with the parameters in brackets
+`sig`, where the struct `s` also declares `others` without any: an `__exit__` that
+asks its error for more than any value may have, or beside another that takes an
+error (#1821). -/
+def neverExit (p : Program) (s m : Name) (others : List FunDecl) (sig : CtSig) : Bool :=
+  m == "__exit__" && (others.any (fun fd => fd.name == m && takesError p s fd) || sig.params.any fun q => q.bounds.any
+    (!["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable"].contains ·))
+
 /-- The `__exit__` for errors of the manager at the place `m`, if its type has
 one. -/
 def TyEnv.errorExitAt? (prog : Program) (env : TyEnv) (m : Place) : Option FunDecl :=

@@ -258,8 +258,6 @@
     "conditional-conformance/us_eq_bad": 1945,
     "conditional-conformance/us_eq_own": 1945,
     "conditional-conformance/us_hash": 1945,
-    "conditional-conformance/us_init_overload": 1945,
-    "conditional-conformance/us_init_where_bad": 1945,
     "conditional-conformance/us_iter": 1945,
     "conditional-conformance/us_print": 1945,
     "conditional-conformance/us_print_bad": 1945,
