@@ -165,8 +165,6 @@
     "set/t_setd": 1770,
     "set/t_setlit": 1770,
     "set/t_setops": 1770,
-    "set/t_strs": 1770,
-    "set/wt_direct_empty": 1770,
     "set/wt_direct_set": 1770,
     "set/wt_er_setpop": 1770,
     "set/wt_er_setremove": 1770,

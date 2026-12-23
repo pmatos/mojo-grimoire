@@ -184,10 +184,12 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   keyword, `Part of #N` or its number in the branch name. When you start,
   add `in-progress` and take off `agent-ready`. If you stop without a PR,
   take off `in-progress` and put `agent-ready` back.
-- **Open a PR on the model only when it merges with the open ones.** Several
+- **PRs whose Lean conflicts merge in the order they were opened.** Several
   agents may write any module of `lean/` at once, and any number of PRs may
-  change the same one. Before you open one, commit and run this; it prints
-  the Lean files in which each open PR conflicts with yours:
+  change the same one. Open a draft as soon as your change is finished, also
+  when it conflicts: its number is its place. Before you mark it ready,
+  commit and run this; it prints the Lean files in which each open PR
+  conflicts with yours:
 
   ```sh
   repo=repos/pmatos/mojo-grimoire/pulls
@@ -199,10 +201,12 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   done
   ```
 
-  If it prints a file, keep your change local until that PR merges, then
-  merge `main` and check again. A draft with no push for a day does not
-  count. Conflicts elsewhere, such as in pins, do not hold you back. Label
-  your PR `fast-track` once conflicts have put it out of the queue twice.
+  If it prints a file for a PR with a lower number, stay a draft and name
+  that PR in your body. When it merges, merge `main` and check again. PRs
+  with higher numbers wait for yours. A draft with no push for a day loses
+  its place. Conflicts elsewhere, such as in pins, do not hold you back.
+  Label your PR `fast-track` once conflicts have put it out of the queue
+  twice.
 - **Keep few PRs open.** With four of your PRs open and unmerged, or more
   than fifteen ready PRs waiting in the queue, start no new issue: fix
   conflicts and queue failures first.
