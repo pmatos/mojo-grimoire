@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] A store through `String.as_bytes()` changes other copies of the string, and crashes on a literal\n\n### Bug description\n\n`String.as_bytes()` gives a mutable `Span` for a mutable string, but doesn't first make the string the only owner of its bytes. A store through the span then changes every copy that shares the buffer. For a string that still points to a literal, it writes to read-only memory.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var a: String = \"hello, this is a long string that lives on the heap\"\n    a += \"!\"\n    var b = a\n    a.as_bytes()[0] = 88\n    print(a)\n    print(b)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n`b` is a copy, so it keeps its text: the second line begins with `hello`. If the span isn't meant for writing, the store is rejected, as `expression must be mutable in assignment`.\n\n### Actual behavior\n\nBoth lines are `Xello, this is a long string that lives on the heap!`. The same happens with `-O0`.\n\nWith a literal, the store is lost at the default level, which prints `abc`, and the program crashes (segmentation fault) with `mojo build -O0`:\n\n```mojo\ndef main():\n    var s: String = \"abc\"\n    s.as_bytes()[0] = 88\n    print(s)\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] A store through `String.as_bytes()` changes other copies of the string, and crashes on a literal\n\n### Bug description\n\n`String.as_bytes()` gives a mutable `Span` for a mutable string, but doesn't first make the string the only owner of its bytes. A store through the span then changes every copy that shares the buffer. For a string that still points to a literal, it writes to read-only memory.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var a: String = \"hello, this is a long string that lives on the heap\"\n    a += \"!\"\n    var b = a\n    a.as_bytes()[0] = 88\n    print(a)\n    print(b)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n`b` is a copy, so it keeps its text: the second line begins with `hello`. If the span isn't meant for writing, the store is rejected, as `expression must be mutable in assignment`.\n\n### Actual behavior\n\nBoth lines are `Xello, this is a long string that lives on the heap!`. The same happens with `-O0`.\n\nWith a literal, the store is lost at the default level, which prints `abc`, and the program crashes (segmentation fault) with `mojo build -O0`:\n\n```mojo\ndef main():\n    var s: String = \"abc\"\n    s.as_bytes()[0] = 88\n    print(s)\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -31,9 +31,9 @@
     "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at -O3 and with -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }
