@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.Continuation
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
+import MojoGrimoire.Parse.Comprehension
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
@@ -353,6 +354,8 @@ def primary (fuel : Nat) : P Term :=
       expectSym ")"
       pure (.expr e)
     | some (.sym "[") =>
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+        return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") => let _ ← next; .expr <$> braces n [] []

@@ -1,5 +1,8 @@
 import MojoGrimoire.Parse.PointerTemps
+import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.InferLine
+import MojoGrimoire.Parse.Patterns
+import MojoGrimoire.Parse.TargetNames
 
 /-!
 What a conditional expression does, as statements (#1753).
@@ -45,11 +48,15 @@ structure Lowering where
 /-- A step that may add statements before the one that is read. -/
 abbrev LowerM := StateM Lowering
 
-/-- Adds the statement `s`, once inferred. -/
-def BodyScope.emit (sc : BodyScope) (s : Stmt) : LowerM Unit :=
+/-- Adds the statement `s`, once inferred, before the statements `rest` of its
+block. -/
+def BodyScope.emitBefore (sc : BodyScope) (s : Stmt) (rest : List Stmt) : LowerM Unit :=
   modify fun st =>
-    let (ss, env) := sc.inferLine st.env s []
+    let (ss, env) := sc.inferLine st.env s rest
     { env, done := ss.reverse ++ st.done }
+
+/-- Adds the statement `s`, once inferred. -/
+def BodyScope.emit (sc : BodyScope) (s : Stmt) : LowerM Unit := sc.emitBefore s []
 
 /-- The statements that `m` adds, as a block of their own. -/
 def asBlock (m : LowerM Unit) : LowerM (List Stmt) := do
@@ -90,10 +97,11 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
+  | .call "$listcomp" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.pointsToValue prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
-      m == pointerMaker && env.madePlace prog p || env.pointsToValue prog (.method p m es)
+      env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
   | .binary _ a b => Expr.splits prog env a || Expr.splits prog env b
@@ -176,13 +184,11 @@ of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.waits sc.prog e then sc.hoistAll es else pure es
 
-/-- The place `p`, which a pointer keeps, with the value that it is a part of
-in a hidden variable. -/
+/-- The place `p`, which a pointer keeps, its value in a hidden variable. -/
 def BodyScope.keepPlace (sc : BodyScope) (p : Place) : LowerM Place := do pure (keptPlace (← sc.hoistPlace p))
 
-/-- The arguments `es` of a call that gives a pointer, those that `made` gives
-a parameter for kept in hidden variables, and those before them evaluated
-now (`TyEnv.pointedValues`). -/
+/-- The arguments `es` of a call that gives a pointer: those with a parameter
+in `made` in hidden variables, those before them evaluated now. -/
 def BodyScope.keepValues (sc : BodyScope) : List (Option Param) → List Expr → LowerM (List Expr)
   | made :: rest, e :: es => do
     if made.isNone && rest.all Option.isNone then return e :: es
@@ -235,6 +241,26 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
     sc.emit (.decl h t (some e))
     put (.transfer (.var h))
 
+/-- What the hidden variable of a comprehension of the type `t` starts as: the
+value that the type makes without an argument. A type that has none has no
+`append` either. -/
+def emptyValue : Ty → Option Expr
+  | .list u => some (.list (.list u) [])
+  | .struct s => some (.call s [])
+  | _ => none
+
+/-- Whether a value of the type `t` has a method `append` that takes one
+value. -/
+def appends (prog : Program) (t : Ty) : Bool :=
+  t matches .list _ || (methodSig prog t "append" 1) matches .ok _
+
+/-- What `m` gives, with nothing that it adds kept. -/
+def dryRun {α : Type} (m : LowerM α) : LowerM α := do
+  let before ← get
+  let r ← m
+  set before
+  pure r
+
 /-- The type of the elements of the literals of the type `t`. -/
 def elementsOf (prog : Program) (t : Ty) (n : Nat) : List Ty :=
   match t with
@@ -268,7 +294,14 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let env := (← get).env
     if (env.picked sc.prog a b).isSome then
       pure (.call condCall [← sc.lower .unknown c, a, b])
-    else match sc.typeOf env exp (.call condCall [c, a, b]) with
+    else
+    let known ← if !(Expr.names listCompCall a || Expr.names listCompCall b) then
+        pure (sc.typeOf env exp (.call condCall [c, a, b]))
+      else dryRun do
+        let x ← sc.lower exp a
+        let y ← sc.lower exp b
+        pure (sc.typeOf (← get).env exp (.call condCall [.bool true, x, y]))
+    match known with
       | some .noneType =>
         sc.choose (fun e => sc.emit (exprStmt e)) none .noneType c a b
         pure (.call noneCall [])
@@ -282,6 +315,16 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.choose (fun e => sc.emit (.discard e)) none .noneType c a b
         sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
         pure (.call noneCall [])
+  | .call "$listcomp" [e] => do
+    let some t ← (if exp != .unknown then pure (some exp) else
+        dryRun (sc.comprehend (fun e => do pure (sc.typeOf (← get).env .unknown e)) e) <&> (·.map Ty.list))
+      | let _ ← sc.comprehend (fun e => do sc.emit (.decl (← hiddenName) .unknown (some e)); pure none) e
+        pure (.call noneCall [])
+    if !appends sc.prog t then sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown "append")) none)
+    let h ← hiddenName
+    sc.emit (.decl h t (emptyValue t))
+    let _ ← sc.comprehend (fun e => do sc.emit (.expr (.method (.var h) "append" [e])); pure none) e
+    sc.heldValue h
   | .call f es => do
     let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
     sc.lowerCall f es
@@ -293,13 +336,10 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .copy p => do pure (.copy (← sc.lowerPlace p))
   | .method p "$pointer" es => do
     let q ← sc.lowerPlace p
-    match madeRoot? q with
-    | some e =>
-      if !(← get).env.madePlace sc.prog q then return .method q pointerMaker es
-      let h ← hiddenName
-      sc.emit (.decl h .unknown (some e))
-      pure (.list (.listIter .unknown (.pointer .reading .open)) [.method (rebase (.var h) q) pointerMaker es])
-    | none => pure (.method q pointerMaker es)
+    let some e := (← get).env.madeValue? sc.prog q | return .method q pointerMaker es
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some e))
+    pure (keptPointer h q)
   | .method p m es => do
     let q ← sc.lowerPlace p
     let q ← if Expr.listSplits sc.prog (← get).env es then sc.hoistPlace q else pure q
@@ -346,6 +386,43 @@ def BodyScope.choose (sc : BodyScope) (put : Expr → LowerM Unit) (target : Opt
     sc.giveArm put target t e
   modify fun st => { st with done := .ifElse test yes no :: st.done }
   termination_by sizeOf c + sizeOf a + sizeOf b + 1
+
+/-- Runs the clauses `e` of a comprehension, the loops and the tests that they
+stand for, with `put` on the element in the innermost one, and gives what
+`put` gives (#1826). -/
+def BodyScope.comprehend (sc : BodyScope) (put : Expr → LowerM (Option Ty)) : Expr → LowerM (Option Ty)
+  | .call "$each" [e] => do
+    -- The type expected of the comprehension gives none to an empty list in it.
+    if e matches .list .unknown [] then sc.emit (.decl (← hiddenName) .unknown (some e))
+    let e ← sc.lower .unknown e
+    put (bindExpr sc.prog (← get).env e)
+  | .call "$when" [c, e] => do
+    let c ← sc.lower .unknown c
+    let test := inferCond sc.prog (← get).env (bindExpr sc.prog (← get).env c)
+    let outer ← get
+    set { outer with done := [] }
+    let r ← sc.comprehend put e
+    let inner := (← get).done.reverse
+    set { outer with done := .ifElse test inner [] :: outer.done }
+    pure r
+  | .call f [target, source, e] => do
+    let b := (loopBinding? f).getD .plain
+    let source ← sc.lower .unknown source
+    let outer ← get
+    let (source, t) := inferExpr sc.prog outer.env .unknown (bindExpr sc.prog outer.env source)
+    let t := t.getD .unknown
+    let (x, parts) := loopTarget b target (shadowName (unpackName ++ eachMark) outer.env.vars.length)
+    let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
+    let loop := outer.env.forLoop sc.prog x source t b
+    let wrong := if isUnpacked x then loopMisfit sc.prog loop.inner x parts else []
+    set { env := loop.inner, done := [] : Lowering }
+    parts.zipIdx.forM fun (s, k) => sc.emitBefore s (parts.drop (k + 1) ++ [.expr e])
+    let r ← sc.comprehend put e
+    let inner := (← get).done.reverse
+    set { env := loop.outer, done := .whileLoop loop.more (loop.next ++ wrong ++ inner) :: loop.setup.reverse ++ outer.done : Lowering }
+    pure r
+  | _ => pure none
+  termination_by e => sizeOf e
 
 /-- The operands `es`, where the types `exps` are expected of them in order,
 with the values of the conditionals in them made. What an operand evaluates

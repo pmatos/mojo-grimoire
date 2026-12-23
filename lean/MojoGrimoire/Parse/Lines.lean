@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.WithForm
 
 /-!
@@ -98,33 +99,6 @@ def exprs (fuel : Nat) : P Expr := do
   if ← atSym "," then return .call tupleCall (e :: (← exprsRest fuel))
   return e
 
-/-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
-tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
-parts. The compiler has no pattern `*b`: its part is a name that no element
-of a tuple is bound to. -/
-def namePattern (stop : Tok → Bool) : Nat → P Expr
-  | 0 => fail "a pattern too long"
-  | n + 1 => do
-    let first ← part n
-    if ← atSym "," then return .call tupleCall (first :: (← rest n)) else return first
-where
-  /-- Reads one part of a pattern. -/
-  part (n : Nat) : P Expr := do
-    if ← acceptSym "(" then
-      let p ← namePattern (· == .sym ")") n
-      expectSym ")"
-      pure p
-    else if ← acceptSym "*" then pure (.place (.var ("*" ++ (← declName))))
-    else pure (.place (.var (← declName)))
-  /-- Reads the parts after the first, where a comma may follow the last. -/
-  rest : Nat → P (List Expr)
-    | 0 => fail "a pattern too long"
-    | n + 1 => do
-      unless ← acceptSym "," do return []
-      if (← peek).any stop then return []
-      let p ← part n
-      pure (p :: (← rest n))
-
 /-- The parts `ps` of a pattern that assigns to places, each value among
 them, such as a call, as the location that it returns (`callPlace`). -/
 def namedParts : Nat → List Expr → P (List Expr)
@@ -139,11 +113,5 @@ text stands for: its first is recorded already. -/
 def markParts (ss : List Stmt) : P (List Stmt) := do
   modify fun s => { s with lines := List.replicate (ss.length - 1) (s.lines.headD 0) ++ s.lines }
   pure ss
-
-/-- The names that the statements `ss` of a line bind, the last first. -/
-def boundIn (ss : List Stmt) : List Name :=
-  ss.reverse.filterMap fun
-    | .decl x .. | .refDecl x _ => some x
-    | _ => none
 
 end MojoGrimoire.Parse

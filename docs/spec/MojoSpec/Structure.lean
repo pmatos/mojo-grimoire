@@ -10,6 +10,7 @@ import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
+import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
 import MojoSpec.Core.Integer
@@ -64,6 +65,8 @@ import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
+import MojoSpec.Parse.Patterns
+import MojoSpec.Parse.Comprehension
 import MojoSpec.Parse.WithForm
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
@@ -140,6 +143,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Conditional "Names for conditional expressions" MojoSpec.Core.Conditional (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Comprehension "Names for comprehensions" MojoSpec.Core.Comprehension (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
@@ -250,6 +255,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Unpacking "The syntax of unpacking" MojoSpec.Parse.Unpacking (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Patterns "The syntax of names that a statement binds" MojoSpec.Parse.Patterns (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Comprehension "The syntax of comprehensions" MojoSpec.Parse.Comprehension (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WithForm "The syntax of a with statement" MojoSpec.Parse.WithForm (level := 1)}
 

@@ -21,10 +21,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 def givesPointers (prog : Program) : Bool :=
   prog.funs.any (holdsPointer ·.result) || prog.structs.any (·.methods.any (holdsPointer ·.result))
 
-/-- Whether the place `p` is a part of a value that no variable holds, and
-not of what a reference names. -/
-def TyEnv.madePlace (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  (madeRoot? p).any fun e => !env.refResult prog (inferExpr prog env .unknown e).1
+/-- The value that the place `p` is a part of when no variable holds it, and
+it is not what a reference names. -/
+def TyEnv.madeValue? (prog : Program) (env : TyEnv) (p : Place) : Option Expr :=
+  (madeRoot? p).filter fun e => !env.refResult prog (inferExpr prog env .unknown e).1
+
+/-- Whether the place `p` is a part of a value that no variable holds. -/
+def TyEnv.madePlace (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.madeValue? prog p).isSome
 
 /-- What a pointer from the call `e` may point to, of what no variable holds:
 whether the receiver is such a value, and for each argument the parameter
@@ -48,11 +51,13 @@ def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List
       (found · (some p) es args)).getD (false, [])
   | _, _ => (false, [])
 
-/-- Whether a pointer from the call `e` may point to a value that no variable
-holds (`TyEnv.pointedValues`). -/
+/-- Whether the pointer that `e` makes, or one from the call `e`, may point to a
+value that no variable holds (`TyEnv.pointedValues`). -/
 def TyEnv.pointsToValue (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   let (self, made) := env.pointedValues prog e
-  self || !made.isEmpty
+  self || !made.isEmpty || match e with
+    | .method p "$pointer" _ => env.madePlace prog p
+    | _ => false
 
 /-- The place `p` once a hidden variable holds its value, which stays in it. -/
 def keptPlace : Place → Place
@@ -60,6 +65,11 @@ def keptPlace : Place → Place
   | .field p f => .field (keptPlace p) f
   | .index p i => .index (keptPlace p) i
   | p => p
+
+/-- The pointer to the part `p` of a value that the hidden variable `h` holds,
+which it can only read. -/
+def keptPointer (h : Name) (p : Place) : Expr :=
+  .list (.listIter .unknown (.pointer .reading .open)) [.method (rebase (.var h) p) pointerMaker []]
 
 /-- The type of the hidden variable for the argument of the parameter
 `prm`: that of the parameter, which the value converts to, unless it leaves
