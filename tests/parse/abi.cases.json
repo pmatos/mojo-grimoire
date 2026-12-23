@@ -1,0 +1,16 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "abi_prose_raises", "statements": ["def w(x: Int) raises abi(\"C\") -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi(\"C\")' function may not be marked 'raises'; remove 'raises' or use 'abi(\"Mojo\")'"},
+{"name": "abi_prose_raises_after", "statements": ["def w(x: Int) abi(\"C\") raises -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi(\"C\")' function may not be marked 'raises'; remove 'raises' or use 'abi(\"Mojo\")'"},
+{"name": "abi_prose_raises_type", "statements": ["def w(x: Int) raises Error abi(\"C\") -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi(\"C\")' function may not be marked 'raises'; remove 'raises' or use 'abi(\"Mojo\")'"},
+{"name": "abi_prose_raises_method", "statements": ["struct S:\n    def m(self) raises abi(\"C\") -> Int:\n        return 1\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "'abi(\"C\")' function may not be marked 'raises'; remove 'raises' or use 'abi(\"Mojo\")'"},
+{"name": "abi_prose_raises_fn_type", "statements": ["def f(g: def(Int) thin raises abi(\"C\") -> Int):\n    pass\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi(\"C\")' function may not be marked 'raises'; remove 'raises' or use 'abi(\"Mojo\")'"},
+{"name": "abi_prose_twice", "statements": ["def w(x: Int) abi(\"C\") abi(\"C\") -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi()' effect was already specified; remove the duplicate"},
+{"name": "abi_prose_twice_mojo", "statements": ["def w(x: Int) abi(\"Mojo\") abi(\"C\") -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi()' effect was already specified; remove the duplicate"},
+{"name": "abi_prose_empty", "statements": ["def w(x: Int) abi() -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "unexpected token in expression"},
+{"name": "abi_prose_bare", "statements": ["def w(x: Int) abi -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected '(' after 'abi'"},
+{"name": "abi_prose_after_result", "statements": ["def w(x: Int) -> Int abi(\"C\"):\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected ':' in function definition"},
+{"name": "abi_prose_thin", "statements": ["def w(x: Int) thin abi(\"C\") -> Int:\n    return x\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "function effect 'thin' must only be used on function types"},
+{"name": "abi_prose_before_body_error", "statements": ["def w(x: Int) raises abi(\"C\") -> Int:\n    return \"a\"\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'abi(\"C\")' function may not be marked 'raises'; remove 'raises' or use 'abi(\"Mojo\")'"}
+]}

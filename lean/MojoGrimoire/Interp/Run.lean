@@ -38,14 +38,15 @@ stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 2700000
 
 /-- Runs `main` of an elaborated program with `fuel`, its steps of
-evaluation nested at most `depth` levels deep. -/
-def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
+evaluation nested at most `depth` levels deep, and gives as its output what
+`parts` makes of the texts printed. -/
+def runMainAs (parts : List String → List String) (prog : Program) (fuel depth : Nat) : Outcome :=
   let m : Machine := ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, []⟩
   match findFun prog "main" with
   | none => .failed (.stuck "no main") []
   | some fd =>
     let (result, m') := (callFun prog fuel fd []).run m
-    let output := printedLines m'.output.toList
+    let output := parts m'.output.toList
     match result with
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output
@@ -54,12 +55,24 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
     | .error (.returned _) => .failed (.stuck "a return outside a call") output
     | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output
 
+/-- Runs `main` of an elaborated program (`runMainAs`), and gives the lines
+that it prints. -/
+def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
+  runMainAs printedLines prog fuel depth
+
 /-- Checks a program, elaborates it and runs it with `fuel`, its steps of
 evaluation nested at most `depth` levels deep. -/
 def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   match checkedElaboration prog with
   | .error r => .rejected r
   | .ok ir => runMain ir fuel depth
+
+/-- Runs a program as `run` does, but gives the text that it prints whole, so
+that it shows whether the last line has its end (#1740). -/
+def runText (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
+  match checkedElaboration prog with
+  | .error r => .rejected r
+  | .ok ir => runMainAs (fun texts => [String.join texts]) ir fuel depth
 
 /-- The steps of an expression statement. A proof reaches `execStmt` through
 this lemma rather than by unfolding it (ADR-2026-12-04-1042). A place on a
