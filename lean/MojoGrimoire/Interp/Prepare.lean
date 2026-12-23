@@ -11,23 +11,6 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Locate an element, retaining its reference when it has one.
-A nested access through a range getter, such as `r[i][0]`, uses
-the computed integer directly. -/
-def indexedRef (base : Result) (k : Int) : EvalM Result := do
-  let v ← base.read (elements := false)
-  match v with
-  | .list es _ =>
-    let .ref r := base | stuck "expected a sequence location"
-    let j ← position es.length k
-    pure (.ref { r with path := r.path ++ [.elem j] })
-  | .view origin first length => do pure (.ref (← viewElem origin first length k))
-  | .int _ | .num _ => do let _ ← position 1 k; pure base
-  | .struct s fs =>
-    let some t := rangeType? (.struct s) | stuck "expected a range"
-    pure (.value (← rangeIndex t fs k))
-  | _ => stuck "index into a value that is not a sequence"
-
 /-- The base `base` of an element of an `Int` read late: the place it
 locates, or the value of an element of an `Int` read late itself, read
 with `load`. -/
