@@ -171,9 +171,9 @@ def exprText (ctx : Nat) : Expr → String
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
-  | .call "$listcomp" [e] =>
+  | .call "$comp" [e] =>
     let (element, clauses) := compText e
-    "[" ++ element ++ clauses ++ "]"
+    if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
   | .call "$param" [.int c, .str x, t, d] => headParamText c x (exprText 0 t) (some (exprText 0 d))
   | .call "$param" [.int c, .str x, t] => headParamText c x (if t matches .call _ [.list .unknown _] then "" else exprText 0 t) none
@@ -210,10 +210,11 @@ def exprText (ctx : Nat) : Expr → String
   | .funRef f => baseName f
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
 
-/-- The text of the element of the comprehension whose clauses are `e`, and
-that of its clauses. -/
+/-- The text of the element of the comprehension whose clauses are `e`, or of
+the key and the value, and that of its clauses. -/
 def compText : Expr → String × String
-  | .call "$each" [e] => (exprText 0 e, "")
+  | .call "$each" [e] | .call "$member" [e] => (exprText 0 e, "")
+  | .call "$pair" [k, v] => (exprText 0 k ++ ": " ++ exprText 0 v, "")
   | .call "$when" [c, e] =>
     let (element, clauses) := compText e
     (element, " if " ++ exprText 1 c ++ clauses)

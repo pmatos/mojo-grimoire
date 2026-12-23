@@ -57,6 +57,7 @@ import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.TargetNames
+import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ComprehensionTypes
 import MojoSpec.Parse.ConditionalStmts
@@ -193,6 +194,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.ConversionOrder "When arguments are converted" MojoSpec.Parse.ConversionOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TargetNames "The scope of a comprehension" MojoSpec.Parse.TargetNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ComprehensionKinds "What a comprehension builds" MojoSpec.Parse.ComprehensionKinds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 

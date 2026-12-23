@@ -45,11 +45,11 @@ MojoGrimoire.Parse.storesDirectly 2565414235657849039
 
 MojoGrimoire.Parse.BodyScope.lowerStmt 4741826240230243631
 
-MojoGrimoire.Parse.BodyScope.inferSimple 4087639145102156636
+MojoGrimoire.Parse.BodyScope.inferSimple 6890135204003656986
 
 MojoGrimoire.Parse.Stmt.splits 7736539138577550603
 
-MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
+MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
 ```

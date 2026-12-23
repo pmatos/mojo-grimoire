@@ -181,7 +181,6 @@
     "syntax/nl_assert_comma": 1600,
     "syntax/nl_assert_comma_eol": 1600,
     "syntax/nl_assert_eol": 1600,
-    "syntax/nl_bracecomp": 1600,
     "syntax/nl_def_brackets": 1600,
     "syntax/nl_def_params": 1600,
     "syntax/nl_typeof_comma": 1600,

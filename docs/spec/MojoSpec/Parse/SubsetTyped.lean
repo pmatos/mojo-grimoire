@@ -56,7 +56,7 @@ excluded before checking the Boolean index.
 :::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
-each `for` with what it may bind, each condition, and then the element. In the
+each `for` with what it may bind, each condition, and then the element, or the key and the value. In the
 rest of the statement it is a value of its type.
 :::
 
@@ -112,13 +112,13 @@ MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
 MojoGrimoire.Parse.TypedScope.iterableOutside 10936972424374308724
 
-MojoGrimoire.Parse.TypedScope.clausesOutside 1325928886904438416
+MojoGrimoire.Parse.TypedScope.clausesOutside 11205159779852428793
 
 MojoGrimoire.Parse.TypedScope.withoutComps 15625653598036866993
 
-MojoGrimoire.Parse.Stmt.compsOutside 9907263824882953545
+MojoGrimoire.Parse.Stmt.compsOutside 11401963535631193754
 
-MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
+MojoGrimoire.Parse.TypedScope.headOutside 7168167409157645502
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
 ```

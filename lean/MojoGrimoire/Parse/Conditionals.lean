@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ComprehensionKinds
 import MojoGrimoire.Parse.DictLoops
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ConversionOrder
@@ -98,7 +99,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call "$listcomp" _ => true
+  | .call "$comp" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es)
@@ -219,19 +220,6 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
     sc.emit (.decl h t (some e))
     put (.transfer (.var h))
 
-/-- What the hidden variable of a comprehension of the type `t` starts as: the
-value that the type makes without an argument. A type that has none has no
-`append` either. -/
-def emptyValue : Ty → Option Expr
-  | .list u => some (.list (.list u) [])
-  | .struct s => some (.call s [])
-  | _ => none
-
-/-- Whether a value of the type `t` has a method `append` that takes one
-value. -/
-def appends (prog : Program) (t : Ty) : Bool :=
-  t matches .list _ || (methodSig prog t "append" 1) matches .ok _
-
 /-- What `m` gives, with nothing that it adds kept. -/
 def dryRun {α : Type} (m : LowerM α) : LowerM α := do
   let before ← get
@@ -273,7 +261,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     if (env.picked sc.prog a b).isSome then
       pure (.call condCall [← sc.lower .unknown c, a, b])
     else
-    let known ← if !(Expr.names listCompCall a || Expr.names listCompCall b) then
+    let known ← if !(Expr.names compCall a || Expr.names compCall b) then
         pure (sc.typeOf env exp (.call condCall [c, a, b]))
       else dryRun do
         let x ← sc.lower exp a
@@ -293,15 +281,21 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.choose (fun e => sc.emit (.discard e)) none .noneType c a b
         sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
         pure (.call noneCall [])
-  | .call "$listcomp" [e] => do
+  | .call "$comp" [e] => do
+    let m := compMethod e
     let some t ← (if exp != .unknown then pure (some exp) else
-        dryRun (sc.comprehend (fun e => do pure (sc.typeOf (← get).env .unknown e)) e) <&> (·.map Ty.list))
-      | let _ ← sc.comprehend (fun e => do sc.emit (.decl (← hiddenName) .unknown (some e)); pure none) e
+        dryRun (sc.comprehend (fun es => do pure (compType? sc.prog (sc.typeOf (← get).env .unknown) m es)) e))
+      | let _ ← sc.comprehend (fun es => do
+          es.forM fun e => do sc.emit (.decl (← hiddenName) .unknown (some e))
+          -- A key that no dictionary can have.
+          sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
+          pure none) e
         pure (.call noneCall [])
-    if !appends sc.prog t then sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown "append")) none)
+    if !fills sc.prog t m (if m == "__setitem__" then 2 else 1) then
+      sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown m)) none)
     let h ← hiddenName
     sc.emit (.decl h t (emptyValue t))
-    let _ ← sc.comprehend (fun e => do sc.emit (.expr (.method (.var h) "append" [e])); pure none) e
+    let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
     sc.heldValue h
   | .call f es => do
     let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
@@ -356,14 +350,15 @@ def BodyScope.choose (sc : BodyScope) (put : Expr → LowerM Unit) (target : Opt
   termination_by sizeOf c + sizeOf a + sizeOf b + 1
 
 /-- Runs the clauses `e` of a comprehension, the loops and the tests that they
-stand for, with `put` on the element in the innermost one, and gives what
-`put` gives (#1826). -/
-def BodyScope.comprehend (sc : BodyScope) (put : Expr → LowerM (Option Ty)) : Expr → LowerM (Option Ty)
-  | .call "$each" [e] => do
+stand for, with `put` on the element, or on the key and the value, in the innermost
+one, and gives what `put` gives (#1826). -/
+def BodyScope.comprehend (sc : BodyScope) (put : List Expr → LowerM (Option Ty)) : Expr → LowerM (Option Ty)
+  | .call "$each" es | .call "$member" es | .call "$pair" es => do
     -- The type expected of the comprehension gives none to an empty list in it.
-    if e matches .list .unknown [] then sc.emit (.decl (← hiddenName) .unknown (some e))
-    let e ← sc.lower .unknown e
-    put (bindExpr sc.prog (← get).env e)
+    if let some e := es.find? (· matches .list .unknown []) then sc.emit (.decl (← hiddenName) .unknown (some e))
+    let es ← sc.lowerAll [] es
+    let env := (← get).env
+    put (es.map (bindExpr sc.prog env))
   | .call "$when" [c, e] => do
     let c ← sc.lower .unknown c
     let test := inferCond sc.prog (← get).env (bindExpr sc.prog (← get).env c)

@@ -90,7 +90,6 @@
     "iterators/zmnext": 1825,
     "iterators/zmnextl": 1825,
     "iterators/zmprod": 1825,
-    "iterators/zp_dict": 1825,
     "iterators/zp_kw": 1825,
     "iterators/zp_ref": 1825,
     "iterators/zp_strict": 1825

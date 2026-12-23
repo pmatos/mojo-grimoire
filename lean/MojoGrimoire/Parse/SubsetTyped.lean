@@ -118,9 +118,10 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
 /-- Walks the clauses of a comprehension as the loops and tests that they
 stand for (#1826). The number bounds how many it walks. -/
 def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Except TypedExclusion Unit
-  | n + 1, env, .call "$each" [e] => do
-    let (e, env) ← sc.withoutComps (sc.clausesOutside n) env e
-    foundWithin (Expr.typedOutside sc env (inferExpr sc.prog env .unknown (bindExpr sc.prog env e)).1)
+  | n + 1, env, .call "$each" es | n + 1, env, .call "$member" es | n + 1, env, .call "$pair" es =>
+    es.forM fun e => do
+      let (e, env) ← sc.withoutComps (sc.clausesOutside n) env e
+      foundWithin (Expr.typedOutside sc env (inferExpr sc.prog env .unknown (bindExpr sc.prog env e)).1)
   | n + 1, env, .call "$when" [c, e] => do
     let (c, inner) ← sc.withoutComps (sc.clausesOutside n) env c
     foundWithin (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
@@ -139,7 +140,7 @@ whose index is `k`, and gives `s` with a typed variable for each, and the
 types in scope with these. -/
 def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
     Except (Nat × TypedExclusion) (Stmt × TyEnv) := do
-  if !Stmt.names listCompCall s then return (s, env)
+  if !Stmt.names compCall s then return (s, env)
   let (s, _) := (Stmt.visit (freshTargets clauseDepth) s).run env.vars.length
   ((Stmt.comprehensions s).forM (sc.clausesOutside clauseDepth env)).mapError (k, ·)
   pure ((Stmt.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) s).run env)
@@ -148,7 +149,7 @@ def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
 its blocks, as `Stmt.compsOutside` gives those of a statement. -/
 def TypedScope.headOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (e : Expr) :
     Except (Nat × TypedExclusion) (Expr × TyEnv) := do
-  if !Expr.names listCompCall e then return (e, env)
+  if !Expr.names compCall e then return (e, env)
   let (s, env) ← Stmt.compsOutside sc env k (.discard e)
   pure (if let .discard e := s then (e, env) else (e, env))
 
