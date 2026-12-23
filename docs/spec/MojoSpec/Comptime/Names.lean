@@ -43,6 +43,11 @@ program has no value at compile time, so using one there is `valueAsType`, or
 the error of its type.
 :::
 
+:::readable MojoGrimoire.Comptime.traitMethodMarkers
+*Rule: markers in a trait.* The markers `/` and `*` of a trait's method hold for a
+call through a type parameter that has the trait.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.Reader 5288690669486932734
@@ -70,4 +75,6 @@ MojoGrimoire.Comptime.typeOf 13978584208643014656
 MojoGrimoire.Comptime.preludeType? 10846281219498512678
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 ```

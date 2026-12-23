@@ -28,9 +28,7 @@ be unrecognized.
   `__exit__` for errors that is generic or takes an error of the program's
   own type in a function declared `raises T`, a static `__enter__` or
   `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
-- Closures, nested functions and function types that are not `thin`
-  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
-  overloaded operators and the other overloaded methods that the
+- Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`

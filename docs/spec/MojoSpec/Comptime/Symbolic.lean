@@ -10,18 +10,19 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
-*Definition: the order of the errors.* Errors are found in the order of the
-file. Those of a constant, of a parameter and of a claim stand where the
-declaration does.
+:::readable MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.lateOrder
+*Definition: the order of the errors.* Errors are found in the order of the file.
+A variable that is moved away through a reference to it is found after all errors
+of types. A variable that has no value where it is used, and a path without a `return`, are
+found last: first in the closures, the last one made first, then in
+the functions and the methods, and then in the plain functions inside others.
 :::
 
-:::readable MojoGrimoire.Comptime.unknownParams MojoGrimoire.Comptime.declaredClaims
-*Rule: parameters and claims of a declaration.* A parameter in brackets needs a
-type or a bound, and a name that no other parameter has (`duplicate`). One
-without a default value may not follow one that has one, unless it is given by
-name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
+:::readable MojoGrimoire.Comptime.closureOf? MojoGrimoire.Comptime.withMovable MojoGrimoire.Comptime.closureError
+*Rule: a closure keeps its captures.* The body may not move a `var` capture away
+for good: the closure would be left without it. It is `uninitializedUse` where the
+body uses it after that, and else `uninitializedAtExit`. This specification does
+not say what it means for a body to change a variable that it captures by `var`.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -53,17 +54,9 @@ compile-time code.
 
 ```pins
 
-MojoGrimoire.Comptime.addError 14881037303580076214
-
-MojoGrimoire.Comptime.declareChecks 695390271135727560
-
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.withStrings 14907253813209203538
-
-MojoGrimoire.Comptime.unknownParams 14809874135695179724
-
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
@@ -77,13 +70,21 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 8453303730032106566
+MojoGrimoire.Comptime.declared 16330230941099578799
 
-MojoGrimoire.Comptime.checkDeclared 1227978884835027427
+MojoGrimoire.Comptime.checkDeclared 9591483279727907817
 
 MojoGrimoire.Comptime.expand 1611951756396632534
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.lateOrder 8986609175839799292
+
+MojoGrimoire.Comptime.closureOf? 1192494013235661394
+
+MojoGrimoire.Comptime.withMovable 15140752837116723855
+
+MojoGrimoire.Comptime.closureError 14480683990864750456
 ```

@@ -30,9 +30,6 @@ inductive ReadError where
   | rejected (r : Check.Rejection)
   deriving BEq
 
-/-- What a function inside a function, a `lambda` or their trait is (#937). -/
-def outsideNested : String := "a function inside a function, a `lambda` or a function type that is not `thin`"
-
 /-- Whether the function type is `thin` whose tokens after its `def` are the
 ones given, with `d` parentheses open. -/
 def isThin : Nat → List Token → Bool

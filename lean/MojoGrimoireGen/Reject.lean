@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Changes
+import MojoGrimoireGen.Closures
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Comptime.Program
@@ -50,7 +51,8 @@ fits. Every class of the file is reached:
   `transferFromConstant` and `invalidParameter` by compile-time code of its
   own (`comptimeCode`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`).
+  (`decorated`);
+- `invalidCapture` and `notCaptured` by a closure.
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -330,7 +332,9 @@ def comptimeCode : List (String × (Program → Program)) := [
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ [
+  ("invalidCapture", fun p => atEnd p (captureOf [movedImm])),
+  ("notCaptured", fun p => atEnd p (captureOf []))]
 
 /-- The rejection of the program `prog` as parsed, whose compile-time code, if
 it has any, is read first. -/
@@ -338,7 +342,7 @@ def rejection? (prog : Program) : Option Check.Rejection :=
   let checked (p : Program) : Option Check.Rejection := match Check.checkProgram (Parse.inferRaw p) with
     | .ok _ => none
     | .error r => some r
-  if !Comptime.usesComptime prog then checked prog else
+  if !Comptime.usesComptime prog && !nests prog then checked prog else
   match Comptime.expand (fun _ => none) prog with
   | .ok p => checked p
   | .error (.rejected r) => some r

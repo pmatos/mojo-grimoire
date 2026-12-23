@@ -42,8 +42,6 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
-- a function inside a function, a `lambda`, and a function type that is not
-  `thin`, until they run (#937);
 - a compile-time member of a value, until compile-time parameters are
   modelled, by the ruling of 2026-12-11 on #977.
 - a member of `List` or of an array whose types the model lacks
@@ -291,7 +289,7 @@ def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
+  nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), or its first construct outside
@@ -299,11 +297,10 @@ the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. A function inside a function is outside
-the subset wherever it stands (`nestedLine`). -/
+reported where such code first stands. Functions inside functions are replaced
+there too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some line := nestedLine 0 false .newline toks then throw (.outside ⟨line, outsideNested⟩)
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=
       let ds := declaredOn line p

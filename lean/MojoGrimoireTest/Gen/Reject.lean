@@ -39,9 +39,9 @@ open Lean Elab Command in
     throwError m!"{failures.length} mutations are not rejected with their class:\n" ++
       "\n".intercalate failures
 
--- Every mutation is for a different class, and there are 53 of them, as
+-- Every mutation is for a different class, and there are 55 of them, as
 -- in `tests/conformance/diagnostics.json`.
-#guard (Reject.mutations.map (·.1)).eraseDups.length == 53
-#guard Reject.mutations.length == 53
+#guard (Reject.mutations.map (·.1)).eraseDups.length == 55
+#guard Reject.mutations.length == 55
 
 end MojoGrimoireTest.Gen.Reject

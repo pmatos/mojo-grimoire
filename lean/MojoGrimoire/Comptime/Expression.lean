@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Comptime.Lambdas
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -14,21 +14,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Whether a value of the type `t` is made from a constant wherever the
-constant is used. -/
-def madeImplicitly (prog : Program) : Ty → Bool
-  | .list _ | .array .. | .listIter .. => false
-  | .struct s => match findStruct prog s with
-    | some sd => sd.copying == .implicit
-    | none => match writtenTy (.struct s) with
-      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
-      | _ => true
-  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
-    | .list _ | .array .. => false
-    | .struct s => (findStruct prog s).all (·.copying == .implicit)
-    | _ => true
-  | _ => true
-
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. -/
 def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   match m with
@@ -39,123 +24,9 @@ def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .family g => erroneous sc (.arityMismatch g 0 0)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
-
-/-- The callee that makes a value of the type `t`, with its arguments. -/
-def construct (t : Ty) (args : List Expr) : Expr :=
-  match t with
-  | .struct s => .call s args
-  | .list u => if args.isEmpty then .list t [] else .listInit u args
-  | .bool => .call "Bool" args
-  | .string => .call "String" args
-  | .num .bool => .call NumTy.bool.name args
-  | .num k => .call k.name args
-  | t => .list t args
-
-/-- The initializers of the struct `s` as written, by their names in
-`Program.defaults` with their parameters: its fields for the one that
-`@fieldwise_init` gives. -/
-def initParams (sd : StructDecl) : List (Name × List Param) :=
-  let inits := (sd.earlierInits ++ sd.init.toList).zipIdx
-  (if sd.fieldwiseInit then [("", sd.fields.map fun (f, t) => ⟨.read, f, t⟩)] else []) ++
-    inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
-
-/-- Tries each of the readings `xs` in order, and gives the first that is not
-rejected, or the error of the last. -/
-def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
-  | [] => other
-  | [a] => f a
-  | a :: as => do
-    let st ← get
-    match (f a).run st with
-    | .ok (b, st) => set st; pure b
-    | .error (.rejected _) => firstOf other f as
-    | .error e => throw e
-
-/-- Creates a value of the struct `s`, which has parameters, with the
-arguments `args`: those that the brackets `brackets` leave open come from the
-arguments of the call. -/
-def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Expr := do
-  let some sd ← sourceStruct? s | outside "a struct that is not there"
-  let sig := (signature? (← get).source s).getD {}
-  let source := (← get).source
-  let one (init : Name × List Param) : M Expr := do
-    let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
-    let params ← bindParams r sc s sig [] brackets (inferFrom sc given) (some (.noMatchingInit (.struct s)))
-    pure (.call (← requestStruct r s params) args)
-  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
-
-/-- The functions of the program named `g`, each with its index and its
-signature in brackets. -/
-def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
-  let p := (← get).source
-  let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
-  pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
-
-/-- Whether the text `s` of a type names the parameter `x`. -/
-def Name.mentions (x s : Name) : Bool :=
-  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
-
-/-- Calls the function `g` of the program, one of whose declarations has
-parameters, with `brackets` in brackets. -/
-def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Expr := do
-  let source := (← get).source
-  let filled (i : Nat) (fd : FunDecl) :=
-    filledBy source (overloadName g ((source.funs.take i).countP (·.name == g))) fd.params args
-  let one (c : Nat × FunDecl × CtSig) : M Expr := do
-    let (i, fd, sig) := c
-    let given ← match filled i fd with
-      | .ok given => pure given
-      | .error why => reject sc (misfit g fd.params.length args.length why)
-    let params ← bindParams r sc g sig [] brackets (inferFrom sc given)
-    pure (.call (← requestFun r i params) args)
-  let st ← get
-  let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
-  let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
-  if let c :: cs := fits then
-    if args.isEmpty && cs.any (types · == types c) then return ← erroneous sc (.ambiguousCall g)
-  let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
-  let [(i, fd, sig)] ← candidates g | call
-  caught call fun e => do
-    -- An argument that does not fit comes before a parameter without a value
-    -- and before a claim that does not hold.
-    let ps := (fd.params.filter (·.conv != .out)).map (·.ty)
-    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
-    if brackets.length ≤ sig.params.length && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
-      if let .ok filled := filled i fd then
-        for (t, a) in filled do
-          if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
-          modify fun st => { st with fresh := st.fresh + 1 }
-        let given := brackets.length
-        if e matches .arityMismatch .. && given < sig.params.length && ps.any open_ then
-          return ← erroneous sc (.typeMismatch (.struct g) .unknown)
-    erroneous sc e
-
-/-- The method `m` of the struct `x` of the program that has parameters of its
-own, called with `args` and `brackets` in brackets, by its name there; `m`
-itself when it has none. -/
-def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Name := do
-  let some (s, _) := (← get).structs.lookup x | pure m
-  let some sd ← sourceStruct? s | pure m
-  let p := (← get).source
-  let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
-    (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
-  if all.all fun (_, _, sig) => sig == {} then return m
-  let names := [("Self", Meaning.type (.struct x))]
-  let one (c : Nat × FunDecl × CtSig) : M Name := do
-    let (i, fd, sig) := c
-    let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
-    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
-    -- The receiver of `S.m(…)` is an argument like any other.
-    let given ← match filledBy p key ps args with
-      | .ok given => pure given
-      | .error why => match filledBy p key fd.params args with
-        | .ok given => pure given
-        | .error _ => reject sc (misfit m ps.length args.length why)
-    requestMethod r x i (← bindParams r sc m sig names brackets (inferFrom sc given))
-  firstOf (pure m) one all
+  | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
+  | .uncaptured => erroneous sc (.notCaptured x)
+  | .nested g => outside s!"the function `{g}`"
 
 /-- The place that holds the value `e` of a constant while an operation uses
 it. -/
@@ -182,6 +53,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
   | some .dynamic => if sc.static then heldPlaceOf (← use sc (placeRoot p) .dynamic) else pure p
   | some (.value (.place q) _) => pure q
+  | some (.held q) => if sc.static then heldPlaceOf (← use sc (placeRoot p) (.held q)) else pure q
   | some m@(.value ..) => heldPlaceOf (← use sc "" m)
   | some (.type (.struct s)) => pure (.var s)
   | some (.type t) => pure (.var (Print.tyText t))
@@ -231,6 +103,23 @@ def conforms (t : Ty) (ks : List Name) : M Expr := do
   | [] => pure (.bool true)
   | p :: ps => pure (ps.foldl (.binary .and) p)
 
+/-- The declarations that a call of `g` may run, as `withLambdas` takes them. -/
+def calleesOf (g : Name) : M (List (Name × List Param × CtSig)) := do
+  let source := (← get).source
+  match ← sourceStruct? g with
+  | some sd => pure ((initParams sd).map fun (key, ps) => (key, ps, (signature? source g).getD {}))
+  | none => do
+    pure ((← candidates g).zipIdx.map fun ((_, fd, sig), k) => (overloadName g k, fd.params, sig))
+
+/-- The methods named `m` that a call may run, as `withLambdas` takes them. -/
+def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
+  let source := (← get).source
+  pure <| source.structs.flatMap fun sd =>
+    ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
+      let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
+      let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
+      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
+
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == ctValueCall then
@@ -240,10 +129,22 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if let [a, b] := args then
       if let (.type t, .traits ks) := (← r.meaning sc .unknown a, ← r.meaning sc .unknown b) then
         return ← conforms t ks
+  let f := sc.real f
+  let called := match bracketed? (.var f) with
+    | some (g, _) => sc.real g
+    | none => f
+  let args ← withLambdas (calleesOf called) args
   let args' := args.mapM (r.expr sc)
-  if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
-    if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
-    return .call f (← args')
+  if f.startsWith "$" then return .call f (← args')
+  match sc.names.lookup f with
+  | some .dynamic =>
+    if sc.static then return ← erroneous sc (dynamicError f)
+    return ← callValueAt r sc (.var f) [] args
+  | some (.held p) =>
+    if sc.static then return ← erroneous sc (dynamicError f)
+    return ← callValueAt r sc p [] args
+  | some .uncaptured => return ← use sc f .uncaptured
+  | _ => pure ()
   let open_ (g : Name) (brackets : List BracketArg) : M (Option Expr) := do
     if (sc.names.lookup g).isSome then return none
     let p := (← get).source
@@ -260,15 +161,26 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if g == "materialize" then
       if let [(none, e)] := brackets then
         if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
+    let g := sc.real g
+    match sc.names.lookup g with
+    | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
+    | some (.held p) => if ← isOpenClosure sc p then return ← callValueAt r sc p brackets args
+    | _ => pure ()
     if let some e ← open_ g brackets then return e
     if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
       return ← erroneous sc (.arityMismatch g 0 brackets.length)
   | none => if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
-  | some (.type t) => pure (construct t (← args'))
+  | some (.type t) => do
+    let args ← args'
+    let more ← match t with
+      | .struct x => hiddenArgs (x ++ ".__init__")
+      | _ => pure []
+    pure (construct t (args ++ more))
   | some (.value (.place (.var g)) _) => do
     requestPlain r g
-    pure (.call g (← args'))
+    let args ← args'
+    pure (.call g (args ++ (← hiddenArgs g)))
   | some (.value e (.fn ..)) => pure (.callValue .unknown e (← args'))
   | some m => do let _ ← args'; use sc f m
   | none => pure (.call f (← args'))
@@ -292,18 +204,53 @@ def staticOpen (r : Reader) (sc : Scope) (s m : Name) (brackets : List BracketAr
     pure (.method (.var x) m' args)
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
 
+/-- Whether `t` is the type of a closure. -/
+def isClosure (t : Ty) : M Bool := do
+  let st ← get
+  pure (match t with
+    | .struct s => (st.closures.lookup s).isSome
+    | _ => false)
+
+/-- Calls the value of the expression `c`, which is no place of the program, with
+`args`: a function that a `lambda` made, a closure, or a value of a function
+type. -/
+def callResult (sc : Scope) (t : Ty) (c : Expr) (args : List Expr) : M Expr := do
+  match c with
+  | .place (.var g) =>
+    if (findFun (← get).out g).isSome then return .call g (args ++ (← hiddenArgs g))
+  | _ => pure ()
+  let args ← ownArgs sc (typeOf sc c) args
+  if (← get).closures.isEmpty then return .callValue t c args
+  match ← typeOf sc c with
+  | some (.struct s) =>
+    if ← isClosure (.struct s) then
+      let q ← match c with
+        | .place q => pure q
+        | c => heldPlaceOf c
+      return .method q "__call__" (args ++ (← hiddenArgs (s ++ ".__call__")))
+  | _ => pure ()
+  pure (.callValue t c args)
+
+/-- Whether the struct `s` of the program has a field `m` that is a closure. -/
+def closureField? (s m : Name) : M Bool := do
+  match (findStruct (← get).out s).bind (·.fields.lookup m) with
+  | some t => isClosure t
+  | none => pure false
+
 /-- Reads a call of the method `m` of `p` with `brackets` after its name. A
 member of a type that is a type itself creates a value: `Self.T()`. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
     (args : List Expr) : M Expr := do
-  let args ← args.mapM (r.expr sc)
+  let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let source := (← get).source
   let generic := source.structs.any fun sd =>
     (signature? source (sd.name ++ "." ++ m)).isSome || (signature? source (sd.name ++ "." ++ m ++ "#1")).isSome
   let finish (x : Name) (q : Place) : M Expr := do
     let m' ← if generic then methodOpen r sc x m brackets args else pure m
     callMethod r (if x.isEmpty then none else some x) m
-    pure (.method q m' args)
+    let more ← hiddenArgs (x ++ "." ++ m')
+    if more.isEmpty then keep sc q
+    pure (.method q m' (args ++ more))
   match ← r.known sc p with
   | some (.family s) => staticOpen r sc s m brackets args
   | some (.type t) =>
@@ -316,9 +263,18 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, t => pure (.method (.var (Print.tyText t)) m args)
   | _ =>
     let q ← r.place sc p
+    if !(← get).closures.isEmpty then
+      match ← typeOf sc (.place q) with
+      | some (.struct x) =>
+        if (← closureField? x m) then return ← callValueAt r sc (.field q m) brackets args
+      | _ => pure ()
+    if sc.callsByBound then
+      let some (.struct x) ← typeOf sc (.place q) | pure ()
+      if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
+        return ← callValueAt r sc (.field q m) brackets args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
-    if !generic && structs.eraseDups.length < 2 then finish "" q else
+    if !generic && structs.eraseDups.length < 2 && (← get).refs.isEmpty then finish "" q else
     match ← typeOf sc (.place q) with
     | some (.struct x) => finish x q
     | _ => finish "" q
@@ -352,13 +308,38 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
     match ← r.known sc p with
-    | some m => use sc (placeRoot p) m
-    | none => .place <$> r.place sc p
+    | some m =>
+      let e ← use sc (placeRoot p) m
+      if let .place q := e then if m.isVariable then keep sc q
+      pure e
+    | none =>
+      let q ← r.place sc p
+      keep sc q
+      pure (.place q)
   | .transfer p =>
     match ← r.known sc p with
-    | some .dynamic | none => .transfer <$> r.place sc p
+    | some .dynamic | some (.held _) | none =>
+      let q ← r.place sc p
+      if (← holdHere sc q) == .changing && (← isReferred q) then
+        if let some t ← typeOf sc (.place q) then
+          if !isTrivial (← get).out t then addMove sc q
+      keep sc q
+      pure (.transfer q)
+    | some .uncaptured => use sc (placeRoot p) .uncaptured
+    | some (.value (.place (.var _)) .unknown) => erroneous sc (.transferFromElement p)
     | some _ => erroneous sc (.transferFromConstant p)
-  | .copy p => .copy <$> r.place sc p
+  | .copy p => do
+    let q ← r.place sc p
+    let st ← get
+    if st.closures.isEmpty && !st.out.structs.any (isFunctionTrait ·.name) then return .copy q
+    match ← typeOf sc (.place q) with
+    | some (.fn ..) => pure (.place q)
+    | some t => do
+      if (← get).checking && (← isClosure t) then return ← erroneous sc (.notCopyable t)
+      keep sc q
+      pure (.copy q)
+    | none => pure (.copy q)
+  | .call "$lambda" es => lambdaStep r sc es
   | .call f args => callStep r sc f args
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
@@ -379,6 +360,11 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let .place (.var g) := c then return ← callStep r sc g args
     if let .place p := c then
       if let some (g, brackets) := bracketed? p then
+        let g := sc.real g
+        match sc.names.lookup g with
+        | some .dynamic => if ← isOpenClosure sc (.var g) then return ← callValueAt r sc (.var g) brackets args
+        | some (.held p) => if ← isOpenClosure sc p then return ← callValueAt r sc p brackets args
+        | _ => pure ()
         if (sc.names.lookup g).isNone then
           if g == "materialize" then
             if let [(none, e)] := brackets then
@@ -394,7 +380,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       | some (.type t) => return construct t (← args.mapM (r.expr sc))
       | some (.value (.place (.var g)) _) => return .call g (← args.mapM (r.expr sc))
       | _ => pure ()
-    pure (.callValue (← r.ty sc t) (← r.expr sc c) (← args.mapM (r.expr sc)))
+    let c ← r.expr sc c
+    let args ← args.mapM (r.expr sc)
+    callResult sc (← r.ty sc t) c args
   | .withDrops .. | .temp .. => pure e
 
 end MojoGrimoire.Comptime

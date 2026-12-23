@@ -316,6 +316,10 @@ Two exported functions of one symbol, "invalid re-export of f", are
 function, and those of the decorators that the model does not have, record no
 class.
 
+## Errors of capture lists
+
+See [closures](conformance-classes-closures.md).
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

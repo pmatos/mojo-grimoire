@@ -70,13 +70,13 @@ MojoGrimoire.Comptime.sizeOf 5558392393760718409
 
 MojoGrimoire.Comptime.applied 10556872211691134640
 
-MojoGrimoire.Comptime.headOf 17682802552757261879
+MojoGrimoire.Comptime.headOf 5557197975825591304
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 14905462658443916862
+MojoGrimoire.Comptime.knownStep 3761000361670417638
 
-MojoGrimoire.Comptime.meaningStep 10763275435655861045
+MojoGrimoire.Comptime.meaningStep 18290996525925919923
 
-MojoGrimoire.Comptime.tyStep 13517691323361982597
+MojoGrimoire.Comptime.tyStep 13828186350400634612
 ```

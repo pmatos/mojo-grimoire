@@ -287,6 +287,9 @@ use since the one after it. The rest, by cause:
   keyword `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
+- A variable passed by its bare name at its last use, with a `ref` name
+  among the other arguments, runs its move initializer (`pass_beside_ref`,
+  found by the closures' random programs).
 - The folded issues' probes still listed before this family: i1187,
   i1204, i1303, i1525, i758_2.
 

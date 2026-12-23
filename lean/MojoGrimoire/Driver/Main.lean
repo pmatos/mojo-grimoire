@@ -100,6 +100,8 @@ def CheckError.className : CheckError → String
   | .invalidParameter .. => "invalidParameter"
   | .invalidDecorator .. => "invalidDecorator"
   | .inlinedRecursion .. => "inlinedRecursion"
+  | .invalidCapture .. => "invalidCapture"
+  | .notCaptured .. => "notCaptured"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
