@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.With
+import MojoGrimoire.Parse.DictLoops
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -56,6 +57,11 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       match loopBinding? f with
       | some b =>
         let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
+        if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
+          first ++ loop.setup ++ (.whileLoop loop.more
+            (loop.next ++ inferBlock prog result out loop.inner body') ::
+            inferBlock prog result out loop.outer rest)
+        else
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'
@@ -130,18 +136,21 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
     deinit := sd.deinit.map (fun b => numberedViews (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b))
     methods := sd.methods.map (inferFun prog resolved) }
 
-/-- Infers inside every declaration of a program, whose supported overload
-sets it first puts under their internal names (`renameOverloads`), then
-supplying the methods of traits (`supplyTraitMethods`) and each
-comparison default (`supplyComparisons`), so that
-each declaration of one name stands alone and each call of an overloaded
-name names the declaration it runs. The structs that the declarations
+/-- The program `prog` with its supported overload sets under their internal
+names (`renameOverloads`), then with the methods of traits
+(`supplyTraitMethods`) and each comparison default (`supplyComparisons`)
+supplied, so that each declaration of one name stands alone. -/
+def supplied (prog : Program) : Program :=
+  supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))
+
+/-- Infers inside every declaration of a program (`supplied`), so that
+each call of an overloaded name names the declaration it runs. The structs that the declarations
 resolve in their order are found once for the program (#880). A program
 with generic functions has the instances its calls name declared too
 (`inferInstances`, #1333). The transfers that a call borrows become
 borrowed places (`borrowProgram`, #1594). -/
 def inferDeclared (prog : Program) : Program :=
-  let renamed := supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))
+  let renamed := supplied prog
   let infer := fun (p : Program) =>
     let resolved := resolvedInOrder p
     borrowProgram
@@ -156,17 +165,31 @@ def inferWithTuples (prog : Program) : Program × Program :=
 /-- Infers inside every declaration of a program (`inferWithTuples`). -/
 def inferProgram (prog : Program) : Program := (inferWithTuples prog).2
 
-/-- The program of the core calculus that the program `raw`, as parsed,
-stands for: the types that a variable hides are marked (`markHidden`) and
+/-- The program `raw`, as parsed, as inference starts from it:
+the types that a variable hides are marked (`markHidden`) and
 the fields of the type `List` (`markPreludeFields`), once each type
 parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
-enclosing block takes a name of its own (`unshadow`, #1017), then
-inference fills in what the program leaves open. The parser has already
+enclosing block takes a name of its own (`unshadow`, #1017), then each
+`type_of(e)` in a signature is replaced by the type of `e`
+(`signatureTypesOf`). -/
+def lowered (raw : Program) : Program :=
+  signatureTypesOf (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw)))))
+
+/-- What `lowered` makes of the function `fd`, which is not generic, but for
+each `type_of(e)` in its signature, when the
+program `raw` has it beside its other declarations. -/
+def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
+  let fd := FunDecl.markHidden (if raw.generics.isEmpty then fd else FunDecl.mapIn id (explicitCall raw) fd)
+  let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
+  FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
+
+/-- The program of the core calculus that the program `raw`, as parsed,
+stands for: inference fills in what the program leaves open, from the
+program that `lowered` gives. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program :=
-  inferProgram (signatureTypesOf (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))))
+def inferRaw (raw : Program) : Program := inferProgram (lowered raw)
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

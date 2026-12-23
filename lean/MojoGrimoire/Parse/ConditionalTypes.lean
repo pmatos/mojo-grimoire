@@ -68,14 +68,15 @@ kind `b` is. -/
 def ArmTy.converts (prog : Program) (a b : ArmTy) : Bool :=
   a == b || (implicitInit? prog a.ty b.ty).isSome || match a, b with
   | .integer _, .float _ | .float _, .integer _ => true
-  | .integer _, .value t | .float _, .value t => t.isNum || heldTy? prog t == some a.ty
+  | .integer _, .value t => t.isNum || (t.lanes?).isSome || heldTy? prog t == some a.ty
+  | .float _, .value t => t.isNum || (t.lanes?).any (·.lane.isFloat) || heldTy? prog t == some a.ty
   | .sequence n u _, .value (.list v) => n == 0 || fits u v
   | .sequence n u _, .value (.array v m) => n == m && fits u v
   | .sequence .., .value t => t.isNum
   | .sequence .., .integer _ | .sequence .., .float _ => true
   | .text _, .value t => t == .string || heldTy? prog t == some .string
   | .value t, .value u =>
-    MojoGrimoire.Check.converts t u || (t == .bool && u == .num .bool) ||
+    MojoGrimoire.Check.converts t u || (t == .bool && u == .num .bool) || (u.lanes?).any (t == .num ·.lane) ||
       (heldTy? prog u).any fun held => t == held || t == .noneType
   | _, _ => false
 where

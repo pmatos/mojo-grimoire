@@ -328,7 +328,7 @@ Steps 1 to 3 of the loop are done, with 1300 probes here and 547 in
   compared only when the model was written: 2,006 agreed at once. Of 864 random
   programs of two or three files, all but 5 agree.
 
-The model disagrees with 295 of the probes here, listed in `behind.json`, and
+The model disagrees with 277 of the probes here, listed in `behind.json`, and
 reports another line for 17 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies

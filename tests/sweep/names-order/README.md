@@ -43,9 +43,9 @@ needed it.
      when whether it can be copied or moved depends on `S`, which holds for
      `List`, `Array`, `Optional`, `Dict`, `Span`, tuples and a program's own
      types that say so. It does in a parameter that is only read, a result, a
-     field and inside another such type; it does not in a `var`, `mut` or
-     `ref` parameter or in `var s: List[S]`, nor for a pointer or a function
-     type (`su_*`, `ge_*`, `gt_*`, `param_*`).
+     field, the brackets of a call (`brackets_*`) and inside another such type;
+     it does not in a `var`, `mut` or `ref` parameter or in `var s: List[S]`,
+     nor for a pointer or a function type (`su_*`, `ge_*`, `gt_*`, `param_*`).
 2. **The turns.** What no use brings forward is checked in rounds, each in
    the order of the text.
    - *Round 0*: names used twice at the top level, unless both are
@@ -112,6 +112,6 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 877 probes here the model agrees with 695. The others are in this
+Of the 885 probes here the model agrees with 703. The others are in this
 folder's `behind.json`: most need constants checked where they are first
 used, default values other than literals, or functions as values.

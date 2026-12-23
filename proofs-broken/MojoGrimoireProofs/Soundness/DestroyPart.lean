@@ -93,25 +93,6 @@ theorem read_destroyed {m : Machine} {r : Ref} {w : Value} (part : partAt m.stor
   | list es => cases empty
   | _ => simp [readValue, unread]; rfl
 
-/-- Actions that each destroy a place of their own that may be destroyed,
-run in order, leave nothing in those places and change no part apart from
-them. -/
-theorem destroyEach {α : Type} {destroy : Value → EvalM Unit} {act : α → EvalM Unit} {ref : α → Ref}
-    {ifPresent : α → Bool} (xs : List α) (apart : xs.Pairwise fun a b => RefApart (ref a) (ref b))
-    (step : ∀ a ∈ xs, ∀ s : Machine, Due destroy s.store (ref a) (ifPresent a) →
-      Executes (act a) s (fun _ store => Cleared [ref a] s.store store))
-    (m : Machine) (due : ∀ a ∈ xs, Due destroy m.store (ref a) (ifPresent a)) :
-    Executes (xs.forM act) m (fun _ store => Cleared (xs.map ref) m.store store) := by
-  induction xs generalizing m with
-  | nil => exact Executes.pure (Cleared.nil _)
-  | cons x xs ih =>
-    rw [List.pairwise_cons] at apart
-    rw [List.forM]
-    refine (step x (.head _) m (due x (.head _))).bind fun _ s first => ?_
-    refine (ih apart.2 (fun a mem => step a (.tail _ mem)) s
-      (fun b mem => (due b (.tail _ mem)).spared first.spares (by simpa using apart.1 b mem))).weaken
-      fun _ _ rest => first.cons rest apart.1
-
 /-- The drops that an operation makes, `dropAll`: the values of places that
 share no part, each due, are destroyed in order. -/
 theorem dropAllDue {prog : Program} {fuel : Nat} {env : Env} {m : Machine} {ref : Place → Ref} {ps : List Place}

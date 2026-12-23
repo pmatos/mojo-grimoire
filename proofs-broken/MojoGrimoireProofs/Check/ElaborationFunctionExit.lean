@@ -52,7 +52,7 @@ theorem owned_drops (p env : Program) (sig : FunDecl) (params : List Param) (s :
       · exact .inl ⟨prm.name, rfl, prm.ty, .mutable, .inr rfl,
           by simpa [paramState, mutable, whole] using seen prm inParams⟩
     · obtain ⟨sd', found', same⟩ := fields st sd found
-      have named := (findStruct_some found').2
+      have named := found'.name
       have lookup : ∃ t', fieldTy sd' f = some t' := by
         rw [← same] at field
         cases h : sd'.fields.find? (·.1 == f) with

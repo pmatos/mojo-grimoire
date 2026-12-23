@@ -14,8 +14,8 @@ open MojoSpecSite
 *Definition: a type of optional values.* `Optional[T]` is a type like that of
 a struct, and its name is its text, as for a type of tuples. Two such types
 are equal when they hold values of the same type. The types of tuples, those
-of optional values, of dictionaries and of their pairs, those of hashers and
-`Slice` are declared by the programs that use them.
+of optional values, of vectors, of dictionaries and of their pairs, those of
+hashers, `Slice` and `StaticString` are declared by the programs that use them.
 :::
 
 :::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.insideHidden MojoGrimoire.Core.heldBy
@@ -25,7 +25,7 @@ place, the element of that list, and the reference that a method of the
 optional value returns points there. For a dictionary the reference points
 to the value of one of its pairs. Such a place lies in a part of the struct
 that its user cannot name (`insideHidden`). An optional value can be copied when
-what it holds can.
+what it holds can. The lanes of a vector are held in the same way.
 :::
 
 :::readable MojoGrimoire.Core.isCall MojoGrimoire.Core.isNotCall
@@ -41,7 +41,7 @@ MojoGrimoire.Core.isOptionalName 10186315839834912995
 
 MojoGrimoire.Core.isOptionalTy 18016315633174142542
 
-MojoGrimoire.Core.isAppliedName 12363692027889318110
+MojoGrimoire.Core.isAppliedName 159015694631818959
 
 MojoGrimoire.Core.isAppliedTy 16840149429593206823
 
@@ -51,7 +51,7 @@ MojoGrimoire.Core.heldPlace 16422632311819507757
 
 MojoGrimoire.Core.referent 3874522161965010299
 
-MojoGrimoire.Core.heldBy 5148022817135942697
+MojoGrimoire.Core.heldBy 7525116730159472097
 
 MojoGrimoire.Core.isCall 4082286309660937074
 

@@ -36,12 +36,19 @@ file it is a type of that name that the program declares, or none, although
 the program may have such pairs.
 :::
 
-:::readable MojoGrimoire.Parse.appliedPlace
+:::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
-no value, or nothing before the arguments of a call, as in `f[](x)`. A single value, or a slice, reads as an index, and is an argument
+no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
+single value after the name of a method of vectors that is called,
+`v.slice[4]()`. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
+:::
+
+:::readable MojoGrimoire.Parse.atUnitIndex
+*Rule: a unit in brackets.* Brackets that begin with `byte=`, `codepoint=` or `grapheme=`
+hold the index of a text, and no arguments of a declaration.
 :::
 
 ```pins
@@ -67,9 +74,13 @@ MojoGrimoire.Parse.bracketText 13417990318043128918
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 12765865183922512466
+MojoGrimoire.Parse.appliedPlace 9138655932295184386
+
+MojoGrimoire.Parse.called 11689167315280487961
 
 MojoGrimoire.Parse.importedGenerics 6627286386701476951
 
 MojoGrimoire.Parse.ownName 10680956091985693565
+
+MojoGrimoire.Parse.atUnitIndex 1113511919057784990
 ```

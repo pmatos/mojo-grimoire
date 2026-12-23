@@ -1,7 +1,5 @@
 import MojoGrimoireProofs.Soundness.FieldArguments
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 
 /-! Passing a pair's fields through a mutable parameter. -/
 namespace MojoGrimoireTest.Soundness.FieldArguments
@@ -20,7 +18,7 @@ private def mutPair : Param := ⟨.mutable, "w", pairTy⟩
 private def mutInt : Param := ⟨.mutable, "i", .int⟩
 private def nested (part : Name) : Expr := .place (.field (.field (.var "p") part) "a")
 
-private def borrowed : Env := [("p", ⟨⟨0, [.field "left"]⟩, false, pairTy, false⟩)]
+private def borrowed : Env := [("p", ⟨⟨0, [.field "left"]⟩, false, pairTy, false, none⟩)]
 private def pairValue : Value := .struct "Pair" [("a", .int 1), ("b", .int 2)]
 
 end MojoGrimoireTest.Soundness.FieldArguments

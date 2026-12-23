@@ -41,9 +41,9 @@ before all errors of types and all errors of declarations.
 ```pins
 MojoGrimoire.Parse.FirstSyntax.named 17672681895055645894
 
-MojoGrimoire.Parse.typeError 282834153796238474
+MojoGrimoire.Parse.typeError 12846662648847213152
 
-MojoGrimoire.Parse.firstError 6708153069462751544
+MojoGrimoire.Parse.firstError 16856622340886764168
 
-MojoGrimoire.Parse.readProgram 11804790060562256921
+MojoGrimoire.Parse.readProgram 16067148286389130262
 ```

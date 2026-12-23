@@ -25,6 +25,7 @@ def importable : List (String × List Name) :=
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
+   ("std.memory", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.sys", buildFunctions ++ machineFunctions),
@@ -34,6 +35,7 @@ def importable : List (String × List Name) :=
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.bit", bitFunctions),
    ("std.testing", assertFunctions)]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/

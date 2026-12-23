@@ -12,7 +12,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- A fieldwise construction with read-only operands gives a whole
 value and changes nothing, including any parts of the receiver. -/
 theorem initializerConstruct {prog : Program} {S : Name} {sd : StructDecl} {args : List Expr}
-    {m : Machine} {env : Env} (found : findStruct prog S = some sd) (noInit : sd.init = none)
+    {m : Machine} {env : Env} (found : Check.Declares prog S sd) (noInit : sd.init = none)
     (len : args.length = sd.fields.length)
     (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ n, ∃ o v,
       ReadOnly (evalOperand prog n env a) m o ∧ ReadOnly (loadOperand prog n env o) m v ∧

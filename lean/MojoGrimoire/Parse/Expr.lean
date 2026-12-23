@@ -2,8 +2,7 @@ import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
-import MojoGrimoire.Check.PreludeAttributes
-import MojoGrimoire.Parse.RefCalls
+import MojoGrimoire.Parse.Term
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Check.ConstantOperand
@@ -46,32 +45,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- What a postfix chain has read so far: a place, or an expression. -/
-inductive Term where
-  | place (p : Place)
-  | expr (e : Expr)
-
-/-- The expression a term stands for: a place used as a value. -/
-def Term.toExpr : Term → Expr
-  | .place p => .place p
-  | .expr e => e
-
-/-- The place a postfix form reads from the term `t`: a place itself, or
-the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` (#238). Any other value
-is `message`. A call `f[a](…)` is one of a value only when `f` is no
-function with parameters in brackets, and is then outside the subset
-(`outsideValueCall`). -/
-def Term.asPlace (message : String) (member := false) : Term → P Place
-  | .place p => pure p
-  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.binary ..) => if member then callPlace e else fail message
-  -- Parentheses around a place keep it a place.
-  | .expr (.place p) => pure p
-  | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
-  | .expr _ => fail message
-
 /-- The compiler's keywords that cannot start an expression: those of
 `TokenKinds.def` that `isPrimaryExprStart` (`ParserExprs.cpp`) leaves out.
 Every other name can. -/
@@ -89,20 +62,6 @@ def startsOperand : Tok → Bool
   | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
   | .newline | .indent _ | .dedent => false
 
-/-- Whether, after the name `List`, a field of it is next that the model
-reads: a name that `List` lacks, or a member of `List` that an assignment,
-augmented or not, follows. -/
-def atListField : P Bool := do
-  match ← peek, ← peek2 with
-  | some (.sym "."), some (.ident a) =>
-    if !Check.listAttributes.contains a then pure true
-    else
-      let assigned := match ← peek3 with
-        | some (.sym s) => s == "=" || (augOps.lookup s).isSome
-        | _ => false
-      pure (Check.listImmutableMembers.contains a && assigned)
-  | _, _ => pure false
-
 /-- After the first string literal of an expression, join the decoded
 text of every adjacent literal (#1205), from the one on the line `line`,
 and give the line of the last. A docstring must still be a
@@ -110,17 +69,6 @@ single token, so only a primary expression reads a run. -/
 def stringRest (s : String) (line : Nat) : List Token → String × Nat × List Token
   | ⟨.str t, l⟩ :: rest => stringRest (s ++ t) l rest
   | toks => (s, line, toks)
-
-/-- The declaration that brackets after the place `p` name, as `applied`
-reads them (`appliedPlace`). After a member they name a method only when a
-call follows: in `m.cells[i, j]` they hold indices (#1740). -/
-def appliedCallee (p : Place) (applied : P (Option Place)) : P (Option Place) := do
-  let st ← get
-  let q ← applied
-  if p matches .var _ then return q
-  if ← atSym "(" then return q
-  set st
-  return none
 
 mutual
 /-- Reads an expression. -/
@@ -248,11 +196,11 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && (← peek2) == some (.ident "DType") then
+      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
         expectSym "("
         expectSym ")"
-        return ← trailers n (.expr (.call u.simdName [t.toExpr]))
+        return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if ← acceptSym "(" then
         let args ← argList n
@@ -261,7 +209,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let p ← t.asPlace "an index into a value that is not a place"
+      let p ← t.asPlace "an index into a value that is not a place" (member := true)
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -297,6 +245,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let args ← argList n
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
+      | c@(.place (.field p m)) =>
+        trailers n (.expr (if isVectorMethod m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -369,7 +319,7 @@ def primary (fuel : Nat) : P Term :=
         return .expr (.list t (← exprList n ")"))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
-        return .place (.var (← simdArguments x).simdName)
+        return .place (.var (← simdArguments x).name)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
@@ -396,7 +346,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let e ← expr n
+    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
     let e := x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
@@ -431,11 +381,28 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
+/-- Reads an index given by keyword: an expression, or a slice, as a call
+whose name is the slice's (`sliceCall`). -/
+def keywordIndex (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    let start ← sliceBound n [":", "]", ","]
+    unless ← acceptSym ":" do
+      let some e := start | fail "expected an index"
+      return e
+    let stop ← sliceBound n [":", "]", ","]
+    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
+    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
+    return .call m vs
+
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+  | n + 1 => do
+    if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
+    ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the

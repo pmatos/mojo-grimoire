@@ -19,10 +19,11 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp 
 open MojoGrimoire.Soundness
 
 /-- Whether `runOpFunctions` covers the program: it is in the shared
-grammar, source syntax, accepted, and its own elaboration. -/
+grammar, source syntax, accepted, and
+elaborated only by adding the ends of its values. -/
 private def covered (p : Program) : Bool :=
   decide (OpFunctions p) && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
-    (checkProgram p matches .ok ()) && elabProgram p == p
+    (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
 
 private def bindings : String :=
   "def main():\n    var x: Int = 1\n    ref r = x\n    ref q = r\n    var flag: Bool = True\n" ++

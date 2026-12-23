@@ -2,9 +2,7 @@ import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoireProofs.Soundness.StructEffect
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 import MojoGrimoireProofs.Soundness.ScalarCleanup
 import MojoGrimoireProofs.Soundness.ScalarBind
 
@@ -28,11 +26,11 @@ private def first : Ref := ⟨0, [.field "left", .field "a"]⟩
 private def second : Ref := ⟨0, [.field "left", .field "b"]⟩
 private def right : Ref := ⟨0, [.field "right"]⟩
 
-private def borrowed : Env := [("p", ⟨left, false, .struct "Pair", false⟩)]
+private def borrowed : Env := [("p", ⟨left, false, .struct "Pair", false, none⟩)]
 
 private def siblingArgs : List Arg := [.place first, .place second]
 
-private def outer : Env := [("o", ⟨⟨0, []⟩, false, .struct "Outer", false⟩)]
+private def outer : Env := [("o", ⟨⟨0, []⟩, false, .struct "Outer", false, none⟩)]
 
 example : ¬ PlacesApart [⟨.read, "p", .struct "Pair"⟩, ⟨.mutable, "q", .struct "Pair"⟩]
     [.place left, .place left] := by

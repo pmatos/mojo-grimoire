@@ -146,7 +146,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
     have callee := fragment.callee free found
     have names : ∀ w ∈ s.vars, w.name = f → (w.ty = .int ∨ w.ty = .bool) ∨ ∃ u, w.ty = .list u :=
       fun w mem eq => .inl (frame.scalar ordinary mem (by rwa [eq])).2
-    have sig := callSig_of_found callee.free callee.found
+    have sig := callSig_of_found callee.ordinary callee.free callee.found
     have h := InitializerExpr.call other free found fields each forwards
     have actuals := (opArg_call (opArg_of_expr h.operand)).2.1
     rw [Check.checkExprAs_call]

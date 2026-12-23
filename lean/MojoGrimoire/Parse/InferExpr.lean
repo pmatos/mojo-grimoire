@@ -30,23 +30,22 @@ not compute an index that holds it when it compiles the program. Passed
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
-its elements, as SIMD's initializer takes them; the checker rejects it
+its elements, and the checker rejects it
 (#153, #154). An `Int` is also expected by a list, array or `Int`
 index, and by either operand of an operator other
-than `and` and `or` whose other operand is an `Int`, as Mojo reads it
+than `and` and `or` whose other operand is an `Int`
 (#160), but for a literal on the left of a comparison or arithmetic operation
 that holds a place whose value is not implicitly copyable and an element
 that does not fit `Int`: it keeps its own type, so its copies come first (#338, #763). A
 literal compared with an array or a list takes that operand's type when it
 fits (`MojoGrimoire.Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first, as in Mojo: inference gives that type to what
+the type `t` of the first: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
 takes the type of its elements (#46). Passed to the built-in `len`, a
-literal with no type expected is expected to have the type `Array[t, n]`
-of its first element's type `t`, which this rule gives when that element
-is such a literal, so that its other elements are converted to `t`; an empty literal,
+literal with no type expected has the type `Array[t, n]` of its first
+element's type `t`, and its other elements are converted to `t`; an empty literal,
 or one whose first element is, has none (`inferLenLiteral`, #341). What
 inference cannot find stays `unknown`, which the checker rejects as a type
 that may not be declared, once it has checked the initializer, whose own
@@ -94,6 +93,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .var x => ⟨.var x, env.lookup x, false⟩
   | .deref x e => valuePlace x (inferExpr prog env .unknown e)
   | .field p f =>
+    if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     let ⟨p', t, _⟩ := inferPlace prog env p
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
@@ -128,8 +128,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
-    if textTy qt then
-      stringCall "__getitem__" (stringReceiver q') [(inferExpr prog env .unknown i).1]
+    if textTy qt || viewsText qt then
+      textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
     if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
     match declaredMethod prog qt "__getitem__" with
@@ -223,10 +223,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
-    if textTy pt || getter.isSome then
+    if textMethod pt m || getter.isSome then
       let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
-      receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)
+      receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
     else
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
@@ -253,7 +253,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
-      match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
+      match env.overloadCall prog (pt.elim [] (valueCandidates prog · m)) m
           (Thunk.mk fun _ => (.place p', pt) :: typed.get) true
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
       | some r => r

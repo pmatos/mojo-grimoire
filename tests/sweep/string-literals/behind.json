@@ -3,8 +3,6 @@
   "behind": {
     "string-literals/binop_field_store": 238,
     "string-literals/binop_index_store": 238,
-    "string-literals/binop_lit_index": 238,
-    "string-literals/binop_var_index": 238,
     "string-literals/bound_l_conversiontopythonerrortype_upper": 238,
     "string-literals/bound_l_from_upper": 238,
     "string-literals/bound_l_unsafe_is_trivially_copyable": 238,
