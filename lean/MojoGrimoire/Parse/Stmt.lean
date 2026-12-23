@@ -123,6 +123,11 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some .dedent => let _ ← next; pure (sd, ms)
     | some .newline => let _ ← next; members s n sd ms
     | some (.ident "fn") => fnRemoved
+    | some (.ident "comptime") =>
+      let _ ← next
+      constDecl (some s) ms.length n
+      expectNewline
+      members s n sd ms
     | some (.sym "@") | some (.ident "def") =>
       let decorator ← methodDecorator
       let _ ← next
@@ -159,7 +164,9 @@ it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
+  let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
+  addSignature s { params, claims := ← ctClaims fuel }
   let registerPassable := names.contains "TrivialRegisterPassable"
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
@@ -199,6 +206,11 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some .dedent => let _ ← next; pure (sd, ms)
     | some .newline => let _ ← next; traitMembers k n sd ms
     | some (.ident "fn") => fnRemoved
+    | some (.ident "comptime") =>
+      let _ ← next
+      constDecl (some k) ms.length n
+      expectNewline
+      traitMembers k n sd ms
     | some (.sym "@") | some (.ident "def") =>
       let decorator ← methodDecorator
       let static := decorator == some .static
@@ -268,7 +280,8 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      pure { prog with defaults := st.defaults, markers := st.markers }
+      pure { prog with
+        defaults := st.defaults, markers := st.markers, signatures := st.signatures, constants := st.constants }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next
@@ -299,6 +312,11 @@ def decls : Nat → Program → P Program
       let fd ← funDecl none n
       decls n (addFun prog fd (← get).typeParams)
     | some (.ident "from") => importLine n; decls n prog
+    | some (.ident "comptime") =>
+      let _ ← next
+      constDecl none prog.order.length n
+      let _ ← lineEnd
+      decls n prog
     | _ => fail "expected a struct or a function"
 
 /-- Parses the text of a `.mojo` file, before inference, and gives each

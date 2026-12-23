@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Keywords
 
 /-!
@@ -177,7 +178,11 @@ order written, as `def g[T: K & L, U](…)` declares them (#1333). The
 default values of a function's parameters, `defaults`, and the markers `/`
 and `*` among them, `markers`, stand under its name, `S.m` for a method;
 those of the later declarations of an overloaded name under their internal
-names (`overloadName`, #1740). -/
+names (`overloadName`, #1740). A declaration whose parameters in brackets are
+more than such type parameters has them in `signatures`, under its name or
+`S.m` for a method (`signatureKey`), with the claims of its `where`;
+`constants` holds the constants of the file and of its structs and traits
+(#1814). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -185,6 +190,8 @@ structure Program where
   generics : List (Name × List (Name × List Name)) := []
   defaults : List (Name × List (Name × Expr)) := []
   markers : List (Name × Markers) := []
+  signatures : List (Name × CtSig) := []
+  constants : List CtConst := []
   deriving BEq
 
 /-- The name of the instance of the generic function `g` at the type

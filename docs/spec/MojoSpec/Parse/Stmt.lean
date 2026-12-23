@@ -38,12 +38,12 @@ other string literal in a struct's body is a syntax error.
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
-\mathit{struct} & ::= & (@\mathsf{fieldwise\_init} \mid @\mathsf{fieldwise\_init}(\mathsf{"implicit"}))^?~\mathsf{struct}~S~(\mathit{traits})^?~\mathit{body} \\
+\mathit{struct} & ::= & (@\mathsf{fieldwise\_init} \mid @\mathsf{fieldwise\_init}(\mathsf{"implicit"}))^?~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
 \mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
 \mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
-\mathit{member} & ::= & \mathit{fields} \mid ((@\mathsf{staticmethod} \mid @\mathsf{implicit})~\mathsf{newline})^?~\mathit{fun} \\
+\mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid ((@\mathsf{staticmethod} \mid @\mathsf{implicit})~\mathsf{newline})^?~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
 \mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
 \end{array}`
@@ -101,7 +101,7 @@ is reported before any other syntax error of the program
 (`firstFileError`). Of the others, a dedent to no enclosing indentation and
 the first error of a declaration are reported in the order of the file, the
 former when both are on one line. A program is a
-sequence of structs, traits and functions,
+sequence of structs, traits, functions and constants,
 in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
 struct with the order of its members. The only decorator is
@@ -134,13 +134,13 @@ MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 4289565064588252215
+MojoGrimoire.Parse.PState.deinitScope 15858620593858771341
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 7517318095784434532
+MojoGrimoire.Parse.members 13202701372794666804
 
-MojoGrimoire.Parse.structDecl 1729328644251164367
+MojoGrimoire.Parse.structDecl 6530776282339496607
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
@@ -148,13 +148,13 @@ MojoGrimoire.Parse.fileScopeError 4552036807019263544
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.addStruct 3273832633923178339
+MojoGrimoire.Parse.addStruct 3071818804237663283
 
-MojoGrimoire.Parse.addFun 15378918273660118258
+MojoGrimoire.Parse.addFun 3598913396355487032
 
-MojoGrimoire.Parse.decls 13697607377391440598
+MojoGrimoire.Parse.decls 17885309282116197769
 
-MojoGrimoire.Parse.parseLines 3401613768012502441
+MojoGrimoire.Parse.parseLines 1098256273357733137
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -162,9 +162,9 @@ MojoGrimoire.Parse.simpleMember 16864611879749202431
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 8672270732992331955
+MojoGrimoire.Parse.traitMembers 16990387105815288599
 
 MojoGrimoire.Parse.traitDecl 18298849395834434523
 
-MojoGrimoire.Parse.takeMemberGenerics 7363213579599424990
+MojoGrimoire.Parse.takeMemberGenerics 5362214731182613943
 ```

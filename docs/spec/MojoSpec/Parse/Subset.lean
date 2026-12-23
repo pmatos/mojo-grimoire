@@ -125,6 +125,19 @@ the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
+:::readable MojoGrimoire.Parse.callsElement
+*Definition: calls of an element.* $`e[i](\ldots)` calls a function value that
+is an element, unless `e` names a generic function, whose instance it calls.
+A field or a method after the call of an element is outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.comptimeLine
+*Rule: code of compile time.* The specification gives the syntax of constants,
+claims, parameters in brackets and the statements of compile time, but not
+yet what they mean. A program with any of them is outside the subset. The word
+`comptime` as the name of a method, `s.comptime()`, is no such code.
+:::
+
 :::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
@@ -150,9 +163,9 @@ MojoGrimoire.Parse.outSelfOutside 11108583560743598299
 
 MojoGrimoire.Parse.funValue 8318866092176132597
 
-MojoGrimoire.Parse.Place.outside 9773279843016705270
+MojoGrimoire.Parse.Place.outside 3823567765138020218
 
-MojoGrimoire.Parse.Place.outsideTarget 9978524184101276279
+MojoGrimoire.Parse.Place.outsideTarget 16034214449499471337
 
 MojoGrimoire.Parse.Expr.outside 14312764914101285432
 
@@ -170,7 +183,11 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 16977868455150548658
+MojoGrimoire.Parse.parseSubset 7418653049974018699
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
+
+MojoGrimoire.Parse.callsElement 10326248427183082180
+
+MojoGrimoire.Parse.comptimeLine 6148548073512683156
 ```

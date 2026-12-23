@@ -165,8 +165,12 @@ functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
 generic function, each with the traits that bound it, and the default
 values and the markers `/` and `*` of each function's parameters, under its
-name, or `S.m` for a method. It runs by calling the function $`\mathsf{main}`. Two programs
-are equal when all of these are.
+name, or `S.m` for a method. A program with code of compile time also has the
+signature in brackets of each declaration whose parameters there are more than
+bounded types, and its constants, which run no code of their own. It runs by
+calling the function $`\mathsf{main}`. Two programs are equal when all of these
+are.
+
 An instance of a generic function is named by the function and its type
 arguments, `g[S, Int]`, as a call writes them.
 :::
@@ -222,7 +226,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 2651230597354850128
+MojoGrimoire.Core.Program 6966457580782904242
 
 MojoGrimoire.Core.StructDecl.defaultMembers 3386280997823914518
 

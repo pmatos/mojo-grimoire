@@ -74,6 +74,11 @@ structure PState where
   markers : List (Name × Markers) := []
   /-- The names that the file imports. -/
   imports : List Name := []
+  /-- The parameters in brackets and the claims of the declarations read so
+  far that have more than plain type parameters, as in the program. -/
+  signatures : List (Name × CtSig) := []
+  /-- The constants read so far. -/
+  constants : List CtConst := []
   /-- Whether the text being read is the library's own (#1770), which may
   apply the generic types that no program can name. -/
   library : Bool := false

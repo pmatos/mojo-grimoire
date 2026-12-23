@@ -108,6 +108,12 @@ def thinValue (prog : Program) (x : Name) : Bool :=
   | [fd] => fd.origin.isNone && fd.params.all (·.conv != .ref)
   | _ => false
 
+/-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
+generic function of the program. -/
+def callsElement (prog : Program) : Expr → Bool
+  | .callValue _ (.place (.index (.var g) _)) _ => (prog.generics.lookup g).isNone
+  | _ => false
+
 mutual
 /-- The first construct outside the subset in the place `p`, where the
 names `vs` are in scope: a function of the program as its root, or one in
@@ -121,7 +127,7 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
       | .var g => if (prog.generics.lookup g).isSome then none else Place.outside prog vs p
       | _ => Place.outside prog vs p) <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
-  | .deref _ e => Expr.outside prog vs e
+  | .deref _ e => (if callsElement prog e then some outsideValueCall else none) <|> Expr.outside prog vs e
 
 /-- The target `p` of an assignment: a name is none, since the checker
 rejects a declaration there (#431); another place as usual. -/
@@ -247,14 +253,26 @@ def overloadOutside (prog : Program) (all : List Declared) :
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
     else overloadOutside prog all (d :: seen) rest
 
+/-- The line of the first code of compile time, whose tokens are `toks`: a
+word `comptime` that names no method, or the first line when only parameters
+in brackets are such code (#1814). -/
+def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
+  let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
+  let afterOther := (toks.zip toks.tail).find? fun (t, u) => u.tok == .ident "comptime" && !names t.tok
+  let first := toks.head?.filter (·.tok == .ident "comptime")
+  (first <|> afterOther.map (·.2)).map (·.line) <|>
+    if prog.signatures.isEmpty then none else some 1
+
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
 subset. Within the two body walks a unsupported loop takes precedence
 over its own iterable and body on the same line. The separate checks
-of type applications and declarations retain their priority on a tie. -/
+of type applications and declarations retain their priority on a tie. Code
+of compile time is outside the subset wherever it stands. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
   let toks ← (lex source).mapError ReadError.syntax
+  if let some l := comptimeLine raw toks then throw (ReadError.outside ⟨l, outsideComptime⟩)
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let syntaxBody := outsideSubset raw bodies
   let body := match typedOutsideSubset raw bodies with

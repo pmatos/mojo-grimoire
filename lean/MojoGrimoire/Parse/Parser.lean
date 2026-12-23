@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
 
 /-!
@@ -150,57 +151,67 @@ mutual
 `def(…) thin -> T` (#418). An integer literal there is a value where a
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). The argument reader
-distinguishes a subscript on a local name from a type application. -/
-def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
+distinguishes a subscript on a local name from a type application. A type
+that takes other arguments in brackets, and a member of a type, is the type
+named by its text (`MojoGrimoire.Parse.bracketText`), whose values `value`
+reads. -/
+def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     let line ← curLine
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
-      let ps ← fnParams argument fuel
+      let ps ← fnParams value argument fuel
       let raises ← fnEffects
       let r ← if ← acceptSym "->" then
-          withLocals (ps.toList.filterMap (·.1)) (ty argument fuel)
+          withLocals (ps.toList.filterMap (·.1)) (ty value argument fuel)
         else pure .noneType
       return .fn ps r raises
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
-    if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs argument fuel ")")
+    if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
     match ← name with
     | "List" => do
       expectSym "["
-      let t ← argument "List" (ty argument fuel)
+      let t ← argument "List" (ty value argument fuel)
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
+      let st ← get
       expectSym "["
-      let t ← argument "Array" (ty argument fuel)
+      let t ← argument "Array" (ty value argument fuel)
       expectSym ","
-      let .int n ← next | fail "expected the size of an array"
-      expectSym "]"
-      pure (.array (typeArgument t) n)
+      if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
+        let _ ← next
+        let _ ← next
+        return .array (typeArgument t) n
+      if (← get).locals.contains "Array" then fail "expected the size of an array"
+      set st
+      return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
     | s =>
       if ← appliesHere s then
-        if ← acceptSym "[" then return appliedTy s (← typeArgs argument fuel "]")
+        if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
+      if (← atSym "[") || (← atSym ".") then
+        return .struct (s ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
 up to its `]`, or the types of a tuple, up to its `)`, the symbol `close`:
 types separated by commas. -/
-def typeArgs (argument : Name → P Ty → P Ty) : Nat → String → P (List Ty)
+def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → String → P (List Ty)
   | 0, _ => fail "a type too deeply nested"
   | fuel + 1, close => do
     if ← acceptSym close then return []
-    let t := typeArgument (← ty argument fuel)
-    if ← acceptSym "," then return t :: (← typeArgs argument fuel close)
+    let t := typeArgument (← ty value argument fuel)
+    if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]
 
 /-- Reads the parameters of a function type, after its `(` and up to its
 `)`: each a type, optionally preceded by `:` or `x:`, after any convention. -/
-def fnParams (argument : Name → P Ty → P Ty) : Nat → P FnParams
+def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P FnParams
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     if ← acceptSym ")" then return .nil
@@ -212,8 +223,8 @@ def fnParams (argument : Name → P Ty → P Ty) : Nat → P FnParams
     if let some x := x then
       if keywords.contains x || unbindableNames.contains x || x == "_" then
         fail "expected ')' in argument list"
-    let t ← ty argument fuel
-    if ← acceptSym "," then pure (.cons x c t (← withLocals x.toList (fnParams argument fuel))) else
+    let t ← ty value argument fuel
+    if ← acceptSym "," then pure (.cons x c t (← withLocals x.toList (fnParams value argument fuel))) else
       expectSym ")"
       pure (.cons x c t .nil)
 end
