@@ -164,6 +164,7 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b

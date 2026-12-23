@@ -131,7 +131,7 @@ structure Layout where
   opened : Option Head := none
   /-- Whether the next token starts a statement. -/
   start : Bool := true
-  /-- Whether the statement is a field or a constant. -/
+  /-- Whether the statement is a field, a case or a constant. -/
   constant : Bool := false
   /-- Whether the statement stands on the line of a type's `:`. -/
   member : Bool := false
@@ -139,7 +139,8 @@ structure Layout where
   docstring : Bool := false
   /-- The open brackets, the innermost first. -/
   brackets : List Bracket := []
-  /-- The number of conditional expressions that wait for their `else`. -/
+  /-- The number of conditional expressions, and of `guard`s, that wait for
+  their `else`. -/
   conditions : Nat := 0
   /-- Whether a `for` waits for its `in`. -/
   target : Bool := false
@@ -151,8 +152,8 @@ structure Layout where
 /-- The words after which a declaration has its name, on the same line. -/
 def Layout.names (st : Layout) : Bool :=
   match st.last with
-  | .ident k => ["def", "struct", "trait", "comptime", "async"].contains k ||
-      k == "var" && (st.member || st.blocks.head?.any (·.members))
+  | .ident k => ["def", "struct", "enum", "union", "trait", "comptime", "async"].contains k ||
+      (k == "var" || k == "case") && (st.member || st.blocks.head?.any (·.members))
   | _ => false
 
 /-- Whether the token `next` opens the parameters or the brackets of the
@@ -181,13 +182,16 @@ def Layout.needs (st : Layout) (next : Tok) : Bool :=
   | _ => false
 
 /-- Whether the token `next` starts a line after a word that a name follows
-on its own line, as something that is no name there: any word after `def`, and
+on its own line, as something that is no name there: any word after `def`,
+`enum`, `union` and the `case` of one, and
 otherwise a word that is no value and, for a type and a field, no keyword. The
 name is missing before anything else. -/
 def Layout.misplacedName (st : Layout) (next : Tok) : Bool :=
   match st.last, next with
-  | .ident "def", .ident _ | .ident "async", .ident _ => true
-  | .ident "comptime", .ident x => !["True", "False", "None", "Self", "not", "if", "for", "while"].contains x
+  | .ident k, .ident x =>
+    if ["def", "async", "enum", "union", "case"].contains k then true
+    else if k == "comptime" then !["True", "False", "None", "Self", "not", "if", "for", "while"].contains x
+    else !(["None", "Self"] ++ keywords).contains x
   | _, .ident x => !(["None", "Self"] ++ keywords).contains x
   | _, _ => false
 
@@ -299,7 +303,7 @@ def Layout.step (st : Layout) (t : Tok) (ts : List Token) : Layout :=
         h == .constant && st.blocks.length == 1
       { st with start := false, head := h, waits := [Head.clause, .function, .type].contains h, limits,
                 limit := if whole && !st.oneLine then some st.column else st.limit
-                constant := t == .ident "var" || t == .ident "comptime", conditions := 0,
+                constant := [Tok.ident "var", .ident "case", .ident "comptime"].contains t, conditions := if t == .ident "guard" then 1 else 0,
                 target := t == .ident "for" || t == .ident "comptime" && next == some (.ident "for") }
     else st
   let outside := st.brackets.isEmpty

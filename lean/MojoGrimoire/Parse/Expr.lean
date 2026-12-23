@@ -333,9 +333,12 @@ def primary (fuel : Nat) : P Term :=
       expectSym ")"
       pure (.expr e)
     | some (.sym ".") =>
+      -- A case or another member of the type that is expected here (#1810, #1813).
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
-      pure (.expr (.call expectedMember [.str (← memberName)]))
+      let c ← memberName
+      if ← acceptSym "(" then return .expr (.call (caseOfExpected true) (.str c :: (← argList n)))
+      pure (.expr (.call (caseOfExpected false) [.str c]))
     | some (.sym "[") =>
       if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
         return .expr e

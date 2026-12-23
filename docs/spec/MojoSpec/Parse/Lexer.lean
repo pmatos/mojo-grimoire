@@ -60,7 +60,8 @@ that the longest symbol at a position is read: `->` before `-`, `==`
 before `=`. So are `**=` before `**`, `//=` before `//`, and `...` before `.`.
 The symbol `&` also joins traits in a struct's conformance list. The symbol
 `~` inverts its operand. A name starts with a letter or `_` and continues
-with letters, digits and `_`.
+with letters, digits and `_`. Braces also stand in
+patterns.
 :::
 
 :::readable MojoGrimoire.Parse.reservedNames MojoGrimoire.Parse.quotedName
@@ -226,7 +227,7 @@ MojoGrimoire.Parse.scanNumber 17549419955886447730
 
 MojoGrimoire.Parse.scanDecimal 15819445901222245666
 
-MojoGrimoire.Parse.reservedWords 3559082485805314603
+MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 

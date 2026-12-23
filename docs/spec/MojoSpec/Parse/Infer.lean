@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.testedLoop
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.testedLoop
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
@@ -42,7 +42,9 @@ element type. Forward iteration takes ownership when given a new list or
 a transfer. Iteration over a place or a reversed view borrows it. A loop over
 a dictionary is the one of `dictLoop?`. The
 statements that take a tuple apart are inferred as the section on the types
-of unpacking says, each in the scope of the ones before it.
+of unpacking says, each in the scope of the ones before it. Those that take a
+pattern become the statements that the chapter on pattern matching gives, and
+the block of a case is inferred where its names stand for known parts.
 A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it. A statement that holds a
 conditional expression comes after the statements that make its value. Those
@@ -100,7 +102,7 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
 
-MojoGrimoire.Parse.inferBlock 3305653945860857362
+MojoGrimoire.Parse.inferBlock 5660721995484894096
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -129,4 +131,6 @@ MojoGrimoire.Parse.inferDeclared 4788995530908262526
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
+
+MojoGrimoire.Parse.inferCases 9207745486848029040
 ```

@@ -100,7 +100,8 @@ assignment is no such construct, since a name may be a function there and
 the assignment is rejected as an immutable place; a field, a subscript or a
 transfer of one is still walked. A quoted literal is no
 such construct. A call of `range` is walked like any
-other call, also inside a list construction. $`\mathsf{List}[T](\ldots)`
+other call, also inside a list construction. After the `*` of a list pattern
+only a name or `_` is in the subset. $`\mathsf{List}[T](\ldots)`
 of a function type $`T` with arguments is itself outside the subset.
 :::
 
@@ -149,7 +150,9 @@ the line where the first compile-time code stands.
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
-line recorded for its statement. A syntax error comes first. On the
+line recorded for its statement. A syntax error comes first, then a
+`comptime match` or a type with cases that has parameters, and then an error in
+the declaration of a type with cases. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
 overload, then a
@@ -178,7 +181,7 @@ MojoGrimoire.Parse.Place.outside 12526623711203984748
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
-MojoGrimoire.Parse.Expr.outside 3098311170941703152
+MojoGrimoire.Parse.Expr.outside 7749988522168323341
 
 MojoGrimoire.Parse.Expr.listOutside 1067039594136359739
 
@@ -198,7 +201,7 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 12559710965196536740
+MojoGrimoire.Parse.subsetProgram 12416417691267767160
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 

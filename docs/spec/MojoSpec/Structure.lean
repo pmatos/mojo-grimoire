@@ -30,6 +30,7 @@ import MojoSpec.Core.FloatPower
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
+import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -49,6 +50,7 @@ import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
+import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
@@ -76,12 +78,15 @@ import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.StructSlices
+import MojoSpec.Parse.NamedCalls
 import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.Patterns
 import MojoSpec.Parse.Comprehension
 import MojoSpec.Parse.WithForm
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
+import MojoSpec.Parse.PatternSyntax
+import MojoSpec.Parse.StoredTarget
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Import
@@ -98,6 +103,7 @@ import MojoSpec.Parse.Decorators
 import MojoSpec.Parse.Params
 import MojoSpec.Parse.Nested
 import MojoSpec.Parse.WriteTo
+import MojoSpec.Parse.CaseMember
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
@@ -197,6 +203,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.FloatOperands "Choosing floating-point operands" MojoSpec.Core.FloatOperands (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Callees "Callees that name a method" MojoSpec.Core.Callees (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
@@ -233,6 +241,7 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Pattern "Patterns and types with cases" MojoSpec.Core.Pattern (level := 1)}
 {includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
@@ -293,6 +302,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.NamedCalls "Copies, and methods called by the name of a struct" MojoSpec.Parse.NamedCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Unpacking "The syntax of unpacking" MojoSpec.Parse.Unpacking (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Patterns "The syntax of names that a statement binds" MojoSpec.Parse.Patterns (level := 1)}
@@ -305,7 +316,10 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.PatternSyntax "The syntax of patterns" MojoSpec.Parse.PatternSyntax (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Nested "The syntax of functions inside functions" MojoSpec.Parse.Nested (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StoredTarget "Loops that assign to a place" MojoSpec.Parse.StoredTarget (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 
@@ -320,6 +334,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WriteTo "Writer and hasher parameters" MojoSpec.Parse.WriteTo (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CaseMember "The syntax of the cases of a type" MojoSpec.Parse.CaseMember (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 

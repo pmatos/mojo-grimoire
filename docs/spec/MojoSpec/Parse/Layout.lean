@@ -69,8 +69,8 @@ is missing. Neither `while` nor `for` sets a limit.
 
 :::readable MojoGrimoire.Parse.Layout.names MojoGrimoire.Parse.Layout.opensSignature
 *Definition: the name of a declaration.* The name after `def`, `struct`,
-`trait` or `comptime`, and that of a field after `var`, stands on the line of
-the word before it. The `(` or `[` that opens the signature stands on the line
+`enum`, `union`, `trait` or `comptime`, that of a field after `var` and that of
+a case after `case` stand on the line of the word before them. The `(` or `[` that opens the signature stands on the line
 of the name.
 :::
 
@@ -82,7 +82,7 @@ goes on with the statement before it in these cases:
 
   when the line before ends in an operator, a dot, an arrow, the `:` of a type
   or a word that takes an operand, other than `return` and `raise`; at an
-  `else` when a conditional expression waits for it; at the `in` of a `for`; at
+  `else` when a conditional expression or a `guard` waits for it; at the `in` of a `for`; at
   the `:` of a header that is no function and no type; and, in an `assert`, at a
   comma or after one;
 
@@ -130,7 +130,7 @@ the line after the docstring sets the column instead.
 
 Any other statement belongs to the block with its column. Every block with a
 greater column ends before it. A column that belongs to no open block is a
-syntax error on that line. The docstring of a field or a constant may stand
+syntax error on that line. The docstring of a field, a case or a constant may stand
 at another column of the same block.
 :::
 
@@ -179,7 +179,7 @@ MojoGrimoire.Parse.OpenBlock 9609113542345418393
 
 MojoGrimoire.Parse.Layout 3880564593295791258
 
-MojoGrimoire.Parse.Layout.names 9695813674373152766
+MojoGrimoire.Parse.Layout.names 3017298721977741543
 
 MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
 
@@ -189,7 +189,7 @@ MojoGrimoire.Parse.Layout.goesOn 9522346792391493784
 
 MojoGrimoire.Parse.Layout.goesOnInGroup 15089466842149060909
 
-MojoGrimoire.Parse.Layout.misplacedName 9825181298242937303
+MojoGrimoire.Parse.Layout.misplacedName 334934894597836619
 
 MojoGrimoire.Parse.Layout.breakLine 13215867447493901839
 
@@ -199,7 +199,7 @@ MojoGrimoire.Parse.closeBlocks 5085196706209022852
 
 MojoGrimoire.Parse.Layout.newLine 686773425266952559
 
-MojoGrimoire.Parse.Layout.step 18445436750058747977
+MojoGrimoire.Parse.Layout.step 16447853014791891694
 
 MojoGrimoire.Parse.Layout.close 15524577071971141406
 

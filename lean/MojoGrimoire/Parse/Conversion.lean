@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Check.Generics
 
@@ -94,11 +95,13 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives, or the constant of `String` that it
-is (`TyEnv.textMember`). -/
+is a number, which its type alone gives, or the case of an `enum` that `p`
+names so (`caseOfEnum`), or the constant of `String` that it is
+(`TyEnv.textMember`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
   env.textMember prog p <|> match p with
-  | .field (.var x) m => do
+  | .field (.var x) m =>
+    caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?
@@ -106,6 +109,7 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr �
     if m == "length" && v.length != 1 then return (.int v.length, some .int)
     let bound ← numberBound v.lane m
     return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
+  | .field p m => do caseOfEnum prog (← env.placeTy prog p) m
   | _ => none
 
 end MojoGrimoire.Parse

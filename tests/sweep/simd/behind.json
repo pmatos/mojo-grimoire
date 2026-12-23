@@ -63,7 +63,6 @@
     "simd/x_brace": 1813,
     "simd/x_braces3": 1813,
     "simd/x_dtype_invalid": 1813,
-    "simd/x_dtype_set": 1813,
     "simd/x_len_list_only": 1813,
     "simd/x_params_dbad": 1813,
     "simd/x_params_shortbad": 1813

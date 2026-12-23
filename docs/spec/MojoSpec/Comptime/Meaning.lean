@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
+:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeCase MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
 *Definition: values of structs.* A value of a struct at compile time is that
 of its fields. To make it, no initializer of the program runs. When it dies, its
-destructor runs as that of any other value.
+destructor runs as that of any other value. A value of an `enum` or a `union` is
+made by its case.
 :::
 
 :::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
@@ -43,7 +44,8 @@ be copied.
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
 `SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
-of the type that is expected, or `unknownAttribute`. A
+of the type that is expected, a case of an `enum` included, or
+`unknownAttribute`. A
 struct with parameters needs them all in a type, but the type of an initialized
 variable, `var b: Box = Box(1)`, may leave them out.
 :::
@@ -51,7 +53,7 @@ variable, `var b: Box = Box(1)`, may leave them out.
 ```pins
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 543160813105142829
+MojoGrimoire.Comptime.makeStruct 3160805115183034661
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
@@ -69,9 +71,11 @@ MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
 MojoGrimoire.Comptime.knownStep 13213219276497516834
 
-MojoGrimoire.Comptime.meaningStep 12310180125493175012
+MojoGrimoire.Comptime.meaningStep 17075452198822148641
 
 MojoGrimoire.Comptime.tyStep 13508982646462795538
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
+
+MojoGrimoire.Comptime.makeCase 6213704347016544331
 ```

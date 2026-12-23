@@ -25,7 +25,8 @@ inference says which type it stands for.
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
 and expressions or keeps for later (`reservedWords`), such as `class`,
-`in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
+`in`, `is`, `match`, `case`, `guard`, `enum`, `union`, `lambda`, `comptime` and
+`async`.
 `imm`, `mut`, `out` and `deinit` are names except at the start of a
 parameter, where they give its convention. There `read` is an error.
 Elsewhere `read` is a name, as are `owned` and `alias`. After the
@@ -150,7 +151,7 @@ MojoGrimoire.Parse.ty 18024458139830193070
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.reservedWords 3559082485805314603
+MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 

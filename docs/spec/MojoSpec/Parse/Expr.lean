@@ -65,9 +65,9 @@ e & ::= & p \mathrel{:=} e \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
- & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \mid .x \\
+ & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
  & \mid & \{(e : e)^*\} \mid \{e^+\} \mid \mathsf{Set}[\mathit{type}](e^*) \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
- & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \\
+ & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \mid .c \mid .c(e^*) \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
@@ -123,6 +123,8 @@ that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
 and around other expressions a set. A comma may follow the last element or pair.
+A dot at the start of an operand, `.c`, names a case of the type that is
+expected there.
 `Span(e)` makes a view of the list, the array or the view $`e`.
 A t-string holds an expression in each of its holes, and t-strings that stand
 side by side are one.
@@ -152,7 +154,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 10605073817095565121
+MojoGrimoire.Parse.primary 4456689208518978434
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
