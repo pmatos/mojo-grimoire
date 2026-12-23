@@ -1,3 +1,4 @@
+import MojoGrimoireGen.Checksum
 import MojoGrimoireGen.Full.Tuples
 
 /-!
