@@ -102,8 +102,6 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 17655003789651360770
 
-MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
-
 MojoGrimoire.Comptime.conforms 5787384768636017551
 
 MojoGrimoire.Comptime.sameType 11876443661277083607

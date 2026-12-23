@@ -35,4 +35,9 @@ that breaks another one too is rejected for that.
 :::
 
 ```pins
+MojoGrimoire.Check.foreignEvent 12989166948533273927
+
+MojoGrimoire.Check.recordPrint 15116563801195256463
+
+MojoGrimoire.Check.checkForeign 220585852872904957
 ```

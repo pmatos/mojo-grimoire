@@ -57,8 +57,6 @@ MojoGrimoire.Comptime.makeStruct 15033091814580448103
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
-MojoGrimoire.Comptime.literalText? 6004532326584160982
-
 MojoGrimoire.Comptime.unknownValue 5715712671574990365
 
 MojoGrimoire.Comptime.valueOf 13681006184967221207

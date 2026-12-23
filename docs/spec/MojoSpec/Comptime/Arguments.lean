@@ -87,4 +87,8 @@ MojoGrimoire.Comptime.checkBounds 4206950337568976688
 MojoGrimoire.Comptime.argumentFor 11203862009818425014
 
 MojoGrimoire.Comptime.bindParams 1521050293783199254
+
+MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
+
+MojoGrimoire.Comptime.literalText? 6004532326584160982
 ```

@@ -54,4 +54,8 @@ MojoGrimoire.Parse.functionValueOutside 839045195643722116
 MojoGrimoire.Parse.turnsOutside 16684007284834167248
 
 MojoGrimoire.Parse.indicesOutside 14397153796154368182
+
+MojoGrimoire.Parse.foreignOutside 14648047046722609099
+
+MojoGrimoire.Parse.resultUnused 14011089129997185233
 ```

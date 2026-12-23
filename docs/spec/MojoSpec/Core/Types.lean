@@ -367,4 +367,7 @@ MojoGrimoire.Core.overloadIndex 12694516303182708125
 
 MojoGrimoire.Core.ViewAccess 6625130843439500168
 
+MojoGrimoire.Core.Effect 2730019298056416347
+
+MojoGrimoire.Core.instCoeBoolEffect 15877705809193673478
 ```
