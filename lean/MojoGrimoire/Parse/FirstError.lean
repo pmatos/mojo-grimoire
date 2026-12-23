@@ -19,7 +19,7 @@ def typeError (mark : String) (ts : List Token) : Option Rejection := do
   let (raw, bodies, declared) ← (parseTokens ts).toOption
   let raw := { raw with mark }
   if let some line := comptimeLine raw ts then
-    return ← Comptime.declaredTypeError (comptimeOutside line) raw
+    return ← Comptime.declaredTypeError (comptimeOutside line) (withBuildSources ts raw)
   let prog ← (subsetProgram ts raw bodies declared).toOption
   match checkDecls prog false with
   | .error r => some r

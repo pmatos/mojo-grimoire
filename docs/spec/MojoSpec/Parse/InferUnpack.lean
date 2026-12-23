@@ -85,7 +85,7 @@ only when a statement of the body reads the name itself.
 ```pins
 MojoGrimoire.Parse.Stmt.reads 6865109894917455943
 
-MojoGrimoire.Parse.Expr.reads 18198408132646618798
+MojoGrimoire.Parse.Expr.reads 7806675975930257149
 
 MojoGrimoire.Parse.Expr.listReads 18377551224028277682
 

@@ -42,14 +42,15 @@ theorem belowPlace_iff (d q : Place) :
 
 /-- Some place of `after` outside `known` is strictly above `q`. -/
 def aboveOutside (q : Place) (known : List Place) : LiveFm :=
-  .any ((strictPrefixes (splitPlace q).2).map fun a => .atom (.other (splitPlace q).1 a known))
+  .any ((strictPrefixes (splitPlace q).2).map fun a => .atom (otherAt (splitPlace q).1 a known))
 
 /-- `aboveOutside` holds when a place live after and outside `known` is strictly above `q`. -/
 theorem aboveOutside_eval (q : Place) (known A : List Place) :
     (aboveOutside q known).eval A = A.any fun d => belowPlace d q && !known.contains d := by
   apply Bool.eq_iff_iff.mpr
   simp only [aboveOutside, LiveFm.eval, LiveFm.any_evalBy, List.any_map, Function.comp_def,
-    LiveFm.atom_evalBy, LiveAtom.eval, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
+    LiveFm.atom_evalBy, otherAt_eval]
+  simp only [LiveAtom.eval, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
     Bool.not_eq_true', belowPlace_iff]
   grind
 

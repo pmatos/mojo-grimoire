@@ -48,7 +48,7 @@ MojoGrimoire.Elab.elabStmtTree_live 15344076612431255335
 
 MojoGrimoire.Elab.elabBlockTree_live 5691367144293707442
 
-MojoGrimoire.Elab.elabBody_live 9429057393498948547
+MojoGrimoire.Elab.elabBody_live 17948085973611770192
 
 MojoGrimoire.Elab.elabStmtTree_exits 4647688191779877562
 

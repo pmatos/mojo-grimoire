@@ -53,15 +53,21 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     some (.call (boundCallee (functionName "listMoved" [Print.tyText u])) values)
   | _, _, _ => some unfit
 
-/-- The new array that a call of `f` with the values of `typed`, given by the
+/-- The keywords of an array's constructors, other than `fill`. -/
+def arrayKeywords : List Name :=
+  ["copy", "move", "uninitialized", "unsafe_assume_initialized", "__list_literal__"]
+
+/-- The new array that a call of `f` with the arguments `args`, given by the
 names `names`, makes: `Array[E, n](fill=v)`, where `v` is an `E` that can be
-copied, or converts to one. Any other call that names `fill` has no matching
-constructor. -/
-def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option Name))
+copied, or converts to one. A call that names only one of `arrayKeywords`
+stays as it is, and any other that names a parameter has no matching constructor. -/
+def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option Name)) (args : List Expr)
     (typed : Thunk (List TypedArg)) : Option Expr := do
-  guard ((f == "Array" || f.startsWith "Array[") && names.contains (some "fill"))
+  guard ((f == "Array" || f.startsWith "Array[") && names.any (·.isSome))
+  if let [x] := names.filterMap id then
+    if arrayKeywords.contains x then return .call f args
   let filled : Option Expr := do
-    let [_] := names | none
+    let [some "fill"] := names | none
     let [r] := typed.get | none
     let [.array t n] ← appliedArguments prog (tupleName [f]) | none
     guard (copyingOf prog t != .none)
@@ -78,7 +84,7 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
     (findStruct prog f).isNone && (findFun prog f).isNone && (env.lookup f).isNone)
   let (names, values) := (args.map splitKeyword).unzip
   let typed := Thunk.mk fun _ => values.map (inferExpr prog env .unknown)
-  if let some e := filledArray prog env f names typed then e else
+  if let some e := filledArray prog env f names args typed then e else
   if list then (env.newList prog t names values typed).getD (other args) else other args
 
 end MojoGrimoire.Parse

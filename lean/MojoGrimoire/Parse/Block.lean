@@ -129,21 +129,12 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "with" then withRest n
     else if ← acceptKw "for" then
       markStmt
-      let binding ← if ← acceptKw "var" then pure LoopBinding.var
-        else if ← acceptKw "ref" then pure .ref else pure .plain
-      let bound ← namePattern (fun _ => false) n
+      let binding ← loopKeyword
+      let bound ← targetPattern (fun _ => false) n
       expectKw "in"
       let source ← expr n
-      let kind : PatternKind := if binding == .var then .var else .ref
-      let (own, bound) := match bound with
-        | .call "$var" [p] => (true, p)
-        | p => (false, p)
-      let (binding, kind) := if own then (LoopBinding.var, .var) else (binding, kind)
-      let (x, parts) : Name × List Stmt := match bound with
-        | .place (.var x) => (x, [])
-        | .place p => (targetName, [.assign p (.place (.var targetName))])
-        | .call _ ps => (unpackName, unpackInto kind unpackDepth unpackName ps)
-        | _ => ("_", [])
+      let (binding, bound) := ownBinding binding bound
+      let (x, parts) := loopTarget binding bound
       let _ ← markParts (.pass :: parts)
       let body ← withLocals (x :: boundIn parts) (block false n)
       pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]
@@ -176,7 +167,7 @@ def withTarget (fuel : Nat) : P WithTarget :=
     let written ← if ← acceptKw "var" then pure (some PatternKind.var)
       else if ← acceptKw "ref" then pure (some .ref) else pure none
     match written with
-    | some k => if ← atSym "(" then pure (k, ← namePattern (· == .sym ":") n) else pure (k, .place (.var (← declName)))
+    | some k => if ← atSym "(" then pure (k, ← targetPattern (· == .sym ":") n) else pure (k, .place (.var (← declName)))
     | none => pure (.var, ← expr n)
 
 /-- Reads a statement after its `comptime`: an `if` or a `for` whose
