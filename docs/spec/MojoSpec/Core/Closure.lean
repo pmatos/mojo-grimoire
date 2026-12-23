@@ -1,0 +1,91 @@
+import VersoManual
+import MojoGrimoire.Core.Closure
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Functions inside functions: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Core.Capture
+*Definition: captures.* An entry of a capture list says how a function inside
+another takes hold of the variables around it: `imm x` reads `x`, `mut x`
+changes it, `ref x` refers to it with the access that the function around it
+has, and `var x` makes a copy when the `def` runs, or takes the value with
+`var x^`. An entry without a variable, such as `imm` alone, stands for all the
+variables that the body uses and the list does not name.
+:::
+
+:::readable MojoGrimoire.Core.NestedHead
+*Definition: heads.* The head of a `def` in a block has all the parts of a
+free function's head, and may have a capture list before its result. Without
+one, or with the empty one `{}`, it declares a function that captures nothing.
+With any other one it makes a value. A `lambda` has the same parts but for the
+name, the parameters in brackets and the claim, and may leave out the types.
+:::
+
+:::readable MojoGrimoire.Core.nestedCall MojoGrimoire.Core.lambdaCall MojoGrimoire.Core.lambdaSet MojoGrimoire.Core.convOrder MojoGrimoire.Core.kindOrder MojoGrimoire.Core.paramExpr MojoGrimoire.Core.bracketExpr MojoGrimoire.Core.NestedHead.toExprs MojoGrimoire.Core.nestedStmt MojoGrimoire.Core.lambdaExpr
+*Definition: marks.* The abstract syntax writes a `def` in a block as an
+`if` whose condition is the head under the mark `$def`, and a `lambda` as a
+call of the mark `$lambda` with its body and its head. No program can write
+these marks. The body of a `lambda` may be an assignment, `x = e`, which is
+the call `$set(x, e)`.
+:::
+
+:::readable MojoGrimoire.Core.Expr.text? MojoGrimoire.Core.exprParam? MojoGrimoire.Core.exprBracket? MojoGrimoire.Core.exprCapture? MojoGrimoire.Core.NestedHead.ofExprs? MojoGrimoire.Core.Stmt.nested? MojoGrimoire.Core.Expr.lambda?
+*Definition: reading the marks.* The head and the body can be read back from
+what the marks hold.
+:::
+
+:::readable MojoGrimoire.Core.isFunctionTrait
+*Definition: function traits.* A function type that is not `thin`, such as
+`def(Int) -> Int`, is the trait of the values that a call with these arguments
+takes. It may stand where the name of a trait does, as in
+`def apply[F: def(Int) -> Int](f: F)`, and its name is its text.
+:::
+
+```pins
+
+MojoGrimoire.Core.Capture 15691905324836400777
+
+MojoGrimoire.Core.NestedHead 17095309857095477525
+
+MojoGrimoire.Core.nestedCall 3532559523427033026
+
+MojoGrimoire.Core.lambdaCall 16819385646084807526
+
+MojoGrimoire.Core.lambdaSet 8371766395140419458
+
+MojoGrimoire.Core.convOrder 7671469836126933201
+
+MojoGrimoire.Core.kindOrder 7085432479457695518
+
+MojoGrimoire.Core.paramExpr 2961664703795839074
+
+MojoGrimoire.Core.bracketExpr 5271417022638628358
+
+MojoGrimoire.Core.NestedHead.toExprs 6184067184080867602
+
+MojoGrimoire.Core.nestedStmt 5625307629905021984
+
+MojoGrimoire.Core.lambdaExpr 18307993223201361221
+
+MojoGrimoire.Core.Expr.text? 15674240541261739858
+
+MojoGrimoire.Core.exprParam? 6450106680654453495
+
+MojoGrimoire.Core.exprBracket? 13618656666838191655
+
+MojoGrimoire.Core.exprCapture? 13271738698684859939
+
+MojoGrimoire.Core.NestedHead.ofExprs? 1662460354962270228
+
+MojoGrimoire.Core.Stmt.nested? 3955561249131529491
+
+MojoGrimoire.Core.Expr.lambda? 11655918608500524382
+
+MojoGrimoire.Core.isFunctionTrait 10880191887877660559
+```

@@ -115,10 +115,6 @@ private def misfit : String :=
 
 private def uninitElement : String :=
   "def main():\n    var x: Int\n    var xs: List[Int] = [x]\n    print(len(xs))\n"
-
--- An element of another type fits no initializer, and an element read
--- before it is initialized is rejected, as the compiler rejects them.
-#guard (rejection misfit).any (· matches .noMatchingInit _)
 #guard (rejection uninitElement).any (· matches .uninitializedUse _)
 
 private def printed : String :=

@@ -14,9 +14,12 @@ on:
     types: [ready_for_review]
   workflow_dispatch:
 
+# A run looks at every PR, so of the runs that wait only the newest matters.
+# Never cancel the one that runs: on main that shows as a failed commit
+# (docs/decisions/process-ci.md#no-run-on-main-is-cancelled).
 concurrency:
   group: conflicts
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions: {}
 

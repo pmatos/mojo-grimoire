@@ -26,19 +26,6 @@ inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
 /-- All scalar operands load at the ordinary rank. -/
 theorem OperandAt.rank {store t o} (h : OperandAt store t o) : o.rank = 2 := by cases h <;> rfl
 
-/-- An operand keeps its type in a store that overwrites its own. -/
-theorem OperandAt.overwrite {fields env store store' t o} (h : OperandAt store t o)
-    (ext : OverwritesAt fields env store store') : OperandAt store' t o := by
-  cases h with
-  | val typed => exact .val typed
-  | @loc loc path c w slot part typed =>
-    have held : partAt store ⟨loc, path⟩ = some w := by simp [partAt, slot, part]
-    -- Scalar typing is independent of the program's declarations.
-    obtain ⟨_, current, whole⟩ := ext.whole (prog := ⟨[], [], []⟩) held (.scalar typed)
-      (fun _ eq => by rw [eq] at typed; cases typed)
-    obtain ⟨_, now, get⟩ := Option.bind_eq_some_iff.mp current
-    exact .loc now get (whole.toScalar typed.isScalar)
-
 /-- The part of a cell at a path, inspected with no change. -/
 theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]? = some c)
     (part : c.get r.path = some w) : ReadOnly (inspectRef r) m w := by
@@ -69,22 +56,6 @@ theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
   have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
   exact readSlot at_ typed elements
 
-/-- Reference lookup for a known plain variable at every fuel. -/
-theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup x = some b)
-    (prog : Program) (fuel : Nat) (m : Machine) :
-    ReadOnly (placeRef prog fuel env (.var x)) m b.ref := by
-  cases fuel with
-  | zero => exact ReadOnly.out _ _
-  | succ n =>
-    simp only [placeRef, lookupVar, name]
-    exact (ReadOnly.pure _ _).nested 1
-
-/-- A read-only computation runs, keeping every cell of the store. -/
-theorem Gives.exec {fields : List Ref} {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
-    (h : Gives act m q) : Executes act m (fun a store => q a ∧ OverwritesAt fields env m.store store) ret := by
-  obtain ⟨a, qa, read⟩ := h
-  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ OverwritesAt.refl _ _⟩
-
 /-- The value, operand and result forms of an expression of the type `t`,
 run from the machine `m` at the fuel `fuel`. Each gives a value of the
 type and keeps every cell of the store, but may overwrite a scalar in a
@@ -113,12 +84,5 @@ theorem destroyScalar {t v} (h : ScalarValue t v) (prog : Program) (fuel : Nat) 
   cases fuel with
   | zero => exact ReadOnly.out _ _
   | succ n => cases h <;> exact (ReadOnly.pure _ _).nested 3
-
-/-- The root of a cell that holds a list can be read without its elements,
-at every depth, without changing the machine. -/
-theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store[loc]? = some (.list es)) :
-    ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es) := by
-  unfold readRef
-  exact (inspectPart (r := ⟨loc, []⟩) slot rfl).bind (ReadOnly.pure _ _)
 
 end MojoGrimoire.Soundness
