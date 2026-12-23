@@ -98,30 +98,15 @@ The origins in the types of each signature are found before inference
 
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
-
-
 MojoGrimoire.Parse.inferBlock 17429570750950112732
-
-
-
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
-
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
-
 MojoGrimoire.Parse.inferFun 8499057330695752215
-
 MojoGrimoire.Parse.inferStruct 1130725438402214616
-
 MojoGrimoire.Parse.inferProgram 11033903488176167484
-
 MojoGrimoire.Parse.inferRaw 16027233961283867206
-
 MojoGrimoire.Parse.parse 909073263098664137
-
 MojoGrimoire.Parse.inferDeclared 4166453173504041019
-
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
-
 MojoGrimoire.Parse.testedLoop 6407391156893366924
-
 ```
