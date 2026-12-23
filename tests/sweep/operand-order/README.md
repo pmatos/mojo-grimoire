@@ -162,9 +162,11 @@ operands:
   value with only `__radd__` is `typeMismatch` (`j_radd_*`). A `String`
   key that the getter takes `var` is used up there, so the setter's use
   of it is `uninitializedUse`, whether it is moved with `^` or the
-  temporary of a call (`j_varkey_move`, `j_varkey_call`). An `Int` key is
-  copied, so the setter gets it too (`g_i_var_*_opeq`). A key the getter borrows is
-  used by both (`j_key_call`).
+  temporary of a call (`j_varkey_move`, `j_varkey_call`). For the temporary
+  that is
+  [a likely compiler bug](../../../docs/conformance/compiler-bugs/issue-1582-used-up-index.json).
+  An `Int` key is copied, so the setter gets it too (`g_i_var_*_opeq`). A key
+  the getter borrows is used by both (`j_key_call`).
 - When the getter returns a mutable reference, as a getter on `ref self`
   or `mut self` does, `s[I] op= V` does not call the setter: the in-place
   operator changes the element through the reference (`j_refget_add`,
