@@ -1,0 +1,21 @@
+{
+  "program": 272913252851765,
+  "outcome": "finished",
+  "stdout": [
+    "1",
+    "drop 1",
+    "drop 140727036320648"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "unoptimized": {
+    "outcome": "finished",
+    "stdout": [
+      "1",
+      "drop 1",
+      "drop 1"
+    ],
+    "class": null,
+    "diagnostic": null
+  }
+}

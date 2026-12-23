@@ -17,15 +17,4 @@ theorem tempPlace_index {prog : Program} {env : TyEnv} {acc : Temps} {p : Place}
     tempPlace prog env acc (.index p i) = (.index p i, acc) := by
   simp [tempPlace, base, index]
 
-/-- With no owned slots to destroy, elaborating an element of a place keeps
-it, and destroys nothing at it, when elaboration keeps the place and the
-index, which makes no temporary. -/
-theorem elabPlace_index (ctx : Ctx) (owned : ctx.owned = []) {p : Place} {i : Expr}
-    (base : ∀ after, (elabPlace ctx p after false).1 = p) (temps : tempsIn i = [])
-    (index : ∀ after, (elabExpr { ctx with owned := [], indexOwned := true } true i after).out = i)
-    (after : List Place) (defer : Bool) :
-    elabPlace ctx (.index p i) after defer = (.index p i, []) := by
-  simp [elabPlace, indexExpr, indexEarly, withDropsOf, owned, temps, MojoGrimoire.Check.union, index, diff,
-    base, outerOnly]
-
 end MojoGrimoire.Soundness

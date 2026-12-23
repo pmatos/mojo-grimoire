@@ -42,6 +42,8 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
+- a function inside a function, a `lambda`, and a function type that is not
+  `thin`, until they run (#937);
 - a compile-time member of a value, until compile-time parameters are
   modelled, by the ruling of 2026-12-11 on #977.
 - a member of `List` or of an array whose types the model lacks
@@ -146,7 +148,9 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b
   | .list _ es => Expr.listOutside prog vs es
-  | .listInit (.fn ..) (_ :: _) => some outsideFnListInit
+  | .listInit (.fn _ r _) (e :: es) =>
+    if (appliedGeneric? r).isNone then some outsideFnListInit
+    else Expr.outside prog vs e <|> Expr.listOutside prog vs es
   | .listInit _ es => Expr.listOutside prog vs es
   | .withDrops e _ _ _ | .temp _ e => Expr.outside prog vs e
   | .funRef _ => none
@@ -297,9 +301,11 @@ the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. -/
+reported where such code first stands. A function inside a function is outside
+the subset wherever it stands (`nestedLine`). -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
+  if let some line := nestedLine 0 false .newline toks then throw (.outside ⟨line, outsideNested⟩)
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=
       let ds := declaredOn line p

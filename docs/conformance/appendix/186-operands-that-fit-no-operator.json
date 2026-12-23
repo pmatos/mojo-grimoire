@@ -1,0 +1,7 @@
+{
+  "program": 198955805027083,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__add__': value passed to 'rhs' cannot be converted from 'S' to 'Int'"
+}

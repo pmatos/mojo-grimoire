@@ -28,7 +28,9 @@ Lists, `List[T]`, follow the rules of
   argument", whatever the elements, and so it is on an array, an `Int`, a
   `Bool` and a struct that can be copied.
 - The methods of a list, and the built-in `len`, are on
-  [semantics-list-methods.md](semantics-list-methods.md).
+  [semantics-list-methods.md](semantics-list-methods.md), and how their
+  elements copy, move and die is on
+  [semantics-list-elements.md](semantics-list-elements.md).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   rejected (`noMatchingInit`), as the compiler rejects it, but for one
   list or array argument (see below) (#46). The only
@@ -81,8 +83,8 @@ Lists, `List[T]`, follow the rules of
   'List[T]' with itself", which the suite also maps to `noMatchingInit`
   ([conformance-classes-init.md](conformance-classes-init.md#initializations-that-fit-no-initializer)).
 - For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
-- `List[T](capacity=n)` stays a syntax error: the model does not read
-  the keyword arguments of `List` (#1740).
+- The constructors of `List` by keyword, such as `List[T](capacity=n)`, are
+  on [semantics-list-elements.md](semantics-list-elements.md).
 - `len` gives the length of a list or array, the
   [remaining length of a range](semantics-list-ranges.md#remaining-length)
   or 1 for an `Int`, a SIMD vector of width 1. `len` of a `Bool`, `None` or

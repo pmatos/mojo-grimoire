@@ -63,7 +63,9 @@ class Appendix(unittest.TestCase):
             redirect_stdout(out),
             redirect_stderr(out),
         ):
-            args = ["--new", "new", "--model", str(self.binary), *args]
+            mode = [args[0]] if args and args[0] in ("record", "check") else []
+            new = [] if mode == ["check"] else ["--new", "new"]
+            args = [*mode, *new, "--model", str(self.binary), *args[len(mode) :]]
             return appendix.main(args), out.getvalue()
 
     def test_an_example_that_still_differs_is_not_listed(self):
@@ -193,7 +195,81 @@ class Appendix(unittest.TestCase):
         code, out = self.run_tool(str(self.root / "entries" / "2-b.md"))
         self.assertEqual((code, out), (0, "\n1 examples: the model agrees on 0\n"))
 
+    def test_a_recorded_example_is_checked_without_the_compiler(self):
+        self.entry("1-a", MAIN)
+        self.compiler = {"new": (finished("2"), finished("3"))}
+        self.assertEqual(self.run_tool("record")[0], 0)
+        self.compiler = {}
+        self.assertEqual(
+            self.run_tool("check"), (0, "1 examples of Appendix A, 0 problems\n")
+        )
+
+    def test_an_example_that_agrees_by_now_says_what_to_do(self):
+        self.entry("1-a", "f()\n")
+        self.companion("1-a", "def main():\n    f()\n")
+        self.compiler = {"new": finished("2")}
+        self.run_tool("record")
+        self.model = finished("2")
+        code, out = self.run_tool("check")
+        self.assertEqual(code, 1)
+        self.assertIn("the model now does what the compiler does: finished: '2'", out)
+        self.assertIn(
+            "git rm entries/1-a.md companions/1-a.mojo companions/1-a.json\n", out
+        )
+        self.assertIn("record --new $MOJO entries/1-a.md", out)
+
+    def test_an_example_with_no_result_of_its_program_is_to_be_recorded(self):
+        self.entry("1-a", MAIN)
+        wanted = "no recorded result of this program. Run"
+        self.assertIn(wanted, self.run_tool("check")[1])
+        self.compiler = {"new": finished("2")}
+        self.run_tool("record")
+        self.entry("1-a", MAIN + "\n")
+        code, out = self.run_tool("check")
+        self.assertEqual(code, 1)
+        self.assertIn(wanted, out)
+
+    def test_recording_deletes_a_result_of_no_example(self):
+        self.entry("1-a", MAIN)
+        self.compiler = {"new": finished("2")}
+        self.run_tool("record")
+        (self.root / "entries" / "1-a.md").unlink()
+        self.entry("2-b", MAIN)
+        self.assertEqual(self.run_tool("record")[0], 0)
+        self.assertFalse((self.root / "companions" / "1-a.json").exists())
+
+    def test_results_of_a_deleted_entry_do_not_fail_the_check(self):
+        self.entry("1-a", MAIN)
+        self.compiler = {"new": finished("2")}
+        self.run_tool("record")
+        (self.root / "entries" / "1-a.md").unlink()
+        self.assertEqual(self.run_tool("check")[0], 0)
+
+    def test_a_recorded_crash_and_syntax_error_are_compared(self):
+        self.entry("1-a", MAIN, text="The compiler crashes.")
+        self.compiler = {"new": Result("error", (), None, "build exit -11")}
+        self.assertEqual(self.run_tool("record")[0], 0)
+        self.assertEqual(self.run_tool("check")[0], 0)
+        self.model = Result("error", (), None, "syntax error: line 2: no", 3)
+        self.compiler = {"new": rejected(None)}
+        lines = []
+
+        def problem(case, *_):
+            lines.append(case.get("line"))
+            return "line 1"
+
+        with mock.patch.multiple(
+            appendix,
+            compiled=lambda *_: {"line": 2, "diagnostic": "no"},
+            case_problem=problem,
+        ):
+            self.run_tool("record")
+            self.assertEqual(self.run_tool("check")[0], 0)
+        self.assertEqual(lines, [2, 2])
+
     def test_bad_arguments_run_nothing(self):
+        self.assertEqual(self.run_tool("check", "--new", "new")[0], 2)
+        self.assertEqual(self.run_tool("record", "--old", "old")[0], 2)
         self.assertEqual(self.run_tool("--old", "bad"), (2, "no compiler\n"))
         self.assertEqual(self.run_tool("--jobs", "x")[0], 2)
         self.assertEqual(self.run_tool("nowhere.md")[0], 2)
