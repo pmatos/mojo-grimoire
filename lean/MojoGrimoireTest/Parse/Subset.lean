@@ -57,7 +57,7 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["for i in \"b\": var s = \"a\""]) 7 outsideFor
 #guard outside (inMain ["for i in \"abc\": pass"]) 7 outsideFor
 #guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(reversed(range(1)))"]) 8
-  outsideRange
+  outsideIterator
 #guard outside (inMain ["for i in f(\"a\"): pass"]) 7 outsideFor
 #guard outside (inMain ["for i in P(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor
@@ -71,9 +71,9 @@ private def inMain (body : List String) : List String :=
 #guard outside ["@fieldwise_init", "struct List(Copyable):", "    var n: Int",
   "def main():", "    for i in List[Int](): pass"] 5 (outsideShadow "List")
 #guard outside (inMain ["var xs = [1]", "print(reversed(range(1)))", "for i in xs: pass"]) 8
-  outsideRange
+  outsideIterator
 #guard outside (inMain ["var r = range(2)", "for i in r: print(reversed(range(1)))"]) 8
-  outsideRange
+  outsideIterator
 #guard rejects (inMain ["for i in range(\"a\"): pass"]) (.noMatchingInit (RangeType.mk .zero .int).ty)
 #guard rejects (inMain ["var p = P(\"a\")"]) (.noMatchingInit (.struct "P"))
 #guard rejects (inMain ["print(f(\"a\"))"]) (.typeMismatch .int (.str "a"))
@@ -96,7 +96,7 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["var r = range(3)", "var n = r.__len__"]) 8 outsideRange
 #guard outside (inMain ["var r: range = range(3)"]) 7 outsideRange
 #guard runLines (inMain ["print(len(range(3)))"]) == some (.finished ["3"])
-#guard outside (inMain ["print(reversed(range(3)))"]) 7 outsideRange
+#guard outside (inMain ["print(reversed(range(3)))"]) 7 outsideIterator
 
 -- Passing a mutable range field beside a length is allowed in both
 -- positions and in all three ways to call a function.
@@ -114,8 +114,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 
 #guard rangeArguments "n: Int, mut y: Int" "len(r), r.end"
 #guard rangeArguments "mut y: Int, n: Int" "r.end, len(r)"
-#guard rangeArguments "n: Int, mut y: Int" "reversed(r), r.end" outsideRange
-#guard rangeArguments "mut y: Int, n: Int" "r.end, reversed(r)" outsideRange
+#guard rangeArguments "n: Int, mut y: Int" "reversed(r), r.end" outsideIterator
+#guard rangeArguments "mut y: Int, n: Int" "r.end, reversed(r)" outsideIterator
 
 -- For two excluded arguments the first wins, even when it is the
 -- parameter's annotation that puts the argument outside the subset.
@@ -150,7 +150,7 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- whatever parameters it declares.
 #guard outside ["struct Foo:", "    var x: Int", "    def __init__(out self):", "        self.x = 1",
   "    def __deinit__(deinit self, range: Int):", "        var y = reversed(range(2))", "def main():",
-  "    var f = Foo()"] 6 outsideRange
+  "    var f = Foo()"] 6 outsideIterator
 #guard readError ["struct Foo:", "    var x: Int", "    def __init__(out self):",
   "        self.x = 1", "    def __deinit__(deinit self, print: Int):", "        print(\"bye\")",
   "def main():", "    var f = Foo()"] == none
@@ -158,8 +158,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 -- initializer nor after the block.
 #guard runLines (inMain ["print(len(range(3)))", "var range = 5"]) == some (.finished ["3"])
 #guard runLines (inMain ["var range = len(range(3))", "print(range)"]) == some (.finished ["3"])
-#guard outside (inMain ["print(reversed(range(3)))", "var range = 5"]) 7 outsideRange
-#guard outside (inMain ["var range = reversed(range(3))"]) 7 outsideRange
+#guard outside (inMain ["print(reversed(range(3)))", "var range = 5"]) 7 outsideIterator
+#guard outside (inMain ["var range = reversed(range(3))"]) 7 outsideIterator
 #guard runLines (inMain ["if True:", "    var range = 5", "var x = range(3)", "print(x.end)"]) ==
   some (.finished ["3"])
 
@@ -194,8 +194,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 #guard runLines (inMain ["if True:", "    pass", "else:", "    continue"]) == some (.finished [])
 #guard rejects (inMain ["if False:", "    pass", "else:", "    continue"]) (.notInLoop "continue")
 -- A construct outside the subset still excludes the program beside them.
-#guard outside (inMain ["var s = reversed(range(1))", "while True:", "    break"]) 7 outsideRange
-#guard outside (inMain ["while True:", "    if reversed(range(1)): break"]) 8 outsideRange
+#guard outside (inMain ["var s = reversed(range(1))", "while True:", "    break"]) 7 outsideIterator
+#guard outside (inMain ["while True:", "    if reversed(range(1)): break"]) 8 outsideIterator
 -- A syntax error anywhere comes first, and nothing may follow either on
 -- its line but a `;`, as after any simple statement: `;;` is a syntax
 -- error, as the compiler fails to parse it.
