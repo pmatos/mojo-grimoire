@@ -64,7 +64,7 @@ nor an element or a place reached through a `ref` binding. A `var`
 parameter returned this way lives until the `return`.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
+:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.unlocated MojoGrimoire.Parse.lowered MojoGrimoire.Parse.loweredFun MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse MojoGrimoire.Parse.supplied MojoGrimoire.Parse.inferDeclared MojoGrimoire.Parse.inferWithTuples
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
@@ -72,17 +72,18 @@ program's declarations resolve in their order (`resolvedInOrder`). The values a 
 are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. The hidden variables of a function that hold what its views show
-are numbered once it is inferred (`numberedViews`). The library's declarations for the surroundings are added first
-(`withInput`). Reading a program splits
-its text into tokens and reads its syntax, binds the builtin type names
-that a struct of the program takes (`bindBuiltinNames`), makes each type
+are numbered once it is inferred (`numberedViews`). The library's
+declarations for the surroundings are added first (`withInput`). Reading a program splits
+its text into tokens and reads its syntax and binds the builtin type names
+that a struct of the program takes (`bindBuiltinNames`). It then (`unlocated`) makes each type
 parameter of a generic function stand for its archetype
 (`withArchetypes`), marks the types
 whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
-own (`unshadow`), gives each
+own (`unshadow`). In that program it finds the origins in the types of each
+signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
 default bodies of the traits it declares, and each trait its parents'
@@ -96,8 +97,6 @@ call borrows written as a borrowed place (`borrowProgram`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
-The origins in the types of each signature are found before inference
-(`declaredOrigins`).
 :::
 
 ```pins
@@ -115,11 +114,19 @@ MojoGrimoire.Parse.inferStruct 1130725438402214616
 
 MojoGrimoire.Parse.inferProgram 11033903488176167484
 
-MojoGrimoire.Parse.inferRaw 16027233961283867206
+MojoGrimoire.Parse.inferRaw 604279422163108156
+
+MojoGrimoire.Parse.unlocated 7271762818729716733
+
+MojoGrimoire.Parse.lowered 16750777477956912390
+
+MojoGrimoire.Parse.loweredFun 3120456867071426152
 
 MojoGrimoire.Parse.parse 12017452527819454013
 
-MojoGrimoire.Parse.inferDeclared 4166453173504041019
+MojoGrimoire.Parse.supplied 13069366332078488350
+
+MojoGrimoire.Parse.inferDeclared 4788995530908262526
 
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 

@@ -190,5 +190,5 @@ MojoGrimoire.Parse.bareTextView 16998758143144136241
 
 MojoGrimoire.Parse.abiEffect 9273732734901484451
 
-MojoGrimoire.Parse.effects 6745783536894603477
+MojoGrimoire.Parse.effects 18043837504134737374
 ```
