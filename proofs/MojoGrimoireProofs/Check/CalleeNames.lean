@@ -122,7 +122,7 @@ theorem splitOn_unmarked {f : String} (h : f.startsWith "$" = false) (a : String
 /-- A plain name is no internal name of an operation of the model: it
 satisfies each condition of `OrdinaryCallee` but `unfit`. -/
 theorem plainName_external {f : Name} (h : plainName f = true) :
-    stringOp f = none ∧ numInPlaceSig f = none ∧ (hashSig f <|> tableSig f <|> numberSig f) = none ∧
+    stringOp f = none ∧ numInPlaceSig f = none ∧ (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f) = none ∧
       (f == tupleCall || f == dictCall) = false ∧ (f == noneCall) = false ∧ vectorSig f = none ∧ (f == isCall) = false ∧
       (f == isNotCall) = false ∧ misbinding? f = none ∧ missingInPlace f = none ∧ unmetMethod? f = none ∧
       f.startsWith "#" = false := by
@@ -137,10 +137,13 @@ theorem plainName_external {f : Name} (h : plainName f = true) :
     · rfl
   have number : numberCall? f = none := by
     simp only [numberCall?, marked (p := "$number$") (by decide +kernel)]; rfl
+  have input : inputSig f = none := by
+    unfold inputSig
+    split <;> first | exact absurd dollar (by decide +kernel) | rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, turns⟩
   · simp [stringOp, text]
   · simp [numInPlaceSig, inPlace]
-  · simp [hashSig, tableSig, numberSig, number, dollar, marked (p := "$hash") (by decide +kernel)]
+  · simp [hashSig, tableSig, numberSig, number, input, dollar, marked (p := "$hash") (by decide +kernel)]
   · simp [other (g := tupleCall) (by decide +kernel), other (g := dictCall) (by decide +kernel)]
   · simp [other (g := noneCall) (by decide +kernel)]
   · simp [vectorSig, VectorCall.ofName?, marked (p := vectorPrefix) (by decide +kernel), guard, failure]
