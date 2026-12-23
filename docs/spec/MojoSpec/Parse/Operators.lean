@@ -43,9 +43,9 @@ expression that denotes its exact value.
 `SIMD[DType.t, 1]` name the number type of the element type $`t`, and
 `SIMD[DType.t, n]` the type of vectors with $`n` lanes. The parameters may be
 named, `dtype` and `length`, and then stand in either order, and `DType` may be
-left out before the dot. An element type that has no number type here, a number
-of lanes that is not written as one, and a parameter that is not a member of
-`DType` are outside the subset.
+left out before the dot. An element type that has no number type here is outside
+the subset. Parameters that are not written out like this, such as a number of
+lanes `n * 2`, are compile-time code.
 :::
 
 ```pins

@@ -24,12 +24,10 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.applied
+:::readable MojoGrimoire.Comptime.applied
 *Rule: declarations with arguments in brackets.* `P[3]` is a type, `f[3]` a
-function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value. The size
-of an array may be any value of type `Int`, and two arrays have one type when
-the sizes have one normal form. Arguments in brackets after anything else are
-an error.
+function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
+Arguments in brackets after anything else are an error.
 :::
 
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
@@ -43,7 +41,9 @@ be copied.
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
-may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`, `Self.T`. A
+may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
+`SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
+of the type that is expected, or `unknownAttribute`. A
 struct with parameters needs them all in a type, but the type of an initialized
 variable, `var b: Box = Box(1)`, may leave them out.
 :::
@@ -66,17 +66,15 @@ MojoGrimoire.Comptime.valueOf 13681006184967221207
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.sizeOf 5558392393760718409
-
 MojoGrimoire.Comptime.applied 10556872211691134640
 
 MojoGrimoire.Comptime.headOf 17682802552757261879
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 5665861325486118787
+MojoGrimoire.Comptime.knownStep 15676397126872096808
 
-MojoGrimoire.Comptime.meaningStep 10763275435655861045
+MojoGrimoire.Comptime.meaningStep 12310180125493175012
 
 MojoGrimoire.Comptime.tyStep 13517691323361982597
 ```

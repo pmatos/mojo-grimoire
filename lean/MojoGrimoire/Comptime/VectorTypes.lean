@@ -88,7 +88,11 @@ def laneTypeIn (r : Reader) (sc : Scope) (e : Expr) : M NumTy := do
     | _ => outside "a value of `DType`"
   if let some e ← dtypeOf? r sc e then return ← member e
   match ← r.meaning sc .unknown e with
-  | .value e t => if t == dtypeTy then member e else reject sc (.typeMismatch dtypeTy t)
+  | .value e t =>
+    if t == dtypeTy then member e
+    -- An expression with an error of its own, which is reported before.
+    else if t == .unknown && (← get).checking then pure (.int .int)
+    else reject sc (.typeMismatch dtypeTy t)
   | .type t => reject sc (.typeMismatch dtypeTy t)
   | _ => reject sc (.typeMismatch dtypeTy .unknown)
 

@@ -16,7 +16,9 @@ fresh value of it where it stands. Only a value of a type that is copied
 implicitly is made so. For any other type, such as a list, the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
-made. A variable of the running program has no value there.
+made. A variable of the running program has no value there. A number
+of lanes of the type `SIMDLength` and a `DType` make no values of the running
+program here.
 :::
 
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
@@ -27,7 +29,7 @@ arguments, by the first initializer that they fit. When none fits, it is
 one is given by name.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the first whose
 parameters and claims fit, and it is `ambiguousCall` when two with the same
@@ -40,7 +42,9 @@ that has no value, and before a claim that does not hold.
 those of its struct: `p.m[3](x)`. In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`.
+is called, as in `Self.T()`. The numbers in the brackets of a method of vectors
+may be constants or parameters. A method that doubles or halves a number of
+lanes that is not known, such as `join`, is outside the subset.
 :::
 
 :::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
@@ -50,12 +54,9 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
-*Rule: questions about types.* `conforms_to(T, K & L)` holds when the type
-`T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
-parameter the first is known only when its bounds give the trait, and the
-second only when both sides are the same. Otherwise the answer is a condition
-that a claim or a `comptime if` may decide.
+:::readable MojoGrimoire.Comptime.typeOrTraits?
+*Definition: types and traits as values.* In compile-time code the name of a
+type, a vector type among them, or of a trait stands for it.
 :::
 
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
@@ -69,7 +70,7 @@ declaration that it runs. The rest of the expression stays as it is.
 
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 16463636103739306670
+MojoGrimoire.Comptime.use 4122995116520211813
 
 MojoGrimoire.Comptime.construct 2405171770962575543
 
@@ -83,7 +84,7 @@ MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 3642897982492092065
+MojoGrimoire.Comptime.callOpen 6222087457532500499
 
 MojoGrimoire.Comptime.methodOpen 4394400355711834669
 
@@ -91,23 +92,21 @@ MojoGrimoire.Comptime.staticOpen 17806986518922509293
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 13583674787683609565
+MojoGrimoire.Comptime.methodCall 6219059013334391751
 
-MojoGrimoire.Comptime.methodStep 8442296851327400843
+MojoGrimoire.Comptime.methodStep 3402972861620306480
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 17655003789651360770
+MojoGrimoire.Comptime.placeStep 11986337974997431361
 
-MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
+MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
 
 MojoGrimoire.Comptime.conforms 17970536078396594006
 
-MojoGrimoire.Comptime.sameType 11876443661277083607
+MojoGrimoire.Comptime.callStep 8425980348251392433
 
-MojoGrimoire.Comptime.callStep 10579308021901457169
-
-MojoGrimoire.Comptime.exprStep 14464773263490318022
+MojoGrimoire.Comptime.exprStep 13214700622023255851
 ```

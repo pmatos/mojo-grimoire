@@ -111,7 +111,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
- & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
+ & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \mid .x \\
  & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
@@ -143,7 +143,8 @@ it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
+`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `.x` alone is the member `x`
+of the type that is expected where it stands. `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -198,7 +199,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 4962788180866487879
+MojoGrimoire.Parse.primary 10510699318268383294
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

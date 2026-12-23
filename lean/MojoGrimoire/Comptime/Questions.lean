@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Comptime.VectorTypes
 
 /-!

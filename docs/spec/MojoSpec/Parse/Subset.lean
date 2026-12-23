@@ -132,10 +132,11 @@ is an element, unless `e` names a generic function, whose instance it calls.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
-constant or takes a parameter in brackets other than a type bounded by traits.
+constant, takes a parameter in brackets other than a type bounded by traits, or
+names a vector type whose parameters are not written out.
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -199,9 +200,11 @@ MojoGrimoire.Parse.subsetProgram 8064224329182287147
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 503073642997310716
+MojoGrimoire.Parse.comptimeLine 7612777905263669960
 
 MojoGrimoire.Parse.programOutside 12097263665173741516
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
+
+MojoGrimoire.Parse.openVectorLine 14682276602277821403
 ```
