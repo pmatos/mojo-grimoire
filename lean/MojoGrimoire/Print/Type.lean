@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Formal
 
 /-! Printing types, strings and the conventions of parameters. -/
 
@@ -92,15 +93,20 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r raises =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then "(" ++ fnParamsText ps ++ ")" else g ++ "[" ++ fnParamsText ps ++ "]" else
-    "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
+      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change
-the meaning of the following parameter name or type. -/
-def fnParamsText : FnParams → String
+the meaning of the following parameter name or type. `before` is how the
+parameter before them takes an argument, if there is one: a `*` stands before
+the first that takes only its name, and a `/` after the last that takes only
+its position, unless none of the list has a name (#1740). -/
+def fnParamsText (before : Option ParamKind) : FnParams → String
   | .nil => ""
   | .cons x c t ps =>
+    let p := typeFormal x
+    let x := typeParamName? x
     let first := match x, t with
       | some n, _ | none, .struct n => n
       | _, _ => ""
@@ -108,10 +114,15 @@ def fnParamsText : FnParams → String
     let named := match x with
       | some x => x ++ ": "
       | none => ""
+    let default := (p.default.bind defaultText?).elim "" (" = " ++ ·)
+    let star := if p.kind == .keyword && before != some .keyword then "*, " else ""
+    let next := ps.formals.head?.map (·.kind)
+    let slash := if p.kind == .positional && next != some .positional &&
+      (x.isSome || next.isSome) then ", /" else ""
     let rest := match ps with
       | .nil => ""
-      | ps => ", " ++ fnParamsText ps
-    conv ++ named ++ tyText t ++ rest
+      | ps => ", " ++ fnParamsText (some p.kind) ps
+    star ++ conv ++ named ++ tyText t ++ default ++ slash ++ rest
 end
 
 end MojoGrimoire.Print

@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Formal
 
 /-!
 The names, keywords and types of the concrete syntax.
@@ -213,6 +214,19 @@ def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
   unless ← acceptKw "origin" do fail "an origin that is no place's"
   return some [x]
 
+/-- Reads the default value of a parameter of the type `t` in a function
+type, one that a type can hold (`defaultText?`). -/
+def fnDefault (t : Ty) : P Expr := do
+  let negative ← acceptSym "-"
+  let value : Option Expr := match ← next with
+    | .int n => if negative && t == .int then some (.unary .neg (.int n))
+      else if !negative && t.isNum then some (.int n) else none
+    | .ident "True" => if !negative && t == .bool then some (.bool true) else none
+    | .ident "False" => if !negative && t == .bool then some (.bool false) else none
+    | _ => none
+  if let some e := value then return e
+  fail "a default value of a function type other than an integer or a Boolean literal"
+
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
@@ -231,10 +245,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     let line ← curLine
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
-      let ps ← fnParams value argument fuel
+      let (ps, _) ← fnParams value argument false none fuel
       let raises ← fnEffects
       let r ← if ← acceptSym "->" then
-          withLocals (ps.toList.filterMap (·.1)) (ty value argument fuel)
+          withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
       return .fn ps r raises
     if let some (.int n) ← peek then
@@ -299,11 +313,28 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
     return [t]
 
 /-- Reads the parameters of a function type, after its `(` and up to its
-`)`: each a type, optionally preceded by `:` or `x:`, after any convention. -/
-def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P FnParams
+`)`: each a type, optionally preceded by `:` or `x:`, after any convention,
+and maybe with a default value. `star` says whether a `*` stands before them,
+and `before` which parameter does, if any. Gives also whether a `/` stands
+among them, which makes the parameters before it positional-only (#1740). -/
+def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) (before : Option Formal) :
+    Nat → P (FnParams × Bool)
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
-    if ← acceptSym ")" then return .nil
+    if ← acceptSym ")" then return (.nil, false)
+    if ← acceptSym "*" then
+      if star then fail "a second `*` in a parameter list"
+      expectSym ","
+      if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
+      return ← fnParams value argument true none fuel
+    if ← acceptSym "/" then
+      if star || before.isNone then fail "a `/` out of place in a parameter list"
+      unless ← acceptSym "," do
+        expectSym ")"
+        return (.nil, true)
+      let (ps, slash) ← fnParams value argument false before fuel
+      if slash then fail "a second `/` in a parameter list"
+      return (ps, true)
     let c := (← fnConv).getD .read
     let x ← match ← peek, ← peek2 with
       | some (.sym ":"), _ => do let _ ← next; pure none
@@ -313,9 +344,19 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Fn
       if keywords.contains x || unbindableNames.contains x || x == "_" then
         fail "expected ')' in argument list"
     let t ← ty value argument fuel
-    if ← acceptSym "," then pure (.cons x c t (← withLocals x.toList (fnParams value argument fuel))) else
-      expectSym ")"
-      pure (.cons x c t .nil)
+    let default ← if ← acceptSym "=" then some <$> fnDefault t else pure none
+    if default.isNone && !star && before.any (·.default.isSome) then
+      fail "a parameter without a default value after one with it"
+    let p : Formal := ⟨x.getD "", if star then .keyword else .regular, default⟩
+    let (ps, slash) ← if ← acceptSym "," then
+        withLocals x.toList (fnParams value argument star (some p) fuel)
+      else
+        expectSym ")"
+        pure (.nil, false)
+    -- One with no name takes its argument by position, if no other follows.
+    let positional := slash || x.isNone && ps.formals.all (·.kind == .positional)
+    let p := if positional && !star then { p with kind := .positional } else p
+    pure (.cons p.encode c t ps, slash)
 end
 
 end MojoGrimoire.Parse

@@ -91,6 +91,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
+  | .callValue .unknown c args => bindValueCall prog env (bindExpr prog env c) (bindList prog env args)
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => .list t (bindList prog env es)
   | .listInit t es => .listInit t (bindList prog env es)

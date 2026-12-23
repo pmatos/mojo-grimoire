@@ -182,7 +182,7 @@ of a name that a variable hides, and a call that the program does not
 declare, apart from `String` and its methods, `len`, `range`, `iter`
 and `next`, have none. -/
 def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
-  | .funRef f => (findFun prog f).map funTy
+  | .funRef f => (findFun prog f).map (funTy prog)
   | .callValue (.fn _ r _) _ _ => some r
   | .int _ => some .int
   | .num x => some (.num x.ty)

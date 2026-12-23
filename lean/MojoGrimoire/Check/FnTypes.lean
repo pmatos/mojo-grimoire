@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.Binding
 
 /-!
 The types of functions used as values (#418). A function of the program
@@ -6,7 +7,8 @@ named where a value is expected is a value of a function type: its
 parameters, with their names and conventions, its result and whether it
 raises (`funTy`). Calling such a value takes the parameters of its type
 (`fnSig`). A value converts to a function type that differs from its own
-in the names of its parameters (`fnConverts`). A function named directly
+in the names of its parameters (`fnConverts`), but for one that only its name
+gives an argument in either type (`keywordsAgree`, #1740). A function named directly
 also converts when the target takes as `var` or `mut` a parameter it takes
 `read`, or may raise where the function does not (`nameConverts`).
 -/
@@ -16,16 +18,19 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- The type of the function `fd` used as a value (#418): its parameters
-but an `out` one, with their names and conventions, its result, which an
-`out` parameter gives when it has one, and whether it raises. -/
-def funTy (fd : FunDecl) : Ty :=
+but an `out` one, with their names and conventions, how each takes an
+argument and its default value (#1740), its result, which an `out` parameter
+gives when it has one, and whether it raises. -/
+def funTy (prog : Program) (fd : FunDecl) : Ty :=
   let sig := funSig fd false
-  .fn (.ofList (sig.params.map fun p => (some p.name, p.conv, p.ty))) sig.result fd.raises
+  let key := (decodeInstance fd.name).elim fd.name (·.1)
+  let ps := formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) fd.params
+  .fn (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result fd.raises
 
 /-- The parameters of a function type as those of a signature: a parameter
 written with no name has the empty name, which no argument names. -/
 def fnParamList (ps : FnParams) : List Param :=
-  ps.toList.map fun (x, c, t) => ⟨c, x.getD "", t⟩
+  ps.toList.map fun (x, c, t) => ⟨c, (typeFormal x).name, t⟩
 
 /-- The signature of a call of a value of the function type with the
 parameters `ps` and the result `r`: it returns a value, never a
@@ -34,8 +39,9 @@ def fnSig (ps : FnParams) (r : Ty) : Signature := ⟨none, fnParamList ps, r, no
 
 mutual
 /-- Whether the types `a` and `b` are the same but for the names of the
-parameters of nested functions. Binding a place also ignores these
-names inside collections. Conversion requires exact element types. -/
+parameters of nested functions, where neither takes an argument by its name
+alone. Binding a place also ignores these names inside collections.
+Conversion requires exact element types. -/
 def sameShape (a b : Ty) (bound : Bool := false) : Bool :=
   match a, b with
   | .fn ps r e, .fn qs u f => paramsSameShape ps qs bound && sameShape r u bound && e == f
@@ -48,7 +54,8 @@ types, in order, but for their names (`sameShape`). -/
 def paramsSameShape (ps qs : FnParams) (bound : Bool) : Bool :=
   match ps, qs with
   | .nil, .nil => true
-  | .cons _ c t ps, .cons _ d u qs => c == d && sameShape t u bound && paramsSameShape ps qs bound
+  | .cons x c t ps, .cons y d u qs =>
+    keywordsAgree x y && c == d && sameShape t u bound && paramsSameShape ps qs bound
   | _, _ => false
 end
 
@@ -61,11 +68,13 @@ def convAccepts (c d : Conv) : Bool := c == d || c == .read
 
 /-- Whether a value of the function type with the parameters `ps` is one
 of the function type with the parameters `qs`: as many, each of the same
-type but for names, and each accepting what the other's is given
+type but for names, which must agree where only the name gives an argument
+(`keywordsAgree`), and each accepting what the other's is given
 (`convAccepts`). -/
 def fnParamsConvert : FnParams → FnParams → Bool
   | .nil, .nil => true
-  | .cons _ c t ps, .cons _ d u qs => convAccepts c d && sameShape t u && fnParamsConvert ps qs
+  | .cons x c t ps, .cons y d u qs =>
+    keywordsAgree x y && convAccepts c d && sameShape t u && fnParamsConvert ps qs
   | _, _ => false
 
 /-- Whether a function of the program, of the function type `a`, named as
@@ -79,10 +88,11 @@ def nameConverts : Ty → Ty → Bool
   | _, _ => false
 
 /-- Whether the parameters `ps` and `qs` have the same conventions and
-exactly the same types, in order, whatever their own names. -/
+exactly the same types, in order, whatever their own names, unless only its
+name gives one of them an argument (`keywordsAgree`). -/
 def paramsRenamed : FnParams → FnParams → Bool
   | .nil, .nil => true
-  | .cons _ c t ps, .cons _ d u qs => c == d && t == u && paramsRenamed ps qs
+  | .cons x c t ps, .cons y d u qs => keywordsAgree x y && c == d && t == u && paramsRenamed ps qs
   | _, _ => false
 
 /-- Whether a value of the function type `a` converts implicitly to the

@@ -22,7 +22,7 @@ is passed to, or the element type of the literal or list that holds it.
 A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e` (#103). Mojo reads it as it reads the operand `e`: a place in it
 is read once every operand of the operation is evaluated, and destroyed
-then. So inference puts `e` in its stead, unless `e` is made only of
+then. So inference puts `e` in its stead, unless it is made only of
 literals and operators: that literal stays, typed `Int`, since Mojo does
 not compute an index that holds it when it compiles the program. Passed
 `mut` or `ref`, the literal is a temporary, so it stays too
@@ -50,7 +50,7 @@ or one whose first element is, has none (`inferLenLiteral`, #341). What
 inference cannot find stays `unknown`, which the checker rejects as a type
 that may not be declared, once it has checked the initializer, whose own
 error comes first (#123).
-Nothing is expected of the arguments of `List[u](e₁, …, eₙ)`. A single one
+Nothing is expected of the arguments of `List[u](e₁, …)`. A single one
 is taken by `ref`, which borrows `p^` (#103). For range
 bounds and subscripts see `MojoGrimoire.Parse.Range`. A call of a name
 that a variable in scope hides follows no signature and has no type: the
@@ -185,7 +185,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none =>
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
-      match if hidden || (prog.generics.lookup f).isNone then none
+      match if hidden || (inferredCallee prog f).isNone then none
           else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
@@ -285,7 +285,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
-  | .funRef f => (.funRef f, (findFun prog f).map funTy)
+  | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
   | .callValue _ c args =>
     let (c', t) := inferExpr prog env .unknown c
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t
