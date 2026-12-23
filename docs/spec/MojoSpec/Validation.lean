@@ -8,6 +8,7 @@ import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.PointerConvert
 import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerMethods
+import MojoSpec.Check.TextOps
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.LibraryNames
@@ -136,6 +137,9 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerMethods "The methods of a pointer" MojoSpec.Check.PointerMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
