@@ -143,11 +143,11 @@ that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.comptimeOutside MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
-line recorded for its statement. A syntax error comes first. On the
+line recorded for its statement. A syntax error of the file comes first. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
 overload, then an excluded default value (`defaultOutside`), then a
@@ -192,7 +192,7 @@ MojoGrimoire.Parse.parseSubset 12864331451036674750
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 7719669262675521998
+MojoGrimoire.Parse.subsetProgram 18352457548860973644
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
@@ -201,4 +201,6 @@ MojoGrimoire.Parse.comptimeLine 503073642997310716
 MojoGrimoire.Parse.programOutside 12097263665173741516
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
+
+MojoGrimoire.Parse.comptimeOutside 4260363128128028246
 ```

@@ -291,6 +291,12 @@ def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
   first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
 
+/-- The construct outside the subset of the program `p`, which stands for one
+whose compile-time code starts on the line `line`. -/
+def comptimeOutside (line : Nat) (p : Program) : Option String :=
+  let ds := declaredOn line p
+  (programOutside p (ds.map (·, [])) ds).map (·.message)
+
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), or its first construct outside
 the subset (`programOutside`). The separate checks of type applications and
@@ -301,10 +307,7 @@ reported where such code first stands. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
   if let some line := comptimeLine raw toks then
-    let outside (p : Program) : Option String :=
-      let ds := declaredOn line p
-      (programOutside p (ds.map (·, [])) ds).map (·.message)
-    match Comptime.expand outside raw with
+    match Comptime.expand (comptimeOutside line) raw with
     | .ok prog => return inferRaw prog
     | .error (.rejected r) => throw (.rejected r)
     | .error (.outside what) => throw (.outside ⟨line, what⟩)

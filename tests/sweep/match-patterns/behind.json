@@ -60,7 +60,6 @@
     "match-patterns/li_int": 1810,
     "match-patterns/li_len": 1810,
     "match-patterns/li_lit": 1810,
-    "match-patterns/li_nested": 1810,
     "match-patterns/li_nested_opt": 1810,
     "match-patterns/li_or": 1810,
     "match-patterns/li_or_len": 1810,

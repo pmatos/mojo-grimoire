@@ -131,7 +131,6 @@
     "chains/is_is_prec": 1819,
     "chains/is_is_struct": 1819,
     "chains/is_isnot_nobool": 1819,
-    "chains/is_isnot_struct2": 1819,
     "chains/n_isnot_chain": 1819,
     "chains/n_isnot_second": 1819,
     "chains/n_isnot_second_bool": 1819,

@@ -198,7 +198,9 @@ own; only their words are reserved here.
     2. The declarations from top to bottom, **syntax and types together**.
        A free function: its signature, then its body, statement by
        statement. A struct or trait: its header, the syntax of all members,
-       then the types of its fields. A `comptime` constant.
+       then the types of its fields. A `comptime` constant. What follows a
+       complete field or constant of a type on its line is an error of the
+       next step (`or_field_junk_two`, `or_const_junk_used`).
     3. Methods and `comptime` members, from top to bottom, those of all
        structs after all free functions.
     4. What needs a whole function: initialization, lifetimes and the
@@ -212,7 +214,8 @@ own; only their words are reserved here.
 
     In a statement, the syntax comes before the types. A chain of `if`,
     `elif` and `else` is read in two passes: first all conditions, stepping
-    over the bodies, then each condition's type and its body in turn
+    over the bodies, and the `:` of the `else` (`syntax_prose_or_chain_else_colon`),
+    then each condition's type and its body in turn
     (`ic_c1y_b1e`, `ic_b1y_c1e`). `while`, `for` and `try` are read in order.
 
 13. **The line.** An error is reported at the token that does not fit.
@@ -229,8 +232,10 @@ own; only their words are reserved here.
     the line before (`ly_struct_nl_var` against `ly_struct_nl_self`). After
     `def` any word counts as the name (`ly_def_nl_var`).
 
-The model differs in point 12: it reports any syntax error before any type
-error.
+The model differs in point 12 for a program of several files, where it reports
+any syntax error before any type error. It also differs where a constant of a
+type ends in an operator (`or_const_bad_value`): it takes the error, which is
+reported at the next token, for one of the next declaration.
 
 ## Errors with no class yet
 
@@ -284,7 +289,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1258 probes here and 549 in
+Steps 1 to 3 of the loop are done, with 1283 probes here and 572 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -295,11 +300,16 @@ Steps 1 to 3 of the loop are done, with 1258 probes here and 549 in
   (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), an element in a pattern of
   `for` (`as_f_elem`), a method of a literal number or of an operator's
   result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
-- The order of point 12, where a type error can come before a syntax error,
-  is last.
+- The order of point 12, where a type error can come before a syntax error
+  (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done for
+  programs of one file, but for `or_const_bad_value`, `or_for_iter_body` (a loop
+  over an unknown name is outside the subset) and `or_read_later_field` (which
+  type error comes first, #1597). Of 8,000 random programs with two or three
+  errors, compiler and model agree on 7,772. Nearly all of the others have a
+  nested function whose name is on the next line, which the model has not (#937).
 
-The model disagrees with 322 of the probes here, listed in `behind.json`, and
-reports another line for 22 of those in `tests/parse/`, marked `excused`.
+The model disagrees with 300 of the probes here, listed in `behind.json`, and
+reports another line for 20 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.

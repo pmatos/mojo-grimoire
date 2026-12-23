@@ -338,6 +338,17 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   checks.mapError fun r => .rejected (unmarked st.marks r)
   pure st.decided
 
+/-- The first error of the types of the program `source` that its declarations
+have, as `checkDeclared` finds it. -/
+def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
+  match (declared (reader readerFuel)).run { source := withOpened (numbered source), checking := true } with
+  | .error _ => none
+  | .ok (prog, st) =>
+    if (uncovered (withStrings prog)).isSome then none else
+    match checkTypes (inferRaw (withStrings prog)) false with
+    | .error r => some (unmarked st.marks r)
+    | .ok _ => none
+
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do

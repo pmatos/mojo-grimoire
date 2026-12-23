@@ -159,7 +159,6 @@
     "closures-types/de_same_signature": 937,
     "closures-types/de_shadows_top": 937,
     "closures-types/de_struct_inside": 937,
-    "closures-types/de_use_before": 937,
     "closures-types/eo_body_type_after": 937,
     "closures-types/eo_body_vs_after": 937,
     "closures-types/eo_body_vs_call": 937,

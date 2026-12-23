@@ -69,7 +69,10 @@ import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
 import MojoSpec.Parse.Assignment
 import MojoSpec.Parse.Block
+import MojoSpec.Parse.Cut
 import MojoSpec.Parse.FileScope
+import MojoSpec.Parse.FirstError
+import MojoSpec.Parse.Pieces
 import MojoSpec.Parse.Import
 import MojoSpec.Parse.ImportForms
 import MojoSpec.Parse.ModuleFiles
@@ -279,6 +282,12 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Declaration "Declarations: signatures and validity" MojoSpec.Parse.Declaration (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Pieces "The declarations of a file" MojoSpec.Parse.Pieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Cut "What stands before a syntax error" MojoSpec.Parse.Cut (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FirstError "Which error comes first" MojoSpec.Parse.FirstError (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
 

@@ -98,7 +98,7 @@ def constValue (fuel : Nat) : P Expr := do
   let st ← get
   let whole (s : PState) : Bool := s.toks.head?.all fun t => t.tok == .newline || t.tok == .sym ";"
   match (exprs fuel).run st with
-  | .ok (e, st') => if whole st' then set st' else fail "expected the end of the line"
+  | .ok (e, st') => if whole st' then set st' else fail notAtEnd
                     return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e

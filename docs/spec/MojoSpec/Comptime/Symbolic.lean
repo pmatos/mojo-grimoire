@@ -42,11 +42,12 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.declaredTypeError MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
-reached holds. All errors of the first kind come before the others. Such a
+reached holds. All errors of the first kind come before the others, and those of
+types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
 compile-time code.
 :::
@@ -86,4 +87,6 @@ MojoGrimoire.Comptime.expand 1611951756396632534
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.declaredTypeError 11663436917129129045
 ```

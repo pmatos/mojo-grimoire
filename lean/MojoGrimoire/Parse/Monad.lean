@@ -157,9 +157,12 @@ def expectSym (s : String) : P Unit := do
 def expectKw (k : String) : P Unit := do
   unless ← acceptKw k do failMissing s!"expected `{k}`"
 
+/-- The error of what stands after a statement that is complete. -/
+def notAtEnd : String := "expected the end of the line"
+
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do
-  unless (← peek) == some .newline do fail "expected the end of the line"
+  unless (← peek) == some .newline do fail notAtEnd
   let _ ← next
 
 /-- Skips the ends of empty logical lines. -/

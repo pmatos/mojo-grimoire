@@ -24,7 +24,8 @@ line after a top-level `from`, `import`, `pass`, `break`, `continue` or
 The model finds the first phase before it parses any declaration
 (`firstFileError`, `lean/MojoGrimoire/Parse/FileScope.lean`). The lexer
 stops at an error in the characters, and reads on past a bad dedent
-(`Lexed`). The model does not recover from errors of a declaration.
+(`Lexed`). After an error in a declaration the model goes on with the next one
+(`lean/MojoGrimoire/Parse/Cut.lean`).
 
 ## The full rule
 
@@ -32,7 +33,10 @@ The probes of #1600 found that the compiler's order is finer, on the
 nightly 1.4.0.dev2026121305. Its second phase checks syntax and types
 together, so a type error comes before a syntax error of a later statement.
 Methods come after all free functions, and `import` statements belong to
-the first phase. The model still reports every syntax error first. The
+the first phase. The model follows this for a program of one file: it checks
+the types of what stands before the first syntax error
+(`readProgram`, `lean/MojoGrimoire/Parse/FirstError.lean`). For a program of
+several files it still reports every syntax error first. The
 [feature's README](../../tests/sweep/syntax/README.md) states the rule, in
 points 12 and 13. Its programs are in `tests/parse/syntax_N.cases.json`,
 each with the line of the compiler's first error. `excused` marks those for
