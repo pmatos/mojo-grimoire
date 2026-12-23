@@ -7,6 +7,8 @@
     "pointers/ex_printimm": 1822,
     "pointers/ex_tuple": 1822,
     "pointers/ex_tuple_imm": 1822,
+    "pointers/gv_multime": 1822,
+    "pointers/gv_multime_set": 1822,
     "pointers/lt_25": 1822,
     "pointers/lt_26": 1822,
     "pointers/lt_27": 1822,

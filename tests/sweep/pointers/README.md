@@ -40,6 +40,10 @@ four differences of rule 2.
      A function may return a pointer to a temporary that it is passed. The
      temporary lives until the last use of the pointer, as a variable would, and
      through a `ref` parameter it can only be read (`mo_ret_temp*`).
+     So does the value that a subscript's getter gives, `Pointer(to=h[4])` or
+     `f(h[4].w)`; a getter that gives a reference points into `h`. When the
+     struct has a setter too, the getter runs once all arguments are evaluated
+     (`gv_*`).
    - The element that a loop over a list gives has the origin of the list, not
      that of an element as `xs[0]` has, with `for ref` too. So it stays valid
      when the list grows, and `origin_of(xs)` takes the pointer in a `for ref`
@@ -183,6 +187,8 @@ move.
 - `mo_`: written while the model was made, on what the others leave open:
   pointers to values of other types, a copy of a value onto itself through a
   pointer, and what a returned pointer to a temporary keeps alive.
+- `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
+  in `_set` have a setter too.
 
 ## Status
 

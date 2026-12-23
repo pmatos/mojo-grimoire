@@ -32,11 +32,13 @@ calls the getter. A call that gives a pointer to one of its values keeps that
 value first (`BodyScope.keepValues`).
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.keepPlace MojoGrimoire.Parse.BodyScope.keepValues
+:::readable MojoGrimoire.Parse.BodyScope.keepPlace MojoGrimoire.Parse.BodyScope.keepValue MojoGrimoire.Parse.BodyScope.keepValues MojoGrimoire.Parse.BodyScope.loadKept MojoGrimoire.Parse.BodyScope.keepMethod
 *Rule: values that a pointer keeps.* When a call returns a pointer to an
 argument that no variable holds, or `Pointer(to=e)` is made of such a value, the
 statement first puts the value in a hidden variable. The arguments before it are
-evaluated before it.
+evaluated before it. For a subscript `h[i]` of a struct that also has a setter,
+the value is made when the operation calls its getters: every argument is
+evaluated first, and then each getter is called in its turn.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.beforeGetters MojoGrimoire.Parse.BodyScope.loadFirst MojoGrimoire.Parse.BodyScope.loadElems MojoGrimoire.Parse.BodyScope.loadLiteral
@@ -51,7 +53,10 @@ then the fields of what the getters gave.
 
 ```pins
 MojoGrimoire.Parse.BodyScope.keepPlace 17463612378068148812
+MojoGrimoire.Parse.BodyScope.keepValue 1
 MojoGrimoire.Parse.BodyScope.keepValues 2544770479042245587
+MojoGrimoire.Parse.BodyScope.loadKept 1
+MojoGrimoire.Parse.BodyScope.keepMethod 1
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
