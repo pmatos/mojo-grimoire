@@ -204,6 +204,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   `OwnedPointer` and `ArcPointer`. Each README states its part of the rule,
   starting with that of `pointers/`, and each `behind.json` lists the probes
   on which the model is behind.
+- `layout/`: the probes of #1903, how many bytes each type takes, where its
+  parts are, which addresses stay, and values read through a pointer of
+  another type. `lifetimes/`: a part of the feature of #1592, what a call
+  that never returns, such as `exit`, does to the deaths around it, and when
+  numbers, lists and texts end. Each README states the rule that explains
+  them, and each `behind.json` lists the probes on which the model is behind.
 - `members-places/`: the probes of the feature of #1599, members of values
   that are not places, parts of a struct's subscript, members named on the
   struct and `out` parameters, with the examples of the single-program
@@ -212,6 +218,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   model is behind.
 - `struct-subscripts/`: the probes of the same feature about a struct with
   `__getitem__` and `__setitem__`, with a `behind.json` of their own.
+- `bits/`, `atomics/` and `system/`: the probes of #1906, low-level
+  functions of the library: those of `std.bit`, `Atomic`, the environment, the
+  clock and `prefetch`. The README of each states its rule.
 - `modules/`, `modules-order/` and `modules-flow/`: the probes of #1817,
   programs of several files, the second holding those on when an imported
   file's declarations are checked, the third those on variables without a

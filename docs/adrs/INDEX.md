@@ -37,6 +37,7 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-13-1321](2026-12-13-1321-proofs-build-nightly-in-their-own-package.md) | [lean-model](../decisions/lean-model.md) | Proofs build nightly in their own package, outside the PR gate | this ADR |
 | [ADR-2026-12-17-0750](2026-12-17-0750-each-feature-is-settled-by-a-rule-its-probes-confirm.md) | [process](../decisions/process.md) | Each feature is settled by a rule its probes confirm | this ADR, ADR-2026-12-17-2055 |
 | [ADR-2026-12-17-2055](2026-12-17-2055-every-recorded-probe-is-checked-on-every-change.md) | [process](../decisions/process.md) | Every recorded probe is checked on every change | this ADR |
+| [ADR-2026-12-23-0624](2026-12-23-0624-a-use-of-memory-that-is-gone-stops-the-model.md) | [semantics](../decisions/semantics.md) | A run that uses memory after its value has gone stops with an error of the model's own | this ADR |
 
 ## Implementation
 
