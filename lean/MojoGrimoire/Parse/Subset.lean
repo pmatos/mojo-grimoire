@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -298,7 +299,7 @@ declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
 reported where such code first stands. -/
-def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
+def expandedProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=
@@ -311,6 +312,12 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   if let some o := Outside.first applied (programOutside raw bodies declared) then throw (ReadError.outside o)
   pure (inferRaw raw)
+
+/-- The program of the subset that `raw` is, as `expandedProgram` gives it, once
+the questions about the build that it imports are declared (`withBuildSources`). -/
+def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
+    (declared : List Declared) : Except ReadError Program :=
+  expandedProgram toks (withBuildSources toks raw) bodies declared
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error, a construct outside the subset or

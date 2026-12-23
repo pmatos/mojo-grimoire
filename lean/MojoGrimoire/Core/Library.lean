@@ -68,4 +68,15 @@ def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g)
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
+/-- The names of `std.sys` that ask about the build (#1947), which a text of
+the library declares (`MojoGrimoire.Parse.buildSource`). -/
+def buildFunctions : List Name :=
+  ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
+   "is_apple_gpu", "has_accelerator"]
+
+/-- The functions of `std.sys` that run instructions of the machine, which the
+model does not have. A program that calls one only where it is not reached is
+in the subset. -/
+def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
+
 end MojoGrimoire.Core
