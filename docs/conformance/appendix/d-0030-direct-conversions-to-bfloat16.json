@@ -1,0 +1,17 @@
+{
+  "program": 23201721236889,
+  "outcome": "finished",
+  "stdout": [
+    "1.0078125"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "unoptimized": {
+    "outcome": "finished",
+    "stdout": [
+      "1.0"
+    ],
+    "class": null,
+    "diagnostic": null
+  }
+}

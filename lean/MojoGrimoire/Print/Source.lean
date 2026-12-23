@@ -107,6 +107,11 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
+/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+def buildImports (prog : Program) : List (List String) :=
+  let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
+  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
 def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List String :=
@@ -145,7 +150,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
       decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
-  let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
+  let decls := buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
   "\n\n".intercalate (importLines prog ++ memoryImports prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 

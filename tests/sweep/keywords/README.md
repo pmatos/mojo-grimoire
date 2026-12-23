@@ -219,8 +219,12 @@ take them in step 4.
 | `def f(a: Int = 1, b: Int)` | required positional argument follows optional positional argument |
 
 The name before `=` is an identifier, `mut` or one in backticks included
-(`nm_*`). Newlines may stand on either side of the `=` (`ex_newlines`), and
-`f(a == 1)` is a comparison (`nm_shorthand`, `ex_cmp`).
+(`nm_*`). A word in backticks is a name anywhere, also a keyword, `True`, `_` or
+one that starts with a digit, and `` `a` `` is `a` (`nm_quoted_*`). Backticks do
+not change a word that has a meaning only by its place, such as `mut` or
+`raises` (`nm_quoted_conv`, `nm_quoted_raises`). Newlines may stand on either
+side of the `=` (`ex_newlines`), and `f(a == 1)` is a comparison
+(`nm_shorthand`, `ex_cmp`).
 
 ## Classes
 
@@ -247,8 +251,8 @@ a syntax error, by cause:
   function as a value (`ta_value*`), or that is a list (`ta_list`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`);
-- a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
-  value other than a literal (`df_*`);
+- a parameter `*xs` (`vr_*`), a name in backticks with a space
+  (`nm_quoted_space`), and a default value other than a literal (`df_*`);
 - constructs of other features: `assert`, a result `ref[a, b]`, `Int(copy=x)`
   and a `var` argument copied before a later one converts
   (`cv_conv_order`, #1753).
@@ -258,6 +262,8 @@ Some differ for a reason that needs no keyword: `lb_array_init`
 differ is ambiguous), `ta_variable` and `ta_function` (a variable or a function
 where a type argument stands).
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
+The counts are from before the model read names in backticks: of the `nm_*`
+probes, only `nm_quoted_space` is left.
 
 ## Left out
 
