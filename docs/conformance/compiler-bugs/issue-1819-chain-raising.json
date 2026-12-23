@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Chained comparison is rejected when the first comparison method is `raises`: \"comparison result types of chained comparison must match\"\n\n### Bug description\n\n`a < b < c` does not build when `__lt__` is declared `raises`, although both comparisons use the same method and return `Bool`. `a < b and b < c` builds. Only the first comparison matters: `a > b < c`, where only `__lt__` can raise, builds.\n\n### Steps to reproduce\n\n```mojo\nstruct Version(ImplicitlyCopyable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __lt__(self, other: Self) raises -> Bool:\n        return self.n < other.n\n\n\ndef main() raises:\n    print(Version(1) < Version(2) < Version(3))\n```\n\nRun `mojo build repro.mojo`.\n\n### Actual behavior\n\n```console\nrepro.mojo:12:18: error: comparison result types of chained comparison must match\n    print(Version(1) < Version(2) < Version(3))\n                 ^\nrepro.mojo:12:22: error: invalid call to 'print': an element of 'values' with type 'ref[__call_result_tmp__] Bool' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance\n```\n\n### Expected behavior\n\nIt builds and prints `True`, as it does with `print(Version(1) < Version(2) and Version(2) < Version(3))`.\n\n### What we think happens\n\nThe second message names the type `ref[__call_result_tmp__] Bool`. The result of a call that can raise seems to be a reference to a temporary, and the check compares it with the plain `Bool` of the other comparison.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Chained comparison is rejected when the first comparison method is `raises`: \"comparison result types of chained comparison must match\"\n\n### Bug description\n\n`a < b < c` does not build when `__lt__` is declared `raises`, although both comparisons use the same method and return `Bool`. `a < b and b < c` builds. Only the first comparison matters: `a > b < c`, where only `__lt__` can raise, builds.\n\n### Steps to reproduce\n\n```mojo\nstruct Version(ImplicitlyCopyable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __lt__(self, other: Self) raises -> Bool:\n        return self.n < other.n\n\n\ndef main() raises:\n    print(Version(1) < Version(2) < Version(3))\n```\n\nRun `mojo build repro.mojo`.\n\n### Actual behavior\n\n```console\nrepro.mojo:12:18: error: comparison result types of chained comparison must match\n    print(Version(1) < Version(2) < Version(3))\n                 ^\nrepro.mojo:12:22: error: invalid call to 'print': an element of 'values' with type 'ref[__call_result_tmp__] Bool' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance\n```\n\n### Expected behavior\n\nIt builds and prints `True`, as it does with `print(Version(1) < Version(2) and Version(2) < Version(3))`.\n\n### What we think happens\n\nThe second message names the type `ref[__call_result_tmp__] Bool`. The result of a call that can raise seems to be a reference to a temporary, and the check compares it with the plain `Bool` of the other comparison.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -29,9 +29,9 @@
     "notes": "if Modular says that this is meant, it is not a bug, and the rule keeps the rejection"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the same with -O0 and -O3; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

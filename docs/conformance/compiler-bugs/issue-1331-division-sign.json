@@ -14,12 +14,14 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] `T.min / d` on constants has the wrong sign when `d` is negative and odd\n\n### Bug description\n\n`/` on two constants of a signed fixed-width integer type gives a quotient with the wrong sign when the dividend is the smallest value of the type and the divisor is negative and odd. `Int8.min / -7` is `-18` instead of `18`. The same division is right when either operand is a variable, with `//`, and on `Int`. It is the same at every optimization level.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef main():\n    print(Int8.min / -7, Int8.min // -7)\n    var x = Int8.min\n    print(x / -7)\n```\n\n```sh\nmojo build repro.mojo -o repro && ./repro\n```\n\n### Actual behavior\n\n```text\n-18 18\n18\n```\n\n`-O0`, `-O1` and `-O3` print the same.\n\n### Further observations\n\n- `Int16`, `Int32`, `Int64`, `Int128` and `Int256` are wrong in the same way: `Int64.min / -7` prints `-1317624576693539401`. `Int.min / -7` is right, `1317624576693539401`.\n- With `Int8.min`, the divisors -3, -5, -7 and -127 give -42, -25, -18 and -1. The even divisors -2, -4, -6, -100 and -128 give 64, 32, 21, 1 and 1, which is right.\n- Positive divisors, and dividends next to the smallest value such as `Int8(-127) / -7`, are right.\n- `comptime c = Int8.min / -7` gives -18 too.\n- `Int8.min / d` with `var d: Int8 = -7`, and a function that takes both operands as arguments, give 18.\n\nAll results are the same with `--fp-mode contract=off`.\n\n### Expected behavior\n\n`Int8.min / -7` is `18` on constants, as it is at run time: `/` on integers truncates toward zero, and the quotient of two negative numbers is not negative.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "draft_text": "**Title:** [BUG] `T.min / d` on constants has the wrong sign when `d` is negative and odd\n\n### Bug description\n\n`/` on two constants of a signed fixed-width integer type gives a quotient with the wrong sign when the dividend is the smallest value of the type and the divisor is negative and odd. `Int8.min / -7` is `-18` instead of `18`. The same division is right when either operand is a variable, with `//`, and on `Int`. It is the same at every optimization level.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef main():\n    print(Int8.min / -7, Int8.min // -7)\n    var x = Int8.min\n    print(x / -7)\n```\n\n```sh\nmojo build repro.mojo -o repro && ./repro\n```\n\n### Actual behavior\n\n```text\n-18 18\n18\n```\n\n`-O0`, `-O1` and `-O3` print the same.\n\n### Further observations\n\n- `Int16`, `Int32`, `Int64`, `Int128` and `Int256` are wrong in the same way: `Int64.min / -7` prints `-1317624576693539401`. `Int.min / -7` is right, `1317624576693539401`.\n- With `Int8.min`, the divisors -3, -5, -7 and -127 give -42, -25, -18 and -1. The even divisors -2, -4, -6, -100 and -128 give 64, 32, 21, 1 and 1, which is right.\n- Positive divisors, and dividends next to the smallest value such as `Int8(-127) / -7`, are right.\n- `comptime c = Int8.min / -7` gives -18 too.\n- `Int8.min / d` with `var d: Int8 = -7`, and a function that takes both operands as arguments, give 18.\n\nAll results are the same with `--fp-mode contract=off`.\n\n### Expected behavior\n\n`Int8.min / -7` is `18` on constants, as it is at run time: `/` on integers truncates toward zero, and the quotient of two negative numbers is not negative.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n\nAssisted-by: AI\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "related": [
+      "https://github.com/modular/modular/issues/7756"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-23: checked read-only: no issue on modular/modular reports this (searches for a wrong division of integers, negative constants and `Int8`, and the titles of the newest issues). modular/modular#7756 is about `ceildiv` with `Int.min`."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",
@@ -30,9 +32,9 @@
     "notes": "provisional, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at -O0, -O1, -O3 and the default level; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

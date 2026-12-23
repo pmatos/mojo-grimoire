@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] `for ref k in d` gives a mutable reference to a key of a `Dict` or an element of a `Set`\n\n### Bug description\n\nThe variable of `for ref k in d` can be assigned, where `d` is a `Dict` or a `Set`. The key changes in place while its stored hash does not, so the dictionary no longer finds the entry under the old key or the new one.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var d = {1: \"a\"}\n    for ref k in d:\n        k = 5\n    print(d, 1 in d, 5 in d, len(d))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nThe assignment is rejected, as it is without `ref`, where `for k in d: k = 5` gives `expression must be mutable in assignment`. Values can be changed in place without harm, but keys cannot. The documentation says both things: the docstrings of `Dict.__iter__`, `Dict.keys`, `Dict.items` and `Set.__iter__` promise immutable references, while the one of `Dict` says that keys, values and items are immutable \"unless you specify `ref` or `var`\". If `ref` is meant to work here, it should say that changing a key breaks the dictionary.\n\n### Actual behavior\n\nThe program builds and prints `{5: a} False False 1`: the dictionary has one entry, printed with the key 5, and finds neither 5 nor 1. The same happens with `-O0`, with `for ref k in d.keys()`, and through `e.key` with `for ref e in d.items()`.\n\nA `Set` behaves the same way:\n\n```mojo\ndef main():\n    var s = {1, 2}\n    for ref x in s:\n        x += 10\n    print(s, 1 in s, 11 in s)\n```\n\nThis prints `{11, 12} False False`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] `for ref k in d` gives a mutable reference to a key of a `Dict` or an element of a `Set`\n\n### Bug description\n\nThe variable of `for ref k in d` can be assigned, where `d` is a `Dict` or a `Set`. The key changes in place while its stored hash does not, so the dictionary no longer finds the entry under the old key or the new one.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var d = {1: \"a\"}\n    for ref k in d:\n        k = 5\n    print(d, 1 in d, 5 in d, len(d))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nThe assignment is rejected, as it is without `ref`, where `for k in d: k = 5` gives `expression must be mutable in assignment`. Values can be changed in place without harm, but keys cannot. The documentation says both things: the docstrings of `Dict.__iter__`, `Dict.keys`, `Dict.items` and `Set.__iter__` promise immutable references, while the one of `Dict` says that keys, values and items are immutable \"unless you specify `ref` or `var`\". If `ref` is meant to work here, it should say that changing a key breaks the dictionary.\n\n### Actual behavior\n\nThe program builds and prints `{5: a} False False 1`: the dictionary has one entry, printed with the key 5, and finds neither 5 nor 1. The same happens with `-O0`, with `for ref k in d.keys()`, and through `e.key` with `for ref e in d.items()`.\n\nA `Set` behaves the same way:\n\n```mojo\ndef main():\n    var s = {1, 2}\n    for ref x in s:\n        x += 10\n    print(s, 1 in s, 11 in s)\n```\n\nThis prints `{11, 12} False False`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -30,9 +30,9 @@
     "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }
