@@ -79,7 +79,9 @@ library's, of a list or of a sequence runs as such; the comparison of a
 struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
-returns, and when it raises.
+returns, and when it raises. The two steps of `sort` move one element of a
+list or an array where it is, by its move initializer, and exchange two
+elements, whose moves are steps of their own.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -131,7 +133,7 @@ MojoGrimoire.Interp.movedFrom 17141646776460342441
 
 MojoGrimoire.Interp.fieldsMoved 13659190654675239072
 
-MojoGrimoire.Interp.methodCallWith 11809608848952755837
+MojoGrimoire.Interp.methodCallWith 15292544040205643044
 
 MojoGrimoire.Interp.listFrom 9215007724823212734
 

@@ -37,6 +37,7 @@ import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.TypeText
 import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
@@ -73,6 +74,7 @@ import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.LibraryKeywords
+import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
@@ -180,6 +182,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 1)}
@@ -236,7 +240,9 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.LibraryKeywords "Keywords in calls of the standard library" MojoSpec.Parse.LibraryKeywords (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.SubsetTyped "Members and calls that the types find" MojoSpec.Parse.SubsetTyped (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.OutsideExpressions "Members and calls that the types find" MojoSpec.Parse.OutsideExpressions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SubsetTyped "Statements outside the subset by their types" MojoSpec.Parse.SubsetTyped (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
 
