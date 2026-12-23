@@ -138,7 +138,7 @@ MojoGrimoire.Check.operandShapes 1583414333155282070
 
 MojoGrimoire.Check.wholeArgs 1771511371809708570
 
-MojoGrimoire.Check.callCanRaise 6611878528913031261
+MojoGrimoire.Check.callCanRaise 9988632075313954741
 
 MojoGrimoire.Check.textOperands 16261168224041108233
 ```

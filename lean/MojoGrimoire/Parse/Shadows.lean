@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Check.PointerConvert
 
 /-!
 Declarations that shadow a variable of an enclosing block.
@@ -66,6 +67,13 @@ def Scopes.declare (sc : Scopes) (k : Nat) (x : Name) : Name × Scopes × Nat :=
     | none, some _ => (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1)
     | none, none => (x, ((x, x) :: block) :: outer, k)
 
+/-- The type `t` with each variable that an origin in it names under the
+name it stands under in `sc` (#1822). -/
+def Scopes.originTy (sc : Scopes) (t : Ty) : Ty :=
+  Check.mapOrigins (fun k o => (k, match o with
+    | .parts ps => .parts (ps.map fun p => { p with root := sc.resolve p.root })
+    | o => o)) t
+
 mutual
 /-- The place `p` with each variable in it under the name it stands
 under in `sc`. -/
@@ -93,7 +101,7 @@ def Expr.unshadow (sc : Scopes) : Expr → Expr
   | .method p m args => .method (Place.unshadow sc p) m (Expr.listUnshadow sc args)
   | .unary op a => .unary op (Expr.unshadow sc a)
   | .binary op a b => .binary op (Expr.unshadow sc a) (Expr.unshadow sc b)
-  | .list t es => .list t (Expr.listUnshadow sc es)
+  | .list t es => .list (sc.originTy t) (Expr.listUnshadow sc es)
   | .listInit u es => .listInit u (Expr.listUnshadow sc es)
   | .withDrops e pre early post =>
     .withDrops (Expr.unshadow sc e) (pre.map (Place.unshadow sc)) (early.map (Place.unshadow sc))
@@ -118,10 +126,10 @@ in a disjoint scope could schedule destruction of the counter (#1029). -/
 def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
   | .pass => (.pass, sc, k)
   | .loopExit kind => (.loopExit kind, sc, k)
-  | .decl "_" t init => (.decl "_" t (init.map (Expr.unshadow sc)), sc, k)
+  | .decl "_" t init => (.decl "_" (sc.originTy t) (init.map (Expr.unshadow sc)), sc, k)
   | .decl x t init =>
     let (n, sc', k') := sc.declare k x
-    (.decl n t (init.map (Expr.unshadow sc)), sc', k')
+    (.decl n (sc.originTy t) (init.map (Expr.unshadow sc)), sc', k')
   | .refDecl x e =>
     let (n, sc', k') := sc.declare k x
     (.refDecl n (Expr.unshadow sc e), sc', k')

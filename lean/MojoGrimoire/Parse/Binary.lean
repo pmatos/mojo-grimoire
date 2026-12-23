@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.VectorCalls
@@ -30,7 +31,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   if let some r := textBinary op left right then r else
   let (left, right) := balanced op left right
   if let some r := optionalComparison prog op left right then r else
-  if let some r := env.viewComparison prog op left right then r else
+  if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
   if let some r := vectorOperator op left right then r else

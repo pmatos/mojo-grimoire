@@ -92,6 +92,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
+    if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
     if docs then
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next
@@ -328,11 +329,12 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      let imported := (importedFunctions ++ memoryFunctions).filter fun f =>
-        st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
+      let declared (x : Name) := prog.structs.any (·.name == x) || prog.funs.any (·.name == x)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, decorators := st.decorators, imported }
+        constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
+        decorators := st.decorators
+        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)

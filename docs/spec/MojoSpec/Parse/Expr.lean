@@ -169,6 +169,7 @@ after a name that hold several arguments, a type, or an argument with the
 name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
+The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
 :::
 
 ```pins
@@ -198,7 +199,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 4962788180866487879
+MojoGrimoire.Parse.primary 9000395264427960367
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

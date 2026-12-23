@@ -25,12 +25,19 @@ a setter.
   cannot be copied; `e_late_*`: errors.
 - `r_late_0` to `r_late_4`: random programs that the rule predicted, eight
   functions each.
+- `g_*`, `n_*`, `x_*`: reading a part of what a getter gives, next to other
+  operands that print. They share `getters.template`: `q` has a late
+  subscript with a `UInt32` index, `g` a getter with a `String` index, `s` a
+  getter that changes it, `r` one that returns a reference, and `o`, `w`, `k`
+  and `m` give something that has a subscript itself. `g_*` is one form each,
+  `n_*` a subscript of a subscript, and `x_*` are random programs.
+- `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
+  `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
 
 ## Status
 
-The model agrees with 32 of the 116 probes, and `behind.json` lists the
-other 84. On most of them the model rejects a part of a late subscript as
-`notAList`; a member of a call that returns a value is a place in a
-temporary since the model step of
-[members-places](../members-places/README.md).
+The model agrees with 237 of the 291 probes, and `behind.json` lists the
+other 54. It reads a part of a late subscript as rule 4 says. Most of the
+others change one (rule 5), which the model rejects as `immutablePlace` or
+`notAList`, or move a part out with `^`, which it leaves out of the subset.

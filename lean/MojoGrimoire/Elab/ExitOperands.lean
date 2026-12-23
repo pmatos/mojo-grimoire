@@ -39,7 +39,7 @@ theorem dying_exits (s : Stmt) (gone after : List Place) :
     dying {sl with exits := x} s gone after = dying sl s gone after := by
   have h : usesStmt {sl with exits := x} s = usesStmt sl s := by
     cases s <;> simp only [usesStmt, uses_exits, indexUses_exits, usesList_exits] <;> try rfl
-    case decl _ _ init => cases init <;> simp only [usesOpt, uses_exits]
+    case decl _ _ init => cases init <;> simp only [declUses, usesOpt, uses_exits] <;> rfl
     case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits]
     case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
   rw [dying, dying, h, movesStmt_exits]
