@@ -38,12 +38,14 @@ other operators.
 expression that denotes its exact value.
 :::
 
-:::readable MojoGrimoire.Parse.isSimdName MojoGrimoire.Parse.simdArguments (pin := MojoGrimoire.Core.NumTy.ofDType?)
-*Definition: scalar types by their `DType`.* `Scalar[DType.t]` and
-`SIMD[DType.t, 1]` name the number type of the element type $`t`. A `SIMD`
-type of another number of lanes, an element type that has no
-number type here, and a parameter that is not a member of `DType` are
-outside the subset.
+:::readable MojoGrimoire.Parse.isSimdName MojoGrimoire.Parse.dtypeArgument MojoGrimoire.Parse.lengthArgument MojoGrimoire.Parse.acceptParameter MojoGrimoire.Parse.simdArguments (pin := MojoGrimoire.Core.NumTy.ofDType?)
+*Definition: scalar and vector types by their `DType`.* `Scalar[DType.t]` and
+`SIMD[DType.t, 1]` name the number type of the element type $`t`, and
+`SIMD[DType.t, n]` the type of vectors with $`n` lanes. The parameters may be
+named, `dtype` and `length`, and then stand in either order, and `DType` may be
+left out before the dot. An element type that has no number type here, a number
+of lanes that is not written as one, and a parameter that is not a member of
+`DType` are outside the subset.
 :::
 
 ```pins
@@ -67,11 +69,17 @@ MojoGrimoire.Parse.augCallee 5103374817292484562
 
 MojoGrimoire.Parse.isSimdName 1694692389086477316
 
-MojoGrimoire.Parse.simdArguments 2120302520037856059
+MojoGrimoire.Parse.simdArguments 3925421602749664111
 
 MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
 MojoGrimoire.Parse.floatLiteral 12756067411065991763
 
 MojoGrimoire.Parse.acceptIs 11372085219221123604
+
+MojoGrimoire.Parse.dtypeArgument 17766985102182681661
+
+MojoGrimoire.Parse.lengthArgument 3055400183178211811
+
+MojoGrimoire.Parse.acceptParameter 7635200485671039586
 ```

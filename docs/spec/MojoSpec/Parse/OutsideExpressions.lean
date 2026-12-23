@@ -93,7 +93,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 17335372129214235559
+MojoGrimoire.Parse.TypedScope.memberOutside 2089086500476412997
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -107,7 +107,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 8334072010343926445
 
-MojoGrimoire.Parse.primary 6639278487920205108
+MojoGrimoire.Parse.primary 4962788180866487879
 
 MojoGrimoire.Parse.TyEnv.collectionUse 4580267709530305863
 
@@ -137,5 +137,5 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 5975426706390845861
+MojoGrimoire.Parse.inferSimpleStmt 7089965475632201476
 ```

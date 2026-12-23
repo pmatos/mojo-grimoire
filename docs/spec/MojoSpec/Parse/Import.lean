@@ -25,16 +25,19 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing` and `std.bit` that the
-section on types of the library lists, and the constants `pi`, `tau` and `e` of
-`std.math`. A program with any other import is one of several files, whose
+section on types of the library lists, the constants `pi`, `tau` and `e` of
+`std.math`, `bitcast` and `pack_bits` of `std.memory`, and the questions about
+the build of `std.sys`, which the chapter on
+compile-time code describes. Those stand in inner modules of `std.sys` too. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole
 file, also before the line that imports it. `Hasher`, `DictEntry` and
-the names of `std.math`, `std.testing` and `std.bit` are known only in a file
-that imports them. The other names above are known in every file.
+the names of `std.math`, `std.testing`, `std.bit`, `std.memory` and `std.sys` are
+known only in a file that imports them. The other names above are known in every
+file.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -62,7 +65,7 @@ MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 4765656293209065368
+MojoGrimoire.Parse.importable 16798024868666425725
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
