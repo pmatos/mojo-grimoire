@@ -193,8 +193,8 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `with/` and `input/`: the probes of #1821, the `with` statement, and how
   a program reads files, standard input and its arguments. Each README
   states a part of the rule that explains them, and each `behind.json`
-  lists the probes on which the model is behind. A probe cannot hold an
-  input yet, so `input/` has only the programs that need none.
+  lists the probes on which the model is behind. Many programs of `input/`
+  have [an input](../conformance/README.md#programs-that-need-an-input).
 - `c-calls/` and `c-functions/`: the probes of #1907, calls of C functions
   with `external_call`, functions with `abi("C")`, and what each C function
   that Lojok calls does. Each README states a part of the rule that explains

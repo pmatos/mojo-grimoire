@@ -71,6 +71,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import conformance_cases
+import conformance_input
 from conformance_compiler import (
     LEVELS,
     TIMEOUT,
@@ -137,14 +138,11 @@ def model_result(code: int, stdout: str, stderr: str) -> Result:
 def run_model(
     program: Path, model: Path = MODEL, *, keep_rejected_output: bool = False
 ) -> Result:
-    proc = subprocess.run(
-        [str(model), str(program)],
-        capture_output=True,
-        text=True,
-        timeout=TIMEOUT,
-        check=False,
-    )
+    given = conformance_input.input_of(program)
+    proc, wrote = conformance_input.run_on_model(model, program, given, TIMEOUT)
     result = model_result(proc.returncode, proc.stdout, proc.stderr)
+    if result.outcome in ("finished", "failed"):
+        result = replace(result, wrote=wrote)
     if keep_rejected_output and result.outcome == "rejected":
         return replace(result, stdout=lines(proc.stdout))
     return result
@@ -165,6 +163,10 @@ def compare(expected: Result, actual: Result) -> list[str]:
     if expected.stdout != actual.stdout:
         problems.append(
             f"output: expected {list(expected.stdout)}, model {list(actual.stdout)}"
+        )
+    if expected.wrote != actual.wrote:
+        problems.append(
+            f"files: expected {dict(expected.wrote)}, model {dict(actual.wrote)}"
         )
     if expected.outcome == "rejected":
         if expected.error_class is None:

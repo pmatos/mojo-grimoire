@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Range
+import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.Value
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Places
@@ -106,6 +107,9 @@ structure Machine where
   raisedAt : Option Expr
   /-- What an error left to die after the parameters, in order (#1593). -/
   deferred : List Value
+  /-- What surrounds the run; code that runs at compile time has nothing
+  around it (#1907). -/
+  system : Option System
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/
@@ -247,6 +251,16 @@ def take (r : Ref) : EvalM Value := do
   let v ← readRef r
   writeRef r v.blank
   pure v
+
+/-- Does an operation on what surrounds the run, and gives its result or its
+error. Code that runs at compile time leaves the subset. -/
+def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
+  let some s ← modifyGet fun m => (m.system, { m with system := none })
+    | throw (.outside "what surrounds a run, at compile time")
+  match act s with
+  | .done (a, s) => modify fun m => { m with system := some s }; pure (.ok a)
+  | .failed e => modify fun m => { m with system := some s }; pure (.error e)
+  | .outside what => modify fun m => { m with system := some s }; throw (.outside what)
 
 /-- Runs `act` with `d` levels of the depth of calls taken, and gives them
 back once it ends: stops the run with `outOfFuel` when fewer than `d` are
