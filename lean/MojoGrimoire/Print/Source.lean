@@ -103,7 +103,7 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
       decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
-      if sd.trait && sd.required.contains fd.name then
+      if sd.trait && sd.requires fd then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
       else funLines 1 fd sig ds
     | none => []

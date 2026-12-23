@@ -31,26 +31,19 @@ def destroyed (prog : Program) : Ty → Bool
   | .list t | .array t _ => destroyed prog t
   | _ => true
 
-/-- Checks the struct `sd` against the constants that its traits promise: each
-that has no value there needs one of its type in the struct. Each
-field needs a type whose values can be destroyed. -/
-def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
+/-- The traits that the struct `sd` conforms to, those with a condition that may
+hold included. -/
+def possibleTraits (r : Reader) (sd : StructDecl) : M (List StructDecl) := do
   let source := (← get).source
-  let self := Ty.struct sd.name
   let mut given : List Name := []
   for (k, c) in conditionsOf source sd do
     if (← conditionHolds r sd c).1 != some false then given := given ++ [k]
-  let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
-  for tr in conformedTraits source { sd with conformances := sd.conformances ++ given } do
-    for c in source.constants do
-      if c.owner == some tr.name && c.value.isNone then
-        let wrong : CheckError := .traitConformance sd.name tr.name
-        match ← memberOf self c.name with
-        | none => addError wrong
-        | some m => caught (do
-            match ← force r sc m with
-            | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
-            | _ => pure ()) fun e => if e == wrong then addError e else pure ()
+  pure (conformedTraits source { sd with conformances := sd.conformances ++ given })
+
+/-- Checks that each field of the struct `sd` has a type whose values can be
+destroyed. -/
+def declaredFields (r : Reader) (sd : StructDecl) : M Unit := do
+  let source := (← get).source
   let out := (← get).out
   let some made := findStruct out sd.name | return
   let fields := made.fields.filter (!destroyed out ·.2)
@@ -129,7 +122,7 @@ def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
     for tr in (if c.isSome then [k] else traitAndParents source k).filterMap (findStruct out ·) do
       for req in tr.methods do
         let mut left : List Bool := []
-        for ((fd, own), i) in (made.methods.zip sd.methods).zipIdx do
+        for ((fd, own), i) in (made.methods.zip (← asDeclared sd).methods).zipIdx do
           if fitsRequirement out tr.name sd.name req { fd with name := own.name } &&
               tr.statics.contains req.name == sd.statics.contains own.name then
             match whereOf source sd i with
@@ -139,7 +132,7 @@ def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
               match (← told r sc c).1 with
               | some false => pure ()
               | b => left := left ++ [b == some true]
-        unless left == [true] || (left.isEmpty && !tr.required.contains req.name) do
+        unless left == [true] || (left.isEmpty && !tr.requires req) do
           addLate sd (.traitConformance sd.name tr.name)
         -- Two traits may not give the same method where both hold.
         if left.isEmpty then

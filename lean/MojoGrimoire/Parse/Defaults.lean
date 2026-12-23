@@ -12,11 +12,12 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The defaults available on `sd`. The two non-strict comparisons use
+/-- The defaults available on `sd`, by the traits that it names and those that
+they inherit. The two non-strict comparisons use
 the strict comparison directly, independently of any override of `__gt__`.
 A call through the trait names the implementation of the trait signature,
 even when the source also has a method with a different signature. -/
-def comparisonDefaults (sd : StructDecl) : List FunDecl :=
+def comparisonDefaults (prog : Program) (sd : StructDecl) : List FunDecl :=
   let t := Ty.struct sd.name
   let params : List Param := [⟨.read, "self", t⟩, ⟨.read, defaultOther, t⟩]
   let method (name : Name) (e : Expr) : FunDecl :=
@@ -29,15 +30,17 @@ def comparisonDefaults (sd : StructDecl) : List FunDecl :=
   let ord := [method "__gt__" (call "__lt__" [b, a]),
     method "__le__" (.unary .not (call "__lt__" [b, a])),
     method "__ge__" (.unary .not (call "__lt__" [a, b]))]
-  if sd.conformances.contains "Comparable" then eqs ++ ord
-  else if sd.conformances.contains "Equatable" then eqs else []
+  let traits := boundNames prog (prog.structs.length + 1) sd.conformances
+  if traits.contains "Comparable" then eqs ++ ord
+  else if traits.contains "Equatable" then eqs else []
 
 /-- A matching declaration replaces the default. A method of another
 signature remains a candidate for a source call, with the default under
 the trait's name. Leave malformed and repeated declarations in place for
-their own diagnostics. -/
-def withDefaults (sd : StructDecl) : StructDecl :=
-  let defaults := (comparisonDefaults sd).filter fun d =>
+their own diagnostics. A trait has no default of its own here. -/
+def withDefaults (prog : Program) (sd : StructDecl) : StructDecl :=
+  if sd.trait then sd else
+  let defaults := (comparisonDefaults prog sd).filter fun d =>
     match sd.methods.filter (·.name == d.name) with
     | [] => true
     | [fd] => (operatorMisfit fd).isNone && !traitComparison sd.name fd
@@ -50,7 +53,7 @@ def withDefaults (sd : StructDecl) : StructDecl :=
 /-- Append each supplied method to the recorded member order too, keeping
 the source declarations and their order intact. -/
 def supplyComparisons (prog : Program) : Program :=
-  let structs := prog.structs.map withDefaults
+  let structs := prog.structs.map (withDefaults prog)
   let order := prog.order.map fun
     | .func i => .func i
     | .struct i ms =>

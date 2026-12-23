@@ -26,12 +26,13 @@ parameters with the claim after its `where`. A text after the claim,
 `where c else "…"`, is for the message of an error alone.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
-\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type})^?~(= (e \mid \mathit{type}))^? \\
+\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(: \mathit{bound})^?~(= (e \mid \mathit{type}))^? \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
+The $`\mathit{bound}` is that of a parameter: traits joined by `&`, or a type.
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
@@ -40,7 +41,6 @@ trait is its docstring.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
 MojoGrimoire.Parse.paramBound 9049211935423809806
@@ -57,9 +57,11 @@ MojoGrimoire.Parse.constValue 14225108803560291616
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 1064145037259992070
+MojoGrimoire.Parse.constDecl 1535371952260032075
 
 MojoGrimoire.Parse.ctConstant 11046651858212141394
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
+
+MojoGrimoire.Parse.constType 6468045576978324897
 ```

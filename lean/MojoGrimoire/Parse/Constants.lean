@@ -115,6 +115,13 @@ def constNames : Nat → Name → P Name
   | n + 1, x => do
     if ← acceptSym "," then constNames n (x ++ ", " ++ (← nonDiscardName)) else pure x
 
+/-- Reads what follows the `:` of a constant: several names of traits joined by
+`&`, or a type. -/
+def constType (fuel : Nat) : P (List Name × Ty) := do
+  match (paramBound.names fuel).run (← get) with
+  | .ok (ks@(_ :: _ :: _), st) => do set st; pure (ks, .unknown)
+  | _ => pure ([], ← annotation fuel)
+
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
 and records it. A string literal alone on the line after it is its docstring,
@@ -122,9 +129,9 @@ and the end of that line is left. -/
 def constDecl (owner : Option Name) (before fuel : Nat) : P Unit := do
   let x ← constNames fuel (← nonDiscardName)
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
-  let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
+  let (bounds, ty) ← if ← acceptSym ":" then constType fuel else pure ([], .unknown)
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
-  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
+  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before, bounds }
   modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
     let _ ← next

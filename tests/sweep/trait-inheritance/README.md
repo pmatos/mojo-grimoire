@@ -26,12 +26,25 @@ a requirement, is in [traits](../traits/README.md) (#1333).
 ### The same method twice
 
 4. **Asked for twice.** Methods that differ in their arguments are overloads
-   (`rf_child_other_sig`). Of two with the same arguments, a call through the
-   bound takes the only one there is when they are equal, also when just the
-   receiver's convention or `raises` differ (`rf_two_traits_call`,
-   `rf_two_traits_call_mut`, `rf_two_traits_call_raises`,
-   `rf_child_redeclare_required`), and is `ambiguousCall` when the results
-   differ (`rf_two_traits_call_result`, `rf_child_other_result`).
+   (`rf_child_other_sig`). Two with the same arguments are one where their
+   declarations say the same, also when just the receiver's convention or
+   `raises` differ (`rf_two_traits_call`, `rf_two_traits_call_mut`,
+   `rf_two_traits_call_raises`, `rf_child_redeclare_required`, `tw_raises`,
+   `tw_one_parent`). Otherwise each call through the bound is
+   `ambiguousCall`, whatever the struct has (`rf_two_traits_call_result`,
+   `rf_child_other_result`, `tw_default`). To say the same,
+   - results must be written alike, where `Self.E` is the member *of the trait
+     that declares it*. The `Self.E` of two traits are two, though both are
+     `Int`, and so are the parent's and one that the child declares again; two
+     children share their parent's (`tw_known_result`, `tw_same_member*`,
+     `tw_known_twice`, `tw_child_known`, `tw_child_again`, `tw_two_names`,
+     `tw_child_result`);
+   - a parameter whose member is known counts as what it is
+     (`tw_known_param*`), one that is not as above (`tw_member_param`);
+   - generic methods must have the same bounds and the same *names* of
+     parameters (`tw_generic*`);
+   - one more argument with a default value is a difference
+     (`tw_extra_default`).
 5. **One default is enough.** A child's default meets its parent's
    requirement, and a child that asks again with `...` keeps the parent's
    default (`rf_child_default`, `rf_diamond_override`,
@@ -39,10 +52,11 @@ a requirement, is in [traits](../traits/README.md) (#1333).
 6. **Two defaults for one method** are `traitConformance` in a struct that has
    no method of its own there, whether the traits are unrelated or parent and
    child (`rf_two_defaults`, `rf_child_two_defaults`,
-   `df_writable_default`), and no error without such a struct
+   `df_writable_default`, `tw_defaults_known`), and no error without such a struct
    (`rf_child_two_defaults_unused`, `rf_two_defaults_own`).
 7. **A default is one more overload of the struct**, unless a method of the
-   struct meets the requirement. So it stands beside methods with other
+   struct meets the requirement, where `Self` is the struct (`df_self_*`,
+   `tw_self_written`). So it stands beside methods with other
    arguments (`df_overloads`, `df_overload_hides`, `rf_default_other_args`),
    and two of which only the result differs make a call ambiguous
    (`rf_default_other_sig`).
@@ -53,17 +67,17 @@ a requirement, is in [traits](../traits/README.md) (#1333).
    itself, by the rule of a generic function: it is copied, moved, ended,
    constructed and passed on as such a value (`df_copy*`,
    `df_implicit_copy*`, `df_var_self*`, `df_loud_self`, `df_construct*`,
-   `df_pass_self*`, `df_other_self`, `df_operator`, `df_list_self`), and has
-   no field (`df_field`). What the trait inherits is there too (`df_len`,
-   `df_str`, `df_eq_default`), and a claim adds to it (`df_ctif_self`,
-   `df_ctif_const`).
+   `df_pass_self*`, `df_other_self`, `df_operator`, `df_list_self`, `ls_*`),
+   and has no field (`df_field`). What the trait inherits is there too
+   (`df_len`, `df_str`, `df_eq_default`), and a claim adds to it
+   (`df_ctif_self`, `df_ctif_const`).
 9. **It runs as a method of the struct**: what it calls is the struct's own
    method where there is one (`df_calls_static*`, `df_static_via_self`,
    `df_mut`, `df_overloads`, `df_generic_struct`).
 10. **An initializer is a requirement** as any method: `Self(3)` and `T(3)`
     work when the trait asks for `__init__(out self, n: Int)`, which
     `@fieldwise_init` meets, and a trait may give one (`df_construct_arg`,
-    `df_construct_fieldwise`, `df_construct_missing`).
+    `df_construct_fieldwise`, `df_construct_missing`, `df_init_default`).
     A method that ends its receiver, `deinit self`, is one too
     (`df_deinit_self*`).
 
@@ -97,4 +111,5 @@ the struct lacks a method of its own, and `typeMismatch` for "cannot bind type
 ## Probes
 
 `rf_*`: inheriting and combining. `df_*`: default bodies. `er_*`: pairs of
-errors.
+errors. `tw_*`: one method in two traits. `ls_*`: `List[Self]` in a method of a
+trait.

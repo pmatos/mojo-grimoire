@@ -80,8 +80,15 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketA
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
   let source := (← get).source
+  -- A constant of the struct that is a parameter stands for this.
+  let parameter (t : Ty) : Ty := match t with
+    | .struct x => match source.constants.find? fun c => c.owner == some s && x == "Self." ++ c.name && c.sig.params.isEmpty with
+      | some { value := some (.place (.field (.var "Self") y)), .. } => .struct ("Self." ++ y)
+      | _ => t
+    | t => t
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
+    let given := given.map fun (t, e) => (parameter t, e)
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
     let x ← reachStruct r sc s params
     -- An initializer whose `where` does not hold is none.
@@ -90,6 +97,17 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketA
     if let some c := own.bind (·.claims.head?) then
       let (b, _) ← told r { names := [("Self", .type (.struct x))], within := declScope x, facts := sc.facts } c
       unless b == some true do reject sc (.noMatchingInit (.struct s))
+    -- The initializers with parameters of their own that the call fits.
+    for k in List.range sd.replacedInits.length do
+      if let some own := openInit? source sd k then
+        let some fd := sd.replacedInits[k]? | continue
+        let key := (initParams sd).filter (!·.1.isEmpty) |>.find? (·.2 == fd.params) |>.elim "" (·.1)
+        if let .ok given := filledBy source key fd.params args then
+          let self := [("Self", Meaning.type (.struct x))]
+          let bound := bindParams r sc s own self [] (inferFrom sc given)
+          if let .ok (params, st) := bound.run (← get) then
+            set st
+            requestInit r x k params
     pure (.call x args)
   let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
   -- Without brackets, a `where` that does not hold leaves no initializer.
@@ -120,6 +138,30 @@ def argumentCost (p : Param) (open_ : Bool) (t : Option Ty) (e : Expr) : Nat :=
 
 /-- Whether `a` comes before `b` in the order of lists. -/
 def costsLess (a b : List Nat) : Bool := decide (a < b)
+
+/-- The error of a call of `g`, whose parameters in brackets are `sig`, where `e`
+is what is wrong with these and the call fills the parameters `filled`: an
+argument that does not fit comes before a parameter without a value and
+before a claim that does not hold. -/
+def argumentFirst (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (brackets : List BracketArg)
+    (filled : List (Ty × Expr)) (e : CheckError) : M CheckError := do
+  let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
+  let places := sig.params.countP (·.kind != .inferred)
+  let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
+  unless fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ do
+    return e
+  for (t, a) in filled do
+    if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
+    modify fun st => { st with fresh := st.fresh + 1 }
+  if e matches .arityMismatch .. then
+    -- The type of an argument may name one that nothing gives a value.
+    let .ok given := assignArgs g sig.params brackets | return e
+    let left := (given.filter fun (p, es) => es.isEmpty && p.default.isNone).map (·.1.name)
+    let .ok (found, _) := (inferFrom sc filled { names := left }).run (← get) | return e
+    let lost := left.filter fun x => (found.got.lookup x).isNone
+    if filled.any fun (t, _) => (Ty.structNames t).any fun x => lost.any (Name.mentions · x) then
+      return .typeMismatch (.struct g) .unknown
+  pure e
 
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
@@ -160,20 +202,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
   let call := firstOf (reject sc (.unknownVariable g)) one tried
   let [(i, fd, sig)] ← candidates g | call
   caught call fun e => do
-    -- An argument that does not fit comes before a parameter without a value
-    -- and before a claim that does not hold.
-    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
-    let places := sig.params.countP (·.kind != .inferred)
-    let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
-    if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
-      if let .ok filled := filled i fd then
-        for (t, a) in filled do
-          if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
-          modify fun st => { st with fresh := st.fresh + 1 }
-        let given := brackets.length
-        if e matches .arityMismatch .. && given < sig.params.length && filled.any (open_ ·.1) then
-          return ← erroneous sc (.typeMismatch (.struct g) .unknown)
-    erroneous sc e
+    erroneous sc (← argumentFirst r sc g sig brackets ((filled i fd).toOption.getD []) e)
 
 /-- The method `m` of the struct `x` of the program that has parameters of its
 own or a `where`, called with `args` and `brackets` in brackets, by its name
@@ -189,22 +218,21 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
   let names := [("Self", Meaning.type (.struct x))]
+  let after (fd : FunDecl) := if sd.statics.contains m then fd.params else fd.params.drop 1
+  let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
   let filled (i : Nat) (fd : FunDecl) : Except Misbinding (List (Ty × Expr)) :=
-    let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
-    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
     -- The receiver of `S.m(…)` is an argument like any other.
-    match filledBy p key ps args, filledBy p key fd.params args with
+    match filledBy p (key i) (after fd) args, filledBy p (key i) fd.params args with
     | .error _, .ok given | .ok given, _ => .ok given
     | .error why, _ => .error why
   let one (c : Nat × FunDecl × CtSig) : M Name := do
     let (i, fd, sig) := c
-    let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
-    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
+    let ps := after fd
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
     if sig == {} && brackets.isEmpty then return m
-    requestMethod r x i (← bindParams r sc m sig names brackets (fun f => inferFrom sc given f >>= inferDefaults r key ps names args) (ps := ps))
+    requestMethod r x i (← bindParams r sc m sig names brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) ps names args) (ps := ps))
   if all.any fun (_, _, sig) => sig.params.isEmpty && !sig.claims.isEmpty then
     let st ← get
     let fits := all.filter fun c => ((one c).run st) matches .ok _
@@ -220,7 +248,15 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
             modify fun st => { st with fresh := st.fresh + 1 }
         marked e
     | [], _ => if all.any fun (i, fd, _) => (filled i fd) matches .ok _ then reject sc (.noMatchingMethod m)
-  firstOf (pure m) one all
+  match all with
+  | [c@(i, fd, sig)] =>
+    caught (one c) fun e => do
+      marked (← argumentFirst r { sc with names } m sig brackets ((filled i fd).toOption.getD []) e)
+  | _ =>
+    -- A call that fills the parameters after the receiver comes first.
+    let (own, others) := all.partition fun (i, fd, _) =>
+      (filledBy p (key i) (after fd) args) matches .ok _
+    firstOf (pure m) one (own ++ others)
 
 /-- The place that holds the value `e` of a constant while an operation uses
 it. -/

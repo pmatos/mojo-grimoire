@@ -27,7 +27,7 @@ arguments, by the first initializer that they fit. When none fits, it is
 without brackets neither does a struct whose claim does not hold.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.argumentCost MojoGrimoire.Comptime.costsLess MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.argumentCost MojoGrimoire.Comptime.costsLess MojoGrimoire.Comptime.argumentFirst MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name whose parameters and claims
 fit, it runs the one that converts the fewest arguments, then the one whose
@@ -78,15 +78,15 @@ MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 11282416216689656830
+MojoGrimoire.Comptime.constructOpen 4076182611061081624
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 11500836029611664245
+MojoGrimoire.Comptime.callOpen 820030026891983262
 
-MojoGrimoire.Comptime.methodOpen 6974649410969438477
+MojoGrimoire.Comptime.methodOpen 17883532908904687158
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
@@ -103,4 +103,6 @@ MojoGrimoire.Comptime.argumentCost 14719018590250399318
 MojoGrimoire.Comptime.costsLess 5008383706239044703
 
 MojoGrimoire.Comptime.sizeOf 5558392393760718409
+
+MojoGrimoire.Comptime.argumentFirst 13892905130955621002
 ```

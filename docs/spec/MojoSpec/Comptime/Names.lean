@@ -16,11 +16,10 @@ and a block gives what stands for each in the program without compile-time
 code. Reading an expression at compile time gives what it means.
 :::
 
-:::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.signature? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.constantOf MojoGrimoire.Comptime.promised
+:::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.constantOf
 *Definition: constants and their declarations.* A constant belongs to the
 file, to a struct or a trait, or to a block. `comptime a, b = e` declares one
-for each part of `e`. A constant that a trait declares without a value is known
-of a type parameter with that trait only by its type or its bounds.
+for each part of `e`.
 :::
 
 :::readable MojoGrimoire.Comptime.force
@@ -37,7 +36,7 @@ of the type of the value `p`. A constant that a trait gives a value belongs to
 every struct with the trait that gives none of its own.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.preludeType? MojoGrimoire.Comptime.dynamicError
+:::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.dynamicError
 *Definition: variables in compile-time code.* A variable of the running
 program has no value at compile time, so using one there is `valueAsType`, or
 the error of its type.
@@ -48,25 +47,19 @@ MojoGrimoire.Comptime.Reader 5288690669486932734
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
-MojoGrimoire.Comptime.signature? 11374485088318994690
-
 MojoGrimoire.Comptime.declScope 9991891437438598929
 
 MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 15713614287339604202
-
-MojoGrimoire.Comptime.promised 12231161122837599063
+MojoGrimoire.Comptime.constantOf 14885802904245359414
 
 MojoGrimoire.Comptime.force 6957040282646543675
 
-MojoGrimoire.Comptime.memberOf 7944726113194295784
+MojoGrimoire.Comptime.memberOf 8860063917500857571
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
 MojoGrimoire.Comptime.typeOf 13978584208643014656
-
-MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 ```

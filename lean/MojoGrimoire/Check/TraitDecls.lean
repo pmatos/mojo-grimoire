@@ -94,6 +94,13 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
 def preludeRequirement (a k : Name) : Option FunDecl :=
   if k == "Sized" then some ⟨"__len__", [⟨.read, "self", .struct a⟩], .int, [], none, false⟩ else none
 
+/-- The initializers of the struct `sd`, by which it meets a requirement for
+one: those it declares, and the one that takes a value for each field, if it
+asks for that. -/
+def ownInits (sd : StructDecl) : List FunDecl :=
+  (if sd.fieldwiseInit then [⟨"__init__", ⟨.out, "self", .struct sd.name⟩ :: sd.fields.map fun (f, t) => ⟨.read, f, t⟩,
+    .noneType, [], none, false⟩] else []) ++ sd.earlierInits ++ sd.init.toList
+
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
 them all. A static requirement is met by a static method only, and any
@@ -104,17 +111,18 @@ def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
     (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains (baseName fd.name)
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
-    let reqs := t.methods.filter fun fd => t.required.contains fd.name
-    if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement prog t.name sd.name req fd &&
+    let reqs := t.methods.filter t.requires
+    if reqs.all (fun req => (sd.methods ++ ownInits sd).any fun fd => fitsRequirement prog t.name sd.name req fd &&
         t.statics.contains req.name == sd.statics.contains (baseName fd.name)) then none
     else some t.name
 
 /-- Rejects the first struct of the program, in the order of the
 declarations, that does not meet a requirement of a trait it conforms to
-(`unmetTrait`), as `traitConformance`, at the struct (#1333). -/
+(`unmetTrait`), as `traitConformance`, at the struct (#1333). A type parameter
+meets those of its bounds. -/
 def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
   for sd in prog.structs do
-    if sd.trait then continue
+    if sd.trait || sd.archetype then continue
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
 
 end MojoGrimoire.Check

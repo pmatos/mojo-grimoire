@@ -293,7 +293,7 @@ def addOpen (prog : Program) (fd : FunDecl) (sig : CtSig) : Program :=
 
 /-- `prog` with the constant `mc` of the value `e` before all else. -/
 def addConstant (prog : Program) (e : Expr) : Program :=
-  { prog with constants := ⟨none, "mc", {}, .unknown, some e, 0⟩ :: prog.constants }
+  { prog with constants := { owner := none, name := "mc", sig := {}, ty := .unknown, value := some e, before := 0 } :: prog.constants }
 
 /-- The parameter `n: Int` in brackets, with the default value `d`. -/
 def intParam (n : Name) (d : Option Expr := none) : CtParam := { name := n, bounds := ["Int"], default := d }

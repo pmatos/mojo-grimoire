@@ -17,6 +17,13 @@ def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg
   let .type t ← r.meaning sc .unknown t | reject sc (.typeMismatch (.struct "AnyType") .unknown)
   some <$> rebound sc t (← r.expr sc e)
 
+/-- The error of a call of the function `g`, which has no parameters in
+brackets, with `brackets`. -/
+def noBrackets (g : Name) (brackets : List BracketArg) : CheckError :=
+  match brackets.findSome? (·.1) with
+  | some x => .unexpectedKeyword x
+  | none => .arityMismatch g 0 brackets.length
+
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == ctValueCall then
@@ -44,7 +51,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if (sc.names.lookup g).isSome then return none
     let p := (← get).source
     if p.structs.any (·.name == g) then
-      if (signature? p g).all (·.params.isEmpty) then return none
+      let open_ := p.structs.any fun sd => sd.name == g && sd.init == some (closedInit g sd.replacedInits.length)
+      if !open_ && (signature? p g).all (·.params.isEmpty) then return none
       let args ← args'
       return some (← (markIn? args).elim (constructOpen r sc g brackets args) pure)
     let cs ← candidates g
@@ -59,7 +67,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if let some e ← rebindCall? r sc g brackets args then return e
     if let some e ← open_ g brackets then return e
     if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
-      return ← erroneous sc (.arityMismatch g 0 brackets.length)
+      return ← erroneous sc (noBrackets g brackets)
   | none => if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
   | some (.type t) => constructed sc t (← args') construct
@@ -99,6 +107,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let generic := source.structs.any fun sd =>
     (signature? source (sd.name ++ "." ++ m)).isSome || (signature? source (sd.name ++ "." ++ m ++ "#1")).isSome
   let finish (x : Name) (q : Place) (args : List Expr) : M Expr := do
+    -- Two traits of a type parameter ask for this method.
+    if let some (_, _, e) := (← get).missing.find? fun (y, n, e) => y == x && n == m && e == .ambiguousCall m then
+      return ← erroneous sc e
     let m' ← if generic then methodOpen r sc x m brackets args else pure m
     if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
@@ -124,7 +135,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
-    if !generic && structs.eraseDups.length < 2 then finish "" q args else
+    let ambiguous := (← get).missing.any fun (_, n, e) => n == m && e == .ambiguousCall m
+    if !generic && !ambiguous && structs.eraseDups.length < 2 then finish "" q args else
     match ← typeOf sc (.place q) with
     | some (.struct x) => finish x q args
     | _ => finish "" q args
@@ -154,6 +166,7 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
 
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
+  readOperations r
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
@@ -199,6 +212,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
           if (← candidates g).any fun (_, _, sig) => sig != {} then
             let args ← args.mapM (r.expr sc)
             return ← (markIn? args).elim (callOpen r sc g brackets args) pure
+          unless (← candidates g).isEmpty do return ← erroneous sc (noBrackets g brackets)
       match ← r.known sc p with
       | some (.type t) => return ← constructed sc t (← args.mapM (r.expr sc)) construct
       | some (.value (.place (.var g)) _) => return .call g (← args.mapM (r.expr sc))

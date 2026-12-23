@@ -77,7 +77,7 @@ def givenBy (p : Program) (k : Name) : List Name := match k with
   | "Copyable" | "ImplicitlyCopyable" => ["copy"]
   | "Equatable" => ["__eq__", "__ne__"]
   | k => (p.structs.filter fun tr => tr.trait && tr.name == k).flatMap fun tr =>
-      (tr.methods.map (·.name)).filter (!tr.required.contains ·)
+      (tr.methods.filter (!tr.requires ·)).map (·.name)
 
 /-- The declaration `sd` as that of the struct `x` of the program, whose
 parameters are `params`: with the traits whose condition holds, and with the

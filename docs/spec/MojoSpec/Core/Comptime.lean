@@ -28,7 +28,8 @@ also have traits under a condition, `struct B[n: Int](K where n > 0)`.
 *Definition: constants.* `comptime N = e` gives a name to what `e` is at
 compile time: a value, a type or a function. It stands in the file, in a
 struct, a trait or a block. In a trait it may leave out the value, which
-each struct with the trait then gives. A constant may have parameters of its
+each struct with the trait then gives, and
+`comptime E: K & L` asks for a type with the traits `K` and `L`. A constant may have parameters of its
 own, `comptime Twice[n: Int] = 2 * n`.
 :::
 
@@ -57,7 +58,7 @@ MojoGrimoire.Core.CtParam 16437357331047311460
 
 MojoGrimoire.Core.CtSig 13527693597155086180
 
-MojoGrimoire.Core.CtConst 13866652816613986319
+MojoGrimoire.Core.CtConst 16758238830417068962
 
 MojoGrimoire.Core.constName? 10412744563743000495
 

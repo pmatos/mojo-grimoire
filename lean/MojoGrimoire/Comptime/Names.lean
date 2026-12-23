@@ -1,6 +1,5 @@
-import MojoGrimoire.Comptime.Bind
+import MojoGrimoire.Comptime.Promises
 import MojoGrimoire.Check.PreludeNames
-import MojoGrimoire.Check.TraitDecls
 
 /-!
 What a name stands for: a variable of the running program, a constant, a
@@ -61,7 +60,9 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
   | some c =>
     if !c.sig.params.isEmpty then pure (some (.family (owner.elim x (· ++ "." ++ x)))) else
     let some e := c.value | pure none
-    pure ((constMeanings keys names (declScope (owner.getD x)) id c.name c.ty e).lookup x)
+    -- The traits that bound a type are no type of a value.
+    let ty := if (memberBounds (← get).source c).isSome then .unknown else c.ty
+    pure ((constMeanings keys names (declScope (owner.getD x)) id c.name ty e).lookup x)
 
 /-- Finds what `m` is: a constant is computed, once, from its own scope. A
 constant that needs its own value is `recursiveStruct`. -/
@@ -77,34 +78,14 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
 
-/-- What the constant `k` that a trait promises of the type parameter whose
-archetype is `a` is: an unknown value, or a type of which the bounds are
-known. -/
-def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
-  let st ← get
-  let traits := (if a.trait then [a] else []) ++ conformedTraits st.source a
-  let cs := st.source.constants.filter fun c => c.name == k && traits.any fun tr => some tr.name == c.owner
-  let some c := cs.head? | pure none
-  let key := s!"{a.name}.{k}"
-  match c.ty with
-  | .struct tr =>
-    if !(preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr) then
-      return some (.value (← symbolFor (.other key) c.ty) c.ty)
-    let b := archetypeName a.name k
-    unless st.out.structs.any (·.name == b) do
-      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k [tr]] } }
-    return some (.type (.struct b))
-  | t => return some (.value (← symbolFor (unknownNorm t key) t) t)
-
 /-- What the member `k` of the type `t` is, if it is known at compile time: a
 parameter or a constant of its struct, or a constant that a trait gives it.
 -/
 def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let .struct i := t | pure none
-  let some (s, params) := (← get).structs.lookup i
-    | match findStruct (← get).out i with
-      | some sd => if sd.archetype || sd.trait then promised sd k else pure none
-      | none => pure none
+  if let some sd := findStruct (← get).out i then
+    if sd.archetype || sd.trait then return ← promised sd k
+  let some (s, params) := (← get).structs.lookup i | pure none
   if let some m := params.lookup k then return some m
   let names := [("Self", Meaning.type t)]
   let keys := i ++ "."
@@ -125,20 +106,6 @@ def isMemberName (k : Name) : M Bool := do
 /-- The type that the expression `e` of the program has where it stands. -/
 def typeOf (sc : Scope) (e : Expr) : M (Option Ty) := do
   pure ((typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1))
-
-/-- The type that the name `x` of the prelude names, if it names one. -/
-def preludeType? (x : Name) : Option Ty :=
-  if x == "NoneType" then some .noneType else
-  match namedType x, NumTy.ofPrelude? x with
-  | .struct _, some t => some (.num t)
-  | .struct _, none => if preludeTypes.contains x then some (.struct x) else none
-  | t, _ => some t
-
-/-- The signature in brackets of the declaration `key` of the program, its
-plain type parameters included. -/
-def signature? (p : Program) (key : Name) : Option CtSig :=
-  p.signatures.lookup key <|>
-    (p.generics.lookup key).map fun tps => { params := tps.map fun (t, bs) => { name := t, bounds := bs } }
 
 /-- The error of a value that no constant may use. -/
 def dynamicError (x : Name) : CheckError := .valueAsType x

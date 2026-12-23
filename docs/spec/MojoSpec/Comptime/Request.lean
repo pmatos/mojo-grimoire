@@ -37,19 +37,14 @@ whether or not anything calls it. For `a: X = 5`, where the type `X` is a
 parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
 :::
 
-:::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
+:::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit MojoGrimoire.Comptime.readOperations
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
 trait promises, come with it; any other method is reached when something calls
-it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+it, and an initializer with parameters in brackets once for each set of their
+values that a call gives. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
-:::
-
-:::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
-*Definition: the order of expansion.* The bodies that wait are read one by
-one until none is left. A constant that calls a function needs its body, and
-the bodies that this may run, before the others.
 :::
 
 ```pins
@@ -77,19 +72,9 @@ MojoGrimoire.Comptime.installMethod 14809827885649231176
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 9696309221134858586
+MojoGrimoire.Comptime.requestStruct 11074347069655857594
 
 MojoGrimoire.Comptime.requestMethod 16823612464770542094
-
-MojoGrimoire.Comptime.readTask 1128513138131600846
-
-MojoGrimoire.Comptime.drain 5596963616545546507
-
-MojoGrimoire.Comptime.mayCall 2684821139519972312
-
-MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
-
-MojoGrimoire.Comptime.drainFor 1959489068271116203
 
 MojoGrimoire.Comptime.defaultValue 11903944133940832853
 
@@ -98,4 +83,8 @@ MojoGrimoire.Comptime.isMadeInit 15987479498309897805
 MojoGrimoire.Comptime.countedKey 1990268200726222766
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
+
+MojoGrimoire.Comptime.requestInit 11764711113083920094
+
+MojoGrimoire.Comptime.readOperations 7575029507616172649
 ```

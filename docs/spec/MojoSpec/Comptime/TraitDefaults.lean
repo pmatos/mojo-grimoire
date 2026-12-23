@@ -10,11 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.inheritedKeys MojoGrimoire.Comptime.withInherited
-*Rule: inherited methods.* A struct that takes a method from a trait takes its
-default values too, with `Self` the struct.
-:::
-
 :::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues
 *Rule: calls through a type parameter.* A body that takes a type parameter
 `X: Tr` is checked once, against `Tr`. So a call `x.f()` or `X.f()` in it may
@@ -26,10 +21,6 @@ own default values.
 :::
 
 ```pins
-MojoGrimoire.Comptime.inheritedKeys 14187575059118668823
-
-MojoGrimoire.Comptime.withInherited 3772104167687922349
-
 MojoGrimoire.Comptime.traitGives 3785093060603504028
 
 MojoGrimoire.Comptime.filledFrom 3602531438372423313

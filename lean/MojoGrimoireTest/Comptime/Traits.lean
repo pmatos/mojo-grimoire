@@ -1,0 +1,299 @@
+import MojoGrimoire.Driver.Main
+
+/-!
+Tests of what traits ask for and give (#2057): associated types and constants,
+default methods, traits that build on traits, and methods with type
+parameters. The rules are checked by the probes of
+`tests/sweep/associated-types/`, `tests/sweep/trait-inheritance/` and
+`tests/sweep/generic-methods/`; this is one test of each part of them. Each
+verdict is the pinned compiler's.
+-/
+
+namespace MojoGrimoireTest.Comptime.Traits
+
+open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
+
+/-- What the program `source` prints, or the class of its error and the
+declaration that it is in. -/
+private def result (source : String) : Except (String × String) (List String) :=
+  let bad (r : Rejection) := .error (CheckError.className r.error, r.decl)
+  match parseSubset source with
+  | .error (.rejected r) => bad r
+  | .error (.syntax e) => .error ("syntax", e.message)
+  | .error (.outside o) => .error ("outside", o.message)
+  | .ok prog => match run prog 100000 with
+    | .rejected r => bad r
+    | .finished out => .ok out
+    | _ => .error ("stopped", "")
+
+private def prints (source : String) (out : List String) : Bool := (result source).toOption == some out
+
+private def rejected (source error decl : String) : Bool :=
+  match result source with
+  | .error e => e == (error, decl)
+  | .ok _ => false
+
+-- Each struct says which type its trait's member is.
+#guard prints "trait N:
+    comptime E: Copyable & Deinitable
+    def get(self) -> Self.E:
+        ...
+@fieldwise_init
+struct I(N):
+    comptime E = Int
+    var n: Int
+    def get(self) -> Int:
+        return self.n
+@fieldwise_init
+struct S(N):
+    comptime E = String
+    var s: String
+    def get(self) -> String:
+        return self.s
+def g[X: N](x: X) -> X.E:
+    return x.get()
+def main():
+    print(g(I(4)), g(S(\"a\")))
+"
+  ["4 a"]
+
+-- Generic code knows only the bound of the member.
+#guard rejected "trait N:
+    comptime E: Copyable & Deinitable
+    def get(self) -> Self.E:
+        ...
+@fieldwise_init
+struct I(N):
+    comptime E = Int
+    var n: Int
+    def get(self) -> Int:
+        return self.n
+def g[X: N](x: X):
+    print(x.get())
+def main():
+    g(I(4))
+"
+  "notPrintable" "g"
+
+-- A struct without the member lacks a part of the trait.
+#guard rejected "trait N:
+    comptime E: Copyable & Deinitable
+    def get(self) -> Self.E:
+        ...
+@fieldwise_init
+struct I(N):
+    comptime E = Int
+    var n: Int
+    def get(self) -> Int:
+        return self.n
+@fieldwise_init
+struct A(N):
+    var n: Int
+    def get(self) -> Int:
+        return self.n
+def main():
+    print(1)
+"
+  "traitConformance" "A"
+
+-- A member that the trait fixes is known in generic code.
+#guard prints "trait D:
+    comptime E = Int
+struct A(D):
+    pass
+def g[X: D](a: X.E) -> Int:
+    return a + 1
+def main():
+    print(g[A](3))
+"
+  ["4"]
+
+-- Two defaults for one constant.
+#guard rejected "trait P:
+    comptime k: Int = 4
+trait Q:
+    comptime k: Int = 5
+struct A(P, Q):
+    pass
+def main():
+    print(1)
+"
+  "traitConformance" "checks__v1"
+
+-- One constant with two types, in one type parameter.
+#guard rejected "trait P:
+    comptime k: Int
+trait Q:
+    comptime k = 5
+def g[X: P & Q](x: X):
+    pass
+def main():
+    print(1)
+"
+  "duplicate" "g"
+
+-- Any other error comes first.
+#guard rejected "trait P:
+    comptime k: Int
+trait Q:
+    comptime k = 5
+def g[X: P & Q](x: X):
+    pass
+def f():
+    var x: Int = \"a\"
+def main():
+    print(1)
+"
+  "typeMismatch" "f"
+
+-- A default calls the struct's own methods, or other defaults.
+#guard prints "trait P:
+    @staticmethod
+    def k(n: Int) -> Int:
+        return n * 2
+    def h(self) -> Int:
+        return 1
+    def f(self) -> Int:
+        return Self.k(3) + self.h()
+@fieldwise_init
+struct A(P):
+    def h(self) -> Int:
+        return 10
+def main():
+    print(A().f())
+"
+  ["16"]
+
+-- The body of a default knows no field.
+#guard rejected "trait P:
+    def f(self) -> Int:
+        return self.n
+@fieldwise_init
+struct A(P):
+    var n: Int
+def main():
+    print(1)
+"
+  "unknownAttribute" "P_f__of0"
+
+-- A default stands beside a method with other arguments.
+#guard prints "trait P:
+    def f(self, n: Int) -> Int:
+        return n
+@fieldwise_init
+struct A(P):
+    def f(self, s: String) -> Int:
+        return 1
+def main():
+    print(A().f(5), A().f(\"a\"))
+"
+  ["5 1"]
+
+-- One default that comes by two ways is one.
+#guard prints "trait P:
+    def f(self) -> Int:
+        return 1
+trait Q(P):
+    pass
+trait R(P):
+    pass
+@fieldwise_init
+struct A(Q, R):
+    pass
+def main():
+    print(A().f())
+"
+  ["1"]
+
+-- Two defaults for one method.
+#guard rejected "trait P:
+    def f(self) -> Int:
+        return 1
+trait Q:
+    def f(self) -> Int:
+        return 2
+@fieldwise_init
+struct A(P, Q):
+    pass
+def main():
+    print(1)
+"
+  "traitConformance" "A"
+
+-- Two traits ask for one method with two results.
+#guard rejected "trait P:
+    def f(self) -> Int:
+        ...
+trait Q:
+    def f(self) -> Bool:
+        ...
+def g[X: P & Q](x: X) -> Int:
+    return x.f()
+def main():
+    print(1)
+"
+  "ambiguousCall" "g"
+
+-- A trait may ask for a method with type parameters.
+#guard prints "trait P:
+    def m[U: AnyType](self, u: U) -> Int:
+        ...
+@fieldwise_init
+struct A(P):
+    def m[V: AnyType](self, u: V) -> Int:
+        comptime if conforms_to(V, Writable):
+            return 2
+        else:
+            return 3
+struct U:
+    def __init__(out self):
+        pass
+def g[X: P](x: X) -> Int:
+    return x.m(3) * 10 + x.m(U())
+def main():
+    print(g(A()))
+"
+  ["23"]
+
+-- Its parameter must have the bound that the trait writes.
+#guard rejected "trait P:
+    def m[U: AnyType](self, u: U) -> Int:
+        ...
+@fieldwise_init
+struct A(P):
+    def m[U: Copyable](self, u: U) -> Int:
+        return 1
+def main():
+    print(1)
+"
+  "traitConformance" "A"
+
+-- A default with a type parameter.
+#guard prints "trait P:
+    def m[U: Writable](self, u: U):
+        print(\"d\", u)
+@fieldwise_init
+struct A(P):
+    pass
+def g[X: P](x: X):
+    x.m(3)
+    x.m(\"s\")
+def main():
+    g(A())
+"
+  ["d 3", "d s"]
+
+-- An initializer with a type parameter beside one without.
+#guard prints "struct A:
+    var n: Int
+    def __init__[W: Writable](out self, w: W):
+        print(\"gen\", w)
+        self.n = 1
+    def __init__(out self, n: Int):
+        self.n = n
+def main():
+    print(A(\"s\").n, A(7).n)
+"
+  ["gen s", "1 7"]
+
+end MojoGrimoireTest.Comptime.Traits

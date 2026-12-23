@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/build-questions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "build-questions/as_no_constraints": 1947,
-    "build-questions/as_no_type": 1947,
     "build-questions/as_unknown_arg": 1947,
     "build-questions/df_bad_default": 1947,
     "build-questions/df_dbg": 1947,

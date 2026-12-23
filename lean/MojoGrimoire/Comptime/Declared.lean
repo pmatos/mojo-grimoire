@@ -124,6 +124,7 @@ too. -/
 def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
+    readOperations r
     let before ← takeExtra
     let read ← caught (do
         match ← declaredStep r sc s with

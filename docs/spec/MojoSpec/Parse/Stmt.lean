@@ -143,7 +143,7 @@ MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
 MojoGrimoire.Parse.memberEnd 7473701068562182479
 
-MojoGrimoire.Parse.members 6778107307355755036
+MojoGrimoire.Parse.members 13116671024241928193
 
 MojoGrimoire.Parse.structDecl 6030436014694276285
 
@@ -169,7 +169,7 @@ MojoGrimoire.Parse.simpleMember 3616779572987700253
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
-MojoGrimoire.Parse.traitMembers 10809076344631723291
+MojoGrimoire.Parse.traitMembers 12454658711298444651
 
 MojoGrimoire.Parse.traitDecl 7564944332070459470
 

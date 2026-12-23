@@ -121,7 +121,8 @@ source after the order `ms` of those before them. A second `__deinit__`
 replaces the first, and stands where it is written. All the initializers of a
 struct stand where the first one is written, as overloads do. A
 generic method's type parameters wait in `PState.memberGenerics`, under
-`S.m`, unless a method of its name comes first. A method after
+`S.m`, unless a method of its name comes first: then they are its signature in
+brackets, as those of an initializer always are. A method after
 `@staticmethod` is static, and an initializer after `@implicit` a conversion
 (`methodDecorators`); `@staticmethod` says nothing of an initializer. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
@@ -148,6 +149,9 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
+        let tps := (← get).typeParams
+        addSignature (signatureKey (some s) fd.name (sd.earlierInits.length + sd.init.toList.length))
+          { params := tps.map fun (x, bounds) => { name := x, bounds } }
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
           (if ms.contains .init then ms else ms ++ [.init])
       | "__deinit__" | "__del__" => do
@@ -157,7 +161,10 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
           (ms.filter (· != .deinit) ++ [.deinit])
       | _ =>
         let tps := (← get).typeParams
-        unless tps.isEmpty || sd.methods.any (·.name == fd.name) do
+        let earlier := sd.methods.countP (·.name == fd.name)
+        if earlier > 0 then
+          addSignature (signatureKey (some s) fd.name earlier) { params := tps.map fun (x, bounds) => { name := x, bounds } }
+        else unless tps.isEmpty do
           modify fun st => { st with memberGenerics := st.memberGenerics ++ [(s ++ "." ++ fd.name, tps)] }
         members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ =>
@@ -213,7 +220,8 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
 
 /-- Reads the members of the trait `k` up to the dedent that ends them:
 its methods, each required when its body is `...`, `pass`, and fields,
-which the checker rejects in a trait (#1333). -/
+which the checker rejects in a trait (#1333). The type parameters of a method
+are part of its signature in brackets (#2057). -/
 def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a trait too long"
   | n + 1, sd, ms => do
@@ -234,6 +242,8 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n ds.others
       checkImplicit ds.implicit fd
+      addSignature (signatureKey (some k) fd.name (sd.methods.countP (·.name == fd.name)))
+        { params := (← get).typeParams.map fun (x, bounds) => { name := x, bounds } }
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
       traitMembers k n

@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Reached
 import MojoGrimoire.Comptime.Calls
 import MojoGrimoire.Comptime.TypeOf
 
@@ -167,6 +168,17 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
       | .ok (m, st) => do set st; pure m) with
     | .type t => return .handle t
     | _ => reject sc (.typeMismatch (.struct "AnyType") .unknown)
+  if let some (a, k, c) ← askedFamily? g then
+    let self := [("Self", Meaning.type (.struct a))]
+    let params ← bindParams r sc g c.sig self args
+    let key ← instanceKey g params
+    if let some ks := memberBounds (← get).source c then
+      if let some x := (← get).instances.lookup key then return .type (.struct x)
+      let sd ← declareBounded a s!"{k}{(← get).instances.length}" ks
+      modify fun st => { st with instances := (key, sd.name) :: st.instances }
+      return .type (.struct sd.name)
+    let t ← r.ty { sc with names := params ++ self } c.ty
+    return .value (← symbolFor (unknownNorm t key) t) t
   let p := (← get).source
   if p.structs.any (·.name == g) then
     let params ← bindParams r sc g ((signature? p g).getD {}) [] args
@@ -256,13 +268,27 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           | _, _ => pure none
         | none, _ => pure none
         | some m, rest => pure (some (← force r sc m, rest))
+      -- A type may name a member of the type of a variable.
+      let first ← match first with
+        | some (.dynamic, rest@(.member _ :: _)) => match ← typeOf sc (.place (.var h)) with
+          | some t => if isArchetype (← get).out (Print.tyText t) then pure first else pure (some (.type t, rest))
+          | none => pure first
+        | _ => pure first
       let some (m, rest) := first | pure none
       rest.foldlM (init := some m) fun m s => match m, s with
         | some m, .brackets args => some <$> applied r sc m args
         | some m, .member k => do
           match ← memberMeaning r sc m k with
           | some m => pure (some m)
-          | none => reject sc (.unknownAttribute h k)
+          | none =>
+            -- A call that needs a member of the type it was given finds that a
+            -- trait asks for one that is not there.
+            if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
+              let source := (← get).source
+              let asks := ((← sourceStruct? x).elim [] (conformedTraits source)).find? fun tr =>
+                source.constants.any fun c => c.owner == some tr.name && c.name == k
+              if let some tr := asks then throw (.rejected ⟨x, .traitConformance x tr.name⟩)
+            reject sc (.unknownAttribute h k)
         | some (.question t "field_types"), .called => pure (some (.fieldTypes t))
         | some _, .called => outside "a call in a type"
         | none, _ => pure none
@@ -288,7 +314,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | _ => pure none
     | none => pure none
   | .index q i => match ← r.known sc q with
-    | some m@(.question ..) | some m@(.fieldTypes _) => some <$> applied r sc m (indexArgs i)
+    | some m@(.question ..) | some m@(.fieldTypes _) | some m@(.family _) => some <$> applied r sc m (indexArgs i)
     | _ => pure none
   | _ => pure none
 
@@ -300,7 +326,11 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
   if let some m ← fieldTypes? r sc e then return m
+  if e matches .binary .bitAnd .. then
+    if let some ks := traitsIn (← get).source 100 e then return .traits ks
   match e with
+  | .call "$asked" [.str a, .str k] => return .value (← symbolFor (unknownNorm t s!"{a}.{k}") t) t
+  | .call "$asked" [.str a, .str k, e] => return ← askedValue a k (← r.meaning sc .unknown e)
   | .call "$if" [c, a, b] =>
     if let some ma ← typeOrTraits? r sc a then
       let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)

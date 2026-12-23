@@ -105,7 +105,7 @@ MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
 MojoGrimoire.Check.checkSignature 9167655101113847734
 
-MojoGrimoire.Check.checkConformances 11486316369227162488
+MojoGrimoire.Check.checkConformances 12783099287384660907
 
 MojoGrimoire.Check.containerStruct 4402289356835674062
 

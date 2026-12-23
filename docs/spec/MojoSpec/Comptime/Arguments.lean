@@ -16,7 +16,9 @@ types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
-argument that gives a parameter a value decides.
+argument that gives a parameter a value decides. A member of a type parameter
+gives nothing for it, and must come after the argument that does: `g(x: T, y: T.E)`
+can be called without brackets, and `g(y: T.E, x: T)` is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.inferDefaults
@@ -70,7 +72,7 @@ MojoGrimoire.Comptime.matchAll 5624205009082076937
 
 MojoGrimoire.Comptime.matchArg 11564582620652839639
 
-MojoGrimoire.Comptime.inferFrom 5345165052309885421
+MojoGrimoire.Comptime.inferFrom 15832791761511773496
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
@@ -84,7 +86,7 @@ MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
 MojoGrimoire.Comptime.checkBounds 15390727491348439010
 
-MojoGrimoire.Comptime.argumentFor 233616778753060505
+MojoGrimoire.Comptime.argumentFor 14614357014396974725
 
 MojoGrimoire.Comptime.bindParams 1567367919594155045
 

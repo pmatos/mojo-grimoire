@@ -91,7 +91,7 @@ taken; a trait takes the requirements too, which stay required. -/
 def takenMethods (sd : StructDecl) (ts : List StructDecl) : List FunDecl × List Name :=
   ts.foldl (fun (acc : List FunDecl × List Name) t =>
     t.methods.foldl (fun (acc : List FunDecl × List Name) fd =>
-      let required := t.required.contains fd.name
+      let required := t.requires fd
       if sd.methods.any (·.name == fd.name) || acc.1.any (·.name == fd.name) then acc
       else if required && !sd.trait then acc
       else (acc.1 ++ [FunDecl.renameStruct t.name sd.name fd],

@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 13085479527185808451
+MojoGrimoire.Comptime.State 2470885743044442214
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -108,7 +108,7 @@ MojoGrimoire.Comptime.symbolFor 16778604677107057211
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 8539687919168789551
+MojoGrimoire.Comptime.boundedType 2460934880732806427
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 

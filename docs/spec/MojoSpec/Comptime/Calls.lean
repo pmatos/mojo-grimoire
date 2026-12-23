@@ -10,11 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
+:::readable MojoGrimoire.Comptime.noBrackets MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`.
+is called, as in `Self.T()`. A function or a method that takes no parameters in
+brackets has no brackets: `arityMismatch`, or `unexpectedKeyword` when they name
+one.
 :::
 
 :::readable MojoGrimoire.Comptime.sameType
@@ -36,15 +38,17 @@ MojoGrimoire.Comptime.staticOpen 12880035640730523666
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 9752964672982920392
+MojoGrimoire.Comptime.methodCall 1514953784383711061
 
 MojoGrimoire.Comptime.methodStep 8442296851327400843
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 6668064023410832602
+MojoGrimoire.Comptime.callStep 1644173691435023458
 
-MojoGrimoire.Comptime.exprStep 3803310833534492665
+MojoGrimoire.Comptime.exprStep 5554250645835697201
 
 MojoGrimoire.Comptime.rebindCall? 2490081622708361164
+
+MojoGrimoire.Comptime.noBrackets 5651061183947958534
 ```

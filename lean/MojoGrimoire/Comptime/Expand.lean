@@ -41,18 +41,21 @@ def lackingWhere (st : State) (r : Rejection) : Rejection :=
   | _ => r
 
 /-- The first error of the program `source` that its declarations have, for
-all values of their parameters: one of the types, or else one of what each
+all values of their parameters, with what the traits give the structs: one of the types, or else one of what each
 path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
 `uncovered` finds a construct outside the subset. -/
 def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
-  let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
+  let (prog, st) ← (declared (reader readerFuel)).run
+    { source := withDefaults source true, checking := true, declaredMethods := source.structs.map fun sd => (sd.name, sd.methods.length) }
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks : Except Rejection Unit := do
     let missing ← checkTypes terms false
     if let some r := st.late.find? (·.error matches .uncopyableField ..) then throw r
     checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
-    if let some r := st.late.head? then throw r
+    -- A member that a trait declares again with another type comes last.
+    let (again, late) := st.late.partition (·.error matches .duplicate _)
+    if let some r := (late ++ again).head? then throw r
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
   checks.mapError fun r => .rejected (lackingWhere st (unmarked st.marks r))
@@ -68,13 +71,25 @@ def usedMark (prog : Program) (marks : List (Name × CheckError)) : Option Rejec
   fds.findSome? fun fd => (Stmt.blockCallNames fd.body).findSome? fun x =>
     (marks.lookup x).map fun e => ⟨fd.name, e⟩
 
+/-- Whether some struct of `p` has a method for the same calls as a default of
+one of its traits, but with another result: a call through the trait takes the
+default then, and any other call is ambiguous. -/
+def hidesDefault (p : Program) : Bool :=
+  let called (m : Name) := timesNamed p.print m > (p.structs.map fun sd => sd.methods.countP (·.name == m)).sum
+  p.structs.any fun sd => !sd.trait && (conformedTraits p sd).any fun tr => tr.methods.zipIdx.any fun (fd, k) =>
+    !tr.requires fd && called fd.name && sd.methods.zipIdx.any fun (gd, j) =>
+      let own := FunDecl.renameStruct tr.name sd.name fd
+      sameCall p sd own gd ((signature? p (methodKey tr k)).getD {}) ((signature? p (methodKey sd j)).getD {}) &&
+        tr.statics.contains fd.name == sd.statics.contains gd.name && typeIn p sd own.result != typeIn p sd gd.result
+
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := numbered source
+  let source := withOpenInits (withNamedTraits (numbered source))
   let found ← checkDeclared uncovered (withOpened source)
+  if hidesDefault source then throw (.outside "a method in the place of a default with another result")
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+    { source := withOpened (withDefaults source false), checking := false, decided := found.decided, viaTrait := found.viaTrait }
   let prog := withStrings prog
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)

@@ -19,6 +19,12 @@ is not. Where a function or a type asks for the trait, the error is that of any
 type without it.
 :::
 
+:::readable MojoGrimoire.Comptime.hidesDefault
+*Definition: a default beside another result.* A struct may have a method for the
+same calls as a default of its trait, but with another result. This
+specification does not cover calls of such a method.
+:::
+
 :::readable MojoGrimoire.Comptime.withStrings MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.usedMark MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
@@ -31,13 +37,15 @@ compile-time code.
 ```pins
 MojoGrimoire.Comptime.withStrings 14907253813209203538
 
-MojoGrimoire.Comptime.checkDeclared 9474886318826921534
+MojoGrimoire.Comptime.checkDeclared 10414983778841713941
 
-MojoGrimoire.Comptime.expand 17177806342377094130
+MojoGrimoire.Comptime.expand 5937487649271454907
 
 MojoGrimoire.Comptime.usedMark 12832077460282324239
 
 MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 16287916202285805945
+
+MojoGrimoire.Comptime.hidesDefault 34080716154646095
 ```

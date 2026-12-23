@@ -24,18 +24,20 @@ name only. Either error is `invalidParameter`. A default value and a claim must 
 parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
 :::
 
-:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants
+:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.checkBounded MojoGrimoire.Comptime.declaredConstants
 *Rule: constants of a declaration.* The type of every constant is checked,
-used or not. In a program of several files, a use of a constant reaches what its
+used or not. One that is bounded by traits, `comptime E: K = Int`, is a type that
+has them, or it is `typeMismatch`. In a program of several files, a use of a constant reaches what its
 value calls, wherever else the constant is used.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
+:::readable MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
 *Definition: the program that is checked.* Each declaration is checked once,
 whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
 it calls, so an error in a body is reported once, where it stands, and never for
-a call.
+a call. The body of a default method is checked once too, where the trait stands,
+with `Self` as a type of which only the trait is known.
 :::
 
 ```pins
@@ -43,21 +45,19 @@ MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.unknownParams 14809874135695179724
+MojoGrimoire.Comptime.unknownParams 16021788340654942912
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
-MojoGrimoire.Comptime.declaredConstants 10096530892992035157
-
-MojoGrimoire.Comptime.Own 16539944587856765676
+MojoGrimoire.Comptime.declaredConstants 325136116080080517
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
-MojoGrimoire.Comptime.plainSignature 10899265003557190965
-
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 9908966259753200119
+MojoGrimoire.Comptime.declared 1113231914350273593
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.checkBounded 11828399522267241171
 ```

@@ -30,7 +30,6 @@
     "syntax/br_two_errors_order": 1600,
     "syntax/br_two_errors_sig": 1600,
     "syntax/br_two_errors_type_then_syn": 1600,
-    "syntax/ce_noeq_paren": 1600,
     "syntax/cm_deeper": 1600,
     "syntax/cm_local_deeper_str": 1600,
     "syntax/cm_local_same_str": 1600,

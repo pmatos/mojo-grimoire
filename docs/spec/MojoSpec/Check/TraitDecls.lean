@@ -50,13 +50,15 @@ changes or owns it, never the reverse. A default value does not make an
 extra parameter optional.
 :::
 
-:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.ownInits MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
 such trait. The trait `Sized` of the prelude requires
 `def __len__(self) -> Int`, and it is named before the traits of the program.
-A default is not a requirement. A static requirement is met
+A default is not a requirement. An initializer
+may be one: the struct meets it with one that it declares, or with the one that
+`@fieldwise_init` gives. A static requirement is met
 only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
 :::
@@ -78,11 +80,13 @@ MojoGrimoire.Check.fitsRequirement 17184788042379688477
 
 MojoGrimoire.Check.preludeRequirement 11343156219543794581
 
-MojoGrimoire.Check.unmetTrait 12586680189529407596
+MojoGrimoire.Check.unmetTrait 9169597210380990723
 
-MojoGrimoire.Check.checkTraitRequirements 11979388288009385650
+MojoGrimoire.Check.checkTraitRequirements 13289309754754804988
 
 MojoGrimoire.Check.methodMarkers 1962634437350394372
 
 MojoGrimoire.Check.keywordsAgree 14909114609476276628
+
+MojoGrimoire.Check.ownInits 7867605602893106325
 ```

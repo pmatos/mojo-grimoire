@@ -37,7 +37,9 @@ from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The `length` of an array type is its size, and the members of
-`reflect[T]` are the questions of the next sections.
+`reflect[T]` are the questions of the next sections. When code that is run for a
+type needs a member that a trait of this type asks for and the type lacks, it is
+`traitConformance` of the type.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
@@ -61,15 +63,15 @@ MojoGrimoire.Comptime.valueOf 8594337214931205149
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 3087735227949160235
+MojoGrimoire.Comptime.applied 2404609830218241402
 
 MojoGrimoire.Comptime.headOf 5613210454821232320
 
 MojoGrimoire.Comptime.memberMeaning 12028562878893530241
 
-MojoGrimoire.Comptime.knownStep 15890641624306363724
+MojoGrimoire.Comptime.knownStep 3433273327213341188
 
-MojoGrimoire.Comptime.meaningStep 11546846315751295353
+MojoGrimoire.Comptime.meaningStep 18250910956025408849
 
 MojoGrimoire.Comptime.tyStep 3399085587199660870
 

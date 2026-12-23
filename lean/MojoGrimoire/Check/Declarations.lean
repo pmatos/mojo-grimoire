@@ -64,7 +64,8 @@ struct's declaration (#435). A trait's conformances are the traits it
 inherits, under the same rule. The bounds of a type parameter are its
 archetype's conformances: a type there is a value where a trait is
 expected, `valueAsType`. -/
-def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
+def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  if sd.trait && (conformedTraits prog sd).any (·.name == sd.name) then throw (.recursiveStruct sd.name)
   for c in sd.conformances do
     -- `not K`: the struct lacks the trait `K`.
     if c.startsWith "not " then continue

@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.LiteralType
+import MojoGrimoire.Comptime.OpenInits
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Comptime.PrintedName
 
@@ -204,6 +205,16 @@ def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
   for t in tasks.reverse do
     if let some t := t then addTask t
 
+/-- Reads the signatures of the methods of type parameters that operations of the
+language call, such as `x[i]`. The type of one may be a member of the type
+parameter with such methods in turn: those are read when an expression comes to
+them, up to a depth. -/
+def readOperations (r : Reader) : M Unit := do
+  let st ← get
+  unless st.checking do return
+  for (x, m, _) in st.uncalled do
+    if calledByLanguage m && isArchetype st.out x && (x.splitOn "__").length < 8 then callMethod r (some x) m
+
 /-- The struct `s` of the program with the parameters `params`, by its name
 there. Its other methods stand there once something calls them
 (`callMethod`), but for those that a trait promises or that the language calls,
@@ -233,7 +244,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   setStruct i done
   let init ← sd.init.mapM (stub r names ∘ self)
-  let replacedInits ← (sd.replacedInits.map self).mapM (stub r names)
+  let isOpen (k : Nat) := (openInit? source sd k).isSome
+  let replacedInits ← (sd.replacedInits.map self).zipIdx.mapM fun (fd, k) =>
+    if isOpen k then pure (closedInit x k) else stub r names fd
   setStruct i { done with init, replacedInits }
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
   let st ← get
@@ -251,7 +264,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     let fd := deinitDecl x body
     addTask ⟨.deinit i, fd, bodyNames fd names, []⟩
   for (fd, k) in (sd.replacedInits.map self).zipIdx.reverse do
-    if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
+    if fd.name == "__init__" && !isOpen k then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
   if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, []⟩
   let keys := source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)
   for key in keys.eraseDups do
@@ -283,73 +296,25 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
     (x ++ "." ++ m) fd.params names
   pure m
 
-/-- Reads the body of the task `t`, in its place. -/
-def readTask (r : Reader) (t : Task) : M Unit := do
-  let st ← get
-  let current := st.current
-  let within := match t.slot with
-    | .func i => st.out.funs[i]?
-    | .init s => st.out.structs[s]?.bind (·.init)
-    | .deinit s => st.out.structs[s]?.map fun (sd : StructDecl) => deinitDecl sd.name []
-    | .method s i => st.out.structs[s]?.bind (·.methods[i]?)
-    | .replaced s i => st.out.structs[s]?.bind (·.replacedInits[i]?)
-  let some within := within | outside "a body with no place"
-  let owner := ((t.slot.owner st.out).bind fun x => st.structs.lookup x).elim "" (·.1)
-  let types := ", ".intercalate ((t.source.params.filter (·.name != "self")).map (Print.tyText ·.ty))
-  set { st with reading := t.slot :: st.reading, current := s!"{owner}.{t.source.name}({types})" }
-  let body ← r.block { names := t.names, within := { within with body := [] }, facts := t.facts } t.source.body
-  modify fun st => { st with out := setBody st.out t.slot body, reading := st.reading.erase t.slot, current }
-
-/-- Reads the bodies that wait, the next one first. -/
-def drain (r : Reader) : Nat → M Unit
-  | 0 => outside "a program that never stops growing"
-  | n + 1 => do
-    let st ← get
-    let t :: rest := st.pending | return
-    set { st with pending := rest }
-    readTask r t
-    drain r n
-
-/-- The names that the run of the code that names `names` may call, by the
-bodies of the program `out`: a struct stands for its initializers, its
-destructor and the methods that the language calls. -/
-def mayCall (out : Program) : Nat → List Name → List Name → List Name
-  | 0, seen, _ => seen
-  | n + 1, seen, names =>
-    let new := (names.filter (!seen.contains ·)).eraseDups
-    if new.isEmpty then seen else
-    let next := (out.funs.filter (new.contains ·.name)).flatMap (Stmt.blockCallNames ·.body) ++
-      out.structs.flatMap fun sd =>
-        let whole := new.contains sd.name
-        (if whole then ((sd.init.toList ++ sd.replacedInits).flatMap (Stmt.blockCallNames ·.body)) ++
-          sd.fields.flatMap (Ty.structNames ·.2) else []) ++
-        (sd.methods.filter fun fd => new.contains fd.name || (whole && calledByLanguage fd.name)).flatMap
-          (Stmt.blockCallNames ·.body)
-    mayCall out n (new ++ seen) next
-
-/-- Whether the run of the code that may call `names` may reach the body at
-`slot`. -/
-def Slot.mayRun (out : Program) (names : List Name) : Slot → Bool
-  | .func i => out.funs[i]?.any (names.contains ·.name)
-  | .init s | .deinit s | .replaced s _ => out.structs[s]?.any (names.contains ·.name)
-  | .method s i => out.structs[s]?.any fun sd => sd.methods[i]?.any fun fd =>
-      names.contains fd.name || (names.contains sd.name && calledByLanguage fd.name)
-
-/-- Reads the bodies that a run of the expression `e` may reach. One that is
-still being read cannot run. -/
-def drainFor (r : Reader) (e : Expr) : Nat → M Unit
-  | 0 => outside "a program that never stops growing"
-  | n + 1 => do
-    let st ← get
-    -- A conversion calls an initializer that no text names.
-    let converted := (st.out.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map (·.name)
-    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted)
-    if st.reading.any (·.mayRun st.out names) then
-      outside "a constant that needs the function that it stands in"
-    let (now, later) := st.pending.partition (·.slot.mayRun st.out names)
-    if now.isEmpty then return
-    set { st with pending := later }
-    now.forM (readTask r)
-    drainFor r e n
+/-- Puts the initializer at the index `k` of the struct that the struct `x` of
+the program is, with the parameters `params` of its own, among those of `x`,
+unless one takes values of the same types. -/
+def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meaning)) : M Unit := do
+  let some (s, _) := (← get).structs.lookup x | return
+  let some fd := (← instanceDecl? x s).bind (·.replacedInits[k]?) | return
+  let key ← instanceKey s!"{x}.__init__#{k}" params
+  if ((← get).instances.lookup key).isSome then return
+  modify fun st => { st with instances := (key, x) :: st.instances }
+  let names := params ++ [("Self", Meaning.type (.struct x))]
+  let fd := { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
+  let sig ← stub r names fd
+  let i := (← get).out.structs.findIdx (·.name == x)
+  let some out := (← get).out.structs[i]? | return
+  if (out.replacedInits ++ out.init.toList).any fun gd => gd.params.map (·.ty) == sig.params.map (·.ty) then return
+  setStruct i { out with replacedInits := out.replacedInits ++ [sig] }
+  addTask ⟨.replaced i out.replacedInits.length, fd, bodyNames fd names, []⟩
+  let nth (fds : List FunDecl) := overloadName "__init__" (fds.countP (·.name == "__init__"))
+  let some sd ← instanceDecl? x s | return
+  copyDefaults r (s ++ "." ++ nth (sd.replacedInits.take k)) (x ++ "." ++ nth out.replacedInits) fd.params names
 
 end MojoGrimoire.Comptime

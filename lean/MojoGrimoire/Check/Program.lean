@@ -142,9 +142,10 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
         checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
       if isInstance prog fd.name then (sd.name ++ "." ++ fd.name, fun _ _ => pure (none, []))
-      else if (sd.trait || sd.archetype) && sd.required.contains fd.name then
+      else if (sd.trait || sd.archetype) && sd.requires fd then
         (sd.name ++ "." ++ fd.name, fun _ _ => do
-          methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
+          if initName fd.name then checkInitShape sd.name fd
+          else methodSignature prog sd.name fd (Thunk.mk fun _ => resolvesBefore prog (some sd.name, fd.name))
           pure (none, []))
       else if initName fd.name then
         (sd.name ++ "." ++ fd.name, fun ph st => checkInit prog strict ph st sd.name fd resolved)

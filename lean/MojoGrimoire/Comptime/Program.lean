@@ -31,20 +31,19 @@ def reader : Nat → Reader
 def readerFuel : Nat := 20000
 
 /-- The declaration of the trait `tr` as a program without compile-time code
-holds it: its methods that take or give a type of such code are left out. -/
-def plainTrait (tr : StructDecl) : StructDecl :=
-  let plainTy : Ty → Bool
-    | .struct s => (nameParts s).isNone
-    | _ => true
-  let methods := (tr.methods.filter fun fd => plainTy fd.result && fd.params.all (plainTy ·.ty)).map fun fd =>
-    { fd with body := if tr.required.contains fd.name then fd.body else stubBody }
+holds it: its methods whose signatures hold such code are left out
+(`openMethods`). -/
+def plainTrait (p : Program) (tr : StructDecl) : StructDecl :=
+  let open_ := (openMethods p tr).map (·.2.1)
+  let methods := ((tr.methods.zipIdx.filter fun (_, k) => !open_.contains k).map (·.1)).map fun fd =>
+    { fd with body := if tr.requires fd then fd.body else stubBody }
   { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
 
 /-- The program that runs, from the functions that `main` reaches. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
+    { structs := (source.structs.filter (·.trait)).map (plainTrait source), funs := [], mark := source.mark
       modules := source.modules } }
   requestPlain r "main"
   drain r 1000000
@@ -102,27 +101,30 @@ def withOpened (p : Program) : Program :=
       let (methods, new) := openedDecls p (some sd.name) sd.methods
       { q with structs := q.structs ++ [{ sd with methods }], signatures := new ++ q.signatures }
 
-/-- The program `source` with each struct given the methods that it takes from
-its traits. -/
-def withDefaults (source : Program) : Program :=
-  { withInherited source with structs := source.structs.map fun sd =>
-      if sd.trait then sd else StructDecl.withTraitMethods source sd }
-
-/-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
-def isStaticMethod (p : Program) (key : Name) : Bool :=
-  match key.splitOn "." with
-  | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
-  | _ => false
+/-- The program `p` where the conformances of each struct and trait name traits:
+a constant of the file that combines some stands for these. -/
+def withNamedTraits (p : Program) : Program :=
+  { p with structs := p.structs.map fun sd =>
+      let sd := { sd with conformances := sd.conformances.flatMap fun k => (traitsIn p 100 (.place (.var k))).getD [k] }
+      { sd with copying := inheritedCopying sd [sd] } }
 
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, an argument of the type
-`Some[K]`, a static method with type parameters, whose calls name no
-receiver that says which struct's it is, or a default value that must be
-computed. -/
+`Some[K]`, a method with type parameters, a default value that must be
+computed, a trait with an initializer, with a default method, whose body is
+checked for any type that has the trait, or with a method of a type such as
+`List[Self]`, or a declaration or a type parameter two of whose traits have a
+method of one name. -/
 def usesComptime (p : Program) : Bool :=
+  let twice (sd : StructDecl) := !((conformedTraits p sd).flatMap fun tr => (tr.methods.map (·.name)).eraseDups).Nodup
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) ||
+    p.structs.any twice ||
+    (p.structs.any fun sd => sd.trait && sd.methods.any fun fd =>
+      fd.name == "__init__" || !sd.requires fd || !plainSignature fd) ||
     p.generics.any fun (key, tps) =>
-      isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+      key.contains '.' || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait ||
+        twice { name := "", fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
+                methods := [], conformances := bs }
 
 end MojoGrimoire.Comptime

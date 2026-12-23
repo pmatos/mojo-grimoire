@@ -15,6 +15,9 @@ checked that of [traits](../traits/README.md).
    initializer alike (`gm_struct_*`, `gm_static_*`, `gm_op`, `gm_getitem`,
    `gm_call`, `gm_init*`, `gm_infer_*`, `gm_mut_self`, `gm_recursive`), with
    the same errors (`gm_unmet_*`, `gm_too_many_params`, `gm_infer_none_bad`).
+   An initializer with parameters is one overload among the others: it may
+   stand first or last, be the only one, and call another by `Self(...)`, and
+   a call takes one without parameters where that fits (`gi_*`).
 2. **As a requirement** it asks for a method with *the same parameters in
    brackets*, beside all that a plain requirement asks for. So
    - there are as many, in the same order, and types stand for types and
@@ -45,4 +48,6 @@ checked that of [traits](../traits/README.md).
 ## Probes
 
 `gm_*`: each name says what differs from
-`def m[U: Copyable & Deinitable](self, u: U) -> U`.
+`def m[U: Copyable & Deinitable](self, u: U) -> U`. `gi_*`: initializers.
+`rp_*`: longer programs that use traits, their members and generic methods
+together.

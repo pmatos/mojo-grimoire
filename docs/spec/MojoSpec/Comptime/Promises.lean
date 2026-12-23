@@ -1,0 +1,57 @@
+import VersoManual
+import MojoGrimoire.Comptime.Promises
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "What bounds promise: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.Offered MojoGrimoire.Comptime.ownedType MojoGrimoire.Comptime.Offered.agree
+*Definition: methods that agree.* Two traits that ask for a method with the same
+parameters ask for one method when the results are written alike too. There,
+`Self.E` is the member `E` of the trait that declares it: the members of two
+traits are two, also when both are `Int`. In a parameter a member with a known
+type is that type. Methods with parameters in brackets must have the same names
+and bounds there.
+:::
+
+:::readable MojoGrimoire.Comptime.writeBounds MojoGrimoire.Comptime.declareBounded
+*Rule: the methods of a type parameter.* A value of the type `T: P & Q` has all
+the methods that `P` and `Q` ask for or give. Where two of them fit the same
+calls and do not agree, a call of either is `ambiguousCall`, whatever the struct
+has.
+:::
+
+:::readable MojoGrimoire.Comptime.askedCall MojoGrimoire.Comptime.promised MojoGrimoire.Comptime.askedFamily? MojoGrimoire.Comptime.askedValue
+*Rule: the members of a type parameter.* `T.E` is a type of its own, of which
+the bounds of all the traits of `T` are known and nothing else. `T.k` is a
+value that is not known, equal to itself only. When a trait gives the member a
+value and no type, as in `comptime k = 5` or `comptime E = Int`, the member is
+that value in generic code. A default `comptime k: Int = 5` does not make it
+known. To name a member that two traits declare with different types is
+`duplicate`.
+:::
+
+```pins
+MojoGrimoire.Comptime.Offered 14389334942349401103
+
+MojoGrimoire.Comptime.ownedType 4537321205611033968
+
+MojoGrimoire.Comptime.Offered.agree 7295274252939806554
+
+MojoGrimoire.Comptime.writeBounds 12030141119983347404
+
+MojoGrimoire.Comptime.declareBounded 3179213597923940664
+
+MojoGrimoire.Comptime.askedCall 17629412930191774592
+
+MojoGrimoire.Comptime.promised 5068613294295724159
+
+MojoGrimoire.Comptime.askedFamily? 11088991785985159951
+
+MojoGrimoire.Comptime.askedValue 5287265846492966718
+```

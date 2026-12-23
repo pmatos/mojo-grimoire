@@ -103,6 +103,14 @@ structure StructDecl where
   implicitInits : List Nat := []
   deriving BEq
 
+/-- Whether the method `fd` of the trait or type parameter `sd` is one that a
+struct must have. A trait may have requirements and defaults of one name, which
+`required` then holds once for each requirement; the body of a requirement is
+that of `...`, a lone `pass`. -/
+def StructDecl.requires (sd : StructDecl) (fd : FunDecl) : Bool :=
+  sd.required.contains fd.name &&
+    (sd.archetype || sd.methods.countP (·.name == fd.name) ≤ sd.required.count fd.name || fd.body == [.pass])
+
 /-- The destructor declarations of the struct, `__deinit__` and its older
 name `__del__`, in source order; the parser keeps them in `replacedInits`,
 after the initializers declared before the last. -/

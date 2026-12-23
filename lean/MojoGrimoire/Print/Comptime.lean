@@ -35,10 +35,11 @@ def bracketsText (sig : CtSig) : String :=
 def claimsText (sig : CtSig) : String :=
   String.join (sig.claims.map (" where " ++ exprText 0 ·))
 
-/-- The text of the constant named `x`, with its parameters, type and
-value. -/
-def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) : String :=
-  "comptime " ++ x ++ bracketsText sig ++ (if t == .unknown then "" else ": " ++ tyText t) ++
+/-- The text of the constant named `x`, with its parameters, the traits that
+bound it, its type and its value. -/
+def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) (bounds : List Name := []) : String :=
+  "comptime " ++ x ++ bracketsText sig ++
+    (if t != .unknown then ": " ++ tyText t else if bounds.isEmpty then "" else ": " ++ " & ".intercalate bounds) ++
     (value.map (" = " ++ exprText 0 ·)).getD ""
 
 /-- The signature of the declaration that the program keeps under `key`
@@ -52,6 +53,6 @@ other declarations or members, or after more when `k` is the number of all
 of them. -/
 def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List String :=
   (prog.constants.filter fun c => c.owner == owner && (c.before == k || (k == size && c.before > k))).map
-    fun c => constText c.name c.sig c.ty c.value
+    fun c => constText c.name c.sig c.ty c.value c.bounds
 
 end MojoGrimoire.Print

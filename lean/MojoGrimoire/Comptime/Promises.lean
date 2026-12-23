@@ -1,0 +1,147 @@
+import MojoGrimoire.Comptime.DefaultMethods
+
+/-!
+What the traits that bound a type parameter promise of it (#2057): the methods
+that generic code can call, and the members that it can name.
+
+Several traits may promise a method or a member of one name. Generic code then
+has what all of them say of the member; methods that differ, and members of
+different types, are errors where they are used
+(`tests/sweep/associated-types/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- A method that a trait gives a type parameter: the trait, the method with the
+type parameter as `Self`, and its signature in brackets. -/
+structure Offered where
+  trait : StructDecl
+  source : FunDecl
+  sig : CtSig
+
+/-- The type `t` in the trait `tr`, whose members are those of the trait that
+declares them. -/
+def ownedType (p : Program) (tr : StructDecl) (t : Ty) : Ty :=
+  Ty.substStructs ((Ty.structNames t).filterMap fun s => do
+    let [_, x] := s.splitOn "Self." | none
+    let owner ← (tr :: conformedTraits p tr).find? fun q => p.constants.any fun c => c.owner == some q.name && c.name == x
+    return (s, .struct s!"{owner.name}.{x}")) t
+
+/-- Whether the methods `a` and `b`, which calls of the type parameter `sd` with
+the same arguments fit, are one: they have the same result and parameters. A
+member with a known type is that type in a parameter, but not in a result. -/
+def Offered.agree (p : Program) (sd : StructDecl) (a b : Offered) : Bool :=
+  let owned (o : Offered) (t : Ty) := ownedType p o.trait (Ty.renameStruct "Self" sd.name t)
+  let types (o : Offered) := (owned o o.source.result, o.source.params.map fun q => owned o (settledType p sd q.ty))
+  types a == types b && a.sig.params.map (fun q => (q.name, q.bounds)) == b.sig.params.map (fun q => (q.name, q.bounds))
+
+/-- Gives the type parameter with the declaration `sd` in the program the
+methods of its bounds whose signatures hold compile-time code: it stands among
+the declarations as written, and a method of it is read when something calls
+it, as that of a struct is. Of two methods for the same calls the first is
+there, if they agree; else each call of that name is ambiguous
+(`tests/sweep/trait-inheritance/README.md`). -/
+def writeBounds (sd : StructDecl) : M Unit := do
+  let st ← get
+  let p := st.source
+  let all : List Offered := (conformedTraits p sd).flatMap fun tr => tr.methods.zipIdx.map fun (fd, k) =>
+    ⟨tr, FunDecl.renameStruct tr.name sd.name fd, (signature? p (methodKey tr k)).getD {}⟩
+  let same (a b : Offered) := sameCall p sd a.source b.source a.sig b.sig
+  -- A trait knows of a type only what it says itself.
+  let known (o : Offered) : FunDecl := { o.source with params := o.source.params.map fun q => { q with ty := settledType p o.trait q.ty } }
+  let clash (a b : Offered) := same a b && sameCall { p with constants := [] } sd (known a) (known b) a.sig b.sig && !Offered.agree p sd a b
+  let clashing := (all.zipIdx.filter fun (m, k) => (all.take k).any (clash · m)).map (·.1.source.name)
+  let sole := clashing.eraseDups.filter fun x =>
+    let ms := all.filter (·.source.name == x)
+    ms.all fun m => ms.all (same m)
+  let kept := all.foldl (fun acc m => if sole.contains m.source.name || acc.any (same · m) then acc else acc ++ [m]) []
+  let ms := (kept.filter fun m => !plainSignature m.source || m.sig != {}).map fun m => (m.trait, { m.source with body := stubBody }, m.sig)
+  let left (fd : FunDecl) := !sole.contains fd.name && !ms.any fun (_, gd, sig) => sameCall p sd fd gd {} sig
+  let structs := st.out.structs.map fun s => if s.name == sd.name then { s with methods := s.methods.filter left } else s
+  let st := { st with out := { st.out with structs }, missing := sole.map (fun x => (sd.name, x, CheckError.ambiguousCall x)) ++ st.missing }
+  if ms.isEmpty then set st; return
+  let (p, own) := takingMethods p { sd with methods := [], conformances := sd.conformances } ms
+  let later := own.methods.zipIdx.filter fun ((_, k) : FunDecl × Nat) => (signature? p (methodKey own k)).isNone
+  set { st with
+    source := { p with structs := p.structs ++ [own] }
+    structs := (sd.name, sd.name, []) :: st.structs
+    instances := (sd.name ++ "[]", sd.name) :: st.instances
+    uncalled := later.map (fun ((fd, k) : FunDecl × Nat) => (sd.name, fd.name, k)) ++ st.uncalled }
+
+/-- Declares the type parameter `t` of `g` with the bounds `bs`, of which only
+these are known, and gives its declaration. -/
+def declareBounded (g t : Name) (bs : List Name) : M StructDecl := do
+  let st ← get
+  let sd := boundedType st.out g t bs
+  set { st with out := { st.out with structs := st.out.structs ++ [sd] } }
+  writeBounds sd
+  pure sd
+
+/-- The callee that stands for the value of a member that a trait asks for: the
+names of the type parameter and of the member, and the value that the trait
+gives it, if its type is that of the value. -/
+def askedCall : Name := "$asked"
+
+/-- What the constant `k` that a trait promises of the type parameter whose
+archetype is `a` is: a value, or a type with the bounds that all its traits
+ask for. -/
+def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
+  let st ← get
+  let p := st.source
+  let traits := (if a.trait then [a] else []) ++ conformedTraits p a
+  let cs := traits.flatMap fun tr => p.constants.filter fun c => c.owner == some tr.name && c.name == k
+  let some c := cs.head? | pure none
+  if !c.sig.params.isEmpty then return some (.family (a.name ++ "." ++ k))
+  if a.methods.any (·.name == k) then return some (.value (.call (← marked (.duplicate k)) []) c.ty)
+  let key := s!"{a.name}.{k}"
+  let asked (t : Ty) (args : List Expr) : Meaning :=
+    .later key t (.call askedCall (.str a.name :: .str k :: args)) [("Self", .type (.struct a.name))] ⟨a.name, [], .noneType, [], none, false⟩ id
+  let fixed := cs.filter fun c => c.ty == .unknown && c.bounds.isEmpty && c.value.isSome
+  let bounded := cs.countP fun c => (memberBounds p c).isSome
+  let typed := ((cs.filter fun c => (memberBounds p c).isNone && c.ty != .unknown).map (·.ty)).eraseDups
+  -- The value of a member without a type is its type.
+  let shown (c : CtConst) : Option String := c.value.bind fun e =>
+    ((literalType? e) <|> writtenType p (fun _ => none) 20 e).map Print.tyText
+  if (if bounded > 0 then 1 else 0) + typed.length + (if fixed.isEmpty then 0 else 1) > 1 ||
+      ((fixed.filterMap shown).eraseDups.length > 1) then
+    let isType (c : CtConst) := (memberBounds p c).isSome || (c.value.bind (writtenType p (fun _ => none) 20)).isSome
+    if cs.any isType then return some (.type (.struct (← marked (.duplicate k))))
+    return some (.value (.call (← marked (.duplicate k)) []) c.ty)
+  match fixed.head?, cs.filterMap (memberBounds p) with
+  | some c, _ => pure (some (asked .unknown c.value.toList))
+  | none, [] => pure (some (asked c.ty []))
+  | none, bounds =>
+    let b := archetypeName a.name k
+    unless st.out.structs.any (·.name == b) do let _ ← declareBounded a.name k bounds.flatten.eraseDups
+    pure (some (.type (.struct b)))
+
+/-- The member with parameters of a trait that the family `g` of a type parameter
+is, with the archetype of this and the member's name. -/
+def askedFamily? (g : Name) : M (Option (Name × Name × CtConst)) := do
+  let [a, k] := g.splitOn "." | return none
+  let st ← get
+  let some sd := st.out.structs.find? fun sd => sd.name == a && sd.archetype | return none
+  let traits := conformedTraits st.source sd
+  pure ((st.source.constants.find? fun c => c.name == k && traits.any fun tr => some tr.name == c.owner).map (a, k, ·))
+
+/-- What the member `k` of the type parameter with the archetype `a` is, whose
+trait gives it a value that is `m`: that value, if its type has no other, and
+else one that is not known. -/
+def askedValue (a k : Name) (m : Meaning) : M Meaning := do
+  let key := s!"{a}.{k}"
+  match m with
+  | .value (.place (.var _)) _ => pure m
+  | .value e t =>
+    if (literalType? e).isSome then pure m else
+    let t := settledTy t
+    pure (.value (← symbolFor (unknownNorm t key) t) t)
+  | .type (.struct x) => do
+    let st ← get
+    match st.out.structs.find? fun sd => sd.name == x && sd.archetype with
+    | some sd => pure (.type (.struct (← declareBounded a k sd.conformances).name))
+    | none => pure m
+  | m => pure m
+
+end MojoGrimoire.Comptime

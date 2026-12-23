@@ -153,8 +153,11 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     | .traits ks => pure (.traits ks)
     | .family g => reject sc (.invalidType (.struct g))
     | _ =>
+      let out := (← get).out
       let named := match e with
-        | .place p => (bracketed? p).map (·.1)
+        | .place p => (bracketed? p).map (·.1) <|> match p with
+          | .var x => if (nameParts x).isNone && (nameError out true x) matches some (.unknownVariable _) then some x else none
+          | _ => none
         | _ => none
       if let some g := named then
         let p := (← get).source
@@ -249,6 +252,11 @@ def inferFrom (sc : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found :=
   let mut f := f
   for (p, e) in filled do
     if f.got.length == f.names.length then break
+    -- The arguments are read in turn: one whose type is a member of a type
+    -- parameter comes after the one that gives the parameter.
+    let left := f.names.filter fun x => (f.got.lookup x).isNone
+    if (Ty.structNames p).any fun s => left.any fun x => s.startsWith (x ++ ".") then
+      reject sc (.typeMismatch p .unknown)
     if let some u ← typeOf sc e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with

@@ -116,6 +116,12 @@ method of a program can have. A construction never calls them: only a
 copy and a move do. Each is an initializer, as `__init__` is.
 :::
 
+:::readable MojoGrimoire.Core.StructDecl.requires
+*Definition: requirements.* A method of a trait whose body is `...` is a
+requirement, and any other is a default. A trait may have both under one name,
+with other parameters.
+:::
+
 :::readable MojoGrimoire.Core.StructDecl.deinitDecls
 *Definition: destructor declarations.* The destructor declarations of a
 struct, `__deinit__` and its older name `__del__`, in source order. A
@@ -296,4 +302,6 @@ MojoGrimoire.Core.importedCheck 9008065754612252462
 MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
 MojoGrimoire.Core.isImported 1938566622513857265
+
+MojoGrimoire.Core.StructDecl.requires 16949023070022521941
 ```
