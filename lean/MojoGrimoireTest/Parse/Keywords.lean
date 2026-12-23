@@ -126,6 +126,7 @@ private def readBack (t : String) : Option String :=
   some (.finished ["2 1", "1 2"])
 #guard runWith [] ["var `` = 1"] == none
 #guard runWith [] ["var `a = 1"] == none
+#guard runWith [] ["var `a", "b` = 1"] == none
 
 /-- A generic function of two type parameters. -/
 private def t : List String :=

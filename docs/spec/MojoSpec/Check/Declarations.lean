@@ -80,7 +80,8 @@ and `mut` as one and `var` and `deinit` as one (`initSignature`,
 gives an argument; that is `duplicate`, at the second. Other names, and
 the results, make no difference. So `(out self, n: Int)` and
 `(out self, *, n: Int)` are two initializers, and `(out self, m: Int)`
-repeats the first.
+repeats the first. The decorators of an initializer are checked last
+(`allDecorators`), before the next initializer.
 :::
 
 :::readable MojoGrimoire.Check.checkDelCount MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField
@@ -119,7 +120,7 @@ MojoGrimoire.Check.initSignature 5549474464335377192
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
-MojoGrimoire.Check.checkInits 2256542477503881071
+MojoGrimoire.Check.checkInits 6581842757125785022
 
 MojoGrimoire.Check.checkInitDecls 7916773712841855627
 

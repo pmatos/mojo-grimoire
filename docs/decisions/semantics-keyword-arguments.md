@@ -80,8 +80,9 @@ checker reports after the errors of the arguments in parentheses.
 
 ## Names in backticks
 
-The lexer reads `` `a` `` as `a`. A word that the grammar gives a meaning keeps
-its backticks in its name, so that the parser takes it for no keyword.
+The lexer reads `` `a` `` as `a`. A reserved word keeps its backticks in its
+name, so that the parser takes it for no keyword. A word that has a meaning only
+by its place, such as `mut`, keeps that meaning in backticks, as in Mojo.
 
 ## What waits
 

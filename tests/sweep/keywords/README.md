@@ -220,8 +220,11 @@ take them in step 4.
 
 The name before `=` is an identifier, `mut` or one in backticks included
 (`nm_*`). A word in backticks is a name anywhere, also a keyword, `True`, `_` or
-one that starts with a digit, and `` `a` `` is `a` (`nm_quoted_*`). Newlines may stand on either side of the `=` (`ex_newlines`), and
-`f(a == 1)` is a comparison (`nm_shorthand`, `ex_cmp`).
+one that starts with a digit, and `` `a` `` is `a` (`nm_quoted_*`). Backticks do
+not change a word that has a meaning only by its place, such as `mut` or
+`raises` (`nm_quoted_conv`, `nm_quoted_raises`). Newlines may stand on either
+side of the `=` (`ex_newlines`), and `f(a == 1)` is a comparison
+(`nm_shorthand`, `ex_cmp`).
 
 ## Classes
 
@@ -232,7 +235,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 901 of the 949 probes. This folder's own `behind.json`
+The model agrees with 908 of the 956 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 

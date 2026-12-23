@@ -21,7 +21,7 @@ declaration by first occurrence of each name, and each method's with its
 struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
-:::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+:::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveArguments MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a free function's signature resolves the structs it names.* First check
 parameter order in all function types of the signature. The parameters then resolve
 in their order, and then the result. A list or an array of a struct, under
@@ -29,7 +29,9 @@ any number of lists and arrays, resolves that struct's declaration at the
 function's place, as a field does (`resolveStruct`). A `mut`, `var` or
 `ref` parameter resolves it only through a list or an array of lists or
 arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
-List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
+List[List[Pair]]` resolves `Pair`. A struct among the arguments of a type of
+tuples, optional values or dictionaries is resolved too, unless the parameter
+is `mut` or `ref`. A parameter of the struct's own type
 resolves nothing of its declaration, and neither does a type in the body.
 But every struct that a parameter's type or the result names, itself or
 as its elements and under any convention, has its conformances checked
@@ -43,7 +45,8 @@ type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 `def g(x: Int, x: List[Pair])` is `Pair`'s cycle when
 `@fieldwise_init struct Pair: var halves: Array[Pair, 2]` is rejected at
 its declaration.
-A result that is a view must name an origin, or it is `invalidType`.
+A result that is a view must name an origin, or it is `invalidType`. Last come
+the function's decorators that Mojo knows (`decoratorErrors`).
 :::
 
 :::readable MojoGrimoire.Check.registerOrigins
@@ -76,8 +79,10 @@ signature. For each parameter check the type, the `deinit` restriction
 and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
-remaining register-passable origins, then the receiver, then an operator
-method's operand count and finally any result requirement.
+remaining register-passable origins, then the decorators that Mojo knows
+(`decoratorErrors`), then the receiver, then an operator
+method's operand count and any result requirement, and finally the other
+decorators (`unknownDecorators`).
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
 precedence over any receiver error. Likewise, an origin
@@ -154,15 +159,15 @@ MojoGrimoire.Check.resolveReached 3205681743779236478
 
 MojoGrimoire.Check.resolveConformances 4925080503002273990
 
-MojoGrimoire.Check.resolveParams 18067638535135051351
+MojoGrimoire.Check.resolveParams 2857138001897648109
 
-MojoGrimoire.Check.resolveSignature 11546152519467064841
+MojoGrimoire.Check.resolveSignature 6670339811718997281
 
 MojoGrimoire.Check.checkOrigin 1636383887334119985
 
 MojoGrimoire.Check.originNames 9876735308171453155
 
-MojoGrimoire.Check.methodSignature 9023502992535495887
+MojoGrimoire.Check.methodSignature 18227530861200327316
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
@@ -197,4 +202,6 @@ MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
 MojoGrimoire.Check.namedLookupOperators 12658123239459195130
+
+MojoGrimoire.Check.resolveArguments 3312537484712263933
 ```

@@ -22,11 +22,8 @@ A block follows a `:`: either simple statements on the same line, or
 statements on the lines after it, indented further. Simple statements
 share a line when `;` separates them, and a `;` may end the line. A `;`
 where a statement starts, `;;` and `return;` are syntax errors, and so is
-a compound statement after a `;` or on the line of a block's `:`. A `;`
-that starts a line ends the simple statement on the line before, as a `;`
-on that line would, when it stands further right than the innermost `if`,
-`def` or `struct` around that statement. Neither `while` nor `for` counts.
-Elsewhere it is a `;` where a statement starts. `elif` is an `if` in
+a compound statement after a `;` or on the line of a block's `:`. The section
+on layout says when a `;` may start the next line. `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
@@ -46,7 +43,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -61,6 +58,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
+ & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
+\mathit{item} & ::= & e~(\mathsf{as}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{target})^? \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
 \end{array}`
@@ -74,22 +73,19 @@ the call returns. A block follows
 a `:`: a line of simple statements, on the same line, or an indented
 sequence of statements. In a line, `;` separates simple statements and
 may end it; a `;` where a statement starts, so also `;;`, is a syntax
-error, as is $`\mathsf{return}~;`, since `;` cannot start the returned
-value. A `;` that starts a line and stands right of the context
-continues the line before; at or left of it, it is a `;` where a
-statement starts, and so is one after a `;` that already ended the line
-before. A `var` pattern of several names needs a value. A variable first enters scope after its declaration, also
+error, as is $`\mathsf{return}~;` on one line, since `;` cannot start the
+returned value. After a `return` with no value, a `;` may start the next line. A block
+is empty only where the file ends, and an empty one anywhere else is a syntax
+error on the line of its `:`. A `var` pattern of several names needs a value. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
 block. A type annotation on a variable or a discard sees the same
 bindings. For example, after `var List = 5`, the brackets in
 `var x: List[1]` denote a subscript on that integer. Each statement
 of a line is recorded at that line. `elif` is an `if` alone in the `else`
-block, and an `if` sets the context of its blocks to its own column. A
-string literal alone on a line is skipped, but a `;` that starts the next
+block. A string literal alone on a line is skipped, but a `;` that starts the next
 line continues it. A function's docstring, a string literal alone at the
-start of its body, is no statement: a `;` that starts the next line is a
-`;` where a statement starts, and on the line of the `:` it is a
-statement of its own, which no `;` on the next line continues. A body
+start of its body, is no statement, and no `;` on the next line continues it. On
+the line of the `:` it is a statement of its own. A body
 that holds only the docstring, where it is no syntax error
 (`docstringOnly`), is read as $`\mathsf{pass}`.
 In the body of a trait's method, the statement `...` is read as
@@ -115,15 +111,17 @@ declares nothing: it is the discard statement $`\_ = e`, and so is
 $`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
 type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
 $`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
-After any other place, a `:` is a syntax error. A slice followed by `=` or
-by an augmented operator is no assignment to a place: it is read as the
-expression statement that `sliceStore` makes, and the value after the
-operator is read and dropped.
+After any other place, a `:` is a syntax error.
 
 A `raise` takes an optional expression. A `try` block takes an `except`
 block, a `finally` block or both in that order. The `except` may name
 the error before the colon. Only that block sees the binding. An
 `else` can follow the handler, before any `finally`.
+
+A $`\mathit{target}` is a name, names in parentheses, or, with neither
+`var` nor `ref`, an expression that names a place. It has no type: in
+`with M as x: Int`, the body is the statement `Int`. No comma may follow the
+last item.
 
 `comptime` before an `if` or a `for` makes it one of compile time, and each
 `elif` of such an `if` is one too. The word `comptime` is not repeated there.
@@ -132,20 +130,24 @@ name declares a constant, which is described with the constants of a file.
 :::
 
 ```pins
-MojoGrimoire.Parse.block 12525665853092182772
+MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 17126009672660952740
+MojoGrimoire.Parse.simpleStmt 13079389419498801551
 
 MojoGrimoire.Parse.exprTail 12483881985887383024
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 16289727460641976831
+MojoGrimoire.Parse.stmt 10277260525582116857
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 
 MojoGrimoire.Parse.stmts 6823830832748999153
 
 MojoGrimoire.Parse.patternRest 16388169622100272096
+
+MojoGrimoire.Parse.withRest 16013317879976728832
+
+MojoGrimoire.Parse.withTarget 14771965273433007421
 
 ```

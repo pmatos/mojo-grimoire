@@ -143,6 +143,11 @@ class Check(Files):
         self.write(self.case("x", line=2, diagnostic="bad"))
         self.assertEqual(self.check()[0], 0)
 
+    def test_an_error_may_name_its_file(self):
+        self.write(self.case("x", line=2, diagnostic="bad"))
+        self.assertEqual(self.check(says="syntax error: program.mojo:2: bad")[0], 0)
+        self.assertEqual(self.check(says="syntax error: program.mojo:3: bad")[0], 1)
+
     def test_another_line_or_no_syntax_error_disagrees(self):
         self.write(self.case("x", line=1, diagnostic="bad"))
         code, out = self.check()

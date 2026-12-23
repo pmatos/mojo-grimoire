@@ -34,16 +34,16 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field is the field's; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
-\mathit{struct} & ::= & (@\mathsf{fieldwise\_init} \mid @\mathsf{fieldwise\_init}(\mathsf{"implicit"}))^?~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
+\mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
 \mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
 \mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
-\mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid ((@\mathsf{staticmethod} \mid @\mathsf{implicit})~\mathsf{newline})^?~\mathit{fun} \\
+\mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
 \mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
 \end{array}`
@@ -84,29 +84,26 @@ lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
 (`emptyBody`), unless the file ends after it (`docstringOnly`); an error
 at file scope is reported before it (`fileScopeError`). A docstring alone on the line
-of the `:` is also the whole body unless the next line is deeper or
-starts with `;`, which then stands where a member starts. A string
+of the `:` is also the whole body unless the next line is deeper. The members
+that are none, or have no name, are syntax errors before all others of the
+declaration (`checkMembers`). A string
 literal alone on the line after a field, when no
 `;` ends the field, is the field's docstring, and a `;` that starts the
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs". A `;` that starts a
-line among the members continues the line before when it stands right of
-the `struct`, and in a method's body when it stands right of the `def`.
+"bare expressions must not appear within structs".
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
-(`firstFileError`). Of the others, a dedent to no enclosing indentation and
-the first error of a declaration are reported in the order of the file, the
-former when both are on one line. A program is a
+(`firstFileError`). The others are reported in the order of the file. A program is a
 sequence of structs, traits, functions and constants,
 in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
-struct with the order of its members. The only decorator is
-`@fieldwise_init`. A function declared with `fn` is a syntax error
-(`fnRemoved`), after the decorator too. `parseTokens` also gives every function, method,
+struct with the order of its members. Any declaration but an
+import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
+(`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
@@ -118,8 +115,8 @@ that the program's structs take are bound to them as it is read
 with it (`addFun`), those of a later function of its name apart from those of
 the first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
-of its name comes first. The default values of parameters are recorded with
-the program once its last declaration is read (`decls`).
+of its name comes first. The default values of parameters and the decorators
+are recorded with the program once its last declaration is read (`decls`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
@@ -139,35 +136,39 @@ MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
 MojoGrimoire.Parse.memberEnd 7473701068562182479
 
-MojoGrimoire.Parse.members 9111962761000826735
+MojoGrimoire.Parse.members 4367553790453592543
 
-MojoGrimoire.Parse.structDecl 15688693918469203407
+MojoGrimoire.Parse.structDecl 14709403339239492978
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
-MojoGrimoire.Parse.fileScopeError 17741026532665321954
+MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
-MojoGrimoire.Parse.docstringOnly 2334292704040325422
+MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 8581168219767868128
+MojoGrimoire.Parse.decls 17645698316676697563
 
-MojoGrimoire.Parse.parseLines 7953842507451957354
+MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 8671610013833621114
+MojoGrimoire.Parse.parseTokens 17335002129467165363
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 3616779572987700253
+MojoGrimoire.Parse.simpleMember 13830446684868585545
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
-MojoGrimoire.Parse.traitMembers 6372247559260082143
+MojoGrimoire.Parse.traitMembers 12918240146424708840
 
-MojoGrimoire.Parse.traitDecl 16973016666259076582
+MojoGrimoire.Parse.traitDecl 13512818512799772332
 
 MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
+
+MojoGrimoire.Parse.addDecorators 1798540361119791506
+
+MojoGrimoire.Parse.declaration 13619222205550511740
 ```

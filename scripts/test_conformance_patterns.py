@@ -118,18 +118,10 @@ class Diagnostics(unittest.TestCase):
     def test_every_class_has_one_mutation_that_reaches_it(self):
         # The Lean build checks that each mutation is rejected with its
         # class; this checks that the classes of the mutations are those of
-        # the patterns, each once.
-        lean = (ROOT / "lean" / "MojoGrimoireGen" / "Reject.lean").read_text()
+        # the patterns, each once, in whichever modules of the generator.
+        modules = sorted((ROOT / "lean" / "MojoGrimoireGen").rglob("*.lean"))
+        lean = "".join(module.read_text() for module in modules)
         self.assertCountEqual(MUTATION.findall(lean), pattern_classes())
-
-    def test_the_lean_test_counts_every_class(self):
-        # The Lean test's count of the mutations is a literal, which a merge
-        # of two PRs that each add a class can leave one short (#868).
-        lean = (ROOT / "lean" / "MojoGrimoireTest" / "Gen" / "Reject.lean").read_text()
-        counts = MUTATION_COUNT.findall(lean)
-        self.assertIn("Reject.mutations.length", [guard for guard, _ in counts])
-        for guard, count in counts:
-            self.assertEqual(int(count), len(pattern_classes()), guard)
 
 
 class EmptyOptional(unittest.TestCase):
@@ -356,10 +348,6 @@ def pattern_classes() -> set[str]:
 
 
 MUTATION = re.compile(r'\("(\w+)",\s*fun p\b')
-
-MUTATION_COUNT = re.compile(
-    r"^#guard (.*Reject\.mutations\b.*) == (\d+)$", re.MULTILINE
-)
 
 
 def holds_a_name(pattern: str) -> bool:

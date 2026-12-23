@@ -2,6 +2,7 @@ import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
+import MojoGrimoire.Check.Decorators
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -27,6 +28,11 @@ def resolveReached (prog : Program) (started : List Name) :
   | some v => resolveRoot prog (prog.structs.length + 1) started v
   | none => pure started
 
+/-- Resolves the structs that a signature reaches through the arguments of
+the type `t` of a parameter or a result (`argumentStructs`). -/
+def resolveArguments (prog : Program) (started : List Name) (t : Ty) : Except Rejection (List Name) :=
+  (argumentStructs prog (prog.structs.length + 1) t).foldlM (resolveReached prog · <| some ·) started
+
 /-- Checks the conformances (`checkConformances`) of the structs `ss`, in
 order: Mojo checks a struct's conformances wherever a free function's
 signature names it, itself or as its elements, under any convention, before
@@ -45,7 +51,8 @@ parameter after the other, as Mojo does: each parameter's type must be
 declarable, then the structs that it names have their conformances checked
 (`resolveConformances`), then its convention is not `deinit`, which only a method's
 receiver may have, then the struct that it reaches (`paramStruct`) is
-resolved now (`resolveReached`), and then its name is not one of the names
+resolved now (`resolveReached`), and so are those among the arguments of its
+type, unless it is `mut` or `ref` (`resolveArguments`), and then its name is not one of the names
 `seen` before it. So `def g(deinit x: Nope)` is an unknown type,
 `def g(x: Int, x: Int, y: Nope)` a duplicate, and both
 `def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x: List[Pair])`
@@ -58,6 +65,7 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
     resolveConformances prog (tyStructs q.ty)
     if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
     let started ← resolveReached prog started (paramStruct q)
+    let started ← if q.conv matches .mutable | .ref then pure started else resolveArguments prog started q.ty
     if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
     resolveParams prog who (q.name :: seen) started qs
 
@@ -65,7 +73,8 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
 reaches, at the function's place among the declarations: each parameter in
 order (`resolveParams`), then the result, whose structs have their
 conformances checked (`resolveConformances`) and which resolves the struct
-that a list or an array of it reaches at any depth (`containerStruct`). A
+that a list or an array of it reaches at any depth (`containerStruct`), or
+those among its type's arguments (`resolveArguments`). A
 parameter or a result of the struct's own type resolves nothing of its
 declaration, nor does a type in the body (#359). -/
 def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
@@ -74,9 +83,12 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   let started ← resolveParams prog fd.name [] started fd.params
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
+  let started ← resolveArguments prog started fd.result
   if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
   resolveConformances prog (tyStructs fd.result)
-  resolveReached prog started (containerStruct fd.result)
+  let started ← resolveReached prog started (containerStruct fd.result)
+  (decoratorErrors prog .function fd.name).mapError (⟨fd.name, ·⟩)
+  pure started
 
 /-- Rejects register-passable origins after all their names resolve
 ("cannot return 'a's origin", #225, #888). -/
@@ -120,9 +132,11 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
 order Mojo resolves it: after checking parameter order in function types, the parameters in order (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
-holds, and then other register-passable origins (`registerOrigins`), then its receiver
-(`checkMethodShape`), and last an operator method's operand count and
-result requirement (`operatorMisfit`). So `def other(a: Nope)` reports the
+holds, and then other register-passable origins (`registerOrigins`), then the
+decorators that the language knows (`decoratorErrors`), its receiver
+(`checkMethodShape`), an operator method's operand count and result
+requirement (`operatorMisfit`), and last its other decorators
+(`unknownDecorators`). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
@@ -132,8 +146,10 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])
   registerOrigins prog fd byValue (fd.origin.getD [])
+  decoratorErrors prog .method (s ++ "." ++ fd.name)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
+  unknownDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- The structs whose declarations the declarations resolve in their order
 (`resolveSignature`, `resolveRoot`), from `started`, up to the first
