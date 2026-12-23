@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Expr
 import MojoGrimoire.Check.ShownSteps
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Core.TextTemplate
 
 /-!
 The checking of references: what a `ref` binding or a returned reference may
@@ -184,7 +185,7 @@ can name when a function or an initializer returns it: `Int`, `Bool` and a
 register-passable struct are returned in registers (#1594). -/
 def registerValue (prog : Program) : Ty → Bool
   | .num _ | .bool => true
-  | .struct s => (findStruct prog s).any passedInRegisters
+  | .struct s => isTemplateName s || (findStruct prog s).any passedInRegisters
   | _ => false
 
 /-- The type, origins and mutability of the reference that `e` names, in

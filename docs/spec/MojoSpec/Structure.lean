@@ -42,6 +42,7 @@ import MojoSpec.Core.TextSearch
 import MojoSpec.Core.TextView
 import MojoSpec.Core.TextParts
 import MojoSpec.Core.TextSplit
+import MojoSpec.Core.TextTemplate
 import MojoSpec.Core.TextBytes
 import MojoSpec.Core.Graphemes
 import MojoSpec.Core.StringFormat
@@ -221,6 +222,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.TextParts "Parts of a text" MojoSpec.Core.TextParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextSplit "Cutting a text" MojoSpec.Core.TextSplit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextTemplate "T-strings" MojoSpec.Core.TextTemplate (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TextBytes "Text read from bytes" MojoSpec.Core.TextBytes (level := 1)}
 

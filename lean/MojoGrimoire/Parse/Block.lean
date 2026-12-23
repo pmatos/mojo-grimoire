@@ -61,6 +61,7 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "raise" then
       let bare := (← peek) == some .newline || (← peek) == some (.sym ";")
       let args ← if bare then pure [] else do pure [← expr n]
+      if args.any isTemplate then modify fun s => { s with raisedTemplate := true }
       pure [.expr (.call "$raise" args)]
     else if ← acceptKw "return" then
       let bare := (← peek) == some .newline || (← atSym ";") && (← get).last < (← curLine)
@@ -173,7 +174,11 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "comptime" then ctStmt n
     else if ← acceptKw "try" then
       let start := (← get).lines
+      modify fun s => { s with raisedTemplate := false }
       let body ← block false n
+      -- Its error is no `Error` but the t-string, whose holes may name what the
+      -- `try` declares.
+      if (← get).raisedTemplate then fail "outside the subset: a `raise` of a t-string in a `try`"
       let bodyLines := (← get).lines
       let caught ← acceptKw "except"
       let guarded ← if caught then do

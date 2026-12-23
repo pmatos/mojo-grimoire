@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.Templates
 
 /-!
 Type inference for one statement that holds no block, where it stands in
@@ -91,8 +92,10 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
-    match inferWrites sc.prog sc.result env s rest with
-    | some r => r
-    | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
+    let simple (env : TyEnv) (s : Stmt) :=
+      match inferWrites sc.prog sc.result env s rest with
+      | some r => r
+      | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
+    (env.templateLines sc.prog simple s).getD (simple env s)
 
 end MojoGrimoire.Parse

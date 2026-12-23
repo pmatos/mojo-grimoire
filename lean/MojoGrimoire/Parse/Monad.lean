@@ -86,6 +86,8 @@ structure PState where
   /-- The origin parameters of the function being read, `[o: Origin]`, and
   what a pointer with each may do (#1822). -/
   originParams : List (Name × PointerKind) := []
+  /-- Whether a `raise` of a t-string was read (#1820). -/
+  raisedTemplate : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

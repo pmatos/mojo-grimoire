@@ -226,7 +226,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.returnsPart 8520168600208928654
 
-MojoGrimoire.Check.registerValue 7489020698177068489
+MojoGrimoire.Check.registerValue 2536412753328232167
 
 MojoGrimoire.Check.returnsHeld 12875574370223737325
 

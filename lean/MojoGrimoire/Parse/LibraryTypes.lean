@@ -27,6 +27,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
   | some "Codepoint", [] => codepointDecl
+  | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | _, _ => none
 

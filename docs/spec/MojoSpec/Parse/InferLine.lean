@@ -56,7 +56,7 @@ MojoGrimoire.Parse.bindTargets 5628596798465479353
 
 MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
 
-MojoGrimoire.Parse.BodyScope.inferLine 10994571980036277118
+MojoGrimoire.Parse.BodyScope.inferLine 357858835211565669
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 ```

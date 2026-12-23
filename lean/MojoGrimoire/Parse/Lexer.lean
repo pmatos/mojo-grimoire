@@ -187,41 +187,78 @@ def stringEscape (opened line : Nat) (c : Char) (cs : List Char) :
       return (Char.ofNat n, rest)
     throw ⟨line, "invalid escape sequence"⟩
 
-/-- Reads a string after its opening `quote`, which is three of them when
-`triple` holds and stands on the line `opened`: its text, the characters
+/-- The symbols that a t-string starts and ends with, which no other text
+gives (#1820). Between them are its first text and, for each hole, a `{`, the
+tokens of the expression, a `}` and the text that follows. -/
+def templateOpen : String := "t\""
+@[inherit_doc templateOpen] def templateClose : String := "\"t"
+
+/-- How a string is written: the line on which it opens, its quote, whether
+three of them delimit it, whether it is raw, whether it is a t-string, and the
+last bad escape in it. -/
+structure OpenString where
+  opened : Nat
+  quote : Char
+  triple : Bool
+  raw : Bool := false
+  template : Bool := false
+  bad : Option SyntaxError := none
+
+/-- Reads the string `s` after its opening quotes: its text, the characters
 after it, and the line on which it ends. A triple-quoted string holds the
 line feeds in it. A backslash at the end of a line continues either kind of
-string without its line feed. In a `raw` one, a backslash and the character
+string without its line feed. In a raw one, a backslash and the character
 after it stand for themselves. The last bad escape is reported only if the
-string closes. -/
-def scanString (opened : Nat) (quote : Char) (triple raw : Bool) :
-    Nat → Nat → List Char → String → Option SyntaxError → Except SyntaxError (String × List Char × Nat)
-  | 0, _, _, _, _ | _, _, [], _, _ => throw ⟨opened, "unterminated string"⟩
-  | fuel + 1, line, '\\' :: '\r' :: '\n' :: cs, text, bad | fuel + 1, line, '\\' :: '\n' :: cs, text, bad =>
-    scanString opened quote triple raw fuel (line + 1) cs (if raw then text ++ "\\\n" else text) bad
-  | fuel + 1, line, '\\' :: c :: cs, text, bad =>
-    if raw then scanString opened quote triple raw fuel line cs ((text.push '\\').push c) bad else
-    match stringEscape opened line c cs with
-    | .ok (d, rest) => scanString opened quote triple raw fuel line rest (text.push d) bad
-    | .error e => scanString opened quote triple raw fuel line cs text (some e)
-  | fuel + 1, line, c :: cs, text, bad =>
-    if c == quote && (!triple || cs.take 2 == [c, c]) then
-      match bad with
+string closes. In a t-string a brace written twice is one of its text, and a
+single `{` starts a hole: the string that goes on after it is given too. An
+unknown escape in a t-string is the character after the backslash. -/
+def scanString : OpenString → Nat → Nat → List Char → String →
+    Except SyntaxError (String × List Char × Nat × Option OpenString)
+  | s, 0, _, _, _ | s, _, _, [], _ => throw ⟨s.opened, "unterminated string"⟩
+  | s, fuel + 1, line, '\\' :: '\r' :: '\n' :: cs, text | s, fuel + 1, line, '\\' :: '\n' :: cs, text =>
+    scanString s fuel (line + 1) cs (if s.raw then text ++ "\\\n" else text)
+  | s, fuel + 1, line, '\\' :: c :: cs, text =>
+    if s.raw then
+      if s.template && (c == '{' || c == '}') then scanString s fuel line (c :: cs) (text.push '\\')
+      else scanString s fuel line cs ((text.push '\\').push c)
+    else
+    match stringEscape s.opened line c cs with
+    | .ok (d, rest) => scanString s fuel line rest (text.push d)
+    | .error e =>
+      if s.template && !"xuU{}".contains c then scanString s fuel line cs (text.push c)
+      else scanString { s with bad := some e } fuel line cs text
+  | s, fuel + 1, line, c :: cs, text =>
+    if c == s.quote && (!s.triple || cs.take 2 == [c, c]) then
+      match s.bad with
       | some e => throw e
-      | none => pure (text, if triple then cs.drop 2 else cs, line)
-    else if !triple && (c == '\r' || c == '\n') then throw ⟨opened, "unterminated string"⟩
-    else scanString opened quote triple raw fuel (if c == '\n' then line + 1 else line) cs (text.push c) bad
+      | none => pure (text, if s.triple then cs.drop 2 else cs, line, none)
+    else if s.template && (c == '{' || c == '}') then
+      if cs.head? == some c then scanString s fuel line (cs.drop 1) (text.push c)
+      else if c == '{' then pure (text, cs, line, some s)
+      else throw ⟨line, "a single '}' in a t-string"⟩
+    else if !s.triple && (c == '\r' || c == '\n') then throw ⟨s.opened, "unterminated string"⟩
+    else scanString s fuel (if c == '\n' then line + 1 else line) cs (text.push c)
+
+/-- The string that the prefix `name` before the quote `quote` starts, if it
+is one: a raw one for `r`, a t-string for `t`, and both for the two. -/
+def prefixedString (opened : Nat) (name : String) (quote : Char) : Option OpenString :=
+  let name := name.toLower
+  if ["r", "t", "rt", "tr"].contains name then
+    some { opened, quote, triple := false, raw := name != "t", template := name != "r" }
+  else none
 
 /-- Where the lexer is in the text: the line; the blanks read so far of a
 line that has no token yet, the last first, or none after its first token;
 the blanks before the last line that has a token; the line on which the last
-token ends; and the tokens, the last first. -/
+token ends; the tokens, the last first; and the t-strings whose holes are
+open, the innermost first, each with the number of braces open in the hole. -/
 structure Spot where
   line : Nat := 1
   margin : Option (List Char) := some []
   before : List Char := []
   ended : Nat := 1
   tokens : List Token := []
+  holes : List (OpenString × Nat) := []
 
 /-- The spot after the token `t`, which ends on the line `ended`. The first
 of a line has the end of the line before in front of it, and its column. -/
@@ -230,7 +267,7 @@ def Spot.push (p : Spot) (t : Tok) (ended : Nat := p.line) : Spot :=
     | none => p.tokens
     | some blanks =>
       ⟨.indent blanks.length, p.line⟩ :: (if p.tokens.isEmpty then [] else ⟨.newline, p.ended⟩ :: p.tokens)
-  { line := ended, margin := none, before := p.margin.getD p.before, ended, tokens := ⟨t, p.line⟩ :: tokens }
+  { p with line := ended, margin := none, before := p.margin.getD p.before, ended, tokens := ⟨t, p.line⟩ :: tokens }
 
 /-- The error of the blanks before the first token of a line: they mix tabs
 and spaces when neither these nor those of the line before start the
@@ -270,23 +307,27 @@ def lexChars : Nat → List Char → Spot → Lexed
       | none => stop ⟨p.line, "unexpected character \\"⟩
     else if p.mixes then stop ⟨p.line, "indentation must not mix tabs and spaces"⟩
     else
-      let openString (quote : Char) (cs : List Char) (raw : Bool) : Lexed :=
-        let triple := cs.take 2 == [quote, quote]
-        let body := if triple then cs.drop 2 else cs
-        match scanString p.line quote triple raw (body.length + 1) p.line body "" none with
-        | .ok (text, rest, ended) => lexChars fuel rest (p.push (.str text) ended)
+      let goOn (s : OpenString) (cs : List Char) (p : Spot) : Lexed :=
+        match scanString s (cs.length + 1) p.line cs "" with
+        | .ok (text, rest, ended, none) =>
+          let p := p.push (.str text) ended
+          lexChars fuel rest (if s.template then p.push (.sym templateClose) else p)
+        | .ok (text, rest, ended, some s) =>
+          lexChars fuel rest { (p.push (.str text) ended).push (.sym "{") with holes := (s, 0) :: p.holes }
         | .error e => stop e
+      let openString (s : OpenString) (cs : List Char) : Lexed :=
+        let triple := cs.take 2 == [s.quote, s.quote]
+        goOn { s with triple } (if triple then cs.drop 2 else cs) (if s.template then p.push (.sym templateOpen) else p)
       if c.isDigit || c == '.' && cs.head?.any Char.isDigit then
         match scanNumber p.line c cs with
         | .ok (t, rest) => lexChars fuel rest (p.push t)
         | .error e => stop e
       else if isNameStart c then
-        let name := (c :: cs).takeWhile isNameChar
+        let name := String.ofList ((c :: cs).takeWhile isNameChar)
         let rest := (c :: cs).dropWhile isNameChar
-        match name, rest with
-        | ['r'], q :: qs | ['R'], q :: qs =>
-          if q == '"' || q == '\'' then openString q qs true else lexChars fuel rest (p.push (.ident (String.ofList name)))
-        | _, _ => lexChars fuel rest (p.push (.ident (String.ofList name)))
+        match (rest.head?.filter fun q => q == '"' || q == '\'').bind (prefixedString p.line name) with
+        | some s => openString s (rest.drop 1)
+        | none => lexChars fuel rest (p.push (.ident name))
       else if c == '`' then
         let name := cs.takeWhile fun d => d != '`' && d != '\n' && d != '\r'
         match cs.drop name.length with
@@ -295,8 +336,13 @@ def lexChars : Nat → List Char → Spot → Lexed
           else if name.all isNameChar then lexChars fuel rest (p.push (.ident (quotedName (String.ofList name))))
           else stop ⟨p.line, "a name in backticks with other characters than letters, digits and `_`"⟩
         | _ => stop ⟨p.line, "unterminated backtick identifier"⟩
-      else if c == '"' || c == '\'' then openString c cs false
+      else if c == '"' || c == '\'' then openString { opened := p.line, quote := c, triple := false } cs
       else
+        match c, p.holes with
+        | '}', (s, 0) :: holes => goOn s cs { p.push (.sym "}") with holes }
+        | '}', (s, n + 1) :: holes => lexChars fuel cs { p.push (.sym "}") with holes := (s, n) :: holes }
+        | '{', (s, n) :: holes => lexChars fuel cs { p.push (.sym "{") with holes := (s, n + 1) :: holes }
+        | _, _ =>
         match symbols.find? fun s => (c :: cs).take s.length == s.toList with
         | some s => lexChars fuel ((c :: cs).drop s.length) (p.push (.sym s))
         | none => stop ⟨p.line, s!"unexpected character {c}"⟩
