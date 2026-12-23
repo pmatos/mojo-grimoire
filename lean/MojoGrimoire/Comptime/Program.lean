@@ -108,15 +108,16 @@ def withOpened (p : Program) : Program :=
 /-- The program `source` with each struct given the methods that it takes from
 its traits. -/
 def withDefaults (source : Program) : Program :=
-  { source with structs := source.structs.map fun sd =>
+  { withInherited source with structs := source.structs.map fun sd =>
       if sd.trait then sd else StructDecl.withTraitMethods source sd }
 
-/-- Whether the program declares a constant, or a parameter in brackets that
-is no plain type parameter bounded by traits. -/
+/-- Whether the program declares a constant, a parameter in brackets that is no
+plain type parameter bounded by traits, or a default value that must be
+computed. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || !p.signatures.isEmpty || p.generics.any fun (_, tps) => tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+  !p.constants.isEmpty || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (_, tps) => tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
 
 end MojoGrimoire.Comptime

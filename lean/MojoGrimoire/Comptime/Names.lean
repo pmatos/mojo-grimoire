@@ -82,7 +82,7 @@ archetype is `a` is: an unknown value, or a type of which the bounds are
 known. -/
 def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let st ← get
-  let traits := conformedTraits st.source a
+  let traits := (if a.trait then [a] else []) ++ conformedTraits st.source a
   let cs := st.source.constants.filter fun c => c.name == k && traits.any fun tr => some tr.name == c.owner
   let some c := cs.head? | pure none
   let key := s!"{a.name}.{k}"
@@ -103,7 +103,7 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let .struct i := t | pure none
   let some (s, params) := (← get).structs.lookup i
     | match findStruct (← get).out i with
-      | some sd => if sd.archetype then promised sd k else pure none
+      | some sd => if sd.archetype || sd.trait then promised sd k else pure none
       | none => pure none
   if let some m := params.lookup k then return some m
   let names := [("Self", Meaning.type t)]

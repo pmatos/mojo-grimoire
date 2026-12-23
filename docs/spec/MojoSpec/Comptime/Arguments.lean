@@ -19,6 +19,14 @@ Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides.
 :::
 
+:::readable MojoGrimoire.Comptime.inferDefaults
+*Rule: inference from default values.* A parameter in brackets that neither the
+brackets nor the arguments of the call fix takes what the type of a default
+value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
+`f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
+names the parameter, such as `X()`, tells nothing of it.
+:::
+
 :::readable MojoGrimoire.Comptime.bracketed?
 *Definition: a single argument.* `f[3](x)` reads as a call of an element
 until `f` is known to be a declaration with parameters.
@@ -55,7 +63,6 @@ claim that does not hold is `violatedConstraint`.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Found 2909342043526485724
 
 MojoGrimoire.Comptime.Found.add 7975054571568858716
@@ -91,4 +98,6 @@ MojoGrimoire.Comptime.bindParams 1521050293783199254
 MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
 
 MojoGrimoire.Comptime.literalText? 6004532326584160982
+
+MojoGrimoire.Comptime.inferDefaults 17506313683235634941
 ```

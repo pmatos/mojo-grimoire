@@ -24,8 +24,8 @@ itself runs. So in `f(g(), x, a if c else b)` the call `g()` comes before
 `c`, and the value of `x` is the one that it has after the arm. The arguments
 of a call are evaluated in the same way before one of them converts, when a
 later one does something, or when they stand in another order than the
-parameters: what is left of the call then follows the parameters. In all
-these cases the getter of a struct that has a setter too is called with the
+parameters: what is left of the call then follows the parameters, with the
+constants last. In all these cases the getter of a struct that has a setter too is called with the
 operation, and any other getter in its turn, as a call. An element of a list
 in a field of a subscript, as in `s[i].xs[j]`, is found in its turn, which
 calls the getter. A call that gives a pointer to one of its values keeps that

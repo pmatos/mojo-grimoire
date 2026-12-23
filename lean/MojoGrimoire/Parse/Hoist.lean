@@ -132,7 +132,7 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
       let q ← sc.hoistPlace q
       pure (.call f (.place q :: (← sc.hoistAll es)))
     else sc.save (.call f (.place q :: es))
-  | e => if constantArg e then pure e else sc.save e
+  | e => if constantArg e || madeConstant e then pure e else sc.save e
 
 /-- Each of the operands `es` as `hoist` gives it, in order. -/
 def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
@@ -215,9 +215,9 @@ def BodyScope.keepValues (sc : BodyScope) : List (Option Param) → List Expr �
   | _, es => pure es
 
 /-- The call of `f` with the arguments `es`, evaluated now where a
-conversion waits for them (`beforeConversions`). What is left of the call
-is then in the order of the parameters, whatever the order of the text
-(`calleeTurns`). -/
+conversion waits for them (`beforeConversions`), but for the constants. What is
+left of the call is then in the order of the parameters, whatever the order of
+the text, with the constants last (`constantTurns`). -/
 def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Expr := do
   let (_, made) := (← get).env.pointedValues sc.prog (.call f es)
   if !made.isEmpty then return readingValue made (.call f (← sc.keepValues made es))
@@ -225,7 +225,10 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
   let es ← sc.hoistAll es
   let (f, es) := match boundName? f with
     | some g => let (ts, g) := calleeTurns g
-      (boundCallee g, inTurn ts es)
+      let order := constantTurns ts es
+      let es := inTurn ts es
+      if order == List.range es.length then (boundCallee g, es)
+      else (boundCallee (turnedCallee order g), order.filterMap (es[·]?))
     | none => (f, es)
   pure (.call f (← sc.loadFirst (.call f es) es))
 
