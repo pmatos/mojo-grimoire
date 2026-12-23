@@ -143,6 +143,8 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
     let t ← env.placeTy prog p
     if some t == env.invalidRange then return t
     return (← (methodSig prog t m args.length).toOption).result
+  -- A pointer that is given a type, as one to a hidden variable is.
+  | .deref _ (.list t@(.listIter ..) _) => some t
   | .deref .. => none
 
 /-- Whether the place is the element of a number, `k[i]`: its base is an
