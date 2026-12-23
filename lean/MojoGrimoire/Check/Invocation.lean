@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
 
 /-!
@@ -129,6 +130,7 @@ pack. All arguments are evaluated before reading their places. -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
   operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
+  if f == "print" then recordPrint
   pure (if f == "String" then .string else .noneType)
 
 /-- A valid integer subscript is still ambiguous without a unit. A

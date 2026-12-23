@@ -29,7 +29,7 @@ and move initializers; Mojo synthesizes those it leaves out.
 name $`x` and a type $`t`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl
+:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.raises
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
 name $`f`, parameters, a result type $`t` and a body $`s^*`. A function that
@@ -40,8 +40,8 @@ whose values the reference may point into.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
-A function declared $`\mathsf{raises}` records it, for
-its type as a value.
+Its effect $`\epsilon` says whether it is declared $`\mathsf{raises}` or
+$`\mathsf{abi}(\text{"C"})`, and its type as a value has the same effect.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut

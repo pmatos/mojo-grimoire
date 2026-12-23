@@ -4,13 +4,14 @@ import MojoGrimoire.Check.Binding
 /-!
 The types of functions used as values (#418). A function of the program
 named where a value is expected is a value of a function type: its
-parameters, with their names and conventions, its result and whether it
-raises (`funTy`). Calling such a value takes the parameters of its type
+parameters, with their names and conventions, its result and its effect, that
+it may raise or that it follows the conventions of C (`funTy`). Calling such a value takes the parameters of its type
 (`fnSig`). A value converts to a function type that differs from its own
 in the names of its parameters (`fnConverts`), but for one that only its name
 gives an argument in either type (`keywordsAgree`, #1740). A function named directly
 also converts when the target takes as `var` or `mut` a parameter it takes
-`read`, or may raise where the function does not (`nameConverts`).
+`read`, or may raise where the function does not (`nameConverts`). No
+function converts between the conventions of C and Mojo's own (#1907).
 -/
 
 namespace MojoGrimoire.Check
@@ -20,12 +21,12 @@ open MojoGrimoire.Core
 /-- The type of the function `fd` used as a value (#418): its parameters
 but an `out` one, with their names and conventions, how each takes an
 argument and its default value (#1740), its result, which an `out` parameter
-gives when it has one, and whether it raises. -/
+gives when it has one, and its effect. -/
 def funTy (prog : Program) (fd : FunDecl) : Ty :=
   let sig := funSig fd false
   let key := (decodeInstance fd.name).elim fd.name (·.1)
   let ps := formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) fd.params
-  .fn (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result fd.raises
+  .fn (.ofList ((sig.params.zip ps).map fun (p, f) => (f.encode, p.conv, p.ty))) sig.result fd.effect
 
 /-- The parameters of a function type as those of a signature: a parameter
 written with no name has the empty name, which no argument names. -/
@@ -81,10 +82,11 @@ def fnParamsConvert : FnParams → FnParams → Bool
 a value, converts implicitly to the other function type `e`: the same but
 for parameter names, with parameters that accept what the other's are
 given (`fnParamsConvert`), the same result, and a function that does not
-raise where one may (#418). Two types of which one is no function type do
+raise where one may (#418). A function of the conventions of C converts to a
+type of the same conventions alone (#1907). Two types of which one is no function type do
 not convert. -/
 def nameConverts : Ty → Ty → Bool
-  | .fn ps r ra, .fn qs u re => fnParamsConvert ps qs && sameShape r u && (!ra || re)
+  | .fn ps r a, .fn qs u b => fnParamsConvert ps qs && sameShape r u && (a == b || a == .plain && b == .mayRaise)
   | _, _ => false
 
 /-- Whether the parameters `ps` and `qs` have the same conventions and

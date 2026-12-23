@@ -21,6 +21,12 @@ value, of its function type.
 `None`, which nothing can hide but a variable, is the value of its type.
 :::
 
+:::readable MojoGrimoire.Parse.foreignType
+*Definition: the type of a C function.* A C function has no declaration in the
+program. Its parameters at a call are the arguments of that call, each `read`,
+and its result has the type that the call names.
+:::
+
 :::readable MojoGrimoire.Parse.valueCall MojoGrimoire.Parse.callableCall?
 *Definition: what a call of a value calls.* A call of a value of a
 function type takes the parameters of that type and gives its result. A

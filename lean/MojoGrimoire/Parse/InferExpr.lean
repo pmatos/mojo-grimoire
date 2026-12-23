@@ -42,14 +42,9 @@ element's type, which this rule gives when that element is such a literal; an
 empty literal, or one whose first element is, has none (#341). What inference
 cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^` (#103). A call of a name that a variable in scope
-hides follows no signature and has no type: the checker rejects it, once it has
-typed the arguments (#176), unless the variable's type is a function's or
-declares `__call__`. So does a method call `p.m(…)` of a field `m`, when the
-receiver's struct has no method `m`: a field whose struct declares `__call__`
-calls it, on the place `p.m` (#196), and a field of function type calls its
-value, also one named `copy`. A method call whose receiver is no variable in
-scope but names a struct of the program is the call of the method as a function,
+`ref`, which borrows `p^` (#103). A call of a value, such
+as one of a variable that hides a function, is in `InferFn`. A method call
+whose receiver is no variable in scope but names a struct of the program is the call of the method as a function,
 `S.m`, with the receiver as the first argument (#387); `Self` in a struct's own
 methods is its name (`resolveSelf`).
 
@@ -281,8 +276,9 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
   | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
-  | .callValue _ c args =>
+  | .callValue s c args =>
     let (c', t) := inferExpr prog env .unknown c
+    let t := foreignType s c' (inferList prog env [] args) <|> t
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t
     (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)

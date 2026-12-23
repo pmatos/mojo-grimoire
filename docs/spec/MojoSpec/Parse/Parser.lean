@@ -50,7 +50,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -64,7 +64,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
-\mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin} \mid \mathsf{raises}^? \\
+\mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
  & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, 1] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
@@ -85,7 +85,12 @@ unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
 declaration, and so are a parameter with the convention `ref`, `out` or
-`deinit`, a function type with no `thin`, and an effect written twice.
+`deinit`, a function type with no `thin`, and an effect written twice. The
+effects stand in any order. `abi(s)` holds a text, `"C"` or `"c"` for the
+conventions of C, `"Mojo"` or `"mojo"` for those of a function that has no
+`abi`. The conventions of C exclude `raises`, a syntax error. Any other text
+is rejected later (`abiError`). A text that is not a literal is outside the
+subset.
 
 The size $`n` of an array is an integer literal, or a value known at compile
 time. A name with arguments in brackets is the type that a declaration with
@@ -139,7 +144,6 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 MojoGrimoire.Parse.namedType 13104479324144579048
 
 MojoGrimoire.Parse.ty 4035400018741268256
-
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 

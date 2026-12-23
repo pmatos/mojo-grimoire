@@ -108,6 +108,7 @@ the index is read. A program that the tiers accept and that holds a
 constant test that makes code dead (`programFolds`) is rejected at
 its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
 (`checkFolded`).
+What the calls of C functions pass is compared last (`checkForeign`).
 :::
 
 :::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded

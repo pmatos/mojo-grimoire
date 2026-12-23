@@ -40,6 +40,26 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
 
+:::readable MojoGrimoire.Core.Effect MojoGrimoire.Core.instCoeBoolEffect
+*Definition: effects.* A function, and the type of one, has an effect
+$`\epsilon`, which says of its calls more than their arguments and result:
+
+```grammar MojoGrimoire.Core.Effect
+\epsilon
+plain      \cdot
+mayRaise   \mathsf{raises}
+abiC       \mathsf{abi}(\text{"C"})
+abi        \mathsf{abi}(s)
+```
+
+With no effect, written $`\cdot`, a call follows Mojo's own conventions and
+raises nothing. With $`\mathsf{raises}`, it may raise. With
+$`\mathsf{abi}(\text{"C"})`, it follows the conventions of C, so that C code
+can call the function, and it raises nothing. A text $`s` that names no
+conventions makes a program invalid. Whether a function may raise, as `true`
+or `false`, is read as the effect $`\mathsf{raises}` or none.
+:::
+
 :::readable MojoGrimoire.Core.ListTraversal MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams MojoGrimoire.Core.ViewAccess
 *Definition: types.* A type $`t` is one of:
 
@@ -56,7 +76,7 @@ list       \mathsf{List}[t]
 listIter   \mathsf{ListIter}[t, k]
 array      \mathsf{Array}[t, n]
 unknown    \mathord{?}
-fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t
+fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\epsilon\to t
 ```
 
 Here $`\mathit{num}` is a number type: $`\mathsf{Int}`, an integer type of
@@ -77,10 +97,10 @@ have different types. It converts implicitly to `String`.
 $`\mathsf{None}` is the type of a call to a function that returns nothing.
 The symbol $`?` stands for a type that a program leaves implicit.
 It remains where inference finds no type. This distinguishes a failed
-inference from a result of type $`\mathsf{None}`. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t`
+inference from a result of type $`\mathsf{None}`. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\epsilon\to t`
 is the type of a function used as a value: its parameters $`\mathit{ps}`,
 each with an optional name, a convention and a type, its result $`t`, and
-whether it may raise. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
+its effect. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
 and a parameter's name may be left out. A function type with no `thin`
 is not a type of the subset.
 The kind $`k` may also be that of a view, $`\mathsf{Span}[t]`, which shows

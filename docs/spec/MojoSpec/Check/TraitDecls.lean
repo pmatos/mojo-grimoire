@@ -40,8 +40,8 @@ declarations.
 *Rule: a method that fits a requirement.* A method of the struct `S` fits
 a requirement of the trait `K` when it has the requirement's name and as
 many parameters, `self` included, each of the requirement's type with `K`
-read as `S`, when it returns that type, and when it raises only if the
-requirement does. The name of a parameter matters only when it is
+read as `S`, when it returns that type, when it raises only if the
+requirement does, and when both or neither have the conventions of C. The name of a parameter matters only when it is
 keyword-only in the method or in the requirement: then both have the same
 name there, keyword-only in both (`keywordsAgree`). Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or

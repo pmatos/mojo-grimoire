@@ -197,8 +197,8 @@ trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
-and whose result is one or $`\mathsf{None}`,
-and no other. The same holds for a function's result, unless it is
+whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by

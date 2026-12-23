@@ -50,7 +50,7 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
+:::readable MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
 *Rule: questions about types.* `conforms_to(T, K & L)` holds when the type
 `T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
 parameter the first is known only when its bounds give the trait, and the
@@ -61,7 +61,8 @@ that a claim or a `comptime if` may decide.
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
-declaration that it runs. The rest of the expression stays as it is.
+declaration, or of the C function, that it runs. `external_call` with no
+arguments after it is outside the subset. The rest of the expression stays as it is.
 `N^`, for a constant or a type `N`, is `transferFromConstant`.
 :::
 

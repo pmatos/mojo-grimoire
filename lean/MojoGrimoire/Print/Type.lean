@@ -62,12 +62,18 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else if steps.getLast? == some .origin then originPartText ⟨x, steps⟩
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
+/-- An effect as Mojo writes it, after a space. -/
+def effectText : Effect → String
+  | .plain => ""
+  | .mayRaise => " raises"
+  | .abiC => " abi(\"C\")"
+  | .abi text => " abi(" ++ stringText text ++ ")"
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
 parser reads `None` so (`typeArgument`). A function type is written
-`def(…) thin -> T`, with `raises` when it may raise, and an applied type
+`def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
 (`hasherName`) the parameter's type `Some[Hasher]`. -/
@@ -94,10 +100,10 @@ def tyText : Ty → String
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
-  | .fn ps r raises =>
+  | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change

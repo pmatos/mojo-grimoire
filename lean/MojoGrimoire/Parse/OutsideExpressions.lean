@@ -241,7 +241,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []
-    Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
+    foreignOutside sc.prog t c <|> Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call "$if" [c, a, b] =>
     if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
       some outsideViewConditional
