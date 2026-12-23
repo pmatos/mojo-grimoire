@@ -12,12 +12,14 @@ open MojoSpecSite
 
 What a name selects in a program and in a struct.
 
-:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.turnedDecl MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor
+:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.turnedDecl MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.raisesAtTop
 *Definition: lookups.* A function name selects the first function of that name.
 A call whose arguments have turns sees its parameters in the order of the
 arguments, and its `out` result last (`turnedDecl`).
 A method name selects the corresponding method of a struct. A struct declares a destructor if it
-declares `__deinit__` or its older name `__del__`.
+declares `__deinit__` or its older name `__del__`. A call raises at the top
+of an expression when the function, method, initializer or function type that
+it names is declared to raise (`raisesAtTop`).
 :::
 
 :::readable MojoGrimoire.Check.fieldTy MojoGrimoire.Check.outsideElementTy
@@ -71,6 +73,8 @@ MojoGrimoire.Check.findFun 2617531712778524561
 MojoGrimoire.Check.findMethod 8128808853612838083
 
 MojoGrimoire.Check.declaresDestructor 14588162471256059080
+
+MojoGrimoire.Check.raisesAtTop 188827007905513655
 
 MojoGrimoire.Check.fieldTy 3342129472323226436
 
