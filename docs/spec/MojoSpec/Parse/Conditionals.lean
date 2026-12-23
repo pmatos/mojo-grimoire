@@ -53,7 +53,8 @@ itself runs. So in `f(g(), x, a if c else b)` the call `g()` comes before
 `c`, and the value of `x` is the one that it has after the arm. The arguments
 of a call are evaluated in the same way before one of them converts, when a
 later one does something, or when they stand in another order than the
-parameters: what is left of the call then follows the parameters.
+parameters: what is left of the call then follows the parameters, with the
+constants last.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
@@ -65,7 +66,6 @@ once into the value of the conditional.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
 MojoGrimoire.Parse.LowerM 7275428072462822051
@@ -94,7 +94,7 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 10040607415574876062
 
 MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.hoist 624809244110088739
+MojoGrimoire.Parse.BodyScope.hoist 5202048788909503583
 
 MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
@@ -110,5 +110,5 @@ MojoGrimoire.Parse.madeByCall 6748596588528376571
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
-MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
+MojoGrimoire.Parse.BodyScope.lowerCall 9439633631153976502
 ```

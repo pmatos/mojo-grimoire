@@ -1,0 +1,94 @@
+import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Comptime.Arguments
+
+/-!
+The default values that a trait declares for its methods (#1689).
+
+A body that takes a type parameter is checked once, against the bounds of the
+parameter. So `x.f()` on a value of the type `X: Tr` leaves out what `Tr.f`
+gives a default value, and takes the trait's value, whatever the method of the
+struct declares. A call on the struct itself takes the struct's
+(`tests/sweep/defaults/README.md`).
+
+The pass that checks every declaration finds which calls these are, since there
+the type of the receiver is that of a parameter. In the program that runs, the
+receiver is a value of a struct, and such a call gets the trait's values as
+arguments.
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- Whether a trait of the program `p` gives a default value to a parameter of
+its method `m`. -/
+def traitGives (p : Program) (m : Name) : Bool :=
+  p.structs.any fun sd => sd.trait && (p.defaults.lookup (sd.name ++ "." ++ m)).isSome
+
+/-- The methods that the struct `sd` takes from its traits, each with its name
+in `Program.defaults` in the struct and in the trait. -/
+def inheritedKeys (p : Program) (sd : StructDecl) : List (Name × Name × List Param) :=
+  let ts := conformedTraits p sd
+  (takenMethods sd ts).1.filterMap fun fd =>
+    (ts.find? (·.methods.any (·.name == fd.name))).map fun tr =>
+      (sd.name ++ "." ++ fd.name, tr.name ++ "." ++ fd.name, fd.params)
+
+/-- The program `p` where each struct has the default values and the markers
+of the methods that it takes from its traits. -/
+def withInherited (p : Program) : Program :=
+  let keys := (p.structs.filter (!·.trait)).flatMap (inheritedKeys p)
+  { p with
+    defaults := p.defaults ++ keys.filterMap fun (own, key, _) => (p.defaults.lookup key).map (own, ·)
+    markers := p.markers ++ keys.filterMap fun (own, key, _) => (p.markers.lookup key).map (own, ·) }
+
+/-- The arguments `args` of a call of a method that the trait `tr` declares as
+`req`, with the values that the trait gives to the parameters left over, where
+`names` are in scope. The parameters have the names `own` in the struct. -/
+def filledFrom (r : Reader) (tr : StructDecl) (req : FunDecl) (names : List (Name × Meaning)) (own : List Name)
+    (receiver : Bool) (args : List Expr) : M (List Expr) := do
+  let source := (← get).source
+  let key := tr.name ++ "." ++ req.name
+  let ps := if receiver then req.params.drop 1 else req.params
+  let fs := formals ((source.markers.lookup key).getD {}) ((source.defaults.lookup key).getD []) req.params
+  let fs := if receiver then fs.drop 1 else fs
+  let .ok filled := bindArgs fs (args.map (splitKeyword · |>.1)) | return args
+  let slots := (ps.zip fs).zip (filled.zip own)
+  let rest ← slots.filterMapM fun ((p, f), (i, x)) => do
+    match i, f.default with
+    | none, some e =>
+      let before := (req.params.takeWhile (·.name != p.name)).map fun q => (q.name, Meaning.dynamic)
+      let e ← defaultValue r { names := before ++ names, within := declScope key, static := true } p e
+      pure (some (f.kind == .positional, if f.kind == .positional then e else keywordArg x e))
+    | _, _ => pure none
+  let renamed := args.zipIdx.map fun (e, j) => match splitKeyword e with
+    | (some _, v) => ((slots.find? (·.2.1 == some j)).map fun s => keywordArg s.2.2 v).getD e
+    | (none, _) => e
+  let (plain, named) := renamed.partition fun e => (splitKeyword e).1.isNone
+  pure (plain ++ (rest.filter (·.1)).map (·.2) ++ named ++ (rest.filter (!·.1)).map (·.2))
+
+/-- The arguments `args` of the call of the method `m` of `p`, whose type `ty`
+finds, with those that the trait of a type parameter gives. -/
+def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (args : List Expr) : M (List Expr) := do
+  let st ← get
+  if !traitGives st.source m then return args
+  let call := s!"{st.current} {Print.placeText p}.{m}"
+  let traitsOf (sd : StructDecl) := (conformedTraits st.source sd).find? (·.methods.any (·.name == m))
+  let some (.struct x) ← ty | return args
+  if st.checking then
+    let some sd := findStruct (← get).out x | return args
+    unless sd.archetype do return args
+    let some tr := traitsOf sd | return args
+    modify fun st => { st with viaTrait := (call, tr.name) :: st.viaTrait }
+    if ((← get).out.defaults.lookup (x ++ "." ++ m)).isNone then
+      if let some req := tr.methods.find? (·.name == m) then
+        copyDefaults r (tr.name ++ "." ++ m) (x ++ "." ++ m) req.params [("Self", .type (.struct x))]
+    return args
+  let some k := st.viaTrait.lookup call | return args
+  let some tr ← sourceStruct? k | return args
+  let some req := tr.methods.find? (·.name == m) | return args
+  let sd := ((← get).structs.lookup x).bind fun (s, _) => st.source.structs.find? (·.name == s)
+  let own := ((sd.bind fun sd => sd.methods.find? (·.name == m)).getD req).params.map (·.name)
+  let receiver := !tr.statics.contains m
+  filledFrom r tr req [("Self", .type (.struct x))] (if receiver then own.drop 1 else own) receiver args
+
+end MojoGrimoire.Comptime

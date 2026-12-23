@@ -3,7 +3,6 @@
   "behind": {
     "implicit/copyimpl": 1753,
     "implicit/def_impl": 1753,
-    "implicit/deflt": 1753,
     "implicit/dep": 1753,
     "implicit/listlit_arg": 1753,
     "implicit/meth_impl": 1753,

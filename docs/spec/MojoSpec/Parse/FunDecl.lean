@@ -45,8 +45,8 @@ parameters named; it names at least one. In either kind of result,
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
-A parameter passed `imm` or `var` may have a default value
-$`= e`, and every parameter after one that has a default value has one
+A parameter may have a default value
+$`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
 too; the program records the values with the function. A free function
 or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
@@ -103,10 +103,7 @@ that a call with one positional argument can run: it has a parameter after
 ```pins
 MojoGrimoire.Parse.conv 12668797923672966700
 
-MojoGrimoire.Parse.params 1139059368481980302
-
-
-
+MojoGrimoire.Parse.params 12480237313897291002
 
 MojoGrimoire.Parse.originNames 1063137056581222404
 
@@ -114,9 +111,7 @@ MojoGrimoire.Parse.funDecl 15823903064840950621
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-
 MojoGrimoire.Parse.marker 7921185387501102432
-
 
 MojoGrimoire.Parse.MethodDecorator 15226193887309229663
 

@@ -67,9 +67,12 @@ def FunDecl.withTuples (prog : Program) (fd : FunDecl) : FunDecl :=
 /-- The program `prog` with the tuple types that it writes as structs. -/
 def namesTuples (prog : Program) : Program :=
   let prog' := mapFuns prog (FunDecl.withTuples prog)
-  { prog' with structs := prog'.structs.map fun sd =>
+  { prog' with
+    structs := prog'.structs.map fun sd =>
       { sd with fields := sd.fields.map fun (f, t) => (f, Ty.withTuples prog t)
-                replacedInits := sd.replacedInits.map (FunDecl.withTuples prog) } }
+                replacedInits := sd.replacedInits.map (FunDecl.withTuples prog) }
+    defaults := prog.defaults.map fun (key, ds) =>
+      (key, ds.map fun (x, e) => (x, Expr.mapIn (Ty.withTuples prog) id e)) }
 
 /-- The arguments of the applied type named `s`, such as the types of the
 elements of a tuple, read from the text of the name as from a program's. -/
