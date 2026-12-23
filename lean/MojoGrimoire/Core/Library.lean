@@ -28,4 +28,22 @@ def isLibraryName (s : Name) : Bool := s.startsWith "Hasher[" && s.endsWith "]"
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
 
+/-- The name of the function `g` of the prelude for arguments of the types
+written `args` (#1824), which no program can write. A text of the library
+declares each one that a program calls. -/
+def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g) args
+
+/-- The functions of the prelude that a text of the library declares, one
+declaration for each list of types of their arguments. -/
+def libraryFunctions : List Name :=
+  ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct"]
+
+/-- The function of `libraryFunctions` that `f` names, with the text of the
+types of its arguments, if it is one (`functionName`). -/
+def libraryFunction? (f : Name) : Option (Name × String) := do
+  guard (f.startsWith "$")
+  let g := ((← genericOf? f).drop 1).toString
+  guard (libraryFunctions.contains g)
+  pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
+
 end MojoGrimoire.Core

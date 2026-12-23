@@ -1,0 +1,193 @@
+import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Core.Optional
+import MojoGrimoire.Parse.Library
+
+/-!
+The text of the functions of the prelude (#1824), in the language itself.
+
+Each function has one declaration for each list of types of its arguments
+that a program calls it with, `F` standing for its name and `T` for the type
+of its first argument. So a program sees every copy, move, comparison and
+death that these texts write out, by the rules of the statements in them.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The parameters `a0: T, a1: T, …` of a function of `n` arguments. -/
+def sameParams (n : Nat) : String := ", ".intercalate ((List.range n).map fun k => s!"a{k}: T")
+
+/-- `min`, or `max` when `greatest` holds, of `n` arguments that are not two
+numbers: a copy of the first, which each later one replaces that goes before
+it, or after it. What is left at the end is copied once more. -/
+def scanSource (greatest : Bool) (n : Nat) : String :=
+  let test (k : Nat) := if greatest then s!"a{k} > result" else s!"a{k} < result"
+  String.join <|
+    [s!"def F({sameParams n}) -> T:\n", "    var result = a0.copy()\n"] ++
+    ((List.range n).drop 1).map (fun k =>
+      s!"    if {test k}:\n        _ = result^\n        result = a{k}.copy()\n") ++
+    ["    return result.copy()\n"]
+
+/-- `min`, or `max` when `greatest` holds, of two numbers: a NaN loses
+against a number. -/
+def chosenSource (greatest : Bool) : String :=
+  let test := if greatest then "a0 > a1" else "a0 < a1"
+  "def F(a0: T, a1: T) -> T:
+    if a0 != a0:
+        return a1
+    if a1 != a1 or " ++ test ++ ":
+        return a0
+    return a1
+"
+
+/-- `min`, or `max` when `greatest` holds, of two values of `Bool`. -/
+def chosenBoolSource (greatest : Bool) : String :=
+  "def F(a0: Bool, a1: Bool) -> Bool:
+    return a0 " ++ (if greatest then "or" else "and") ++ " a1
+"
+
+/-- `abs` of a number whose type has a sign. The zero with a sign loses it. -/
+def absSource : String := "
+def F(value: T) -> T:
+    if value <= 0:
+        return 0 - value
+    return value
+"
+
+/-- `abs` of a value that is its own: an unsigned number. -/
+def unsignedAbsSource : String := "
+def F(value: T) -> T:
+    return value
+"
+
+/-- `abs` of a struct. -/
+def structAbsSource : String := "
+def F(value: T) -> T:
+    return value.__abs__()
+"
+
+/-- `round` of a floating-point number, to the nearest whole number or to
+`ndigits` digits after the point. -/
+def roundFloatSource (digits : Bool) : String :=
+  if digits then "
+def F(number: T, ndigits: Int) -> T:
+    var scale = T(10) ** ndigits
+    return Nearest(number * scale) / scale
+" else "
+def F(number: T) -> T:
+    return Nearest(number)
+"
+
+/-- `round` of an integer, which rounds down to a multiple of a power of
+ten when `ndigits` is negative. -/
+def roundIntSource (digits : Bool) : String :=
+  if digits then "
+def F(number: T, ndigits: Int) -> T:
+    if ndigits >= 0:
+        return number
+    var unit = T(10) ** -ndigits
+    if unit == 0:
+        return number
+    return number - number % unit
+" else "
+def F(number: T) -> T:
+    return number
+"
+
+/-- `divmod` of two integers, which gives two zeros for a zero divisor. -/
+def divmodIntSource : String := "
+def F(numerator: T, denominator: T) -> Pair:
+    if denominator == 0:
+        return (T(0), T(0))
+    return (numerator // denominator, numerator % denominator)
+"
+
+/-- `divmod` of two floating-point numbers. -/
+def divmodFloatSource : String := "
+def F(numerator: T, denominator: T) -> Pair:
+    var rest = numerator % denominator
+    var quotient = Trunc(numerator / denominator)
+    if rest != 0 and (numerator < 0) != (denominator < 0):
+        quotient -= 1
+    return (quotient, rest)
+"
+
+/-- `pow` of a base, an exponent and a modulus. Where there is no such
+power, the call ends the program as a negative power of an integer does. -/
+def powModSource : String := "
+def F(base: T, exp: T, mod: T) -> T:
+    if not HasPowMod(base, exp, mod):
+        return T(2) ** -1
+    return PowMod(base, exp, mod)
+"
+
+/-- `swap` of two places. -/
+def swapSource : String := "
+def F(mut lhs: T, mut rhs: T):
+    var held = lhs^
+    lhs = rhs^
+    rhs = held^
+"
+
+/-- `any`, or `all` when `every` holds, of what a loop walks. -/
+def anySource (every : Bool) : String :=
+  let (test, found, last) := if every then ("not x", "False", "True") else ("x", "True", "False")
+  s!"def F(iterable: T) -> Bool:\n    for x in iterable:\n        if {test}:\n            return {found}\n    return {last}\n"
+
+/-- `any` and `all` of one number: whether it is not zero. -/
+def anyNumberSource : String := "
+def F(iterable: T) -> Bool:
+    return Bool(iterable)
+"
+
+/-- The digits of an integer in the base `b`, after its sign and a prefix. -/
+def digitsSource (b : Nat) : String := "
+def F(value: T, prefix: String) -> String:
+    if value < 0:
+        return String(\"-\", prefix, Digits(value, " ++ toString b ++ "))
+    return String(prefix, Digits(value, " ++ toString b ++ "))
+"
+
+/-- The base of the digits that the function `g` of the prelude writes, and
+what it writes before them unless told otherwise. -/
+def digitBase? (g : Name) : Option (Nat × String) :=
+  [("hex", 16, "0x"), ("bin", 2, "0b"), ("oct", 8, "0o")].lookup g
+
+/-- The text of the function `g` of the prelude for arguments of the types
+`ts`, if it takes them. -/
+def functionSource (g : Name) (ts : List Ty) : Option String :=
+  match g, ts with
+  | "min", [.num _, .num _] | "max", [.num _, .num _] => some (chosenSource (g == "max"))
+  | "min", [.bool, .bool] | "max", [.bool, .bool] => some (chosenBoolSource (g == "max"))
+  | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)
+  | "abs", [.num (.int k)] => some (if k.signed then absSource else unsignedAbsSource)
+  | "abs", [.num _] => some absSource
+  | "abs", [_] => some structAbsSource
+  | "round", .num (.int _) :: us => some (roundIntSource (!us.isEmpty))
+  | "round", _ :: us => some (roundFloatSource (!us.isEmpty))
+  | "divmod", .num (.int _) :: _ => some divmodIntSource
+  | "divmod", _ => some divmodFloatSource
+  | "pow", _ => some powModSource
+  | "swap", _ => some swapSource
+  | "any", [.num _] | "all", [.num _] => some anyNumberSource
+  | "any", _ | "all", _ => some (anySource (g == "all"))
+  | _, _ => (digitBase? g).map fun (b, _) => digitsSource b
+
+/-- What the names in the texts of functions stand for beside `F` and `T`:
+the type of the pairs of `T`, and the functions of numbers of that type. -/
+def functionNames (t : Ty) : List (Name × Ty) :=
+  let numbers := match t with
+    | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod")].map
+        fun (x, f) => (x, Ty.struct (numberCallee f t))
+    | _ => []
+  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers
+
+/-- The declaration of the function named `f`, the function `g` of the
+prelude for arguments of the types `ts`. -/
+def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
+  let t ← ts.head?
+  let prog ← libraryText (("F", .struct f) :: ("T", t) :: functionNames t) (← functionSource g ts)
+  prog.funs.head?
+
+end MojoGrimoire.Parse

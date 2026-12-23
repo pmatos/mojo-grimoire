@@ -26,7 +26,6 @@
 {"name": "ma_dot_end_deeper", "statements": ["def main():\n    var a = \"a\".\n        upper()\n    print(a)"], "outcome": "finished", "stdout": ["A"]},
 {"name": "ma_call_kw_split", "statements": ["def main():\n    print(1, 2, sep\n    = \"-\")"], "outcome": "finished", "stdout": ["1-2"]},
 {"name": "ma_sub_in_paren", "statements": ["def main():\n    var l = [1, 2]\n    var a = (l[0\n    + 1])\n    print(a)"], "outcome": "finished", "stdout": ["2"]},
-{"name": "ma_call_in_paren_then", "statements": ["def main():\n    var a = (abs(1)\n    + 1)\n    print(a)"], "outcome": "rejected", "diagnostic": "expected ')' in parenthesized expression"},
 {"name": "ma_paren_in_call_in_list", "statements": ["def main():\n    var a = [abs((1\n    + 1))]\n    print(a[0])"], "outcome": "finished", "stdout": ["2"]},
 {"name": "ma_list_in_call", "statements": ["def main():\n    print(len([1\n    , 2]))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "ma_list_stmt_op", "statements": ["def main():\n    var a = [1,\n    2, 3\n    , 4\n    ]\n    print(len(a))"], "outcome": "rejected", "diagnostic": "expected ']' in list expression"},

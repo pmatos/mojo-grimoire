@@ -128,7 +128,7 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard rejects ["var s: range = 1"] "ambiguousCall"
 #guard prints ["var r: range = range(3)", "print(r.x)"] ["3"]
   ["@fieldwise_init", "struct range:", "    var x: Int"]
-#guard rejects ["var f = range"] "unknownVariable"
+#guard rejects ["var f = range"] "ambiguousCall"
 
 -- The target's own subexpressions are typed before a missing member
 -- or a restriction on mutability. Check ordinary collections too.

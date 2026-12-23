@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.PreludeNames
 
 /-!
 The attributes of the type `List` of the standard library's prelude, and the
@@ -61,12 +62,14 @@ def missingAttrOf (x : Name) : Option (Name × Name) :=
   | _ => none
 
 /-- The error of a lookup of the name `x`, which nothing in scope has:
-`unknownVariable`, but for `None`, which has no attributes, and unless `x` stands for an attribute of a type
-(`missingAttrOf`). Then it is `immutablePlace` for a member of `List`, which
+`unknownVariable`, but for `None`, which has no attributes, and for an
+overloaded function of the prelude, which is no value, and unless `x` stands
+for an attribute of a type (`missingAttrOf`). Then it is `immutablePlace` for a member of `List`, which
 only an assignment names, and `unknownAttribute` for a missing one. -/
 def unknownName (x : Name) : CheckError :=
   match missingAttrOf x with
-  | none => if x == "None" then .unknownAttribute x "" else .unknownVariable x
+  | none => if x == "None" then .unknownAttribute x ""
+    else if preludeOverloaded.contains x then .ambiguousCall x else .unknownVariable x
   | some (n, a) =>
     if n == "List" && listImmutableMembers.contains a then .immutablePlace (.field (.var n) a)
     else .unknownAttribute n a
