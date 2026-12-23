@@ -8,7 +8,6 @@
     "literal-types/l_iadd_lit": 1598,
     "literal-types/l_int_add_float_lit": 1598,
     "literal-types/l_lit_in": 1598,
-    "literal-types/l_lit_index": 1598,
     "literal-types/l_typed_add_lit": 1598,
     "literal-types/m_set_mixed": 1598,
     "literal-types/o_compare_chain": 1598,

@@ -67,6 +67,7 @@ import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.WithForm
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
+import MojoSpec.Parse.Assignment
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Import
@@ -256,6 +257,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Lines "The pieces of a line" MojoSpec.Parse.Lines (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Assignment "The syntax of assignments" MojoSpec.Parse.Assignment (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 

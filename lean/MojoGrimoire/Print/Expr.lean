@@ -162,6 +162,9 @@ def exprText (ctx : Nat) : Expr → String
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
+  -- A name declared where a value stands, which the checker rejects.
+  | .call "$var" [e] => "(var " ++ exprText 14 e ++ ")"
+  | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
   | .call "$type" [.list t []] => tyText t
   | .call f args =>

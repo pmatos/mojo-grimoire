@@ -4,7 +4,7 @@
 {"name": "syntax_prose_va_call_4", "statements": ["def main():\n    print(1\n    s = 3"], "line": 2, "diagnostic": "expected ')' in call argument list"},
 {"name": "syntax_prose_va_call_5", "statements": ["def main():\n    print(1\n    return"], "line": 2, "diagnostic": "expected ')' in call argument list"},
 {"name": "syntax_prose_va_call_13", "statements": ["def main():\n    print(1\n    if True: pass"], "line": 3, "diagnostic": "expected 'else' clause in ternary; add 'else' and the false branch"},
-{"name": "syntax_prose_va_ann2", "statements": ["def main():\n    x: var"], "excused": "#1600", "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_va_ann2", "statements": ["def main():\n    x: var"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_mo_ct_meth", "statements": ["struct S:\n    comptime A = 1 1\n    def f(self x): pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_mo_ct_junk", "statements": ["struct S:\n    comptime A = 1 1\n    junk\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
 {"name": "syntax_prose_mo_field_junk", "statements": ["struct S:\n    var A: 1 1\n    junk\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},

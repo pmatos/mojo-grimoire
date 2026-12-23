@@ -34,7 +34,8 @@ that a call returns (`TyEnv.valueRooted`).
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
-may extend. The condition of an `if` or a `while` is inferred as a
+may extend. The type that a declaration writes is examined before its value
+(`TyEnv.typeOfOutside`). The condition of an `if` or a `while` is inferred as a
 condition. In a `for`, the iterable must give a list, an array, a list iterator or a range, stored or
 given by an expression. Its type is inferred before the counter
 enters scope with the iterable's element type. The header and its declaration
@@ -58,7 +59,8 @@ destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
 shadowing variable under its own name. The methods that traits give and
 comparison defaults are available when inferring calls. The walk starts from the
-parameters and reports the first construct at the line of its statement.
+parameters and reports the first construct at the line of its statement. A
+`type_of` outside the subset in a signature is reported at the first statement.
 :::
 
 ```pins
@@ -80,7 +82,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 790718843721641878
+MojoGrimoire.Parse.Stmt.typedOutside 678404767672483901
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8562605740888251934
 
@@ -92,7 +94,7 @@ MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
 MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
 
-MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
+MojoGrimoire.Parse.Declared.typedOutside 3008811891522252105
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 

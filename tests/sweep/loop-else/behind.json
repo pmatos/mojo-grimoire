@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/loop-else/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "loop-else/b_field_loop_later": 1819,
     "loop-else/f_elif": 1819,
     "loop-else/f_else": 1819,
     "loop-else/f_else_bodyvar": 1819,
@@ -65,7 +64,6 @@
     "loop-else/t_elem_from_list": 1819,
     "loop-else/t_elem_idx": 1819,
     "loop-else/t_empty": 1819,
-    "loop-else/t_field": 1819,
     "loop-else/t_getter": 1819,
     "loop-else/t_getter_idx": 1819,
     "loop-else/t_iter_self": 1819,
@@ -74,7 +72,6 @@
     "loop-else/t_true": 1819,
     "loop-else/t_type": 1819,
     "loop-else/t_type_ann": 1819,
-    "loop-else/t_unknown_attr": 1819,
     "loop-else/w_else": 1819,
     "loop-else/w_else_break": 1819,
     "loop-else/w_else_cond_owner": 1819,

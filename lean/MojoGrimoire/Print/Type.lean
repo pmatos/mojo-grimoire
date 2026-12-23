@@ -65,7 +65,8 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r raises =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
+      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
+      else g ++ "[" ++ fnParamsText none ps ++ "]" else
     "def(" ++ fnParamsText none ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
 
 /-- The parameters of a function type, separated by commas. Use `mut`

@@ -75,7 +75,7 @@ says whether one follows. -/
 def memberEnd : P Bool := do
   let more ← lineEnd
   if more then
-    unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
+    unless (← atKw "var") || (← atKw "pass") || (← atSym "...") do fail "expected a field or `pass` after `;`"
   pure more
 
 /-- Reads a field or a `pass` of a struct, after the members `ms` of `sd`,
@@ -85,7 +85,7 @@ string literal there is a bare expression. -/
 def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
-  | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.ident "pass") | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -334,6 +334,10 @@ def decls : Nat → Program → P Program
         constants := st.constants, decorators := st.decorators, imported }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "from") => importLine n; decls n prog
+    | some (.ident "pass") | some (.sym "...") =>
+      let _ ← next
+      let _ ← lineEnd
+      decls n prog
     | _ => decls n (← declaration n prog)
 
 /-- Parses the tokens `toks` of a program, before inference, and gives each

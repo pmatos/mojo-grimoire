@@ -92,11 +92,7 @@ mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .var x => ⟨.var x, env.lookup x, false⟩
-  | .deref x e =>
-    let (a, t) := inferExpr prog env .unknown e
-    match a with
-    | .place p => ⟨p, t, false⟩
-    | _ => ⟨.deref x a, t, false⟩
+  | .deref x e => valuePlace x (inferExpr prog env .unknown e)
   | .field p f =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
@@ -150,7 +146,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p; (.place q.place, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
+    if q.ty.any (keptByTransfer prog) && !constantPlace p then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     if let some e := env.stringGetter prog p' then stringCall "copy" e [] else

@@ -38,6 +38,17 @@ points 12 and 13. Its programs are in `tests/parse/syntax_N.cases.json`,
 each with the line of the compiler's first error. `excused` marks those for
 which the model reports another line.
 
+## More reserved words
+
+`enum`, `union` and `guard` are reserved words, and so are `type_of`,
+`origin_of` and `conforms_to`, which stand only before a `(`: as a name
+where one is declared or used, each is a syntax error on both sides, probed
+against the nightly 1.4.0.dev2026121305 on 2026-12-23 (#1600). A method and
+a name after `.` may have them. The programs are `reserved_prose_enum_…`,
+`reserved_prose_type_of_…` and so on in `tests/parse/reserved_8.cases.json`.
+`guard` alone on a line starts a statement, whose missing condition the
+compiler reports at the next token; the model reports the word (#1810).
+
 ## Probes
 
 Probed against the nightly 1.3.0.dev2026111905 on 2026-12-12 and

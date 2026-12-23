@@ -81,7 +81,7 @@ change of the length of a list ends each view of it, as it ends a reference
 to an element.
 :::
 
-:::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
+:::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.patternPart MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -198,6 +198,8 @@ MojoGrimoire.Check.readOuterIndexBase 2217071027048450941
 MojoGrimoire.Check.refOfPlace 9349383384109949717
 
 MojoGrimoire.Check.noMemoryOrigin 1715059330498898117
+
+MojoGrimoire.Check.patternPart 5780071376714154467
 
 MojoGrimoire.Check.refTarget 10993858139232691565
 

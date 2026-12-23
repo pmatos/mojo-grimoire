@@ -27,11 +27,23 @@ with neither assigns each element to a place that exists. The name `_`
 takes an element and binds nothing.
 :::
 
+:::readable MojoGrimoire.Parse.varPart MojoGrimoire.Parse.refPart
+*Definition: a part with a word of its own.* In `a, var b = e` the pattern
+assigns to the place $`a`, and the `var` before $`b` declares $`b` alone. A
+`ref` before a part binds that part alone. Before a nested pattern, a `var`
+declares each of its names.
+:::
+
 :::readable MojoGrimoire.Parse.unpackInto MojoGrimoire.Parse.unpackDepth MojoGrimoire.Parse.unpackStmts
 *Definition: nested patterns.* In `var a, (b, c) = e` the second element is
 taken into a hidden variable of its own, and `b` and `c` are the parts of
 that one. The parts of a nested pattern are taken after all of those of the
 pattern around it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
+:::
+
+:::readable MojoGrimoire.Parse.targetName
+*Definition: a loop into a place.* `for s.a in xs` stores each element into
+the place $`s.a`, which keeps the last one after the loop.
 :::
 
 ```pins
@@ -52,9 +64,15 @@ MojoGrimoire.Parse.PatternKind.bind 16710540365558773094
 
 MojoGrimoire.Parse.assigns 7140273803455567890
 
-MojoGrimoire.Parse.unpackInto 9044970384161147789
+MojoGrimoire.Parse.unpackInto 12866075695687941644
 
 MojoGrimoire.Parse.unpackDepth 14593545953743574491
 
 MojoGrimoire.Parse.unpackStmts 4918982978715944948
+
+MojoGrimoire.Parse.varPart 5390914685092142969
+
+MojoGrimoire.Parse.refPart 15702186107570295399
+
+MojoGrimoire.Parse.targetName 9545657258744243149
 ```

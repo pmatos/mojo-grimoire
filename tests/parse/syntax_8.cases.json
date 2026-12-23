@@ -1,0 +1,15 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "syntax_prose_as_c_paren", "statements": ["def main():\n    var a = 0\n    var b = 0\n    a = (b = 3)\n    print(a, b)"], "line": 4, "diagnostic": "expected ')' in parenthesized expression"},
+{"name": "syntax_prose_as_an_two_colon", "statements": ["def main():\n    var x = 1\n    x: Int: Int = 3"], "line": 3, "diagnostic": "statements must start at the beginning of a line"},
+{"name": "syntax_prose_as_return_chain", "statements": ["def f() -> Int:\n    var a = 1\n    return a = 3\ndef main():\n    print(f())"], "line": 3, "diagnostic": "statements must start at the beginning of a line"},
+{"name": "syntax_prose_as_f_typed", "statements": ["def main():\n    for x: Int in range(2): print(x)"], "line": 2, "diagnostic": "expected 'in' after target identifier"},
+{"name": "syntax_prose_as_e_var_paren", "statements": ["def main():\n    var y = (var z = 3)"], "line": 2, "diagnostic": "expected ')' in parenthesized expression"},
+{"name": "syntax_prose_as_e_var_infix", "statements": ["def main():\n    var x = 1\n    print(x var x)"], "line": 3, "diagnostic": "operator not yet supported"},
+{"name": "syntax_prose_as_e_ref_infix", "statements": ["def main():\n    var x = 1\n    var y = x ref x"], "line": 3, "diagnostic": "operator not yet supported"},
+{"name": "syntax_prose_as_e_var_lit", "statements": ["def main():\n    print(var 5)"], "line": 2, "diagnostic": "'var' patterns are only valid on the left side of an assignment"},
+{"name": "syntax_prose_as_x_mul", "statements": ["def main():\n    var a = 3\n    print(a^ * 2)"], "line": 3, "diagnostic": "can't use starred expression here"},
+{"name": "syntax_prose_as_x_eq", "statements": ["def main():\n    var a = 3\n    print(a^ == 3)"], "line": 3, "diagnostic": "prefix '==' is only valid in a pattern"},
+{"name": "syntax_prose_ta_name_only", "statements": ["def main():\n    var y: type_of = 4"], "line": 2, "diagnostic": "expected '('"}
+]}

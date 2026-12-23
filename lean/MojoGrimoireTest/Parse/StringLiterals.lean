@@ -71,12 +71,12 @@ private def overloads : List String :=
 #guard rejects ["var c = \"ab\".copy()", "c[0] = \"x\""] "ambiguousStringIndex"
 #guard rejects ["print(\"ab\".upper)"] "typeMismatch"
 
--- An operator's result has members, but no element, no transfer and no
--- member that is written.
+-- An operator's result has members, but no element and no member that is
+-- written, and that of literals cannot be transferred.
 #guard rejects ["var a = 1", "print((a + 2).foo)"] "unknownAttribute"
 #guard outside ["var a = 1", "(a + 2).x = 3"] 2
 #guard outside ["var a = 1", "(a + 2).x += 3"] 2
 #guard (parseSubset (program ["print((1 + 2)[0])"])) matches .error (.syntax _)
-#guard (parseSubset (program ["var y = (1 + 2)^"])) matches .error (.syntax _)
+#guard rejects ["var y = (1 + 2)^"] "transferFromConstant"
 
 end MojoGrimoireTest.Parse.StringLiterals

@@ -52,8 +52,9 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call or a quoted literal, it reads
 from the location that the value names, and so does a field or a method
-after an operator expression in parentheses. Any other value has none,
-and the program is outside the subset.
+after an operator expression in parentheses and after a list literal. A place in
+parentheses is that place. Any other value has none, and the program is outside
+the subset.
 :::
 
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
@@ -104,7 +105,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e~\mathsf{is}~e \mid e~\mathsf{is}~\mathsf{not}~e \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
- & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
+ & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \mid \mathsf{var}~x \mid \mathsf{ref}~x \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
  & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
@@ -122,6 +123,10 @@ rows run from the loosest operators to the tightest, and the operators of
 operators of those levels associate to the left, and a conditional to
 the right: `a if c else b if d else e` is `a if c else (b if d else e)`. A
 comparison, `is` and `is not` among them, is not chained, and `not` takes a comparison or another `not`.
+`not` may also start the operand of an operator, and takes the comparison after it there too:
+`a == not b == c` is `a == (not (b == c))`.
+`var x` and `ref x` are read where an operand may stand, but only a target of an
+assignment may be one.
 Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
 takes a postfix chain on its left and a unary expression on its right.
 A negated integer literal is a negative literal. A postfix chain starts
@@ -140,7 +145,8 @@ it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
+`p^.m(…)`. A `^` after a transfer, or after an operator expression in parentheses,
+adds nothing. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -189,20 +195,20 @@ MojoGrimoire.Parse.andRest 15482247339797834089
 
 MojoGrimoire.Parse.notExpr 14630983720960190131
 
-MojoGrimoire.Parse.unaryExpr 11308631205448026261
+MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 6324472550562711958
+MojoGrimoire.Parse.trailers 12890220140032712533
 
-MojoGrimoire.Parse.primary 8727765709891755811
+MojoGrimoire.Parse.primary 3608480620724400687
 
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.Term.asPlace 12257348088646559222
+MojoGrimoire.Parse.Term.asPlace 12408407219535807847
 
 MojoGrimoire.Parse.annotation 3754713262587861387
 

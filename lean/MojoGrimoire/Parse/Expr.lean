@@ -5,6 +5,7 @@ import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
+import MojoGrimoire.Check.ConstantOperand
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
@@ -64,6 +65,9 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
+  -- Parentheses around a place keep it a place.
+  | .expr (.place p) => pure p
+  | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
   | .expr _ => fail message
 
 /-- The compiler's keywords that cannot start an expression: those of
@@ -203,7 +207,8 @@ def unaryExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    if ← acceptSym "-" then
+    if ← acceptKw "not" then .unary .not <$> notExpr n
+    else if ← acceptSym "-" then
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
       | e => pure (.unary .neg e)
@@ -263,6 +268,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
+        if p matches .deref _ (.list ..) | .deref _ (.listInit ..) then
+          fail "outside the subset: a view of a literal"
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start
@@ -275,8 +282,13 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       -- A binary XOR, whose level reads it.
       if (← peek2).any startsOperand then return t
       let _ ← next
+      if Check.constantOperand t.toExpr then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
+      match t with
+      | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
+      | _ => pure ()
       let p ← t.asPlace "a transfer of a value that is not a place"
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
+      else if ← atSym "^" then trailers n (.expr (.transfer p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
       let args ← argList n
@@ -313,12 +325,25 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
+    | some (.ident "var") =>
+      let _ ← next
+      match ← primary n with
+      | e@(.place (.var _)) | e@(.expr (.call "$tuple" _)) => pure (.expr (.call "$var" [e.toExpr]))
+      | _ => fail "'var' patterns are only valid on the left side of an assignment"
+    | some (.ident "ref") =>
+      let _ ← next
+      match ← primary n with
+      | e@(.place (.var _)) => pure (.expr (.call "$ref" [e.toExpr]))
+      | _ => fail "'ref' patterns are only valid on the left side of an assignment"
     | some (.ident "comptime") =>
       let _ ← next
       unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
+    | some (.ident "type_of") =>
+      let _ ← name
+      fail "outside the subset: `type_of` as a value"
     | some (.ident x) =>
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
@@ -328,6 +353,7 @@ def primary (fuel : Nat) : P Term :=
         if (← atListField) || (← atSym "(") then return .place (.var "List")
         expectSym "["
         let t := typeArgument (← heldType (annotation n))
+        let _ ← acceptSym ","
         expectSym "]"
         expectSym "("
         match ← exprList n ")" with

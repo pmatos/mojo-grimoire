@@ -87,7 +87,7 @@ def exprsRest : Nat → P (List Expr)
   | 0 => fail "a tuple too long"
   | n + 1 => do
     unless ← acceptSym "," do return []
-    if (← peek).all (· matches .newline | .sym ";" | .sym "=") then return []
+    if (← peek).all (· matches .newline | .sym ";" | .sym "=" | .sym ":") then return []
     let e ← expr n
     pure (e :: (← exprsRest n))
 
@@ -97,6 +97,22 @@ def exprs (fuel : Nat) : P Expr := do
   let e ← expr fuel
   if ← atSym "," then return .call tupleCall (e :: (← exprsRest fuel))
   return e
+
+/-- Whether the place `p` has an element in it, whose index a program
+computes. -/
+def hasElement : Place → Bool
+  | .var _ => false
+  | .field p _ | .transferred p => hasElement p
+  | .index .. => true
+  | .deref .. => true
+
+/-- The place that the pattern `e` of a `for` or a `var` stores into, one
+without elements: those of an element are read once more than the loop
+runs, which the model does not follow (#1819). -/
+def targetPlace (e : Expr) : P Place := do
+  match e with
+  | .place p => if hasElement p then fail "outside the subset: a pattern with an element in it" else pure p
+  | _ => fail "expected a name"
 
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
 tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
@@ -110,11 +126,21 @@ def namePattern (stop : Tok → Bool) : Nat → P Expr
 where
   /-- Reads one part of a pattern. -/
   part (n : Nat) : P Expr := do
+    if ← acceptKw "var" then
+      match ← bare n with
+      | .call "$var" [p] => pure (.call varPart [p])
+      | p => pure (.call varPart [p])
+    else if ← acceptKw "ref" then pure (.call refPart [← bare n])
+    else bare n
+  /-- Reads one part after a `var` of its own. -/
+  bare (n : Nat) : P Expr := do
     if ← acceptSym "(" then
       let p ← namePattern (· == .sym ")") n
       expectSym ")"
       pure p
     else if ← acceptSym "*" then pure (.place (.var ("*" ++ (← declName))))
+    else if (← peek2) == some (.sym ".") || (← peek2) == some (.sym "[") then
+      return .place (← targetPlace (← chain n).toExpr)
     else pure (.place (.var (← declName)))
   /-- Reads the parts after the first, where a comma may follow the last. -/
   rest : Nat → P (List Expr)
@@ -131,6 +157,8 @@ def namedParts : Nat → List Expr → P (List Expr)
   | 0, _ => fail "a pattern too deeply nested"
   | n + 1, ps => ps.mapM fun
     | .call "$tuple" qs => do pure (.call tupleCall (← namedParts n qs))
+    | .call "$var" [p] => do pure (.call varPart (← namedParts n [p]))
+    | .call "$ref" [p] => do pure (.call refPart (← namedParts n [p]))
     | .place p => pure (.place p)
     | e => do pure (.place (← callPlace e))
 

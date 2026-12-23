@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.appliedNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -40,7 +40,9 @@ the keyword (`expressionKeywords`). `None` and
 `__is_run_in_comptime_interpreter` are values of the prelude, and `None`
 is also a type, but no declaration may bind either (`unbindableNames`,
 `bindingName`): a variable, a parameter, a field, a function or a struct
-of either name is a syntax error. A method's name in a struct and the
+of either name is a syntax error. `type_of`, `origin_of` and `conforms_to`
+stand only before a `(`, and no declaration may bind them either
+(`appliedNames`). A method's name in a struct and the
 name after `.` may be any identifier, a keyword or one of these two
 included (`memberName`). `fn` is no longer part of Mojo: where a
 function, a method, a statement or an expression starts, and as the
@@ -60,6 +62,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
  & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
+ & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
@@ -99,6 +102,9 @@ type, which is invalid: `typeArgument` reads it as $`?`, which validation
 rejects as `invalidType`. The arguments of `Tuple` are separated by
 commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
+`(A)` is the type `A`. A comma may follow the argument of `List` too.
+`type_of(e)` is the type of the value of $`e`. As an argument of a type other than
+`List` and `Array` it is outside the subset.
 The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
@@ -114,7 +120,7 @@ MojoGrimoire.Parse.loopExits 504114154156664219
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 421531831758743957
+MojoGrimoire.Parse.name 2436566557047518603
 
 MojoGrimoire.Parse.memberName 3654043606679015588
 
@@ -126,16 +132,16 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 7330673726179157406
+MojoGrimoire.Parse.ty 16683497523343072383
 
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.reservedWords 3559082485805314603
+MojoGrimoire.Parse.reservedWords 7103298233232103623
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.bindingName 12954709801482099660
+MojoGrimoire.Parse.bindingName 15723795877327989385
 
 MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
@@ -145,7 +151,7 @@ MojoGrimoire.Parse.fnConv 5507441143185307144
 
 MojoGrimoire.Parse.fnEffects 8666643670316333642
 
-MojoGrimoire.Parse.typeArgs 15958838934295243951
+MojoGrimoire.Parse.typeArgs 17508119317413720808
 
 MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
@@ -164,4 +170,6 @@ MojoGrimoire.Parse.originPlaces 2316204971265821610
 MojoGrimoire.Parse.viewOrigin 1312474595681935654
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
+
+MojoGrimoire.Parse.appliedNames 8199970682311187696
 ```

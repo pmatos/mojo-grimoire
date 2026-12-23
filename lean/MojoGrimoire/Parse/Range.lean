@@ -27,6 +27,15 @@ structure InferredPlace where
   ty : Option Ty
   computed : Bool
 
+/-- The location `x` that the value `e` names, inferred as `r`: the place
+itself when `e` is one. The temporary that holds a literal list has the
+type of the literal (`Elab.valueRootTy`). -/
+def valuePlace (x : Name) (r : Expr × Option Ty) : InferredPlace :=
+  match r with
+  | (.place p, t) => ⟨p, t, false⟩
+  | (.list .unknown es, some u) => ⟨.deref x (.list u es), some u, false⟩
+  | (a, t) => ⟨.deref x a, t, false⟩
+
 /-- Infer the index using the receiver's type once. A range uses
 the generic index parameter. A String also keeps the index's own
 type, so `[0]` cannot become an integer index in an assignment.

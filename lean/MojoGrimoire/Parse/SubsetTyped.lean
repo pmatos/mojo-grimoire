@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.OutsideExpressions
+import MojoGrimoire.Parse.TypeOf
 
 /-!
 The statements of a body that hold a construct outside the subset which only
@@ -96,6 +97,7 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
+    if let .decl _ t _ := st then foundTyped k (env.typeOfOutside sc.prog t)
     let st := bindCalls sc.prog env (env.entering sc.prog st)
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let (st', env') := inferSimpleStmt sc.prog sc.result env st
@@ -141,7 +143,8 @@ def Declared.typedOutside (raw prog : Program) (resolved : List Name)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart resolved fd
   let env := { env with invalidRange := some invalidRangeResult }
-  match Stmt.blockTypedOutside ⟨prog, result⟩ env 0 fd.body with
+  let inSignature := (foundTyped 0 (FunDecl.typeOfOutside prog (FunDecl.unshadow d.decl))).map fun _ => 0
+  match inSignature *> Stmt.blockTypedOutside ⟨prog, result⟩ env 0 fd.body with
   | .error (k, reason) => some (lines.getD k 0, reason)
   | .ok _ => none
 

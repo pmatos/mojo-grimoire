@@ -34,6 +34,9 @@ def expressionKeywords : List String := ["async", "await", "comptime", "not", "r
 though an expression may use them, and `None` is also a type (#921). -/
 def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"]
 
+/-- The names that stand only before a `(`, which no declaration may bind. -/
+def appliedNames : List String := ["type_of", "origin_of", "conforms_to"]
+
 /-- Reads a name where the compiler also takes every keyword, since it reads
 it with `allowKeyword`: a method's name in a struct, and the name of a field
 or a method after `.` (#268, #278). -/
@@ -50,6 +53,9 @@ def name : P Name := do
       let _ ← next
       fail s!"`{x}` is a keyword"
     if keywords.contains x then fail s!"`{x}` is a keyword"
+    if appliedNames.contains x && (← peek2) != some (.sym "(") then
+      let _ ← next
+      fail "expected '('"
   else fail "expected a name"
   memberName
 
@@ -57,7 +63,7 @@ def name : P Name := do
 a field, a function or a struct, or fails at the line of a keyword. -/
 def bindingName : P Name := do
   if let some (.ident x) ← peek then
-    if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
+    if unbindableNames.contains x || appliedNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
     if keywords.contains x then failMissing s!"`{x}` is a keyword"
   memberName
 
@@ -242,11 +248,29 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
-    if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← acceptSym "(" then
+      -- Parentheses around one type group it; those with a comma hold a tuple.
+      let st ← get
+      if let some t ← (do
+          if ← atSym ")" then return none
+          let t ← ty value argument fuel
+          if ← acceptSym ")" then return some t else return none) then return t
+      set st
+      return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
     match ← name with
+    | "type_of" => do
+      let st ← get
+      expectSym "("
+      let _ ← value
+      let comma ← acceptSym ","
+      expectSym ")"
+      let some (inner, _) := closedBrackets 0 st.toks | fail "expected `)`"
+      let inner := if comma then inner.dropLast.dropLast ++ [.sym ")"] else inner
+      pure (.struct ("type_of" ++ spell none inner))
     | "List" => do
       expectSym "["
       let t ← argument "List" (heldType (ty value argument fuel))
+      let _ ← acceptSym ","
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
@@ -288,6 +312,8 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
   | fuel + 1, close => do
     if ← acceptSym close then return []
     let t := typeArgument (← heldType (ty value argument fuel))
+    if let .struct s := t then
+      if s.startsWith "type_of(" then fail "outside the subset: `type_of` in a type with arguments"
     if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]

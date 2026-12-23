@@ -45,7 +45,7 @@ $$`\begin{array}{lcl}
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid {...}
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
@@ -102,7 +102,8 @@ sequence of structs, traits, functions and constants,
 in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
 struct with the order of its members. Any declaration but an
-import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
+import may have decorators before it (`decorators`). A `pass` or a `...` may stand among them and
+declares nothing. A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
@@ -122,7 +123,7 @@ $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\m
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
 its parentheses are the ones it refines, and its body, which may start with
-a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
+a docstring, holds methods, compile-time constants, `pass`, `...` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
@@ -134,7 +135,7 @@ MojoGrimoire.Parse.conformances 18291440700138064277
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
-MojoGrimoire.Parse.memberEnd 7473701068562182479
+MojoGrimoire.Parse.memberEnd 13020268665933007397
 
 MojoGrimoire.Parse.members 4367553790453592543
 
@@ -150,7 +151,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 17645698316676697563
+MojoGrimoire.Parse.decls 12718461723719090507
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
@@ -158,7 +159,7 @@ MojoGrimoire.Parse.parseTokens 17335002129467165363
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 13830446684868585545
+MojoGrimoire.Parse.simpleMember 13204592553760552403
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 

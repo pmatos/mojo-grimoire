@@ -278,6 +278,11 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     if registerValue prog t then throw (CheckError.escapingReference fn)
     throw CheckError.notAReference
 
+/-- Whether `e` is an element that a pattern takes out of its tuple. -/
+def patternPart : Expr → Bool
+  | .place (.field (.var h) _) => isUnpacked h
+  | _ => false
+
 /-- The type of the reference that the returned expression `e` gives, in
 the function `fn`, and the location it names once the result type is
 compared; `none` when `e` is a call that returns a reference but locates

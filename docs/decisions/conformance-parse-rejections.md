@@ -140,13 +140,16 @@ A method named by any of these words, and the name after
 `_class`, `Class`, `matchy`, `Match`, `None_` and `_None` are names in
 every position on both sides.
 
+Other words, such as `enum`, are
+[on their own page](conformance-parse-order.md#more-reserved-words).
+
 ## Semicolons
 
 The compiler reads simple statements that `;` separates on one line
 (#780, [semantics-parser.md](semantics-parser.md#the-parser-and-the-driver)),
 and fails to parse these uses of `;`, probed against the nightly
 1.3.0.dev2026111905 on 2026-12-10. Each guard is in `Semicolons.lean`,
-where `main` starts on line 1 and its body on line 2.
+where the body of `main` starts on line 2.
 
 | Program | Compiler's first error | Guard |
 |---|---|---|

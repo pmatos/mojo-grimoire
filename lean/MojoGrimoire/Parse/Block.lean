@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Constants
+import MojoGrimoire.Parse.Assignment
 
 /-!
 The parsing of statements and blocks.
@@ -40,9 +40,8 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 mutual
-/-- Reads a simple statement, one that holds no block. A call written to,
-`f(x) = e` or `f(x) += e`, names the location that it returns (#1010). One
-that takes a tuple apart stands for several (`unpackStmts`, #1332). -/
+/-- Reads a simple statement, one that holds no block. An assignment may
+stand for several (`assignment`, #1600). -/
 def simpleStmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
@@ -61,85 +60,7 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "return" then
       let bare := (← peek) == some .newline || (← atSym ";") && (← get).last < (← curLine)
       if bare then pure [.ret none] else pure [.ret (some (← exprs n))]
-    else if ← acceptKw "var" then
-      let line := (← get).last
-      let bound ← namePattern (fun t => t == .sym "=" || t == .sym ":") n
-      if ← atSym "(" then throw ⟨line, "'var' patterns are only valid on the left side of an assignment"⟩
-      let t ← if ← acceptSym ":" then pure (some (← annotation n)) else pure none
-      let init ← if ← acceptSym "=" then pure (some (← exprs n)) else pure none
-      match bound, t, init with
-      | .place (.var "_"), none, some e => pure [.discard e]
-      | .place (.var x), t, init => pure [.decl x (t.getD .unknown) init]
-      | .call _ ps, t, some e => pure (unpackStmts .var ps (t.getD .unknown) e)
-      | _, _, _ => fail "expected `=` after a pattern"
-    else if ← acceptKw "ref" then
-      let bound ← namePattern (· == .sym "=") n
-      expectSym "="
-      match bound with
-      | .call _ ps => pure (unpackStmts .ref ps .unknown (← exprs n))
-      | .place (.var "_") => pure [.discard (← expr n)]
-      | .place (.var x) => pure [.refDecl x (← expr n)]
-      | _ => fail "expected a name"
-    else
-      match (← peek), (← peek2) with
-      | some (.sym "-"), _ | some (.sym "+"), _ | some (.sym "~"), _ | some (.ident "not"), _ =>
-        pure [exprStmt (← expr n)]
-      | _, _ =>
-        let first ← chain n
-        if ← atSym "," then
-          return ← patternRest n (first.toExpr :: (← exprsRest n))
-        match first with
-        | .expr (.call "$tuple" es) => patternRest n es
-        | .expr e => do
-          -- A call that returns a reference is a place to write (#1010).
-          if (e matches .call .. | .method ..) && (← atSym "=") then
-            expectSym "="
-            return [.assign (← callPlace e) (← exprs n)]
-          if e matches .call .. | .method .. then
-            if let some op ← acceptOp augOps then
-              return [.expr (.call (augCallee op) [.place (← callPlace e), ← expr n])]
-          pure [exprStmt (← exprTail n e)]
-        | .place lhs => do
-          if lhs == .var "_" && (← atSym ":") then
-            expectSym ":"
-            let t ← annotation n
-            let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
-            pure [.decl "_" t init]
-          else if ← acceptSym "=" then
-            let e ← exprs n
-            pure [if lhs == .var "_" then .discard e else .assign lhs e]
-          else match ← acceptOp augOps with
-            | some op => pure [.expr (.call (augCallee op) [.place lhs, ← expr n])]
-            | none => pure [exprStmt (← exprTail n (.place lhs))]
-
-/-- Reads the rest of a statement that starts with the tuple of the parts
-`ps`: the value that `a, b = e` takes apart, or nothing more than an
-expression. `a, b += e` is read as `(a, b) + e`: a tuple has neither
-operator. -/
-def patternRest (fuel : Nat) (ps : List Expr) : P (List Stmt) :=
-  match fuel with
-  | 0 => fail "a statement too deeply nested"
-  | n + 1 => do
-    if ← acceptSym "=" then
-      let ps ← namedParts unpackDepth ps
-      return unpackStmts .assign ps .unknown (← exprs n)
-    if let some op ← acceptOp augOps then
-      return [.expr (.binary op (.call tupleCall ps) (← expr n))]
-    pure [exprStmt (← exprTail n (.call tupleCall ps))]
-
-/-- Reads the rest of an expression whose first postfix chain is `e`. -/
-def exprTail (fuel : Nat) (e : Expr) : P Expr :=
-  match fuel with
-  | 0 => fail "an expression too long"
-  | n + 1 => do
-    let e ← powRest n e
-    -- From the tightest level out, each reads what follows `e` on it.
-    let (e, _) ← binaryLevels.foldrM (init := (e, [])) fun ops (e, tighter) => do
-      pure (← arithRest n ops tighter e, ops :: tighter)
-    let e ← if let some f ← acceptIs then pure (.call f [e, ← arith n binaryLevels]) else match ← acceptOp compOps with
-      | some op => pure (.binary op e (← arith n binaryLevels))
-      | none => pure e
-    condRest n (← orRest n (← andRest n e))
+    else assignment n []
 
 /-- Reads simple statements that `;` separates, an optional `;` after
 them and the end of their line, and records where each after the first
@@ -209,8 +130,13 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       expectKw "in"
       let source ← expr n
       let kind : PatternKind := if binding == .var then .var else .ref
+      let (own, bound) := match bound with
+        | .call "$var" [p] => (true, p)
+        | p => (false, p)
+      let (binding, kind) := if own then (LoopBinding.var, .var) else (binding, kind)
       let (x, parts) : Name × List Stmt := match bound with
         | .place (.var x) => (x, [])
+        | .place p => (targetName, [.assign p (.place (.var targetName))])
         | .call _ ps => (unpackName, unpackInto kind unpackDepth unpackName ps)
         | _ => ("_", [])
       let _ ← markParts (.pass :: parts)

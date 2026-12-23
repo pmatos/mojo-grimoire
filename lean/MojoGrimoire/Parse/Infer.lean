@@ -166,7 +166,7 @@ inference fills in what the program leaves open. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw)))))
+  inferProgram (signatureTypesOf (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

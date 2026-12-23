@@ -53,6 +53,13 @@ def PatternKind.bind (k : PatternKind) (p : Place) (e : Expr) : Stmt :=
   | .ref, .var x => .refDecl x e
   | _, p => .assign p e
 
+/-- The callee that a `var` of its own makes of the part of a pattern it
+stands before, as in `a, var b = e`, which declares `b` alone. -/
+def varPart : Name := "$var"
+
+/-- The callee that a `ref` of its own makes of such a part. -/
+def refPart : Name := "$ref"
+
 /-- The statements that take apart the hidden variable `h` into the parts
 `ps`, from the index `i`: those of its own elements first, then those of
 each nested pattern, which `fuel` bounds. -/
@@ -65,6 +72,11 @@ def unpackInto (kind : PatternKind) : Nat → Name → List Expr → List Stmt
       | .call "$tuple" qs =>
         let inner := h ++ "." ++ toString i
         (Stmt.decl inner .unknown (some e), unpackInto kind fuel inner qs)
+      | .call "$var" [.call "$tuple" qs] =>
+        let inner := h ++ "." ++ toString i
+        (Stmt.decl inner .unknown (some e), unpackInto .var fuel inner qs)
+      | .call "$var" [.place q] => (PatternKind.var.bind q e, [])
+      | .call "$ref" [.place q] => (PatternKind.ref.bind q e, [])
       | .place q => (kind.bind q e, [])
       | p => (kind.bind (.deref "" p) e, [])
     parts.map (·.1) ++ parts.flatMap (·.2)
@@ -76,6 +88,10 @@ def unpackDepth : Nat := 64
 takes apart the value `e`, of the type `t` if the program writes it. -/
 def unpackStmts (kind : PatternKind) (ps : List Expr) (t : Ty) (e : Expr) : List Stmt :=
   .decl unpackName t (some e) :: unpackInto kind unpackDepth unpackName ps
+
+/-- The hidden variable of a `for` that stores each element into a place
+that exists, as in `for s.a in xs`. -/
+def targetName : Name := "$target"
 
 /-- The statements at the start of `ss` that take parts of a tuple, those
 of one pattern, and the ones after them. -/

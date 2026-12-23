@@ -9,7 +9,6 @@
     "optional/c_iter_empty": 1332,
     "optional/c_map": 1332,
     "optional/c_orelse_trivial": 1332,
-    "optional/c_value_temp": 1332,
     "optional/i_try_index": 1332
   }
 }

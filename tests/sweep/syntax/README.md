@@ -135,10 +135,17 @@ own; only their words are reserved here.
    right, where `=` may be `+=` and its like, and `P` is a pattern: an
    expression, `var` or `ref` with a name, or a tuple of these. `var a = b =
    3` declares only `a`. Each `P` may have a type, `P: T`. For a place that
-   already exists, `T` must be a type and **has no other effect**: with an
-   `Int` `x`, `x: String = 5` stores 5, and `x: Int8 = 300` stores 300
-   (`i897_other_type`, `an_narrow`). For `_: T = e`, the value must convert
-   to `T`. `x := e` stores into an existing variable, binds loosest, and is
+   already exists, `T` must be a type and **does not change what is
+   stored**: with an `Int` `x`, `x: String = 5` stores 5, and `x: Int8 = 300`
+   stores 300 (`i897_other_type`, `an_narrow`). Only a value whose parts take
+   their type from where it stands, a list literal, a tuple or a conditional,
+   is made as a `T` first, which must then fit the place (`ct_l_int`). With no
+   value, `x: T` needs a `T` that is a type and a place that is mutable.
+   For `_: T = e`, the value must convert to `T`. A link of a chain reads the
+   place it stores from: `a = b = e` is `b = e` and then `a = b`, with the
+   copy or the move at last use that `a = b` makes (`ch_k0`). A link with
+   `+=` gives `None` to the one before it. A `ref` in a chain needs a `ref`
+   after it. `x := e` stores into an existing variable, binds loosest, and is
    not read in a subscript (`st_walrus_sub`).
 
 9. **Loops and branches.** `else` may follow a `while` or `for`, at its
@@ -154,7 +161,13 @@ own; only their words are reserved here.
     nothing (`i1386_grid`, `i1386_trailing`). `x^` is a transfer unless the
     next token could start an operand: a name, a literal, an opening
     bracket, `-`, `+`, `~` or `not`, which make it an exclusive or
-    (`pr_xfer_minus`, `ma_trans_eol_deeper`). So `x^ * 2` and `x^ == 3` are
+    (`pr_xfer_minus`, `ma_trans_eol_deeper`). A constant has
+    no place, so its transfer is an error (`co_*`). Constants are the
+    literals and `None`; a number operator on constants, but not `and` and
+    `or`; `+` on two texts, but no other operator on one; and an integer
+    constant converted to a number type, but no other number. Of a converted
+    number `//`, `%` and `**` are none, nor is `**` of a float literal.
+    So `x^ * 2` and `x^ == 3` are
     errors. `var x` and `ref x` are read wherever an operand may stand, and
     between two operands as an operator that means nothing, so a missing
     `)` before a line with `var` is reported at that line (`va_call_2`).
@@ -271,18 +284,22 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 840 probes here and 476 in
+Steps 1 to 3 of the loop are done, with 1258 probes here and 549 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
   part of point 12, `Parse/FileScope.lean`) are done.
-- Chains of assignments, types on assignments and the other forms of points
-  7 to 11 are next.
+- Chains of assignments and types on assignments (`Parse/Assignment.lean`),
+  `type_of` (`Parse/TypeOf.lean`) and the other forms of points 7 to 11 are
+  done, but for a pattern, an element or `_` as the value of a chain
+  (`as_c_tuple`, `as_c_setitem`, `as_an_disc`), an element in a pattern of
+  `for` (`as_f_elem`), a method of a literal number or of an operator's
+  result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
 - The order of point 12, where a type error can come before a syntax error,
   is last.
 
-The model disagrees with 335 of the probes here, listed in `behind.json`, and
-reports another line for 31 of those in `tests/parse/`, marked `excused`.
+The model disagrees with 322 of the probes here, listed in `behind.json`, and
+reports another line for 22 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.

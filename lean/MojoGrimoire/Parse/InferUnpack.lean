@@ -150,7 +150,7 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
   | fuel + 1, h => do
     let ts ← (partsOf h ms).mapM fun
       | .assign p _ => ((inferPlace prog env p).ty).filter (· != .unknown)
-      | .decl x _ _ => targetTy prog env ms fuel x
+      | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
     pure (.struct (tupleName (ts.map Print.tyText)))
 

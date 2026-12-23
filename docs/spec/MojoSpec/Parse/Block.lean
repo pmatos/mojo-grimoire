@@ -43,13 +43,12 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
 s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
- & \mid & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~\mathit{pattern} = e \mid \_ : \mathit{type}~(= e)^? \\
- & \mid & p = e \mid p, \ldots, p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
+ & \mid & \mathit{assignment} \\
  & \mid & \mathsf{raise}~e^? \\
  & \mid & \mathsf{comptime}~x~(:\mathit{type})^? = e \mid \mathsf{comptime~assert}~e~(,~e)^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
@@ -89,14 +88,10 @@ the line of the `:` it is a statement of its own. A body
 that holds only the docstring, where it is no syntax error
 (`docstringOnly`), is read as $`\mathsf{pass}`.
 In the body of a trait's method, the statement `...` is read as
-$`\mathsf{pass}` and marks the method as a requirement. A
-statement that starts with unary `-`, `+`, `~` or `not` is an expression statement
-read by the full expression grammar. Otherwise, a statement that starts
-with a postfix chain is an assignment when the chain is a place followed
-by `=`, but the discard statement $`\_ = e` when the place is the name
-`_`, an augmented assignment, read as a call of its callee (`augCallee`),
-when it is followed by an augmented operator, and otherwise an expression
-whose first operand is that chain. The line where each statement starts is
+$`\mathsf{pass}` and marks the method as a requirement. Any other simple
+statement is an assignment, which the section before describes. A target `_` makes it
+the discard statement $`\_ = e`, and an augmented operator a call of its
+callee (`augCallee`). The line where each statement starts is
 recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
@@ -105,13 +100,14 @@ at its position in the expression, including in the condition of an
 `if` or a `while`. In `for x in e:`, the loop head holds
 `e` and the body begins with the implicit declaration of `x` on the
 header line. Thus `e` sees the enclosing scope and the body sees
-the counter unless `x` is the discard pattern `_`.
+the counter unless `x` is the discard pattern `_`. `for var x in e:` declares
+$`x` as a variable of its own, and `for p in e:` with a place $`p` that exists
+stores each element into it (`targetName`).
 A declaration $`\mathsf{var}~\_ = e`, with no type,
 declares nothing: it is the discard statement $`\_ = e`, and so is
-$`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
-type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
-$`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
-After any other place, a `:` is a syntax error.
+$`\mathsf{ref}~\_ = e`. The declaration named `_` that
+$`\_ : \mathit{type}~(= e)^?` and $`\mathsf{var}~\_ : \mathit{type}~(= e)^?`
+make declares nothing either.
 
 A `raise` takes an optional expression. A `try` block takes an `except`
 block, a `finally` block or both in that order. The `except` may name
@@ -132,22 +128,18 @@ name declares a constant, which is described with the constants of a file.
 ```pins
 MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 13079389419498801551
-
-MojoGrimoire.Parse.exprTail 12483881985887383024
+MojoGrimoire.Parse.simpleStmt 10480004993621963414
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 10277260525582116857
+MojoGrimoire.Parse.stmt 13659526559618658871
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 
 MojoGrimoire.Parse.stmts 6823830832748999153
 
-MojoGrimoire.Parse.patternRest 16388169622100272096
 
 MojoGrimoire.Parse.withRest 16013317879976728832
 
 MojoGrimoire.Parse.withTarget 14771965273433007421
-
 ```

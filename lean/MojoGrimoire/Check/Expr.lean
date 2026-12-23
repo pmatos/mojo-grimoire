@@ -282,6 +282,7 @@ index, or at the parameter `p^` is passed to, or a struct's getter
 (`subscriptTransfer`). -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
+  if constantPlace p then throw (CheckError.transferFromConstant p)
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   termination_by (sizeOf p, 1)
 

@@ -120,10 +120,10 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard rejects ["var a = [1]", "print(a.__cmp__([2]))"] (.unknownAttribute "Array" "__cmp__")
 #guard rejects ["var xs: List[Int] = [1]", "var ys: List[Int] = [2]",
   "print(xs.__lt__(ys))"] (.unknownAttribute "List" "__lt__")
--- A receiver that is no place is outside the subset (#206): the parser
--- rejects a literal, a call of `List[u]()` and a call's result.
-#guard runMain ["print([1].__lt__([2]))"] == none
-#guard runMain ["print(List[Int]().__eq__(List[Int]()))"] == none
+-- The receiver may be a literal or a new list (#1600). A call that gives a
+-- number is outside the subset (#206).
+#guard runMain ["print([1].__lt__([2]))"] == some (.finished ["True"])
+#guard runMain ["print(List[Int]().__eq__(List[Int]()))"] == some (.finished ["True"])
 #guard parseSubset ("\n".intercalate (pre ++ ["def main():", "    var a = [1]",
   "    print(len(a).__lt__(1))"])) matches .error (.outside _)
 
