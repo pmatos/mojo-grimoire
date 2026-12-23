@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.ForeignKinds
 
 /-!
 The checking of functions used as values and of calls of values (#418),
@@ -16,7 +17,8 @@ once the arguments are evaluated, the arguments are passed by the type's
 conventions, and the call gives the type's result, a value. A callee of
 any other type lacks the method `__call__`. Inference records the
 callee's type in the call, and the interpreter passes the arguments as
-that type says.
+that type says. A C function takes what a call passes, but for a `String`,
+and two calls of one agree on the kinds of values (`foreignEvent`, #1907).
 -/
 
 namespace MojoGrimoire.Check
@@ -59,6 +61,7 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
     callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1)) fun ks => do
         checkRaises (effect == .mayRaise)
+        if let some f := foreignCallee? c then instRecord (foreignEvent prog f ps r)
         finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
     match ← callee with

@@ -1,10 +1,11 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Turns
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Foreign
 
 /-!
 The uses of arguments given by keyword, and of the markers of parameters,
-that are outside the subset (#1740).
+that are outside the subset (#1740), and the calls of C functions that are.
 -/
 
 namespace MojoGrimoire.Parse
@@ -33,5 +34,27 @@ def functionValueOutside (prog : Program) (f : Name) : Option String :=
   if (prog.defaults.lookup f).any (!·.isEmpty) || (prog.markers.lookup f).any (·.star.isSome) then
     some "a function with default values or keyword-only parameters, used as a value"
   else none
+
+/-- The call of the C function `c`, of the type `t`, when it passes or takes
+values that the model does not pass to C (#1907). A `String` is an error of
+its own, and a type parameter stands for the types it has in the calls that
+run. The result of the type `NoneType`, which is not that of `None`, is only
+left unused (`resultUnused`). -/
+def foreignOutside (prog : Program) (t : Ty) (c : Expr) : Option String :=
+  match foreignCallee? c, t with
+  | some f, .fn ps r _ =>
+    let parameter (t : Ty) := prog.structs.any fun sd => sd.archetype && t == .struct sd.name
+    let known (t : Ty) := t matches .string | .str _ | .unknown || parameter t || (foreignKinds prog t).isSome
+    if r == .noneType then some "a value of the type `NoneType`"
+    else if known r && ps.toList.all (known ·.2.2) then none
+    else some s!"a type that a call of the C function `{f}` passes or takes"
+  | _, _ => none
+
+/-- The expression `e` of a statement that leaves its value unused, for what
+is outside the subset in it: a C function called for nothing may as well give
+an `Int`. -/
+def resultUnused : Expr → Expr
+  | .callValue (.fn ps .noneType x) c args => .callValue (.fn ps .int x) c args
+  | e => e
 
 end MojoGrimoire.Parse

@@ -25,7 +25,7 @@ is read once every operand of the operation is evaluated, and destroyed
 then. So inference puts `e` in its stead, unless `e` is made only of
 literals and operators: that literal stays, typed `Int`, since Mojo does
 not compute an index that holds it when it compiles the program. Passed
-`mut` or `ref`, the literal is a temporary, so it stays too
+`mut` or `ref`, it is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
@@ -37,9 +37,9 @@ than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 that holds a place whose value is not implicitly copyable and an element
 that does not fit `Int`: it keeps its own type, so its copies come first (#338, #763). A
 literal compared with an array or a list takes that operand's type when it
-fits (`MojoGrimoire.Parse.Compared`).
+fits (`Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first, as in Mojo: inference gives that type to what
+the type `t` of the first: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
 takes the type of its elements (#46). Passed to the built-in `len`, a
@@ -71,7 +71,7 @@ call whose operand is a struct that declares the method become calls of
 the method, as
 `MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is
 inferred as an argument of the method's other parameter (`inferArg`,
-`literalArg`), so that one passed `mut` or `ref` stays a temporary.
+`literalArg`), so that one passed `mut` or `ref` stays one.
 Functions used as values are inferred as `MojoGrimoire.Parse.InferFn`
 says (#418).
 Inference knows which
@@ -286,8 +286,9 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
   | .funRef f => (.funRef f, (findFun prog f).map funTy)
-  | .callValue _ c args =>
+  | .callValue s c args =>
     let (c', t) := inferExpr prog env .unknown c
+    let t := foreignType s c' (inferList prog env [] args) <|> t
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t
     (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)

@@ -1,4 +1,5 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.String
+import MojoGrimoire.Interp.Foreign
 import MojoGrimoire.Check.FnTypes
 
 /-!
@@ -11,7 +12,8 @@ the function takes `read`, since a function's name converts to such a
 type: the call then moves or copies the argument into a value of its own,
 which the function reads and which is destroyed once it returns, the last
 such argument first, before the call's other temporaries, as Mojo destroys
-it at the end of the conversion's wrapper.
+it at the end of the conversion's wrapper. A C function has no body in the
+program (`callForeign`, #1907).
 -/
 
 namespace MojoGrimoire.Interp
@@ -51,10 +53,16 @@ def callValueWith (prog : Program)
     (call : FunDecl → List Arg → (Result → List Arg → EvalM Unit) → EvalM Result)
     (destroy : Value → EvalM Unit) (fin : List Pending → EvalM Value → List Arg → EvalM Unit)
     (t : Ty) (c : Expr) (args : List Expr) : EvalM Result := do
-  let .fn tps _ _ := t | stuck "a call of a value with no function type"
+  let .fn tps result _ := t | stuck "a call of a value with no function type"
   let params := fnParamList tps
   let ps ← prepare (⟨.read, "%value", t⟩ :: params) (c :: args)
   let .value (.fn f) :: as ← load ps | stuck "a call of a value that is no function"
+  if let some g := foreignFunction? f then
+    let vs ← as.mapM (·.read)
+    release
+    let v ← callForeign prog g result vs
+    fin ps.tail (pure v) as
+    return .value v
   let some fd := findCallee prog f | stuck s!"unknown function {f}"
   let thunk := thunkArgs params (fd.params.filter (·.conv != .out))
   let as ← convertArgs thunk as

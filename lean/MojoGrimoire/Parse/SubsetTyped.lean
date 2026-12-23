@@ -53,7 +53,7 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: _)) =>
     (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
-  | .expr e | .discard e => Expr.typedOutside sc env e
+  | .expr e | .discard e => Expr.typedOutside sc env (resultUnused e)
   | .assign p e =>
     writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args

@@ -1,0 +1,47 @@
+import MojoGrimoire.Check.State
+
+/-!
+What a program and a C function pass each other (#1907).
+
+No declaration says what a C function takes, so each call of it does, with the
+types of its arguments and of its result. All calls of one C function that the
+program can reach agree on the kinds of these (`ForeignKind`), those in the
+library included: `print` calls `write` and `close`. A program with two that do
+not is rejected after every other error is looked for
+(`tests/sweep/c-calls/README.md`).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- What the instantiation of a call of the C function `f` finds, which passes
+values of the types `ps` and takes one of the type `r`: a `String` among them,
+which C cannot take, or their kinds. -/
+def foreignEvent (prog : Program) (f : Name) (ps : FnParams) (r : Ty) : InstEvent :=
+  let ts := ps.toList.map (·.2.2)
+  let kinds (t : Ty) : List ForeignKind := (foreignKinds prog t).getD []
+  if ts.any (· matches .string | .str _) then .fail (.violatedConstraint .string externalCall)
+  else .foreign f (ts.flatMap kinds) (kinds r)
+
+/-- Records the calls of C functions in the library's `print`. -/
+def recordPrint : CheckM Unit := do
+  instRecord (.foreign "write" [.half, .address, .word] [.word])
+  instRecord (.foreign "close" [.half] [.half])
+
+/-- Rejects the bodies `reached` of the program, given what the check of each
+of `bodies` records, when two calls in them of one C function do not agree on
+the kinds of what they pass and take. -/
+def checkForeign (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) (reached : List Name) :
+    Except Rejection Unit := do
+  let mut known : List (Name × List ForeignKind × List ForeignKind) := []
+  for (w, check) in bodies do
+    if reached.contains w then
+      if let .ok events := check.get then
+        for e in events do
+          if let .foreign f args result := e then
+            match known.lookup f with
+            | none => known := (f, args, result) :: known
+            | some kinds => if kinds != (args, result) then throw ⟨w, .conflictingSignature f⟩
+
+end MojoGrimoire.Check

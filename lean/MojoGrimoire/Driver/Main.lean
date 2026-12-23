@@ -92,6 +92,7 @@ def CheckError.className : CheckError → String
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
+  | .conflictingSignature .. => "conflictingSignature"
   | .unprovenConstraint .. => "unprovenConstraint"
   | .notMaterializable .. => "notMaterializable"
   | .failedEvaluation => "failedEvaluation"

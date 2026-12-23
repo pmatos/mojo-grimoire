@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.ReachedBodies
 
 /-!
@@ -86,6 +87,7 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
+      | .foreign .. => pure ()
     pure seen
 
 /-- The bodies of the program `prog` written in its source, each with where
@@ -306,13 +308,14 @@ def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
   pure last.events
 
 /-- Instantiates only the bodies called from `main`, using the explicit
-bodies `ir`, synthetic destructors and derived field comparisons. -/
+bodies `ir`, synthetic destructors and derived field comparisons. What
+their calls of C functions pass comes last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
   let bodies := declared ++ synthesizedDestructors decls ++ derivedEqualities decls
-  let _ ← instantiate bodies (bodies.length + 1) "main" []
-  pure ()
+  let reached ← instantiate bodies (bodies.length + 1) "main" []
+  checkForeign bodies reached
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=

@@ -13,9 +13,11 @@ open MojoGrimoire.Core
 
 /-- The type of the function `f` of the program used as a value
 (`funTy`), which instantiates `f` as a call of it does. The layout of a
-`print`, which is no function, stands for a literal (`TextLayout.mark`). -/
+`print`, which is no function, stands for a literal (`TextLayout.mark`). A C
+function has no type but where it is called (#1907). -/
 def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
   if isLayout f then return .str ""
+  if (foreignFunction? f).isSome then return .unknown
   let some fd := findFun prog f | throw (.unknownVariable f)
   instCall prog f
   pure (funTy fd)
@@ -23,12 +25,13 @@ def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
 /-- The type of the value `e` where a value of the type `t` is expected,
 given `value`, its check: a function of the program named as a value
 converts to `t` when its type converts to it (`nameConverts`), and any
-other value has the type `value` gives. -/
+other value has the type `value` gives. A C function is of the type of the call
+of it. -/
 def valueAt (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Ty :=
   match e with
   | .funRef f => do
     let u ← funRefTy prog f
-    pure (if nameConverts u t then t else u)
+    pure (if nameConverts u t || (foreignFunction? f).isSome then t else u)
   | _ => value
 
 /-- The type of the function `f` of the program named as a value, which

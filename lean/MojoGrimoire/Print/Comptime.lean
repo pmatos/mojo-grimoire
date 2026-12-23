@@ -1,8 +1,9 @@
 import MojoGrimoire.Print.Expr
+import MojoGrimoire.Core.Foreign
 
 /-!
 Printing what a program declares at compile time (#1814): parameters in
-brackets, claims, and constants.
+brackets, claims, and constants; and its imports.
 -/
 
 namespace MojoGrimoire.Print
@@ -49,9 +50,21 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
 
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all
-of them. -/
+of them. One that an import declares stands in the import (`importLines`). -/
 def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List String :=
-  (prog.constants.filter fun c => c.owner == owner && (c.before == k || (k == size && c.before > k))).map
+  (prog.constants.filter fun c =>
+      c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
     fun c => constText c.name c.sig c.ty c.value
+
+/-- The imports that the program `prog` needs: that of `Hasher`, when one of
+its functions or methods takes a hasher, and those of the functions that it
+imports and of the names of `std.ffi` that it declares (#1907). -/
+def importLines (prog : Program) : List String :=
+  let funs := prog.funs ++ prog.structs.flatMap (·.methods)
+  let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
+  let imports := [("std.math", prog.imported.filter mathFunctions.contains),
+    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign)]
+  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
+    imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 
 end MojoGrimoire.Print
