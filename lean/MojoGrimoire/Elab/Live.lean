@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.Reach
 import MojoGrimoire.Elab.Slots
 
 /-!
@@ -20,8 +21,9 @@ parser gives one that shadows a variable of an enclosing block a name of
 its own (`MojoGrimoire.Parse.unshadow`), so a name denotes one variable
 within its lexical scope. The slots that die after a
 simple statement follow from the slots it uses, moves and defines (`dying`).
-Elaboration drops user struct values, lists and arrays of them (`needsDrop`),
-and hidden slots that must live as long as a reference into them.
+Elaboration drops the values of every type whose end counts (`needsDrop`),
+numbers, texts and lists included, since the memory that they lie in ends
+with them (#1592), and hidden slots that must live as long as a reference into them.
 -/
 
 namespace MojoGrimoire.Elab
@@ -41,7 +43,9 @@ def indexUses (sl : Slots) : Place → List Place
   | .deref _ e => uses sl e
 
 /-- The slots that the expression `e` uses. A place uses its own slot and
-those its index expressions use; a temporary its hidden variable too. -/
+those its index expressions use; a temporary its hidden variable too. The
+right operand of `and` or `or` uses nothing when a literal on the left skips
+it (`shortCircuit`). -/
 def uses (sl : Slots) : Expr → List Place
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => []
   | .place p | .transfer p | .copy p => union (sl.of p) (indexUses sl p)
@@ -49,7 +53,7 @@ def uses (sl : Slots) : Expr → List Place
   | .method p m args =>
     union (if receiverEvaluated p m then union (sl.of p) (indexUses sl p) else []) (usesList sl args)
   | .unary _ a => uses sl a
-  | .binary _ a b => union (uses sl a) (uses sl b)
+  | .binary op a b => if shortCircuit op a then [] else union (uses sl a) (uses sl b)
   | .list _ es | .listInit _ es => usesList sl es
   | .withDrops e _ _ _ => uses sl e
   | .temp x e => union (sl.of (.var x)) (uses sl e)
@@ -104,7 +108,8 @@ def moves (sl : Slots) (e : Expr) (partsOnly := false) : List Place :=
   | .call _ args => movesList sl args partsOnly
   | .method p _ args => union (indexMoves sl p partsOnly) (movesList sl args partsOnly)
   | .unary _ a => moves sl a partsOnly
-  | .binary _ a b => union (moves sl a partsOnly) (moves sl b partsOnly)
+  | .binary op a b =>
+    if shortCircuit op a then [] else union (moves sl a partsOnly) (moves sl b partsOnly)
   | .list _ es | .listInit _ es => movesList sl es partsOnly
   | .withDrops e _ _ _ | .temp _ e => moves sl e partsOnly
   | .callValue _ c args => union (moves sl c partsOnly) (movesList sl args partsOnly)
@@ -192,11 +197,18 @@ def dying (sl : Slots) (s : Stmt) (gone after : List Place) : List Place :=
 
 mutual
 /-- The slots that the statement `s` assigns on every path through it: the
-slots an assignment defines, and those both branches of an `if` define. A
+slots an assignment defines, those both branches of an `if` define, and those
+that either block of a `finally`, or the protected body of a `try`, defines:
+an error before the assignment keeps alive what it needs (`edgeBlock`). A
 loop may run no iteration, so it defines none. -/
 def mustWrite (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
-  | .ifElse _ a b => (mustWriteBlock sl a []).filter (mustWriteBlock sl b []).contains
+  | .ifElse c a b =>
+    let yes := mustWriteBlock sl a []
+    if c == .call "$try" [] then yes
+    else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
+      union yes (mustWriteBlock sl b [])
+    else yes.filter (mustWriteBlock sl b []).contains
   | _ => []
 
 /-- The slots that the block `b` assigns on every path to its end, or in
@@ -217,13 +229,22 @@ def retained (sl : Slots) (mustWrite after : List Place) : Stmt → List Place
     !(splitPlace q).2.isEmpty && !mustWrite.contains q &&
       after.any fun a => belowPlace a q
 
-/-- Whether a value of type `t` is dropped. A range consists only of
-scalars and has no observable destruction. Its private loop copy stays
-available across a handler just like an integer counter (#239). -/
+/-- Whether a value of type `t` is dropped. The end of a number, a text, a
+list or a function prints nothing, but a pointer to it is dead from there on.
+A range has no end that a program can see. Its private loop copy stays
+available across a handler (#239). -/
 def needsDrop : Ty → Bool
   | t@(.struct _) => (rangeType? t).isNone
-  | .list t | .listIter t .consuming | .array t _ => needsDrop t
+  | .array t _ => needsDrop t
+  | .list _ | .listIter _ .consuming | .num _ | .bool | .string | .fn .. => true
   | _ => false
+
+/-- Whether an operation builds its result of type `t` in the place it is
+assigned to. A number, a `Bool` and a function are handed over and then
+stored. -/
+def builtInPlace : Ty → Bool
+  | .num _ | .bool | .fn .. => false
+  | t => needsDrop t
 
 /-- The places among `ps` that no other one holds: those left when a set of
 slots die together, since destroying an outer value destroys the parts it
@@ -330,5 +351,26 @@ def declaredBlock : List Stmt → List Place
   | [] => []
   | s :: rest => union (declared s) (declaredBlock rest)
 end
+
+mutual
+/-- The names that the statement `s` declares, before those in `acc`. -/
+def declaredNames (acc : List Name) : Stmt → List Name
+  | .decl x _ _ => x :: acc
+  | .ifElse _ a b => declaredNamesBlock (declaredNamesBlock acc b) a
+  | .whileLoop _ body => declaredNamesBlock acc body
+  | _ => acc
+
+/-- The names that the block `b` declares, before those in `acc`. -/
+def declaredNamesBlock (acc : List Name) : List Stmt → List Name
+  | [] => acc
+  | s :: rest => declaredNames (declaredNamesBlock acc rest) s
+end
+
+/-- The names that the block `b` declares more than once. -/
+def declaredAgain (b : List Stmt) : List Name := again (declaredNamesBlock [] b)
+where
+  again : List Name → List Name
+    | [] => []
+    | x :: xs => if xs.contains x then x :: again xs else again xs
 
 end MojoGrimoire.Elab

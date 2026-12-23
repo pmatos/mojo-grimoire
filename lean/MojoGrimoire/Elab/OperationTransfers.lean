@@ -33,7 +33,8 @@ theorem consumedIn_index (ctx : Ctx) (owned : List Place) (e : Expr) (partsOnly 
     simp [consumedIn, slot, consumedIndex_index _ _ p, consumedList_index _ _ args]
   | .call _ args | .list _ args | .listInit _ args =>
     simp [consumedIn, consumedList_index _ _ args]
-  | .binary _ a b => simp [consumedIn, consumedIn_index _ _ a, consumedIn_index _ _ b]
+  | .binary op a b =>
+    cases h : shortCircuit op a <;> simp [consumedIn, h, consumedIn_index _ _ a, consumedIn_index _ _ b]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [consumedIn, consumedIn_index _ _ a]
   | .place p | .transfer p | .copy p => simp [consumedIn, consumedIndex_index _ _ p]
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => simp [consumedIn]
@@ -166,11 +167,13 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
   | .binary op a b =>
-    simp only [elabExpr]
+    cases h : shortCircuit op a
+    case true => simp [elabExpr, h, mem_transferredIn, moves, consumedIn]
+    simp only [elabExpr, h, Bool.false_eq_true, ↓reduceIte]
     (repeat' split) <;>
       (simp only [Elaborated.op, Elaborated.opAt, mem_union_iff, elabExpr_transferred _ _ a,
         elabExpr_transferred _ _ b, elabLate_transferred _ a, elabLate_transferred _ b,
-        mem_transferredIn, moves, consumedIn]
+        mem_transferredIn, moves, consumedIn, h, Bool.false_eq_true, ↓reduceIte]
        grind)
   | .unary _ a =>
     simp [elabExpr, Elaborated.op, Elaborated.opAt, elabExpr_transferred _ _ a, mem_transferredIn,

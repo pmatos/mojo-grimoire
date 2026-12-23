@@ -198,6 +198,8 @@ def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
       guard (w.toInt == some 0)
       pure (.packed [])
     | .list es cap => do
+      -- A length that has ended leaves the list as it is.
+      if w.empty then return v
       let n ← w.toInt
       let len := es.length
       if n == len then return v

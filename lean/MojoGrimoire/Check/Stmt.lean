@@ -200,7 +200,8 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     if (← placeTy prog q).isNum then
       requireUnchanged prog q k
       let is ← intElemIndices prog p
-      recheckLocs prog (← is.mapM fun i => do pure ((← lateLocs prog i).filter (!dropCovered i ·), k))
+      recheckLocs prog (← is.mapM fun i => do
+        pure ((← lateLocs prog i).filter fun q => !dropCovered i q && !dropCovered e q, k))
       is.forM fun i => if i matches .withDrops (.call ..) .. then checkGetterLoad prog none [] i else pure ()
   changePlace prog p
   let (x, path) := splitPlace p

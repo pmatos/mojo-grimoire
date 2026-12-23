@@ -102,30 +102,16 @@ This rule explains the recorded result of every probe in this folder
 
 ## Status
 
-The model follows rules 1 to 4 and 7 since #1460. It is behind on 13 probes
+The model follows rules 1 to 4 and 7 since #1460, and rule 5 since the
+[ends around a statement that may raise](../raised-ends/README.md) (#1593).
+Three programs were held back until then, since what became of them with the
+ends of their values did not pass its own check: `e_handler_value_used_return`,
+`e_handler_value_used_break` and `r_test_after_finally`. It is behind on 5 probes
 (`behind.json`):
 
-- Rule 5: it keeps a value that only a handler, a cleanup or the code after
-  the `try` reads for the whole protected body, also on ways that never get
-  there (`e_*`, 6 probes, #1593). It keeps a variable that the cleanup
-  assigns whole for the `try` too, though nothing reads it any more
-  (`e_cleanup_assigns`, found by generated programs, #1866).
-- Rule 5, the other way round: when every path of the body leaves by a
-  `return` or a `break`, the model does not see that a call before it may
-  still reach the handler, destroys the value too early, and then gets stuck
-  when the handler reads it. A `try` with no `finally` shows the same. These
-  two programs are `e_handler_value_used_return.mojo.held` and
-  `e_handler_value_used_break.mojo.held`, held back since the elaborated
-  program does not pass its own check
-  ([held programs](../raising/README.md#probes), #1593).
-- `r_test_after_finally.mojo.held` is held back for the same reason: the
-  elaborated `try` may hold an `if 0` that releases nothing, which counts as
-  a constant test, and with one of those the check rejects the test of an
-  `Int` or a string anywhere in the program (#346). The program itself runs
-  right (#1866).
 - Rule 6, when the cleanup or a handler gives a field of the `deinit`
   parameter a new value or uses a field that another way does not
-  (`q_deinit_*`, 4 probes, #1592).
+  (`q_deinit_*`, 3 probes, #1592).
 - `v_cc_f_a` and `v_rp_f_a`: a field is copied where its last use before an
   assignment should move it. It is the same without a `finally` (#1594).
 
