@@ -60,7 +60,7 @@ MojoGrimoire.Comptime.shownField? 13151123624387481665
 
 MojoGrimoire.Comptime.literalText? 12015304527320906478
 
-MojoGrimoire.Comptime.unknownValue 16995886985897617742
+MojoGrimoire.Comptime.unknownValue 12401659971128880467
 
 MojoGrimoire.Comptime.valueOf 11965271589588478838
 
@@ -68,7 +68,7 @@ MojoGrimoire.Comptime.functionValue 12740714045942353144
 
 MojoGrimoire.Comptime.sizeOf 14886071694784537195
 
-MojoGrimoire.Comptime.applied 17829504567287923213
+MojoGrimoire.Comptime.applied 11886371057445102862
 
 MojoGrimoire.Comptime.headOf 13912312098473387964
 
@@ -76,7 +76,7 @@ MojoGrimoire.Comptime.memberMeaning 4817953787825844010
 
 MojoGrimoire.Comptime.knownStep 16850077701836152046
 
-MojoGrimoire.Comptime.meaningStep 7036167943287567310
+MojoGrimoire.Comptime.meaningStep 13817654790469344370
 
 MojoGrimoire.Comptime.tyStep 11561874496597695486
 ```

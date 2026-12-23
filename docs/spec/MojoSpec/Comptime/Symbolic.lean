@@ -20,8 +20,8 @@ declaration does.
 *Rule: parameters and claims of a declaration.* A parameter in brackets needs a
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
-name only. A default value and a claim must be valid for all values of the
-parameters. In the body, the claims are known to hold.
+name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
+parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -61,13 +61,13 @@ MojoGrimoire.Comptime.ordered 11907701958636521152
 
 MojoGrimoire.Comptime.withStrings 825255424217689967
 
-MojoGrimoire.Comptime.unknownParams 13648190960857967311
+MojoGrimoire.Comptime.unknownParams 4265624928965782027
 
-MojoGrimoire.Comptime.declaredClaims 13486538685228800169
+MojoGrimoire.Comptime.declaredClaims 16826614836923260329
 
-MojoGrimoire.Comptime.declaredConstants 11546831778536488778
+MojoGrimoire.Comptime.declaredConstants 5158319954987591647
 
-MojoGrimoire.Comptime.declaredPromises 11926951716383947395
+MojoGrimoire.Comptime.declaredPromises 10687841131998438733
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -77,11 +77,11 @@ MojoGrimoire.Comptime.plainSignature 13153977225682706256
 
 MojoGrimoire.Comptime.ofSelf 16711072889685448948
 
-MojoGrimoire.Comptime.declared 131691789823041703
+MojoGrimoire.Comptime.declared 17598485031285979628
 
-MojoGrimoire.Comptime.checkDeclared 9951915279711816873
+MojoGrimoire.Comptime.checkDeclared 1860021708273476582
 
-MojoGrimoire.Comptime.expand 10606236311273745565
+MojoGrimoire.Comptime.expand 5686321762716573113
 
 MojoGrimoire.Comptime.destroyed 11781953664531141585
 

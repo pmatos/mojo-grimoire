@@ -72,16 +72,19 @@ CONSTRAINT_NOTE = re.compile(r"note: (constraint failed: .*)")
 REBIND_NOTE = re.compile(
     r"note: error: (rebind input type '.*' does not match result type '.*')$"
 )
+EVALUATE_NOTE = "note: failed to compile-time evaluate function call"
 
 
 def first_error(stderr: str) -> str:
     """The message of the compiler's first error, without its location, with
-    the constraint or rebind note of a failed instantiation."""
+    the constraint or rebind note of a failed instantiation, or else the note
+    that code failed when it ran at compile time (#1814)."""
     lines = stderr.splitlines()
     for i, line in enumerate(lines):
         if m := ERROR_LINE.search(line):
             message = m.group(1).strip()
             if message == "function instantiation failed":
+                evaluated = False
                 for later in lines[i + 1 :]:
                     # A rebind note itself contains "error:" (#1413).
                     if n := REBIND_NOTE.search(later):
@@ -90,6 +93,9 @@ def first_error(stderr: str) -> str:
                         break
                     if n := CONSTRAINT_NOTE.search(later):
                         return f"{message}: {n.group(1).strip()}"
+                    evaluated = evaluated or later.endswith(EVALUATE_NOTE)
+                if evaluated:
+                    return f"{message}: {EVALUATE_NOTE.removeprefix('note: ')}"
             return message
     return stderr.strip().splitlines()[0] if stderr.strip() else ""
 

@@ -374,6 +374,7 @@
     "simd/s_slice_neg": 1813,
     "simd/s_slice_oob": 1813,
     "simd/s_split": 1813,
+    "simd/s_split1": 1813,
     "simd/s_split2": 1813,
     "simd/u_clampswap": 1813,
     "simd/u_nanminmax": 1813,

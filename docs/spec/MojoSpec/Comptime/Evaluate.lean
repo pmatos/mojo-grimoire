@@ -19,8 +19,8 @@ the one that a variable declared `var N = e` in the same place has.
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
 the chapter on execution. What it prints is lost. A run that raises, that
-indexes out of bounds or that fails in any other way makes the program
-invalid.
+indexes out of bounds or that fails in any other way is
+`failedEvaluation`.
 :::
 
 :::readable MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.writtenTy 2826077385029196137
 
 MojoGrimoire.Comptime.evalFuel 2122546974996498731
 
-MojoGrimoire.Comptime.evaluate 11222304321008504145
+MojoGrimoire.Comptime.evaluate 11483598167263215544
 
 MojoGrimoire.Comptime.elementValues 3190144216968652546
 

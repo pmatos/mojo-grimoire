@@ -13,8 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
 *Rule: using a constant in the running program.* A use of a constant makes a
 fresh value of it where it stands. Only a value of a type that is copied
-implicitly is made so. For any other type, such as a list, the use is an error:
-the program writes `materialize[N]()`, or asks for what it needs at compile
+implicitly is made so. For any other type, such as a list, the use is
+`notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there.
 :::
@@ -45,7 +45,8 @@ is called, as in `Self.T()`.
 :::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter.
+a literal, a constant or a parameter. A type that takes no parameters has no
+brackets: `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
@@ -60,13 +61,14 @@ that a claim or a `comptime if` may decide.
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration that it runs. The rest of the expression stays as it is.
+`N^`, for a constant or a type `N`, is `transferFromConstant`.
 :::
 
 ```pins
 
 MojoGrimoire.Comptime.madeImplicitly 7415615409097244947
 
-MojoGrimoire.Comptime.use 7215605559138055595
+MojoGrimoire.Comptime.use 11629992049526254385
 
 MojoGrimoire.Comptime.construct 8855728171880145987
 
@@ -80,7 +82,7 @@ MojoGrimoire.Comptime.candidates 3102624609596356333
 
 MojoGrimoire.Comptime.Name.mentions 14277435913673417033
 
-MojoGrimoire.Comptime.callOpen 5346137421820931107
+MojoGrimoire.Comptime.callOpen 16633661269878605781
 
 MojoGrimoire.Comptime.methodOpen 12795278576433549372
 
@@ -88,23 +90,23 @@ MojoGrimoire.Comptime.staticOpen 12702596534917417053
 
 MojoGrimoire.Comptime.isOpenMethod 8637304445111465955
 
-MojoGrimoire.Comptime.methodCall 16410436545726604863
+MojoGrimoire.Comptime.methodCall 7353878740628226118
 
-MojoGrimoire.Comptime.methodStep 17460856543036996461
+MojoGrimoire.Comptime.methodStep 6930180539072819291
 
 MojoGrimoire.Comptime.heldPlaceOf 3711005676241469282
 
 MojoGrimoire.Comptime.indexOf 2982238279517698996
 
-MojoGrimoire.Comptime.placeStep 11883990155657418187
+MojoGrimoire.Comptime.placeStep 8158468255104307766
 
 MojoGrimoire.Comptime.typeOrTraits? 2645138382988234399
 
-MojoGrimoire.Comptime.conforms 16050678047927174735
+MojoGrimoire.Comptime.conforms 833538801555278073
 
 MojoGrimoire.Comptime.sameType 4937005135687455312
 
-MojoGrimoire.Comptime.callStep 13439725637790688982
+MojoGrimoire.Comptime.callStep 17064192218547530441
 
-MojoGrimoire.Comptime.exprStep 17329201225827150145
+MojoGrimoire.Comptime.exprStep 6852739973419248882
 ```
