@@ -30,15 +30,10 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The statements `rest` without the destruction of the variable `y`, if it
-is among the destructions that they start with. -/
-def withoutDrop (y : Name) : List Stmt → Option (List Stmt)
-  | .drop p :: rest => if p == .var y then some rest else (withoutDrop y rest).map (.drop p :: ·)
-  | _ => none
-
 /-- Whether `e` is a call of a function, a method or an initializer that does
 not raise itself, whatever its operands do: it builds its result where the
-result goes. -/
+result goes, so a result that a new variable takes and that dies at once dies
+as the call ends (`unreadOf`). -/
 def buildsResult (prog : Program) : Expr → Bool
   | .withDrops e .. => buildsResult prog e
   | .call f _ => !callRaises prog f
@@ -46,6 +41,12 @@ def buildsResult (prog : Program) : Expr → Bool
   | .callValue (.fn _ _ effect) _ _ => effect != .mayRaise
   | .copy _ | .listInit _ [_] => true
   | _ => false
+
+/-- The statements `rest` without the destruction of the variable `y`, if it
+is among the destructions that they start with. -/
+def withoutDrop (y : Name) : List Stmt → Option (List Stmt)
+  | .drop p :: rest => if p == .var y then some rest else (withoutDrop y rest).map (.drop p :: ·)
+  | _ => none
 
 /-- Whether `e` copies through a pointer that may point to the variable `y`
 itself: that copy is made all the same (#1822). -/
@@ -57,8 +58,7 @@ def copiesItself (prog : Program) (env : TyEnv) (y : Name) : Expr → Bool
 
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
-(`unmadeOf`). When `s` gives a new variable the result of a call, which dies
-at once, it dies as the call ends (`unreadOf`). -/
+(`unmadeOf`). -/
 def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl y t (some e) =>
