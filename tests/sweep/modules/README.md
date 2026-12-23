@@ -211,9 +211,9 @@ Steps 1 to 4 of the loop are done: all 944 probes of the three folders, 454
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 863 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 868 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 81:
+`behind.json` list the other 76:
 
 - A constant that is only imported is checked in full, and so is a local
   `comptime` that nothing uses, in every file (`turns_flow_ct_named`,
