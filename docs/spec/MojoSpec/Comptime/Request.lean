@@ -30,7 +30,7 @@ a function they come in the order of the text, then those of what it calls,
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
 trait promises, come with it; any other method is reached when something calls
-it. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
 :::
 
@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.installMethod 4433525380204262610
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 6635100510446176904
+MojoGrimoire.Comptime.requestStruct 4354305538381021483
 
 MojoGrimoire.Comptime.requestMethod 13477663634410756752
 
