@@ -17,13 +17,14 @@ parameters take, with a name of its own.
 :::
 
 :::readable MojoGrimoire.Comptime.calledByLanguage MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
-*Rule: functions that are reached.* `main` is reached, and so is each
-function that the code of a reached one calls, once for each set of values of
-its parameters, whether or not the call runs. Errors that only values tell,
-such as a `comptime assert` that fails, are errors of reached code alone. Within
-a function they come in the order of the text, then those of what it calls,
-*the last call first*. A program that reaches a call of `inlined_assembly` or
-`llvm_intrinsic` is outside this semantics.
+*Rule: functions that are reached.* `main` is reached, and so is each function
+that the code of a reached one calls, once for each set of values of its
+parameters, whether or not the call runs. Errors that only values tell, such as
+a `comptime assert` that fails, are errors of reached code alone. Within a
+function they come in the order of the text, then those of what it calls,
+*the last call first*. The methods that the language itself calls, such as
+`write_to`, stand in every struct that is reached. A program that reaches a call
+of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod

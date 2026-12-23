@@ -54,11 +54,12 @@ as the function that asks for it.
 `SEEK_END` of `std.os` are the values 0, 1 and 2 of the type `UInt8`.
 :::
 
-:::readable MojoGrimoire.Parse.callsName MojoGrimoire.Parse.withDeclarations MojoGrimoire.Parse.inputLibrary MojoGrimoire.Parse.withInput
+:::readable MojoGrimoire.Parse.callsName MojoGrimoire.Parse.withDeclarations MojoGrimoire.Parse.mapConstants MojoGrimoire.Parse.inputLibrary MojoGrimoire.Parse.withInput
 *Definition: the library's declarations.* A program that uses one of these names
 and does not declare it is read with the declarations of the library after its
 own. `Path` stays unknown in a program that does not import it. The library's
-functions then use the type by a name that no program can write.
+functions then use the type by a name that no program can write. The names mean the
+same in the value of a constant.
 :::
 
 :::readable MojoGrimoire.Parse.unmodelledFileMember

@@ -219,6 +219,10 @@ def bindArguments (fd : FunDecl) : FunDecl :=
   if body == fd.body then fd else
   { fd with body := .decl argumentsVar (.list .string) (some (.call argumentsVar [])) :: body }
 
+/-- The program `prog` with `f` applied to the values of its constants. -/
+def mapConstants (prog : Program) (f : Expr → Expr) : Program :=
+  { prog with constants := prog.constants.map fun c => { c with value := c.value.map (Expr.mapIn id f) } }
+
 /-- The declarations of the library that the program `prog`, with the tokens
 `toks`, uses to read what surrounds it, and whether it uses its arguments. -/
 def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
@@ -251,14 +255,18 @@ def withInput (toks : List Token) (prog : Program) (bodies : List (Declared × L
   let joins := lib.funs.any (·.name == "join")
   let outputs := (descriptorSources.map (·.1)).filter fun x => lib.funs.any (·.name == "$" ++ x)
   let (prog, bodies) := if whence.isEmpty && !joins && outputs.isEmpty then (prog, bodies) else
+    let bind (outputs : List Name) (e : Expr) := bindOutput outputs (bindWhence whence (if joins then bindJoin e else e))
     let f (fd : FunDecl) :=
       let outputs := outputs.filter fun x => !(fd.params.any (·.name == x) || blockDeclares x fd.body)
-      FunDecl.mapIn id (fun e => bindOutput outputs (bindWhence whence (if joins then bindJoin e else e))) fd
-    (mapFuns prog f, bodies.map fun (d, lines) => ({ d with decl := f d.decl }, lines))
+      FunDecl.mapIn id (bind outputs) fd
+    (mapConstants (mapFuns prog f) (bind outputs), bodies.map fun (d, lines) => ({ d with decl := f d.decl }, lines))
   if lib.structs.isEmpty && lib.funs.isEmpty then (prog, bodies) else
   let prog := withDeclarations prog lib
   if !arguments then (prog, bodies) else
-  (mapFuns prog bindArguments, bodies.map fun (d, lines) =>
+  let list : Expr → Expr
+    | .call "argv" [] => .call argumentsVar []
+    | e => e
+  (mapConstants (mapFuns prog bindArguments) list, bodies.map fun (d, lines) =>
     let decl := bindArguments d.decl
     ({ d with decl }, if decl.body.length > d.decl.body.length then lines.headD d.line :: lines else lines))
 
