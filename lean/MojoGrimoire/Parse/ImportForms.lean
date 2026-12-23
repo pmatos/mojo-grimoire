@@ -33,7 +33,9 @@ inductive ImportForm where
 /-- Reads the dots that start the name of a module. -/
 def leadingDots : Nat → P Nat
   | 0 => pure 0
-  | n + 1 => do if ← acceptSym "." then return (← leadingDots n) + 1 else return 0
+  | n + 1 => do
+    if ← acceptSym "..." then return (← leadingDots n) + 3
+    if ← acceptSym "." then return (← leadingDots n) + 1 else return 0
 
 /-- Reads the parts of the name of a module. -/
 def moduleParts : Nat → P (List Name)
