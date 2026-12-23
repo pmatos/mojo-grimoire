@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Optional
 
-/-! Printing types and the conventions of parameters. -/
+/-! Printing types, strings and the conventions of parameters. -/
 
 namespace MojoGrimoire.Print
 
@@ -22,6 +22,22 @@ of a function type, the name can be the type itself. -/
 def paramConvText (c : Conv) (first : Name) : String :=
   if c == .read && ["imm", "mut", "out", "deinit", "read"].contains first then "imm "
   else convText c
+
+/-- A double-quoted string. Fixed-width escapes for control characters
+remain unambiguous even when a digit follows. -/
+def stringText (s : String) : String :=
+  let body := s.foldl (fun acc c =>
+    match c with
+    | '"' => acc ++ "\\\""
+    | '\\' => acc ++ "\\\\"
+    | '\n' => acc ++ "\\n"
+    | '\r' => acc ++ "\\r"
+    | '\t' => acc ++ "\\t"
+    | _ =>
+      if c.toNat < 32 || c.toNat == 127 then
+        ((acc ++ "\\x").push (c.toNat / 16).digitChar).push (c.toNat % 16).digitChar
+      else acc.push c) "\""
+  body.push '"'
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves

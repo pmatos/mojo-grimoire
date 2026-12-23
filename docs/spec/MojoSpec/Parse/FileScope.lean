@@ -64,7 +64,7 @@ MojoGrimoire.Parse.bareLine 6167949144787141093
 
 MojoGrimoire.Parse.indentedNext 8992572772926255498
 
-MojoGrimoire.Parse.nameError 17752726603101213771
+MojoGrimoire.Parse.nameError 17077890906158184927
 
 
 MojoGrimoire.Parse.fileLineError 2072287562252760595

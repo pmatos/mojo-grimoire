@@ -1,0 +1,151 @@
+import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Print.Type
+import MojoGrimoire.Core.Comptime
+
+/-!
+The arguments in brackets of a declaration with parameters (#1814), as in
+`Box[Int]`, `f[n + 1, b=True](x)` and `Array[T, n]`.
+
+Which of them are types and which are values depends on the declaration, so
+the parser keeps their text, in one spelling whatever spaces the file has:
+`Box[Int]` is a type named by its text, and `f[n + 1, b=True]` a name.
+Whether the text is one of arguments is known where it is read: each is a
+value, a type, or `_` or `*` for one that is left out, after the name of its
+parameter and `=` if it has one.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The spelling of a token inside brackets. -/
+def spellToken : Tok → String
+  | .ident x => x
+  | .int n => toString n
+  | .float d => s!"{d.coefficient}e{d.exponent}"
+  | .str s => Print.stringText s
+  | .sym s => s
+  | .lineSemi _ | .newline | .indent _ | .dedent => ""
+
+/-- Whether a value may end with the token `t`, so that `-`, `*` or `[`
+after it goes on with that value. -/
+def endsValue : Tok → Bool
+  | .ident x => !["and", "or", "not", "if", "else", "in", "is", "comptime"].contains x
+  | .int _ | .float _ | .str _ => true
+  | .sym s => s == ")" || s == "]"
+  | _ => false
+
+/-- Whether a space stands between the tokens `a` and `b`, where `before` is
+the token before `a`. -/
+def spaced (before : Option Tok) (a b : Tok) : Bool :=
+  let closing := [.sym "]", .sym ")", .sym ",", .sym ".", .sym ":", .sym "="].contains b
+  let opening := [.sym "[", .sym "(", .sym ".", .sym "~", .sym "="].contains a
+  let bracket := (b == .sym "[" || b == .sym "(") && endsValue a
+  let unary := (a == .sym "-" || a == .sym "+" || a == .sym "*") && !before.any endsValue
+  !(closing || opening || bracket || unary)
+
+/-- The text of the tokens `ts` in one spelling, where `before` is the token
+before them. -/
+def spell (before : Option Tok) : List Tok → String
+  | [] => ""
+  | [a] => spellToken a
+  | a :: b :: ts =>
+    spellToken a ++ (if spaced before a b then " " else "") ++ spell (some a) (b :: ts)
+
+/-- The tokens up to the bracket that closes the first `depth` that are
+open, with it, and those after it. -/
+def closedBrackets : Nat → List Token → Option (List Tok × List Token)
+  | _, [] => none
+  | depth, t :: ts =>
+    let depth := if [.sym "[", .sym "("].contains t.tok then depth + 1
+      else if [.sym "]", .sym ")"].contains t.tok then depth - 1 else depth
+    if depth == 0 then some ([t.tok], ts) else
+      (closedBrackets depth ts).map fun (inner, rest) => (t.tok :: inner, rest)
+
+/-- An argument in brackets: the name of its parameter, if it is written,
+and the value or the type (`typeValue`). One left out is the name `_` or
+`*`. -/
+abbrev BracketArg := Option Name × Expr
+
+/-- Reads what `p` does when `,` or the closing `]` follows it, and nothing
+otherwise. -/
+def wholeArg {α : Type} (p : P α) : P (Except SyntaxError α) := do
+  match p.run (← get) with
+  | .error e => pure (.error e)
+  | .ok (a, st) =>
+    if st.toks.head?.any fun t => t.tok == .sym "," || t.tok == .sym "]" then
+      set st
+      pure (.ok a)
+    else pure (.error ⟨st.toks.head?.elim 0 (·.line), "expected `]`"⟩)
+
+/-- Reads one argument in brackets, with `value` and `type` as the readers of
+a value and of a type. -/
+def bracketArg (value : P Expr) (type : P Ty) : P BracketArg := do
+  let x ← match ← peek, ← peek2 with
+    | some (.ident x), some (.sym "=") => do let _ ← next; let _ ← next; pure (some x)
+    | _, _ => pure none
+  match ← peek, ← peek2 with
+  | some (.sym "*"), some (.sym ",") | some (.sym "*"), some (.sym "]") =>
+    let _ ← next
+    return (x, .place (.var "*"))
+  | _, _ => pure ()
+  match ← wholeArg value with
+  | .ok e => pure (x, e)
+  | .error e => match ← wholeArg type with
+    | .ok t => pure (x, typeValue t)
+    | .error _ => throw e
+
+/-- Reads the arguments in brackets after their `[`, up to their `]`. -/
+def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
+  | 0 => fail "too many arguments in brackets"
+  | n + 1 => do
+    if ← acceptSym "]" then return []
+    let a ← bracketArg value type
+    if ← acceptSym "," then return a :: (← bracketArgs value type n)
+    expectSym "]"
+    return [a]
+
+/-- Reads brackets with arguments, from their `[`, and gives their text. The
+arguments are read with `value` and `type` too, so that brackets that hold
+anything else are a syntax error. -/
+def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
+  let st ← get
+  expectSym "["
+  let _ ← bracketArgs value type fuel
+  let some (inner, _) := closedBrackets 0 st.toks | fail "expected `]`"
+  pure (spell none inner)
+
+/-- Reads the brackets after the name of a type, and the members after it,
+such as `.T`, if there are any, and gives their text. -/
+def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
+  | 0 => fail "a type too deeply nested"
+  | n + 1 => do
+    if ← atSym "[" then
+      let s ← bracketText value type n
+      return s ++ (← typeSuffix value type n)
+    if ← acceptSym "." then
+      let some (.ident x) ← peek | fail "expected a name"
+      let _ ← next
+      return "." ++ x ++ (← typeSuffix value type n)
+    return ""
+
+/-- The place that the brackets after the place `p` name, when they are
+arguments of a declaration with parameters and no index of a value: several
+of them, a type that is no value, or one with the name of its parameter.
+`index` reads an index. -/
+def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
+    P (Option Place) := do
+  let st ← get
+  let named (x : Name) : P (Option Name) := do
+    if st.locals.contains x || !(← atSym "[") then return none
+    let ordinary : Bool := match index.run { st with toks := st.toks.drop 1 } with
+      | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
+      | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
+    if ordinary then return none
+    return some (x ++ (← bracketText value type fuel))
+  match p with
+  | .var g => return (← named g).map .var
+  | .field q m => return (← named m).map (.field q)
+  | _ => return none
+
+end MojoGrimoire.Parse
