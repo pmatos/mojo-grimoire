@@ -1,7 +1,0 @@
-{
-  "program": 52101435144874,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "implicitCopy",
-  "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"
-}
