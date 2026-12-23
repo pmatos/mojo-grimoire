@@ -25,6 +25,10 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (check : Fit → CheckM (List (List Place × Nat)))
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
+  -- The conditions of an operation on vectors come after its arguments.
+  let finish := fun marks => do
+    (vectorFault f).forM instThrow
+    finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
     else if literalOperatorCall f && op.any (·.overloaded) then .overload f
     else if (op matches some (.compare .eq) | some (.compare .ne)) && !stringLiteralCall f then
@@ -39,7 +43,6 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
     fun marks => do
       if op matches some .toInt then checkRaises true
-      (vectorFault f).forM instThrow
       if op matches some (.format _) then checkRaises !(stringLiteralCall f)
       finish marks
 

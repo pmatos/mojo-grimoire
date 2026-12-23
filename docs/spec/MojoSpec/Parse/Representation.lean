@@ -48,7 +48,7 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 14911603085048320806
+MojoGrimoire.Parse.structText 8985736087911258646
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 

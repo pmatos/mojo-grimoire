@@ -22,12 +22,13 @@ with its program, the type that it returns and its `out` parameter, if that
 is its result.
 :::
 
-:::readable MojoGrimoire.Parse.bindTargets
+:::readable MojoGrimoire.Parse.bindTargets MojoGrimoire.Parse.bindWrites
 *Rule: a destination in its block.* The values that a write saves before
 it runs, as *Destinations of writes* says, are declared in order in the
 block of the write, each in scope for the next and for the write. The
 element that `p op= e` reads through a getter, to write it through a
-setter, is read after the value (`lateStore`).
+setter, is read after the value (`lateStore`). A value that is saved too is
+made after them.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.returned
@@ -44,14 +45,16 @@ those before it. Any other stands for itself.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferWrites 7010843375137480018
+MojoGrimoire.Parse.inferWrites 3151589341881937885
 
 
 MojoGrimoire.Parse.BodyScope 16237397474548308021
 
-MojoGrimoire.Parse.bindTargets 10661570952047311062
+MojoGrimoire.Parse.bindTargets 16453781042715693165
 
 MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
 
 MojoGrimoire.Parse.BodyScope.inferLine 10994571980036277118
+
+MojoGrimoire.Parse.bindWrites 16273566265606892049
 ```
