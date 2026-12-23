@@ -1,11 +1,10 @@
-import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
-import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
+import MojoGrimoire.Parse.StructSlices
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -20,9 +19,8 @@ unless it declares one. A literal takes the type expected where it
 stands: the declared type of its variable, the type of the place it is
 assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
-A literal `[e]` of one `Int` element where an `Int` is expected is the
-value of `e`, as Mojo's `SIMD` initializer from a list literal
-makes it (#103). Mojo reads it as it reads the operand `e`: a place in it
+A literal `[e]` of one `Int` element where an `Int` is expected is an
+`Int`, the value of `e` (#103). Mojo reads it as it reads the operand `e`: a place in it
 is read once every operand of the operation is evaluated, and destroyed
 then. So inference puts `e` in its stead, unless `e` is made only of
 literals and operators: that literal stays, typed `Int`, since Mojo does
@@ -31,24 +29,23 @@ not compute an index that holds it when it compiles the program. Passed
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
-its elements, as SIMD's initializer takes them; the checker rejects it
+its elements; the checker rejects it
 (#153, #154). An `Int` is also expected by a list, array or `Int`
 index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 (#160), but for a literal on the left of a comparison or arithmetic operation
 that holds a place whose value is not implicitly copyable and an element
 that does not fit `Int`: it keeps its own type, so its copies come first (#338, #763). A
-literal compared with an array or a list is expected to have that
-operand's type when it fits it, as `MojoGrimoire.Parse.Compared` says.
+literal compared with an array or a list takes that operand's type when it
+fits (`MojoGrimoire.Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first, as in Mojo: inference gives that type to what
+the type `t` of the first: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
 takes the type of its elements (#46). Passed to the built-in `len`, a
 literal with no type expected is expected to have the type `Array[t, n]`
 of its first element's type `t`, which this rule gives when that element
-is such a literal, so that its other elements are converted to `t`, as
-the compiler converts the literal to `len`'s parameter; an empty literal,
+is such a literal, so that its other elements are converted to `t`; an empty literal,
 or one whose first element is, has none (`inferLenLiteral`, #341). What
 inference cannot find stays `unknown`, which the checker rejects as a type
 that may not be declared, once it has checked the initializer, whose own
@@ -61,8 +58,7 @@ checker rejects it, once it has typed the arguments (#176), unless the
 variable has function type or its struct declares `__call__`. So does a method call `p.m(…)` of
 a field `m`, when the receiver's struct has no method `m`: a field whose
 struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
-follows the same rule. A field of function type calls its value,
-including a field named `copy`. A method call whose
+follows the same rule. A field of function type calls its value. A method call whose
 receiver is no variable in scope but names a struct of the program is the
 call of the method as a function, `S.m`, with the method's parameters and
 the receiver first, which `S.m(r, …)` then passes by the method's `self`
@@ -80,8 +76,7 @@ says (#418).
 Inference knows which
 variables may not change, so that a method whose `mut` parameter an
 operand cannot be passed to is not chosen: a `ref` binding may change
-what it points to when its target, once inferred, may, as the checker's
-`refTarget` reads it. The value of an
+what it points to when its target, once inferred, may. The value of an
 assignment through a setter is read as it is evaluated (`eagerValue`). A
 user-defined subscript passed `mut` or `ref`, bound with `ref` or
 returned by reference stays a place without calling the getter (#198).
@@ -106,6 +101,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
     let ⟨p', t, _⟩ := inferPlace prog env p
+    if let some (e, t) := env.listSlice prog p' t i fun _ => inferExpr prog env .unknown i then ⟨.deref "$refSlice" e, t, false⟩ else
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
@@ -138,6 +134,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if textTy qt then
       stringCall "__getitem__" (stringReceiver q') [(inferExpr prog env .unknown i).1]
     else
+    if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
     match declaredMethod prog qt "__getitem__" with
     | some (s, fd) =>
       let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
@@ -169,8 +166,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
-    if let some r := expectedCase prog exp f args (inferArgs prog env · args) then r else
-    if let some r := identityCall prog f (inferList prog env [] args) then r else
+    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
+      (identityCall prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
@@ -223,6 +220,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _ => none
     if let some r := element then r else
     let ⟨p', pt, _⟩ := inferPlace prog env p
+    if let some r := env.structSlice prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)

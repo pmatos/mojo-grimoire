@@ -224,6 +224,12 @@ Two other errors concern how much of a value has been initialized.
   range requires an explicit step; …”. The human ruled them on
   2026-12-16 (#1028, #1331). So do the notes on a float index, on a `List`
   from a float range and on an FP8 range's length.
+  “must be integral”, for a float given to a function of `std.bit`, and the
+  note on a `prefetch` for writing of a place that is read-only, are the
+  same (#1906).
+- An `Atomic` that is read with a release ordering or written with an
+  acquire ordering gives `'pop.load' op invalid atomic ordering 'release'`
+  and the like, without a function's name, and `violatedConstraint` (#1906).
 - The errors of the template of a literal's `format`, each a note on a
   failed function instantiation (“constraint failed: Index 2 not in
   \*args”, a single curly brace left unclosed, mixed indexing, a missing

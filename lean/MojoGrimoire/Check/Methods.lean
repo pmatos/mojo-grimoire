@@ -180,7 +180,7 @@ def seqCallMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) :
     CheckM (Option CheckError) := do
   match BinOp.ofMethod m, args with
   | some op, [a] => pure (seqMisfit op (some t) (← operandTy prog a))
-  | _, _ => sliceMisfit (operandTy prog) m args
+  | _, _ => sliceMisfit t (operandTy prog) m args
 
 /-- The error of the operator `op` that the type `ta` of its operand
 gives, when it is known: the method that the type lacks. -/
