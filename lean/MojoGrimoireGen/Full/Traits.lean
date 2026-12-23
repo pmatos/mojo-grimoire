@@ -73,7 +73,7 @@ def genMethod (env : Env) (sh : Shape) (owner : Name) (m : MInfo) : G FunDecl :=
       else do pure [.ret (some (← genE env m.result sh.exprDepth))]
     pure (shown :: raised ++ rest)
   let (ss, _) ← body.run
-    { vars := params.reverse.map var, raises := m.raises }
+    { vars := params.reverse.map var, raises := m.raises, sums := false }
   pure ⟨m.name, params, m.result, ss, none, m.raises⟩
 
 /-- The trait `K{i}`, which may inherit the last one of `env`. -/

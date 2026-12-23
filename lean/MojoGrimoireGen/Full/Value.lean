@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Optional
+import MojoGrimoireGen.Full.Conditional
 
 /-!
 Expressions of every type of the subset, nested at most a given depth
@@ -27,26 +27,6 @@ def orLeaf (env : Env) (t : Ty) (gs : List (Nat × GC (Option Expr))) : GC Expr 
   | some e => pure e
   | none => leaf env t env.fuel
 
-/-- A place of an integer type that the program uses, or a floating-point
-one when `floats` holds. -/
-def numberPlace (env : Env) (floats : Bool) : GC (Option Place) := do
-  let types := env.features.numbers.filter fun n => floats || n.isInt
-  let some n ← choose? types | pure none
-  readPlace env (.num n)
-
-/-- An operation on a place of type `Int` that the program has only when it
-draws number types: a bitwise one, or one whose right operand is guarded
-(`guardedOp`). Its left operand is never a literal, which would make it an
-operation on exact numbers. -/
-def intOperation (env : Env) : GC (Option Expr) := do
-  let some p ← readPlace env .int | pure none
-  if ← lift (chance 1 3) then
-    let some q ← readPlace env .int | pure none
-    pure (some (.binary (← lift (pick [.bitAnd, .bitOr, .bitXor] .bitAnd)) (.place p) (.place q)))
-  else
-    let (op, e) ← lift (guardedOp .int true)
-    pure (some (.binary op (.place p) e))
-
 /-- The functions that the statement may call: one that is declared
 `raises` only where an error may leave. -/
 def callable (env : Env) (c : Ctx) : List FInfo :=
@@ -68,6 +48,8 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
   | d + 1 => do
     if env.optionals.contains (optionalTy t) && (← lift (chance 1 5)) then
       if let some e ← attempt (heldOf env t d) then return e
+    if env.features.conditionals && (← lift (chance 1 7)) then
+      if let some e ← attempt (conditionalOf env t d) then return e
     let calls := if env.features.calls then 2 else 0
     let numbers := if env.features.numbers.isEmpty then 0 else 1
     let traits := if env.traits.isEmpty then 0 else 2
@@ -137,7 +119,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           -- An `Optional` compared with another, or with a value it could hold.
           let some t ← choose? (env.optionals.filter printable) | pure none
           let some p ← readPlace env t | pure none
-          let e ← optionalFor env t d
+          let e ← optionalFor env t d (typed := false)
           let op ← lift (pick [.eq, .ne] .eq)
           pure (some (if ← lift (chance 1 4) then .binary op e.1 (.place p) else .binary op (.place p) e.1))),
         (if env.tuples.isEmpty then 0 else 1, do
@@ -272,16 +254,47 @@ def heldOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
     pure (some (.method p "or_else" [← genE env t d]))]
 termination_by (d, 5)
 
+/-- The condition of a conditional expression: a `Bool`, or a string, which
+is tested for being empty. -/
+def condition (env : Env) (d : Nat) : GC Expr := do
+  if env.features.strings && (← lift (chance 1 6)) then
+    if let some p ← readPlace env .string then return emptyTest (.place p)
+  genE env .bool d
+termination_by (d, 1)
+
+/-- `a if c else b` of two values of the type `t`, or `o.value() if o else e`
+for an optional variable that may hold one. -/
+def conditionalOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
+  if env.copying t == .implicit && (← lift (chance 1 4)) then
+    let c ← get
+    if let some v ← choose? (c.vars.filter fun v => v.ty == optionalTy t && readable c v) then
+      markBusy v.name
+      let o := Expr.place (.var v.name)
+      let e ← genE env t d
+      return some (← lift (pick [conditional o (.place (valueOf (.var v.name))) e,
+        conditional (isNone (.var v.name)) e (.place (valueOf (.var v.name)))] e))
+  let some c ← readingTest (condition env d) | pure none
+  let a ← genE env t d
+  let b ← genE env t d
+  if a matches .transfer _ && b matches .place _ || a matches .place _ && b matches .transfer _ then return none
+  pure (some (conditional c a b))
+termination_by (d, 2)
+
 /-- A value where an `Optional` of the type `t` is expected, and whether it
-holds one on every path: `None`, a value that it can hold, or one of the
-type itself. -/
-def optionalFor (env : Env) (t : Ty) (d : Nat) : GC (Expr × Bool) := do
+holds one on every path: `None`, a value that it can hold, one of the type
+itself, or, where the arms of a conditional expression convert too (`typed`),
+one that chooses between a value and `None`. -/
+def optionalFor (env : Env) (t : Ty) (d : Nat) (typed : Bool := true) : GC (Expr × Bool) := do
   let u := (heldTy? t).getD .int
+  if typed && env.features.conditionals && (← lift (chance 1 4)) then
+    if let some c ← attempt (readingTest (condition env d)) then
+      let e ← genE env u d
+      return (← lift (pick [conditional c e noneLit, conditional c noneLit e] e), false)
   if ← lift (chance 1 5) then return (noneLit, false)
   if ← lift (chance 1 2) then return (← genE env u d, true)
   let e ← genE env t d
   pure (e, surelyHolds (← get) e)
-termination_by (d, 1)
+termination_by (d, 2)
 
 /-- The operands of an operator on the number type `n`, one of which is
 `a`: the other has the type too, or is a bare literal, which takes it, on
@@ -317,7 +330,7 @@ def callOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   let args ← fi.params.mapM fun p => genArg env p d
   let some args := args.mapM id | pure none
   pure (some (← callExpr fi args))
-termination_by (d, 3)
+termination_by (d, 4)
 
 /-- A call `p.m(e)` or `S.m(e)` of a method that a struct or type parameter
 has from a trait and that gives a `t`. -/
@@ -332,6 +345,14 @@ def traitCallOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   let some (p, v?, m) ← choose? options | pure none
   if let some v := v? then for x in v.name :: v.roots do markBusy x
   pure (some (.method p m.name [← genE env m.arg d]))
+termination_by (d, 2)
+
+/-- `p if c else q` for a `mut` or `ref` parameter of type `t`, which locks
+both. -/
+def chosenPlace (env : Env) (t : Ty) (d : Nat) (places : Ctx → List (Place × Var)) : GC (Option Expr) := do
+  let some (e, vs) ← conditionalPlace t (condition env d) places | pure none
+  for v in vs do markPassed v
+  pure (some e)
 termination_by (d, 2)
 
 /-- An argument for the parameter `p`, or `none` when no place fits a
@@ -350,25 +371,35 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
   if p.ty == .string && (p.conv == .read || p.conv == .owned) && (← lift (chance 1 4)) then
     return some (← lift textLit)
   if (heldTy? p.ty).isSome && (p.conv == .read || p.conv == .owned) && (← lift (chance 1 3)) then
-    return some (← optionalFor env p.ty d).1
+    return some (← optionalFor env p.ty d (typed := false)).1
   match p.conv, p.ty with
   | .read, .num _ | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
   | .read, t => do
+    if env.features.conditionals && (← lift (chance 1 5)) then
+      if let some (e, vs) ← attempt (conditionalPlace t (condition env d) (readablePlaces env · t)) then
+        for v in vs do markBusy v.name
+        return some e
     if ← lift (chance 2 3) then
       if let some q ← readPlace env t then return some (.place q)
     pure (some (← genE env t d))
   | .ref, t => do
+    if env.features.conditionals && (← lift (chance 1 5)) then
+      if let some e ← attempt (chosenPlace env t d fun c => (readablePlaces env c t).filter (passable c ·.2)) then
+        return some e
     let c ← get
     let some (q, v) ← choose? ((readablePlaces env c t).filter fun (_, v) => passable c v) | pure none
     markPassed v
     pure (some (.place q))
   | .mutable, t => do
+    if env.features.conditionals && (← lift (chance 1 5)) then
+      if let some e ← attempt (chosenPlace env t d fun c => (mutablePlaces env c t).filter (passable c ·.2)) then
+        return some e
     let c ← get
     let some (q, v) ← choose? ((mutablePlaces env c t).filter fun (_, v) => passable c v) | pure none
     markPassed v
     pure (some (.place q))
   | _, _ => pure none
-termination_by (d, 2)
+termination_by (d, 3)
 end
 
 end MojoGrimoireGen.Full

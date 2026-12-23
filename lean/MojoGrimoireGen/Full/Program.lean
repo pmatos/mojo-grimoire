@@ -39,7 +39,7 @@ def genFeatures : G Features := do
          transfers := ← chance 3 4, loops := ← chance 3 4,
          fors := ← chance 3 4, exits := ← chance 3 4, owners := ← chance 1 2,
          numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
-         tuples := ← chance 1 2, optionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
+         tuples := ← chance 1 2, optionals := ← chance 1 2, conditionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do

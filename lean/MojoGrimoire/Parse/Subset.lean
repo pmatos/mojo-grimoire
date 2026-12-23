@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Comptime.Symbolic
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -253,42 +254,68 @@ def overloadOutside (prog : Program) (all : List Declared) :
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
     else overloadOutside prog all (d :: seen) rest
 
-/-- The line of the first code of compile time, whose tokens are `toks`: a
-word `comptime` that names no method, or the first line when only parameters
-in brackets are such code (#1814). -/
-def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
-  let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
-  let afterOther := (toks.zip toks.tail).find? fun (t, u) => u.tok == .ident "comptime" && !names t.tok
-  let first := toks.head?.filter (·.tok == .ident "comptime")
-  (first <|> afterOther.map (·.2)).map (·.line) <|>
-    if prog.signatures.isEmpty then none else some 1
-
-/-- The first construct outside the subset of the program `raw`, as parsed
-from the tokens `toks` with `bodies` and `declared` (`parseTokens`). Within
-the two body walks an unsupported loop takes precedence over its own
-iterable and body on the same line. The separate checks of type applications
-and declarations retain their priority on a tie. Code of compile time is
-outside the subset wherever it stands. -/
-def firstOutside (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
-    (declared : List Declared) : Option Outside :=
-  if let some l := comptimeLine raw toks then some ⟨l, outsideComptime⟩ else
-  let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
+/-- The first construct outside the subset of the program `raw`, whose
+functions and methods are `declared`, and `bodies` with the lines of their
+statements, in the order of the file. Within the two walks of the bodies an
+unsupported loop takes precedence over its own iterable and body on the same
+line. -/
+def programOutside (raw : Program) (bodies : List (Declared × List Nat)) (declared : List Declared) :
+    Option Outside :=
   let syntaxBody := outsideSubset raw bodies
   let body := match typedOutsideSubset raw bodies with
     | some (l, .loopHeader) => Outside.first (some ⟨l, outsideFor⟩) syntaxBody
     | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
     | none => syntaxBody
-  Outside.first applied (Outside.first (outSelfOutside declared)
+  Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared)
-      (Outside.first (defaultOutside raw declared) body)))
+      (Outside.first (defaultOutside raw declared) body))
+
+/-- The functions and the methods of the program `prog`, as if each were
+declared on the line `line`. -/
+def declaredOn (line : Nat) (prog : Program) : List Declared :=
+  let one (owner : Option Name) (fd : FunDecl) : Declared := ⟨owner, line, fd, fd.raises, {}⟩
+  prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
+    (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
+
+/-- The line of the first code of compile time, whose tokens are `toks`: a
+word `comptime` that names no method, a call of `materialize` or of
+`conforms_to`, or the first line when only parameters in brackets are such
+code (#1814). -/
+def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
+  let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
+  let calls (t : Tok) : Bool := t == .sym "(" || t == .sym "["
+  let before := (.newline : Tok) :: toks.map (·.tok)
+  let after := (toks.map (·.tok)).drop 1 ++ [.newline]
+  let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
+    (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
+  first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
+
+/-- The program of the subset that `raw` is, as parsed from the tokens `toks`
+with `bodies` and `declared` (`parseTokens`), or its first construct outside
+the subset (`programOutside`). The separate checks of type applications and
+declarations retain their priority on a tie. A program with compile-time code
+is first replaced by the one without it that runs as it does
+(`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
+reported where such code first stands. -/
+def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
+    (declared : List Declared) : Except ReadError Program := do
+  if let some line := comptimeLine raw toks then
+    let outside (p : Program) : Option String :=
+      let ds := declaredOn line p
+      (programOutside p (ds.map (·, [])) ds).map (·.message)
+    match Comptime.expand outside raw with
+    | .ok prog => return inferRaw prog
+    | .error (.rejected r) => throw (.rejected r)
+    | .error (.outside what) => throw (.outside ⟨line, what⟩)
+  let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
+  if let some o := Outside.first applied (programOutside raw bodies declared) then throw (ReadError.outside o)
+  pure (inferRaw raw)
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
-`parse` does, unless it has a syntax error or a construct outside the
-subset (`firstOutside`). -/
+`parse` does, unless it has a syntax error, a construct outside the subset or
+an error of its compile-time code (`subsetProgram`). -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  let toks ← (lex source).mapError ReadError.syntax
-  if let some o := firstOutside toks raw bodies declared then throw (ReadError.outside o)
-  pure (inferRaw raw)
+  subsetProgram (← (lex source).mapError ReadError.syntax) raw bodies declared
 
 end MojoGrimoire.Parse

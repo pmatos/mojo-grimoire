@@ -32,8 +32,8 @@ type may have members after its brackets, as in `Box[Int].T`.
 :::readable MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
-hold several of them, one with the name of its parameter, or a type that is
-no value. A single value, or a slice, reads as an index, and is an argument
+hold several of them, one with the name of its parameter, a type that is
+no value, or nothing before the arguments of a call, as in `f[](x)`. A single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 
@@ -61,5 +61,5 @@ MojoGrimoire.Parse.bracketText 13831638157349042690
 
 MojoGrimoire.Parse.typeSuffix 7830648190242919937
 
-MojoGrimoire.Parse.appliedPlace 13522503932498323658
+MojoGrimoire.Parse.appliedPlace 13310787564490909017
 ```

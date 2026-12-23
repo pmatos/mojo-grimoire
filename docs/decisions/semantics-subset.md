@@ -174,7 +174,9 @@ The excluded constructs, each temporary:
   `String` name the struct when the program declares one of that name.
 - The human ruled on 2026-12-11 (#977) that a compile-time member on any
   receiver is outside the subset until compile-time parameters are
-  modelled in Phase 6. This applies to reads, calls and assignments.
+  modelled. The constants of the program's own structs and traits
+  [are now](semantics-compile-time.md); the members of the library's types
+  still wait. This applies to reads, calls and assignments.
   The rejected alternative was to model types as values and evaluate the
   flags now. The receiver's inferred type determines which names count
   (`MojoGrimoire.Parse.compileTimeMember`), as probed on the pin.

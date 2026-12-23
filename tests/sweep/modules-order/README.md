@@ -89,6 +89,6 @@ kind.
 
 ## Status
 
-All 405 probes are recorded and explained. The model agrees on 339 of them.
+All 405 probes are recorded and explained. The model agrees on 371 of them.
 What the others need, and the state of the feature, is in
 [modules](../modules/README.md#status).

@@ -1,0 +1,46 @@
+{
+ "template": "deaths.template",
+ "cases": [
+  {
+   "name": "death_return_rest",
+   "statements": [
+    "def f[n: Int]():\n    var a = L(1)\n    var b = L(2)\n    comptime if n > 0:\n        print(\"chosen\")\n        return\n    rd(b)\n    rd(a)\ndef main():\n    f[1]()\n    f[0]()"
+   ],
+   "outcome": "finished",
+   "stdout": [
+    "del 2",
+    "del 1",
+    "chosen",
+    "rd 2",
+    "del 2",
+    "rd 1",
+    "del 1"
+   ]
+  },
+  {
+   "name": "death_return_rest_for",
+   "statements": [
+    "def f[n: Int]():\n    var a = L(1)\n    comptime for i in range(3):\n        var b = L(10 + i)\n        comptime if i == n:\n            print(\"stop\", i)\n            return\n        rd(b)\n        rd(a)\ndef main():\n    f[1]()\n    f[7]()"
+   ],
+   "outcome": "finished",
+   "stdout": [
+    "rd 10",
+    "del 10",
+    "rd 1",
+    "del 11",
+    "del 1",
+    "stop 1",
+    "rd 10",
+    "del 10",
+    "rd 1",
+    "rd 11",
+    "del 11",
+    "rd 1",
+    "rd 12",
+    "del 12",
+    "rd 1",
+    "del 1"
+   ]
+  }
+ ]
+}

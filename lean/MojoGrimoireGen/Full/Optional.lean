@@ -37,6 +37,7 @@ def isNone (p : Place) (negated : Bool := false) : Expr :=
 every path. -/
 def surelyHolds (c : Ctx) : Expr → Bool
   | .list _ es => !es.isEmpty
+  | .call "$if" [_, a, b] => surelyHolds c a && surelyHolds c b
   | .transfer (.var x) | .copy (.var x) | .place (.var x) => (c.var? x).any (·.minLen > 0)
   | _ => false
 

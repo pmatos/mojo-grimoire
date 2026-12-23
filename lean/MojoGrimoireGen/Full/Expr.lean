@@ -191,4 +191,24 @@ def leaves (env : Env) (ts : List Ty) (fuel : Nat) : GC (List Expr) :=
     pure (e :: (← leaves env rest fuel))
 end
 
+/-- A place of an integer type that the program uses, or a floating-point
+one when `floats` holds. -/
+def numberPlace (env : Env) (floats : Bool) : GC (Option Place) := do
+  let types := env.features.numbers.filter fun n => floats || n.isInt
+  let some n ← choose? types | pure none
+  readPlace env (.num n)
+
+/-- An operation on a place of type `Int` that the program has only when it
+draws number types: a bitwise one, or one whose right operand is guarded
+(`guardedOp`). Its left operand is never a literal, which would make it an
+operation on exact numbers. -/
+def intOperation (env : Env) : GC (Option Expr) := do
+  let some p ← readPlace env .int | pure none
+  if ← lift (chance 1 3) then
+    let some q ← readPlace env .int | pure none
+    pure (some (.binary (← lift (pick [.bitAnd, .bitOr, .bitXor] .bitAnd)) (.place p) (.place q)))
+  else
+    let (op, e) ← lift (guardedOp .int true)
+    pure (some (.binary op (.place p) e))
+
 end MojoGrimoireGen.Full

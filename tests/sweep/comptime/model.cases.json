@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "const_docstring", "statements": ["comptime N = 3\n\"\"\"The number.\"\"\"\ncomptime M = N + 1\n\"\"\"One more.\"\"\"\ndef main():\n    print(N, M)"], "outcome": "finished", "stdout": ["3 4"]},
+{"name": "use_turn_keyword", "statements": ["@fieldwise_init\nstruct S(ImplicitlyCopyable):\n    var n: Int\n    def __init__(out self, *, copy: Self):\n        self.n = copy.n\n        print(\"copy\", self.n)\n    def __deinit__(deinit self):\n        print(\"del\", self.n)\ndef g(n: Int) -> S:\n    print(\"g\", n)\n    return S(n)\ndef three(a: S, b: S, c: S):\n    print(\"three\", a.n, b.n, c.n)\ncomptime C = S(1)\ndef main():\n    three(c=g(3), a=C, b=g(2))"], "outcome": "finished", "stdout": ["g 3", "g 2", "three 1 2 3", "del 1", "del 2", "del 3"]}
+]}

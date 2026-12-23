@@ -1,0 +1,68 @@
+# Current decisions: compile-time code
+
+This page continues [semantics.md](semantics.md) with constants, parameters
+in brackets, `where`, the statements `comptime if`, `for` and `assert`, and
+structs and traits with such members (#1814). The rule and its probes are in
+[tests/sweep/comptime](../../tests/sweep/comptime/README.md) and the three
+folders that it names.
+
+## A program without it takes its place
+
+The rule says that compile-time code does what the same code would do at run
+time, and that its results are values in the program. So the model has no
+second semantics for it. `MojoGrimoire.Comptime.expand` takes the program as
+parsed and gives one without compile-time code, which then goes through
+inference, the checks, elaboration and the interpreter as any program does. A
+constant is computed by running a program that prints nothing and gives its
+value (`MojoGrimoire.Comptime.Evaluate`).
+
+The alternatives were to add parameters and constants to the core language, or
+to expand after inference. The first would have changed every pass and the
+soundness statement. The second would need types for code whose types depend
+on values not known yet. A program with no compile-time code does not go
+through `expand`.
+
+In a program of several files `expand` takes the joined program, so a constant
+of another file is one like any other.
+
+## Checked once, then copied
+
+`expand` goes through the program twice.
+
+1. Every declaration is checked once, called or not. A parameter that is a
+   type is an archetype, as for a
+   [generic function](semantics-struct-traits.md), and one that is a value is
+   a variable of unknown value. Whether two such values are the same, and
+   whether a condition is known, is told by their normal forms
+   (`MojoGrimoire.Comptime.Norm`). The errors of the types and paths come from
+   the ordinary checks of that program.
+2. From `main`, each function or struct that is reached is copied once for
+   each set of values. The errors that need the values come from here, in the
+   order of point 11 of the rule.
+
+What the first pass finds known decides a branch in the second, so a
+condition counts as known or not in the same way in both.
+
+## A constant is made last in a call
+
+In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
+expansion writes such a call with its arguments in the order they are made and
+gives their turns, as for [keyword arguments](semantics-keyword-arguments.md).
+
+## Errors with no class
+
+Several errors of compile-time code have no class yet (`unclassed`, see
+[the classes](conformance-classes.md#compile-time-errors-with-no-class)). The
+probes that record no class agree with any rejection.
+
+## What waits
+
+- The names of a declaration's copies, such as `f__v1`, show in the
+  declaration that a rejection names.
+- A construct outside the subset is reported at the line of the first
+  compile-time code of the file, since a copy has no line of its own.
+- The probes left in the four folders' `behind.json` need other features,
+  such as `min` and `max` (#1824), chained comparisons (#1819) and literals of
+  a `Dict` (#1770).
+- A copy is checked again with all other copies, so the time grows faster than
+  the length of a long program.

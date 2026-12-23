@@ -1,0 +1,76 @@
+import VersoManual
+import MojoGrimoire.Comptime.Statement
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Statements of compile-time code: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.truth MojoGrimoire.Comptime.Arm MojoGrimoire.Comptime.armsOf MojoGrimoire.Comptime.chooseArm
+*Rule: `comptime if`.* The branch whose condition holds is the one that runs,
+and the others leave no code. Errors that only values tell are not errors of a
+branch that is not chosen.
+:::
+
+:::readable MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
+*Rule: values that another branch uses.* Unless its condition is known in
+every instance, a `comptime if` is an `if` for the death of values: a variable
+that only another branch reads dies where the chosen one begins. When the
+chosen branch does not go on, what follows the `comptime if` is read by the
+others.
+:::
+
+:::readable MojoGrimoire.Comptime.visited MojoGrimoire.Comptime.roundsLoop
+*Rule: `comptime for`.* The body runs once for each value of a `range`, a list
+or an array known at compile time, with the variable of the loop as a constant.
+`break` and `continue` work as in a loop of the running program, and the
+variables declared in the body die at the end of each round.
+:::
+
+:::readable MojoGrimoire.Comptime.Read MojoGrimoire.Comptime.stmtStep
+*Definition: reading a statement.* A constant in a block leaves no code.
+`comptime assert c, m` leaves none either, and its condition must hold in every
+instance that is reached. A constant is not a place: it is `immutablePlace` to
+assign to it. A constant that is discarded, `_ = N`, is not made. A branch of an
+`if` whose condition is known is not reached.
+:::
+
+:::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.blockStep
+*Rule: after the end of a path.* What follows a `return` or a `raise` is not
+reached. When the `return` stands in the chosen branch of a `comptime if`, the
+calls that follow are not reached, but each `comptime assert`, condition and
+constant that follows is.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.truth 14916105540223990053
+
+MojoGrimoire.Comptime.Arm 5482073541588125660
+
+MojoGrimoire.Comptime.armsOf 5539770391603656598
+
+MojoGrimoire.Comptime.chooseArm 10727715780931189739
+
+MojoGrimoire.Comptime.usesOf 7220657075473228316
+
+MojoGrimoire.Comptime.neverTaken 18324413044283875662
+
+MojoGrimoire.Comptime.Scope.inside 5291033855400062989
+
+MojoGrimoire.Comptime.visited 4557724609842542608
+
+MojoGrimoire.Comptime.roundsLoop 3653205802651125102
+
+MojoGrimoire.Comptime.Read 8005683075298439364
+
+MojoGrimoire.Comptime.stmtStep 12806104764708667218
+
+MojoGrimoire.Comptime.computeRest 3063298114368167503
+
+MojoGrimoire.Comptime.blockStep 16780569898760479295
+```

@@ -31,7 +31,9 @@ does what the same code would do at run time.
    that die on leaving the first `if` come before those that die on leaving
    the second (`death_elif_ret_*`, `death_elif_both_*`,
    `death_three_else_*`; the programs `_ct` and `_rt` of a pair differ in
-   nothing else, and pairs without `elif` agree).
+   nothing else, and pairs without `elif` agree). What follows the statement
+   counts even when the chosen branch returns: a value that only the rest
+   uses dies at the start of that branch (`death_return_rest*`).
 4. **`comptime for x in e:`** runs the body once for each element of a
    constant `e`: a range, a list, a string or a value of a struct with
    `__iter__` (`for_range`, `for_list*`, `error_ctfor_*` in
@@ -57,7 +59,8 @@ does what the same code would do at run time.
    - `and`, `or` and a conditional expression are known in `comptime if`
      when the left side is known and either decides or leaves a known right
      side. In a run-time `if` they never are (`known_and`, `known_rt_and`,
-     `known_tern`, `known_rt_tern`). `b or True` is not known.
+     `known_tern`, `known_rt_tern`). `b or True` is not known. A conditional
+     expression with two equal known branches is known (`known_tern_same`).
    - Not known, although constant: a call of a function, `min` and `len`
      included; `//`, `%` and `**` on a constant declared `Int`; a constant
      declared `Float64`; `==` of strings; a field of a constant; a
@@ -93,4 +96,4 @@ none. The model's change needs a class, or a ruling, for each
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 375 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 377 probes.
