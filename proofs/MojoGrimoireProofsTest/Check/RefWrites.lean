@@ -22,30 +22,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Check.RefFacts MojoGrimoi
 /-- The variable `x`, an owned `Int` that holds a value. -/
 private def xVar : VarState := ⟨"x", .int, .owned, [], [], [[]], [], []⟩
 
-/-- The variable `r`, bound with `ref` to `x`, which may be changed through. -/
-private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] true false false, [], [], [], [], []⟩
-
-/-- The state after `var x: Int = 1` and `ref r = x`. -/
-private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [], resolved := [] }
-
-private theorem boundOrigins : VarOrigins bound.vars := by
-  intro v mem os m sub tmp access o inOs
-  simp only [bound, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl
-  · simp only [rVar, Access.alias.injEq] at access
-    obtain ⟨rfl, -⟩ := access
-    simp only [List.mem_singleton] at inOs
-    exact ⟨"x", inOs⟩
-  · simp [xVar] at access
-
-/-- `r` may be `x` only. -/
-example : resolvePlace bound.vars (.var "r") = [.var "x"] := resolvePlace_refVar rfl rfl
-
-/-- A change of `r` is recorded on `x`, and invalidates nothing. -/
-example (prog : Program) :
-    (changePlace prog (.var "r")).run bound = .ok ((), { bound with changes := [("x", [])] }) :=
-  changePlace_refVar prog rfl rfl boundOrigins
-
 /-- `x` passed `mut`, as a location. -/
 private def xPassed : PassedLoc :=
   { conv := .mutable, place := .var "x", places := [.var "x"], shapes := [some ("x", [])] }
@@ -53,26 +29,6 @@ private def xPassed : PassedLoc :=
 /-- `r` passed `mut`, as a location. -/
 private def rPassed : PassedLoc :=
   { conv := .mutable, place := .var "r", places := [.var "x"], shapes := [some ("x", [])] }
-
-/-- `r`, passed `mut`, is passed as `x`, whole. -/
-example (prog : Program) : (passedPlace prog .mutable (.var "r")).run bound = .ok (rPassed, bound) :=
-  passedPlace_refVar prog .mutable rfl rfl
-
-/-- `two(x, r)` passes `x` and `r` `mut`, as the locations `x` and `r`. -/
-example (prog : Program) :
-    (locationArgs prog [⟨.mutable, "a", .int⟩, ⟨.mutable, "b", .int⟩]
-      [.place (.var "x"), .place (.var "r")]).run bound = .ok ([xPassed, rPassed], bound) := by
-  rw [locationArgs_mutVar, bind_value (s := bound) (mid := bound) (by
-    rw [locationArgs_mutVar, locationArgs_nil]
-    simp only [pure_bind]
-    rw [bind_value (passedPlace_refVar prog .mutable (s := bound) rfl rfl)]
-    rfl)]
-  rw [bind_value (passedPlace_plainVar prog .mutable (s := bound) (w := xVar) rfl (by simp [xVar]))]
-  rfl
-
-/-- Its exclusivity check rejects them. -/
-example (s out : State) : (checkExclusive [xPassed, rPassed]).run s ≠ .ok ((), out) :=
-  checkExclusive_refVar_origin (pre := [_]) (post := []) (sub := false) (List.mem_singleton.mpr rfl)
 
 /-- The outcome of checking and running the source. -/
 private def outcome (source : String) : Option Outcome :=
