@@ -35,6 +35,7 @@ def importable : List (String × List Name) :=
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),
    ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
    ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
