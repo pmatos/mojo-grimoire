@@ -49,7 +49,7 @@ value converts (`fnConverts`), or a quoted literal to `String`.
 *Rule: a pointer that does not convert.* Where a variable, a place or a result
 takes a pointer that does not convert to its type, the error is
 `typeMismatch`, or, when only the origins differ and the expected pointer can
-only read, an error with no class of its own.
+only read, `unprovenConstraint`.
 :::
 
 :::readable MojoGrimoire.Check.checkTemp

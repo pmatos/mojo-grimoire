@@ -17,7 +17,8 @@ message gets a new class only where no older class says the same.
 
 - `unprovenConstraint` is a `where` clause that may hold but that nothing at
   the call shows. One that is known to be false is `violatedConstraint`, and
-  the compiler tells the two apart.
+  the compiler tells the two apart. A pointer whose origin does not convert
+  gives the same message, for the initializer of the pointer (#1822).
 - `failedEvaluation` covers every way in which code fails when it runs at
   compile time, such as an index out of range. A failed instantiation with
   no note still has no class, so the runner keeps this note with the message,

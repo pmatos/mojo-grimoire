@@ -48,8 +48,8 @@ both at once: it may name more places than $`x` and give up changing it.
 :::readable MojoGrimoire.Check.pointerMismatch
 *Rule: the error of a conversion.* A pointer that does not convert is
 `typeMismatch` when the expected pointer can change its target, or when neither
-origin names a place. A failed conversion to a pointer that only reads has an
-error with no class of its own. As the argument of a call it is
+origin names a place. A failed conversion to a pointer that only reads
+is `unprovenConstraint`. As the argument of a call it is
 `typeMismatch`.
 :::
 

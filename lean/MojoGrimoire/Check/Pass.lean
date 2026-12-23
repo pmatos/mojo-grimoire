@@ -53,11 +53,11 @@ def expect (expected actual : Ty) : CheckM Unit :=
     throw (CheckError.typeMismatch expected actual)
 
 /-- The error of a value of the type `actual` where a variable, a place or a
-result of the type `expected` takes it: that of a pointer has no class of its
-own when it can only read, or when the origins name no place (#1822). -/
+result of the type `expected` takes it: a pointer that only reads is made by an
+initializer whose claim about the two origins nothing shows to hold (#1822). -/
 def misfitPointer (expected actual : Ty) : CheckError :=
   if pointerMismatch actual expected then .typeMismatch expected actual
-  else .unclassed "a pointer whose origin does not convert"
+  else .unprovenConstraint "__init__"
 
 /-- Records the value put into the hidden variable `x` by an elaborated
 temporary expression. The slot is owned, empty and of the value's type.

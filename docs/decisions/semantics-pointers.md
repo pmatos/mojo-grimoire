@@ -50,6 +50,6 @@ each use. The model has no such use, so it marks a function that has both the
 pointer and a value whose destruction shows (`TyEnv.pointersOutside`). The other
 gaps are in Appendix A.
 
-The type of a conversion that fails between two origins has no class yet, as
-Mojo's message, "lacking evidence to prove correctness", names no error of the
-decision log. It is `CheckError.unclassed`.
+A conversion that fails between two origins, to a pointer that only reads, is
+`unprovenConstraint` of `__init__`: Mojo's message is that of a claim that
+nothing shows to hold ([conformance-classes-comptime.md](conformance-classes-comptime.md)).

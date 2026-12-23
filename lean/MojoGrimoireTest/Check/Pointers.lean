@@ -42,7 +42,7 @@ private def value : List String :=
     "var q: ImmPointer[Int, origin_of(a)] = Pointer(to=a)", "print(p[], q[])"]
   ["1 1"]
 #guard rejects ["var a = 1", "var b = 2", "var p = Pointer(to=a)",
-    "var q: ImmPointer[Int, origin_of(a, b)] = p", "print(q[], b)"] (· matches .unclassed _)
+    "var q: ImmPointer[Int, origin_of(a, b)] = p", "print(q[], b)"] (· matches .unprovenConstraint _)
 #guard rejects ["var a = 1", "var b = 2", "var p: Pointer[Int, origin_of(b)] = Pointer(to=a)",
     "print(p[], b)"] (· matches .typeMismatch ..)
 #guard rejects ["var xs: List[Int] = [1]",
