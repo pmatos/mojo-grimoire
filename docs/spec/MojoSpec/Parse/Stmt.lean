@@ -166,7 +166,7 @@ MojoGrimoire.Parse.parseTokens 17335002129467165363
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 5375322623909895029
+MojoGrimoire.Parse.simpleMember 2357845173180550311
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
@@ -183,4 +183,6 @@ MojoGrimoire.Parse.caseMember 14406581460200085018
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
 MojoGrimoire.Parse.declaration 14088671183354755420
+
+MojoGrimoire.Parse.memberDocstring 5489863560108077644
 ```

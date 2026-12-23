@@ -178,7 +178,7 @@ MojoGrimoire.Parse.OpenBlock 9609113542345418393
 
 MojoGrimoire.Parse.Layout 3880564593295791258
 
-MojoGrimoire.Parse.Layout.names 9695813674373152766
+MojoGrimoire.Parse.Layout.names 3017298721977741543
 
 MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
 
@@ -188,7 +188,7 @@ MojoGrimoire.Parse.Layout.goesOn 98259889181514420
 
 MojoGrimoire.Parse.Layout.goesOnInGroup 12256181387182526806
 
-MojoGrimoire.Parse.Layout.misplacedName 9825181298242937303
+MojoGrimoire.Parse.Layout.misplacedName 334934894597836619
 
 MojoGrimoire.Parse.Layout.breakLine 13215867447493901839
 
@@ -198,7 +198,7 @@ MojoGrimoire.Parse.closeBlocks 5085196706209022852
 
 MojoGrimoire.Parse.Layout.newLine 686773425266952559
 
-MojoGrimoire.Parse.Layout.step 18445436750058747977
+MojoGrimoire.Parse.Layout.step 16447853014791891694
 
 MojoGrimoire.Parse.Layout.close 15524577071971141406
 

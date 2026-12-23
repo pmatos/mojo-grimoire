@@ -29,9 +29,8 @@ The compiler resolves a struct's declaration, in step 2, in this order
    `order/type_435_signature_*`); the rest of the struct
    waits. A struct that the signature does not name, which a field's
    name, the body or a field's type reaches, has its conformances
-   checked after the origin (`order/type_435_unnamed_*`); the compiler
-   checks them where a body first refers to the struct, which the model
-   does not yet do (#790). Then its fields
+   checked after the origin (`order/type_435_unnamed_*`), or where a body
+   refers to the struct ([names](semantics-names.md)). Then its fields
    have distinct names, and no method has a field's name.
    Then a `TrivialRegisterPassable` struct with a destructor breaks its
    trait, `traitConformance`, before the destructor's shape, the fields'

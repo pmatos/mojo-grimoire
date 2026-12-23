@@ -105,7 +105,7 @@ MojoGrimoire.Parse.statementError 6910731711506250190
 
 MojoGrimoire.Parse.LineWalk 16197347835640687993
 
-MojoGrimoire.Parse.walkLines 456262802604870898
+MojoGrimoire.Parse.walkLines 1692220959081590867
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 

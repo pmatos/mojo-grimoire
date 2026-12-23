@@ -98,8 +98,8 @@ private def m (name ps r ret : String) : List String :=
 -- checked at the first lookup, before a misfit of the argument (#200).
 #guard runLines (withT [m "__iadd__" ", k: Int" "Int" "1"] ["print(1)"]) ==
   some (.rejected ⟨"T.__iadd__", .invalidReturn "__iadd__"⟩)
-#guard rejects [["def __isub__(mut self, k: Int) -> Int:", "    return 1"]]
-  ["var t = T(1)", "t -= True"] (.invalidReturn "__isub__")
+#guard runLines (withT [["def __isub__(mut self, k: Int) -> Int:", "    return 1"]]
+  ["var t = T(1)", "t -= True"]) == some (.rejected ⟨"T.__isub__", .invalidReturn "__isub__"⟩)
 #guard runLines (withT [m "__imul__" "" "Int" "1"] ["print(1)"]) ==
   some (.rejected ⟨"T.__imul__", .arityMismatch "__imul__" 2 1⟩)
 #guard prints [["def __iadd__(mut self, k: Int) -> None:", "    self.n += k"]]
@@ -128,7 +128,7 @@ private def sameT (bool : List String) : List String :=
     "        self.n = n"] ++ bool.map ("    " ++ ·) ++
     ["def main():", "    var x = T(0) or T(3)", "    print(x.n)"]
 #guard runLines (sameT ["def __bool__(self, k: Int) -> Bool:", "    return True"]) ==
-  some (.rejected ⟨"main", .arityMismatch "__bool__" 1 2⟩)
+  some (.rejected ⟨"T.__bool__", .arityMismatch "__bool__" 1 2⟩)
 #guard runLines (sameT (m "__bool__" "" "Int" "self.n")) ==
   some (.rejected ⟨"main", .missingMethod .int "__mlir_bool__"⟩)
 #guard runLines (sameT ["def __bool__(mut self) -> Bool:", "    return True"]) matches
