@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "EmptyOptionalError[SIMD[DType.int8, 1]]()",
+    "EmptyOptionalError[SIMD[DType.uint, 1]]()",
+    "EmptyOptionalError[SIMD[DType.float16, 1]]()",
+    "EmptyOptionalError[String]()"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/, other than those of a folder with its own behind.json, on which the model is behind the compiler, each with the number of its feature's issue (docs/decisions/process-rule-loop.md#the-probe-guard). The change that makes one agree takes it off; a probe joins only in the change that records its result, or in a move of the pin.",
   "behind": {
+    "destruction/e_if_test_last": 1592,
     "destruction/i1002": 1592,
     "destruction/i1141_1": 1592,
     "destruction/s_alias": 1592,
@@ -100,6 +101,7 @@
     "transfers/cr_elem_overlap": 1594,
     "transfers/cr_raises": 1594,
     "transfers/cu_generic": 1594,
+    "transfers/cu_optional": 1594,
     "transfers/dn_ic_take_self": 1594,
     "transfers/dn_mo_take_self": 1594,
     "transfers/fr_branch": 1594,
@@ -112,6 +114,7 @@
     "transfers/i1303": 1594,
     "transfers/i1525": 1594,
     "transfers/i758_2": 1594,
+    "transfers/lp_ref_assigned": 1594,
     "transfers/rv_listlit": 1594
   }
 }

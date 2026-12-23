@@ -134,15 +134,14 @@ nor moved.
 ## Status
 
 The model has `Optional` as a struct over a hidden list of at most one
-element, which gives rules 4 and 6. It agrees on 279 of the 297 probes, all
+element, which gives rules 4 and 6. It agrees on 290 of the 298 probes, all
 but the ones that `behind.json` lists, and on the random programs of
 [tuples](../tuples/README.md#tested-by-prediction), 2,000 of them with
 `Optional`. The rest, by cause:
 
-- Conditional expressions (#1753: `a_ternary_*`, `a_return_ternary`,
-  `b_ternary`).
-- Members of a call's result (#1599: `c_value_result*`, `c_value_temp`,
-  `c_take_result`, `c_orelse_eval_T`).
+- A member of a temporary's value (#1599: `c_value_temp`).
 - `for x in o`, `o.map(f)`, `in` and `List.try_index` (`c_iter*`, `c_map`,
   `b_in_list`, `i_try_index`).
-- An initializer marked `@implicit` (`a_param_struct_conv`).
+- The error of an empty one names a number type besides `Int` as
+  `SIMD[DType.float16, 1]`, as it does `Int`; the model names it `Float16`
+  (`c_empty_names`, found by a generated program, #1866).

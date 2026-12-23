@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Expr
+import MojoGrimoireGen.Full.Optional
 
 /-!
 Expressions of every type of the subset, nested at most a given depth
@@ -65,7 +65,9 @@ mutual
 /-- An expression of the type `t`, at most `d` levels deep. -/
 def genE (env : Env) (t : Ty) : Nat → GC Expr
   | 0 => leaf env t env.fuel
-  | d + 1 =>
+  | d + 1 => do
+    if env.optionals.contains (optionalTy t) && (← lift (chance 1 5)) then
+      if let some e ← attempt (heldOf env t d) then return e
     let calls := if env.features.calls then 2 else 0
     let numbers := if env.features.numbers.isEmpty then 0 else 1
     let traits := if env.traits.isEmpty then 0 else 2
@@ -130,6 +132,14 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let a ← genE env (.num n) d
           let (a, b) ← operands env n a d
           pure (some (.binary op a b))),
+        (if env.optionals.isEmpty then 0 else 4, do
+          if ← lift (chance 2 3) then return ← optionalTest env
+          -- An `Optional` compared with another, or with a value it could hold.
+          let some t ← choose? (env.optionals.filter printable) | pure none
+          let some p ← readPlace env t | pure none
+          let e ← optionalFor env t d
+          let op ← lift (pick [.eq, .ne] .eq)
+          pure (some (if ← lift (chance 1 4) then .binary op e.1 (.place p) else .binary op (.place p) e.1))),
         (if env.tuples.isEmpty then 0 else 1, do
           -- A tuple of scalars compared with another, a place or a literal.
           let some t ← choose? (env.tuples.filter printable) | pure none
@@ -201,7 +211,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let some p ← firstOf (lists.map (readPlace env)) | pure none
           let c ← get
           let roots (q : Place) := Place.root q :: ((c.var? (Place.root q)).map (·.roots)).getD []
-          if !(r matches .deref ..) && (roots r).any (roots p).contains then return none
+          if (roots r).any (roots p).contains then return none
           pure (some (.method r "join" [.place p]))),
         (1, do
           -- A template in a literal is checked before the program runs.
@@ -239,8 +249,39 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           (2, transferOf env t),
           (1, copyOf env t),
           (calls, callOf env t d)]
-      | none => leaf env t env.fuel
+      | none => match heldTy? t with
+        | some u => orLeaf env t [
+            (1, pure none),
+            (4, do pure (some (holding t (← genE env u d)))),
+            (1, pure (some (.list t []))),
+            (2, transferOf env t),
+            (1, copyOf env t),
+            (calls, callOf env t d)]
+        | none => leaf env t env.fuel
 termination_by d => (d, 0)
+
+/-- A value of the type `t` out of an optional place that holds or may hold
+one: `take()`, `or_else(e)`, also of what a call returns, or `o[]`. -/
+def heldOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
+  firstOf [takeOf t, raisingValue env t, do
+    if env.copying t != .implicit then return none
+    let made ← if ← lift (chance 1 3) then attempt (callOf env (optionalTy t) d) else pure none
+    let some p ← (match made with
+      | some e@(.call ..) => pure (some (valuePlace e))
+      | _ => readPlace env (optionalTy t)) | pure none
+    pure (some (.method p "or_else" [← genE env t d]))]
+termination_by (d, 5)
+
+/-- A value where an `Optional` of the type `t` is expected, and whether it
+holds one on every path: `None`, a value that it can hold, or one of the
+type itself. -/
+def optionalFor (env : Env) (t : Ty) (d : Nat) : GC (Expr × Bool) := do
+  let u := (heldTy? t).getD .int
+  if ← lift (chance 1 5) then return (noneLit, false)
+  if ← lift (chance 1 2) then return (← genE env u d, true)
+  let e ← genE env t d
+  pure (e, surelyHolds (← get) e)
+termination_by (d, 1)
 
 /-- The operands of an operator on the number type `n`, one of which is
 `a`: the other has the type too, or is a bare literal, which takes it, on
@@ -276,7 +317,7 @@ def callOf (env : Env) (t : Ty) (d : Nat) : GC (Option Expr) := do
   let args ← fi.params.mapM fun p => genArg env p d
   let some args := args.mapM id | pure none
   pure (some (← callExpr fi args))
-termination_by (d, 2)
+termination_by (d, 3)
 
 /-- A call `p.m(e)` or `S.m(e)` of a method that a struct or type parameter
 has from a trait and that gives a `t`. -/
@@ -308,6 +349,8 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
     return (← readPlace env p.ty).map .place
   if p.ty == .string && (p.conv == .read || p.conv == .owned) && (← lift (chance 1 4)) then
     return some (← lift textLit)
+  if (heldTy? p.ty).isSome && (p.conv == .read || p.conv == .owned) && (← lift (chance 1 3)) then
+    return some (← optionalFor env p.ty d).1
   match p.conv, p.ty with
   | .read, .num _ | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
   | .read, t => do
@@ -325,7 +368,7 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
     markPassed v
     pure (some (.place q))
   | _, _ => pure none
-termination_by (d, 1)
+termination_by (d, 2)
 end
 
 end MojoGrimoireGen.Full
