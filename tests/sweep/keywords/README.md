@@ -235,7 +235,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 908 of the 956 probes. This folder's own `behind.json`
+The model agrees with 887 of the 936 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
@@ -262,6 +262,8 @@ Some differ for a reason that needs no keyword: `lb_array_init`
 differ is ambiguous), `ta_variable` and `ta_function` (a variable or a function
 where a type argument stands).
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
+The counts are from before the model read names in backticks: of the `nm_*`
+probes, only `nm_quoted_space` is left.
 
 ## Left out
 
