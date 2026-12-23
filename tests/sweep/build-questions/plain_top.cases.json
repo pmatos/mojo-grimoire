@@ -1,0 +1,3 @@
+{"template": "plain_top.template", "cases": [
+{"name": "ta_debug_assert", "statements": ["def main():\n    debug_assert(1 == 2, \"bad\")\n    print(\"ok\")"], "outcome": "finished", "stdout": ["ok"]}
+]}

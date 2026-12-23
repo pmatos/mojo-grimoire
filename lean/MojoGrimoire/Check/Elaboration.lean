@@ -132,6 +132,7 @@ theorem checkInstBodies_elaborateSource (p : SourceProgram) (strict : Bool) :
       checkInst p.core strict := by
   simp only [elaborateSource, checkInst, checkInstBodies, synthesizedDestructors_elabProgram,
     DeclPreservation.derivedEqualities_eq]
+  rfl
 
 /-- When elaboration preserves all terms, checking the explicit result gives
 the same verdict as checking source. Fragments can establish this by proving

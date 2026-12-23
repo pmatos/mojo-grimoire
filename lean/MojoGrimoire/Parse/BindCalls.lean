@@ -113,17 +113,18 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       | none => bindCall prog env f args
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
   | .unary op a => .unary op (bindExpr prog env a)
-  | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (bindList prog env es)
-  | .listInit t es => .listInit t (bindList prog env es)
-  | .callValue t c args =>
+  | .callValue .unknown c args =>
     let args := bindList prog env args
     let turn := match c with
       | .place (.index (.var f) k) => turnFunction prog env f k
       | _ => none
     match turn with
     | some (f, k) => bindTurn prog env f k args
-    | none => .callValue t (bindExpr prog env c) args
+    | none => bindValueCall prog env (bindExpr prog env c) args
+  | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
+  | .list t es => .list t (bindList prog env es)
+  | .listInit t es => .listInit t (bindList prog env es)
+  | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)
   | e => e

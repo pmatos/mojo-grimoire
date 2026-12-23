@@ -3,5 +3,17 @@
 {"name": "ar_range", "statements": ["def main() raises:\n    from std.sys import argv\n    var args = argv()\n    print(args[1])"], "outcome": "failed", "diagnostic": "index 1 is out of bounds, valid range is 0 to 0"},
 {"name": "ar_type2", "statements": ["def main() raises:\n    from std.sys import argv\n    var s: Int = argv()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Span[StringSpan[ImmStaticOrigin], ImmStaticOrigin]' value to 'Int'"},
 {"name": "ar_neg", "statements": ["def main() raises:\n    from std.sys import argv\n    print(argv()[-1])"], "outcome": "rejected", "class": "negativeIndex", "diagnostic": "function instantiation failed: constraint failed: negative indexing is not supported, use e.g. `x[len(x) - 1]` instead"},
-{"name": "ar_set", "statements": ["def main() raises:\n    from std.sys import argv\n    var a = argv()\n    a[1] = \"x\""], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"}
+{"name": "ar_set", "statements": ["def main() raises:\n    from std.sys import argv\n    var a = argv()\n    a[1] = \"x\""], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "expression must be mutable in assignment"},
+{"name": "ar_none", "statements": ["def main() raises:\n    from std.sys import argv\n    print(len(argv()))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ar_some", "statements": ["def main() raises:\n    from std.sys import argv\n    print(len(argv()))\n    for a in argv():\n        print(repr(a)) if a.byte_length() < 9 else print(\"prog\")"], "input": {"args": ["a", "b c", ""]}, "outcome": "finished", "stdout": ["4", "prog", "'a'", "'b c'", "''"]},
+{"name": "ar_ix", "statements": ["def main() raises:\n    from std.sys import argv\n    var args = argv()\n    print(args[1], args[2])"], "input": {"args": ["a", "b c", ""]}, "outcome": "finished", "stdout": ["a b c"]},
+{"name": "ar_string", "statements": ["def main() raises:\n    from std.sys import argv\n    var args = argv()\n    print(String(args[1]) + \"x\", Int(String(args[2])) + 1, atol(args[2]))"], "input": {"args": ["a", "7"]}, "outcome": "finished", "stdout": ["ax 8 7"]},
+{"name": "ar_eq", "statements": ["def main() raises:\n    from std.sys import argv\n    var args = argv()\n    print(args[1] == \"--v\", args[1] == \"x\")"], "input": {"args": ["--v", "7"]}, "outcome": "finished", "stdout": ["True False"]},
+{"name": "ar_sys_name", "statements": ["def main() raises:\n    from std.sys.arg import argv\n    print(len(argv()))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "ar_slice", "statements": ["def main() raises:\n    from std.sys import argv\n    for a in argv()[1:]:\n        print(a)"], "input": {"args": ["a", "b", "c"]}, "outcome": "finished", "stdout": ["a", "b", "c"]},
+{"name": "ar_type", "statements": ["def main() raises:\n    from std.sys import argv\n    var s: String = argv()[0]\n    print(s.byte_length() > 0)"], "outcome": "finished", "stdout": ["True"]},
+{"name": "ar_utf8", "statements": ["def main() raises:\n    from std.sys import argv\n    print(argv()[1])"], "input": {"args": ["é"]}, "outcome": "finished", "stdout": ["é"]},
+{"name": "ar_print", "statements": ["def main() raises:\n    from std.sys import argv\n    print(argv()[1:])"], "input": {"args": ["é"]}, "outcome": "finished", "stdout": ["[é]"]},
+{"name": "ar_noraise", "statements": ["def main():\n    from std.sys import argv\n    var a = argv()\n    print(a[1])"], "input": {"args": ["é"]}, "outcome": "finished", "stdout": ["é"]},
+{"name": "ar_as", "statements": ["def main() raises:\n    from std.sys import argv as av\n    print(av()[1])"], "input": {"args": ["q"]}, "outcome": "finished", "stdout": ["q"]}
 ]}

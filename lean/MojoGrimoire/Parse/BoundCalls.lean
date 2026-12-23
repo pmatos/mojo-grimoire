@@ -26,7 +26,7 @@ def boundCall (prog : Program) (env : TyEnv) (f : Name) (typed : Thunk (List (Ex
     (argsFor : List Param → List Expr) : Expr × Option Ty :=
   if let some r := callableCall? prog argsFor (.place (.var f)) (env.lookup f) then r else
   let (ts, g) := calleeTurns f
-  match if (prog.generics.lookup g).isNone then none
+  match if (inferredCallee prog g).isNone then none
     else genericCall prog g (inTurn ts (typed.get.map (·.2))) with
   | some (g, ps, r) => (.call (turnedCallee ts g) (argsFor (inText ts ps)), some r)
   | none =>
