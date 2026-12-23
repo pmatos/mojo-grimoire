@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "invalidDecorator",
   "diagnostic": "'@implicit' may only be applied to '__init__' methods"
 }
