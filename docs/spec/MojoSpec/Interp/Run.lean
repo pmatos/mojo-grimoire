@@ -37,17 +37,18 @@ is evaluated and its value is destroyed. A reference returned by a
 call belongs to the values it points into and is left alone.
 :::
 
-:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run
+:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainAs MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
 caller allows another depth. Reaching an operation outside the subset
 ends the run with the reason for that limit.
 :::
 
-:::readable MojoGrimoire.Interp.printedLines
+:::readable MojoGrimoire.Interp.printedLines MojoGrimoire.Interp.runText
 *Definition: the lines printed.* The output of a run is the text that its `print`
 calls write, one after the other, split into lines. The last line may have no
-end.
+end, as after `print("a", end="")`. The lines alone do not show this, and the
+whole text (`runText`) does.
 :::
 
 ```pins
@@ -65,7 +66,7 @@ MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 14172044907691050428
 
-MojoGrimoire.Interp.runMain 18106208966515235900
+MojoGrimoire.Interp.runMain 4603436133242332849
 
 MojoGrimoire.Interp.run 15979656164554628058
 
@@ -74,4 +75,8 @@ MojoGrimoire.Interp.placeResult 4799282669864729407
 MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.printedLines 15667394206046386810
+
+MojoGrimoire.Interp.runMainAs 10484221223502591222
+
+MojoGrimoire.Interp.runText 7126361051600511264
 ```
