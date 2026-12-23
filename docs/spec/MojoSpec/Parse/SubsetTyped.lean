@@ -111,7 +111,7 @@ MojoGrimoire.Parse.inferExpr 575792163600843821
 
 MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 10936972424374308724
+MojoGrimoire.Parse.TypedScope.iterableOutside 15609951319774716627
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 1325928886904438416
 

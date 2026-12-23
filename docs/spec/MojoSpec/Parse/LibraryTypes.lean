@@ -19,7 +19,7 @@ A type of vectors is declared once.
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 16906127413538050709
+MojoGrimoire.Parse.libraryDecl 14612716948145695955
 
 MojoGrimoire.Parse.libraryParts 81842932125855330
 ```

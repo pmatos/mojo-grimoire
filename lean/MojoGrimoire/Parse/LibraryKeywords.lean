@@ -53,6 +53,25 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
   | _, [] => some (if f == "range" then (f, values ++ List.replicate 4 (.bool false))
       else (noMatchName f, values))
 
+/-- The form and the arguments of a call of `split` on a text (#1820) with the
+arguments `values`, some of them given by the names `names`: a separator and
+a limit. `None` for the separator, by its name or before a limit given by its
+own, leaves it out. Other names give a form that the arguments do not fit. It gives
+none when both are computed and the limit comes first, since the model passes
+the separator first. -/
+def bindSplit (names : List (Option Name)) (values : List Expr) : Option (Name × List Expr) := do
+  let isNone (e : Expr) := e matches .place (.var "None")
+  match names, values with
+  | [some "sep"], [s] =>
+    return if isNone s then (splitMethod false false, []) else (splitMethod true false, [s])
+  | [some "maxsplit"], [m] => return (splitMethod false true, [m])
+  | [some "maxsplit", some "sep"], [m, s] =>
+    guard (m matches .int _ || s matches .str _ || isNone s)
+    return if isNone s then (splitMethod false true, [m]) else (splitMethod true true, [s, m])
+  | [some "sep", some "maxsplit"], [s, m] | [none, some "maxsplit"], [s, m] =>
+    return if isNone s then (splitMethod false true, [m]) else (splitMethod true true, [s, m])
+  | _, _ => return (splitMethod false false, values)
+
 /-- The callee and the arguments of a call of `print` or `String`, `f`, whose
 arguments `values` are given by the names `names`: the arguments in the order
 of the text, after the layout that says which are `sep` and `end`. A

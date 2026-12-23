@@ -26,7 +26,8 @@ private def text (m : Name) (names : List (Option Name)) (turned := false) :
 #guard text "__eq__" [some "x"] == some (noMatchName "__eq__", [.int 1])
 -- Effects out of the order of the parameters, and an unknown method.
 #guard text "replace" [some "new", some "old"] (turned := true) == none
-#guard text "splitlines" [some "keepends"] == none
+#guard text "nosuch" [some "keepends"] == none
+#guard text "splitlines" [some "keepends"] == some ("splitlines", [.int 1])
 
 -- A parameter that is left out stands before one that is given.
 #guard leading [some 0, none, some 1] == none
