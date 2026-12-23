@@ -171,13 +171,27 @@ is no piece. -/
 def Piece.startsBy (p : Piece) (line : Nat) : Bool :=
   !p.gone && p.head.head?.any fun t => t.line ≤ line && t.tok != .newline
 
+/-- The column of the members of the type `p`, or 0 when they stand on the line
+of its header. -/
+def FilePiece.column (p : FilePiece) : Nat :=
+  match p.head.getLast?.map (·.tok) with
+  | some (Tok.indent c) => c
+  | _ => 0
+
+/-- Whether a line of the tokens `ts`, up to the line `line`, stands left of the
+column `column`. -/
+def leftOf (column line : Nat) (ts : List Token) : Bool := ts.any fun t => match t.tok with
+  | .indent c => t.line ≤ line && c < column
+  | _ => false
+
 /-- Which piece of the file `ps` the line `line` belongs to: the last that
-starts there or before, and a type itself for a field, or for a member that has
-no name or is none (`memberLineError`). -/
+starts there or before, and a type itself for a field, for a member that has
+no name or is none (`memberLineError`), or for a line that stands left of the
+members. -/
 def pieceOfLine (ps : List FilePiece) (line : Nat) : Option PieceKey := do
   let (p, i) ← (ps.zipIdx.filter (·.1.startsBy line)).getLast?
   if (walkLines memberLineError true {} (p.members.flatMap Piece.tokens)).isSome then return { item := i }
   let some (m, j) := (p.members.zipIdx.filter (·.1.startsBy line)).getLast? | some { item := i }
-  some { item := i, member := if m.isLate then some j else none }
+  some { item := i, member := if m.isLate && !leftOf p.column line m.tokens then some j else none }
 
 end MojoGrimoire.Parse

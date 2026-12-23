@@ -20,15 +20,16 @@ when the Lean changes under it.
 Syntax and types are checked together, statement by statement, so an error of
 types can come before a syntax error.
 
-:::readable MojoGrimoire.Parse.foundBefore MojoGrimoire.Parse.typeError MojoGrimoire.Parse.firstError
-*Rule: the first error of a file.* When a declaration has a syntax error, the
-file up to the first of these is checked for its types. If it has an error of
-types, this is the first error of the file, and otherwise the syntax error is.
-An error in a method that comes after the syntax error counts only when
-something before this error uses the method. Uses of values that are not
-initialized or were moved, and a missing `return`, need the whole function, so
-they come after every syntax error. When something before the syntax error is
-outside the subset, the syntax error is the one reported.
+:::readable MojoGrimoire.Parse.typeError MojoGrimoire.Parse.FirstSyntax.named MojoGrimoire.Parse.firstError
+*Rule: the first error of a file.* A syntax error counts as an unknown name at
+its place, so the first error of a file is the first in the order in which
+declarations are looked at. If this is one of these names, the error is its
+syntax error. An error in a method that comes after a syntax error is therefore
+reported only when something before that error uses the method. Uses of values
+that are not initialized or were moved, and a missing `return`, need the whole
+function, so they come after every syntax error. When something in the file is
+outside the subset, the first syntax error in the order of the pieces is the one
+reported.
 :::
 
 :::readable MojoGrimoire.Parse.readProgram
@@ -37,11 +38,11 @@ before all errors of types and all errors of declarations.
 :::
 
 ```pins
-MojoGrimoire.Parse.foundBefore 11520207905600135060
+MojoGrimoire.Parse.FirstSyntax.named 17672681895055645894
 
-MojoGrimoire.Parse.typeError 430747025015875638
+MojoGrimoire.Parse.typeError 2510335106838755045
 
-MojoGrimoire.Parse.firstError 1933370224806664932
+MojoGrimoire.Parse.firstError 5819277693325232264
 
 MojoGrimoire.Parse.readProgram 15519222071534590657
 ```

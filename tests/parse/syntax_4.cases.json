@@ -18,7 +18,7 @@
 {"name": "syntax_prose_mo_sameline_struct", "statements": ["struct S:\n    var a: Int struct R: pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "definition isn't on its own line at the correct indentation"},
 {"name": "syntax_prose_mo_deco_var", "statements": ["struct S:\n    @staticmethod\n\n    var b: Int\ndef main():\n    print(1)"], "line": 2, "diagnostic": "decorators not supported on this statement"},
 {"name": "syntax_prose_mo_deco_junk", "statements": ["struct S:\n    @staticmethod\n    junk\ndef main():\n    print(1)"], "line": 3, "diagnostic": "statement does not support decorators; remove the decorator"},
-{"name": "syntax_prose_mo_deco_end", "statements": ["struct S:\n    @staticmethod\ndef main():\n    print(1)"], "excused": "#1600", "line": 2, "diagnostic": "decorator must be followed by a definition on the next line; remove any blank lines between them"},
+{"name": "syntax_prose_mo_deco_end", "statements": ["struct S:\n    @staticmethod\ndef main():\n    print(1)"], "line": 2, "diagnostic": "decorator must be followed by a definition on the next line; remove any blank lines between them"},
 {"name": "syntax_prose_mo_deco_top_end", "statements": ["@fieldwise_init\n\nprint(2)\ndef main():\n    print(1)"], "line": 3, "diagnostic": "statement does not support decorators; remove the decorator"},
 {"name": "syntax_prose_vi_call", "statements": ["def main():\n    var x = 7\n    print(1 var x)"], "line": 3, "diagnostic": "operator not yet supported"},
 {"name": "syntax_prose_vi_call2", "statements": ["def main():\n    var x = 7\n    print(1 var x, 2)"], "line": 3, "diagnostic": "operator not yet supported"},

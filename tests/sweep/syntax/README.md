@@ -193,14 +193,18 @@ own; only their words are reserved here.
 
     1. The whole file, from top to bottom: characters, strings, numbers and
        mixed indentation; everything at file scope that is not a
-       declaration; a declaration without a name, a `comptime` without a
+       declaration; a statement or a declaration on the line of a decorator
+       (`syntax_prose_or_deco_same_line`), and a decorator with a deeper line
+       under it or a line further left (`syntax_prose_or_deco_then_field`,
+       `syntax_prose_or_indent_first_decorator`); a declaration without a name, a `comptime` without a
        `=`; and imports, a missing module included.
     2. The declarations from top to bottom, **syntax and types together**.
        A free function: its signature, then its body, statement by
        statement. A struct or trait: its header, the syntax of all members,
        then the types of its fields. A `comptime` constant. What follows a
        complete field or constant of a type on its line is an error of the
-       next step (`or_field_junk_two`, `or_const_junk_used`).
+       next step (`or_field_junk_two`, `or_const_junk_used`). A trait with a
+       field is an error at its header (`or_trait_field_type`).
     3. Methods and `comptime` members, from top to bottom, those of all
        structs after all free functions.
     4. Whether each struct has what its traits require
@@ -219,6 +223,13 @@ own; only their words are reserved here.
     over the bodies, and the `:` of the `else` (`syntax_prose_or_chain_else_colon`),
     then each condition's type and its body in turn
     (`ic_c1y_b1e`, `ic_b1y_c1e`). `while`, `for` and `try` are read in order.
+
+    A line whose indentation matches no block is an error in its turn: in a
+    body, that of the statement that would stand there
+    (`syntax_prose_or_indent_function_used`); between the members of a type,
+    that of the syntax of its members (`syntax_prose_or_indent_before_body`,
+    `syntax_prose_or_indent_before_field_type`); after a function at file scope,
+    that of its body (`or_indent_signature_first`).
 
 13. **The line.** An error is reported at the token that does not fit.
     When something is missing and the next token starts a line, it is
@@ -291,7 +302,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1286 probes here and 580 in
+Steps 1 to 3 of the loop are done, with 1293 probes here and 542 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -305,13 +316,20 @@ Steps 1 to 3 of the loop are done, with 1286 probes here and 580 in
 - The order of point 12, where a type error can come before a syntax error
   (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done for
   programs of one file, but for `or_const_bad_value` and `or_for_iter_body` (a
-  loop over an unknown name is outside the subset). Of 8,000 random programs
+  loop over an unknown name is outside the subset). The model takes each syntax
+  error for a name that nothing declares, at its place, and reports the first
+  error that this program has. Of 8,000 random programs
   with two or three errors, compiler and model agree on 7,793. Nearly all of
   the others have a nested function whose name is on the next line, which the
-  model has not (#937).
+  model has not (#937). Of 4,210 programs of the test suite that were broken at
+  random, once or twice, compiler and model agree on 4,051, on the line of a
+  syntax error or on the class of another. The second half of them, 2,099, was
+  not looked at while the model was written: 2,006 agreed at once. Most of the
+  others need words outside this feature, such as set literals, or have a line
+  that the compiler reads on past its first error.
 
 The model disagrees with 299 of the probes here, listed in `behind.json`, and
-reports another line for 20 of those in `tests/parse/`, marked `excused`.
+reports another line for 18 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.

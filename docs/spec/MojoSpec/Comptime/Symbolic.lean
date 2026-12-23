@@ -88,5 +88,5 @@ MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 
-MojoGrimoire.Comptime.declaredTypeError 15574914352360309941
+MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
 ```

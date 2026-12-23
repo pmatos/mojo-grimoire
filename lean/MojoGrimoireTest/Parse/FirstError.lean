@@ -44,6 +44,25 @@ private def unknown : Option (String ⊕ Nat) := some (.inl "unknownVariable")
 -- What follows a complete field is an error of the round of the methods.
 #guard first ["struct S:", "    var a: Int 3", "def main():", "    print(nosuch)"] == unknown
 
+-- A signature with a syntax error stays a declaration, so that its uses are none.
+#guard first ["def main():", "    print(nosuch)", "    f(1)", "def f(a):", "    pass"] == unknown
+#guard first ["def f(s: S):", "    pass", "def main():", "    print(nosuch)", "struct S(:", "    pass"] == some (.inr 5)
+#guard first ["def main():", "    print(g(1))", "fn g(n: Int) -> Int:", "    return n"] == some (.inr 3)
+
+-- A line whose indentation matches no block is an error in its turn.
+#guard first ["struct S:", "    var a: Nosuch", "  def k(self):", "        pass", "def main():", "    pass"] == some (.inr 3)
+#guard first ["def f(a: Nosuch):", "    pass", "  def g():", "    pass", "def main():", "    pass"] == unknown
+#guard first ["def main():", "    print(nosuch)", "comptime A = 1", "  def g():", "    pass"] == unknown
+
+-- A decorator stands alone on its line, at the column of what it decorates.
+#guard first ["def main():", "    print(nosuch)", "@fieldwise_init struct S:", "    var x: Int"] == some (.inr 3)
+#guard first ["struct S:", "@fieldwise_init", "    var n: Int", "def main():", "    print(nosuch)"] == some (.inr 3)
+#guard first ["  @fieldwise_init", "struct S:", "    var a: Int", "def main():", "    print(nosuch)"] == some (.inr 1)
+
+-- A trait holds no field.
+#guard first ["trait T:", "    var x: Nope", "def main():", "    print(1 +)"] == some (.inl "invalidType")
+#guard first ["def main():", "    print(1 +)", "trait T:", "    var x: Int"] == some (.inr 2)
+
 -- What needs the whole function comes after every syntax error.
 #guard first ["def main():", "    var x: Int", "    print(x)", "    print(1 +)"] == some (.inr 4)
 

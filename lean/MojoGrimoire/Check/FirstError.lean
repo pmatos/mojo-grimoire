@@ -342,7 +342,9 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
     laterDecls prog (← get).structs fd.name
   | .struct i _ => match prog.structs[i]? with
-    | some sd => resolveContents prog sd.name
+    | some sd => match sd.trait, sd.fields.head? with
+      | true, some (_, t) => throw ⟨sd.name, .invalidType t⟩
+      | _, _ => resolveContents prog sd.name
     | none => pure ()
 
 /-- The turn of a declaration in the second round: the members of a struct
@@ -352,8 +354,6 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
   | .func _ => pure ()
   | .struct i ms => do
     let some sd := prog.structs[i]? | return
-    if sd.trait then
-      if let some (_, t) := sd.fields.head? then throw ⟨sd.name, .invalidType t⟩
     let ordered := (membersByName sd ms).filter (!suppliedMethod sd ·)
     for m in ordered do
       if let .method j := m then resolveMethod prog false sd j
@@ -382,9 +382,8 @@ def lastRound (prog : Program) : Decl → ResolveM Unit
     checkAt sd.name (checkComparable sd)
 
 /-- Resolves the declarations of the program in their order, up to the first
-error, the last round only if `last` holds. The main file of a program of
-several comes first, whole (#1817). -/
-def resolveProgram (prog : Program) (last : Bool := true) : ResolveM Unit := do
+error. The main file of a program of several comes first, whole (#1817). -/
+def resolveProgram (prog : Program) : ResolveM Unit := do
   let structs := prog.structs.map (·.name)
   checkAt "" (checkDistinct structs)
   if let some s := structs.find? fun s => (findFun prog s).isSome then
@@ -397,16 +396,7 @@ def resolveProgram (prog : Program) (last : Bool := true) : ResolveM Unit := do
   for ds in [main, others] do
     ds.forM (firstRound prog resolved)
     ds.forM (secondRound prog resolved)
-    if last then ds.forM (lastRound prog)
-
-/-- The first error of the declarations themselves. Whether a struct meets what
-its traits require does not count, since it is checked after all of them
-(`lastRound`). -/
-def declarationError (prog : Program) : Option Rejection :=
-  match checkTypes prog false, (resolveProgram prog false).run {} with
-  | .ok _, _ | .error ⟨_, .traitConformance _ "Comparable"⟩, .ok _ => none
-  | .error _, .error first => some first
-  | .error e, .ok _ => some e
+    ds.forM (lastRound prog)
 
 /-- Checks every declaration (`checkTypes`) and that each struct meets what
 its traits require (`checkTraitRequirements`), and gives the missing returns,

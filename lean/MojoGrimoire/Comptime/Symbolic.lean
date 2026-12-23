@@ -345,7 +345,9 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
   | .error _ => none
   | .ok (prog, st) =>
     if (uncovered (withStrings prog)).isSome then none else
-    (declarationError (inferRaw (withStrings prog))).map (unmarked st.marks)
+    match checkDecls (inferRaw (withStrings prog)) false with
+    | .error r => some (unmarked st.marks r)
+    | .ok _ => none
 
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/

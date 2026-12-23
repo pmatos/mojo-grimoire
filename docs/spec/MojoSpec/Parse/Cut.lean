@@ -12,90 +12,103 @@ declarations of that module and pins their fingerprint; the build fails
 when the Lean changes under it.
 -/
 
-#doc (Manual) "What stands before a syntax error: readable blocks" =>
+#doc (Manual) "The place of a syntax error: readable blocks" =>
 
 :::moduleDocs
 :::
 
-The first syntax error of a file is the first in the order of the pieces, not of
-the lines. What stands before it, in that order, is a file of its own.
+Which error of a file with syntax errors comes first depends on the order in
+which its declarations are looked at. For this, each syntax error is a name that
+nothing declares, at the place of the error.
 
-:::readable MojoGrimoire.Parse.HeldBlock MojoGrimoire.Parse.Start MojoGrimoire.Parse.bodyStarts MojoGrimoire.Parse.endBlocks MojoGrimoire.Parse.cutAt
-*Definition: a body cut before a statement.* The statements of a body start
+:::readable MojoGrimoire.Parse.HeldBlock MojoGrimoire.Parse.Start MojoGrimoire.Parse.bodyStarts MojoGrimoire.Parse.syntaxPrefix MojoGrimoire.Parse.syntaxName MojoGrimoire.Parse.markedLine MojoGrimoire.Parse.endBlocks MojoGrimoire.Parse.cutAt
+*Definition: a body with an error at a statement.* The statements of a body start
 at its first token, after the end of a line, after a `;` and after the `:` of a
-header with a block. A body that is cut before one of them keeps all before it,
-and each block that is open there ends with `pass`. An open `try` gets an empty
-`except`.
+header with a block. A line that is deeper than the one before it, where no
+header calls for a block, is a statement of its own. The error of a statement
+stands in its place and ends the body: each block that is open there ends with
+it, and an open `try` gets an empty `except`.
 :::
 
 :::readable MojoGrimoire.Parse.chainHeads MojoGrimoire.Parse.headsAt MojoGrimoire.Parse.pieceError MojoGrimoire.Parse.errorWith MojoGrimoire.Parse.cutBody
-*Rule: the statement with the error.* A body with a syntax error is cut before
-the last statement without which it has none. The conditions of a chain of `if`,
+*Rule: the statement with the error.* The error of a body is at the last
+statement without which the body has none. The conditions of a chain of `if`,
 `elif` and `else` are read before all of its blocks. So an error in a later
 condition, or a missing `:` after `else`, comes before the errors in the
-blocks above it, and the body is cut before the whole chain.
+blocks above it, and it stands in the place of the whole chain.
 :::
 
-:::readable MojoGrimoire.Parse.Broken MojoGrimoire.Parse.FirstSyntax MojoGrimoire.Parse.FirstSyntax.add MojoGrimoire.Parse.cutAfterMember MojoGrimoire.Parse.cutErrors
-*Rule: the first syntax error.* Of the errors in several pieces, that of the
-first piece in their order comes first, and each piece is cut at its own. A
-piece whose signature has an error is left out whole, and so is a type with an
-error in its fields. What follows a field or a constant that is complete is an
-error of the second round, at the place of this member.
+:::readable MojoGrimoire.Parse.Piece.isMarked MojoGrimoire.Parse.markedFunction MojoGrimoire.Parse.markedItem MojoGrimoire.Parse.markedMember
+*Definition: an error outside a body.* An error in the signature of a function is
+one in the type of its parameters, and an error in a constant is its value. An
+error in the header of a type counts as a trait that the type names, so it is
+found where the type is first used. An error among the fields counts as the type
+of a field.
 :::
 
-:::readable MojoGrimoire.Parse.namesIn MojoGrimoire.Parse.cutUses
-*Rule: declarations that are used before their place.* The signature of a
-function, and the fields of a type, are read where the first piece uses them, if
-this is before their own place. An error in them comes at this use, and the body
-with the use is cut before the statement that has it. The body of what is used
-waits for its place.
+:::readable MojoGrimoire.Parse.FirstSyntax MojoGrimoire.Parse.FirstSyntax.add MojoGrimoire.Parse.cutAfterMember MojoGrimoire.Parse.cutErrors
+*Rule: every piece has its own error.* After a syntax error the rest of its
+piece is not read, but the other pieces are. What follows a field or a constant
+that is complete, on its line or on a deeper line under it, is an error of the
+second round, at the place of this member. A line that stands left of the
+members' column is an error among the fields.
 :::
 
-:::readable MojoGrimoire.Parse.onlyDots MojoGrimoire.Parse.emptyLater MojoGrimoire.Parse.cutFile
-*Definition: the file before the first error.* The bodies after the first
-error are empty, and the declarations after it that nothing before it uses are
-left out. A method whose body is `...` keeps it, as a trait requires it.
+:::readable MojoGrimoire.Parse.namesIn MojoGrimoire.Parse.onlyDots MojoGrimoire.Parse.emptyLater MojoGrimoire.Parse.cutFile
+*Definition: the file up to the first error.* The bodies after the first
+syntax error in the order of the pieces are empty, and the declarations after it
+that nothing before it uses are left out. A method whose body is `...` keeps it,
+as a trait requires it.
 :::
 
 ```pins
+MojoGrimoire.Parse.syntaxPrefix 1289125699537322682
+
+MojoGrimoire.Parse.syntaxName 2441883186114165768
+
+MojoGrimoire.Parse.markedLine 6461386226292052601
+
+MojoGrimoire.Parse.Piece.isMarked 17243546946734967408
+
+MojoGrimoire.Parse.markedFunction 4813807150708717122
+
+MojoGrimoire.Parse.markedItem 13795980335961117827
+
+MojoGrimoire.Parse.markedMember 12488509661392332867
+
 MojoGrimoire.Parse.HeldBlock 13547228452080903431
 
 MojoGrimoire.Parse.Start 8302208747228197501
 
-MojoGrimoire.Parse.bodyStarts 10776637902200038393
+MojoGrimoire.Parse.bodyStarts 7406215855391409335
 
-MojoGrimoire.Parse.endBlocks 14322227960639286251
+MojoGrimoire.Parse.endBlocks 3421058543875591573
 
-MojoGrimoire.Parse.cutAt 9298164079052987641
+MojoGrimoire.Parse.cutAt 17106805266124608895
 
 MojoGrimoire.Parse.chainHeads 1530769069943676444
 
-MojoGrimoire.Parse.headsAt 3976406822696587507
+MojoGrimoire.Parse.headsAt 15551415779733821349
 
 MojoGrimoire.Parse.pieceError 12179969888958451479
 
 MojoGrimoire.Parse.errorWith 3629362151672841558
 
-MojoGrimoire.Parse.cutBody 14691454650653580430
+MojoGrimoire.Parse.cutBody 11537167089470368413
 
-MojoGrimoire.Parse.Broken 118052484242777320
+MojoGrimoire.Parse.FirstSyntax 13432832685689402728
 
-MojoGrimoire.Parse.FirstSyntax 1684925849280066271
+MojoGrimoire.Parse.FirstSyntax.add 13300763185809787781
 
-MojoGrimoire.Parse.FirstSyntax.add 2379175771256641824
+MojoGrimoire.Parse.cutAfterMember 4705140319096932815
 
-MojoGrimoire.Parse.cutAfterMember 12428843975608025777
-
-MojoGrimoire.Parse.cutErrors 6225645101476245932
+MojoGrimoire.Parse.cutErrors 17214902136880263171
 
 MojoGrimoire.Parse.namesIn 1555200115470528206
 
-MojoGrimoire.Parse.cutUses 16753020378438385903
-
 MojoGrimoire.Parse.onlyDots 16086618529149978956
 
-MojoGrimoire.Parse.emptyLater 414694465671406908
+MojoGrimoire.Parse.emptyLater 16431624889226583408
 
-MojoGrimoire.Parse.cutFile 16598807002351830879
+MojoGrimoire.Parse.cutFile 14556827051738477446
 ```

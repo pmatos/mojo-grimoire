@@ -13,17 +13,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the rejection `r` of the file `ps`, cut at the error `f`, is found
-before this: any but that of a method after it, which nothing before it
-calls. -/
-def foundBefore (ps : List FilePiece) (f : FirstSyntax) (r : Rejection) : Bool :=
-  let late := (pieceOrder ps).filterMap fun (k, p) =>
-    if f.key.before k && k.member.isSome then
-      (ps[k.item]?).map fun item => (item.name ++ "." ++ p.name, p.name) else none
-  let before := (pieceOrder ps).flatMap fun (k, p) =>
-    if k.before f.key || k == f.key then namesIn (p.head ++ p.body) else []
-  !late.any fun (whole, name) => whole == r.decl && !before.contains name
-
 /-- The first type error of the program of the tokens `ts`, if it is in the
 subset. -/
 def typeError (ts : List Token) : Option Rejection := do
@@ -31,16 +20,29 @@ def typeError (ts : List Token) : Option Rejection := do
   if let some line := comptimeLine raw ts then
     return ← Comptime.declaredTypeError (comptimeOutside line) raw
   let prog ← (subsetProgram ts raw bodies declared).toOption
-  declarationError prog
+  match checkDecls prog false with
+  | .error r => some r
+  | .ok _ => none
+
+/-- The syntax error of `f` whose name is unknown in the rejection `r`. -/
+def FirstSyntax.named (f : FirstSyntax) (r : Rejection) : Option SyntaxError :=
+  match r.error with
+  | .unknownVariable x | .unknownStruct x | .traitConformance _ x =>
+    f.errors.reverse.zipIdx.findSome? fun (e, n) => if x == syntaxName n then some e else none
+  | _ => none
 
 /-- The first error of the program of the tokens `ts`, whose parser found the
-syntax error `e`: a type error that comes before the first syntax error, or
-this. A construct outside the subset before it leaves it the first. -/
+syntax error `e`: the first error of the types of the file with a name in the
+place of each syntax error (`cutFile`). Where this is one of these names, it is
+the error of the name. When the program is outside the subset, it is the syntax
+error that is the first in the order of the pieces. -/
 def firstError (ts : List Token) (e : SyntaxError) : ReadError :=
   match cutFile ts with
   | none => .syntax e
-  | some (ps, f) => match (typeError (fileTokens ps)).filter (foundBefore ps f) with
-    | some r => .rejected r
+  | some (ps, f) => match typeError (fileTokens ps) with
+    | some r => match f.named r with
+      | some e => .syntax e
+      | none => .rejected r
     | none => .syntax f.error
 
 /-- Reads the text of a `.mojo` file as `parseSubset` does,

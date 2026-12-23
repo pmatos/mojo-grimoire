@@ -285,7 +285,7 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Pieces "The declarations of a file" MojoSpec.Parse.Pieces (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.Cut "What stands before a syntax error" MojoSpec.Parse.Cut (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.Cut "The place of a syntax error" MojoSpec.Parse.Cut (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FirstError "Which error comes first" MojoSpec.Parse.FirstError (level := 1)}
 

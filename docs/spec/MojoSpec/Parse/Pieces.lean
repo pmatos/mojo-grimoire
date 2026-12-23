@@ -46,13 +46,18 @@ file scope come first, from top to bottom, and a type with its fields. After all
 of them come the methods and the constants of the types, from top to bottom.
 :::
 
-:::readable MojoGrimoire.Parse.Piece.startsBy MojoGrimoire.Parse.pieceOfLine
+:::readable MojoGrimoire.Parse.Piece.startsBy MojoGrimoire.Parse.FilePiece.column MojoGrimoire.Parse.leftOf MojoGrimoire.Parse.pieceOfLine
 *Definition: the piece of a line.* A line belongs to the last piece that starts
 on it or before it. A field belongs to its type, and so does a member that is an
-error as a member, by its name or its first word.
+error as a member, by its name or its first word. A line that stands left of the
+members' column, but not at the column of the type, belongs to the type too.
 :::
 
 ```pins
+MojoGrimoire.Parse.FilePiece.column 7057308685726076089
+
+MojoGrimoire.Parse.leftOf 15670561748798178279
+
 MojoGrimoire.Parse.takeBlock 6779692578089881605
 
 MojoGrimoire.Parse.takeLine 3183927603798967504
@@ -93,5 +98,5 @@ MojoGrimoire.Parse.pieceOrder 4829471128468084772
 
 MojoGrimoire.Parse.Piece.startsBy 2440807589778278998
 
-MojoGrimoire.Parse.pieceOfLine 4714996315641511189
+MojoGrimoire.Parse.pieceOfLine 17582160404468347354
 ```
