@@ -175,10 +175,6 @@ theorem copyLastRetry {α : Type} (x : CheckM α) (err : CheckError) (s : Check.
       throw err : CheckM α) s (fun _ => False) := by
   repeat' first | exact fail _ | (apply afterAny; intro _ _) | split
 
-theorem copyLast {α : Type} {x : CheckM α} {s} {P} (h : CheckReads x s P) :
-    CheckReads (Check.copyLast x) s P :=
-  catchAll h fun err => (copyLastRetry x err s).weaken fun _ f => f.elim
-
 /-- A loop whose body only reads changes nothing but the changes recorded. -/
 theorem forIn_unit {α : Type} {s : Check.State} (xs : List α)
     (f : α → PUnit → CheckM (ForInStep PUnit))
@@ -240,12 +236,6 @@ theorem catchAll {α : Type} {x : CheckM α} {s} {handler : CheckError → Check
 theorem never {α : Type} {x : CheckM α} {s} {Q : α → Check.State → Prop}
     (h : CheckReads x s (fun _ => False)) : CheckDoes x s Q :=
   ofReads h fun _ _ _ f => f.elim
-
-/-- A check that copies last satisfies what the check gives: the retry
-after an implicit copy never succeeds. -/
-theorem copyLast {α : Type} {x : CheckM α} {s} {Q} (h : CheckDoes x s Q) :
-    CheckDoes (Check.copyLast x) s Q :=
-  catchAll h fun err => never (CheckReads.copyLastRetry x err s)
 
 end CheckDoes
 

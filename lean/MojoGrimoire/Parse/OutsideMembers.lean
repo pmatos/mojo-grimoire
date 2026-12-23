@@ -13,13 +13,9 @@ open MojoGrimoire.Core
 open MojoGrimoire.Check (findStruct)
 
 /-- The members of the standard library's `List` that the pinned compiler
-has and whose types the model does not have yet (#911). The others that
-the model does not run, `__add__`, `__iadd__`, `__mul__`,
-and `__imul__`, take and give types it has, and
-stay unknown attributes until their own issues (#908). -/
+has and whose types the model does not have yet (#911). -/
 def unmodelledListMembers : List Name :=
-  ["try_index", "__hash__", "write_to", "write_repr_to",
-   "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
+  ["__hash__", "write_to", "write_repr_to", "unsafe_ptr", "unsafe_take_allocation",
    "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
 

@@ -41,7 +41,7 @@ $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
 \mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
+\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
@@ -84,23 +84,20 @@ lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
 (`emptyBody`), unless the file ends after it (`docstringOnly`); an error
 at file scope is reported before it (`fileScopeError`). A docstring alone on the line
-of the `:` is also the whole body unless the next line is deeper or
-starts with `;`, which then stands where a member starts. A string
+of the `:` is also the whole body unless the next line is deeper. The members
+that are none, or have no name, are syntax errors before all others of the
+declaration (`checkMembers`). A string
 literal alone on the line after a field, when no
 `;` ends the field, is the field's docstring, and a `;` that starts the
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs". A `;` that starts a
-line among the members continues the line before when it stands right of
-the `struct`, and in a method's body when it stands right of the `def`.
+"bare expressions must not appear within structs".
 :::
 
 :::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
-(`firstFileError`). Of the others, a dedent to no enclosing indentation and
-the first error of a declaration are reported in the order of the file, the
-former when both are on one line. A program is a
+(`firstFileError`). The others are reported in the order of the file. A program is a
 sequence of structs, traits, functions and constants,
 in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
@@ -131,7 +128,7 @@ whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 5902382481808745832
+MojoGrimoire.Parse.traitComposition 8742463182203813731
 
 MojoGrimoire.Parse.conformances 18291440700138064277
 
@@ -139,15 +136,15 @@ MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
 MojoGrimoire.Parse.memberEnd 7473701068562182479
 
-MojoGrimoire.Parse.members 6778107307355755036
+MojoGrimoire.Parse.members 4367553790453592543
 
-MojoGrimoire.Parse.structDecl 16626038278222684400
+MojoGrimoire.Parse.structDecl 14709403339239492978
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
-MojoGrimoire.Parse.fileScopeError 17741026532665321954
+MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
-MojoGrimoire.Parse.docstringOnly 2334292704040325422
+MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.addStruct 17789646104589206210
 
@@ -155,23 +152,23 @@ MojoGrimoire.Parse.addFun 12292532358679489644
 
 MojoGrimoire.Parse.decls 625821618887322307
 
-MojoGrimoire.Parse.parseLines 7953842507451957354
+MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 8671610013833621114
+MojoGrimoire.Parse.parseTokens 17335002129467165363
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 3616779572987700253
+MojoGrimoire.Parse.simpleMember 13830446684868585545
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
-MojoGrimoire.Parse.traitMembers 10809076344631723291
+MojoGrimoire.Parse.traitMembers 12918240146424708840
 
-MojoGrimoire.Parse.traitDecl 407500563925978963
+MojoGrimoire.Parse.traitDecl 13512818512799772332
 
 MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
-MojoGrimoire.Parse.declaration 2197449865163144854
+MojoGrimoire.Parse.declaration 13619222205550511740
 ```
