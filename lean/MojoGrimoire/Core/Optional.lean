@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Pattern
 
 /-!
 The types of optional values (#1332).
@@ -34,7 +35,7 @@ def isAppliedName (s : Name) : Bool := isTupleName s || isOptionalName s || isLi
 def isAppliedTy (t : Ty) : Bool := isTupleTy t || isOptionalTy t
 
 /-- The field of an optional value that holds what it has. -/
-def heldField : Name := "$held"
+def heldField : Name := heldPrefix
 
 /-- The place of what the optional value at `p` holds. -/
 def heldPlace (p : Place) : Place := .index (.field p heldField) (.int 0)
@@ -44,10 +45,10 @@ the type `t`, points into: what it holds, for an optional value. -/
 def referent (t : Ty) (p : Place) : Place := if isOptionalTy t then heldPlace p else p
 
 /-- The type of the values that the field `f` of the type `t` holds for its
-struct: the elements of the hidden list of an optional value, and `t` for
-any other field. -/
+struct: the elements of the hidden list of an optional value or of a case of
+a `union` (`isHeldField`), and `t` for any other field. -/
 def heldBy (f : Name) : Ty → Ty
-  | .list t => if f == heldField then t else .list t
+  | .list t => if isHeldField f then t else .list t
   | t => t
 
 /-- The callee of `a is b`, whose arguments are its operands, until their

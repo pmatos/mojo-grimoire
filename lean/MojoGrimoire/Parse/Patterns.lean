@@ -25,7 +25,7 @@ def endsPattern : Tok → Bool
 
 /-- The pattern that is the name `x`, before its names are numbered
 (`numberNames`): `_` matches anything. -/
-def namedPattern (k : NameKind) (x : Name) : Expr :=
+def namedPattern (k : BindingKind) (x : Name) : Expr :=
   if x == "_" then .call "$any" [] else .call k.callee [.str x]
 
 /-- The type that the name `x` writes before a pattern in parentheses. -/
@@ -35,7 +35,7 @@ def patternType (x : Name) : Ty :=
 mutual
 /-- Reads a pattern: `p as a`, with a comma in `p` when `commas` holds. The
 names in it are bound as `k` says. -/
-def patternAs (commas : Bool) (k : NameKind) (fuel : Nat) : P Expr :=
+def patternAs (commas : Bool) (k : BindingKind) (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "a pattern too deeply nested"
   | n + 1 => do
@@ -52,11 +52,11 @@ def asNames (fuel : Nat) (p : Expr) : P Expr :=
   | n + 1 => do
     unless ← acceptKw "as" do return p
     let x ← bindingName
-    asNames n (.call "$as" [p, .call NameKind.plain.callee [.str x]])
+    asNames n (.call "$as" [p, .call BindingKind.plain.callee [.str x]])
 
 /-- Reads the parts of a tuple after its first, where a comma may follow
 the last. -/
-def patternsAfter (k : NameKind) (fuel : Nat) : P (List Expr) :=
+def patternsAfter (k : BindingKind) (fuel : Nat) : P (List Expr) :=
   match fuel with
   | 0 => fail "a pattern too long"
   | n + 1 => do
@@ -66,7 +66,7 @@ def patternsAfter (k : NameKind) (fuel : Nat) : P (List Expr) :=
     pure (p :: (← patternsAfter k n))
 
 /-- Reads patterns that `|` separates. -/
-def patternOr (k : NameKind) (fuel : Nat) : P Expr :=
+def patternOr (k : BindingKind) (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "a pattern too deeply nested"
   | n + 1 => do
@@ -77,7 +77,7 @@ def patternOr (k : NameKind) (fuel : Nat) : P Expr :=
 /-- Reads the patterns of a case, a struct or a list up to the symbol
 `close`: each with the name of its field, `x=p`, or after `*`, if it has
 one. -/
-def patternArgs (k : NameKind) (close : String) (fuel : Nat) : P (List Expr) :=
+def patternArgs (k : BindingKind) (close : String) (fuel : Nat) : P (List Expr) :=
   match fuel with
   | 0 => fail "a pattern too long"
   | n + 1 => do
@@ -85,7 +85,7 @@ def patternArgs (k : NameKind) (close : String) (fuel : Nat) : P (List Expr) :=
     let p ← if (← peek) matches some (.ident _) && (← peek2) == some (.sym "=") then do
         let x ← memberName
         expectSym "="
-        keywordArg x <$> patternAs false k n
+        fieldPattern x <$> patternAs false k n
       else patternAs false k n
     if ← acceptSym "," then pure (p :: (← patternArgs k close n))
     else
@@ -94,7 +94,7 @@ def patternArgs (k : NameKind) (close : String) (fuel : Nat) : P (List Expr) :=
 
 /-- Reads the values of the case `c` of the type `t`, if parentheses are
 next. A case without them is another callee, as a `union` needs them. -/
-def patternCase (k : NameKind) (t : Ty) (c : Name) (fuel : Nat) : P Expr :=
+def patternCase (k : BindingKind) (t : Ty) (c : Name) (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "a pattern too deeply nested"
   | n + 1 => do
@@ -102,7 +102,7 @@ def patternCase (k : NameKind) (t : Ty) (c : Name) (fuel : Nat) : P Expr :=
     else pure (.call "$case" [.list t [], .str c])
 
 /-- Reads a pattern that no operator divides. -/
-def patternPart (k : NameKind) (fuel : Nat) : P Expr :=
+def patternPart (k : BindingKind) (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "a pattern too deeply nested"
   | n + 1 => do
@@ -182,7 +182,7 @@ def exprAfter (fuel : Nat) (e : Expr) : P Expr :=
 end
 
 /-- The names that a pattern has bound so far, in the order of the text. -/
-abbrev NameNumbers := StateM (List (NameKind × Name))
+abbrev NameNumbers := StateM (List (BindingKind × Name))
 
 mutual
 /-- The pattern `p` with each name replaced by its number among the names
@@ -190,7 +190,7 @@ that it binds. In an alternative of `|`, `shared` holds the names of the one
 before it with their numbers, which the same names take. -/
 def numberNames (shared : List (Name × Nat)) : Expr → NameNumbers Expr
   | .call f [.str x] => do
-    let some k := NameKind.all.find? (·.callee == f) | return .call f [.str x]
+    let some k := BindingKind.all.find? (·.callee == f) | return .call f [.str x]
     if let some i := shared.lookup x then return .call f [.int i]
     let names ← get
     set (names ++ [(k, x)])

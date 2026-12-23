@@ -71,7 +71,8 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole. -/
+fields. A list moves as a whole, but for the hidden one of a field that
+holds a value for its struct (`isHeldField`). -/
 def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -79,7 +80,10 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
+            | true, .list es c => do
+              pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c)
+            | _, w => moveValue prog fuel ev depth w)))
       | none => pure v
     | v => pure v
 
@@ -103,11 +107,13 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
-an owned traversal removes from its list (`$takeFirst`, #1594), with or
+an owned traversal removes from its list (`$takeFirst`, #1594), or what a
+case of a `match` takes out of the value that holds it (`movesApart`), with or
 without the places that die around it. -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
   | .method _ "$takeFirst" _ => true
+  | .method (.field p f) "pop" [] => isHeldField f && movesApart (splitPlace p).1
   | e => e.asTransfer matches .transfer _
 
 /-- The elements of `e` when it is a list literal, with or without the
@@ -144,7 +150,9 @@ def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Va
 value moved into it, as the synthesized initializer moves its
 arguments. -/
 def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → EvalM Value
-  | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev w)))
+  | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
+      | true, .list es c => do pure (.list (.ofList (← es.toList.mapM (moved prog fuel ev))) c)
+      | _, w => moved prog fuel ev w)))
   | v => pure v
 
 /-- Constructs the struct `sd` with the arguments `args`, Mojo's `S(args)`,

@@ -7,6 +7,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.CaseTypes
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -299,6 +300,8 @@ is first replaced by the one without it that runs as it does
 reported where such code first stands. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
+  if let some r := casesError raw then throw (.rejected r)
+  let raw := completeCases raw
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=
       let ds := declaredOn line p

@@ -125,10 +125,11 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := hashSig f then pure sig else
   if let some sig := numberSig f then pure sig else
   if f == tupleCall then throw (.noMatchingInit .unknown) else
-  if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if let some why := misbinding? f then throw why.error else
+  if let some what := rejection? f then throw (.unclassed what) else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with

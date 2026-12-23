@@ -252,6 +252,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let t ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
       if e matches .call .. then requireDeinitable prog t "(expression temporary)"
+  | .discard (.call "$falls" []) => flowThrowAt .ends (.unclassed "the block of a `guard` that ends")
   | .discard e => do
     let t ← checkExprAs prog true e
     deadValue prog e

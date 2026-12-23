@@ -17,11 +17,16 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The function named `f` that returns a reference to one of two places, if
 it is one (`pickName`): `def f(c: Bool, ref a: T, ref b: T) -> ref [a, b] T`,
-which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. -/
+which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. The
+function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
+  let typed (s : String) : Option Ty := if prog.structs.any (·.name == s) then some (.struct s)
+    else (appliedArguments prog (tupleName [s])).bind (·.head?)
+  if let some s := fixedArg? f then
+    return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
+      some [fixedParam], false⟩
   let (fixed, s) ← pickArg? f
-  let t ← if prog.structs.any (·.name == s) then some (.struct s)
-    else (← appliedArguments prog (tupleName [s])).head?
+  let t ← typed s
   let conv : Conv := if fixed then .read else .ref
   let give (x : Name) : List Stmt := [.ret (some (.place (.var x)))]
   pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,

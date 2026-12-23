@@ -14,7 +14,7 @@ mutual
 /-- The text of the pattern `p`, whose names are `names`, where the grammar
 reads one with `as` (`ctx` 0), one with `|` (1), or one that no operator
 divides (2). -/
-def casePattern (names : List (NameKind × Name)) (ctx : Nat) (p : Expr) : String :=
+def casePattern (names : List (BindingKind × Name)) (ctx : Nat) (p : Expr) : String :=
   match p with
   | .call "$any" [] => "_"
   | .call "$equals" [e] => "==" ++ exprText 11 e
@@ -30,7 +30,7 @@ def casePattern (names : List (NameKind × Name)) (ctx : Nat) (p : Expr) : Strin
     (if t == .unknown then "" else tyText t) ++ "." ++ c ++ "(" ++ casePatterns names ps ++ ")"
   | .call "$or" [p, q] => parenIf (ctx > 1) (casePattern names 2 p ++ " | " ++ casePattern names 1 q)
   | .call "$as" [p, q] => parenIf (ctx > 0) (casePattern names 1 p ++ " as " ++ casePattern names 2 q)
-  | .call f ps => match patternName? (.call f ps), keywordName? f with
+  | .call f ps => match patternName? (.call f ps), patternField? f with
     | some (k, i), _ => k.keyword ++ ((names[i]?).map (·.2)).getD "_"
     | _, some x =>
       let text := casePatterns names ps
@@ -39,7 +39,7 @@ def casePattern (names : List (NameKind × Name)) (ctx : Nat) (p : Expr) : Strin
   | p => exprText 0 p
 
 /-- The texts of the patterns `ps`, separated by commas. -/
-def casePatterns (names : List (NameKind × Name)) (ps : List Expr) : String :=
+def casePatterns (names : List (BindingKind × Name)) (ps : List Expr) : String :=
   match ps with
   | [] => ""
   | [p] => casePattern names 0 p

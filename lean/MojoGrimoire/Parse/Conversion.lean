@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Check.Generics
 
 /-!
@@ -85,14 +86,17 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives. -/
+is a number, which its type alone gives, or the case of an `enum` that `p`
+names so (`caseOfEnum`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
-  | .field (.var x) m => do
+  | .field (.var x) m =>
+    caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
     let t ← match env.lookup x with
       | some (.num t) => some t
       | some _ => none
       | none => numberCallee? prog x
     return (← numberBound t m, some (.num t))
+  | .field p m => do caseOfEnum prog (← env.placeTy prog p) m
   | _ => none
 
 end MojoGrimoire.Parse

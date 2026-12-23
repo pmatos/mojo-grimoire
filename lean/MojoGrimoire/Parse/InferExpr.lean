@@ -169,6 +169,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
+    if let some r := expectedCase prog exp f args (inferArgs prog env · args) then r else
     if let some r := identityCall prog f (inferList prog env [] args) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
@@ -269,7 +270,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
+    let x := inferExpr prog env .unknown a
+    env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
   | .list t es =>
     let t := env.collectionType prog true t
     if let some us := tupleTypes? prog t then tupleCreation prog t us (inferList prog env us es) else

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.ConditionalStmts
+import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
@@ -31,6 +32,7 @@ def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
   if first.isEmpty then .whileLoop test body
   else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
+mutual
 /-- Infers inside the statements of a block, in order, each simple one as
 `BodyScope.inferSimple` says, once the calls in it are bound (`bindCalls`,
 #1740). What the condition of an `if` or the iterable
@@ -46,6 +48,10 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     List Stmt → List Stmt
   | [] => []
   | .whileLoop c body :: rest =>
+    if let some loop := BodyScope.matchLoop ⟨prog, result, out⟩ env c body
+        fun env => inferBlock prog result out env body then
+      loop :: inferBlock prog result out env rest
+    else
     let plain := fun (_ : Unit) =>
       let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
       testedLoop first (inferCond prog inner c) (inferBlock prog result out inner body) ::
@@ -66,12 +72,27 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       | none => plain ()
     | _, _ => plain ()
   | .ifElse c a b :: rest =>
+    if let some (here, env) := BodyScope.matchStmt ⟨prog, result, out⟩ env c a rest
+        (fun env => inferBlock prog result out env a) (fun env => inferBlock prog result out env b)
+        (inferCases prog result out a) then
+      here ++ inferBlock prog result out env rest
+    else
     let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
     first ++ .ifElse (inferCond prog env c) (inferBlock prog result out env a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
-    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env s) rest
+    let (here, env) := (BodyScope.caseStmt ⟨prog, result, out⟩ env s rest).getD
+      (BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env s) rest)
     here ++ inferBlock prog result out env rest
+
+/-- What inference makes of the block of each case of a `match`, whose
+statements are `cases`, where its names stand for known parts (#1810). -/
+def inferCases (prog : Program) (result : Ty) (out : Option Name) :
+    List Stmt → List (TyEnv → List Stmt)
+  | .ifElse _ b _ :: rest => (fun env => inferBlock prog result out env b) :: inferCases prog result out rest
+  | _ :: rest => (fun _ => []) :: inferCases prog result out rest
+  | [] => []
+end
 
 mutual
 /-- The statement `s` of a function that returns a reference, but with each
