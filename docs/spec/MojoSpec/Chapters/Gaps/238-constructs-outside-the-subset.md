@@ -12,7 +12,7 @@ def main():
 
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array or a list iterator
+  a list, an array, a view or a list iterator, such as an optional value
   ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining
@@ -73,20 +73,18 @@ def main():
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A write to a field or an element of an operator's result, such as
-  `(a + 2).x = 3`, and a subscript or a transfer of one, such as
-  `(a + 2)[0]`. Its members can be read
+- A subscript or a transfer of an operator's result, such as `(a + 2)[0]`
+  or `(a + 2)^`. Its members can be read
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- Overloads of `print`, `len` or `range`, of multiple explicit initializers, or of a
-  method that an operator, a subscript, a test, a call of a value or a
-  copy calls
+- Overloads of `print`, `len` or `range`, or of a method that an operator,
+  a subscript, a test, a call of a value or a copy calls
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
   of a free function, and of a method called by its name, are not
   outside the subset, and a call of one that two declarations fit
   equally well is rejected as ambiguous
-  ([#761](https://github.com/pmatos/mojo-grimoire/issues/761)). A single
-  `__init__` beside the initializer from `@fieldwise_init` is also in
-  the subset. Construction selects the better fit
+  ([#761](https://github.com/pmatos/mojo-grimoire/issues/761)). Several
+  initializers of a struct are also in the subset, the one from
+  `@fieldwise_init` among them. Construction selects the better fit
   ([#1405](https://github.com/pmatos/mojo-grimoire/issues/1405)).
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
@@ -101,7 +99,7 @@ def main():
   `var f = xs.byte_length`, which makes a method a value
   ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,
   `xs.byte_length()`, is defined, except on a list whose element type
-  has no known layout. In particular `List[String]` now has a known
+  has no known layout. In particular `List[String]` has a known
   layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
 - A use of a `Writer` parameter other than writing to it, `w.write(…)`,
@@ -117,9 +115,6 @@ def main():
   signed type by -1 at the widths that `IntDivision.settled` names. In code
   that never runs it has no effect
   ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
-- An evaluated operation on integer literals with a fractional result, such as
-  `7 / 2` or `2 ** -1`
-  ([#1598](https://github.com/pmatos/mojo-grimoire/issues/1598)).
 - A method of a number called by its name, such as `x.__add__(1)` or
   `x.reduce_max()`
   ([#1114](https://github.com/pmatos/mojo-grimoire/issues/1114)), and a

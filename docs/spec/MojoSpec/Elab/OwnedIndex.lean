@@ -85,65 +85,65 @@ inspect every entry for `x`, including sibling fields such as `x.b`.
 ```pins
 MojoGrimoire.Elab.OwnedIndex.Roots 8175162262183240037
 
-MojoGrimoire.Elab.OwnedIndex.Roots.child 1186595908887988950
+MojoGrimoire.Elab.OwnedIndex.Roots.child 9738377048484828466
 
-MojoGrimoire.Elab.OwnedIndex.Roots.update 11122792491353835218
+MojoGrimoire.Elab.OwnedIndex.Roots.update 11373077680462836724
 
 MojoGrimoire.Elab.OwnedIndex.Roots.child_update 2691244472521566738
 
-MojoGrimoire.Elab.OwnedIndex.Roots.bucket 16586128497032883764
+MojoGrimoire.Elab.OwnedIndex.Roots.bucket 11384256553197530248
 
-MojoGrimoire.Elab.OwnedIndex.Roots.put 3676488743927476834
+MojoGrimoire.Elab.OwnedIndex.Roots.put 3385386148410654282
 
 MojoGrimoire.Elab.OwnedIndex.Roots.bucket_put 16582633974619726471
 
 MojoGrimoire.Elab.OwnedIndex 14959522542434012195
 
-MojoGrimoire.Elab.OwnedIndex.matchesOf 11099013697686082213
+MojoGrimoire.Elab.OwnedIndex.matchesOf 5505551840058673304
 
-MojoGrimoire.Elab.OwnedIndex.Correct 17167425114772504421
+MojoGrimoire.Elab.OwnedIndex.Correct 5268198009723028213
 
-MojoGrimoire.Elab.OwnedIndex.append 11953716130600954034
+MojoGrimoire.Elab.OwnedIndex.append 11225618468676976277
 
 MojoGrimoire.Elab.OwnedIndex.Correct.append 15183664470451023107
 
-MojoGrimoire.Elab.OwnedIndex.build 13354788187338899538
+MojoGrimoire.Elab.OwnedIndex.build 4391080952231148423
 
 MojoGrimoire.Elab.OwnedIndex.build_correct 12008207276158460965
 
-MojoGrimoire.Elab.OwnedIndex.merge 14452175803451432178
+MojoGrimoire.Elab.OwnedIndex.merge 12775048202032068059
 
 MojoGrimoire.Elab.OwnedIndex.merge_filter 16415839295509519373
 
-MojoGrimoire.Elab.OwnedIndex.positions 805564799546588636
+MojoGrimoire.Elab.OwnedIndex.positions 15404597412993335325
 
 MojoGrimoire.Elab.OwnedIndex.Correct.positions 17214738464765966726
 
-MojoGrimoire.Elab.OwnedIndex.restore 11394293244188460732
+MojoGrimoire.Elab.OwnedIndex.restore 12019669661707224506
 
 MojoGrimoire.Elab.OwnedIndex.restore_value 13153521591356210242
 
-MojoGrimoire.Elab.OwnedIndex.select 6488467390650411538
+MojoGrimoire.Elab.OwnedIndex.select 4073503629147518357
 
 MojoGrimoire.Elab.OwnedIndex.Correct.select 6937758865583829734
 
 MojoGrimoire.Elab.OwnedIndex.select_build 7125125417851294311
 
-MojoGrimoire.Elab.OwnedIndex.contains 8623452633593001050
+MojoGrimoire.Elab.OwnedIndex.contains 13982736102302986642
 
 MojoGrimoire.Elab.OwnedIndex.Correct.contains 2668749772481920053
 
-MojoGrimoire.Elab.OwnedIndex.extend 5526948711909937038
+MojoGrimoire.Elab.OwnedIndex.extend 12394255386197739151
 
 MojoGrimoire.Elab.OwnedIndex.Correct.extend 17638006940845033781
 
-MojoGrimoire.Elab.OwnedIndex.statements 15375460311272736100
+MojoGrimoire.Elab.OwnedIndex.statements 3885605552250499186
 
 MojoGrimoire.Elab.OwnedIndex.statements_value 269398491073963557
 
-MojoGrimoire.Elab.OwnedIndex.emit 3843927977210481150
+MojoGrimoire.Elab.OwnedIndex.emit 7824870954407355326
 
-MojoGrimoire.Elab.OwnedIndex.drops 7342634627169915359
+MojoGrimoire.Elab.OwnedIndex.drops 13957703607739077958
 
 MojoGrimoire.Elab.OwnedIndex.Correct.drops 4932554978802555164
 ```

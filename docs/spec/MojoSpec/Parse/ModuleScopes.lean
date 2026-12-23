@@ -61,41 +61,41 @@ MojoGrimoire.Parse.Block 2981848194049297193
 
 MojoGrimoire.Parse.WalkState 6586447451368778803
 
-MojoGrimoire.Parse.Walk 5734952838663036702
+MojoGrimoire.Parse.Walk 17930313617213305941
 
-MojoGrimoire.Parse.linkFuel 12278860035866162897
+MojoGrimoire.Parse.linkFuel 3141222192107218326
 
-MojoGrimoire.Parse.reportName 2488826176244771169
+MojoGrimoire.Parse.reportName 17810018683813652911
 
-MojoGrimoire.Parse.attempt 16921960275645487694
+MojoGrimoire.Parse.attempt 18380506807019447612
 
-MojoGrimoire.Parse.errorName 8288539679590146713
+MojoGrimoire.Parse.errorName 5370439902389345429
 
-MojoGrimoire.Parse.joinedName 15570815966574705083
+MojoGrimoire.Parse.joinedName 2515066296555654671
 
-MojoGrimoire.Parse.lookupLocal 15165454452307335714
+MojoGrimoire.Parse.lookupLocal 2463380482175613928
 
-MojoGrimoire.Parse.moduleMember 14090925919340799838
+MojoGrimoire.Parse.moduleMember 5438743728292925589
 
-MojoGrimoire.Parse.followPath 6646192562473104498
+MojoGrimoire.Parse.followPath 1133701351121774616
 
-MojoGrimoire.Parse.resolveName 14250260195529466538
+MojoGrimoire.Parse.resolveName 109421155925359792
 
-MojoGrimoire.Parse.expressionWords 8001849521714677084
+MojoGrimoire.Parse.expressionWords 10104644605747663726
 
-MojoGrimoire.Parse.conventionWords 15729525641612833830
+MojoGrimoire.Parse.conventionWords 3490874869704116678
 
-MojoGrimoire.Parse.splitOutside 593652403201485292
+MojoGrimoire.Parse.splitOutside 8628746834591578734
 
-MojoGrimoire.Parse.splitGroup 12310848745518815236
+MojoGrimoire.Parse.splitGroup 14698742620060551339
 
-MojoGrimoire.Parse.splitParts 8504659128609063011
+MojoGrimoire.Parse.splitParts 9989107085257397829
 
-MojoGrimoire.Parse.patternNames 11191769561189936591
+MojoGrimoire.Parse.patternNames 17538020434240748897
 
-MojoGrimoire.Parse.comprehensionNames 15090279580565398542
+MojoGrimoire.Parse.comprehensionNames 4179879114163461253
 
-MojoGrimoire.Parse.comprehensionNames.go 5831629617088339467
+MojoGrimoire.Parse.comprehensionNames.go 3330216829706284645
 
-MojoGrimoire.Parse.renameUses 14965494645436695789
+MojoGrimoire.Parse.renameUses 89255530544604883
 ```

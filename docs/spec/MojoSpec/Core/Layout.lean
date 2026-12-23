@@ -87,19 +87,19 @@ as elements occupy 72 bytes, whatever their lengths.
 ```pins
 MojoGrimoire.Core.Alignment 13656372500358039369
 
-MojoGrimoire.Core.Alignment.bytes 11785668320331058008
+MojoGrimoire.Core.Alignment.bytes 10713748401165681794
 
-MojoGrimoire.Core.Alignment.byte 6962118058085956538
+MojoGrimoire.Core.Alignment.byte 7048485379355178469
 
-MojoGrimoire.Core.Alignment.word 14968093888038551838
+MojoGrimoire.Core.Alignment.word 13809051144835920925
 
 MojoGrimoire.Core.Alignment.bytes_pos 13137295318156598305
 
-MojoGrimoire.Core.Alignment.roundUp 10483214939590310806
+MojoGrimoire.Core.Alignment.roundUp 13573044827335238596
 
 MojoGrimoire.Core.Alignment.roundUp_least 16637455361430895959
 
-MojoGrimoire.Core.Alignment.sup 11170581203496693273
+MojoGrimoire.Core.Alignment.sup 1958932003682232965
 
 MojoGrimoire.Core.Alignment.bytes_sup 14693248801052530530
 
@@ -107,39 +107,39 @@ MojoGrimoire.Core.Alignment.of_sup 8625675236331325887
 
 MojoGrimoire.Core.Layout 286666776134137056
 
-MojoGrimoire.Core.Layout.number 7186430212623259051
+MojoGrimoire.Core.Layout.number 6258369670384843591
 
-MojoGrimoire.Core.Layout.int 15112819127594512465
+MojoGrimoire.Core.Layout.int 11836952894061597938
 
-MojoGrimoire.Core.Layout.bool 1110611158656422999
+MojoGrimoire.Core.Layout.bool 13199423596447332035
 
-MojoGrimoire.Core.Layout.pointer 15112819127594512465
+MojoGrimoire.Core.Layout.pointer 4218788117073830620
 
-MojoGrimoire.Core.Layout.view 13454585367965548952
+MojoGrimoire.Core.Layout.view 1309445486149474447
 
-MojoGrimoire.Core.Layout.string 9260134332652505062
+MojoGrimoire.Core.Layout.string 9788719249162271965
 
-MojoGrimoire.Core.Layout.list 9260134332652505062
+MojoGrimoire.Core.Layout.list 4445896541673980331
 
-MojoGrimoire.Core.Layout.array 9651915459401416141
+MojoGrimoire.Core.Layout.array 1979314356889574292
 
 MojoGrimoire.Core.Layout.array_element 12905015115869259969
 
-MojoGrimoire.Core.Layout.fieldAlignment 12994999299402178930
+MojoGrimoire.Core.Layout.fieldAlignment 14637794242414741136
 
 MojoGrimoire.Core.Layout.fieldAlignment_cons 8016783383309552149
 
-MojoGrimoire.Core.Layout.endOf 7494993779865702433
+MojoGrimoire.Core.Layout.endOf 5703924163263099051
 
 MojoGrimoire.Core.Layout.endOf_append 14218145420718830371
 
 MojoGrimoire.Core.Layout.le_endOf 2672381073072670367
 
-MojoGrimoire.Core.Layout.fieldOffset 15307769991359417682
+MojoGrimoire.Core.Layout.fieldOffset 14583056257149811630
 
 MojoGrimoire.Core.Layout.disjoint 13637425989228863466
 
-MojoGrimoire.Core.Layout.aggregate 17673529954357083323
+MojoGrimoire.Core.Layout.aggregate 15300996281581061332
 
 MojoGrimoire.Core.Layout.field_fits 2054085474475852798
 
@@ -149,13 +149,13 @@ MojoGrimoire.Core.Layout.aligned_for_field 11085688637766865032
 
 MojoGrimoire.Core.Layout.array_field_aligned 14965039373007634899
 
-MojoGrimoire.Core.Layout.optional 11795654494755241196
+MojoGrimoire.Core.Layout.optional 9634104019107726025
 
 MojoGrimoire.Core.Layout.optional_fits 10253953452053800483
 
-MojoGrimoire.Core.Layout.occupiedBytes 5119902049017568827
+MojoGrimoire.Core.Layout.occupiedBytes 2982361893450054610
 
 MojoGrimoire.Core.Layout.occupiedBytes_eq 15119040549258125506
 
-MojoGrimoire.Core.wrap 5192640480932598721
+MojoGrimoire.Core.wrap 7298779235526811806
 ```

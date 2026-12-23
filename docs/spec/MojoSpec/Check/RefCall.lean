@@ -44,15 +44,15 @@ invalidated by that growth remain invalid.
 :::
 
 ```pins
-MojoGrimoire.Check.valueRooted 12011912995649836554
+MojoGrimoire.Check.valueRooted 5822520439915743322
 
-MojoGrimoire.Check.testMisfit 2913310776258542672
+MojoGrimoire.Check.testMisfit 12776749301438590146
 
-MojoGrimoire.Check.refCall 5575131827540951984
+MojoGrimoire.Check.refCall 11132019896528065060
 
-MojoGrimoire.Check.checkDeref 17405119785079521541
+MojoGrimoire.Check.checkDeref 13638136295321800970
 
-MojoGrimoire.Check.searchReceiver 13258069187323990337
+MojoGrimoire.Check.searchReceiver 2878623148002339629
 
-MojoGrimoire.Check.locating 5055688055861026539
+MojoGrimoire.Check.locating 18322064414504817508
 ```

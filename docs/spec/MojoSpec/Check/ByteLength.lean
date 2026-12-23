@@ -34,9 +34,9 @@ other method, and a receiver that is no list, keeps its name.
 :::
 
 ```pins
-MojoGrimoire.Check.byteLengthName 7515720462677551510
+MojoGrimoire.Check.byteLengthName 1875626092711149052
 
-MojoGrimoire.Check.byteLengthSize 6935530843184808449
+MojoGrimoire.Check.byteLengthSize 15866815264588251249
 
-MojoGrimoire.Check.sizedMethodName 7870786250995945769
+MojoGrimoire.Check.sizedMethodName 15877554530128140006
 ```

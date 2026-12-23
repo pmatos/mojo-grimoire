@@ -47,15 +47,15 @@ bytes.
 ```pins
 MojoGrimoire.Core.TypeLayout 2249467308906768550
 
-MojoGrimoire.Core.numberBits 16592615808747050788
+MojoGrimoire.Core.numberBits 13951911335673861062
 
-MojoGrimoire.Core.numberLayout 12498644343155803371
+MojoGrimoire.Core.numberLayout 17354332555766535228
 
-MojoGrimoire.Core.typeLayout 5082761738178009937
+MojoGrimoire.Core.typeLayout 9358757376211784295
 
-MojoGrimoire.Core.structLayout 8109624444027199505
+MojoGrimoire.Core.structLayout 18311728775952666518
 
-MojoGrimoire.Core.structLayouts 6679058314262865259
+MojoGrimoire.Core.structLayouts 12425491431738446636
 
-MojoGrimoire.Core.fieldStart 13809111123556826471
+MojoGrimoire.Core.fieldStart 1867793901071122357
 ```

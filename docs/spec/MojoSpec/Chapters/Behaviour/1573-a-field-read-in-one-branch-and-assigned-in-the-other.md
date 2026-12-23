@@ -15,7 +15,7 @@ struct D(Movable):
 
 def f(c: Bool):
     var d = D(W(0), 2)
-    var k = 1
+    var k: List[Int] = [1]
     if c:
         k[0] += d.w.n
     else:
@@ -28,6 +28,6 @@ def main():
 
 The compiler destroys the field after its last use in the first branch, and
 prints `del 0` and `1`. The specification destroys it twice on that path,
-and gets stuck after `del 0`. The same holds for an element of a list in
-place of `k[0]`
+and gets stuck after `del 0`. With `k` an `Int` in place of the list, the
+two agree
 ([#1573](https://github.com/pmatos/mojo-grimoire/issues/1573)).

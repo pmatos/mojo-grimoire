@@ -92,41 +92,41 @@ evaluation stops with `outOfFuel`. Zero needs no bits.
 :::
 
 ```pins
-MojoGrimoire.Core.ScalarInt.neg 11403756293473521965
+MojoGrimoire.Core.ScalarInt.neg 16203646713415504131
 
-MojoGrimoire.Core.ScalarInt.invert 1396894754749776148
+MojoGrimoire.Core.ScalarInt.invert 10262392275568032694
 
 MojoGrimoire.Core.IntOperand 5194021062679651596
 
 MojoGrimoire.Core.IntOperands 3057490238260841699
 
-MojoGrimoire.Core.IntOperand.common 6835236428685412882
+MojoGrimoire.Core.IntOperand.common 3484060267775218315
 
 MojoGrimoire.Core.IntKind 12538009696366988942
 
-MojoGrimoire.Core.ScalarInt.order? 14928489982526088495
+MojoGrimoire.Core.ScalarInt.order? 130239788818423623
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
 MojoGrimoire.Core.IntOp 6573588118112608807
 
-MojoGrimoire.Core.IntOp.operands 15544398948639178502
+MojoGrimoire.Core.IntOp.operands 13148548155709349268
 
-MojoGrimoire.Core.IntOp.accepts 13959895613971767364
+MojoGrimoire.Core.IntOp.accepts 8369502299254252763
 
 MojoGrimoire.Core.IntOpError 5682650583947090938
 
-MojoGrimoire.Core.intRemainder 13664774831914587369
+MojoGrimoire.Core.intRemainder 6464962088855546859
 
-MojoGrimoire.Core.IntOp.eval 16810822122463287309
+MojoGrimoire.Core.IntOp.eval 2220074028037188883
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
 MojoGrimoire.Core.IntLiteralResult 4237126303961041213
 
-MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
+MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
-MojoGrimoire.Core.IntKind.width 4760916758207829325
+MojoGrimoire.Core.IntKind.width 9203908657130596544
 
-MojoGrimoire.Core.literalBits 378937178311414127
+MojoGrimoire.Core.literalBits 5350116506790160534
 ```

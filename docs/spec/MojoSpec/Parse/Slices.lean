@@ -30,15 +30,15 @@ parts that no getter takes, as a list literal is.
 :::
 
 ```pins
-MojoGrimoire.Parse.writtenPart 10291299914179388839
+MojoGrimoire.Parse.writtenPart 13054333554901004480
 
-MojoGrimoire.Parse.boundMark 17059613207121228874
+MojoGrimoire.Parse.boundMark 4611781066781454496
 
-MojoGrimoire.Parse.sliceCall 11939903439959884038
+MojoGrimoire.Parse.sliceCall 16823463268748017918
 
-MojoGrimoire.Parse.retypeParts 9991033691835608285
+MojoGrimoire.Parse.retypeParts 17983298165332254145
 
-MojoGrimoire.Parse.retype 13292527354512747583
+MojoGrimoire.Parse.retype 3363265554646811528
 
-MojoGrimoire.Parse.sliceName 17980579005931279002
+MojoGrimoire.Parse.sliceName 12719100667860374639
 ```

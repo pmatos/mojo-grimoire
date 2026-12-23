@@ -19,13 +19,13 @@ literal is taken as the `Int` that it becomes.
 
 ```pins
 
-MojoGrimoire.Interp.wordOf 18070315694762471582
+MojoGrimoire.Interp.wordOf 9464888961231196080
 
-MojoGrimoire.Interp.ofWord 8601863047848319106
+MojoGrimoire.Interp.ofWord 3583063630237199220
 
-MojoGrimoire.Interp.settledInt 4055702213023814263
+MojoGrimoire.Interp.settledInt 4658861309058321628
 
-MojoGrimoire.Interp.hashResult 11901761212955500297
+MojoGrimoire.Interp.hashResult 112500955705639242
 
-MojoGrimoire.Interp.hashInto 12705787358223179592
+MojoGrimoire.Interp.hashInto 10236560159987311969
 ```

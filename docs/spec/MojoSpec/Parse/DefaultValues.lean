@@ -43,13 +43,13 @@ through a type parameter would take in place of the struct's.
 :::
 
 ```pins
-MojoGrimoire.Parse.defaultDecl 8572148649268062524
+MojoGrimoire.Parse.defaultDecl 10781606846552475599
 
-MojoGrimoire.Parse.defaultArgs 5562507373058829606
+MojoGrimoire.Parse.defaultArgs 12958990041740915349
 
-MojoGrimoire.Parse.keptDefault 9993903882383661140
+MojoGrimoire.Parse.keptDefault 1627248933246555271
 
-MojoGrimoire.Parse.defaultOutside 5596814737434906328
+MojoGrimoire.Parse.defaultOutside 7308495261699015371
 
-MojoGrimoire.Parse.defaultValues 8329136837387949962
+MojoGrimoire.Parse.defaultValues 12877456039381784769
 ```

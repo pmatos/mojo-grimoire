@@ -10,5 +10,6 @@ def main():
 ```
 
 The compiler warns that the value is unused, and runs. The specification
-copies the value, and rejects the statement as `implicitCopy`
+copies the value, and rejects the statement as `implicitCopy`, also when the
+reference points into a temporary argument, such as `pick([1, 2])`
 ([#1187](https://github.com/pmatos/mojo-grimoire/issues/1187)).

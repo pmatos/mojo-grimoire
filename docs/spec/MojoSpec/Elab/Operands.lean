@@ -129,63 +129,63 @@ die with the temporaries that a call borrows, the last made first.
 ```pins
 MojoGrimoire.Elab.Elaborated 866661503174140629
 
-MojoGrimoire.Elab.Elaborated.op 1829454639604676203
+MojoGrimoire.Elab.Elaborated.op 7459052283942305576
 
-MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
+MojoGrimoire.Elab.Elaborated.opAt 11598038062512251332
 
 MojoGrimoire.Elab.Ctx 1540719505571266329
 
-MojoGrimoire.Elab.locOperand 7020077843672299932
+MojoGrimoire.Elab.locOperand 2673416528267241083
 
-MojoGrimoire.Elab.loadPlaces 6982111865580072081
+MojoGrimoire.Elab.loadPlaces 18387929252221868895
 
-MojoGrimoire.Elab.leaves 4189068458588701780
+MojoGrimoire.Elab.leaves 13481042077148391863
 
-MojoGrimoire.Elab.leavesList 6835056094732959290
+MojoGrimoire.Elab.leavesList 508832804206510711
 
-MojoGrimoire.Elab.literalReads 18093879855530323688
+MojoGrimoire.Elab.literalReads 12760977458871503720
 
-MojoGrimoire.Elab.wrapLiteral 14274119273597176672
+MojoGrimoire.Elab.wrapLiteral 10824903917001714970
 
-MojoGrimoire.Elab.directOf 11317203271698167676
+MojoGrimoire.Elab.directOf 14488826858152209500
 
-MojoGrimoire.Elab.opKeep 17797474533987988455
+MojoGrimoire.Elab.opKeep 506968481031483687
 
-MojoGrimoire.Elab.directArgs 14460134924386701499
+MojoGrimoire.Elab.directArgs 18047677680319064307
 
-MojoGrimoire.Elab.placeUses 3016963075024431443
+MojoGrimoire.Elab.placeUses 13219253727295464376
 
-MojoGrimoire.Elab.opDrops 5170919276120496627
+MojoGrimoire.Elab.opDrops 5712334764012694864
 
-MojoGrimoire.Elab.splitPost 1772963807828366225
+MojoGrimoire.Elab.splitPost 10399659458098377259
 
-MojoGrimoire.Elab.withDropsOf 11867795796915140270
+MojoGrimoire.Elab.withDropsOf 7062145776606953891
 
-MojoGrimoire.Elab.consumedSlot 11935821371939974234
+MojoGrimoire.Elab.consumedSlot 16193983608653654606
 
-MojoGrimoire.Elab.transferredArgs 8917377490668602696
+MojoGrimoire.Elab.transferredArgs 13384658286415073616
 
-MojoGrimoire.Elab.consumedIn 2060934706857594943
+MojoGrimoire.Elab.consumedIn 6770435171434858387
 
-MojoGrimoire.Elab.consumedList 16079611087709095599
+MojoGrimoire.Elab.consumedList 16821857769401799096
 
-MojoGrimoire.Elab.consumedIndex 11867773792835444214
+MojoGrimoire.Elab.consumedIndex 17592459812062364326
 
-MojoGrimoire.Elab.transferredIn 14089099868389676054
+MojoGrimoire.Elab.transferredIn 7801572222889632922
 
-MojoGrimoire.Elab.partlyMoved 8169750709689266891
+MojoGrimoire.Elab.partlyMoved 17698338459607962846
 
 MojoGrimoire.Elab.withDropsOf_empty 16245313163217767897
 
 MojoGrimoire.Elab.withDropsOf_nonempty 13771886235693933350
 
-MojoGrimoire.Elab.receiverOperand 6841523309441393288
+MojoGrimoire.Elab.receiverOperand 5326719346529729855
 
-MojoGrimoire.Elab.Ctx.valueOf 14718816445572512530
+MojoGrimoire.Elab.Ctx.valueOf 8967575192463531101
 
-MojoGrimoire.Elab.Ctx.plain 15293970208640296626
+MojoGrimoire.Elab.Ctx.plain 2462774590022725337
 
-MojoGrimoire.Elab.Ctx.inTurn 18222829274240814706
+MojoGrimoire.Elab.Ctx.inTurn 14148391407848166732
 
 MojoGrimoire.Elab.Ctx.plain_prog 1085395654927924553
 
@@ -199,9 +199,9 @@ MojoGrimoire.Elab.Ctx.plain_eq 3365517562938236911
 
 MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
 
-MojoGrimoire.Elab.lateArgs 1580366358557503766
+MojoGrimoire.Elab.lateArgs 4344673242812914178
 
 MojoGrimoire.Elab.lateArgs_eq 14811178706238861071
 
-MojoGrimoire.Elab.literalMoved 7770090293104613908
+MojoGrimoire.Elab.literalMoved 6428830715317314853
 ```

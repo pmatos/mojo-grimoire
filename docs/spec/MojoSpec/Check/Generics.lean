@@ -101,55 +101,55 @@ elements.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 14738434327452392206
+MojoGrimoire.Check.archetypeName 12491828172452399332
 
-MojoGrimoire.Check.archetypesOf 12826379849024368574
+MojoGrimoire.Check.archetypesOf 7234469441953373682
 
-MojoGrimoire.Check.decodeInstance 915461815183357207
+MojoGrimoire.Check.decodeInstance 3883752148705129132
 
-MojoGrimoire.Check.boundNames 5524143952752980335
+MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.intTraits 8989548696180726851
+MojoGrimoire.Check.intTraits 9714002451989986552
 
-MojoGrimoire.Check.boolTraits 8122422683684030169
+MojoGrimoire.Check.boolTraits 9705158589051177863
 
-MojoGrimoire.Check.stringTraits 9239723477084813259
+MojoGrimoire.Check.stringTraits 9683189277420796250
 
-MojoGrimoire.Check.conformsTo 8316525504218181561
+MojoGrimoire.Check.conformsTo 17232870227862170908
 
-MojoGrimoire.Check.isArchetype 5185527277748824065
+MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 1577373182985425551
+MojoGrimoire.Check.tyKey 4916946377808103887
 
-MojoGrimoire.Check.typeArgTy 239372594408932403
+MojoGrimoire.Check.typeArgTy 5804604737792611092
 
-MojoGrimoire.Check.instanceError 867065534494376130
+MojoGrimoire.Check.instanceError 12636600165942230524
 
-MojoGrimoire.Check.instanceError.firstError 2191248726185288358
+MojoGrimoire.Check.instanceError.firstError 12628910466367915843
 
-MojoGrimoire.Check.Ty.substStructs 10461543440685445814
+MojoGrimoire.Check.Ty.substStructs 16239445127577075781
 
-MojoGrimoire.Check.FnParams.substStructs 7540190150444524721
+MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 12956638304108025289
+MojoGrimoire.Check.genericCall 4980843616595202312
 
-MojoGrimoire.Check.isInstance 12077907807421223820
+MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 17625072972331337023
+MojoGrimoire.Check.lacksBound 9795321030270075125
 
-MojoGrimoire.Check.genericDecl 5939428714303864811
+MojoGrimoire.Check.genericDecl 1651596830610867641
 
-MojoGrimoire.Check.genericParams 17360456301879574961
+MojoGrimoire.Check.genericParams 2551784713939311589
 
-MojoGrimoire.Check.genericMethod 1413533560762453150
+MojoGrimoire.Check.genericMethod 6194633863241807213
 
-MojoGrimoire.Check.splitTypeArgs 11233978245815415146
+MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
-MojoGrimoire.Check.renameTypes 16910664029275753009
+MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 4272416772135004192
+MojoGrimoire.Check.bindTypes 17209617463467345293
 
-MojoGrimoire.Check.tupleTypes? 11738870378591472631
+MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
-MojoGrimoire.Check.heldTy? 13112543002231364247
+MojoGrimoire.Check.heldTy? 17553294136030221065
 ```

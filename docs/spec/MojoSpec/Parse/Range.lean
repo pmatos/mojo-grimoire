@@ -47,31 +47,31 @@ error. A name the range lacks gives `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.boundRangeMethod 4997965100385643266
+MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
-MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
+MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
+MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
 
-MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
+MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 17753911304516521385
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
-MojoGrimoire.Parse.TyEnv.rangeCallOutside 9573558332390005461
+MojoGrimoire.Parse.TyEnv.rangeCallOutside 14245293175921485503
 
-MojoGrimoire.Parse.rangeMemberOutside 11866424189011891957
+MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 
-MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
+MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
 
-MojoGrimoire.Parse.TyEnv.indexInfo 16357417819368912908
+MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
-MojoGrimoire.Check.subscriptType 16676270499933838808
+MojoGrimoire.Check.subscriptType 15409164397495447654
 
-MojoGrimoire.Check.bindsSourceName 13531871300622531402
+MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
-MojoGrimoire.Check.typeNameError 17412471109579406270
+MojoGrimoire.Check.typeNameError 12858279880125092598
 
-MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
+MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 ```
