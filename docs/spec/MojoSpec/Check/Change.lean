@@ -216,5 +216,5 @@ MojoGrimoire.Check.calleeParams 7044324003262474580
 
 MojoGrimoire.Check.getterArgLocs 11512054390920888132
 
-MojoGrimoire.Check.viewedLocs 5654875288269135059
+MojoGrimoire.Check.viewedLocs 11981920120493261126
 ```

@@ -30,7 +30,7 @@ def isOptionalTy : Ty → Bool
 
 /-- Whether `s` names a type of the prelude applied to its arguments that
 the program declares as a struct: one of tuples, of optional values, of
-dictionaries, of their pairs or of hashers, or `Slice`. -/
+dictionaries, of their pairs, of sets or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
   -- A type of vectors is declared in the same way (#1813).
   isTupleName s || isOptionalName s || isLibraryName s || isVectorName s || s == sliceTyName ||

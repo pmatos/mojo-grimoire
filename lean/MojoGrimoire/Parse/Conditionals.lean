@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.DictLoops
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ConversionOrder
 import MojoGrimoire.Parse.InferLine
+import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
 
@@ -41,12 +42,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The type of the expression `e` where `exp` is expected, before it
-converts to that type. -/
-def BodyScope.typeOf (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) : Option Ty :=
-  let r := inferOwn sc.prog env exp e
-  (materialized r.1 r.2).filter (· != .unknown)
-
 mutual
 /-- Whether evaluating the place `p` makes the value of a conditional. -/
 def Place.splits (prog : Program) (env : TyEnv) : Place → Bool
@@ -62,7 +57,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call "$listcomp" _ => true
+  | .call "$chain" _ | .call "$assign" _ | .call "$listcomp" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.pointsToValue prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
@@ -77,57 +72,6 @@ def Expr.listSplits (prog : Program) (env : TyEnv) : List Expr → Bool
   | [] => false
   | e :: es => Expr.splits prog env e || Expr.listSplits prog env es
 end
-
-/-- Whether the inferred arm `e` is a value that a call or an operation
-makes, and not a place, a transfer, a constant or a reference. -/
-def madeByCall (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
-  match e with
-  | .place _ | .transfer _ => false
-  | e => !constantArg e && !env.refResult prog e
-
-/-- Gives the value of the arm `e` of a conditional of the type `t` to
-`put`: at once when it is a place, and otherwise once it is made, or
-converted by an initializer, in a variable of its own, also when it names the variable `target`, which `put`
-changes. -/
-def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Option Name) (t : Ty)
-    (e : Expr) : LowerM Unit := do
-  let env := (← get).env
-  let (e', u) := inferExpr sc.prog env .unknown e
-  let own := target.any fun x => Expr.names x e
-  -- A pointer in an arm may point to less than the conditional.
-  if isPointer t && u != some t then return ← put (.list t [e])
-  let converts := (u.bind (implicitInit? sc.prog · t)).isSome
-  if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
-  else
-    let h ← hiddenName
-    sc.emit (.decl h t (some e))
-    put (.transfer (.var h))
-
-/-- What the hidden variable of a comprehension of the type `t` starts as: the
-value that the type makes without an argument. A type that has none has no
-`append` either. -/
-def emptyValue : Ty → Option Expr
-  | .list u => some (.list (.list u) [])
-  | .struct s => some (.call s [])
-  | _ => none
-
-/-- Whether a value of the type `t` has a method `append` that takes one
-value. -/
-def appends (prog : Program) (t : Ty) : Bool :=
-  t matches .list _ || (methodSig prog t "append" 1) matches .ok _
-
-/-- What `m` gives, with nothing that it adds kept. -/
-def dryRun {α : Type} (m : LowerM α) : LowerM α := do
-  let before ← get
-  let r ← m
-  set before
-  pure r
-
-/-- The type of the elements of the literals of the type `t`. -/
-def elementsOf (prog : Program) (t : Ty) (n : Nat) : List Ty :=
-  match t with
-  | .list u | .array u _ => List.replicate n u
-  | t => (tupleTypes? prog t).getD []
 
 mutual
 /-- The place `p`, with the values of the conditionals in it made. A member
@@ -158,6 +102,14 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let env := (← get).env
     if (env.picked sc.prog a b).isSome then
       pure (.call condCall [← sc.lower .unknown c, a, b])
+    else if let some (x, y) := env.pickedAfter sc.prog a b then
+      let test := inferCond sc.prog env (← sc.lower .unknown c)
+      let h ← hiddenName
+      sc.emit (.decl h .bool none)
+      let yes ← asBlock do sc.emit (.assign (.var h) (.bool true)); let _ ← sc.lower .unknown a
+      let no ← asBlock do sc.emit (.assign (.var h) (.bool false)); let _ ← sc.lower .unknown b
+      modify fun st => { st with done := .ifElse test yes no :: st.done }
+      pure (.call condCall [← sc.heldValue h, x, y])
     else
     let known ← if !(Expr.names listCompCall a || Expr.names listCompCall b) then
         pure (sc.typeOf env exp (.call condCall [c, a, b]))
@@ -179,6 +131,36 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
         sc.choose (fun e => sc.emit (.discard e)) none .noneType c a b
         sc.emit (.decl (← hiddenName) .noneType (some (.int 0)))
         pure (.call noneCall [])
+  | .call "$chain" (.binary op a b :: links) => sc.lowerChain (.binary op) a b links
+  | .call "$chain" (.call f [a, b] :: links) => sc.lowerChain (fun x y => .call f [x, y]) a b links
+  | .call "$assign" [.place p, e@(.call "$if" [c, a, b])] => do
+    -- The value of a conditional is made in the place that it is assigned to.
+    let p ← sc.hoistPlace (← sc.lowerPlace p)
+    let env := (← get).env
+    let exp := (sc.typeOf env .unknown (.place p)).getD .unknown
+    if (env.lookup (splitPlace p).1).isNone then return .place p
+    let made := if storesDirectly sc.prog env p && !registerValue sc.prog exp && (valueConditional? sc.prog env e).isSome then
+        sc.typeInPlace? env exp e
+      else none
+    match made with
+    | some u =>
+      sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
+      pure (.place p)
+    | none => sc.assignTo p exp (← sc.lower exp e)
+  | .call "$assign" [.place p, e] => do
+    let p ← sc.hoistPlace (← sc.lowerPlace p)
+    let env := (← get).env
+    let exp := (sc.typeOf env .unknown (.place p)).getD .unknown
+    -- An assignment here declares no variable.
+    if (env.lookup (splitPlace p).1).isNone then return .place p
+    sc.assignTo p exp (← sc.lower exp e)
+  | .call "$assign" [a, e] => do
+    let p ← sc.save (← sc.lower .unknown a)
+    let p := match p with
+      | .place p | .transfer p => p
+      | _ => .var condMark
+    sc.emit (.assign (.transferred p) (← sc.lower .unknown e))
+    pure (.place p)
   | .call "$listcomp" [e] => do
     let some t ← (if exp != .unknown then pure (some exp) else
         dryRun (sc.comprehend (fun e => do pure (sc.typeOf (← get).env .unknown e)) e) <&> (·.map Ty.list))
@@ -201,10 +183,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .copy p => do pure (.copy (← sc.lowerPlace p))
   | .method p "$pointer" es => do
     let q ← sc.lowerPlace p
-    let some e := (← get).env.madeValue? sc.prog q | return .method q pointerMaker es
-    let h ← hiddenName
-    sc.emit (.decl h .unknown (some e))
-    pure (keptPointer h q)
+    if !(← get).env.madePlace sc.prog q then return .method q pointerMaker es
+    pure (keptPointer (← sc.keepPlace q))
   | .method p m es => do
     let q ← sc.lowerPlace p
     let env := (← get).env
@@ -212,9 +192,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       sc.hoistPlace q else pure q
     let es ← sc.lowerAll [] es
     let (self, made) := (← get).env.pointedValues sc.prog (.method q m es)
-    if self || !made.isEmpty then
-      let q ← if self then sc.keepPlace q else sc.hoistPlace q
-      return readingValue made (.method q m (← sc.keepValues made es))
+    if self || !made.isEmpty then return ← sc.keepMethod self made q m es
     pure (.method q m (← sc.beforeConversions (.method q m es) es))
   | .callValue t c es => do
     let d ← sc.lower .unknown c
@@ -242,6 +220,53 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     sc.heldValue h
   | e => pure e
   termination_by e => sizeOf e
+
+/-- The value of the chain that first compares `a` and `b` by `compare`, and
+then runs its other comparisons, `links` (`chainCall`), as long as each one
+before is true. One of literals alone has its value at once. -/
+def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a b : Expr) (links : List Expr) :
+    LowerM Expr := do
+  if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
+  let x ← sc.hoist (← sc.lower .unknown a)
+  let (first, last) ← sc.twoUses (← sc.lower .unknown b)
+  let h ← hiddenName
+  sc.emit (.decl h .unknown (some (compare x first)))
+  let middle ← sc.keepSecond last
+  let env := (← get).env
+  let t := (env.lookup h).getD .unknown
+  let raises := match (inferExpr sc.prog env .unknown (compare x first)).1 with
+    | .call f _ => (findCallee sc.prog f).any (·.raises)
+    | _ => false
+  let same ← sc.lowerLinks h t middle links
+  if same && !raises && (t == .unknown || registerValue sc.prog t) then sc.heldValue h
+  else pure (.call chainMisfit [])
+  termination_by sizeOf a + sizeOf b + sizeOf links + 1
+
+/-- Runs the comparisons `links` of a chain, whose result so far the hidden
+variable `h` of the type `t` holds and whose last operand is `middle`, while
+`h` is true. Gives whether each has the type `t`. -/
+def BodyScope.lowerLinks (sc : BodyScope) (h : Name) (t : Ty) (middle : Expr) : List Expr → LowerM Bool
+  | .binary op _ b :: links => sc.lowerLink h t (.binary op) middle b links
+  | .call f [_, b] :: links => sc.lowerLink h t (fun x y => .call f [x, y]) middle b links
+  | _ => pure true
+  termination_by links => sizeOf links
+
+/-- Runs the comparison `compare` of `middle` and `b`, and then those of
+`links` (`lowerLinks`). -/
+def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr → Expr → Expr) (middle b : Expr)
+    (links : List Expr) : LowerM Bool := do
+  let outer ← get
+  let test := inferCond sc.prog outer.env (.place (.var h))
+  set { outer with done := [] }
+  let y ← sc.lower .unknown b
+  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses y
+  let e := compare middle first
+  let same := (sc.typeOf (← get).env .unknown e).all (· == t)
+  sc.emit (if same then .assign (.var h) e else .discard e)
+  let others ← sc.lowerLinks h t last links
+  set { outer with done := .ifElse test (← get).done.reverse [] :: outer.done }
+  pure (same && others)
+  termination_by sizeOf b + sizeOf links + 1
 
 /-- Runs the condition `c`, and gives the arm that it chooses, `a` or `b`,
 of the type `t`, to `put` (`giveArm`). -/
