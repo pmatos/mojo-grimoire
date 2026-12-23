@@ -19,9 +19,9 @@ are either `null`, for a name that is not a declaration, or an object with:
 base commit holds, from `lean/` after `scripts/build-lean.sh`, so that a PR
 that changes this file is judged by the base's copy.
 
-The fingerprint is the one that the spec pins
-(`docs/spec/MojoSpecSite/Fingerprint.lean`), copied here so that the judge
-depends on nothing outside this file and the built model: a theorem's
+The fingerprint hashes Lean's terms, so that no custom syntax can hide a
+change; the spec's pins hash a definition's source text instead
+(`docs/spec/MojoSpecSite/Fingerprint.lean`). It covers a theorem's
 statement; a definition's type and body, with the helpers that Lean
 generates to hold part of the body (recursion, case splits, matchers); an
 inductive type's type, constructors and structure field defaults. A
