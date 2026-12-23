@@ -73,6 +73,11 @@ def assertParameters : Name → List (List Formal)
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
+  | "chr" => [required ["c"]]
+  | "ord" => [required ["s"], required ["s"]]
+  | "ascii" => [required ["value"]]
+  | "atol" => [required ["str_slice"] ++ [optional "base"]]
+  | "atof" => [required ["str_slice"]]
   | "len" | "Int" | "Bool" | "Error" => [required ["value"], []]
   | "range" => [required ["end"], required ["start", "end"], required ["start", "end", "step"]]
   | "min" | "max" => [required ["x"], unnamed ["x", "y"], unnamed ["x", "y", "z"]]

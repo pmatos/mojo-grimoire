@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig
+:::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig MojoGrimoire.Check.codepointSig
 *Definition: the hidden functions of numbers.* For each type of numbers
 there are functions that give a whole number near a value, a square root, the
 parts of a number, a product and a sum rounded once, a number times a power of
-two, the digits of an integer, and a power by a modulus, or say whether there
-is such a power. They read arguments of that one type, and the exponent of a
+two, the digits of an integer, a power by a modulus, and the text of the
+codepoint with a number, or say whether there is such a power or such a
+codepoint. They read arguments of that one type, and the exponent of a
 power of two is an `Int32`. No program can name them: the functions of the
 standard library are written with them.
 :::
@@ -23,7 +24,7 @@ standard library are written with them.
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap` and `hash` have one declaration each, for every type that has
-what it needs. A call with another number of arguments is an `arityMismatch`,
+what it needs, and `chr` has one that takes an `Int`. A call with another number of arguments is an `arityMismatch`,
 and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
@@ -50,9 +51,9 @@ MojoGrimoire.Check.numberCall? 1854314311127504161
 
 MojoGrimoire.Check.numberFunctions 490326026596756369
 
-MojoGrimoire.Check.numberSig 854319803503999274
+MojoGrimoire.Check.numberSig 14568975384640972611
 
-MojoGrimoire.Check.unfitSig 16813702502500579775
+MojoGrimoire.Check.unfitSig 16825792846227633388
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
@@ -69,4 +70,6 @@ MojoGrimoire.Check.unmetError? 4916325630157056944
 MojoGrimoire.Check.mathSig.number 17023348537823621228
 
 MojoGrimoire.Check.mathSig.closeness 5109825852001230058
+
+MojoGrimoire.Check.codepointSig 11726289668495644609
 ```
