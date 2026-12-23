@@ -44,7 +44,7 @@ def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort"]
+   "repr", "sort", "chr"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/

@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Integer
+import MojoGrimoire.Core.TextNumbers
 
 /-!
 The template of `format` on a String or a literal (#238): its text, with
@@ -57,7 +57,7 @@ def formatField (n : Nat) (st : FormatState) (body : String) :
     if st.manual then throw mixedIndexing
     if st.next ≥ n then throw "Automatic indexing require more args in *args"
     return (.field st.next repr, { st with next := st.next + 1, automatic := true })
-  match intOfString name with
+  match integerOfText name with
   | .error _ => throw s!"Index {name} not in kwargs"
   | .ok k =>
     if k < 0 || k ≥ n then throw s!"Index {k} not in *args"

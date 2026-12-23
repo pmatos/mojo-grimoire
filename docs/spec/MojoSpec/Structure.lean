@@ -32,6 +32,10 @@ import MojoSpec.Core.Range
 import MojoSpec.Core.RangeType
 import MojoSpec.Core.StringCase
 import MojoSpec.Core.StringAffix
+import MojoSpec.Core.TextRepr
+import MojoSpec.Core.TextNumbers
+import MojoSpec.Core.TextSearch
+import MojoSpec.Core.Graphemes
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Program
@@ -178,6 +182,14 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.StringCase "String case conversion" MojoSpec.Core.StringCase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.StringAffix "String prefixes and suffixes" MojoSpec.Core.StringAffix (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextRepr "How a text is shown" MojoSpec.Core.TextRepr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextNumbers "Numbers read from text" MojoSpec.Core.TextNumbers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Graphemes "Grapheme clusters" MojoSpec.Core.Graphemes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.StringFormat "String templates" MojoSpec.Core.StringFormat (level := 1)}
 
