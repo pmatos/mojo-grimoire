@@ -83,14 +83,15 @@ keeps its name. The entry records depend only on the parameters, the
 declaration's name and which struct types have no fields.
 :::
 
-:::readable MojoGrimoire.Check.guardedHead MojoGrimoire.Check.checkGuarded
+:::readable MojoGrimoire.Check.guardedHead MojoGrimoire.Check.leavingBody MojoGrimoire.Check.checkGuarded
 *Protected suites.* The body of a `try` with a handler can raise.
 An `except` can rethrow to an enclosing handler or a raising caller.
 The normal path passes through any `else`. A handler starts from what the error
 edges of its body leave, and cannot be reached when none does; an
 `else` and a handler send their own errors to the clause around them.
 A `finally` is checked by a rule of its own (`checkFinally`), and a copy of
-its cleanup for a way out only when that way is.
+its cleanup for a way out only when that way is. The handler of a `with` whose
+`__exit__` takes errors is there only when an error of the body reaches it.
 :::
 
 :::readable MojoGrimoire.Check.prepareRefs
@@ -104,13 +105,13 @@ leaves first.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 8439907382303954808
+MojoGrimoire.Check.checkGuarded 10582379116367721114
 
-MojoGrimoire.Check.guardedHead 6323021519564104359
+MojoGrimoire.Check.guardedHead 2088635954109061725
 
 MojoGrimoire.Check.checkCond 7909191457462506766
 
-MojoGrimoire.Check.checkStmt 1358964419199162677
+MojoGrimoire.Check.checkStmt 11372363599921592727
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -137,4 +138,6 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
 MojoGrimoire.Check.prepareRefs 4519691393674447651
+
+MojoGrimoire.Check.leavingBody 16478971751617356140
 ```

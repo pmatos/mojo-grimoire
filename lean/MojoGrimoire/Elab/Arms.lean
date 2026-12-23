@@ -68,7 +68,7 @@ def elabIfWith (ctx : Ctx) (c : Expr) (run : Bool × Bool) (ways : List Way) (af
     (noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
   let sl := ctx.sl
   let no := noBlock after
-  let fin := c == .call "$finally" []
+  let fin := c == .call "$finally" [] || c == .call "$leaving" []
   let exits := sl.armExits c noLive after
   let keep := if fin then exits.raised else no.1
   let yes := firstArm c yesLive yesBlock exits after
