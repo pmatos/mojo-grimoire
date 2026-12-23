@@ -78,7 +78,9 @@ all go to the cleanup first. The slots live there are those that the cleanup
 uses, and those live where that way goes on to afterwards: the next cleanup,
 the loop, a handler, or outside the function. They differ from one way to
 the next, so a value may die before the cleanup on one way and after it on
-another. The body of a loop gives `break` and `continue` new destinations
+another. In the body of a `with` that has an `__exit__` for errors, each way
+but that of an error goes to the plain `__exit__` first. The body of a loop
+gives `break` and `continue` new destinations
 and leaves the others as they are.
 :::
 
@@ -106,9 +108,9 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots.noArm 13238394327922408469
+MojoGrimoire.Elab.Slots.noArm 5837091715416109989
 
-MojoGrimoire.Elab.Slots.yesArm 5257931399386429183
+MojoGrimoire.Elab.Slots.yesArm 6867899920122200281
 
 MojoGrimoire.Elab.Slots.raiseDest 1695751253563610408
 
@@ -162,7 +164,7 @@ MojoGrimoire.Elab.Exits.at 15467626286937800049
 
 MojoGrimoire.Elab.Slots.wayDest 5001564157007775158
 
-MojoGrimoire.Elab.Slots.armExits 2535695687563199882
+MojoGrimoire.Elab.Slots.armExits 3621187250520904662
 
 MojoGrimoire.Elab.Slots.atLoop 4909270911290499604
 
