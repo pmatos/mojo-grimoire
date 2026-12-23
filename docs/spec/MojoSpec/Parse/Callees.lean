@@ -19,11 +19,12 @@ when the Lean changes under it.
 
 A call binds its arguments to the parameters of the declaration that it runs, or of each of several.
 
-:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.marked
+:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked
 *Definition: the parameters that a call sees.* A declaration has its parameters
 with their kinds and default values. A call that gives each argument by
 position needs binding when a declaration it may run has a keyword-only
-parameter or, among overloads, a default value.
+parameter, or a default value that is no literal, or, among overloads, any
+default value.
 :::
 
 :::readable MojoGrimoire.Parse.funCallees MojoGrimoire.Parse.methodCallees MojoGrimoire.Parse.viewCallees MojoGrimoire.Parse.initCallees
@@ -38,7 +39,7 @@ MojoGrimoire.Parse.Callee 13640460736652066699
 
 MojoGrimoire.Parse.formalParams 8505673512058576311
 
-MojoGrimoire.Parse.marked 3630719498658498988
+MojoGrimoire.Parse.marked 7887968707128596462
 
 MojoGrimoire.Parse.funCallees 17096556399743852770
 
@@ -47,4 +48,6 @@ MojoGrimoire.Parse.methodCallees 17355886052329311973
 MojoGrimoire.Parse.viewCallees 8291122519776710469
 
 MojoGrimoire.Parse.initCallees 14692367308338437682
+
+MojoGrimoire.Parse.computedValue 14423657968909081613
 ```

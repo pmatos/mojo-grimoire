@@ -37,14 +37,9 @@ parameters do. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
-:::readable MojoGrimoire.Comptime.methodOpen MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
-*Rule: calling a method.* A method may have parameters of its own, after
-those of its struct: `p.m[3](x)`. In a call of a static method on a struct
-without brackets, `Box.make(4)`, the parameters of the struct come from the
-arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`. The numbers in the brackets of a method of vectors
-may be constants or parameters. A method that doubles or halves a number of
-lanes that is not known, such as `join`, is outside the subset.
+:::readable MojoGrimoire.Comptime.methodOpen
+*Rule: methods with parameters.* A method may have parameters of its own, after
+those of its struct: `p.m[3](x)`.
 :::
 
 :::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
@@ -54,20 +49,7 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits?
-*Definition: types and traits as values.* In compile-time code the name of a
-type, a vector type among them, or of a trait stands for it.
-:::
-
-:::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
-*Definition: reading an expression.* Each name of compile-time code in an
-expression is replaced by what it stands for, and each call by one of the
-declaration that it runs. The rest of the expression stays as it is.
-`N^`, for a constant or a type `N`, is `transferFromConstant`.
-:::
-
 ```pins
-
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 4122995116520211813
@@ -78,31 +60,17 @@ MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 3346888053365640899
+MojoGrimoire.Comptime.constructOpen 11051368017949026983
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.callOpen 11874399552479822808
+MojoGrimoire.Comptime.callOpen 4061735973315426428
 
-MojoGrimoire.Comptime.methodOpen 4394400355711834669
-
-MojoGrimoire.Comptime.staticOpen 17806986518922509293
-
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
-
-MojoGrimoire.Comptime.methodCall 6219059013334391751
-
-MojoGrimoire.Comptime.methodStep 3402972861620306480
+MojoGrimoire.Comptime.methodOpen 6422860911638667383
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 11986337974997431361
-
-MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
-
-MojoGrimoire.Comptime.callStep 8425980348251392433
-
-MojoGrimoire.Comptime.exprStep 13214700622023255851
 ```

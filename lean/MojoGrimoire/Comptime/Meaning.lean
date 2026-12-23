@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.Calls
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -13,10 +13,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The struct whose one value marks the initializer that makes a value from
-its fields (`makeStruct`). -/
-def madeMark : Name := "Made__"
-
 /-- The initializer of the struct `x`, with the fields `fields`, that takes a
 value for each of them. No code of the program calls it. -/
 def madeInit (x : Name) (fields : List (Name × Ty)) : FunDecl :=
@@ -26,16 +22,25 @@ def madeInit (x : Name) (fields : List (Name × Ty)) : FunDecl :=
     body := if fields.isEmpty then [.pass] else
       fields.map fun (f, _) => .assign (.field (.var "self") f) (.transfer (.var ("$" ++ f))) }
 
+/-- Whether destroying a value of the type `t` runs a destructor that the
+program `p` declares, its fields `n` structs deep. -/
+def runsDestructor (p : Program) : Nat → Ty → Bool
+  | 0, _ => true
+  | n + 1, .struct s => (findStruct p s).any fun sd => sd.deinit.isSome || sd.fields.any (runsDestructor p n ·.2)
+  | n + 1, .list t | n + 1, .array t _ => runsDestructor p n t
+  | _, _ => false
+
 /-- Gives a value of the struct `x` of the program with these fields. It runs
 no initializer that the program declares: a struct with one gets another for
-this (`madeInit`). -/
+this (`madeInit`), and so does one whose values have a destructor to run, since
+a call then tells a constant from another value (`madeConstant`). -/
 def makeStruct (x : Name) (fields : List (Name × Expr)) : M Expr := do
   let out := (← get).out
   let i := out.structs.findIdx (·.name == x)
   let some sd := out.structs[i]? | outside "a struct that is not there"
-  if sd.fieldwiseInit && sd.init.isNone then return .call x (fields.map (·.2))
+  if sd.fieldwiseInit && sd.init.isNone && !runsDestructor out 100 (.struct x) then return .call x (fields.map (·.2))
   let args := .call madeMark [] :: fields.map (·.2)
-  let has := (sd.replacedInits ++ sd.init.toList).any fun fd => (fd.params[1]?).any (·.ty == .struct madeMark)
+  let has := (sd.replacedInits ++ sd.init.toList).any isMadeInit
   unless has do
     unless out.structs.any (·.name == madeMark) do
       let mark : StructDecl :=
@@ -52,6 +57,12 @@ def makeStruct (x : Name) (fields : List (Name × Expr)) : M Expr := do
       | some _ =>
         let (inits, others) := sd.replacedInits.partition (·.name == "__init__")
         { sd with replacedInits := inits ++ others ++ [made] }
+    if sd.init.isSome then
+      modify fun st =>
+        let key (key : Name) := if key.startsWith (x ++ ".") then countedKey st.out key else key
+        { st with out := { st.out with
+          defaults := st.out.defaults.map fun (k, ds) => (key k, ds)
+          markers := st.out.markers.map fun (k, m) => (key k, m) } }
   pure (.call x args)
 
 /-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/
@@ -66,12 +77,6 @@ def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr �
   guard (args.length == sd.fields.length)
   let i ← sd.fields.findIdx? (·.1 == k)
   pure (← args[i]?, (← sd.fields[i]?).2)
-
-/-- The text of a string literal, or of several joined with `+`. -/
-def literalText? : Expr → Option String
-  | .str s => some s
-  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
-  | _ => none
 
 /-- The value of the expression `e` in the pass that checks every declaration,
 which computes nothing: what its normal form tells of it. A statement of the
@@ -287,9 +292,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   | .list u => .list <$> r.ty sc u
   | .array u n => (.array · n) <$> r.ty sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
-  | .fn ps u raises => do
+  | .fn ps u effect => do
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ← r.ty sc t)
-    pure (.fn (.ofList ps) (← r.ty sc u) raises)
+    pure (.fn (.ofList ps) (← r.ty sc u) effect)
   | t => pure t
 
 end MojoGrimoire.Comptime

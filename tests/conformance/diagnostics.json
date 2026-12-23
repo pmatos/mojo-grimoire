@@ -144,6 +144,7 @@
     {"pattern": "^'@parameter' closures are no longer supported; .*$", "class": "invalidDecorator"},
     {"pattern": "^function has recursive call to 'always_inline' function$", "class": "inlinedRecursion"},
     {"pattern": "^(invalid re-export of .*|only 'main' can be exported as 'main')$", "class": "duplicate"},
+    {"pattern": "^(comparison result types of chained comparison must match|chained comparison operator does not currently support memory-only return types)$", "class": "typeMismatch"},
     {"pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)", "class": "transferFromBorrowed"},
     {"pattern": "expression must be mutable|cannot (assign|mutate)", "class": "immutablePlace"},
     {"pattern": "value passed to mutable argument", "class": "immutablePlace"},
@@ -152,6 +153,7 @@
     {"pattern": "return expected|missing return|function with results", "class": "missingReturn"},
     {"pattern": "does not designate a value with an origin", "class": "transferFromElement"},
     {"pattern": "does not live in a memory location, so it need not be transferred", "class": "transferFromElement"},
+    {"pattern": "^existing function with conflicting (signature|attributes)", "class": "conflictingSignature"},
     {"pattern": "attempt to resolve a recursive reference to declaration", "class": "recursiveStruct"}
   ]
 }

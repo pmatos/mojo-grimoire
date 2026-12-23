@@ -33,7 +33,9 @@ temporaries that the arguments make run in the order of the text. Every later
 step goes in the order of the parameters: conversions, copies, the getters of
 late subscripts, reads and transfers. The two orders differ only where some
 argument has an effect before those later steps. Default values come after the
-arguments that the call gives.
+arguments that the call gives and after their conversions, and die before
+them. In `f(b=1)`, where `1` converts to the type of `b`, the default value of
+`a` is made after the conversion.
 :::
 
 :::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue MojoGrimoire.Parse.bindValueCall
@@ -52,7 +54,9 @@ the library gives its parameters.
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A construction of a vector takes no
-argument by name but `fill`.
+argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
+program gives the name `Pointer` another meaning. A call that writes to a file
+writes one text (`writeText?`, `printToFile`).
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -77,15 +81,15 @@ MojoGrimoire.Parse.TyEnv.early 10207698667604094375
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
-MojoGrimoire.Parse.boundTo 17428868034179087756
+MojoGrimoire.Parse.boundTo 10205437308149437846
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 13322880377326612516
+MojoGrimoire.Parse.bindCall 15294636134169139575
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 11554346457338897292
+MojoGrimoire.Parse.bindMethod 10267976840935752596
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 

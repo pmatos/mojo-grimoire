@@ -16,7 +16,13 @@ of `read` arguments, as `print` has, copies, deaths
    imported from `std.ffi`, `unknownVariable` otherwise (`noimp`,
    `noimp_cint`). `c_int` is `Int32` itself, in types, operators and prints
    (`cint_ops`, `cint_param`), and does not convert to `Int` (`cint_mixed`).
-   `c_long` is no `Int64`, though it has its width (`clong_mixed`).
+   So are `c_short`, `c_ushort`, `c_uint`, `c_uchar`, `c_size_t` (`UInt`),
+   `c_ssize_t` (`Int`), `c_pid_t` (`Int32`), `c_float` and `c_double` other
+   names (`same_*`). `c_char`, `c_long`, `c_ulong`, `c_long_long` and
+   `c_ulong_long` are types of their own, though they have the width of a
+   number type of Mojo (`clong_mixed`, `own_*`). An imported name is a
+   constant: assigning to it is `immutablePlace`, a declaration of the file
+   with its name a `duplicate`, and a local variable may have it (`name_*`).
 2. **The call.** `external_call[NAME, R](arguments)`.
    - `NAME` is a `StaticString` known when compiling: a literal, a
      constant, a `String` constant or a parameter (`callee_const`,
@@ -27,7 +33,10 @@ of `read` arguments, as `print` has, copies, deaths
      in registers, or `typeMismatch`: not `String`, nor a struct without
      `TrivialRegisterPassable`, nor `None` (`ret_string`, `ret_struct_mem`,
      `none_none`). It is `NoneType` for a C function that gives nothing
-     (`none`, `none_var`).
+     (`none`, `none_var`), which prints `None` and is another type than
+     `None`: a function that returns nothing cannot `return` it
+     (`result_none_*`). A third type in the brackets changes nothing
+     (`third_type`).
    - An argument may have any type but `String`, which fails a constraint:
      `violatedConstraint` (`arg_string`, `arg_strlit`). It is borrowed, as an
      argument of `print` is: no copy, a `Movable` value stays where it is
@@ -60,23 +69,39 @@ of `read` arguments, as `print` has, copies, deaths
    | --- | --- |
    | a word | `Int`, `UInt`, `Int64`, `UInt64`, `Optional` of a pointer |
    | 32 bits | `Int32`, `UInt32` |
-   | 16 bits, 8 bits | `Int16`; `Int8` and `UInt8` are two kinds |
+   | 16 bits, 8 bits | `Int16`, `UInt16`, `Int8` and `UInt8` are four kinds (`narrow_*`) |
    | truth | `Bool` |
    | floats | `Float64` and `Float32` are two kinds |
    | an address | any pointer, `CStringSpan`, a function |
-   | two words | `Optional[Int]`, `Tuple[Int, Int]`, an array of two |
    | nothing | `None` as an argument, `NoneType` as a result |
 
-   A struct or a tuple is the kinds of its fields, so one with a single `Int`
-   is a word (`arg_struct`, `kinds_arg_same_Int`).
+   A struct, a tuple, an array and an `Optional` pass their bytes, one kind
+   for every eight, whatever the fields in them are. The bytes that fill a
+   value up to its size count too. So `(Int32, Int32)` is
+   one word, `(Int, Bool)` and `Optional[Int]` are two, the same as two
+   `Int` arguments, three `Int32` are a word and 32 bits, and what is left at
+   the end counts with its own size (`agg_half*`, `agg_quarter4`,
+   `agg_int_bool*`, `agg_struct_pair`, `arg_struct`). Eight bytes of a
+   `Float64` are the kind of a float (`agg_int_float`). Less than 32
+   bits of a struct are of another kind than any number of that width
+   (`agg_true`, `agg_int8`, `agg_quarter1`). More than 16 bytes cross in memory, which is a
+   kind of its own (`agg_long`, with the message "existing function with
+   conflicting attributes"). As a result, two `Int32` and one `Int` give the
+   same bits (`agg_ret_*`).
    - Only calls that can run count: not those of a function that nothing
      calls, nor in a branch that a constant condition rules out, `while
      False` and code after `return` included, even if the constant is in a
      variable (`sig_dead`, `reach_*`, `dead_*`). A destructor and a handler
      count (`dead_deinit`, `dead_try`).
+   - A function that the program exports is not one to call by name: a call
+     that can run of a C function whose name is the symbol of an exported
+     function is `conflictingSignature`, even if the kinds agree or nothing
+     calls the exported one (`export_*`). An exported function is compiled
+     whether or not `main` reaches it (`export_comptime_*`).
    - The library calls C functions too, and those count: a call of `close`
      or `write` that differs from the library's is rejected in a program that
-     only prints (`lib_close`, `lib_write`), and one of `open` or `getenv` in
+     only prints (`lib_close`, `lib_write`) and accepted in one that does not
+     (`noprint_*`), and one of `open` or `getenv` in
      a program that uses Mojo's function of that name (`c_read_open`,
      `lib_getenv`).
    - This is the last error to be found: any error of names, types, flow or
@@ -84,7 +109,9 @@ of `read` arguments, as `print` has, copies, deaths
 5. **What crosses over.** The C function gets the bits of each argument. When
    the C type is narrower than what is passed, it gets the low bits
    (`wide_arg`), and when `R` is narrower than the C result, the call gives
-   its low bits (`narrow_ret`, `narrow_ret8`). When something is passed or
+   its low bits (`narrow_ret`, `narrow_ret8`), of which a `Bool` is the
+   lowest (`bool_low`). Arguments that the C function does not have change
+   nothing (`more_args`). When something is passed or
    taken that is wider than what is there, the upper bits are garbage, and
    the program is not defined.
 6. **`abi("C")`** stands after the parameters, before `->`. The function is
@@ -94,7 +121,9 @@ of `read` arguments, as `print` has, copies, deaths
    - The type is `def(Int) thin abi("C") -> Int`, in either order of `thin`
      and `abi` (`abi_type`, `abi_type_order`). It does not convert to or from
      the type without `abi("C")`: `typeMismatch` (`abi_type_other1`,
-     `abi_type_other2`, `abi_conv`, `abi_mixed_list`). Two functions that differ
+     `abi_type_other2`, `abi_conv`, `abi_mixed_list`), nor to a type that
+     `raises` (`abi_to_raises`). A method gives what a trait requires only
+     when both have the same `abi` (`abi_trait_*`). Two functions that differ
      in nothing else are a `duplicate` (`abi_overload`).
    - It cannot be `raises`. That error, a second `abi`, and an `abi` with no
      argument are found while the header is read, as an error of syntax is
@@ -103,7 +132,8 @@ of `read` arguments, as `print` has, copies, deaths
    - `abi("Mojo")`, the default, may be written, and may be `raises`
      (`abi_mojo_raises`). The text may be a constant, and `"c"` and `"mojo"`
      work; anything else is `typeMismatch` (`abi_const`, `abi_lower`,
-     `abi_case`, `abi_other`, `abi_name`).
+     `abi_case`, `abi_other`, `abi_name`). That error is the first one of its
+     signature (`abi_bad_sig`, `abi_bad_first`).
    - `abi` is no keyword elsewhere (`abi_local`, `abi_name_var`).
    - A function passed to C may lack `abi("C")` when its arguments and
      result are words (`bsearch_mojo`).
@@ -127,6 +157,11 @@ of result by pairs, each pair in a program of its own. The random programs of
 [c-functions](../c-functions/README.md#tested-by-prediction) use the rest of
 the rule.
 
+Random programs then compared the model with the compiler: up to three C
+functions each, called with every integer type from functions, loops and
+branches that never run (`random/rndffi.py` in the project files). They found
+that `Int16` and `UInt16` are two kinds, which the groups had missed.
+
 ## Probes
 
 `NAME.cases.json` lists the body of each probe, and `NAME.template` the
@@ -135,12 +170,10 @@ declarations they share. The scripts are in the project files under
 
 ## Status
 
-Steps 1 to 3 of the loop are done, and the rule explains the result of each
-probe. The model has no `external_call` yet; what it does not agree on is in
-`behind.json` under #1907.
-
-The error of point 4 needs a class of its own, `conflictingSignature`, and a
-class joins `diagnostics.json` together with the model's error. So the probes
-that it rejects are here without a recorded result, for the change that models
-the calls to record. All were run at both of the suite's compiler settings,
-which agree.
+Steps 1 to 4 of the loop are done for functions declared `abi("C")` and for
+calls that pass and take numbers and small tuples and structs of them. The
+model has a definition for each C function that it knows
+([MojoGrimoire/Interp/Foreign.lean](../../../lean/MojoGrimoire/Interp/Foreign.lean)),
+and a program that calls another one is outside its subset. What it does not agree on is in `behind.json` under #1907:
+mostly calls that pass an address, which wait for the memory with addresses
+(#1903).

@@ -1,0 +1,82 @@
+import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Core.Foreign
+
+/-!
+The call of a C function, `external_call["labs", Int](n)` (#1907). The name of
+the function and the type of its result are known at compile time, and the call
+that runs is one of a function value (`MojoGrimoire.Core.foreignName`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- Whether `g` is the `external_call` that the file imports. -/
+def callsForeign (sc : Scope) (g : Name) : M Bool := do
+  if g != externalCall || (sc.names.lookup g).isSome then return false
+  pure ((← get).source.constants.any fun c => c.name == g && c.isForeign)
+
+/-- The name of the C function that the argument `e` in brackets gives: a
+string literal, or a constant or a parameter that is one, a `String` too. In
+the pass that checks each declaration it may not be known, and is empty. -/
+def foreignCallee (r : Reader) (sc : Scope) (e : Expr) : M Name := do
+  let text? : Expr → Option String
+    | .call "String" [e] => literalText? e
+    | e => literalText? e
+  if let .value v _ ← r.meaning sc .unknown e then
+    if let some s := text? v then return s
+  let _ ← r.meaning sc staticString e
+  if (← get).checking then pure "" else outside "a C function whose name is no literal"
+
+/-- Whether values of the type `t` fit in registers, where `fuel` bounds the
+depth of the types it is made of. One that the program does not declare is
+left to `MojoGrimoire.Parse.foreignOutside`. -/
+def fitsRegisters (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | n + 1, t => match t, tupleTypes? prog t, heldTy? prog t with
+    | .noneType, _, _ => true
+    | .fn ps r _, _, _ => (appliedGeneric? r).isNone || ps.toList.all (fitsRegisters prog n ·.2.2)
+    | _, some us, _ => us.all (fitsRegisters prog n)
+    | _, _, some u => fitsRegisters prog n u
+    | .struct s, _, _ => (findStruct prog s).isNone || conformsTo prog t "RegisterPassable" ||
+      conformsTo prog t "TrivialRegisterPassable"
+    | _, _, _ => conformsTo prog t "RegisterPassable" || conformsTo prog t "TrivialRegisterPassable"
+
+/-- The type of the result that the argument `e` in brackets gives: `NoneType`
+for a C function that gives nothing. `None` is a value and no type here. -/
+def foreignResult (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
+  if BracketArg.isOpen (none, e) then reject sc (.arityMismatch externalCall 2 1)
+  if e == .place (.var "NoneType") then return .noneType
+  let trait : Ty := .struct "RegisterPassable"
+  match e == .place (.var "None"), ← typeOrTraits? r sc e with
+  | false, some (.type t) =>
+    unless fitsRegisters (← get).out 100 t do reject sc (.typeMismatch trait t)
+    pure t
+  | none_, _ =>
+    if let .place p := e then
+      if let some (g, _) := bracketed? p then
+        if preludeNonTraits.contains g then outside s!"`{g}` as the type of the result of a C function"
+    if let .place (.var x) := e then
+      if !none_ && (← r.known sc (.var x)).isNone then reject sc (.unknownVariable x)
+    reject sc (.typeMismatch trait .unknown)
+
+/-- Reads the call `external_call[NAME, R](args)`, whose arguments in brackets
+are `brackets`. Further ones that are types change nothing, and neither does
+`num_fixed_args`. An error of the arguments `args` comes before one of the
+brackets, but for a name that is not there. -/
+def foreignCall (r : Reader) (sc : Scope) (brackets : List BracketArg) (args : List Expr) : M Expr := do
+  let named := args.map splitKeyword
+  let args ← (named.map (·.2)).mapM (r.expr sc)
+  let static := { sc with static := true }
+  let read : M (Name × Ty) := do
+    if let some x := named.findSome? (·.1) <|> brackets.findSome? fun (x, _) => x.filter (· != "num_fixed_args") then
+      reject sc (.unexpectedKeyword x)
+    match brackets.filter (·.1.isNone) with
+    | (_, f) :: (_, t) :: _ => pure (← foreignCallee r static f, ← foreignResult r static t)
+    | given => reject sc (.arityMismatch externalCall 2 given.length)
+  let call (f : Name) (t : Ty) (args : List Expr) : Expr := .callValue (.fn .nil t .abiC) (.funRef (foreignName f)) args
+  caught (do let (f, t) ← read; pure (call f t args)) fun
+    | e@(.unknownVariable _) | e@(.unknownStruct _) => erroneous sc e
+    | e => do pure (call "" .int (args ++ [← erroneous sc e]))
+
+end MojoGrimoire.Comptime
