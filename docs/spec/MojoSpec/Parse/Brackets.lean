@@ -29,6 +29,13 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
+:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName
+*Rule: types that need an import.* `DictEntry[K, V]` is the type of the
+pairs of a dictionary only in a file that imports `DictEntry`. In any other
+file it is a type of that name that the program declares, or none, although
+the program may have such pairs.
+:::
+
 :::readable MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they

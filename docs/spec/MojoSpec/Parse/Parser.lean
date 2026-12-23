@@ -50,7 +50,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.importedGenerics
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -162,7 +162,5 @@ MojoGrimoire.Parse.originPath 15535796996129065677
 MojoGrimoire.Parse.originPlaces 17863842972883319846
 
 MojoGrimoire.Parse.viewOrigin 9200309691427056101
-
-MojoGrimoire.Parse.importedGenerics 1826368144857877117
 
 ```

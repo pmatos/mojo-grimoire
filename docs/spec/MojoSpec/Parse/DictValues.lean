@@ -25,6 +25,13 @@ without arguments: an empty dictionary, a zero, or a value of a struct of the pr
 Where none is expected it has no type, as `[]` has none.
 :::
 
+:::readable MojoGrimoire.Parse.appliedCreation
+*Rule: what a construction expects.* The arguments of $`T(e_1, \ldots, e_n)` are
+expected to have the types of the elements when $`T` is a type of tuples, the
+type of what is held when it is an `Optional`, and the types of the
+initializer's parameters when it is a type of dictionaries.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.dictTypes? 11546841181503320135

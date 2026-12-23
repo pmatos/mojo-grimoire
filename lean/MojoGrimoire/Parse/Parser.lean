@@ -139,9 +139,6 @@ def fnEffects : P Bool := do
 (`appliedTy`), beside `List` and `Array`. -/
 def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
 
-/-- Those that a file names only once it imports them. -/
-def importedGenerics : List Name := ["DictEntry"]
-
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
@@ -279,7 +276,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
       if (← atSym "[") || (← atSym ".") then
-        return .struct (s ++ (← typeSuffix value (ty value argument fuel) fuel))
+        return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and

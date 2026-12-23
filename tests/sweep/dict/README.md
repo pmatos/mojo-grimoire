@@ -256,7 +256,8 @@ converts to, so the error names the type of a value.
 - `x_*`, `ro_*`: references, and dictionaries that cannot change; `er_*`:
   which error comes first; `t_*`: the table and the hash; `r_*`: random
   functions.
-- `hs_*`: `hash` and `__hash__`; `im_*`: imports.
+- `hs_*`: `hash` and `__hash__`; `im_*`: imports; `nm_*`: `DictEntry` in a
+  file that does not import it.
 
 Not recorded, since each is a syntax error with no class by design:
 `{1: 2, 3}`, `{1, 2: 3}`, `{**a}`, `{*a}`, `{1:}`, `{:1}`, `{1,,2}`,
