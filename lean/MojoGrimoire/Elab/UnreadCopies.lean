@@ -28,6 +28,14 @@ def withoutDrop (y : Name) : List Stmt → Option (List Stmt)
   | .drop p :: rest => if p == .var y then some rest else (withoutDrop y rest).map (.drop p :: ·)
   | _ => none
 
+/-- Whether `e` copies through a pointer that may point to the variable `y`
+itself: that copy is made all the same (#1822). -/
+def copiesItself (prog : Program) (env : TyEnv) (y : Name) : Expr → Bool
+  | .withDrops e _ _ _ => copiesItself prog env y e
+  | .method p m _ => pointeeMethod m && ((placeTyOf prog env p).filter isPointer).any fun t =>
+      (originParts t).any (·.root == y)
+  | _ => false
+
 /-- The statement `s`, before the statements `rest` of its block, when it
 copies a value into a variable that dies at once: the copy is not made
 (`unmadeOf`). -/
@@ -38,7 +46,7 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       (withoutDrop y rest).map (.decl y t (some (unmadeOf y e)) :: ·)
     else none
   | .assign (.var y) e =>
-    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) then
+    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) && !copiesItself prog env y e then
       (withoutDrop y rest).map (.assign (.var y) (unmadeOf y e) :: ·)
     else none
   | _ => none

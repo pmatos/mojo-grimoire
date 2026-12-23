@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Dispatch
 
 /-!
@@ -16,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- A borrowed iterator shares the list's origin. A consuming iterator
 instead owns its remaining elements. -/
 def borrowedIterator : Ty → Bool
-  | .listIter _ k => k != .consuming
+  | .listIter _ k => !(k matches .consuming | .pointer ..)
   | _ => false
 
 /-- A borrowed iterator's copies and transfers keep the same origin.
@@ -156,5 +157,11 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
     let next := b.bind x element (.call rangeNext [.place (.var cursor)])
     let inner := if b == .plain then outer.counter x element else outer.push x element
     ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
+
+/-- The loop `loop`, whose variables know the places that its references are
+bound to (`TyEnv.locate`, #1822). -/
+def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=
+  let outer := loop.setup.foldl (TyEnv.locate prog) loop.outer
+  { loop with outer, inner := loop.next.foldl (TyEnv.locate prog) { loop.inner with origins := outer.origins } }
 
 end MojoGrimoire.Parse

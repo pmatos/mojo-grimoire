@@ -152,6 +152,7 @@
     {"pattern": "return expected|missing return|function with results", "class": "missingReturn"},
     {"pattern": "does not designate a value with an origin", "class": "transferFromElement"},
     {"pattern": "does not live in a memory location, so it need not be transferred", "class": "transferFromElement"},
+    {"pattern": "^existing function with conflicting (signature|attributes)", "class": "conflictingSignature"},
     {"pattern": "attempt to resolve a recursive reference to declaration", "class": "recursiveStruct"}
   ]
 }

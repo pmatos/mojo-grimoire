@@ -33,6 +33,8 @@ In a subscript assignment the literal assigned is built before the index
 is read, so what the index reads lives through its build. The right
 operand of a reflected operator is read before what the left one reads
 late, so what the left one reads lives until then.
+A call that gives a value with pointers also takes its origins from what they
+may point to.
 :::
 
 :::readable MojoGrimoire.Elab.CallPlan.binary MojoGrimoire.Elab.CallPlan.unary MojoGrimoire.Elab.planCall MojoGrimoire.Elab.planOperands MojoGrimoire.Elab.elabPrepared MojoGrimoire.Elab.elabExpr_eq_prepared
@@ -48,7 +50,7 @@ MojoGrimoire.Elab.CallPlan 15449074200743505271
 
 MojoGrimoire.Elab.OperandPlan 1589940211414289270
 
-MojoGrimoire.Elab.OperandPlan.call 530927426494513002
+MojoGrimoire.Elab.OperandPlan.call 5316859086961758698
 
 MojoGrimoire.Elab.CallPlan.cons 4835019903693668224
 
