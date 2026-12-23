@@ -1,0 +1,7 @@
+{
+  "program": 159696385322702,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "duplicate",
+  "diagnostic": "'Int' has an explicitly declared fieldwise initializer"
+}

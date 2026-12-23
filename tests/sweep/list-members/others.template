@@ -1,0 +1,104 @@
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self):
+        self.n += 10
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+struct C(ImplicitlyCopyable, Comparable, Writable):
+    var n: Int
+    var id: Int
+
+    def __init__(out self, n: Int, id: Int = 0):
+        print("new", n, id)
+        self.n = n
+        self.id = id
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n, copy.id)
+        self.n = copy.n
+        self.id = copy.id + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n, self.id)
+
+    def __eq__(self, other: Self) -> Bool:
+        print("eq", self.n, self.id, other.n, other.id)
+        return self.n == other.n
+
+    def __lt__(self, other: Self) -> Bool:
+        print("lt", self.n, self.id, other.n, other.id)
+        return self.n < other.n
+
+
+struct IM(ImplicitlyCopyable, Comparable, Writable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("im", n)
+        self.n = n
+
+    def __eq__(self, other: Self) -> Bool:
+        return self.n == other.n
+
+    def __lt__(self, other: Self) -> Bool:
+        return self.n < other.n
+
+
+struct CO(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct NW(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+def dumpc(xs: List[CO]):
+    for i in range(len(xs)):
+        print("at", i, xs[i].n)
+
+
+def dumpm(xs: List[M]):
+    for i in range(len(xs)):
+        print("at", i, xs[i].n)
+
+
+def lm3(n: Int) -> List[M]:
+    var xs = List[M]()
+    for i in range(n):
+        xs.append(M(i + 1))
+    print("--")
+    return xs^
+
+
+def main() raises:
+#each
+    $body
+#end
