@@ -48,6 +48,15 @@ private instance [BEq ε] [BEq α] : BEq (Except ε α) where
 #guard (moduleErrors #["lean/MojoGrimoire/A.lean"] #["MojoGrimoire.Gone"]
   "{includeReadable \".\" MojoGrimoire.A \"A\" MojoSpec.A (level := 2)}\n").size == 1
 
+/-! An entry stands for the modules below it too, but not for one whose name only starts alike. -/
+
+#guard moduleErrors #["lean/MojoGrimoire/P/X.lean", "lean/MojoGrimoire/P/Y.lean"] #["MojoGrimoire.P"] "" == #[]
+
+#guard (moduleErrors #["lean/MojoGrimoire/P/X.lean", "lean/MojoGrimoire/Pq.lean"] #["MojoGrimoire.P"] "").size == 1
+
+#guard (moduleErrors #["lean/MojoGrimoire/P/X.lean"] #["MojoGrimoire.P"]
+  "{includeReadable \".\" MojoGrimoire.P.X \"X\" MojoSpec.P.X (level := 2)}\n").size == 1
+
 #guard includedDocs "# Intro\n{include 1 MojoSpec.Chapters.Execution}\nprose {include 1 X}\n" ==
   #["MojoSpec.Chapters.Execution"]
 
