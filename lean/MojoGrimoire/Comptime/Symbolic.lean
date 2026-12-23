@@ -129,12 +129,12 @@ def destroyed (prog : Program) : Ty → Bool
 that has no value there needs one of its type in the struct. Each
 field needs a type whose values can be destroyed. -/
 def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
-  let source := (← get).source
+  let { source, cut, .. } ← get
   let self := Ty.struct sd.name
   let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
   for tr in conformedTraits source sd do
     for c in source.constants do
-      if c.owner == some tr.name && c.value.isNone then
+      if !cut && c.owner == some tr.name && c.value.isNone then
         let wrong : CheckError := .traitConformance sd.name tr.name
         match ← memberOf self c.name with
         | none => addError wrong
@@ -338,15 +338,14 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   pure st.decided
 
 /-- The first error of the types of the program `source` that its declarations
-have, as `checkDeclared` finds it. -/
+have, as `checkDeclared` finds it, but for a missing constant that a trait
+promises, which comes after all of them. -/
 def declaredTypeError (uncovered : Program → Option String) (source : Program) : Option Rejection :=
-  match (declared (reader readerFuel)).run { source := withOpened (numbered source), checking := true } with
+  match (declared (reader readerFuel)).run { source := withOpened (numbered source), checking := true, cut := true } with
   | .error _ => none
   | .ok (prog, st) =>
     if (uncovered (withStrings prog)).isSome then none else
-    match checkTypes (inferRaw (withStrings prog)) false with
-    | .error r => some (unmarked st.marks r)
-    | .ok _ => none
+    (declarationError (inferRaw (withStrings prog))).map (unmarked st.marks)
 
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/

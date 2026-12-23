@@ -39,7 +39,7 @@ before all errors of types and all errors of declarations.
 ```pins
 MojoGrimoire.Parse.foundBefore 11520207905600135060
 
-MojoGrimoire.Parse.typeError 7637699383806215597
+MojoGrimoire.Parse.typeError 430747025015875638
 
 MojoGrimoire.Parse.firstError 1933370224806664932
 

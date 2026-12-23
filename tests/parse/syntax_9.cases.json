@@ -23,5 +23,13 @@
 {"name": "syntax_prose_or_struct_type_use", "statements": ["def f(s: S): pass\ndef main():\n    print(nosuch)\nstruct S(:\n    pass"], "line": 4, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_or_main_args_after", "statements": ["def f(): print(1 +)\ndef main(a: Int): pass"], "line": 1, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_or_unread_later_field", "statements": ["def main():\n    print(1 +)\n@fieldwise_init\nstruct S:\n    var a: Nosuch"], "line": 2, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_or_later_dup", "statements": ["def main():\n    print(1 +)\ndef g(): pass\ndef g(): pass"], "line": 2, "diagnostic": "unexpected token in expression"}
+{"name": "syntax_prose_or_later_dup", "statements": ["def main():\n    print(1 +)\ndef g(): pass\ndef g(): pass"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_const_missing", "statements": ["trait T:\n    comptime A: Int\nstruct S(T):\n    def k(self):\n        print(1 +)\ndef main():\n    pass"], "line": 5, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_missing_other", "statements": ["trait T:\n    def m(self): ...\nstruct S(T):\n    var a: Int\nstruct R:\n    def k(self):\n        print(1 +)\ndef main():\n    pass"], "line": 7, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_missing_main", "statements": ["trait T:\n    def m(self): ...\nstruct S(T):\n    var a: Int\ndef main():\n    print(1 +)"], "line": 6, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_missing_method", "statements": ["trait T:\n    def m(self): ...\nstruct S(T):\n    def k(self):\n        print(1 +)\ndef main():\n    pass"], "line": 5, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_missing_overload", "statements": ["trait T:\n    def m(self): ...\nstruct S(T):\n    def m(self, x: Int):\n        pass\n    def n(self):\n        print(1 +)\ndef main():\n    pass"], "line": 7, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_comparable", "statements": ["struct S(Comparable):\n    var a: Int\ndef main():\n    print(1 +)"], "line": 4, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_equatable", "statements": ["struct L:\n    var a: Int\nstruct S(Equatable):\n    var a: L\n    def k(self):\n        print(1 +)\ndef main():\n    pass"], "line": 6, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_or_trait_missing_used", "statements": ["trait T:\n    def m(self): ...\n@fieldwise_init\nstruct S(T):\n    var a: Int\ndef f[X: T](x: X):\n    pass\ndef main():\n    f(S(1))\n    print(1 +)"], "line": 10, "diagnostic": "unexpected token in expression"}
 ]}

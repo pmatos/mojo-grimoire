@@ -118,6 +118,12 @@ come before everything else. The rounds follow. In a program of several files
 the main file goes through all of them before the others.
 :::
 
+:::readable MojoGrimoire.Check.declarationError
+*Rule: the first error before a syntax error.* What stands before a syntax error
+has the same order, without the last round, since the syntax error comes before
+that.
+:::
+
 ```pins
 
 MojoGrimoire.Check.Resolved 1224405307311369609
@@ -180,11 +186,13 @@ MojoGrimoire.Check.secondRound 9468279069268831620
 
 MojoGrimoire.Check.lastRound 13360612795018755042
 
-MojoGrimoire.Check.resolveProgram 9803533604041189242
+MojoGrimoire.Check.resolveProgram 11891063660019770735
 
 MojoGrimoire.Check.checkDecls 12070051390537531068
 
 MojoGrimoire.Check.repeatsParam 6322035784065372361
 
 MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
+
+MojoGrimoire.Check.declarationError 7303707452544518987
 ```

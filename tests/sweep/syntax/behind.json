@@ -210,7 +210,6 @@
     "syntax/oc_nest_4": 1600,
     "syntax/or_const_bad_value": 1600,
     "syntax/or_for_iter_body": 1600,
-    "syntax/or_read_later_field": 1597,
     "syntax/pr_array_ctor": 1600,
     "syntax/pr_array_ctor_fill": 1600,
     "syntax/pr_array_ctor_list": 1600,

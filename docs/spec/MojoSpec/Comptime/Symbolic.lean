@@ -68,7 +68,7 @@ MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
+MojoGrimoire.Comptime.declaredPromises 4331371012323338093
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -88,5 +88,5 @@ MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 
-MojoGrimoire.Comptime.declaredTypeError 11663436917129129045
+MojoGrimoire.Comptime.declaredTypeError 15574914352360309941
 ```

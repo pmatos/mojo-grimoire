@@ -382,8 +382,9 @@ def lastRound (prog : Program) : Decl → ResolveM Unit
     checkAt sd.name (checkComparable sd)
 
 /-- Resolves the declarations of the program in their order, up to the first
-error. The main file of a program of several comes first, whole (#1817). -/
-def resolveProgram (prog : Program) : ResolveM Unit := do
+error, the last round only if `last` holds. The main file of a program of
+several comes first, whole (#1817). -/
+def resolveProgram (prog : Program) (last : Bool := true) : ResolveM Unit := do
   let structs := prog.structs.map (·.name)
   checkAt "" (checkDistinct structs)
   if let some s := structs.find? fun s => (findFun prog s).isSome then
@@ -396,7 +397,16 @@ def resolveProgram (prog : Program) : ResolveM Unit := do
   for ds in [main, others] do
     ds.forM (firstRound prog resolved)
     ds.forM (secondRound prog resolved)
-    ds.forM (lastRound prog)
+    if last then ds.forM (lastRound prog)
+
+/-- The first error of the declarations themselves. Whether a struct meets what
+its traits require does not count, since it is checked after all of them
+(`lastRound`). -/
+def declarationError (prog : Program) : Option Rejection :=
+  match checkTypes prog false, (resolveProgram prog false).run {} with
+  | .ok _, _ | .error ⟨_, .traitConformance _ "Comparable"⟩, .ok _ => none
+  | .error _, .error first => some first
+  | .error e, .ok _ => some e
 
 /-- Checks every declaration (`checkTypes`) and that each struct meets what
 its traits require (`checkTraitRequirements`), and gives the missing returns,

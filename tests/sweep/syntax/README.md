@@ -203,7 +203,9 @@ own; only their words are reserved here.
        next step (`or_field_junk_two`, `or_const_junk_used`).
     3. Methods and `comptime` members, from top to bottom, those of all
        structs after all free functions.
-    4. What needs a whole function: initialization, lifetimes and the
+    4. Whether each struct has what its traits require
+       (`syntax_prose_or_trait_missing_method`).
+    5. What needs a whole function: initialization, lifetimes and the
        missing return.
 
     So a type error comes before a syntax error of a later statement
@@ -289,7 +291,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1283 probes here and 572 in
+Steps 1 to 3 of the loop are done, with 1286 probes here and 580 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -302,13 +304,13 @@ Steps 1 to 3 of the loop are done, with 1283 probes here and 572 in
   result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
 - The order of point 12, where a type error can come before a syntax error
   (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done for
-  programs of one file, but for `or_const_bad_value`, `or_for_iter_body` (a loop
-  over an unknown name is outside the subset) and `or_read_later_field` (which
-  type error comes first, #1597). Of 8,000 random programs with two or three
-  errors, compiler and model agree on 7,772. Nearly all of the others have a
-  nested function whose name is on the next line, which the model has not (#937).
+  programs of one file, but for `or_const_bad_value` and `or_for_iter_body` (a
+  loop over an unknown name is outside the subset). Of 8,000 random programs
+  with two or three errors, compiler and model agree on 7,793. Nearly all of
+  the others have a nested function whose name is on the next line, which the
+  model has not (#937).
 
-The model disagrees with 300 of the probes here, listed in `behind.json`, and
+The model disagrees with 299 of the probes here, listed in `behind.json`, and
 reports another line for 20 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies

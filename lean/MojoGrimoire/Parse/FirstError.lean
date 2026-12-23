@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Cut
-import MojoGrimoire.Check.TypePhase
+import MojoGrimoire.Check.FirstError
 
 /-!
 The first error of a program with a syntax error (#1600): the compiler checks
@@ -31,9 +31,7 @@ def typeError (ts : List Token) : Option Rejection := do
   if let some line := comptimeLine raw ts then
     return ← Comptime.declaredTypeError (comptimeOutside line) raw
   let prog ← (subsetProgram ts raw bodies declared).toOption
-  match checkTypes prog false with
-  | .error r => some r
-  | .ok _ => none
+  declarationError prog
 
 /-- The first error of the program of the tokens `ts`, whose parser found the
 syntax error `e`: a type error that comes before the first syntax error, or
