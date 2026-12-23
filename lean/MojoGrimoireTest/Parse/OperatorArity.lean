@@ -33,11 +33,12 @@ private def rejectsIn (w : Name) (ms vs : List (List String)) (body : List Strin
     (e : CheckError) : Bool :=
   runLines (withU ms vs body) == some (.rejected ⟨w, e⟩)
 
-/-- Whether the program is rejected in `main` with a wrong number of
-operands or arguments: an operator's call of a method of the wrong count
-is that call's misfit, of its arguments to the parameters. -/
-private def arityInMain (ms vs : List (List String)) (body : List String) : Bool :=
-  runLines (withU ms vs body) matches some (.rejected ⟨"main", .arityMismatch ..⟩)
+/-- Whether the program is rejected for the number of operands of the
+method `w`, where the method is declared. -/
+private def arityAt (w : Name) (ms vs : List (List String)) (body : List String) : Bool :=
+  match runLines (withU ms vs body) with
+  | some (.rejected ⟨who, .arityMismatch ..⟩) => who == w
+  | _ => false
 
 /-- The method `name` with the parameters `ps` after `self`, the result
 `r` and the one line `ret` of its body. -/
@@ -48,12 +49,12 @@ private def radd1 : List String := m "__radd__" "" "Int" "200"
 
 -- The reflected method is looked up when the forward one is missing or
 -- does not fit: its operand count is the error there.
-#guard arityInMain [radd1] [] ["print(1 + u)", "print(zz)"]
-#guard arityInMain [] [m "__rsub__" "" "Int" "1"] ["print(u - v)", "print(zz)"]
-#guard arityInMain [m "__add__" ", o: Int" "Int" "1", radd1] [] ["print(u + u)"]
-#guard arityInMain [m "__gt__" "" "Bool" "True"] [] ["print(1 < u)"]
+#guard arityAt "U.__radd__" [radd1] [] ["print(1 + u)", "print(zz)"]
+#guard arityAt "V.__rsub__" [] [m "__rsub__" "" "Int" "1"] ["print(u - v)", "print(zz)"]
+#guard arityAt "U.__radd__" [m "__add__" ", o: Int" "Int" "1", radd1] [] ["print(u + u)"]
+#guard arityAt "U.__gt__" [m "__gt__" "" "Bool" "True"] [] ["print(1 < u)"]
 -- The forward method is looked up first, even when the reflected one fits.
-#guard arityInMain [m "__add__" "" "Int" "1"] [m "__radd__" ", o: U" "Int" "2"]
+#guard arityAt "U.__add__" [m "__add__" "" "Int" "1"] [m "__radd__" ", o: U" "Int" "2"]
   ["print(u + v)", "print(zz)"]
 -- A forward method that fits leaves the reflected one unresolved, and so
 -- does a use of another method: the error comes after the bodies.
@@ -64,8 +65,8 @@ private def radd1 : List String := m "__radd__" "" "Int" "200"
 -- The operands are typed before the method is looked up.
 #guard rejectsIn "main" [radd1] [] ["print(-zz + u)"] (.unknownVariable "zz")
 -- A call by name resolves the method before its arguments are typed.
-#guard rejectsIn "main" [radd1] [] ["print(u.__radd__())"] (.arityMismatch "__radd__" 2 1)
-#guard rejectsIn "main" [m "__lt__" "" "Bool" "True"] [] ["print(u.__lt__(zz))"]
+#guard rejectsIn "U.__radd__" [radd1] [] ["print(u.__radd__())"] (.arityMismatch "__radd__" 2 1)
+#guard rejectsIn "U.__lt__" [m "__lt__" "" "Bool" "True"] [] ["print(u.__lt__(zz))"]
   (.arityMismatch "__lt__" 2 1)
 
 end MojoGrimoireTest.Parse.OperatorArity
