@@ -72,7 +72,7 @@ private def copyReturnsEmpty : Bool :=
   let start : Machine := ⟨#[.struct "S" [("n", .int 3)]], #[], 256, Thunk.mk fun _ => [], none, []⟩
   let ir := elabProgram { (program []) with structs := [receiver] }
   match (evalRef ir 256 env (.method (.var "x") "m" [])).run start with
-  | (.ok r, m) => m.output == #["drop 3"] && r.loc != 0 && r.path.isEmpty &&
+  | (.ok r, m) => m.output == #["drop 3\n"] && r.loc != 0 && r.path.isEmpty &&
       m.store[r.loc]?.any Value.empty && m.store[0]?.any (fun v => !v.empty)
   | _ => false
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Core.TextLayout
 
 /-!
 Shared checks at a call site, after resolving its name. A call may
@@ -82,11 +83,31 @@ def writableArg (prog : Program) (construct : Bool) (e : Expr) (value : CheckM T
     throw (if construct then .noMatchingInit .string else .notPrintable t)
   checkWriters prog t
 
+/-- Checks the types of the `sep` and the `end` among the arguments `args`,
+in the order of the parameters: `print` takes a String or a literal, and
+`String`, when `construct`, a literal alone (#1740). -/
+def checkLayout (prog : Program) (construct : Bool) (args : List Expr) : CheckM Unit := do
+  let (some l, given) := splitLayout args | return
+  for i in [l.sep, l.stop] do
+    if let some e := i.bind (given[·]?) then
+      match construct, ← operandTy.argumentTy prog e with
+      | _, some (.str _) | false, some .string => pure ()
+      | true, _ => throw (.noMatchingInit .string)
+      | false, t => throw (.typeMismatch .string (t.getD .unknown))
+
+/-- Checks what `print`, or `String` when `construct`, does once its
+arguments `args` are evaluated, given the changes `ks` recorded when each
+was (`finishPrint`). -/
+def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List Nat) :
+    CheckM Unit := do
+  checkLayout prog construct args
+  finishPrint prog args ks
+
 /-- Both `String` and `print` borrow the values of a writable argument
 pack. All arguments are evaluated before reading their places. -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
-  operation (deferMatch? (some fun _ => pure ()) typing check) (finishPrint prog args)
+  operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
   pure (if f == "String" then .string else .noneType)
 
 /-- A valid integer subscript is still ambiguous without a unit. A
@@ -125,6 +146,9 @@ that cannot be written. -/
 def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (err : CheckError) : CheckM Ty := do
   let some m := stringMethod f | throw err
+  if (misbinding? m).isSome || err matches .noMatchingMethod _ then
+    inTypePhase typing
+    throw ((misbinding? m).elim err (·.error))
   if let (some w, _ :: actual) := (textWriterBase m, args) then
     -- `None`, alone or in a list literal, is a value that cannot be written.
     let noneIn : Expr → CheckM Bool

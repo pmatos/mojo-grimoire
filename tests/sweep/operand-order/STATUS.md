@@ -3,7 +3,7 @@
 The probes on which the model is behind the compiler, for the rule in
 [README.md](README.md).
 
-The model agrees on 608 of the 660 probes. It is behind on 52, which step 4
+The model agrees on 610 of the 660 probes. It is behind on 50, which step 4
 of the loop is to model:
 
 - `f_str_two_NG_C`: an index into an `Int` as an argument of `String`
@@ -24,8 +24,6 @@ of the loop is to model:
   a late getter with a literal `ref` index, a method of its result, and a
   store through a getter whose index is a late getter, are `notAList` in
   the model.
-- `r_two_index_*`: `gv[xs[0], m[xs]]`, a subscript with two indices, is a
-  syntax error in the model (#1386, folded into #1600).
 - `g_i_read_ref_get_st_get` (`notAList`), `g_l_ref_read_glit_opeq`
   (`typeMismatch`): a store or `op=` through a getter whose index is a
   late getter or a literal holding one. `g_i_var_*_opeq`: `op=` through

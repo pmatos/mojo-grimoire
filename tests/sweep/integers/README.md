@@ -147,12 +147,11 @@ run-time result is not the same at `-O0` and at the default level.
 
 ## The model
 
-The model agrees with 315 of the 322 probes. This folder's own
-`behind.json` lists the other 7 under #1331, which wait on:
+The model agrees with 316 of the 322 probes. This folder's own
+`behind.json` lists the other 6 under #1331, which wait on:
 
 - other features: conditional expressions (`k_ternary`,
-  `k_ternary_mixed`), `DType` as a value (`n_use_DType`) and the keyword
-  argument of `p_string`;
+  `k_ternary_mixed`) and `DType` as a value (`n_use_DType`);
 - a variable named `Byte`, which hides the type in a later annotation as
   any other name of a type does (`n_local_Byte`), and which the model
   ignores there;

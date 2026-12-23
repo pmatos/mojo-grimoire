@@ -231,12 +231,14 @@ def instanceName (g : Name) (args : List String) : Name :=
 
 mutual
 /-- The text of a type argument as a call writes it: a name, or what is no
-type, an integer literal or a call such as `origin_of(x)`; `?` for any
-other expression. -/
+type, an integer literal, a call such as `origin_of(x)` or one given by
+keyword, `x=e`; `?` for any other expression. -/
 def typeArgText : Expr → String
   | .place (.var n) => n
   | .int k => toString k
-  | .call f es => if f.startsWith "$" then "?" else f ++ "(" ++ ", ".intercalate (typeArgTexts es) ++ ")"
+  | .call f es =>
+    if let some x := keywordName? f then x ++ "=" ++ ", ".intercalate (typeArgTexts es)
+    else if f.startsWith "$" then "?" else f ++ "(" ++ ", ".intercalate (typeArgTexts es) ++ ")"
   | _ => "?"
 
 /-- The text of each of the type arguments `es`. -/

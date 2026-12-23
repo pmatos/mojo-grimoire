@@ -1,6 +1,7 @@
 import MojoGrimoire.Interp.Operand
 import MojoGrimoire.Interp.View
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Core.TextLayout
 
 /-!
 The argument and operand helpers of the evaluator
@@ -118,7 +119,8 @@ arguments made, temporaries that die once their text is written (#1333),
 in the order in which they were made: a literal is built once every
 argument is evaluated. -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (twice := false) : EvalM (List String × List Value) := do
+    (args : List Expr) (call : GetterCall) (twice := false) : EvalM ((String → String → String) × List Value) := do
+  let (layout, args) := splitLayout args
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
@@ -139,7 +141,9 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
   let made (literal : Bool) := vs.filterMap fun
     | .inr (v, some l) => if l == literal then some v else none
     | _ => none
-  pure (← write, made false ++ made true)
+  let parts ← write
+  let written (sep stop : String) := (layout.getD {}).text sep stop parts
+  pure (written, made false ++ made true)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

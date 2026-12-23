@@ -5,7 +5,7 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
-import MojoGrimoire.Parse.Keywords
+import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
 
 /-!

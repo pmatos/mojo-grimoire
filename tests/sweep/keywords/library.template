@@ -1,0 +1,12 @@
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def main() raises:
+    var s = String("-")
+    var xs: List[Int] = [1, 2]
+    var ys = [1, 2]
+#each
+    $body
+#end

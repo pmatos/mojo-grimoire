@@ -89,6 +89,12 @@ argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
 :::
 
+:::readable MojoGrimoire.Parse.appliedCallee
+*Rule: brackets after a member.* The brackets in $`p.m[\mathit{args}](e^*)` hold
+arguments of the method $`m` where the arguments read as such. When no call follows,
+as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
+:::
+
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
 *Definition: expressions.*
 
@@ -106,7 +112,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
-p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
+p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
 An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). The
@@ -185,7 +191,7 @@ MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 4144977764334828824
+MojoGrimoire.Parse.trailers 3018486611693813392
 
 MojoGrimoire.Parse.primary 5842738856503990214
 
@@ -214,7 +220,9 @@ MojoGrimoire.Parse.powRest 16024551625575913438
 
 MojoGrimoire.Parse.binaryLevels 5740250444058543272
 
-MojoGrimoire.Parse.argList 7888491062033784983
+MojoGrimoire.Parse.argList 2992028964282919891
 
 MojoGrimoire.Parse.condRest 5483287896634000520
+
+MojoGrimoire.Parse.appliedCallee 15622765133390387381
 ```

@@ -25,7 +25,14 @@ keyword of the language. It is a syntax error to give one name twice in a call,
 or to write a positional argument after one given by keyword.
 :::
 
+:::readable MojoGrimoire.Parse.atIndexName
+*Rule: an index by keyword.* Between brackets, a name and `=` start an index given
+by keyword, and a positional one may follow it.
+:::
+
 ```pins
 
-MojoGrimoire.Parse.argName 4721540117780670549
+MojoGrimoire.Parse.argName 16755117996958959641
+
+MojoGrimoire.Parse.atIndexName 10339452634352861371
 ```
