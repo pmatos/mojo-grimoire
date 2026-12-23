@@ -1,6 +1,6 @@
 import MojoGrimoireGen.Scalar
 import MojoGrimoireGen.Full.Program
-import MojoGrimoireGen.Reject
+import MojoGrimoireGen.Mutations
 import MojoGrimoireGen.Variants
 import MojoGrimoireGen.Shrink
 import MojoGrimoireGen.Statements.Errors

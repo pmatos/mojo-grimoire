@@ -86,7 +86,10 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
     unless t matches .list _ | .array .. do
       rejectAfter (ownArgs prog es) (CheckError.noMatchingInit t)
   withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
-    misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value
+    tryCatch (misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value)
+      fun
+        | .typeMismatch expected actual => throw (misfitPointer expected actual)
+        | err => throw err
 
 /-- The type of the value of `return e`: a variable is copied, one that the
 function owns as much as any other, so its type must be implicitly copyable

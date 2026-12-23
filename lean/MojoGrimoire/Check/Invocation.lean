@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
 
 /-!
@@ -68,11 +69,12 @@ def checkTextPosition (f : Name) (args : List Expr) : CheckM Unit := do
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
-the number of arguments (`formatTemplate`). -/
+the number of arguments (`formatTemplate`). Any other callee names the
+origins of its arguments in its result (`settledSig`, #1822). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
   checkTextPosition f args
-  unless stringLiteralCall f do return sig
+  unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
     if (formatTemplate text (args.length - 1)) matches .error _ then
@@ -132,6 +134,7 @@ pack. All arguments are evaluated before reading their places. -/
 def checkWriting (prog : Program) (f : Name) (args : List Expr)
     (typing : CheckM Unit) (check : CheckM (List Nat)) : CheckM Ty := do
   operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
+  if f == "print" then recordPrint
   pure (if f == "String" then .string else .noneType)
 
 /-- A valid integer subscript is still ambiguous without a unit. A

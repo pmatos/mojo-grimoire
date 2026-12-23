@@ -1,0 +1,113 @@
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Check.PointerPlaces
+
+/-!
+Inference of pointers (#1822): what `Pointer(to=p)` and a type before its
+arguments make, the operators and subscripts of a pointer, and the origins in
+the types of what holds one.
+
+`Pointer(to=p)` is a method of the place `p`, and a value that is no place is
+held in a hidden variable, which the pointer names. `p[i]` is the place that
+a method of the pointer `p` gives. A comparison of two pointers and a sum with
+an offset are methods too. The type of each names the places that its
+operands are, so it is found from the variables in scope
+(`MojoGrimoire.Check.exprTyAt`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- What inference knows of the places of the variables in scope: a variable
+is its own place, unless it is a reference. -/
+def TyEnv.located (env : TyEnv) : OriginEnv := fun x => do
+  let t ← env.lookup x
+  match env.origins.lookup x with
+  | some (o, k) => some ⟨t, o, k⟩
+  | none => some ⟨t, .parts [⟨x, []⟩], if env.fixed.contains x then .reading else .changing⟩
+
+/-- The variables after the statement `s` binds a reference: its name stands
+for the place that it is bound to. A name that may not change what it is
+bound to is one that reads. -/
+def TyEnv.locate (prog : Program) (env : TyEnv) : Stmt → TyEnv
+  | .refDecl x e => match exprAt prog env.located e with
+    | some l =>
+      let kind := if env.fixed.contains x && !(l.kind matches .same _) then .reading else l.kind
+      { env with origins := (x, l.origin, kind) :: env.origins }
+    | none => env
+  | _ => env
+
+/-- The inferred `r`, with the origins that its type names found from what it
+is made of. A type written before its arguments, `Pointer[T, o](to=p)`, and
+one written with no origin, take it from the place. -/
+def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
+  if !r.2.any holdsPointer then r else
+  let e := match r.1 with
+    | .list t [e] =>
+      let t := resolveOrigins prog env.located t
+      .list (if leavesOrigin t then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
+    | .list t es => .list (resolveOrigins prog env.located t) es
+    | .listInit t es => .listInit (resolveOrigins prog env.located t) es
+    | e => e
+  (e, (exprTyAt prog env.located e).orElse fun _ => r.2)
+
+/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. -/
+def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
+  env.settle prog (MojoGrimoire.Parse.given exp r)
+
+/-- The pointer to what `e` gives: to the place that it is, or to a hidden
+variable that holds the value. -/
+def pointerMade : Expr → Expr
+  | .place p => .method p pointerMaker []
+  | e => .method (.deref "$refPointer" e) pointerMaker []
+
+/-- The value that the place `p` is a part of, when no variable holds it: one
+that a call gives, or a literal. -/
+def madeRoot? : Place → Option Expr
+  | .deref x e => if x.startsWith "$ref" then some e else none
+  | .field p _ | .index p _ | .transferred p => madeRoot? p
+  | .var _ => none
+
+/-- The call of the name `f` with `args` when it makes a pointer: `f` is a
+pointer type of the library, which `hidden` tells that no declaration and no
+variable hides, and the argument `to` gives the place. -/
+def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr := do
+  guard (!hidden)
+  let kind ← pointerNames.lookup f
+  let made : Expr := match args.map splitKeyword with
+    | [(some "to", e)] => pointerMade e
+    | es => .call (noMatchName f) (es.map (·.2))
+  if kind == .inferred || made matches .call .. then return made
+  return .list (.listIter .unknown (.pointer kind .open)) [made]
+
+/-- The arguments `args` of the type `t` before them, `t(…)`: those of a
+pointer type are the pointer that they make. -/
+def typedArguments (t : Ty) (args : List Expr) : List Expr :=
+  if !isPointer t then args else
+  match args.map splitKeyword with
+  | [(some "to", e)] => [pointerMade e]
+  | es => [.call (noMatchName "Pointer") (es.map (·.2))]
+
+/-- The place `p[i]` of the pointer `p` to a value of type `t`. -/
+def offsetPlaceOf (p : Place) (i : Expr) : Place := .deref "$refOffset" (.method p offsetPlace [i])
+
+/-- The operator `op` on the inferred operands `a` and `b`, when the first is
+a pointer: a comparison with another, a sum with an offset, or a
+difference. -/
+def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
+    Option (Expr × Option Ty) := do
+  let t ← a.2
+  guard (isPointer t)
+  guard (compares op || op == .add || op == .sub)
+  let p := match a.1 with
+    | .place p => p
+    | e => .deref "$refPointer" e
+  let m := binaryMethod op
+  let e := Expr.method p m [b.1]
+  let sig ← (methodSig prog t m 1).toOption
+  -- Only a pointer is taken from a pointer.
+  if op == .sub && !b.2.any isPointer then return (e, none)
+  return env.settle prog (e, some sig.result)
+
+end MojoGrimoire.Parse

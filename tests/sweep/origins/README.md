@@ -55,8 +55,8 @@ or a reference may point into, and is a part of its type:
 4. **Which error.** A pointer that does not convert is `typeMismatch` when D
    can change its target, or when neither S nor D names a value of the
    program (untracked, any, static). Otherwise the compiler says "invalid
-   call to '\_\_init\_\_': lacking evidence to prove correctness", which has no
-   class yet. As an argument, a pointer that does not fit its parameter is
+   call to '\_\_init\_\_': lacking evidence to prove correctness", which is
+   `unprovenConstraint`. As an argument, a pointer that does not fit its parameter is
    `typeMismatch` (`va_arg_wr_imm`, `si_param_o_mut_bad`).
    The same rule and errors hold for `var`, `return` and an assignment
    (`cv_var_*`, `cv_ret_*`, `cv_asg_*`).
@@ -95,7 +95,6 @@ or a reference may point into, and is a part of its type:
 
 | Program | The compiler's error |
 |---|---|
-| a conversion of rule 3 that fails with a reading or `ref` target, such as returning a pointer to a local or to another parameter (12 programs were tried by hand, about 2,000 in the grid) | invalid call to '\_\_init\_\_': lacking evidence to prove correctness |
 | `Pointer[T, origin_of(T(1))]` | origin in origin specifier must outlive the expression naming it |
 | `Pointer[Int, 3]` | value passed to 'origin' cannot be converted from 'IntLiteral[3]' to 'Origin[mut=$0]', … |
 
