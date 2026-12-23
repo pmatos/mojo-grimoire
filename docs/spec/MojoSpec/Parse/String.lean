@@ -19,7 +19,7 @@ that supplies a String is itself an operand. For example, in
 returns.
 :::
 
-:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.textDefaults MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall MojoGrimoire.Parse.textTy (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
+:::readable MojoGrimoire.Parse.affixBounds MojoGrimoire.Parse.justifyFill MojoGrimoire.Parse.textDefaults MojoGrimoire.Parse.stringCall MojoGrimoire.Parse.receiverCall (pin := MojoGrimoire.Parse.borrowedTransfer) (pin := MojoGrimoire.Check.StringOp.signature)
 Pass the receiver first. Borrow a transfer used by a read operation.
 A quoted literal receiver calls the literal's own method, except for
 a slice, which is the String's, and an operator on a literal calls its
@@ -42,6 +42,14 @@ literals does not fit `join`, though a variable holding the same lists
 does: its elements have no type of their own yet.
 :::
 
+:::readable MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
+*Rule: a view as the receiver.* A view of a text takes the methods of a `String` that only
+read it, `isnewline` and `is_codepoint_boundary`. A method that gives a view gives a
+`StaticString` when the text is a literal or a `StaticString`. `format` writes a copy of
+each view among its arguments. A subscript must name its unit, so `v[0]` has no
+matching getter.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.stringConversion (pin := MojoGrimoire.Parse.TyEnv.printArg)
 A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
@@ -62,15 +70,7 @@ MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.TyEnv.stringGetter 10505408647887756865
 
-MojoGrimoire.Parse.affixBounds 12044741882129001921
-
-MojoGrimoire.Parse.stringCall 11784626081893857590
-
-MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
-
-MojoGrimoire.Check.StringOp.signature 5985134919732424623
-
-MojoGrimoire.Parse.TyEnv.stringConversion 8373684798440251780
+MojoGrimoire.Parse.TyEnv.stringConversion 9303416295335783096
 
 MojoGrimoire.Parse.TyEnv.printArg 1478943294341118926
 
@@ -78,19 +78,31 @@ MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.receiverCall 16171567719628055477
-
-MojoGrimoire.Parse.textTy 11355158797894466474
-
-MojoGrimoire.Parse.justifyFill 15809150432275791842
-
 MojoGrimoire.Parse.textWriterFits 8512877916854697347
 
-MojoGrimoire.Parse.textWriterName 2655406628051143688
+MojoGrimoire.Parse.textWriterName 18029001224744978848
 
 MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
 MojoGrimoire.Check.printable 16385775086804750166
 
+MojoGrimoire.Parse.ownText 16354362893032578946
+
+MojoGrimoire.Parse.textMethod 17567133191349493601
+
+MojoGrimoire.Parse.textIndex 374252786072820358
+
+MojoGrimoire.Parse.affixBounds 12044741882129001921
+
+MojoGrimoire.Parse.justifyFill 15809150432275791842
+
 MojoGrimoire.Parse.textDefaults 16095951882901999917
+
+MojoGrimoire.Parse.stringCall 1997994303100815553
+
+MojoGrimoire.Parse.receiverCall 511532578749119613
+
+MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
+
+MojoGrimoire.Check.StringOp.signature 13651859797095699032
 ```

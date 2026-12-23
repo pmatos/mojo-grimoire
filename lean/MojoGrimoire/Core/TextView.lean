@@ -1,0 +1,40 @@
+import MojoGrimoire.Core.Types
+
+/-!
+The types of the views of a text (#1820).
+
+`StringSpan[o]` is a view of the content of a `String`, as `Span[T, o]` is
+one of the elements of a list (#1225), and follows its rules. It is the type
+of such a view, of elements of a type that no program can write. Its value is
+the text that it shows: whatever changes the content that it was taken from
+makes the view invalid, so the text cannot change under it.
+
+`StaticString` is a view of what never dies, a literal. It holds no
+reference to a place of the program, so it is a struct like any other, whose
+one hidden field is the text.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- The type `StringSpan` of the views of a text. -/
+def textSpan : Ty := .listIter (.struct "$text") (.view .reading)
+
+/-- Whether `t` is the type of the views of a text. -/
+def isTextSpan : Ty → Bool
+  | .listIter (.struct "$text") (.view _) => true
+  | _ => false
+
+/-- The name of the struct that `StaticString` is, which no program can
+write. -/
+def staticName : Name := "StaticString[]"
+
+/-- The type `StaticString`. -/
+def staticText : Ty := .struct staticName
+
+/-- The field of a `StaticString` that holds its text. -/
+def staticField : Name := "$text"
+
+/-- The type of the views of the bytes of a text, `Span[UInt8, _]`. -/
+def byteSpan : Ty := .listIter (.num (.int .uint8)) (.view .inferred)
+
+end MojoGrimoire.Core
