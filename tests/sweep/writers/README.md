@@ -83,9 +83,11 @@ of which only `Writer` is known.
     writer is `immutablePlace` (`xa_read_writer`, `ex_read_param_to`), and
     `s.write` of a `read` String `noMatchingMethod`, since that method has two
     overloads (`ex_read_param`).
-12. **A temporary may be the writer of `x.write_to(Buf())`** (`xa_temp_writer`)
-    but not the receiver of `Buf().write(x)` (`xa_temp_writer_write`:
-    `immutablePlace`).
+12. **A temporary is no writer**, neither in `x.write_to(Buf())` nor as the
+    receiver of `Buf().write(x)`: `immutablePlace` (`xa_temp_writer*`,
+    `wt_temp`), and `noMatchingMethod` for a `String`, whose `write` has two
+    overloads (`ex_temp_string_write`). A reference that a method returns is
+    one (`ex_ref_result_writer`).
 13. **What is written may be no part of the writer**: `s.write(s)`,
     `b.write(b.n)`, `s.write(s[byte=0:1])`, `l[0].write(l[1])` are
     `argumentExclusivity` (`wt_self_*`, `xa_self_alias`, `ex_field_*`,
