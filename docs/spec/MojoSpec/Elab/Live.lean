@@ -179,55 +179,55 @@ name, and then share a slot, since neither is live in the other.
 :::
 
 ```pins
-MojoGrimoire.Elab.diff 9653185907753345644
+MojoGrimoire.Elab.diff 1852676012674710668
 
-MojoGrimoire.Elab.indexUses 5711123586935579417
+MojoGrimoire.Elab.indexUses 16770643335645119856
 
-MojoGrimoire.Elab.uses 1372312171475894936
+MojoGrimoire.Elab.uses 15803459275271943863
 
-MojoGrimoire.Elab.usesList 10891754574931790188
+MojoGrimoire.Elab.usesList 1950039211134079933
 
-MojoGrimoire.Elab.bindUses 15150433857859675046
+MojoGrimoire.Elab.bindUses 15629039190044063108
 
-MojoGrimoire.Elab.directTarget 2668001589800313928
+MojoGrimoire.Elab.directTarget 28848439169078167
 
-MojoGrimoire.Elab.indexMoves 10037663027574777259
+MojoGrimoire.Elab.indexMoves 365342685942029623
 
-MojoGrimoire.Elab.moves 14279437426723514860
+MojoGrimoire.Elab.moves 3407666924788550877
 
-MojoGrimoire.Elab.movesList 6130378211936987759
+MojoGrimoire.Elab.movesList 2910471938582563000
 
-MojoGrimoire.Elab.usesOpt 8395889635373146699
+MojoGrimoire.Elab.usesOpt 17806457867918645312
 
-MojoGrimoire.Elab.locatedReads 1650114979942327713
+MojoGrimoire.Elab.locatedReads 12941155215473626947
 
-MojoGrimoire.Elab.locatedUses 5169913935939359206
+MojoGrimoire.Elab.locatedUses 17197356724615662051
 
-MojoGrimoire.Elab.defs 4236102391041927815
+MojoGrimoire.Elab.defs 11121463444171387015
 
-MojoGrimoire.Elab.usesStmt 7507179272934361771
+MojoGrimoire.Elab.usesStmt 4593482125854829478
 
-MojoGrimoire.Elab.movesStmt 6849762561298585125
+MojoGrimoire.Elab.movesStmt 5523884724617261580
 
-MojoGrimoire.Elab.dying 13780916194952161084
+MojoGrimoire.Elab.dying 9183451138066808978
 
-MojoGrimoire.Elab.needsDrop 16893999806579086488
+MojoGrimoire.Elab.needsDrop 16683014107141703615
 
-MojoGrimoire.Elab.drops 11491408302026872188
+MojoGrimoire.Elab.drops 10563326353566814105
 
-MojoGrimoire.Elab.paramSlots 5809128010274488444
+MojoGrimoire.Elab.paramSlots 15486807433355018893
 
-MojoGrimoire.Elab.declared 2435901465515135364
+MojoGrimoire.Elab.declared 16308837607894065295
 
-MojoGrimoire.Elab.declaredBlock 14465889959325508622
+MojoGrimoire.Elab.declaredBlock 11722451441903566030
 
-MojoGrimoire.Elab.underAny 10749958326494187204
+MojoGrimoire.Elab.underAny 7029071239266065957
 
-MojoGrimoire.Elab.mustWrite 15908447913492108903
+MojoGrimoire.Elab.mustWrite 458734025538580238
 
-MojoGrimoire.Elab.retained 4553045776380640222
+MojoGrimoire.Elab.retained 1458157270208567924
 
-MojoGrimoire.Elab.outerOnly 10086319871331767402
+MojoGrimoire.Elab.outerOnly 16990068506322595485
 
 MojoGrimoire.Elab.outerOnly_nil 2564235999914645708
 
@@ -241,7 +241,7 @@ MojoGrimoire.Elab.outerOnly_filter_var_mem 1392088548168054463
 
 MojoGrimoire.Elab.outerOnly_filter_singleton 16821000928041326563
 
-MojoGrimoire.Elab.paramParts 15140909143938414016
+MojoGrimoire.Elab.paramParts 2154422471181274828
 
-MojoGrimoire.Elab.retUses 9652094097677453309
+MojoGrimoire.Elab.retUses 15542974057547038373
 ```

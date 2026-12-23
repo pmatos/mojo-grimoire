@@ -83,37 +83,37 @@ does not matter. An empty set gives the word 0.
 
 ```pins
 
-MojoGrimoire.Core.foldedProduct 10020321087068231611
+MojoGrimoire.Core.foldedProduct 7874138447592382636
 
-MojoGrimoire.Core.rotatedLeft 6643059520662835472
+MojoGrimoire.Core.rotatedLeft 18158015137778241840
 
-MojoGrimoire.Core.Hasher.startWord 11499807025517692384
+MojoGrimoire.Core.Hasher.startWord 3024315272097691159
 
-MojoGrimoire.Core.Hasher.pad 18301290051244548077
+MojoGrimoire.Core.Hasher.pad 6304518638878809670
 
-MojoGrimoire.Core.Hasher.firstPad 6858974485580297464
+MojoGrimoire.Core.Hasher.firstPad 3446343587416227337
 
-MojoGrimoire.Core.Hasher.secondPad 14781207613780116262
+MojoGrimoire.Core.Hasher.secondPad 16294994824144187588
 
-MojoGrimoire.Core.Hasher.multiplier 9116700039042263747
+MojoGrimoire.Core.Hasher.multiplier 10645103483797964697
 
 MojoGrimoire.Core.Hasher 5404131141303361722
 
-MojoGrimoire.Core.Hasher.word 7124496681578491583
+MojoGrimoire.Core.Hasher.word 4980371331499330108
 
-MojoGrimoire.Core.Hasher.twoWords 9093566673592232316
+MojoGrimoire.Core.Hasher.twoWords 8248324704470848388
 
-MojoGrimoire.Core.Hasher.finish 5810950034597652767
+MojoGrimoire.Core.Hasher.finish 14973315318109515206
 
-MojoGrimoire.Core.Hasher.scalar 12715809139298554173
+MojoGrimoire.Core.Hasher.scalar 16813865646576611876
 
-MojoGrimoire.Core.Hasher.number 4692612381121991966
+MojoGrimoire.Core.Hasher.number 12263610969776343265
 
-MojoGrimoire.Core.Hasher.bool 12072770689174041776
+MojoGrimoire.Core.Hasher.bool 5297900111369903195
 
-MojoGrimoire.Core.Hasher.bytesAt 10953010414132051657
+MojoGrimoire.Core.Hasher.bytesAt 14339661764892684132
 
-MojoGrimoire.Core.Hasher.text 14503726396027599854
+MojoGrimoire.Core.Hasher.text 10207887505103268945
 
-MojoGrimoire.Core.Hasher.elements 14046948716813530105
+MojoGrimoire.Core.Hasher.elements 17687437127020029001
 ```

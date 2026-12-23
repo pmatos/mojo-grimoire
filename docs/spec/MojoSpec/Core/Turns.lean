@@ -36,15 +36,15 @@ receiver before the arguments.
 
 ```pins
 
-MojoGrimoire.Core.turnedCallee 1229502753976343567
+MojoGrimoire.Core.turnedCallee 13536136231912654390
 
-MojoGrimoire.Core.calleeTurns 1080487742216281021
+MojoGrimoire.Core.calleeTurns 7279339387113731797
 
-MojoGrimoire.Core.calleeName 10727900897306800274
+MojoGrimoire.Core.calleeName 17321784693752583513
 
-MojoGrimoire.Core.inText 13310122235001150409
+MojoGrimoire.Core.inText 12210371416763279989
 
-MojoGrimoire.Core.inTurn 15336742446995745013
+MojoGrimoire.Core.inTurn 11476761656847626335
 
-MojoGrimoire.Core.turnsAfter 14869982495539704085
+MojoGrimoire.Core.turnsAfter 6891328712044107317
 ```

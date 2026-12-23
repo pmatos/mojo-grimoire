@@ -40,10 +40,26 @@ expects does not count.
   of them by `read`, gives a `Bool` and does not raise.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.functionCall
+:::readable MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
+*Rule: the types that the imported functions take.* Here too the first
+argument gives the type, and the later ones convert to it.
+
+- `sqrt`, `floor`, `ceil`, `trunc`, `modf`, `isnan`, `isinf` and `isfinite`
+  take one number, `copysign` and `ceildiv` two, and `fma` and `clamp` three.
+- `remainder`, `isclose`, `frexp` and `ldexp` take floating-point numbers, and
+  `align_up` and `align_down` integers.
+- `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
+- `assert_equal` and `assert_not_equal` take two values of a type that is
+  `Equatable` and that `print` can write. `assert_true` and `assert_false` take
+  one that can be tested for truth, and `assert_almost_equal` two
+  floating-point numbers. A message may follow, which is a `String`.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.functionCall MojoGrimoire.Parse.libraryNames MojoGrimoire.Parse.unmet
 *Rule: a call that no declaration takes.* It is `noMatchingInit`, except for
 a function with one declaration, whose error names the argument
-that does not fit. A function that the program declares hides the prelude's
+that does not fit, or is a `violatedConstraint` for numbers of the wrong
+kind. A function that the program declares hides the prelude's
 function of its name.
 :::
 
@@ -56,27 +72,37 @@ which convert to it. Anything but a type in the brackets is
 
 ```pins
 
-MojoGrimoire.Parse.TypedArg 15283891667462560220
+MojoGrimoire.Parse.TypedArg 5473650941349002676
 
-MojoGrimoire.Parse.argumentFor 16241877354949730584
+MojoGrimoire.Parse.argumentFor 5366040928508031086
 
-MojoGrimoire.Parse.callFor 13830911149749921173
+MojoGrimoire.Parse.callFor 5274875007899077902
 
-MojoGrimoire.Parse.comparedAndCopied 6803416800013404509
+MojoGrimoire.Parse.comparedAndCopied 8740719146198896634
 
-MojoGrimoire.Parse.walksTruths 16557715137105594365
+MojoGrimoire.Parse.walksTruths 1219734880488384945
 
-MojoGrimoire.Parse.walksTruths.boolable 16006778908218452103
+MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
 
-MojoGrimoire.Parse.ordersValues 4245216171446252594
+MojoGrimoire.Parse.ordersValues 13944155853866541104
 
-MojoGrimoire.Parse.TyEnv.sortCall 44528573717903064
+MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 16355249448224599217
+MojoGrimoire.Parse.TyEnv.fittingCall 8029626463143457549
 
-MojoGrimoire.Parse.TyEnv.functionCall 4023101286866692016
+MojoGrimoire.Parse.TyEnv.functionCall 9423338633489022343
 
-MojoGrimoire.Parse.typedFunctions 4584343389527028184
+MojoGrimoire.Parse.libraryNames 11008680006439131692
 
-MojoGrimoire.Parse.explicitFunction 10219315525203695483
+MojoGrimoire.Parse.unmet 6757622618577290253
+
+MojoGrimoire.Parse.TyEnv.mathCall 17861555363884322095
+
+MojoGrimoire.Parse.divisorOfNone 15316396465839799412
+
+MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
+
+MojoGrimoire.Parse.typedFunctions 680957925873325401
+
+MojoGrimoire.Parse.explicitFunction 13461322825855784299
 ```

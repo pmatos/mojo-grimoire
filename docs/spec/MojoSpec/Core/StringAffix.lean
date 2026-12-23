@@ -40,9 +40,9 @@ the end extends the interval through `!`, so `💡` ceases to be a suffix.
 :::
 
 ```pins
-MojoGrimoire.Core.stringAffixMatches 3069569755890227316
+MojoGrimoire.Core.stringAffixMatches 16656637012084168879
 
-MojoGrimoire.Core.stringStartsWith 7026876561187682431
+MojoGrimoire.Core.stringStartsWith 1996761339849852441
 
-MojoGrimoire.Core.stringEndsWith 7066335870033888737
+MojoGrimoire.Core.stringEndsWith 11206241964065625910
 ```

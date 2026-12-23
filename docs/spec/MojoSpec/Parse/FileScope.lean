@@ -60,18 +60,18 @@ syntax error.
 :::
 
 ```pins
-MojoGrimoire.Parse.bareLine 6167949144787141093
+MojoGrimoire.Parse.bareLine 1721011456112006025
 
-MojoGrimoire.Parse.indentedNext 8992572772926255498
+MojoGrimoire.Parse.indentedNext 3027263676565553087
 
-MojoGrimoire.Parse.nameError 17077890906158184927
+MojoGrimoire.Parse.nameError 1728757889961556809
 
 
-MojoGrimoire.Parse.fileLineError 2072287562252760595
+MojoGrimoire.Parse.fileLineError 18099528634167179950
 
-MojoGrimoire.Parse.fileScopeError 1876619016853678309
+MojoGrimoire.Parse.fileScopeError 17741026532665321954
 
-MojoGrimoire.Parse.fileScopeError.go 16386548058810000364
+MojoGrimoire.Parse.fileScopeError.go 5278932546724883900
 
-MojoGrimoire.Parse.firstFileError 9210953894324252574
+MojoGrimoire.Parse.firstFileError 6242480043695171674
 ```

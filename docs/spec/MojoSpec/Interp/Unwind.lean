@@ -65,36 +65,36 @@ call are.
 :::
 
 ```pins
-MojoGrimoire.Interp.dropPendingArgs 2304377969925773380
+MojoGrimoire.Interp.dropPendingArgs 7319063216859860385
 
-MojoGrimoire.Interp.dropOperandTemps 884192236865103752
+MojoGrimoire.Interp.dropOperandTemps 1869360696377196246
 
-MojoGrimoire.Interp.defer 14572187426857578716
+MojoGrimoire.Interp.defer 10538568941143521284
 
-MojoGrimoire.Interp.operandsReleasing.go 12317816622010169016
+MojoGrimoire.Interp.operandsReleasing.go 15269864062941140948
 
-MojoGrimoire.Interp.operandsReleasing 10493189764800180929
+MojoGrimoire.Interp.operandsReleasing 729799413357057851
 
-MojoGrimoire.Interp.searchTemps 993759742356121964
+MojoGrimoire.Interp.searchTemps 9322945005235262982
 
 
-MojoGrimoire.Interp.loadOrRelease 5223161500748088971
+MojoGrimoire.Interp.loadOrRelease 6367564837237220902
 
-MojoGrimoire.Interp.dropArg 15667559116607433989
+MojoGrimoire.Interp.dropArg 14872504226718240669
 
-MojoGrimoire.Interp.dropPendingArg 3584547828391310215
+MojoGrimoire.Interp.dropPendingArg 959844728522638284
 
-MojoGrimoire.Interp.loadPending 1243532933606871363
+MojoGrimoire.Interp.loadPending 15976027425466305675
 
-MojoGrimoire.Interp.fieldwiseValue 12613977393177108530
+MojoGrimoire.Interp.fieldwiseValue 10376580771290472710
 
-MojoGrimoire.Interp.dropOnRaise 11565306323666702791
+MojoGrimoire.Interp.dropOnRaise 10060379186764213230
 
-MojoGrimoire.Interp.releasing 6252424384953865130
+MojoGrimoire.Interp.releasing 9995228269969989463
 
-MojoGrimoire.Interp.dropBack 96562147087133741
+MojoGrimoire.Interp.dropBack 5711213064110865889
 
-MojoGrimoire.Interp.releasingBacks 10933756924881320862
+MojoGrimoire.Interp.releasingBacks 17025133808872230240
 
-MojoGrimoire.Interp.writeBacks 1126574821618204096
+MojoGrimoire.Interp.writeBacks 11254644653345494047
 ```

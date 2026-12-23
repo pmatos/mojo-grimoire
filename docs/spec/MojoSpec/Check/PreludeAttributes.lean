@@ -57,13 +57,13 @@ no value either, and a use of it as one is `ambiguousCall`.
 :::
 
 ```pins
-MojoGrimoire.Check.listImmutableMembers 3287208430263454305
+MojoGrimoire.Check.listImmutableMembers 6405528394933919520
 
-MojoGrimoire.Check.listAttributes 10968984374379403712
+MojoGrimoire.Check.listAttributes 4397898109222503353
 
-MojoGrimoire.Check.missingAttrRoot 9415310379661614084
+MojoGrimoire.Check.missingAttrRoot 17508435548470800539
 
-MojoGrimoire.Check.missingAttrOf 16562896680087217314
+MojoGrimoire.Check.missingAttrOf 6689137398938164796
 
-MojoGrimoire.Check.unknownName 4477203387272378888
+MojoGrimoire.Check.unknownName 509995310296274284
 ```

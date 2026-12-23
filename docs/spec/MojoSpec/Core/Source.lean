@@ -41,35 +41,35 @@ A source program carries evidence that all its declarations use source syntax. I
 :::
 
 ```pins
-MojoGrimoire.Core.Ty.sourceNames 15702863247479014354
+MojoGrimoire.Core.Ty.sourceNames 12587453359694680453
 
-MojoGrimoire.Core.Place.sourceSyntax 10380467615897362300
+MojoGrimoire.Core.Place.sourceSyntax 9992195893561892901
 
-MojoGrimoire.Core.Expr.sourceSyntax 17513225274174273612
+MojoGrimoire.Core.Expr.sourceSyntax 10769509328306871171
 
-MojoGrimoire.Core.sourceOperands 12471646900863589017
+MojoGrimoire.Core.sourceOperands 826851646643229925
 
-MojoGrimoire.Core.Stmt.sourceSyntax 4487548003456004365
+MojoGrimoire.Core.Stmt.sourceSyntax 1144584621727766874
 
-MojoGrimoire.Core.sourceBlock 8882988319631092409
+MojoGrimoire.Core.sourceBlock 16630026792874077620
 
-MojoGrimoire.Core.Stmt.IsSource 11335857357567728992
+MojoGrimoire.Core.Stmt.IsSource 7396849810147481126
 
 MojoGrimoire.Core.Stmt.IsSource.decl_name 3323276570609627688
 
 MojoGrimoire.Core.sourceBlock_iff 2923033711555252239
 
-MojoGrimoire.Core.FunDecl.sourceSyntax 10172209102792570866
+MojoGrimoire.Core.FunDecl.sourceSyntax 5162986059466297915
 
-MojoGrimoire.Core.StructDecl.sourceSyntax 15002311954763783388
+MojoGrimoire.Core.StructDecl.sourceSyntax 6640386033257731478
 
-MojoGrimoire.Core.Program.IsSource 12301577819946630489
+MojoGrimoire.Core.Program.IsSource 16089228113659267738
 
 MojoGrimoire.Core.StructDecl.sourceSyntax_not_hidden 7520661812265161517
 
 MojoGrimoire.Core.Program.IsSource.findHidden 14352799176765887531
 
-MojoGrimoire.Core.SourceProgram.ofCore? 8275617565273768545
+MojoGrimoire.Core.SourceProgram.ofCore? 4588132588113116601
 
 MojoGrimoire.Core.SourceProgram.ofCore?_isSome 9444298773688187481
 
@@ -77,5 +77,5 @@ MojoGrimoire.Core.SourceProgram 17604528485040796937
 
 MojoGrimoire.Core.ElaboratedProgram 12895796664875514228
 
-MojoGrimoire.Core.FnParams.sourceNames 12588085600706077607
+MojoGrimoire.Core.FnParams.sourceNames 15121357945811327890
 ```

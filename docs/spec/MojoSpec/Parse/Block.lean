@@ -66,8 +66,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 \end{array}`
 
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
-statement of a block on its own lines, $`\mathit{stmt}`, is an
-`if`, `while`, `for` or $`\mathit{line}`. The value after `return` or
+statement of a block on its own lines, $`\mathit{stmt}`, is one of the
+forms from $`\mathsf{if}` on or a $`\mathit{line}`. The value after `return` or
 `=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). The place $`p` written may be
 a call, `f(x) = e` or `s.m() += e`, which writes through the reference
 the call returns. A block follows
@@ -91,7 +91,7 @@ start of its body, is no statement: a `;` that starts the next line is a
 `;` where a statement starts, and on the line of the `:` it is a
 statement of its own, which no `;` on the next line continues. A body
 that holds only the docstring, where it is no syntax error
-(`docstringOnly`), is read as $`\mathsf{pass}`. A
+(`docstringOnly`), is read as $`\mathsf{pass}`.
 In the body of a trait's method, the statement `...` is read as
 $`\mathsf{pass}` and marks the method as a requirement. A
 statement that starts with unary `-`, `+`, `~` or `not` is an expression statement
@@ -132,20 +132,20 @@ name declares a constant, which is described with the constants of a file.
 :::
 
 ```pins
-MojoGrimoire.Parse.block 4712237246061670077
+MojoGrimoire.Parse.block 12525665853092182772
 
-MojoGrimoire.Parse.simpleStmt 10306042897284413669
+MojoGrimoire.Parse.simpleStmt 17126009672660952740
 
-MojoGrimoire.Parse.exprTail 9317430416080547634
+MojoGrimoire.Parse.exprTail 12483881985887383024
 
-MojoGrimoire.Parse.simpleStmts 18127123964613141660
+MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 16141909149386758844
+MojoGrimoire.Parse.stmt 16289727460641976831
 
-MojoGrimoire.Parse.ifRest 998711355166700752
+MojoGrimoire.Parse.ifRest 10226904547485807929
 
-MojoGrimoire.Parse.stmts 13889872791721044704
+MojoGrimoire.Parse.stmts 6823830832748999153
 
-MojoGrimoire.Parse.patternRest 14304324992616971709
+MojoGrimoire.Parse.patternRest 16388169622100272096
 
 ```

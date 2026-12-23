@@ -1,0 +1,8 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "in"
+  ],
+  "class": null,
+  "diagnostic": "exit 4"
+}

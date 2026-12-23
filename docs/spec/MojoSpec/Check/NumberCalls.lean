@@ -12,10 +12,12 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig
 *Definition: the hidden functions of numbers.* For each type of numbers
-there are functions that give a whole number near a value, the digits of an
-integer, and a power by a modulus, or say whether there is such a power. They
-read arguments of that one type. No program can name them: the functions of
-the standard library's prelude are written with them.
+there are functions that give a whole number near a value, a square root, the
+parts of a number, a product and a sum rounded once, a number times a power of
+two, the digits of an integer, and a power by a modulus, or say whether there
+is such a power. They read arguments of that one type, and the exponent of a
+power of two is an `Int32`. No program can name them: the functions of the
+standard library are written with them.
 :::
 
 :::readable MojoGrimoire.Check.unfitSig
@@ -26,15 +28,45 @@ and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
 
+:::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers MojoGrimoire.Check.mathSig.number MojoGrimoire.Check.mathSig.closeness
+*Rule: a call that does not fit an imported function.* The functions of
+`std.math` and `std.testing` that have one declaration follow the same rule:
+`arityMismatch` for the number of arguments, and `typeMismatch` for a value of
+another type. `ceildiv`, `gcd`, `lcm`, `assert_equal` and `assert_not_equal`
+have several declarations, and a call that fits none is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
+*Rule: numbers of the wrong kind.* `remainder`, `frexp` and `ldexp` need
+floating-point numbers, and `align_up` and `align_down` integers. A call of one
+of them with numbers of the other kind is a `violatedConstraint`.
+:::
+
 ```pins
 
-MojoGrimoire.Check.numberCallee 16072549106416828148
+MojoGrimoire.Check.numberCallee 2653215002268210483
 
-MojoGrimoire.Check.numberCall? 7108702774462610389
+MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 4977070476450994174
+MojoGrimoire.Check.numberFunctions 490326026596756369
 
-MojoGrimoire.Check.numberSig 11424770214666080721
+MojoGrimoire.Check.numberSig 854319803503999274
 
-MojoGrimoire.Check.unfitSig 1322608128160562818
+MojoGrimoire.Check.unfitSig 16813702502500579775
+
+MojoGrimoire.Check.misfitMark 5488981634482292132
+
+MojoGrimoire.Check.mathSig 16942439423818838146
+
+MojoGrimoire.Check.mathSig.numbers 4675443869965080331
+
+MojoGrimoire.Check.unmetMark 17589033570321219970
+
+MojoGrimoire.Check.numbersOfKind 337441438352976411
+
+MojoGrimoire.Check.unmetError? 4916325630157056944
+
+MojoGrimoire.Check.mathSig.number 17023348537823621228
+
+MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 ```

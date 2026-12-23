@@ -45,7 +45,7 @@ MojoGrimoire.Check.ParamKind 17068479497226501143
 
 MojoGrimoire.Check.Formal 741165694644626865
 
-MojoGrimoire.Check.formals 3128955966600810731
+MojoGrimoire.Check.formals 463242575675913879
 
-MojoGrimoire.Check.bindArgs 2324587154172548814
+MojoGrimoire.Check.bindArgs 2921580242098108859
 ```

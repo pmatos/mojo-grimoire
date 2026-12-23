@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import conformance_nightly as nightly
-from conformance_compiler import Result
+from conformance_compiler import Result, run_compiler
 
 HERE = Path(__file__).resolve().parent
 VERSION = "Mojo 9.9.9.dev1 (abc123)"
@@ -162,8 +162,12 @@ class Run(unittest.TestCase):
         with mock.patch.object(
             nightly, "bug_entries", return_value=[("D-1", "# PRINT a\n")]
         ):
-            code, _ = quietly(nightly.bugs, args)
+            code, log = quietly(nightly.bugs, args)
         data = json.loads(out.read_text())
+        self.assertEqual(
+            log.splitlines(),
+            ["D-1 at default: same", "D-1 at -O0: same", "0 reproducers changed"],
+        )
         self.assertEqual(code, 0)
         self.assertEqual(
             (data["shard"], data["programs"], data["changed"]), ("bugs", 0, [])
@@ -182,6 +186,20 @@ class Run(unittest.TestCase):
             entry = nightly.run_program(prog, "new", "pin", [], {})
         self.assertEqual(entry["kind"], "no result")
         self.assertIn("UnicodeDecodeError", entry["detail"])
+
+    def test_output_that_is_not_utf8_is_kept_escaped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mojo = Path(tmp) / "mojo"
+            mojo.write_text(
+                "#!/usr/bin/env python3\n"
+                "import os, sys\n"
+                "with open(sys.argv[-1], 'w') as f:\n"
+                "    f.write('#!/bin/sh\\nprintf \"a\\\\340b\\\\n\"\\n')\n"
+                "os.chmod(sys.argv[-1], 0o755)\n"
+            )
+            mojo.chmod(0o755)
+            result = run_compiler(Path("p.mojo"), str(mojo), [])
+        self.assertEqual((result.outcome, result.stdout), ("finished", ("a\\xe0b",)))
 
     def test_refuses_a_bad_shard(self):
         code, data = self.run_share([], [], shard="2/2")

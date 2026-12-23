@@ -66,8 +66,9 @@ function or struct `range` and no variable in scope is named `range`, is
 the standard library's range, whose one to three arguments are
 checked by `checkRange`. A function of the program named `range` is
 typed as any other. A stored range supplies its elements in the same
-way. A list can take only a range of `Int`s, and only
-when the list element type is `Int`. In particular, a range whose
+way. A list can take only a range of integers of its own element type; a
+range of floating-point numbers violates a constraint
+(`violatedConstraint`). In particular, a range whose
 arguments resolve to `Bool` is rejected before the numeric constraint
 on the range would be checked. Storage used for the last time to
 construct the range ends once its arguments are read (`wrappedDrops`).
@@ -75,13 +76,13 @@ A view also supplies its elements, which must be copyable.
 :::
 
 ```pins
-MojoGrimoire.Check.iterableFits 3395639089208632033
+MojoGrimoire.Check.iterableFits 3687015029470469085
 
-MojoGrimoire.Check.readInitReceiver 6760113957842122373
+MojoGrimoire.Check.readInitReceiver 3787620052756284301
 
-MojoGrimoire.Check.misfitFirstIn 14765599745113789294
+MojoGrimoire.Check.misfitFirstIn 6473136482855592900
 
-MojoGrimoire.Check.checkListSource 9094026626419259176
+MojoGrimoire.Check.checkListSource 9109294734153742651
 
-MojoGrimoire.Check.finishRangeLoads 6313423009241839709
+MojoGrimoire.Check.finishRangeLoads 10973324292903529632
 ```

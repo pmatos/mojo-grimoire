@@ -28,23 +28,36 @@ no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them.
 :::
 
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.importedFunctions
+*Definition: the functions that a program must import.* These functions of
+the modules `std.math` and `std.testing` are declared by a text in the
+same way. A program has them only when it imports them, and may otherwise
+use their names for its own.
+:::
+
 ```pins
 
-MojoGrimoire.Core.appliedName 11131257750672118347
+MojoGrimoire.Core.appliedName 17271882989180540959
 
-MojoGrimoire.Core.genericOf? 17768018540401446580
+MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 13846801828712649778
+MojoGrimoire.Core.libraryGenerics 3007539800995079321
 
-MojoGrimoire.Core.isLibraryName 6190556955548152750
+MojoGrimoire.Core.isLibraryName 3227218809864997867
 
-MojoGrimoire.Core.hasherName 4948858142422557284
+MojoGrimoire.Core.hasherName 5916206096141227314
 
-MojoGrimoire.Core.functionName 17687071460241504966
+MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 16066975084622520040
+MojoGrimoire.Core.libraryFunctions 2162786217507334886
 
-MojoGrimoire.Core.libraryFunction? 7864966323429331930
+MojoGrimoire.Core.libraryFunction? 2437136177648650549
 
-MojoGrimoire.Core.libraryHelpers 13093619823157364531
+MojoGrimoire.Core.libraryHelpers 9312160774152729725
+
+MojoGrimoire.Core.mathFunctions 14738869062811582049
+
+MojoGrimoire.Core.assertFunctions 11500708095502669173
+
+MojoGrimoire.Core.importedFunctions 11404001535482298494
 ```

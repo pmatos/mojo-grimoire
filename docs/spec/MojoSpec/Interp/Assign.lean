@@ -45,8 +45,7 @@ outermost first, each replaced by its value, as Mojo does before
 it evaluates the value. Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
 Mojo's does, before any later index is evaluated. The element
-is located again once the value is evaluated, in the list as the value
-left it (Appendix A). A value that builds its result there destroys the old
+is located again once the value is evaluated. A value that builds its result there destroys the old
 element between the two, at the place the evaluated indices name
 (`locatedDrops`). The evaluator passes its own functions for locating a
 place, evaluating and reading an operand, evaluating the value, calling
@@ -55,13 +54,13 @@ builds the literals among its elements in their turn.
 :::
 
 ```pins
-MojoGrimoire.Interp.locatedDrops 2413526727836789093
+MojoGrimoire.Interp.locatedDrops 9070745375384939478
 
 MojoGrimoire.Interp.mapTarget 4807235052358666665
 
 MojoGrimoire.Interp.locatedDrops_self 495791246421750440
 
-MojoGrimoire.Interp.fixIndices 13516257504658726969
+MojoGrimoire.Interp.fixIndices 9993183528283263295
 
-MojoGrimoire.Interp.assignTo 11000658798776036219
+MojoGrimoire.Interp.assignTo 15280241826313821369
 ```

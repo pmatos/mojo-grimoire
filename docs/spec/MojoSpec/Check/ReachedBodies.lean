@@ -38,23 +38,23 @@ them reported, whether it is reached or not.
 
 MojoGrimoire.Check.Reached 9887727669686310161
 
-MojoGrimoire.Check.Ty.reaches 16833708855740579351
+MojoGrimoire.Check.Ty.reaches 1953992010616786953
 
-MojoGrimoire.Check.Expr.reaches 13053104727242067748
+MojoGrimoire.Check.Expr.reaches 3411209745846359974
 
-MojoGrimoire.Check.Expr.listReaches 1334880478870080350
+MojoGrimoire.Check.Expr.listReaches 7655769533128444055
 
-MojoGrimoire.Check.Place.reaches 11906291056472402739
+MojoGrimoire.Check.Place.reaches 323339299174722534
 
-MojoGrimoire.Check.Stmt.reaches 8326253933389646141
+MojoGrimoire.Check.Stmt.reaches 8403547374932727749
 
-MojoGrimoire.Check.Stmt.listReaches 6579867025900145787
+MojoGrimoire.Check.Stmt.listReaches 17103444738880066891
 
-MojoGrimoire.Check.FunDecl.reaches 8348246869586777524
+MojoGrimoire.Check.FunDecl.reaches 3790672153155878580
 
-MojoGrimoire.Check.Reached.bodies 8262608217714032639
+MojoGrimoire.Check.Reached.bodies 6868449916731999808
 
-MojoGrimoire.Check.reachedFrom 2843848249046945054
+MojoGrimoire.Check.reachedFrom 16370733967372260445
 
-MojoGrimoire.Check.flowPart 16665874659617784429
+MojoGrimoire.Check.flowPart 14700486676214086966
 ```

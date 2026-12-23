@@ -25,6 +25,12 @@ covered where the arguments have no effects out of the order of the parameters,
 and no parameter is left out before one that is given.
 :::
 
+:::readable MojoGrimoire.Parse.fillers
+*Rule: parameters that only a keyword reaches.* A function that has some may be
+given any of them, and may lack a parameter with a default value before them:
+`assert_almost_equal(a, b, atol=0.1)` has no message.
+:::
+
 :::readable MojoGrimoire.Parse.bindText
 *Rule: `print` and `String`.* Both take any number of values, `sep` and `end`, and
 `print` takes `flush`, which must be a literal here. The values and the keywords
@@ -34,9 +40,11 @@ no form of `String` matches it.
 
 ```pins
 
-MojoGrimoire.Parse.leading 8732444492119568462
+MojoGrimoire.Parse.leading 1168414775373922641
 
-MojoGrimoire.Parse.bindLibrary 16256791097465596756
+MojoGrimoire.Parse.bindLibrary 6004532501431010302
 
-MojoGrimoire.Parse.bindText 3706135512620923670
+MojoGrimoire.Parse.bindText 7658451260808143610
+
+MojoGrimoire.Parse.fillers 8722455948876491713
 ```

@@ -24,7 +24,7 @@ earlier than this specification destroys it, also for `Bool` tests.
 Flow validation excludes impossible edges. Appendix A lists the open
 question about type validation and instantiation of a skipped logical
 operand. A program that holds a constant test that makes code dead
-(`programFolds`) and that validation otherwise accepts is now rejected as
+(`programFolds`) and that validation otherwise accepts is rejected as
 `typeMismatch` at its first such test, by a check of its bodies that
 rejects it (`rejectFolded`, `MojoGrimoire.Check.checkProgram`), so that
 no program runs with an order of destruction that Mojo does not have. A
@@ -51,7 +51,7 @@ $`\mathsf{Bool}` literal, an integer literal expression, with a sign or not, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`
 and comparisons of constant tests are constant tests, and dead code in
 any operand, argument, element or index is dead code in the expression.
-The model takes a few more shapes as constant than Mojo folds,
+This walk takes a few more shapes as constant than Mojo folds,
 such as `1 and 2`, which only keeps more programs rejected. A temporary fill or an expression cleanup keeps the full folding information of its value. A statement
 holds dead code when an expression in it does, or when it is an `if` or
 a loop whose condition is a constant test, which makes a branch, the
@@ -62,8 +62,8 @@ statements does.
 :::readable MojoGrimoire.Check.programFolds MojoGrimoire.Check.rejectFolded
 *Rule: tests in a program that folds.* Code that Mojo makes dead
 is no use of the values it names, which then die earlier than this
-specification destroys them. A program that holds a constant test that makes code dead in any body, or
-an integer literal expression computed differently (`programFolds`), and that validation otherwise accepts is rejected as
+specification destroys them. A program that holds a constant test that makes code dead in any body
+(`programFolds`), and that validation otherwise accepts, is rejected as
 `typeMismatch`: a last check of its bodies (`checkFolded`) rejects
 the test of $`\mathsf{not}`, of a condition, and of $`\mathsf{and}`
 and $`\mathsf{or}` once their operands are checked
@@ -74,25 +74,25 @@ such tests as Mojo does.
 ```pins
 MojoGrimoire.Check.Folding 12072951242217116299
 
-MojoGrimoire.Check.Folding.used 15146303562198102739
+MojoGrimoire.Check.Folding.used 13454811415632151543
 
-MojoGrimoire.Check.comparison 1966344543139572895
+MojoGrimoire.Check.comparison 7118182877494530125
 
-MojoGrimoire.Check.Folding.binary 9203931234427908895
+MojoGrimoire.Check.Folding.binary 11275627752644645915
 
-MojoGrimoire.Check.Expr.folding 12005557075743274650
+MojoGrimoire.Check.Expr.folding 14094460249646532815
 
-MojoGrimoire.Check.Expr.listFolds 9198554740982584950
+MojoGrimoire.Check.Expr.listFolds 16322528607782171257
 
-MojoGrimoire.Check.Place.folds 11075381057530086570
+MojoGrimoire.Check.Place.folds 14264094642232163745
 
-MojoGrimoire.Check.condFolds 7552271442700063592
+MojoGrimoire.Check.condFolds 568536113494659986
 
-MojoGrimoire.Check.Stmt.folds 5160316387336210981
+MojoGrimoire.Check.Stmt.folds 14817845078527227247
 
-MojoGrimoire.Check.blockFolds 6358119318407006564
+MojoGrimoire.Check.blockFolds 2392123889210912233
 
-MojoGrimoire.Check.programFolds 2233693498239859019
+MojoGrimoire.Check.programFolds 4986483424827622819
 
-MojoGrimoire.Check.rejectFolded 1293387852981537533
+MojoGrimoire.Check.rejectFolded 10624527005032372470
 ```

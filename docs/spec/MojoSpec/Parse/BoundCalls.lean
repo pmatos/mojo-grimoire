@@ -35,7 +35,7 @@ text.
 
 MojoGrimoire.Parse.sizeOf_args_pos 11221265774650543949
 
-MojoGrimoire.Parse.boundCall 6841381949520493860
+MojoGrimoire.Parse.boundCall 6192249370182110776
 
-MojoGrimoire.Parse.boundMethod 11743733313781625114
+MojoGrimoire.Parse.boundMethod 16677695425579997088
 ```

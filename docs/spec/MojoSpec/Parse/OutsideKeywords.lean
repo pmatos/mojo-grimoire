@@ -20,8 +20,9 @@ when the Lean changes under it.
 Some uses of keywords and markers are not specified yet.
 
 :::readable MojoGrimoire.Parse.outsideKeyword
-*Rule: the standard library.* An argument given by keyword to a function or a
-method of the standard library is outside the subset.
+*Rule: the standard library.* An argument given to a function or a method of
+the standard library by a keyword that the subset does not bind to one of its
+parameters is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.functionValueOutside MojoGrimoire.Parse.turnsOutside
@@ -39,11 +40,11 @@ assignment whose indices have effects.
 
 ```pins
 
-MojoGrimoire.Parse.outsideKeyword 2969591991531426683
+MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 
-MojoGrimoire.Parse.functionValueOutside 15704625012887314571
+MojoGrimoire.Parse.functionValueOutside 1631649433269242314
 
-MojoGrimoire.Parse.turnsOutside 16320037281792937221
+MojoGrimoire.Parse.turnsOutside 16684007284834167248
 
-MojoGrimoire.Parse.indicesOutside 9174464003504135630
+MojoGrimoire.Parse.indicesOutside 14397153796154368182
 ```

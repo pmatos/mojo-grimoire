@@ -24,8 +24,7 @@ Where a variable ends, at the end of its block or when the function
 returns, the parts it still holds are destroyed. Mojo destroys a
 struct whole, so a variable may not end with a field moved out and not
 assigned again while it still holds a part, nor partly built on some path,
-with a field never assigned while it holds another, as the human ruled
-(R, D-0003). A variable that holds nothing may end, unless a field was
+with a field never assigned while it holds another. A variable that holds nothing may end, unless a field was
 moved out of a part held whole. The `self` of `__deinit__` is the
 exception: its own fields may stay moved out, since it is being destroyed
 field by field. When a function returns, its `mut` parameters and the
@@ -182,67 +181,67 @@ holds none of the loop around it either.
 :::
 
 ```pins
-MojoGrimoire.Check.holdsAll 14941134587914973476
+MojoGrimoire.Check.holdsAll 11710467024586152633
 
-MojoGrimoire.Check.partlyBuilt 198358868566012107
+MojoGrimoire.Check.partlyBuilt 16407882392755658731
 
-MojoGrimoire.Check.cannotEnd 5346715026741049081
+MojoGrimoire.Check.cannotEnd 7255664204388623649
 
-MojoGrimoire.Check.checkEnd 8830411826337524216
+MojoGrimoire.Check.checkEnd 679288444424958828
 
-MojoGrimoire.Check.checkExit 16869283448793651026
+MojoGrimoire.Check.checkExit 9030089493243065655
 
-MojoGrimoire.Check.endScope 8080992916267213387
+MojoGrimoire.Check.endScope 12457233446479169229
 
-MojoGrimoire.Check.joinUninit 9075847648046076364
+MojoGrimoire.Check.joinUninit 9985997485344381992
 
-MojoGrimoire.Check.joinMay 12338993243098932445
+MojoGrimoire.Check.joinMay 2602750657888549283
 
-MojoGrimoire.Check.joinStates 7255730684118610696
+MojoGrimoire.Check.joinStates 16091040983803039803
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
 MojoGrimoire.Check.initialized_join 591734202313884487
 
-MojoGrimoire.Check.checkLoop 7993846534113066848
+MojoGrimoire.Check.checkLoop 16815011808585100081
 
-MojoGrimoire.Check.joinEdge 1810682156482036606
+MojoGrimoire.Check.joinEdge 1412887956593120456
 
-MojoGrimoire.Check.joinWithEdge 12515127052327398114
+MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 3597109122471720240
+MojoGrimoire.Check.checkLoopExit 5165698558894208468
 
-MojoGrimoire.Check.Stmt.ownExits 11703518075261255657
+MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 
-MojoGrimoire.Check.blockOwnExits 14735514321980163797
+MojoGrimoire.Check.blockOwnExits 8769410259903890125
 
-MojoGrimoire.Check.stmtExitOutside 3823451761432055952
+MojoGrimoire.Check.stmtExitOutside 5612920460655732785
 
 MojoGrimoire.Check.blockExitOutside_quiet 14559668232921739972
 
-MojoGrimoire.Check.blockExitOutside 18426174633808227487
+MojoGrimoire.Check.blockExitOutside 4276389759793498380
 
-MojoGrimoire.Check.exitOutside 7462415522068873977
+MojoGrimoire.Check.exitOutside 329017127443138001
 
 MojoGrimoire.Check.exitOutside_nil 5072605202673060490
 
-MojoGrimoire.Check.Stmt.anyExit 10837385546751124923
+MojoGrimoire.Check.Stmt.anyExit 15155209601211640765
 
-MojoGrimoire.Check.blockAnyExit 6081818110285458937
+MojoGrimoire.Check.blockAnyExit 16226608900701976987
 
 MojoGrimoire.Check.Stmt.ownExits_of_anyExit 4981185021310559180
 
 MojoGrimoire.Check.blockOwnExits_of_anyExit 574277542639784457
 
-MojoGrimoire.Check.stmtExitFrom 14711941335942983032
+MojoGrimoire.Check.stmtExitFrom 2208200614430979169
 
-MojoGrimoire.Check.blockExitFrom 7756765896121238789
+MojoGrimoire.Check.blockExitFrom 17713415639750351432
 
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
-MojoGrimoire.Check.requireDeinitable 1698561224854877163
+MojoGrimoire.Check.requireDeinitable 13083521147133275556
 
-MojoGrimoire.Check.checkAbandoned 1326868883264381228
+MojoGrimoire.Check.checkAbandoned 10905996113296185918
 
-MojoGrimoire.Check.checkJoinEnds 178986779159581359
+MojoGrimoire.Check.checkJoinEnds 14391913817423670439
 ```

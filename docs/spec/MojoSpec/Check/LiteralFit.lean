@@ -22,8 +22,9 @@ With one argument, `List[u](e)` copies the elements of a list or an array
 of `u`, which can be copied: `e` is passed by `ref`, as `len` takes
 its list, and a mutable place passed so may be changed. `List[u](range(…))`,
 when neither the program nor a variable in scope is named `range`, takes
-one to three `Int`s, read as `read` arguments, and needs `u` to be `Int`;
-any misfit is `noMatchingInit`. Its errors come in Mojo's
+one to three numbers of one integer type, read as `read` arguments, and
+needs `u` to be that type; a misfit is `noMatchingInit`, but a range of
+floating-point numbers is `violatedConstraint`. Its errors come in Mojo's
 order of passes: typing errors in any argument first, then the misfits of
 `range`, then uses of uninitialized or invalidated values, then a
 constant index out of an array's or an `Int`'s range, a literal
@@ -135,27 +136,27 @@ failure: there the literal passes once its elements are read.
 :::
 
 ```pins
-MojoGrimoire.Check.iterableFits 3395639089208632033
+MojoGrimoire.Check.iterableFits 3687015029470469085
 
-MojoGrimoire.Check.literalElem 15799041966533397288
+MojoGrimoire.Check.literalElem 17994078643268684122
 
-MojoGrimoire.Check.emptyFirst 1672097736247945972
+MojoGrimoire.Check.emptyFirst 11762349035169433525
 
-MojoGrimoire.Check.holdsEmpty 3745421227713597359
+MojoGrimoire.Check.holdsEmpty 6266381277372910376
 
-MojoGrimoire.Check.iterableLiteralTy 15562621940457579731
+MojoGrimoire.Check.iterableLiteralTy 9910815263456089280
 
-MojoGrimoire.Check.callForm 5828293696070052712
+MojoGrimoire.Check.callForm 5664960985375944046
 
 MojoGrimoire.Check.RangeArgs 8402139061568831157
 
-MojoGrimoire.Check.RangeArgs.append 4917043270720500079
+MojoGrimoire.Check.RangeArgs.append 9469465249604005915
 
-MojoGrimoire.Check.wrongIntLiteral 15392531944877866835
+MojoGrimoire.Check.wrongIntLiteral 13991869654845966441
 
-MojoGrimoire.Check.rejectIntLiteral 5789421295423139248
+MojoGrimoire.Check.rejectIntLiteral 3245940188589870764
 
-MojoGrimoire.Check.checkConstantIndex 8365610650179989172
+MojoGrimoire.Check.checkConstantIndex 12079480273064853266
 
-MojoGrimoire.Check.fixedLength 10707441170040759243
+MojoGrimoire.Check.fixedLength 3252557218340956237
 ```

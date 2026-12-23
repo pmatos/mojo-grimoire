@@ -41,16 +41,13 @@ value taken out of a place leaves its blank there, and a variable declared
 without a value starts as the blank of its type. A String has no destructor with an observable effect. Writing a
 borrowed value as text leaves it in place.
 
-Calls nest no deeper than the run allows. Execution runs a
-Mojo call on the native stack of its own executable, and so would a
-recursion deep enough overflow that stack and crash the executable: the
-human ruled on 2026-11-30 to cap the depth of calls below that limit, so
-that such a run stops with `outOfFuel`, a defined result. Each step of
-evaluation that holds the native stack while the steps inside it run, a
+Calls nest no deeper than the run allows. A recursion too deep stops the
+run with `outOfFuel`, a defined result. Each step of
+evaluation that lasts while the steps inside it run, a
 function body, a statement, an expression, the arguments of a call or a
-value being destroyed, takes levels for as long as it runs, more for a
-step that holds more stack, so that the levels taken are those of the
-steps under way, as the native stack holds frames for each. The machine
+value being destroyed, takes levels for as long as it runs, some steps
+more than others, so that the levels taken are those of the
+steps under way. The machine
 holds the levels left (`nested`), and a run that would need more stops.
 
 :::readable MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env
@@ -98,19 +95,16 @@ a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 :::
 
 :::readable MojoGrimoire.Interp.nested
-*Definition: the depth of calls.* Execution runs a call on the
-native stack of its executable, which holds a frame for each step of
-evaluation under way. Each step that holds the stack while the steps
-inside it run, a function body, a statement, an expression, the arguments
+*Definition: the depth of calls.* Each step of evaluation that lasts while
+the steps inside it run, a function body, a statement, an expression, the arguments
 of a call, a place being located or a value being destroyed, takes
 levels of the depth of calls when it begins and gives them back when it
-ends: one, or more for a step that holds more stack. A `while` takes its
+ends: one, or more for some steps. A `while` takes its
 levels once, however many times it iterates, and a block takes none for
-running its statements in turn, as neither holds the stack for them. A `return` gives back the levels of
+running its statements in turn. A `return` gives back the levels of
 the steps it leaves where its body catches it. The machine holds the
 levels left, and taking more than are left stops the run with
-`outOfFuel`, so that a recursion too deep for the native stack ends with a
-defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
+`outOfFuel`, so that a recursion too deep ends with a defined result.
 :::
 
 :::readable MojoGrimoire.Interp.missingPart MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit
@@ -185,88 +179,88 @@ list is built.
 :::
 
 ```pins
-MojoGrimoire.Interp.fieldStep 11064190104101277375
+MojoGrimoire.Interp.fieldStep 11809316958254382367
 
-MojoGrimoire.Interp.missingPart 2376858291912903050
+MojoGrimoire.Interp.missingPart 6661352313074638036
 
 MojoGrimoire.Interp.Binding 17670309255747251872
 
-MojoGrimoire.Interp.Env 1108066116343265789
+MojoGrimoire.Interp.Env 1085648136421704798
 
 MojoGrimoire.Interp.RunError 8528747309887504325
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
-MojoGrimoire.Interp.Result.narrow 15232622200111818101
+MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
 MojoGrimoire.Interp.Signal 6066199510551655387
 
 MojoGrimoire.Interp.Machine 7978621886431644445
 
-MojoGrimoire.Interp.EvalM 4061412990204625975
+MojoGrimoire.Interp.EvalM 16457598684850865872
 
-MojoGrimoire.Interp.fail 12130391834068226465
+MojoGrimoire.Interp.fail 3065834491259899720
 
-MojoGrimoire.Interp.stuck 16181531274969615001
+MojoGrimoire.Interp.stuck 16448775404317413052
 
-MojoGrimoire.Interp.take 4719004307611133605
+MojoGrimoire.Interp.take 15476577026623410413
 
-MojoGrimoire.Interp.destroyRef 3403145417195275125
+MojoGrimoire.Interp.destroyRef 10362519559408249407
 
-MojoGrimoire.Interp.nested 10933846851093766703
+MojoGrimoire.Interp.nested 5144075156208119610
 
-MojoGrimoire.Interp.alloc 7518046542724005413
+MojoGrimoire.Interp.alloc 18417596000884461975
 
-MojoGrimoire.Interp.inspectRef 5625021147320758108
+MojoGrimoire.Interp.inspectRef 15657005674361574663
 
-MojoGrimoire.Interp.readValue 17881662484583122482
+MojoGrimoire.Interp.readValue 7098949112041349641
 
-MojoGrimoire.Interp.readRef 16452021495386654476
+MojoGrimoire.Interp.readRef 14539357525652201071
 
 
-MojoGrimoire.Interp.writeRef 815267810671260442
+MojoGrimoire.Interp.writeRef 16318355598751963693
 
-MojoGrimoire.Interp.emit 11830637028977060926
+MojoGrimoire.Interp.emit 11346800339520605651
 
-MojoGrimoire.Interp.outResult 9426034087132900715
+MojoGrimoire.Interp.outResult 3287347006172167795
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.placeTy 15136248330832339330
+MojoGrimoire.Interp.placeTy 17413908678805692029
 
-MojoGrimoire.Interp.refTy 1113038879984407296
+MojoGrimoire.Interp.refTy 13064016380068671820
 
-MojoGrimoire.Interp.exprReads 8608096984980165060
+MojoGrimoire.Interp.exprReads 12076707384647537151
 
-MojoGrimoire.Interp.placeReads 10486060659627843530
+MojoGrimoire.Interp.placeReads 554245609884433782
 
-MojoGrimoire.Interp.readsAny 8620018072243258098
+MojoGrimoire.Interp.readsAny 10226923949572923717
 
-MojoGrimoire.Interp.aliasesSelf 6836791740008790970
+MojoGrimoire.Interp.aliasesSelf 3220960680334672516
 
-MojoGrimoire.Interp.withAlias 2300611496470295526
+MojoGrimoire.Interp.withAlias 10940032791314979786
 
-MojoGrimoire.Interp.initStore 5585192122119690497
+MojoGrimoire.Interp.initStore 1185054837451533738
 
-MojoGrimoire.Interp.initBody 13080854244070109369
+MojoGrimoire.Interp.initBody 3119434447164599529
 
-MojoGrimoire.Interp.initReturns 4121112576169705496
+MojoGrimoire.Interp.initReturns 15461342034378033787
 
-MojoGrimoire.Interp.position 5814371000094742611
+MojoGrimoire.Interp.position 13738350485162581631
 
-MojoGrimoire.Interp.blankOf 12655409957457939298
+MojoGrimoire.Interp.blankOf 11670405968360613386
 
-MojoGrimoire.Interp.emptyStruct 5379146982759204574
+MojoGrimoire.Interp.emptyStruct 8241165789992550669
 
-MojoGrimoire.Interp.rangeList 17476547212504116603
+MojoGrimoire.Interp.rangeList 18330911243531873092
 
-MojoGrimoire.Check.indexedOf 8438167673047722948
+MojoGrimoire.Check.indexedOf 3384130234233135905
 
-MojoGrimoire.Core.IntRange.foldr 5779595200346373441
+MojoGrimoire.Core.IntRange.foldr 14825081109389698918
 
-MojoGrimoire.Core.IntBounds.fits 6990494559881874258
+MojoGrimoire.Core.IntBounds.fits 15832075025491128436
 
-MojoGrimoire.Core.IntKind.bounds 17871543328869035876
+MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
-MojoGrimoire.Interp.integerValue 1554346705940606214
+MojoGrimoire.Interp.integerValue 11109169796499269420
 ```

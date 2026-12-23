@@ -1,0 +1,43 @@
+{
+  "issue": 1582,
+  "title": "an augmented assignment to a subscript is rejected when the getter takes a computed index as var",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Counter:\n    var n: Int\n\n    def __init__(out self):\n        self.n = 0\n\n    def __getitem__(self, var key: String) -> Int:\n        return self.n\n\n    def __setitem__(mut self, key: String, value: Int):\n        print(\"set\", key, value)\n        self.n = value\n\n\ndef main():\n    var c = Counter()\n    var t = String(\"a\")\n    c[t + \"b\"] += 1\n",
+  "compiler": "rejects it: \"use of uninitialized value '(expression temporary)'\"",
+  "fixed": "accepts it, and prints `set ab 1`, as it does when the line is written out as an assignment",
+  "model": "rejects it with the same class, as the rule in tests/sweep/operand-order/README.md says (`j_varkey_call`)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `c[t + \"b\"] += 1` is rejected with \"use of uninitialized value\" when `__getitem__` takes its index as `var`\n\n### Bug description\n\n`c[I] += V` on a struct with `__getitem__` and `__setitem__` evaluates the index `I` once and gives it to both methods. When `__getitem__` takes the index as `var` and `I` is a computed value, the getter consumes the temporary, and the setter then uses it again. The compiler rejects the program.\n\n### Steps to reproduce\n\n```mojo\nstruct Counter:\n    var n: Int\n\n    def __init__(out self):\n        self.n = 0\n\n    def __getitem__(self, var key: String) -> Int:\n        return self.n\n\n    def __setitem__(mut self, key: String, value: Int):\n        print(\"set\", key, value)\n        self.n = value\n\n\ndef main():\n    var c = Counter()\n    var t = String(\"a\")\n    c[t + \"b\"] += 1\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `set ab 1`. It does when the line is written `c[t + \"b\"] = c[t + \"b\"] + 1`, when the index is a variable or a literal (`c[t] += 1`, `c[\"ab\"] += 1`), and when the getter borrows its index (`key: String`).\n\n### Actual behavior\n\n`error: use of uninitialized value '(expression temporary)'`, at every optimization level.\n\nThe same happens when the index is the result of a call (`c[make()] += 1`), when it is a `List[Int]`, and when `__setitem__` takes its index as `var` too.\n\n**Regression for `Int`.** With `Int` in place of `String`, and `c[t + 1] += 1`, `1.4.0.dev2026121305` builds the program and prints `set 2 1`. `1.4.0.dev2026122205` rejects it with the same error.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`; also `Mojo 1.4.0.dev2026122205 (097c42f1)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7203",
+      "https://github.com/modular/modular/issues/7878",
+      "https://github.com/modular/modular/issues/7818"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: three issues on modular/modular quote this error. modular/modular#7203, closed 2026-10-09, and modular/modular#7878, closed 2026-12-07, are about `match`, and modular/modular#7818, open, is about `finally`. A search for `__setitem__` finds no report of this one."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a record and no decision-log entry.",
+    "2026-12-23: found by running the recorded programs on the nightly 1.4.0.dev2026122205, where `sweep/operand-order/g_i_var_read_call_opeq`, with an `Int` index, is rejected as well. The pin builds that program. So the defect is older than the nightly and now reaches `Int`.",
+    "D-0011's draft has a variant with the same error, `v[K(5)] or False`. There the getter is called twice, which is the bug of D-0011. Here it is called once, and the setter is the second use."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the same rejection, and an `Int` index is rejected too"
+  }
+}

@@ -46,17 +46,17 @@ named `List` is left as written.
 :::
 
 ```pins
-MojoGrimoire.Parse.Place.markListFields 14632119563363753199
+MojoGrimoire.Parse.Place.markListFields 11964346706141786310
 
-MojoGrimoire.Parse.Expr.markListFields 15537957024834301562
+MojoGrimoire.Parse.Expr.markListFields 10193255715776923696
 
-MojoGrimoire.Parse.Expr.listMarkListFields 5308523746363006996
+MojoGrimoire.Parse.Expr.listMarkListFields 16822406547044060120
 
-MojoGrimoire.Parse.Stmt.markListFields 14292676657983618243
+MojoGrimoire.Parse.Stmt.markListFields 1498145586553028158
 
-MojoGrimoire.Parse.Stmt.blockMarkListFields 4287130187296692563
+MojoGrimoire.Parse.Stmt.blockMarkListFields 3398091681268139845
 
-MojoGrimoire.Parse.FunDecl.markListFields 16229358312541599542
+MojoGrimoire.Parse.FunDecl.markListFields 3636074929310129703
 
-MojoGrimoire.Parse.markPreludeFields 3617076854756157519
+MojoGrimoire.Parse.markPreludeFields 6173194779053603002
 ```
