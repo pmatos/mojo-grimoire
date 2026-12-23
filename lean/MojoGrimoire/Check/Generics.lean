@@ -88,7 +88,7 @@ def stringTraits : List Name :=
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
 inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
-so, and a struct also `Movable` and `Deinitable`; a number, `Bool` and `String` the prelude's
+so, and a struct also `Movable` and `Deinitable`; a number, `Bool`, `String` and `NoneType` the prelude's
 traits they conform to, and a list those that its elements give it. -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   k == "AnyType" || match t with
@@ -105,6 +105,8 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
       (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
+  | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
+      "RegisterPassable", "TrivialRegisterPassable"].contains k
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/

@@ -119,6 +119,8 @@ is no plain type parameter bounded by traits, an argument of the type
 `Some[K]`, or a static method with type parameters, whose calls name no
 receiver that says which struct's it is. -/
 def usesComptime (p : Program) : Bool :=
+  -- A question about the build has an answer at compile time (#1947).
+  if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.generics.any fun (key, tps) =>
     isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
