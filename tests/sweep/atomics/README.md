@@ -20,7 +20,7 @@ comparison of floats was a surprise (point 4).
      last use (`copy`, `copylast`, `move`), and `a.copy()` is `notCopyable`
      (`copym`). A struct with an `Atomic` field has no copy of its own either
      (`structcopy`, `copyfield`, `movefield`).
-   - The value in it dies with it (`strT`, `del`, `delT`).
+   - The value in it dies with it (`string_t`, `del`, `delT`).
    - It has no `==`, `+`, `print`, `Bool` or `Int` (`eq`, `plus`, `print`,
      `boolconv`, `intconv`), no field that a program can name (`nomember2`),
      and no conversion from a number: `a = 3` is `typeMismatch` (`conv`,
