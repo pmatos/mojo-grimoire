@@ -1,6 +1,8 @@
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Library
+import MojoGrimoire.Parse.AssertSource
+import MojoGrimoire.Parse.MathSource
 import MojoGrimoire.Parse.SortSource
 
 /-!
@@ -188,7 +190,8 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
-  | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2)
+  | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2) <|>
+    mathSource g ts <|> assertSource g ts
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, the functions of numbers of that type, and
@@ -196,12 +199,15 @@ what the texts of `sort` name. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
-    | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod")].map
+    | .num t => (exactNames ++ [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"),
+        ("HasPowMod", "haspowmod")]).map
         fun (x, f) => (x, Ty.struct (numberCallee f t))
-    | _ => [("Part", "sort_part"), ("Less", "sort_less")].map (fun (x, g) =>
+    | _ => [("Part", "sort_part"), ("Less", "sort_less"), ("Insert", "sort_insert"), ("Merge", "sort_merge")].map (fun (x, g) =>
           (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++
         [("Swap", .struct (functionName "sort_swap" [Print.tyText t])), ("L", t), ("Order", ts.getLastD .unknown)]
-  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers
+  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
+    ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
+    numbers
 
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/

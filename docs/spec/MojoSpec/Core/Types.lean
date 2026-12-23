@@ -149,9 +149,10 @@ deinit   \mathsf{deinit}
   or copies into it. The Lean calls it `owned`.
 * $`\mathsf{ref}`: a reference whose mutability follows the argument's.
 * $`\mathsf{out}`: the parameter is uninitialized on entry, and the function
-  must initialize it. Only `self` of `__init__` has it.
-* $`\mathsf{deinit}`: the parameter's value is being destroyed. Only `self`
-  of `__deinit__` has it.
+  must initialize it. `self` of `__init__` has it, and so may one other
+  parameter of a function, whose value is then the function's result.
+* $`\mathsf{deinit}`: the parameter's value is being destroyed, as `self`
+  of `__deinit__` is.
 :::
 
 :::readable MojoGrimoire.Core.UnOp

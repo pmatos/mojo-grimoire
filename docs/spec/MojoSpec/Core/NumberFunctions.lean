@@ -10,12 +10,45 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.FloatNumber.nearest MojoGrimoire.Core.wholeFunctions
+:::readable MojoGrimoire.Core.FloatNumber.nearest MojoGrimoire.Core.FloatNumber.ceil MojoGrimoire.Core.floatFunctions
 *Definition: whole numbers near a value.* $`\mathit{nearest}(x)` is the whole
 number nearest to $`x`, and the even one of two that are equally near.
 $`\mathit{trunc}(x)` is the one between $`x` and zero that is nearest to
-$`x`. Both leave a NaN and the infinities as they are, and a result of zero
-has the sign of $`x`.
+$`x`, $`\mathit{floor}(x)` the greatest one that is not more than $`x`, and
+$`\mathit{ceil}(x)` the least one that is not less. All leave a NaN and the
+infinities as they are, and a result of zero has the sign of $`x`.
+:::
+
+:::readable MojoGrimoire.Core.FloatNumber.sqrt
+*Definition: the square root.* The result, once rounded to the type of
+$`x`, is the number of that type that is nearest to $`\sqrt{x}`. A negative
+number and a NaN give a NaN, and a zero gives itself.
+:::
+
+:::readable MojoGrimoire.Core.FloatNumber.parts
+*Definition: the fraction and the exponent of a number.* For a finite
+$`x \ne 0` they are the $`m` and $`e` with $`x = m \cdot 2^e` and
+$`1/2 \le |m| < 1`. Zero gives $`(0, 0)`, and any other value itself and 0.
+:::
+
+:::readable MojoGrimoire.Core.FloatNumber.copySign MojoGrimoire.Core.FloatNumber.nearestRemainder MojoGrimoire.Core.floatPairFunctions
+*Definition: functions of two numbers.* $`\mathit{copysign}(x, y)` is $`x`
+with the sign of $`y`. $`\mathit{remainder}(x, y)` is
+$`x - y \cdot \mathit{nearest}(x / y)`, exactly, and a zero with the sign
+of $`x` when nothing is left. It is $`x` when only $`y` is infinite, and a NaN
+when $`x` is infinite, $`y` is 0 or one of them is a NaN.
+:::
+
+:::readable MojoGrimoire.Core.ScalarFloat.scaleBy
+*Definition: a number times a power of two.* The result is
+$`x \cdot 2^e`, rounded. The power is itself a number of the type of
+$`x`: the one with $`e` in the bits of its exponent. An $`e` outside the
+exponents of the type wraps in these bits.
+:::
+
+:::readable MojoGrimoire.Core.ScalarInt.root
+*Definition: the root of an integer.* It is $`\lfloor \sqrt{x} \rfloor`, where
+$`x` is read as an `Int`, and 0 when that is negative.
 :::
 
 :::readable MojoGrimoire.Core.magnitudeDigits
@@ -39,7 +72,23 @@ $`b` and $`m` share a divisor greater than 1. Nothing overflows on the way.
 
 MojoGrimoire.Core.FloatNumber.nearest 8869569504073829116
 
-MojoGrimoire.Core.wholeFunctions 9249363253327203833
+MojoGrimoire.Core.FloatNumber.ceil 16938719937997889549
+
+MojoGrimoire.Core.floatFunctions 11546711961165665072
+
+MojoGrimoire.Core.FloatNumber.sqrt 17241747657735055169
+
+MojoGrimoire.Core.FloatNumber.parts 2131501174907736403
+
+MojoGrimoire.Core.FloatNumber.copySign 14040148542429438711
+
+MojoGrimoire.Core.FloatNumber.nearestRemainder 14903228041621965711
+
+MojoGrimoire.Core.floatPairFunctions 15821702118386916100
+
+MojoGrimoire.Core.ScalarFloat.scaleBy 14708810348547048040
+
+MojoGrimoire.Core.ScalarInt.root 10124330733687178247
 
 MojoGrimoire.Core.magnitudeDigits 16439460885357606045
 

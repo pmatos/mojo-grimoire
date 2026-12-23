@@ -11,13 +11,13 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Interp.numberResult
-*Definition: the value of a function of numbers.* A whole number near a
-floating-point value is rounded to the type of that value, in which it is
-exact. The digits are a `String`, and a power by a modulus has the type of
+*Definition: the value of a function of numbers.* A function of
+floating-point numbers is computed exactly and rounded once to their type. The
+digits are a `String`, and a power by a modulus has the type of
 its base.
 :::
 
 ```pins
 
-MojoGrimoire.Interp.numberResult 14480547518770796105
+MojoGrimoire.Interp.numberResult 17844099766173023081
 ```

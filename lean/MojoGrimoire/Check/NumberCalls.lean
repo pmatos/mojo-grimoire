@@ -32,10 +32,13 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
   | ["", "number", g, k] => (NumTy.ofKey? k).map (g, ·)
   | _ => none
 
-/-- The names of the functions of numbers: a whole number near a value, the
-digits of an integer in a base, a power by a modulus and whether there is
-one. -/
-def numberFunctions : List Name := wholeFunctions.map (·.1) ++ ["digits", "powmod", "haspowmod"]
+/-- The names of the functions of numbers: those of one or two floating-point
+numbers, the product and sum of three, a number times a power of two, the
+root of an integer, its digits in a base, a power by a modulus and whether
+there is one. -/
+def numberFunctions : List Name :=
+  floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++
+    ["fma", "scale", "root", "digits", "powmod", "haspowmod"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -45,9 +48,54 @@ def numberSig (f : Name) : Option Signature := do
   let t := Ty.num t
   match g with
   | "digits" => some (readingSig [t, .int] .string)
-  | "powmod" => some (readingSig [t, t, t] t)
+  | "powmod" | "fma" => some (readingSig [t, t, t] t)
+  | "copysign" | "remainder" => some (readingSig [t, t] t)
+  | "scale" => some (readingSig [t, .num (.int .int32)] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
   | _ => some (readingSig [t] t)
+
+/-- The start of the name that a call of a function that a program imports
+gets when its arguments do not fit, which no program can write. -/
+def misfitMark : String := "$misfit "
+
+/-- The start of the name of such a call whose arguments are numbers, but not
+of the kind that the function needs. -/
+def unmetMark : String := "$unmet "
+
+/-- The kind of numbers that the function `f` of `std.math` needs, when there
+is one: floating-point numbers (`true`) or integers. -/
+def numbersOfKind (f : Name) : Option Bool :=
+  match f with
+  | "remainder" | "frexp" | "ldexp" => some true
+  | "align_up" | "align_down" => some false
+  | _ => none
+
+/-- The error of the callee `f` when its name starts with `unmetMark`. -/
+def unmetError? (f : Name) : Option CheckError :=
+  if f.startsWith unmetMark then some (.violatedConstraint .unknown (f.drop unmetMark.length).toString) else none
+
+/-- The signature of the function `f` of `std.math` or `std.testing` that a call
+which does not fit is held against; none when `f` has several declarations.
+The parameters that take only values of some types have a type that no value
+has. -/
+def mathSig (f : Name) : Option Signature :=
+  match f with
+  | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
+  | "assert_true" | "assert_false" => some (numbers 1)
+  | "copysign" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
+  | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)
+  | "assert_almost_equal" => some (readingSig ([number, number, .string] ++ closeness) .noneType)
+  | "fma" | "clamp" => some (numbers 3)
+  | "factorial" => some (readingSig [.int] .int)
+  | "comb" | "perm" => some (readingSig [.int, .int] .int)
+  | _ => none
+where
+  /-- The type of a parameter that takes only numbers of some types. -/
+  number : Ty := .struct "SIMD"
+  /-- The types of the tolerances, and of whether two NaNs are close. -/
+  closeness : List Ty := [.num (.float .float64), .num (.float .float64), .bool]
+  /-- The signature of a function of `n` values of such types. -/
+  numbers (n : Nat) : Signature := readingSig (List.replicate n number) .int
 
 /-- The signature that a call of the prelude's function `f` is held against
 when no instance of it takes the arguments: each parameter that takes only
@@ -59,6 +107,6 @@ def unfitSig (f : Name) : Option Signature :=
   | "swap" => some ⟨none, [⟨.mutable, "lhs", .struct "Movable"⟩, ⟨.mutable, "rhs", .struct "Movable"⟩], .noneType, none, false⟩
   | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
   | "hash" => some hashFunSig
-  | _ => none
+  | f => if f.startsWith misfitMark then mathSig (f.drop misfitMark.length).toString else none
 
 end MojoGrimoire.Check
