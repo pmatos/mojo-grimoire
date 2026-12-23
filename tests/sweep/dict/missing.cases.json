@@ -1,0 +1,8 @@
+{"template": "plain_top.template", "cases": [
+{"name": "nm_annotation", "statements": ["def main() raises:\n    var d = {1: 2}\n    var s: DictEntry[Int, Int] = d.popitem()\n    print(s.key)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'DictEntry'"},
+{"name": "nm_make", "statements": ["def main():\n    var e = DictEntry[Int, Int](1, 2, 3)\n    print(1)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'DictEntry'"},
+{"name": "nm_param", "statements": ["def f(e: DictEntry[Int, Int]) -> Int:\n    return e.value\ndef main() raises:\n    var d = {1: 2}\n    print(f(d.popitem()))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'DictEntry'"},
+{"name": "nm_result", "statements": ["def f() raises -> DictEntry[Int, Int]:\n    var d = {1: 2}\n    return d.popitem()\ndef main() raises:\n    print(f().value)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'DictEntry'"},
+{"name": "nm_own", "statements": ["struct DictEntry[T: Copyable]:\n    var x: Int\n    def __init__(out self, x: Int):\n        self.x = x\ndef f(e: DictEntry[Int]) -> Int:\n    return e.x\ndef main() raises:\n    var d = {1: 2}\n    print(f(DictEntry[Int](3)), d.popitem().key)"], "outcome": "finished", "stdout": ["3 1"]},
+{"name": "nm_own_two", "statements": ["@fieldwise_init\nstruct DictEntry[K: Copyable, V: Copyable]:\n    var x: Int\ndef main() raises:\n    var d = {1: 2}\n    var e = DictEntry[Int, Int](7)\n    print(e.x, d.popitem().value)"], "outcome": "finished", "stdout": ["7 2"]}
+]}

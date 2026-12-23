@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -58,6 +58,7 @@ $$`\begin{array}{lcl}
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
+ & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
@@ -113,9 +114,9 @@ MojoGrimoire.Parse.loopExits 504114154156664219
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 5994921127374061363
+MojoGrimoire.Parse.name 421531831758743957
 
-MojoGrimoire.Parse.memberName 5356130517085408949
+MojoGrimoire.Parse.memberName 3654043606679015588
 
 MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
@@ -125,7 +126,8 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 7035408044098126189
+MojoGrimoire.Parse.ty 7330673726179157406
+
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -133,7 +135,7 @@ MojoGrimoire.Parse.reservedWords 3559082485805314603
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.bindingName 2563797708619309862
+MojoGrimoire.Parse.bindingName 12954709801482099660
 
 MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
@@ -145,9 +147,9 @@ MojoGrimoire.Parse.fnEffects 8666643670316333642
 
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
-MojoGrimoire.Parse.appliedGenerics 10954868715731082053
+MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
-MojoGrimoire.Parse.appliesHere 14235626609886490904
+MojoGrimoire.Parse.appliesHere 13897219737252547816
 
 MojoGrimoire.Parse.heldType 7259496835595421475
 

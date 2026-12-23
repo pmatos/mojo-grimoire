@@ -123,11 +123,11 @@ where
     | e :: es => do pure ((← formTy inArgument e) :: (← formTys inArgument es))
 
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
-and lacks `m`. A tuple has every comparison, with the constraint that its
-elements have it (#1332). -/
+and lacks `m`, or `violatedConstraint` when what it holds rules `m` out
+(`constrainedMethod`). -/
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none
-    else if isTupleTy t && (BinOp.ofMethod m).isSome then some (.violatedConstraint t m)
+    else if constrainedMethod t m then some (.violatedConstraint t m)
     else some (.missingMethod t m)
   | none => none
 

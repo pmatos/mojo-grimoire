@@ -6,6 +6,7 @@ import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Check.TableCalls
 
 /-!
 What the checker looks up in a program: the signature of each call and method call
@@ -124,9 +125,8 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f then pure sig else
-  if let some sig := numberSig f then pure sig else
-  if f == tupleCall then throw (.noMatchingInit .unknown) else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
+  if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
@@ -139,7 +139,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
-      else throw (.noInitializer f)
+      -- Only the initializers that move and copy a value are left.
+      else if sd.copying == .none then throw (.arityMismatch f 1 0)
+      else throw (.noMatchingInit (.struct f))
   | none, some fd => match calleeMethod f with
     | some (s, m, _) =>
       if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else pure (funSig fd false)
@@ -156,7 +158,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
-      throw (if inPlaceCallee f then .missingMethod (.struct s) m
+      throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
+        else if inPlaceCallee f then .missingMethod (.struct s) m
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
 
@@ -236,6 +239,8 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
+      if constrainedLookup t m then throw (.violatedConstraint t m)
+      if isLibraryName s && m == "get" then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (uncopyable t)
       pure (copySig t)

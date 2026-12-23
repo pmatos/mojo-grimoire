@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Check.TextOps
 import MojoGrimoire.Core.StringFormat
 
 /-!
@@ -47,6 +48,8 @@ inductive StringOp where
   | join (t : Ty)
   /-- `format` of arguments of the types `ts`. -/
   | format (ts : List Ty)
+  /-- One of the operations of `TextOp` (#1820). -/
+  | text (op : TextOp)
 
 /-- The code of a type `t` that a writer of text takes (`join`,
 `format`): a number, a `Bool`, text, a struct of the program, and a
@@ -135,7 +138,7 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
   | "replace" => some .replace
-  | m => textWriterOp m <|> (BinOp.ofMethod m).map .compare
+  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (BinOp.ofMethod m).map .compare
 
 /-- The members of the prelude String, each probed on the pin, that
 the model has no operation for yet. A use of one is outside the subset
@@ -147,24 +150,22 @@ def unmodelledStringMembers : List Name :=
    "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span", "bytes",
    "capacity_bytes", "_capacity_field", "_capacity_or_data",
    "classify_niche", "_clear_nul_terminator", "codepoints",
-   "codepoint_slices", "codepoint_slices_reversed", "__contains__",
-   "ConversionToPythonErrorType", "count_graphemes", "__deinit__",
-   "digits", "DIGITS", "_drop_ref", "find", "_flag_has_nul_terminator",
-   "FLAG_HAS_NUL_TERMINATOR", "_flag_is_inline", "FLAG_IS_INLINE",
-   "_flag_is_ref_counted", "FLAG_IS_REF_COUNTED", "__float__",
-   "__fspath__", "grapheme_indices", "graphemes", "graphemes_reversed",
-   "__hash__", "_has_nul_terminator", "hex_digits", "HEX_DIGITS", "_iadd",
-   "__init__", "_inline_capacity", "INLINE_CAPACITY",
-   "_inline_length_mask", "INLINE_LENGTH_MASK", "_inline_length_start",
-   "INLINE_LENGTH_START", "_inline_string", "_InteriorOrigin",
-   "_interior_slice", "is_ascii_printable", "is_ascii_whitespace",
-   "_is_inline", "_is_ref_counted", "_is_unique", "__iter__",
-   "_len_or_data", "lstrip", "niche_count", "_niche_flags", "oct_digits",
-   "OCT_DIGITS", "printable", "PRINTABLE", "_ptr_or_data", "punctuation",
-   "PUNCTUATION", "__radd__", "_realloc_mutable", "_refcount",
-   "_ref_count_size", "REF_COUNT_SIZE", "removeprefix", "removesuffix",
-   "reserve_bytes", "resize", "__reversed__", "rfind",
-   "rstrip", "_set_byte_length", "_set_nul_terminated",
+   "codepoint_slices", "codepoint_slices_reversed",
+   "ConversionToPythonErrorType", "__deinit__", "digits", "DIGITS",
+   "_drop_ref", "_flag_has_nul_terminator", "FLAG_HAS_NUL_TERMINATOR",
+   "_flag_is_inline", "FLAG_IS_INLINE", "_flag_is_ref_counted",
+   "FLAG_IS_REF_COUNTED", "__fspath__", "grapheme_indices", "graphemes",
+   "graphemes_reversed", "__hash__", "_has_nul_terminator", "hex_digits",
+   "HEX_DIGITS", "_iadd", "__init__", "_inline_capacity",
+   "INLINE_CAPACITY", "_inline_length_mask", "INLINE_LENGTH_MASK",
+   "_inline_length_start", "INLINE_LENGTH_START", "_inline_string",
+   "_InteriorOrigin", "_interior_slice", "_is_inline", "_is_ref_counted",
+   "_is_unique", "__iter__", "_len_or_data", "lstrip", "niche_count",
+   "_niche_flags", "oct_digits", "OCT_DIGITS", "printable", "PRINTABLE",
+   "_ptr_or_data", "punctuation", "PUNCTUATION", "__radd__",
+   "_realloc_mutable", "_refcount", "_ref_count_size", "REF_COUNT_SIZE",
+   "removeprefix", "removesuffix", "reserve_bytes", "resize",
+   "__reversed__", "rstrip", "_set_byte_length", "_set_nul_terminated",
    "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
    "strip", "to_python_object", "_unsafe_append_byte",
    "unsafe_as_bytes_mut", "_unsafe_ptr", "unsafe_ptr", "unsafe_ptr_mut",
@@ -248,23 +249,24 @@ def inPlaceCall (f : Name) : Bool :=
   inPlaceCallee f || f == stringInPlace || f == stringWrite || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
-but the in-place append and `replace`, which a literal lacks. -/
+but the in-place append, `replace` and those that `TextOp.onLiteral` leaves
+out, which a literal lacks. -/
 def literalModelled (m : Name) : Bool :=
   match StringOp.ofMethod m with
   | none | some .append | some .replace => false
+  | some (.text op) => op.onLiteral
   | some _ => true
 
 /-- The members of a literal, each probed on the pin, that the model
 has no operation for yet. A use of one is outside the subset until it
 is modelled (#238). -/
 def unmodelledLiteralMembers : List Name :=
-  ["_From", "_is_identical", "__init__", "__float__", "__fspath__",
-   "__iter__", "__reversed__", "__deinit__",
-   "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_movable",
-   "__unsafe_is_trivially_deinitable", "ConversionToPythonErrorType",
-   "value", "to_python_object", "ptr", "as_c_string_span",
-   "as_string_slice", "as_bytes", "write_to", "write_repr_to", "find",
-   "rfind", "strip", "rstrip", "lstrip", "codepoint_slices",
+  ["_From", "_is_identical", "__init__", "__fspath__", "__iter__",
+   "__reversed__", "__deinit__", "__unsafe_is_trivially_copyable",
+   "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable",
+   "ConversionToPythonErrorType", "value", "to_python_object", "ptr",
+   "as_c_string_span", "as_string_slice", "as_bytes", "write_to",
+   "write_repr_to", "strip", "rstrip", "lstrip", "codepoint_slices",
    "codepoint_slices_reversed", "codepoints", "graphemes",
    "graphemes_reversed", "split"]
 
@@ -324,7 +326,11 @@ def missingInPlace (f : Name) : Option Ty :=
 one. -/
 def stringOp (f : Name) : Option StringOp :=
   (stringMethod f).bind fun m =>
-    if stringLiteralCall f && !literalModelled m then none else StringOp.ofMethod m
+    if !stringLiteralCall f then StringOp.ofMethod m
+    else if !literalModelled m then none
+    else (StringOp.ofMethod m).map fun
+      | .text op => .text op.ofLiteral
+      | op => op
 
 /-- Whether the operation `op` is an operator, which a literal
 overloads: a misfit is then `noMatchingMethod`. -/
@@ -365,12 +371,24 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .replace => sig [read, ⟨.read, "old", .string⟩, ⟨.read, "new", .string⟩] .string
   | .join t => sig [read, ⟨.read, "elems", t⟩] .string
   | .format ts => sig (read :: ts.mapIdx fun i t => ⟨.read, s!"args{i}", t⟩) .string
+  | .text op => sig (read :: op.params.1) op.params.2
+
+/-- Whether the operation `op` can raise, on a `literal` or on any other
+text: a conversion to a number, also of a known text, `format`, whose
+template is checked before the program runs when it is a literal, and those
+of `TextOp.raises`. -/
+def StringOp.raises (op : StringOp) (literal : Bool) : Bool :=
+  match op with
+  | .toInt => true
+  | .format _ => !literal
+  | .text op => op.raises literal
+  | _ => false
 
 /-- Whether the operation `op` takes only a value of a literal type for
-its parameter `x`: the fill of a padding method is a `StaticString`,
-which a literal converts to and a `String` does not (#238). -/
+its parameter `x`: the fill of a padding method, and what a literal's `find`
+looks for, are a `StaticString`, which a literal converts to and a `String` does not (#238). -/
 def StringOp.literalParam : StringOp → Name → Bool
-  | .justify _, "fillchar" => true
+  | .justify _, "fillchar" | .text (.find _ true), "substr" => true
   | _, _ => false
 
 end MojoGrimoire.Check

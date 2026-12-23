@@ -100,37 +100,4 @@ source and fills the high bits with zeros for an unsigned one. -/
 def ScalarInt.cast (x : ScalarInt) (k : IntKind) : ScalarInt :=
   ofInt k x.toInt
 
-/-- Convert decimal text to Mojo's signed `Int`. Errors quote the entire
-input, even the spaces around the number. The spacing characters include
-the three ASCII separators U+001C through U+001E, but exclude U+001F. -/
-def intOfString (text : String) : Except String Int := do
-  let space (c : Char) :=
-    c == ' ' || ('\t' ≤ c && c ≤ '\r') || ('\x1c' ≤ c && c ≤ '\x1e')
-  let message (overflow : Bool) :=
-    let reason := s!"String is not convertible to integer with base 10: '{text}'"
-    if overflow then reason ++ " String expresses an integer too large to store in Int."
-    else reason
-  let token := (text.dropWhile space).dropEndWhile space
-  let negative := token.startsWith '-'
-  let digits := if negative || token.startsWith '+' then token.drop 1 else token
-  let halfRange : Nat := 2 ^ (IntKind.int.width - 1)
-  let limit := if negative then halfRange else halfRange - 1
-  -- Both signs share the cutoff because a power of two never ends in zero.
-  let cutoff := halfRange / 10
-  let mut magnitude := 0
-  let mut needDigit := true
-  for c in digits do
-    -- Any non-space after a digit can trigger overflow before its own
-    -- spelling is checked. An interior space is always a spelling error.
-    if magnitude > cutoff && !space c then throw (message true)
-    if c.isDigit then
-      magnitude := magnitude * 10 + (c.toNat - '0'.toNat)
-      if magnitude > limit then throw (message true)
-      needDigit := false
-    else if c == '_' && !needDigit then
-      needDigit := true
-    else throw (message false)
-  if needDigit then throw (message false)
-  return if negative then -(magnitude : Int) else magnitude
-
 end MojoGrimoire.Core

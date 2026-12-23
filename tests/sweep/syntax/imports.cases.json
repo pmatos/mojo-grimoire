@@ -1,0 +1,14 @@
+{"template": "program.template", "cases": [
+{"name": "br_two_errors_import", "statements": ["import nosuch\n\ndef main():\n    print(1 +)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "br_two_errors_import_after", "statements": ["def main():\n    print(1 +)\n\nimport nosuch"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "br_scope_vs_import", "statements": ["import nosuch\nx\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "sd_import", "statements": ["struct S:\n    import std.math\ndef main(): print(1)"], "outcome": "rejected", "diagnostic": "'import' statements must be at module or function scope; move this to a valid location"},
+{"name": "sd_from", "statements": ["struct S:\n    from std.math import sqrt\ndef main(): print(1)"], "outcome": "rejected", "diagnostic": "'import' statements must be at module or function scope; move this to a valid location"},
+{"name": "jo_fbody__imp_sq", "statements": ["def f1():\n    print(1 +)\nimport nosuch\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "jo_fbody__imp_qs", "statements": ["import nosuch\ndef f1():\n    print(1 +)\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "jo_fsig__imp_sq", "statements": ["def f1(a: Int +):\n    pass\nimport nosuch\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "jo_fsig__imp_qs", "statements": ["import nosuch\ndef f1(a: Int +):\n    pass\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "jo_fsig2__imp_sq", "statements": ["def f1(a Int):\n    pass\nimport nosuch\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "jo_fsig2__imp_qs", "statements": ["import nosuch\ndef f1(a Int):\n    pass\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"},
+{"name": "ko_scope_char_import", "statements": ["import nosuch\ndef f(): print($)\ndef main(): pass"], "outcome": "rejected", "diagnostic": "unable to locate module 'nosuch'"}
+]}
