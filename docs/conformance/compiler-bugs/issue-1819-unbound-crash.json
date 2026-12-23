@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Compiler crash: conditional expression as the initializer of a variable whose type omits its parameters, `var xs: List = [1] if c else [2, 3]`\n\n### Bug description\n\nThe compiler crashes when a variable is annotated with a type whose parameters are left out and its initializer is a conditional expression. `List`, `Dict`, `Optional` and `Array` all do it, with arms of the same length or a literal condition too. With the parameters written, `List[Int]`, it builds. It also builds when both arms are calls that return `List[Int]`.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var c = True\n    var xs: List = [1] if c else [2, 3]\n    print(len(xs))\n```\n\nRun `mojo build repro.mojo`.\n\n### Actual behavior\n\n```console\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo build repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":1:5)\n    >> def main():\n           ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":3:5)\n    >>     var xs: List = [1] if c else [2, 3]\n           ^\n```\n\n### Expected behavior\n\nIt builds and prints `1`, or gives an error that says what cannot be inferred.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Compiler crash: conditional expression as the initializer of a variable whose type omits its parameters, `var xs: List = [1] if c else [2, 3]`\n\n### Bug description\n\nThe compiler crashes when a variable is annotated with a type whose parameters are left out and its initializer is a conditional expression. `List`, `Dict`, `Optional` and `Array` all do it, with arms of the same length or a literal condition too. With the parameters written, `List[Int]`, it builds. It also builds when both arms are calls that return `List[Int]`.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var c = True\n    var xs: List = [1] if c else [2, 3]\n    print(len(xs))\n```\n\nRun `mojo build repro.mojo`.\n\n### Actual behavior\n\n```console\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\nStack dump:\n0.\tProgram arguments: mojo build repro.mojo\n1.\tCrash resolving decl body at loc(\"repro.mojo\":1:5)\n    >> def main():\n           ^\n2.\tCrash parsing statement at loc(\"repro.mojo\":3:5)\n    >>     var xs: List = [1] if c else [2, 3]\n           ^\n```\n\n### Expected behavior\n\nIt builds and prints `1`, or gives an error that says what cannot be inferred.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -29,9 +29,9 @@
     "notes": "a crash is a bug whatever Modular means the program to do; what is open is whether it should build"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the same with -O0 and -O3; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Valid closure rejected with \"no matching function in initialization\" when it copies `x` and captures a closure that refers to `x`\n\n### Bug description\n\n`f` captures `x` by reference. `g` captures `f` and its own copy of `x`. The compiler rejects `g` with an error located at `def main`, about an initializer that it generated itself.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 5\n\n    def f() {imm x}:\n        print(x)\n\n    def g() {imm f, var x}:\n        f()\n        print(x)\n\n    g()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `5` twice. It does when the copy is made under another name (`var z = x`, then `{imm f, var z}`), and when `g` captures `x` by `imm`.\n\n### Actual behavior\n\n`error: no matching function in initialization`, with the notes `candidate not viable: missing required argument: 'copy'` and `candidate not viable: missing required argument: 'move'`, the second on a generated `def __init__(out self, *, deinit move: Self)`.\n\nThe same happens with the captures in the other order, with `f` capturing `x` by `mut`, with `{var f, var x}` and with `{imm f, var x^}`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Valid closure rejected with \"no matching function in initialization\" when it copies `x` and captures a closure that refers to `x`\n\n### Bug description\n\n`f` captures `x` by reference. `g` captures `f` and its own copy of `x`. The compiler rejects `g` with an error located at `def main`, about an initializer that it generated itself.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 5\n\n    def f() {imm x}:\n        print(x)\n\n    def g() {imm f, var x}:\n        f()\n        print(x)\n\n    g()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `5` twice. It does when the copy is made under another name (`var z = x`, then `{imm f, var z}`), and when `g` captures `x` by `imm`.\n\n### Actual behavior\n\n`error: no matching function in initialization`, with the notes `candidate not viable: missing required argument: 'copy'` and `candidate not viable: missing required argument: 'move'`, the second on a generated `def __init__(out self, *, deinit move: Self)`.\n\nThe same happens with the captures in the other order, with `f` capturing `x` by `mut`, with `{var f, var x}` and with `{imm f, var x^}`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -30,9 +30,9 @@
     "notes": "no ruling on the semantics is needed: the same program builds under another name"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the rejection; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the rejection"
   }
 }

@@ -17,9 +17,9 @@
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-16",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "Prints `0.0 inf 5.877472e-39 1.7014118e+38` at `-O0` and `5.877472e-39 1.7014118e+38 5.877472e-39 1.7014118e+38` at the default level, `-O1`, `-O2`, `-O3` and `-D ASSERT=all`. The negative subnormal raised to 0.5 in the loop gives `inf` at `-O0` and `nan` at the other settings."
+    "result": "Prints `0.0 inf 5.877472e-39 1.7014118e+38` at `-O0` and `5.877472e-39 1.7014118e+38 5.877472e-39 1.7014118e+38` at the default level, `-O1`, `-O2`, `-O3` and `-D ASSERT=all`. The negative subnormal raised to 0.5 in the loop gives `inf` at `-O0` and `nan` at the other settings. 2026-12-23: run 51282978572 of `nightly-mojo.yml` built the reproducer on 1.4.0.dev2026122205 with the results of the pin, but that does not show the bug either way: its CPU decides whether the bug shows at -O0, and the log does not name it"
   },
   "upstream": {
     "status": "unfiled",

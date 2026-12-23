@@ -36,8 +36,8 @@
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the wrong output at -O1 to -O3, and the sanitizer's report; no newer nightly was run"
+    "result": "the wrong output at -O1 to -O3, and the sanitizer's report. 2026-12-23: run 51282978572 of `nightly-mojo.yml` built the reproducer on 1.4.0.dev2026122205 with the results of the pin, but that does not show the bug either way: at the default level the program prints another number each time, which the run does not compare"
   }
 }
