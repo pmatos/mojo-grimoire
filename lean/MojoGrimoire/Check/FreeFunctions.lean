@@ -30,16 +30,26 @@ def groupFuns (names : Array (Option Name)) : List Decl → List Decl
       let (same, other) := rest.partition (fun e => funGroup names e == some n)
       d :: (same ++ other)
 
-/-- The order of the declarations in the type phase. With no renamed
-overload, there is nothing to move: a redefinition is checked at the
-first declaration of the name by `laterDecls`. -/
-def typeOrder (prog : Program) : List Decl :=
+/-- The declarations `ds` with the overloads of each free function together,
+at the first. With no renamed overload, there is nothing to move: a
+redefinition is checked at the first declaration of the name by
+`laterDecls`. -/
+def overloadsTogether (prog : Program) (ds : List Decl) : List Decl :=
   let names := prog.funs.map (·.name)
   let groups := (names.filter (·.contains '$')).map baseName
-  if groups.isEmpty then prog.declOrder else
+  if groups.isEmpty then ds else
     let keys := names.map fun n =>
       if n.contains '$' then some (baseName n) else if groups.contains n then some n else none
-    groupFuns keys.toArray prog.declOrder
+    groupFuns keys.toArray ds
+
+/-- The order of the declarations in the type phase (`overloadsTogether`). -/
+def typeOrder (prog : Program) : List Decl := overloadsTogether prog prog.declOrder
+
+/-- The order in which the declarations have their turns: that of the source,
+which `declOrder` keeps only when no member of a struct is missing from it, as
+one that a trait supplies is. -/
+def turnOrder (prog : Program) : List Decl :=
+  overloadsTogether prog (if prog.order.isEmpty then prog.declOrder else prog.order)
 
 /-- Grouping visits exactly the original declarations, with their
 multiplicities, even when the recorded order was incomplete. -/
@@ -53,7 +63,7 @@ theorem typeOrder_perm (prog : Program) : (typeOrder prog).Perm prog.declOrder :
       · exact ih.cons _
       · simp only [List.partition_eq_filter_filter]
         exact ((List.filter_append_perm _ _).trans ih).cons _
-  simp only [typeOrder]
+  simp only [typeOrder, overloadsTogether]
   split
   · exact List.Perm.refl _
   · exact perm _ _
