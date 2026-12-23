@@ -39,7 +39,8 @@ renamed with the type.
 *Rule: what an archetype has.* The archetype of a type parameter has no
 fields and no initializer. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
-archetype, and the comparisons that `Equatable` and `Comparable` promise.
+archetype, the comparisons that `Equatable` and `Comparable` promise, and the
+`__len__` that `Sized` requires.
 Its static methods are its bounds' static methods.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.explicitCall 4990404834385370014
 
 MojoGrimoire.Parse.renameCall 17572488661185619091
 
-MojoGrimoire.Parse.boundMethods 4168178267056563040
+MojoGrimoire.Parse.boundMethods 3215310281064131877
 
 MojoGrimoire.Parse.archetype 9122900351695259161
 
