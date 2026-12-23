@@ -106,6 +106,9 @@ structure State where
   instances : List (String × Name) := []
   /-- What the constants computed so far are, by their keys. -/
   computed : List (Name × Meaning) := []
+  /-- The declarations that `typeWhere` last gave a type among, ready for the
+  next expression. They only save time: another program is made ready anew. -/
+  ready : Option Parse.Ready := none
   /-- The constants being computed. -/
   open_ : List Name := []
   /-- The errors that stand in the program, by the names that mark them. -/
@@ -132,9 +135,6 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
-  /-- The declarations that `typeWhere` last gave a type among, ready for the
-  next expression. They only save time: another program is made ready anew. -/
-  ready : Option Parse.Ready := none
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
