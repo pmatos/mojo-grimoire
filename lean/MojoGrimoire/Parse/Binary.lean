@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
+import MojoGrimoire.Parse.ListCalls
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -60,6 +61,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
       some sig.result)
   | none =>
+  if let some r := env.listOperation prog false op left right then r else
   if let some r := foldBinary op a₀ b₀ then r else
   if (literalNumber? a₀).isSome && (literalNumber? b₀).isSome then
     (.binary op a₀ b₀, some (binaryResult op ta))

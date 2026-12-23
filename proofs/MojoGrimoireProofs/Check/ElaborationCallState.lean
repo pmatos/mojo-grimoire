@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Check.ElaborationNamedCalls
+import MojoGrimoireProofs.Check.ElaborationCallSlots
 
 /-!
 Successful native actions and the storage fields that matter to an
