@@ -184,6 +184,7 @@ def run_compiler(
             [mojo, "build", *FP_MODE, *flags, str(program), "-o", str(binary)],
             capture_output=True,
             text=True,
+            errors="backslashreplace",
             timeout=TIMEOUT * 5,
             check=False,
         )
@@ -202,8 +203,14 @@ def run_compiler(
                 build.returncode,
                 first_place(build.stderr),
             )
+        # A miscompiled program can print bytes that are not UTF-8.
         run = subprocess.run(
-            [str(binary)], capture_output=True, text=True, timeout=TIMEOUT, check=False
+            [str(binary)],
+            capture_output=True,
+            text=True,
+            errors="backslashreplace",
+            timeout=TIMEOUT,
+            check=False,
         )
         if run.returncode == 0:
             return Result("finished", lines(run.stdout), exit_code=run.returncode)
