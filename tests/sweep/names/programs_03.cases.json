@@ -31,7 +31,7 @@
 {"name": "param_type_struct", "statements": ["def main():\n    print(g(S(3)))\n@fieldwise_init\nstruct S:\n    var x: Int\ndef g(S: S) -> Int:\n    return S.x"], "outcome": "finished", "stdout": ["3"]},
 {"name": "param_type_struct2", "statements": ["def main():\n    print(g(S(3), S(4)))\n@fieldwise_init\nstruct S:\n    var x: Int\ndef g(S: S, t: S) -> Int:\n    return S.x"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in type specification"},
 {"name": "default_fn_later", "statements": ["def main():\n    print(g())\ndef g(a: Int = h()) -> Int:\n    return a\ndef h() -> Int:\n    return 9"], "outcome": "finished", "stdout": ["9"]},
-{"name": "default_earlier_param", "statements": ["def main():\n    print(g(2))\ndef g(a: Int, b: Int = a) -> Int:\n    return a + b"], "outcome": "rejected", "diagnostic": "cannot use a dynamic value in default argument"},
+{"name": "default_earlier_param", "statements": ["def main():\n    print(g(2))\ndef g(a: Int, b: Int = a) -> Int:\n    return a + b"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in default argument"},
 {"name": "default_self_name", "statements": ["def main():\n    print(g())\ndef h() -> Int:\n    return 9\ndef g(h: Int = h()) -> Int:\n    return h"], "outcome": "finished", "stdout": ["9"]},
 {"name": "param_dup", "statements": ["def main():\n    g(1, 2)\ndef g(a: Int, a: Int):\n    print(a)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'a'"},
 {"name": "gparam_dup", "statements": ["def main():\n    g[1](2)\ndef g[a: Int](a: Int):\n    print(a)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'a'"},

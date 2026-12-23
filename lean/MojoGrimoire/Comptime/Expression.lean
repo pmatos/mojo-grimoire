@@ -34,7 +34,7 @@ def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   match m with
   | .value e t =>
     if sc.static || madeImplicitly (← get).out t then pure e
-    else erroneous sc (.unclassed "cannot materialize a constant that is not copied implicitly")
+    else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
   | .family g => erroneous sc (.arityMismatch g 0 0)
   | .later k .. => outside s!"the constant `{k}`"
@@ -122,7 +122,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     -- and before a claim that does not hold.
     let ps := (fd.params.filter (·.conv != .out)).map (·.ty)
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
-    if brackets.length ≤ sig.params.length && e matches .arityMismatch .. | .violatedConstraint .. | .unclassed _ | .unexpectedKeyword _ then
+    if brackets.length ≤ sig.params.length && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
       if let .ok filled := filled i fd then
         for (t, a) in filled do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
@@ -189,7 +189,10 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | none => match p with
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
-    | .index q i => do pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
+    | .index q i => do
+      if (← r.known sc q) matches some (.type _) then
+        return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
+      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
       let e ← r.expr sc e
@@ -354,7 +357,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .transfer p =>
     match ← r.known sc p with
     | some .dynamic | none => .transfer <$> r.place sc p
-    | some _ => erroneous sc (.immutablePlace p)
+    | some _ => erroneous sc (.transferFromConstant p)
   | .copy p => .copy <$> r.place sc p
   | .call f args => callStep r sc f args
   | .method p m args => methodStep r sc p m args

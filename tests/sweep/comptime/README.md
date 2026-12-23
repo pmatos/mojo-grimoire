@@ -193,28 +193,16 @@ Their probes have no recorded result:
   for a variable and `x` for an element of a list, in the order of the text.
 - `reach_`: which code is reached, and the first error.
 
-## Errors with no class yet
+## Errors with no class
 
-`diagnostics.json` has no class for these messages, so the probes record
-none. The model's change needs a class, or a ruling, for each
-([the classes](../../../docs/decisions/conformance-classes.md)).
+Two kinds of message have no class, since each is about a form that the
+language does not have. The others have theirs in
+[the classes](../../../docs/decisions/conformance-classes-comptime.md).
 
 | Message | Probes |
 |---|---|
-| function instantiation failed: constraint failed: M | `reach_called`, `reach_called_transitive`, `reach_assert_after_return_param` and 19 more |
-| cannot materialize comptime value of type '…' to runtime because it is not '…' | `const_list`, `const_list_typed_index`, `const_list_index_var` and 17 more |
-| function instantiation failed | `const_list_oob`, `eval_oob`, `eval_abort` and 10 more |
-| cannot call raising function in comptime initializer | `eval_raises`, `lit_int_of_str`, `reach_raise_in_try` |
-| cannot use a dynamic value in comptime initializer | `const_param_in`, `dyn_len` |
-| cannot transfer from a parameter expression; did you want to introduce a local '…'? | `const_transfer`, `use_transfer` |
-| cannot use a dynamic value in '…' condition | `dyn_places_ctif`, `dyn_self` |
 | only traits may contain a comptime member without an initializer | `const_no_value` |
 | expected '…' after '…' | `const_expr_noparen` |
-| cannot call raising function in call argument | `use_ct_paren_raise` |
-| cannot use a dynamic value in return value | `use_ct_paren_arg` |
-| cannot use a dynamic value in '…' expression | `reach_msg_dyn` |
-| cannot implicitly convert '…' to a `StringSpan` | `reach_msg_int` |
-| cannot access instance field '…' without an instance of '…' | `decl_member_dyn` |
 
 ## Status
 
