@@ -39,18 +39,9 @@ or of a `return` is an expression, or a tuple written without parentheses,
 $`e, e` or $`e,`.
 :::
 
-:::readable MojoGrimoire.Parse.namePattern MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.targetPlace MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts MojoGrimoire.Parse.boundIn
-*Definition: patterns.*
-$$`\begin{array}{lcl}
-\mathit{pattern} & ::= & \mathit{part}~(,~\mathit{part})^*~,^? \\
-\mathit{part} & ::= & (\mathsf{var} \mid \mathsf{ref})^?~(p \mid (\,\mathit{pattern}\,))
-\end{array}`
-A pattern of a single name without a comma is that name. Any other names the
-parts of a tuple, and the statement or the loop that holds it stands for
-several statements, all at its line. A `for` allows no comma after the last
-part, except inside parentheses. A part is a name or a place that exists
-already, such as `s.a` (`targetPlace`). A place with an element in it, as `xs[0]`
-(`hasElement`), is outside the subset there. In $`p_1, \ldots, p_n = e`, with neither
+:::readable MojoGrimoire.Parse.targetPattern MojoGrimoire.Parse.namedParts MojoGrimoire.Parse.markParts
+*Definition: assigning to parts.* What a statement binds is a pattern whose
+parts may be places that exist already. In $`p_1, \ldots, p_n = e`, with neither
 `var` nor `ref`, each part is a place, a call that returns a reference
 included. An augmented operator there applies to the tuple, which has none.
 :::
@@ -75,17 +66,11 @@ MojoGrimoire.Parse.exprs 9921235279921015098
 
 MojoGrimoire.Parse.exprsRest 7185271855475213826
 
-MojoGrimoire.Parse.namePattern 18302397083558765015
-
 MojoGrimoire.Parse.namedParts 14138036703428009388
 
 MojoGrimoire.Parse.markParts 6673509662565716501
 
-MojoGrimoire.Parse.boundIn 9488832972277617623
-
 MojoGrimoire.Parse.atEnd 5584173104322144393
 
-MojoGrimoire.Parse.hasElement 7317675265604868091
-
-MojoGrimoire.Parse.targetPlace 10547315653257320607
+MojoGrimoire.Parse.targetPattern 1751705878002853540
 ```

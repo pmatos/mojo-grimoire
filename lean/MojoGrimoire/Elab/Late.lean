@@ -102,4 +102,46 @@ def inLoadOrder {α : Type} (prog : Program) (order : LoadOrder) (expr : α → 
   order.steps.flatMap fun step =>
     (es.zipIdx.filter fun (e, i) => readStep prog order i (expr e) == step).map (·.1)
 
+/-- The arguments `args` of the late getter `f` that it reads when it is
+called: all but those that it builds in its turn into a value of its own
+(`ArgTurn.built`), which read their places then. A late getter that it
+calls in its turn and that returns a reference (`ArgTurn.referenced`)
+stays: the getter reads through that reference. -/
+def lateArgs (prog : Program) (f : Name) (args : List Expr) : List Expr :=
+  if !args.any (builtShape prog) then args else
+  let prms := ((findCallee prog f).map (·.params)).getD []
+  args.zipIdx.filterMap fun (a, i) => if builtTurn prog f prms[i]? a then none else some a
+
+/-- `lateArgs` leaves out exactly the arguments built in their turn
+(`argTurns`): it looks up the getter's parameters only when an argument
+has the shape of one (`builtShape`). -/
+theorem lateArgs_eq (prog : Program) (f : Name) (args : List Expr) :
+    lateArgs prog f args =
+      (args.zip (argTurns prog f args)).filterMap fun (a, t) => if t == .built then none else some a := by
+  have h : ∀ (prms : List Param) (n : Nat),
+      (args.zip (args.zipIdx n |>.map fun (a, i) => argTurn prog f prms[i]? a)).filterMap
+          (fun (a, t) => if t == .built then none else some a) =
+        (args.zipIdx n).filterMap fun (a, i) => if builtTurn prog f prms[i]? a then none else some a := by
+    intro prms
+    induction args with
+    | nil => intro n; rfl
+    | cons a as ih => intro n; simp [List.zipIdx_cons, List.filterMap_cons, ih, builtTurn_eq]
+  have hnone : (args.any (builtShape prog)) = false → ∀ (prms : List Param) (n : Nat),
+      (args.zipIdx n).filterMap (fun (a, i) => if builtTurn prog f prms[i]? a then none else some a) = args := by
+    clear h
+    intro hn prms
+    induction args with
+    | nil => intro n; rfl
+    | cons a as ih =>
+      intro n
+      simp only [List.any_cons, Bool.or_eq_false_iff] at hn
+      have hf : builtTurn prog f prms[n]? a = false := by simp [builtTurn, hn.1]
+      simp only [List.zipIdx_cons, List.filterMap_cons, hf, ih hn.2 (n + 1)]
+      rfl
+  unfold lateArgs argTurns
+  rw [h]
+  cases hb : args.any (builtShape prog)
+  · simp [hnone hb]
+  · rfl
+
 end MojoGrimoire.Elab

@@ -193,9 +193,9 @@ where its temporaries were never filled.
   reference to all of such a value keeps alive only the fields used
   through it (#917). The compiler also differs where the body assigns
   such a value whole before any use (#918).
-- Explicit drops apply to structs and collections whose elements need
-  drops. A library range holds only scalars and has no observable
-  destruction (#239). Its private loop copy must remain available when a
+- Explicit drops apply to numbers, texts and lists as to structs (#1592):
+  a pointer to a number is dead once it ends. A library range has no
+  drop (#239): its private loop copy must remain available when a
   handler resumes iteration. User structs keep their ordinary drops
   even when their names resemble a library range. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the

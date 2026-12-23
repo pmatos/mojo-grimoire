@@ -16,19 +16,22 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
 /-- Whether an error may leave the statement `s`: as `stmtRaises`, but a
-`try` catches what its protected body raises, an `else` clause sends on
+`try` catches what its protected body raises and sends on what its handler
+raises, if an error reaches it, an `else` clause sends on
 only what it raises itself, and a branch that a literal condition rules
 out never runs. -/
 def stmtLeaks (prog : Program) : Stmt → Bool
   | .ifElse c a b =>
     if c == .call "$try" [] then
-      (a matches [.ifElse (.call "$success" []) ..] | [.ifElse (.call "$leaving" []) ..] && blockLeaks prog a) ||
-        blockLeaks prog b
+      match a with
+      | [.ifElse (.call "$success" []) body rest] | [.ifElse (.call "$leaving" []) body rest] =>
+        blockLeaks prog rest || (blockLeaks prog b && blockLeaks prog body)
+      | a => blockLeaks prog b && blockLeaks prog a
     else if c == .call "$success" [] || c == .call "$leaving" [] then blockLeaks prog b
     else if c == .call "$finally" [] then blockLeaks prog a || blockLeaks prog b
-    else dunderRaises prog || exprRaises prog c || (canTake c true && blockLeaks prog a) ||
+    else conditionRaises prog || exprRaises prog c || (canTake c true && blockLeaks prog a) ||
       (canTake c false && blockLeaks prog b)
-  | .whileLoop c b => dunderRaises prog || exprRaises prog c || blockLeaks prog b
+  | .whileLoop c b => conditionRaises prog || exprRaises prog c || blockLeaks prog b
   | s => stmtRaises prog s
 
 /-- Whether an error may leave the block `b`. -/
@@ -50,7 +53,7 @@ def stmtTakes (prog : Program) (w : Way) (s : Stmt) : Bool :=
   | .whileLoop c b => match w with
     | .raised => stmtLeaks prog (.whileLoop c b)
     | .returned => blockTakes prog w b
-    | .exit _ => false
+    | .exit _ | .around => false
   | s => w == .raised && stmtLeaks prog s
 
 /-- Whether the block `b` may leave by the way `w`. -/
@@ -67,18 +70,12 @@ def waysOf (prog : Program) (c : Expr) (a : List Stmt) : List Way :=
   else if c == .call "$leaving" [] then Way.all.filter fun w => w != .raised && blockTakes prog w a
   else []
 
-/-- Whether an error of the protected body of a `try` whose first block
-is `a` may reach its handler: the body is the first block of an `else`
-clause, or of a `$leaving`, when there is one. -/
-def handlerReached (prog : Program) : List Stmt → Bool
-  | [.ifElse (.call "$success" []) body _] | [.ifElse (.call "$leaving" []) body _] => blockLeaks prog body
-  | a => blockLeaks prog a
-
-/-- Whether each branch of an `if` headed by `c` whose first block is `a`
-can run: a literal condition rules one out, and the handler of a `try`
-runs only when an error of its body reaches it. -/
-def armsRun (prog : Program) (c : Expr) (a : List Stmt) : Bool × Bool :=
-  (canTake c true, if c == .call "$try" [] then handlerReached prog a else canTake c false)
+/-- Whether each branch of an `if` headed by `c` can run from the condition: a
+literal condition rules one out. The handler of a `try` runs from the
+statements of its body that raise, which keep alive what it needs themselves.
+A cleanup and an `else` clause follow the first block (`blockEnd`). -/
+def armsRun (c : Expr) : Bool × Bool :=
+  (canTake c true, c != .call "$try" [] && blockEnd c false (canTake c false))
 
 /-- The slots live at the start of the branches of an `if`, `yes` and
 `no`, or their summaries, as the `if` reads them: those of a branch that

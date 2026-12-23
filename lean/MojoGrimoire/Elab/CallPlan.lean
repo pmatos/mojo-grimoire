@@ -118,9 +118,10 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
 plans of calls within them down to the actual evaluation of each one. -/
 def CallPlan.binary {ctx : Ctx} {a b : Expr} (op : BinOp) (left : CallPlan ctx a)
     (right : CallPlan ctx b) : CallPlan ctx (.binary op a b) :=
-  { slots := []
+  { slots := if givesView ctx.prog ctx.env (.binary op a b) then union left.slots right.slots else []
     run := fun top after =>
-      if op == .and || op == .or then
+      if shortCircuit op a then ⟨.binary op a b, [], droppedIn (.binary op a b), []⟩
+      else if op == .and || op == .or then
         let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
         let rb := right.run false (union (union after (opKeep ctx b)) (literalReads ctx a))
         let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
@@ -144,7 +145,7 @@ def CallPlan.binary {ctx : Ctx} {a b : Expr} (op : BinOp) (left : CallPlan ctx a
           else left.run false (union d.2.2 rb.uses)
         .opAt ctx top (.binary op a b) (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
           (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)
-    slots_eq := by simp [locSlots]
+    slots_eq := by simp only [locSlots, left.slots_eq, right.slots_eq]
     run_eq := by intro top after; simp only [elabExpr, left.run_eq, right.run_eq] }
 
 def CallPlan.unary {ctx : Ctx} {a : Expr} (op : UnOp) (arg : CallPlan ctx a) :

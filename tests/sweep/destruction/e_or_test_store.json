@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del 1",
+    "pdel True",
+    "False",
+    "del 2",
+    "pdel False"
+  ],
+  "class": null,
+  "diagnostic": null
+}

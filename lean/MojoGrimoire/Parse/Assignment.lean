@@ -128,7 +128,7 @@ def chainStmts : List ChainLink → Expr → P (List Stmt)
 type of a `var`. -/
 def namesTarget (kind : PatternKind) (n : Nat) : P ChainLink := do
   let line := (← get).last
-  let bound ← namePattern (fun t => t == .sym "=" || t == .sym ":") n
+  let bound ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n
   let bound := match bound with
     | .call "$var" [p] => p
     | p => p

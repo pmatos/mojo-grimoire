@@ -115,7 +115,7 @@ def dyingLast (e : Expr) (ps : List Place) : Expr :=
 
 /-- Elaborates the value `e` of a `return`. A call that returns a reference
 is read once it is done, so the values it points into that the function
-owns live until then, and die then in the order of `owned`. The inner
+owns and does not give the call live until then, and die then in the order of `owned`. The inner
 `withDrops` makes the call one operand, so that they die after it is read,
 not before it is made. A subscript read late keeps only what its getter's
 reference points into: its getter destroys what else it last uses. The
@@ -130,7 +130,7 @@ on the way out still uses is copied too, and lives on (#1460); the empty
 cleanup dies before the cleanup starts. -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   let kept := ctx.sl.atReturn (some e)
-  match e, diff (opKeep ctx e) kept with
+  match e, diff (diff (opKeep ctx e) kept) (moves ctx.sl e) with
   | .place p, _ =>
     let q := (elabPlace ctx p kept false).1
     let copied := copiedVar ctx.prog ctx.env p || ctx.sl.returning && !(p matches .var _ && ctx.owned.contains p)

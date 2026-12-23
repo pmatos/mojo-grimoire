@@ -76,6 +76,14 @@ the loop that it abbreviates.
    `[[] for …]` is `invalidType`, with an expected type too
    (`cm_empty_elem`, `cm_empty_elem_ty`).
 
+## In the model
+
+The model makes the loop of point 1 out of a list comprehension
+(`MojoGrimoire.Parse.BodyScope.comprehend`) and follows points 2 to 5 for
+it. It does not have comprehensions of sets and dictionaries (#1770), a place
+such as `a[0]` as a target, and what it lacks elsewhere: `in`, `:=`, `lambda`,
+and a loop over a value that cannot be walked. The list is in `behind.json`.
+
 ## Predictions
 
 180 random comprehensions were each compared with the loop of point 1,
@@ -84,7 +92,8 @@ written out: lists, sets and dictionaries, up to three `for` and several
 owned, with elements that print each copy and death. 176 printed the same
 lines, and 2 pairs were rejected alike. The other 2 had a literal key, the
 exception of point 3, which they found. 24 of them are recorded, `c1_*`
-and `c2_*`.
+and `c2_*`. `w_with` has comprehensions in the head and in the body of a
+`with`.
 
 ## Not recorded
 

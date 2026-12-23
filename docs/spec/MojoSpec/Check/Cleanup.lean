@@ -71,11 +71,11 @@ MojoGrimoire.Check.checkFinally 3964154133422074267
 
 MojoGrimoire.Check.checkWay 17395202094331185666
 
-MojoGrimoire.Check.leaveBy 2586173111478338155
+MojoGrimoire.Check.leaveBy 4547754226541287027
 
 MojoGrimoire.Check.resultState 4833808451592354657
 
-MojoGrimoire.Check.leavesFunction 3404863093071583453
+MojoGrimoire.Check.leavesFunction 7724392323364443388
 
 MojoGrimoire.Check.endDying 15272814874607277318
 
