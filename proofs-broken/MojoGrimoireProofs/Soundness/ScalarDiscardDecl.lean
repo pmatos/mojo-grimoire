@@ -26,14 +26,6 @@ theorem execStmt_discardDecl {prog : Program} {n : Nat} {refs : Bool} {env : Env
   rw [execStmt]
   simp
 
-/-- A statement keeps its scope when it runs exactly as one that does. -/
-theorem RunsStmt.ofSameExec {prog : Program} {res : Ty} {before after : List VarState} {live : Bool}
-    {s s' : Stmt} (same : ∀ fuel env, execStmt prog fuel false env s = execStmt prog fuel false env s')
-    (runs : RunsStmt prog res before after live s') : RunsStmt prog res before after live s := by
-  intro fuel env m calls frame
-  rw [same]
-  exact runs fuel env m calls frame
-
 /-- `_: T` runs as `pass`. -/
 theorem execStmt_discardBlank {prog : Program} {fuel : Nat} {refs : Bool} {env : Env} {t : Ty} :
     execStmt prog fuel refs env (.decl "_" t none) = execStmt prog fuel refs env .pass := by

@@ -161,10 +161,19 @@ def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
       return "." ++ x ++ (← typeSuffix value type n)
     return ""
 
+/-- Whether an index in brackets that a unit of a text names is next,
+`[byte=0:2]` (#1820). -/
+def atUnitIndex : P Bool := do
+  match (← get).toks with
+  | ⟨.sym "[", _⟩ :: ⟨.ident u, _⟩ :: ⟨.sym "=", _⟩ :: _ => pure (["byte", "codepoint", "grapheme"].contains u)
+  | _ => pure false
+
 /-- The place that the brackets after the place `p` name, when they are
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
-none before the arguments of a call, `f[](x)`. `index` reads an index. -/
+none before the arguments of a call, `f[](x)`. The name of a unit, as in
+`p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
+index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
     P (Option Place) := do
   let st ← get
@@ -174,7 +183,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
     let ordinary : Bool := !empty && match index.run { st with toks := st.toks.drop 1 } with
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
-    if ordinary then return none
+    if ordinary || (← atUnitIndex) then return none
     return some ((← ownName x) ++ (← bracketText value type fuel))
   match p with
   | .var g => return (← named g).map .var

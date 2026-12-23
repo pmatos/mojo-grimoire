@@ -47,6 +47,11 @@ no value, or nothing before the arguments of a call, as in `f[](x)`. A single va
 when the name turns out to be a declaration with parameters.
 :::
 
+:::readable MojoGrimoire.Parse.atUnitIndex
+*Rule: a unit in brackets.* Brackets that begin with `byte=`, `codepoint=` or `grapheme=`
+hold the index of a text, and no arguments of a declaration.
+:::
+
 ```pins
 MojoGrimoire.Parse.BracketArg 12919917359110622083
 
@@ -70,7 +75,7 @@ MojoGrimoire.Parse.bracketText 16464700526908362540
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 12765865183922512466
+MojoGrimoire.Parse.appliedPlace 3033408688130271656
 
 MojoGrimoire.Parse.importedGenerics 4558169030359957082
 
@@ -81,4 +86,6 @@ MojoGrimoire.Parse.appliesIn 15329167045907834686
 MojoGrimoire.Parse.textState 90807930533321451
 
 MojoGrimoire.Parse.ownName 10680956091985693565
+
+MojoGrimoire.Parse.atUnitIndex 1113511919057784990
 ```

@@ -25,8 +25,8 @@ assignment records changes only, `e` has the declared type of `r` in the
 sense of `Q`, and, where ownership is validated, `y` is initialized on
 entry. -/
 theorem refAssign_entry {prog : Program} {s out : State} {r y : Name} {v : VarState}
-    {m sub tmp : Bool} {e : Expr} {Q : Ty → Prop}
-    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+    {ss : List Shape} {m tmp : Bool} {e : Expr} {Q : Ty → Prop}
+    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (whole : VarOrigins s.vars)
     (valueMode : checkExprAs prog false e false (some (.var r)) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)

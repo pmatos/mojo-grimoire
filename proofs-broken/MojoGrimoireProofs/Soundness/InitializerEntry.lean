@@ -16,7 +16,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 through any ordinary fallthrough. The parameter names include the receiver
 when the first parameter is `out self`. -/
 theorem accepted_initializer_block {prog : Program} {sd : StructDecl} {fd : FunDecl}
-    (accepted : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
+    (accepted : checkProgram prog = .ok ()) (found : Check.Declares prog sd.name sd)
     (init : sd.init = some fd) :
     (fd.params.map Param.name).Nodup ∧
     fd.result = .noneType ∧ fd.origin = none ∧
@@ -24,7 +24,7 @@ theorem accepted_initializer_block {prog : Program} {sd : StructDecl} {fd : FunD
       (st.live = true → exitOutside fd.body = none →
         ∃ last, (checkExit prog).run st = .ok ((), last)) := by
   obtain ⟨_, checked⟩ := TempPrefixPreservation.accepted_actions accepted _
-    (initializer_action (findStruct_some found).1 init)
+    (initializer_action found.mem init)
   obtain ⟨signature, block⟩ := checkInit_block checked
   exact ⟨EntryPreservation.signature_distinct prog fd signature, block⟩
 

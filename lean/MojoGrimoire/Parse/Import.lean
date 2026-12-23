@@ -2,13 +2,13 @@ import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
 
 /-!
-The imports of a file (#1770).
+The imports of a file (#1770), without which it has no `Set`.
 
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
 model has are read, each from the module that declares it, or a module that
-exports it, under its own name. The prelude has all of them but `Hasher`,
-`Set` and `DictEntry`, so importing another changes nothing.
+exports it, under its own name. The prelude has all of them but `Hasher` and
+`DictEntry`, so importing another changes nothing.
 -/
 
 namespace MojoGrimoire.Parse
@@ -22,10 +22,9 @@ def mathConstants : List (Name × Decimal) :=
 
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
-  [("std.collections", ["Dict", "List", "Optional", "Set"]),
+  [("std.collections", ["Dict", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
-   ("std.collections.set", ["Set"]),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
@@ -36,6 +35,7 @@ def importable : List (String × List Name) :=
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.bit", bitFunctions),
    ("std.testing", assertFunctions)]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/

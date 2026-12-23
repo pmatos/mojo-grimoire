@@ -38,9 +38,8 @@ def bracesCall (ks vs : List Expr) : Expr :=
 type of `b` gives the method that it calls. -/
 def inCall : Name := "$in"
 
-/-- `a in b`, or `a not in b` when `negated`. -/
-def containsTest (negated : Bool) (a b : Expr) : Expr :=
-  if negated then .unary .not (.call inCall [a, b]) else .call inCall [a, b]
+/-- The callee of `a not in b`, which is `not (a in b)`. -/
+def notInCall : Name := "$notin"
 
 /-- The method that builds a type of dictionaries or of sets from a
 literal. -/

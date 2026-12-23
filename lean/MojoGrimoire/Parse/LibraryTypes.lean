@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.TextTypes
 
 /-!
 The declarations of the generic types of the standard library that a text
@@ -21,6 +22,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Hasher", [] => hasherDecl
+  | some "StaticString", [] => staticDecl
   | some "Hasher", [t] => hashDecl prog s t
   | _, _ => none
 

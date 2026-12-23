@@ -26,10 +26,10 @@ then the values. Braces with no pair in them, `{}` among them, are another
 such call, of the elements, and so is `Set(…)`.
 :::
 
-:::readable MojoGrimoire.Core.inCall MojoGrimoire.Core.containsTest
+:::readable MojoGrimoire.Core.inCall MojoGrimoire.Core.notInCall
 *Definition: `in` and `not in`.* Before the types of the operands are known,
-`a in b` is a call of a function with that name, and `a not in b` is `not`
-of it.
+`a in b` is a call of a function with that name, and `a not in b` of
+another, which stands for `not (a in b)`.
 :::
 
 :::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
@@ -68,7 +68,7 @@ MojoGrimoire.Core.setTypeCall 4419436237858813317
 
 MojoGrimoire.Core.inCall 13370227648203675311
 
-MojoGrimoire.Core.containsTest 11482808451808691082
+MojoGrimoire.Core.notInCall 12362436597748203830
 
 MojoGrimoire.Core.copyingSets 7250365542094946706
 ```

@@ -40,6 +40,7 @@ type parameter bound by `Writable` is written as its type writes it
 def printableIn (prog : Program) : Nat → Ty → Bool
   | _, .num t => t != .special .e2m1fn
   | _, .bool | _, .string | _, .str _ => true
+  | _, .listIter (.struct "$text") _ => true
   | n, .list t | n, .array t _ | n, .listIter t (.view _) => printableIn prog n t
   | n, .struct s =>
     Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable" &&

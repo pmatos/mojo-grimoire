@@ -1,8 +1,7 @@
 import MojoGrimoireProofs.Check.ListPassing
 import MojoGrimoireProofs.Soundness.ListStore
 import MojoGrimoireProofs.Soundness.ScalarRead
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
+import MojoGrimoireProofs.Soundness.ScalarScope
 import MojoGrimoireProofs.Soundness.ListIndexCheck
 import MojoGrimoireProofs.Soundness.ScalarMutCheck
 import MojoGrimoireProofs.Soundness.ScalarArgCheck

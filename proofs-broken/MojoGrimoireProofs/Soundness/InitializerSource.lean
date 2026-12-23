@@ -55,26 +55,6 @@ theorem InitializerSource.mode (source : InitializerSource prog name ps fresh e 
             | rw [Check.checkExprAs_bool, Check.checkExprAs_bool]
             | rw [Check.checkExprAs_place, Check.checkExprAs_place]
 
-/-- The state before evaluating a source or entering a block. -/
-structure InitializerInput (prog : Program) (name : Name) (ps : List Param)
-    (fresh : Bool) (paths : List Path) (rest : Env) (loc : Nat) (val : Value) (store : Array Value) : Prop where
-  cells : ParamCells prog ps store rest
-  away : ∀ b ∈ rest, b.2.ref.loc ≠ loc
-  slot : store[loc]? = some val
-  ready : ReceiverPathReady prog (.struct name) paths val
-  empty : fresh = true → val.empty = true
-
-/-- All smaller evaluations yield a whole value and affect only
-ordinary scalar parameters among the old cells. -/
-def InitializerValueRuns (prog : Program) (name : Name) (ps : List Param) (fresh : Bool)
-    (paths : List Path) (e : Expr) (t : Ty) : Prop :=
-  ∀ ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
-    InitializerInput prog name ps fresh paths rest loc val m.store →
-    (val.empty = true ∨ t = .int ∨ t = .bool) ∧
-    ∀ {fuel : Nat}, (OpFunctions prog → SafeCalls prog fuel) →
-    ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) m
-      (fun w store => WholeValue prog t w ∧ Overwrites rest m.store store)
-
 /-- Every validated source evaluates to a whole value of the target
 type. Evaluating it may overwrite ordinary scalar parameter cells,
 but leaves the receiver in place. -/

@@ -209,8 +209,9 @@ After step 4 the model agrees with every probe here but
 - #1542, Keep a struct whole when the value assigned to one of its elements raises: `i1542`
 - #1570, Ignore a handler whose try body cannot raise: `i1570_1`, `i1570_2`
 - #1571, Destroy locals in reverse order when a call's error leaves the function: `i1571`
-- #1575, Destroy a value where the paths of a try body to its handler part: `i1575.mojo.held`
+- #1575, Destroy a value where the paths of a try body to its handler part: `i1575`
 
+`i1575` was held until the ends of values followed the statements that raise.
 `i1477` was held while the flow checks followed the error edge and the
 liveness did not: the body's elaboration destroyed `t` on the path to the
 `raise`, which the handler's path still needs.
@@ -254,36 +255,34 @@ reads every program under `tests/`, would fail on it. It becomes a
   for a function. Found while modelling [Optional](../optional/README.md)
   (#1332), and fixed there: the model never destroyed it.
 - Found on 2026-12-22 by rewriting the probes at random; the model is
-  behind on all but `try_raise_in_loop`:
+  behind on `raise_destructor_calls`:
   - `try_declared_outside`: a variable declared before a `try` and set in
-    its body dies on the way to the handler. The model destroys it after
-    the handler.
+    its body dies on the way to the handler. Fixed with the
+    [ends around a statement that may raise](../raised-ends/README.md)
+    (#1593), as those below that say so.
   - `try_handler_value_loop`: a value that only the handler reads dies
     after the last call that can raise, also when a loop follows that call
-    in the body. The model destroys it after the loop.
+    in the body. Fixed.
   - `try_raise_in_loop`: a value read after a loop dies at the start of a
     branch in the loop that always raises. Fixed with the ways through a
     [`finally`](../finally/README.md) (#1460).
   - `raise_destructor_calls`: a `var` parameter dies before a temporary
     when a later argument raises, as in `raise_var_param_first`. The model
     has the other order when `__deinit__` calls a function.
-- Found on 2026-12-22 by generated programs (#1793), and not fixed yet:
+- Found on 2026-12-22 by generated programs (#1793):
   - `try_set_outside`: a variable from outside a `try` that its body
     assigns whole, and the handler again. The value from the body dies on
-    the way to the handler, as in `try_declared_outside`; the model
-    destroys it at the handler's assignment.
+    the way to the handler, as in `try_declared_outside`. Fixed.
   - `a_S_handler_assigns`: a `try` body ends with a `raise` that always
     runs, and the handler assigns a variable that nothing read before. Its
-    old value dies at once, since no path needs it; the model destroys it
-    at the `raise`.
+    old value dies at once, since no path needs it. Fixed.
   - `try_assign_after_raise`: a `try` body reads a part of a variable in a
     call that may raise, then assigns the variable whole, and the code
     after the `try` reads it. When the call raises, the variable keeps its
-    old value; the model destroys it on the way to the handler, and the
-    later read gets stuck.
+    old value. Fixed.
   - `try_else_assign`: only the `else` assigns a variable, and what
     follows reads it. The old value dies before the `try`, since nothing
-    reads it; the model destroys it at the assignment.
+    reads it. Fixed.
   - `try_part_assign`: the same for a field that is a struct, which dies at
     the `raise` of an inner `try`; the model destroys it after the handler.
   - `try_kept_for_handler`: a value that only the handler uses dies as soon
@@ -291,19 +290,17 @@ reads every program under `tests/`, would fail on it. It becomes a
     the end of that call's statement.
   - `try_else_after_inner`: a value that only the handler uses, after a
     body that holds another `try` with `except e:`. It dies before the
-    statement; the model destroys it after the `else`.
+    statement. Fixed.
   - `try_else_last_use`: a value that the `else` reads for the last time,
-    and the handler reads too. It dies at that read; the model destroys it
-    at the end of the statement (#1866).
+    and the handler reads too. It dies at that read (#1866). Fixed.
   - `a_unread_result`: a value with a destructor that a call which may
     raise gives to a variable or a field, and that is never read. When the
-    call raises, the model gets stuck on destroying it.
+    call raises, nothing was stored, and nothing dies there. Fixed.
   - `g_print_temp_raises`: `print(W(1), f())`, where `f` raises. The first
     argument, a temporary, dies then; the model never destroys it.
-  - `g_mut_assign.mojo.held`: a function assigns its `mut` parameter whole
+  - `g_mut_assign`: a function assigns its `mut` parameter whole
     after a call that may raise. When the call raises, the parameter keeps
-    its old value; the model destroys it before, as for
-    `try_assign_after_raise`, and the caller's next read gets stuck.
+    its old value. Fixed as `try_assign_after_raise`.
   - `f_moved_then_raise`: a `try` body moves a variable under an `if` and
     then raises there, a `finally` runs on the way, and the code after the
     `try` uses the variable. Fixed with the ways through a `finally` (#1460).

@@ -58,6 +58,9 @@ structure Binding where
   ty : Ty
   /-- An explicit `ref` binding writes through a live referent. -/
   alias : Bool := false
+  /-- The convention of a parameter. An error that leaves the function
+  destroys what a `deinit` or an `out` one still holds (`leaveRaised`). -/
+  conv : Option Conv := none
   deriving DecidableEq, Repr
 
 /-- The variables in scope, innermost first. -/

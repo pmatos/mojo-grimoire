@@ -108,6 +108,15 @@ hold views, such as a list of views, is outside the subset.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
 :::
 
+:::readable MojoGrimoire.Parse.textView MojoGrimoire.Parse.bareTextView
+*Definition: the type of a view of a text.* `StringSpan[o]` is a view of a text whose
+origin is `o`: `origin_of(p)` for a place, or `v.origin` for another view. `StringSpan`
+with no origin takes that of the value, so it is the type of a parameter or of a
+variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
+variable with no value, it is incomplete and is rejected. The older name `StringSlice`
+means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
+:::
+
 ```pins
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 
@@ -127,7 +136,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 14346219417114831893
+MojoGrimoire.Parse.ty 1193411661204753639
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -151,7 +160,7 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 11055070640883273546
 
-MojoGrimoire.Parse.heldType 7259496835595421475
+MojoGrimoire.Parse.heldType 14240023610052063269
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
 
@@ -168,4 +177,8 @@ MojoGrimoire.Parse.fnDefault 17942278132807670486
 MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.functionTrait 503136391294379316
+
+MojoGrimoire.Parse.textView 15546385681446800892
+
+MojoGrimoire.Parse.bareTextView 16998758143144136241
 ```

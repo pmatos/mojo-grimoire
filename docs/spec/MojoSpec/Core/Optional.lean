@@ -15,7 +15,7 @@ open MojoSpecSite
 a struct, and its name is its text, as for a type of tuples. Two such types
 are equal when they hold values of the same type. The types of tuples, those
 of optional values, of dictionaries, of their pairs and of sets, those of
-hashers and `Slice` are declared by the programs that use them.
+hashers, `Slice` and `StaticString` are declared by the programs that use them.
 :::
 
 :::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.insideHidden MojoGrimoire.Core.heldBy
@@ -41,7 +41,7 @@ MojoGrimoire.Core.isOptionalName 10186315839834912995
 
 MojoGrimoire.Core.isOptionalTy 18016315633174142542
 
-MojoGrimoire.Core.isAppliedName 12363692027889318110
+MojoGrimoire.Core.isAppliedName 13205478294417471760
 
 MojoGrimoire.Core.isAppliedTy 16840149429593206823
 

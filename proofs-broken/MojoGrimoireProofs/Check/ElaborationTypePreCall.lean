@@ -19,8 +19,8 @@ theorem Readable.extends {p : Program} {s out : State} {q : Place} (h : Readable
   obtain ⟨v,t,seen,typed,origins⟩ := h
   obtain ⟨w,look,_,access⟩ := frame _ v seen
   refine ⟨w,t,look,preserves_place p s out s q t frame typed,?_⟩
-  intro os m sub tmp kind o mem
-  obtain ⟨u,found⟩ := origins os m sub tmp (access.symm.trans kind) o mem
+  intro os ss m tmp kind o mem
+  obtain ⟨u,found⟩ := origins os ss m tmp (access.symm.trans kind) o mem
   obtain ⟨u',found',_,_⟩ := frame _ u found
   exact ⟨u',found'⟩
 

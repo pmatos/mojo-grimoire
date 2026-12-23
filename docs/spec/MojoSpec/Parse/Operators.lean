@@ -73,7 +73,7 @@ MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
 MojoGrimoire.Parse.floatLiteral 12756067411065991763
 
-MojoGrimoire.Parse.acceptIs 11372085219221123604
+MojoGrimoire.Parse.acceptIs 17350832077210084679
 
-MojoGrimoire.Parse.acceptIn 4367396577486785239
+MojoGrimoire.Parse.acceptIn 3345120166162909781
 ```

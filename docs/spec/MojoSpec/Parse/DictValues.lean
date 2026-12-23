@@ -25,7 +25,7 @@ which must be copied. `Set[T](xs)` of one list or array holds the elements of
 $`xs`, and of other arguments those arguments. With none it is empty.
 :::
 
-:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.tableValue
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
 *Rule: the type of a set literal.* Where a type of sets is expected, each
 element takes its type from it. Where a struct of the program is expected,
 or a number, the braces are a call of that type. Where no type is expected,
@@ -78,7 +78,7 @@ MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 11038208396328345573
 
-MojoGrimoire.Parse.tableValue 2434429905093620217
+MojoGrimoire.Parse.bracesValue 14970301538037312811
 
 MojoGrimoire.Parse.containsCall 5576906247611436148
 ```

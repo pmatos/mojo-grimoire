@@ -46,6 +46,15 @@ parser reads it, for inference to replace. -/
 def augCallee (op : BinOp) : Name :=
   ((augOps.find? (·.2 == op)).map (·.1)).getD "+="
 
+/-- The callee of `in` or `not in`, read if the operator is there. -/
+def acceptIn : P (Option Name) := do
+  if ← acceptKw "in" then return some inCall
+  if (← peek) == some (.ident "not") && (← peek2) == some (.ident "in") then
+    let _ ← next
+    let _ ← next
+    return some notInCall
+  return none
+
 /-- The operator among `ops` that the next token is, read if it is there. -/
 def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
   match ← peek with
@@ -56,18 +65,9 @@ def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
 
 /-- The callee of `is` or `is not`, read if the operator is there. -/
 def acceptIs : P (Option Name) := do
-  unless ← acceptKw "is" do return none
+  -- `in` and `not in` stand where `is` does.
+  unless ← acceptKw "is" do return ← acceptIn
   if ← acceptKw "not" then pure (some isNotCall) else pure (some isCall)
-
-/-- Reads `in` or `not in`, if either is next, and says whether it was
-`not in`. -/
-def acceptIn : P (Option Bool) := do
-  if ← acceptKw "in" then return some false
-  if (← peek) == some (.ident "not") && (← peek2) == some (.ident "in") then
-    let _ ← next
-    let _ ← next
-    return some true
-  return none
 
 /-- The float literal `d` as an expression: its exact number. -/
 def floatLiteral (d : Decimal) : P Expr :=

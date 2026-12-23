@@ -158,11 +158,12 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
 /-- What the callee `f` of a literal in braces, of `in` or of the type `Set`
 stands for, with `n` arguments that `elements` gives, where the type `exp`
 is expected, if it is one. -/
-def tableValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
+def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
   if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements
+  else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)
   else if f == setTypeCall then
     let es := elements []
     match n, es.head?.bind (·.2) with

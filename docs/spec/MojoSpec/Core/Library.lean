@@ -46,9 +46,9 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.importedFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.importedFunctions
 *Definition: the functions that a program must import.* These functions of
-the modules `std.math` and `std.testing` are declared by a text in the
+the modules `std.math`, `std.testing` and `std.bit` are declared by a text in the
 same way. A program has them only when it imports them, and may otherwise
 use their names for its own.
 :::
@@ -83,7 +83,7 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 11404001535482298494
+MojoGrimoire.Core.importedFunctions 7105408093979728223
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
@@ -100,4 +100,8 @@ MojoGrimoire.Core.unmetMethod? 1544517118334691843
 MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
+
+MojoGrimoire.Core.bitFunctions 17851657688214610024
+
+MojoGrimoire.Core.turnFunctions 13411443623894114098
 ```
