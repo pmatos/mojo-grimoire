@@ -25,7 +25,7 @@ last, so `"ab"` with the empty text replaced by `-` is `-a-b`, and
 empty text stays empty.
 :::
 
-:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprTypeName MojoGrimoire.Interp.hexByte MojoGrimoire.Interp.reprText MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show)
+:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.hexByte MojoGrimoire.Interp.reprText MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show)
 *Joining and formatting.* `sep.join(xs)` writes the elements of `xs`
 as `print` writes them, with `sep` between them: `",".join([1, 2])` is
 `1,2`. `t.format(a, b, …)` writes the pieces of its template `t` in
@@ -34,7 +34,7 @@ representation with `!r`. A representation writes text in single
 quotes, escaping a quote, a backslash and the ASCII control characters
 (`'it\'s'`, `'\x01'`), a number with its type, as `Int(1)` or `Float32(0.5)`, a `Bool` as `True` or
 `False`, and a list or an array with its type and the representations
-of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])`. A
+of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])` (`typeText`). A
 template error is raised with its message. A struct written by `join`
 or `format`, by its own writer or as its representation, is outside the
 subset for now.
@@ -82,7 +82,7 @@ MojoGrimoire.Interp.Arg.read 12995874260835769979
 
 MojoGrimoire.Interp.Arg.text 18084631518206715041
 
-MojoGrimoire.Interp.stringValue 3017447355785042463
+MojoGrimoire.Interp.stringValue 46975071251500187
 
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
@@ -114,13 +114,11 @@ MojoGrimoire.Interp.stringReplace 17729343003785573548
 MojoGrimoire.Interp.Value.hasStruct 8851364438309486455
 
 
-MojoGrimoire.Interp.reprTypeName 11819797507711935565
-
 MojoGrimoire.Interp.hexByte 16962508517438823462
 
 MojoGrimoire.Interp.reprText 17194712342599124933
 
-MojoGrimoire.Interp.reprValue 12984389508114725670
+MojoGrimoire.Interp.reprValue 13839235683167128638
 
 
 MojoGrimoire.Interp.stringFormat 15412628385756557605
