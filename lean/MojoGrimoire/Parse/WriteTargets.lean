@@ -176,12 +176,13 @@ def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
 `p op= e` into an `Int` builds it, with only the operator of the `Int`: the
 element, as inference read it, as a literal of one `Int`, which is read after
 the value, and the value `e` inferred on its own, never an operand of a method
-of its type (#1582). -/
+of its type (#1582). For an element of another number type, the value is made
+first (`bindTarget`). -/
 def elementAfterValue (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Expr → Expr
   | .binary _ a _ | .call _ (a :: _) =>
     let t := ((env.leafTy prog a).filter (·.isNum)).getD .int
     let rhs := inferExpr prog env (if e matches .list .. then t else .unknown) e
-    .binary op (.list t [a]) (balanced op (a, some t) rhs).2.1
+    .binary op (if t == .int then .list t [a] else a) (balanced op (a, some t) rhs).2.1
   | v => v
 
 mutual
@@ -285,7 +286,8 @@ one of two places is located first too (#1753).
 An augmented assignment also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
 in a block are the same. With them comes what the inferred store then needs:
-`lateStore` into an element that a getter reads (`lateElement`), and
+`lateStore` into an element that a getter reads (`lateElement`), where a value
+that runs a call is saved unless the element is an `Int`, and
 `inPlaceThrough` into one that changes in place (`inPlaceStruct`). -/
 def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt × (Stmt → Stmt))
   | .assign p rhs => do
@@ -298,6 +300,11 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let (_, op) ← augOps.find? (·.1 == f)
     let late := lateElement prog env p
     let through := inPlaceStruct prog env p
+    let h := "$value" ++ toString env.vars.length
+    let first := late && (inferExpr prog env .unknown (.place p)).2 != some .int &&
+      exprRunsCall (inferExpr prog env .unknown rhs).1
+    let (value, rhs) : List Stmt × Expr :=
+      if first then ([.decl h .unknown (some rhs)], .place (.var h)) else ([], rhs)
     let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
       then (fun q => .assign q (.binary op (.place q) rhs), lateStore prog env op rhs)
       else if let some (s, t) := through
@@ -308,12 +315,12 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
     match key with
-    | none => if late || through.isSome then pure ([], store p, after) else none
+    | none => if late || through.isSome then pure (value, store p, after) else none
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
       let (bindings, q, _) := saveDestination key generic (inElement prog env)
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (getterCalls prog env key p)
-      pure (bindings, store q, after)
+      pure (bindings ++ value, store q, after)
   | _ => none
 
 mutual
@@ -325,6 +332,9 @@ subscript read late too (#1421), as `eagerValue` does. An element written
 again, built in its turn (#1397). -/
 def eagerElems (prog : Program) (source : Expr) : Expr → Expr
   | .list t es => .list t (eagerList prog (match source with | .list _ ss => ss | _ => []) es)
+  | .call f es => match source with
+    | .list _ ss => .call f (if f.startsWith vectorPrefix then eagerList prog ss es else es)
+    | _ => .call f es
   | e => e
 
 /-- Each element of `es` as `eagerElems` says, written as in `sources`. -/
@@ -344,7 +354,7 @@ takes a literal. -/
 def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
   match t with
   | .list _ | .array .. | .num _ => eagerElems prog source e
-  | _ => e
+  | t => if (t.lanes?).isSome then eagerElems prog source e else e
 
 /-- The value `e`, written `source`, that an element of an `Int` takes. A
 literal `[x]` of type `Int` stays one: it is an operation, which is done

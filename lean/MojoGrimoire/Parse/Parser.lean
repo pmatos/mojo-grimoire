@@ -272,7 +272,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return .listIter t (.view access)
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
-      if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
+      if isSimdName s && (← atSym "[") then return (← simdArguments s).ty
       if (← atSym "[") || (← atSym ".") then
         return .struct (s ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)

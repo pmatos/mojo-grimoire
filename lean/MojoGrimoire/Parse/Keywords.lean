@@ -166,6 +166,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       .call (boundCallee g) vs
     | .error why => .call (misboundCallee why) values
   if (boundName? f).isSome || f.startsWith "$" then .call f args else
+  if isVectorName f && !plain then
+    .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
   match env.lookup f with
   | some (.fn ps _ _) => single (valueFormals ps)
   | some t => match declaredMethod prog (some t) "__call__" with

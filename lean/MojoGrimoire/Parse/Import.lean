@@ -20,7 +20,8 @@ def importable : List (String × List Name) :=
    ("std.collections.optional", ["Optional"]),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
    ("std.hash.hash", ["Hashable", "hash"]),
-   ("std.hash.hasher", ["Hasher"])]
+   ("std.hash.hasher", ["Hasher"]),
+   ("std.memory", ["bitcast", "pack_bits"])]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String

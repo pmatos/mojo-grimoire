@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
@@ -281,7 +282,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
     env.literalFit prog u (.list .unknown es) == some true
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
-  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome
+  let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
   ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps, initializes⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
@@ -307,6 +308,24 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
       let r := held <|> converted? prog prm.ty (e, t)
       some ((r.getD (given prm.ty (e, t))).1))) args typed
 
+/-- The name of the one candidate for a method of a vector that is an operation
+on it. -/
+def vectorMark : Name := "$vector"
+
+/-- The declarations that a call of the method `m` of a value of the type `t`
+may be of (`methodCandidates`), or the mark of an operation on vectors
+(`vectorMark`). -/
+def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
+  if isVectorMethod m && t.vector?.isSome then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
+  else methodCandidates prog t m
+
+/-- The operation on vectors that the method `m` is on the first of `args`,
+its receiver, with the others (`vectorMethod`). -/
+def vectorMethodCall (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
+  | (.place (.deref _ a), t) :: rest => vectorMethod m (a, t) rest
+  | self :: rest => vectorMethod m self rest
+  | [] => none
+
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of
 the declaration that fits best (`pickOverload`), by its internal name,
@@ -321,6 +340,7 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     (args : Thunk (List (Expr × Option Ty))) (method : Bool)
     (argsFor : List Param → List Expr) (build : Name → List Expr → Expr) :
     Option (Expr × Option Ty) :=
+  if let some r := if cands.any (·.name == vectorMark) then vectorMethodCall f args.get else none then some r else
   if cands.length < 2 || args.get.any (fun (e, t) =>
       match untypedList e with
       | some es => !env.knownLeavesAll prog es
@@ -341,7 +361,7 @@ def TyEnv.elementCall (prog : Program) (env : TyEnv) (s m : Name) (recv : Expr)
     (typed : Thunk (List (Expr × Option Ty)))
     (argsFor : List Param → List Expr) : Expr × Option Ty :=
   let build := fun n as => Expr.call (methodCallee s n) (recv :: as)
-  match env.overloadCall prog (methodCandidates prog (.struct s) m) m
+  match env.overloadCall prog (valueCandidates prog (.struct s) m) m
       (Thunk.mk fun _ => (recv, some (.struct s)) :: typed.get) true
       (fun ps => argsFor ps) build with
   | some r => r

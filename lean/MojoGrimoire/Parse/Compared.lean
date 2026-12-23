@@ -120,7 +120,9 @@ annotations take precedence. A singleton expected as another number type
 is its element when that is a constant; any other keeps the type, for the
 walk of the subset to find (#1331). With nothing expected, the elements
 merge to one type (`mergedElems`). Where a view is expected, a literal whose
-elements fit it is a list that lives as long as the view of it (#1225). -/
+elements fit it is a list that lives as long as the view of it (#1225).
+Where a vector is expected, a literal of as many elements as it has lanes
+makes it (#1813). -/
 def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
   if let (.unknown, .listIter u (.view a)) := (written, expected) then
@@ -129,6 +131,10 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
       (.method (.deref "$refWhole" (.list (.list u) (es.map (·.1)))) wholeSlice [],
         some (.listIter u (.view .inferred)))
     else (.list .unknown (es.map (·.1)), none)
+  else if let (.unknown, some v) := (written, expected.lanes?) then
+    let es := elements (.num v.lane)
+    if es.length != v.length || es.any (·.1 matches .list ..) then vectorOfLanes v es
+    else vectorCall { fn := "lanes", self := v } (es.map (·.1))
   else
   let intExpected := written == .unknown && expected == .int
   let numExpected := written == .unknown && expected.isNum

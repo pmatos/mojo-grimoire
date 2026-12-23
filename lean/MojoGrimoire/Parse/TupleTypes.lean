@@ -146,7 +146,7 @@ def declareTuple : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
     if prog.structs.any (·.name == s) then prog else
-    match if s == hasherName then some [] else appliedArguments prog s with
+    match if s == hasherName || isVectorName s then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
@@ -169,6 +169,7 @@ def programTuples (prog : Program) : List Name :=
   -- A static call `T.m(…)` names the type `T`.
   let called := (programCallNames prog).map fun f =>
     if f.contains '$' then (calleeMethod f).elim f (·.1) else f
+  let called := called ++ called.flatMap vectorStructs
   ((declared ++ called).filter isAppliedName).eraseDups
 
 /-- The program `prog`, before inference, with the types of tuples that it

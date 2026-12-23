@@ -86,7 +86,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
-      some "a static method called through a value" else none
+      some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value
@@ -249,7 +249,7 @@ def outsideOperatorWrite := "a write to a field or element of an operator's resu
 
 /-- Whether the place `p` lies in the result of an operator. -/
 def inOperatorResult : Place → Bool
-  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .deref _ (.binary ..) | .deref _ (.unary ..) | .deref _ (.withDrops (.binary ..) ..) => true
   | .field p _ | .index p _ | .transferred p => inOperatorResult p
   | _ => false
 

@@ -101,7 +101,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (inferExpr prog env t raw)
       (raw, if bare then bareOptional r else r)
-    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
+    let t := if t == .struct "SIMD" && builtinName prog "SIMD" && init'.any (·.2.2.any (·.vector?.isSome)) then .unknown else
+      if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let t' := if t == .unknown then
         ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
@@ -185,6 +186,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let callee := textMulInPlace (t matches some (.str _))
         (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)
       else
+      let vectors := if (lanesOf (.place p', t)).isNone then none else
+        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
+        vectorOperator op a b
+      if let some r := vectors then (.assign p' r.1, env) else
       match t with
       | some (.struct s) =>
         let m := inPlaceMethod op
