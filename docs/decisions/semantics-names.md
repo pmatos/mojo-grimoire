@@ -43,9 +43,36 @@ A body that has an error is checked again, cut after its first statements, to
 find the statement with the error by halving. So the needs of the statements
 before it come first, then its own, then the error.
 
+## Constants are checked by functions of their own
+
+In the pass of `expand` that checks every declaration
+([compile-time code](semantics-compile-time.md)), the check of a constant is a
+function `checks()` of the program that is checked, and each use of the
+constant calls it. So a constant is one more declaration of which a use needs
+the check, and `Check.FirstError` runs that check inside the statement that
+first calls it. `Check.Checks` tells it which of the functions are checks,
+which parameter, result or field needs which of them, and the turn of one that
+nothing has used (`Check.Turn`).
+
+A wrong constant has no value. The call of its check stands where its value
+would, so an error is reported at the first use and hides what the use itself
+would be wrong for.
+
+A constant that needs itself through a field, as in
+`comptime D = S.N` beside a field `Array[Int, D]` of `S`, is found only by the
+order of the rule. So a program that has compile-time code goes through that
+order even when it is accepted, and is rejected when the order meets a cycle.
+
+The alternative was to sort the constants before the check. No fixed order
+gives the first error, since a constant may be needed in the middle of a
+statement or between two parameters.
+
 ## Known differences
 
-- A struct reached through a list in a field of another struct is resolved by
-  the older order (`resolveRoot`), which looks at an `Optional` or a tuple in
-  its initializers after its fields.
+- Two overloads that differ only in the size of an array, where a constant
+  gives the size, are one declaration too many (`duplicate`).
+- Overloaded static methods are one declaration too many as soon as one is
+  called (`duplicate`, `choice_static_1`).
+- A trait whose method has a constant in its signature is not compared with a
+  struct that lacks the method (`constant_trait_size`).
 - A call that gives no value, stored in an `Optional`, is not among the needs.

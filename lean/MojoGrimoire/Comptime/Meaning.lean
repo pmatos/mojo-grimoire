@@ -216,7 +216,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
             match ← r.meaning { sc with static := true } .int n with
             | .value e _ => match (plainNorm e).int? with
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))
-              | none => pure (some (Meaning.type (.array t (← sizeOf e)), rest))
+              | none =>
+                if ← isCheck e then addExtra (.expr e)
+                pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
           | _, _ => pure none
         | none, _ => pure none
@@ -244,7 +246,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
   | _ => pure none
 
 /-- One step of finding what an expression is at compile time, where the type
-`t` is expected of it. -/
+`t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   -- `None` is a value where one is expected.
@@ -260,7 +262,12 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if let some (.traits ks) ← typeOrTraits? r sc a then
         if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
-    | some m@(.value _ u) => if t == .unknown || t == u then return m
+    | some m@(.value v u) =>
+      if ← isCheck v then
+        addExtra (.expr v)
+        return m
+      if (markIn? [v]).isSome then return m
+      if t == .unknown || t == u then return m
     | some m@(.family _) => return m
     | some .dynamic => reject sc (dynamicError (placeRoot p))
     | _ => match p with
@@ -277,7 +284,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)
-    | some (.value ..) => reject sc (.valueAsType s)
+    | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
     | _ => pure t
   | .list u => .list <$> r.ty sc u
   | .array u n => (.array · n) <$> r.ty sc u

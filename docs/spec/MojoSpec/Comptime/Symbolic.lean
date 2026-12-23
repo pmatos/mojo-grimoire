@@ -12,8 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
 *Definition: the order of the errors.* Errors are found in the order of the
-file. Those of a constant, of a parameter and of a claim stand where the
-declaration does.
+file. Those of a parameter and of a claim stand where the
+declaration does, and those of a constant where it is first used.
 :::
 
 :::readable MojoGrimoire.Comptime.unknownParams MojoGrimoire.Comptime.declaredClaims
@@ -24,14 +24,13 @@ name only. Either error is `invalidParameter`. A default value and a claim must 
 parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
 :::
 
-:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
+:::readable MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
 *Rule: constants of a declaration.* The type of every constant is checked,
 used or not. A struct with a trait must have each constant that the trait
 promises without a value, of the type that it promises, or it is
 `traitConformance`. A field whose type is a parameter, or a list or an array of
 it, needs a bound that says how
-to destroy it, such as `Deinitable`. In a program of several files, a use of a
-constant reaches what its value calls, wherever else the constant is used.
+to destroy it, such as `Deinitable`.
 :::
 
 :::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
@@ -55,7 +54,7 @@ compile-time code.
 
 MojoGrimoire.Comptime.addError 14881037303580076214
 
-MojoGrimoire.Comptime.declareChecks 695390271135727560
+MojoGrimoire.Comptime.declareChecks 14145706834961638414
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
@@ -65,7 +64,7 @@ MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
 MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
-MojoGrimoire.Comptime.declaredConstants 10096530892992035157
+MojoGrimoire.Comptime.declaredConstants 7708314168290973961
 
 MojoGrimoire.Comptime.declaredPromises 6434970970838816744
 
@@ -77,13 +76,13 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 8453303730032106566
+MojoGrimoire.Comptime.declared 1950369233346794339
 
-MojoGrimoire.Comptime.checkDeclared 8052666155140943321
+MojoGrimoire.Comptime.checkDeclared 6868892264192920196
 
 MojoGrimoire.Comptime.expand 1611951756396632534
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
-MojoGrimoire.Comptime.forgetting 118286320386605829
+MojoGrimoire.Comptime.isPlainType 9481613131335148780
 ```

@@ -94,6 +94,7 @@ import MojoSpec.Check.Program
 import MojoSpec.Check.TypePhase
 import MojoSpec.Check.Need
 import MojoSpec.Check.FirstError
+import MojoSpec.Check.Rounds
 import MojoSpec.Check.SplitParts
 import MojoSpec.Check.ReachedBodies
 import MojoSpec.Check.Instantiate
@@ -295,6 +296,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Need "What a statement needs" MojoSpec.Check.Need (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FirstError "The first error" MojoSpec.Check.FirstError (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Rounds "The rounds" MojoSpec.Check.Rounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
 

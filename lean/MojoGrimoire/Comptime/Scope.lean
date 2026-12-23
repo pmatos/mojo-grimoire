@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
 import MojoGrimoire.Parse.Generics
@@ -132,6 +132,12 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
+  /-- The functions that check the constants, by the keys of those. -/
+  checkers : List (Name × Name) := []
+  /-- The declarations with the code that those and other such functions check. -/
+  owners : List (Name × Name) := []
+  /-- When those functions have their turns, and which signatures need them. -/
+  checks : Checks := {}
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
@@ -172,13 +178,18 @@ def caught {α : Type} (x : M α) (other : CheckError → M α) : M α := do
   | .error (.rejected r) => other r.error
   | .error e => throw e
 
-/-- The rejection `r` of the program that the pass gives, where `marks`
-gives the errors that its marks stand for. -/
-def unmarked (marks : List (Name × CheckError)) (r : Rejection) : Rejection :=
+/-- The rejection `r` of the program that the pass gives, whose marks stand
+for their errors, and whose functions that check compile-time code stand for
+the declarations with that code. -/
+def unmarked (st : State) (r : Rejection) : Rejection :=
   let x := match r.error with
     | .unknownVariable x | .unknownStruct x | .invalidType (.struct x) | .valueAsType x => x
     | _ => ""
-  (marks.lookup x <|> marks.lookup ("$" ++ x)).elim r fun e => { r with error := e }
+  let named (f : Name) : Name := (st.owners.lookup f).getD f
+  let error := match r.error with
+    | .recursiveStruct f => .recursiveStruct (named f)
+    | e => e
+  ⟨named r.decl, (st.marks.lookup x <|> st.marks.lookup ("$" ++ x)).getD error⟩
 
 /-- The first mark of an error in the expressions `es`. -/
 def markIn? (es : List Expr) : Option Expr :=
@@ -234,6 +245,53 @@ def addExtra (s : Stmt) : M Unit := modify fun st => { st with extra := st.extra
 
 /-- The statements added since the last call of this. -/
 def takeExtra : M (List Stmt) := modifyGet fun st => (st.extra, { st with extra := [] })
+
+/-- Declares a function that holds the checks `ss` of compile-time code of the
+declaration `owner`, with the turn `turn`, and gives its name and its index.
+The name tells when `owner` is of a file that the main one imports
+(`importedCheck`). -/
+def declareCheck (owner : Name) (turn : Turn) (ss : List Stmt) : M (Name × Nat) := do
+  let st ← get
+  let i := st.out.funs.length
+  let mark := st.source.mark
+  let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
+  let fd : FunDecl := ⟨name, [], .noneType, if ss.isEmpty then [.pass] else ss, none, false⟩
+  set { st with
+    out := { st.out with funs := st.out.funs ++ [fd] }
+    owners := if owner == "" || isImported mark owner then st.owners else (name, owner) :: st.owners
+    checks := { st.checks with turns := st.checks.turns ++ [(name, turn)] } }
+  pure (name, i)
+
+/-- Gives the function `f` that checks compile-time code the turn `turn`. -/
+def setTurn (f : Name) (turn : Turn) : M Unit := modify fun st =>
+  let turns := st.checks.turns.filter (·.1 != f) ++ [(f, turn)]
+  { st with checks := { st.checks with turns } }
+
+/-- Whether `e` calls a function that checks compile-time code. -/
+def isCheck (e : Expr) : M Bool := do
+  pure ((← get).checks.turns.any (e == .call ·.1 []))
+
+/-- Runs `x`, which reads the part `part` of the declaration `site`, and notes
+the checks that it needs: those of the constants, and one of its own for the
+rest. -/
+def noting {α : Type} (site : Site) (part : Name) (x : M α) : M α := do
+  let before ← takeExtra
+  let a ← x
+  let extra ← takeExtra
+  let st ← get
+  let check : Stmt → Option Name
+    | .expr (.call f []) => if st.checks.turns.any (·.1 == f) then some f else none
+    | _ => none
+  let rest := extra.filter fun s => (check s).isNone
+  let who := match site with
+    | .func i => ((st.out.funs[i]?).map (baseName ·.name)).getD ""
+    | .method s _ | .init s _ | .fields s => s
+  let own ← if rest.isEmpty then pure [] else do pure [(← declareCheck who .used rest).1]
+  let fs := extra.filterMap check ++ own
+  modify fun st => { st with
+    extra := before
+    checks := if fs.isEmpty then st.checks else { st.checks with needed := st.checks.needed ++ [((site, part), fs)] } }
+  pure a
 
 /-- The body of a function that is not read yet: it never ends, so that it
 misses no `return`. -/

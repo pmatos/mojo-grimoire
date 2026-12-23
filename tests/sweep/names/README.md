@@ -213,7 +213,7 @@ The messages of names used as values are in
 ## Status
 
 Steps 1 to 3 of the loop are done; the model step is not started. Of the
-667 probes here the model agrees with 532. The others are in this folder's
+667 probes here the model agrees with 569. The others are in this folder's
 `behind.json`, but for `i1514`, which is in
 [the sweep's](../behind.json). Most of them stop at a form that the model
 does not read yet, such as a trait with a member or an

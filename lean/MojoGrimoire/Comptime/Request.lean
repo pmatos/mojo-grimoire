@@ -39,11 +39,11 @@ def addTask (t : Task) : M Unit :=
   modify fun st => if st.checking then st else { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
-a stub for its body. -/
-def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDecl := do
+a stub for its body. It is the declaration `site` of the program. -/
+def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
   let sc : Scope := { names, within := { fd with body := [] }, static := true }
-  let params ← fd.params.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
-  pure { fd with params, result := ← r.ty sc fd.result, body := stubBody }
+  let params ← fd.params.mapM fun p => do pure { p with ty := ← noting site p.name (r.ty sc p.ty) }
+  pure { fd with params, result := ← noting site "" (r.ty sc fd.result), body := stubBody }
 
 /-- The names in scope at the top of the body of `fd`: its arguments, then
 `names`. -/
@@ -51,16 +51,27 @@ def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Me
   fd.params.map (fun p => (p.name, .dynamic)) ++ names
 
 /-- Copies the decorators, and the default values and the markers of the
-parameters, of `key` to `key'`, in the scope of `names`. -/
-def copyDefaults (r : Reader) (key key' : Name) (names : List (Name × Meaning)) : M Unit := do
+parameters, of `key` to `key'`, the declaration `site`, in the scope of
+`names`. -/
+def copyDefaults (r : Reader) (key key' : Name) (names : List (Name × Meaning))
+    (site : Site := .fields "") : M Unit := do
   if let some m := (← get).source.markers.lookup key then
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(key', m)] } }
   if let some ds := (← get).source.decorators.lookup key then
     modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(key', ds)] } }
   let some ds := (← get).source.defaults.lookup key | pure ()
   let sc : Scope := { names, within := declScope key }
-  let ds ← ds.mapM fun (x, e) => do pure (x, ← r.expr sc e)
+  let ds ← ds.mapM fun (x, e) => do pure (x, ← noting site (defaultPart x) (r.expr sc e))
   modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(key', ds)] } }
+
+/-- The declaration of the struct `sd` whose default values have the key
+`key`. -/
+def memberSite (sd : StructDecl) (key : Name) : Site :=
+  let named (x : Name) (n : Nat) : Bool := key == sd.name ++ "." ++ overloadName x n
+  match sd.methods.zipIdx.find? fun (fd, j) =>
+      named fd.name ((sd.methods.take j).countP (·.name == fd.name)) with
+  | some (_, j) => .method sd.name j
+  | none => .init sd.name (((List.range sd.replacedInits.length).find? (named "__init__")).elim 0 (· + 1))
 
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. -/

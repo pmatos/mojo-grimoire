@@ -6,33 +6,82 @@ Which error of a program is the first (#1597).
 
 A program with several errors shows one, the first in the order in which its
 declarations are resolved. A declaration is resolved where something first
-needs it (`Need`), and otherwise at its own turn, in two rounds, each in the
-order of the text. In the first round each function has its signature, its
-unknown decorators and its body checked, one overload after the other, and each struct its traits
-and what it holds. In the second each struct and each trait has its members
-checked, each name at its first declaration with all its overloads, then the
-signatures of what its traits require. Whether each struct meets what they
-require comes after both rounds. A declaration that needs itself is a cycle, reported where it is entered for
-the second time.
-
-The rounds only choose among the errors of a program that is rejected: what
-is accepted does not depend on them (`checkDecls`).
+needs it (`Need`), and otherwise at its own turn (`MojoGrimoire.Check.Rounds`).
+This module tells what is resolved of a declaration that something needs. A
+declaration that needs itself is a cycle, reported where it is entered for the
+second time.
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- What has been resolved: the structs whose contents are, or are being,
-resolved; the free functions by index whose signature is being resolved, or,
-with `true`, is resolved; and the methods, each its struct and index. -/
+/-- When a function of the program that only checks compile-time code has its
+turn. Such code is checked once, by a function of its own that each use calls;
+a use needs what that function checks, beyond its signature.
+
+One of the file has its turn where it stands among the declarations (`file`).
+One of the struct or trait `s` comes after `before` of its members (`member`),
+and a constant of the body at `who` that nothing uses comes after all bodies
+of its kind (`unused`). `repeated` holds a name declared twice in the file,
+`promised` what the traits of the struct `s` promise, and `used` has no turn. -/
+inductive Turn where
+  | repeated
+  | file
+  | member (s : Name) (before : Nat)
+  | unused (who : Name)
+  | promised (s : Name)
+  | used
+  deriving BEq
+
+/-- A declaration whose types and default values may need compile-time code: a
+free function by index; a method of a struct by index; an initializer of a
+struct, the last one 0 and those before it from 1; or the fields of a struct. -/
+inductive Site where
+  | func (i : Nat)
+  | method (s : Name) (j : Nat)
+  | init (s : Name) (k : Nat)
+  | fields (s : Name)
+  deriving BEq
+
+/-- The part of a declaration that the default value of its parameter `x` is.
+The type of `x` is the part `x`, and the result the part with no name. -/
+def defaultPart (x : Name) : Name := x ++ "="
+
+/-- The functions that check compile-time code, each with its turn, and those
+that each part of a declaration needs. -/
+structure Checks where
+  turns : List (Name × Turn) := []
+  needed : List ((Site × Name) × List Name) := []
+
+/-- What has been resolved: the structs and traits whose traits are being
+resolved, or, with `true`, are resolved; the structs whose contents are, or are
+being, resolved; the free functions by index whose signature is being resolved, or,
+with `true`, is resolved; the methods, each its struct and index; and the functions that
+check compile-time code, with `true` when they are done. -/
 structure Resolved where
+  traits : List (Name × Bool) := []
   structs : List Name := []
   funs : List (Nat × Bool) := []
   methods : List (Name × Nat) := []
+  checked : List (Name × Bool) := []
+
+/-- What the resolution knows of the checks of compile-time code: their turns,
+and how to run the one of a name. -/
+structure CheckRunner where
+  checks : Checks
+  run : Name → StateT Resolved (Except Rejection) Unit
 
 /-- A step of the resolution, which may find the first error. -/
-abbrev ResolveM := StateT Resolved (Except Rejection)
+abbrev ResolveM := ReaderT CheckRunner (StateT Resolved (Except Rejection))
+
+/-- Runs the check of compile-time code that the function `f` is. -/
+def runCheck (f : Name) : ResolveM Unit := fun c => c.run f
+
+/-- Runs the checks that the part `x` of the declaration `site` needs. -/
+def runNeeded (site : Site) (x : Name) : ResolveM Unit := do
+  for (part, fs) in (← read).checks.needed do
+    if part == (site, x) then fs.forM runCheck
 
 /-- The step that checks `c`, whose error is at `who`. -/
 def checkAt (who : Name) (c : Except CheckError Unit) : ResolveM Unit :=
@@ -102,25 +151,75 @@ def overloadsOf (prog : Program) (x : Name) : List Nat :=
     | .struct .. => none
 
 /-- Resolves the traits that the struct or trait `s` names, each with those it
-names itself, `fuel` levels deep. -/
+names itself, `fuel` levels deep. A trait that is reached from itself is a
+cycle. -/
 def resolveTraitsIn (prog : Program) : Nat → Name → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, s => do
+    match (← get).traits.lookup s with
+    | some true => return
+    | some false => throw ⟨s, .recursiveStruct s⟩
+    | none => pure ()
     let some sd := findStruct prog s | return
+    modify fun st => { st with traits := (s, false) :: st.traits }
     for t in sd.conformances.takeWhile (nameKind prog · != .unknown) do
       if (findTrait prog t).isSome then resolveTraitsIn prog fuel t
     checkAt sd.name (checkConformances prog sd)
+    modify fun st => { st with traits := (s, true) :: st.traits }
 
 @[inherit_doc resolveTraitsIn]
 def resolveTraits (prog : Program) (s : Name) : ResolveM Unit :=
   resolveTraitsIn prog (prog.structs.length + 1) s
 
-/-- Resolves what the struct `s` holds (`resolveRoot`), `fuel` structs deep.
-First come the traits of the structs that its initializers and its fields
-name, up to its first unknown name, and what those hold that stand inside an
-applied type or in the type of a function. What follows a list of lists comes
-after what that list holds. The struct counts as resolved meanwhile, so its own
-parts may use it. -/
+/-- Whether the type `t` names something that nothing declares. -/
+def namesUnknown (prog : Program) (t : Ty) : Bool :=
+  (usesIn prog t).any (nameKind prog ·.name == .unknown)
+
+/-- The program with `Int` for each type of a field or of a parameter of an
+initializer that names something unknown, and without unknown traits, so that
+what its structs hold can be followed past those errors. -/
+def repaired (prog : Program) : Program :=
+  let ty (t : Ty) : Ty := if namesUnknown prog t then .int else t
+  let decl (fd : FunDecl) := { fd with params := fd.params.map fun p => { p with ty := ty p.ty } }
+  { prog with structs := prog.structs.map fun sd => { sd with
+      conformances := sd.conformances.filter (nameKind prog · != .unknown)
+      fields := sd.fields.map fun (x, t) => (x, ty t)
+      init := sd.init.map decl
+      replacedInits := sd.replacedInits.map decl } }
+
+/-- Resolves the traits of the structs in the type `t` of a part of a struct,
+and with `contents` what those hold that stand inside an applied type or in the
+type of a function. -/
+def resolvePart (prog : Program) (contents : Name → ResolveM Unit) (t : Ty) : ResolveM Unit := do
+  for u in usesIn prog t do
+    resolveTraits prog u.name
+    if u.depth ≥ 1 && (u.inFn || (typeUses false 0 t).all (·.name != u.name)) then contents u.name
+
+/-- Resolves what each parameter of an initializer and each field of the struct
+`sd` needs, up to the first unknown name: its constants and what its type
+needs (`resolvePart`). The types that follow a list of lists or a wrong type
+are given back, since they come after what that type holds. -/
+def resolveParts (prog : Program) (contents : Name → ResolveM Unit) (sd : StructDecl) : ResolveM (List Ty) := do
+  unless (checkFieldNames sd).isOk do return []
+  let inits := (sd.replacedInits.zipIdx 1).filter (·.1.name == "__init__") ++ sd.init.toList.map (·, 0)
+  let parts := inits.flatMap (fun (fd, k) => fd.params.map fun p => (Site.init sd.name k, p.name, p.ty)) ++
+    sd.fields.map fun (x, t) => (Site.fields sd.name, x, t)
+  let mut later := none
+  for (site, x, t) in parts do
+    runNeeded site x
+    if namesUnknown prog t then break
+    runNeeded site (defaultPart x)
+    match later with
+    | some ts => later := some (t :: ts)
+    | none =>
+      resolvePart prog contents t
+      if (annotationError prog t).isSome || nestedContainer t then later := some []
+  return (later.getD []).reverse
+
+/-- Resolves what the struct `s` holds, `fuel` structs deep: its traits, its
+parts (`resolveParts`), and then in the same way each struct that lists lead
+to, in the order of `resolveRoot`. The struct counts as resolved meanwhile, so
+its own parts may use it. -/
 def resolveContentsIn (prog : Program) : Nat → Name → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, s => do
@@ -129,21 +228,23 @@ def resolveContentsIn (prog : Program) : Nat → Name → ResolveM Unit
     resolveTraits prog s
     let some sd := findStruct prog s | return
     modify ({ · with structs := s :: before })
-    let inits := sd.earlierInits ++ sd.init.toList
-    let types := inits.flatMap (·.params.map (·.ty)) ++ sd.fields.map (·.2)
-    let known := if (checkFieldNames sd).isOk then
-        types.takeWhile fun t => (usesIn prog t).all (nameKind prog ·.name != .unknown)
-      else []
-    let resolveTy (t : Ty) : ResolveM Unit := for u in usesIn prog t do
-      resolveTraits prog u.name
-      if u.depth ≥ 1 && (u.inFn || (typeUses false 0 t).all (·.name != u.name)) then
-        resolveContentsIn prog fuel u.name
-    let n := known.findIdx fun t => (annotationError prog t).isSome || nestedContainer t
-    (known.take (n + 1)).forM resolveTy
+    let contents := resolveContentsIn prog fuel
+    let later ← resolveParts prog contents sd
     let inner := (← get).structs.filter (· != s)
-    let structs ← resolveRoot prog (prog.structs.length + 1) inner s
-    modify ({ · with structs })
-    (known.drop (n + 1)).forM resolveTy
+    let root (prog : Program) := resolveRoot prog (prog.structs.length + 1) inner s
+    let outcome := root prog
+    let held := match outcome, root (repaired prog) with
+      | .ok vs, _ | .error _, .ok vs => vs.reverse
+      | .error e, .error _ => [e.decl]
+    for v in held do
+      unless v == s || (← get).structs.contains v do
+        resolveTraits prog v
+        modify fun st => { st with structs := v :: st.structs }
+        if let some sd := findStruct prog v then
+          (← resolveParts prog contents sd).forM (resolvePart prog contents)
+      if let .error e := outcome then if e.decl == v then throw e
+    let _ ← outcome
+    later.forM (resolvePart prog contents)
 
 @[inherit_doc resolveContentsIn]
 def resolveContents (prog : Program) (s : Name) : ResolveM Unit :=
@@ -195,10 +296,13 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
     own (checkParamOrder fd)
     let mut seen : List Name := []
     for p in fd.params do
+      runNeeded (.func i) p.name
       resolveUses prog (resolveFun prog true fuel) fd.name (leastDepth p) (usesIn prog p.ty)
       let structs ← resolveParams prog fd.name seen (← get).structs [p]
       modify ({ · with structs })
       seen := p.name :: seen
+      runNeeded (.func i) (defaultPart p.name)
+    runNeeded (.func i) ""
     resolveUses prog (resolveFun prog true fuel) fd.name (some 1) (usesIn prog fd.result)
     let structs ← resolveSignature prog (← get).structs { fd with params := [] }
     modify ({ · with structs })
@@ -217,6 +321,7 @@ def resolveUsed (prog : Program) (i : Nat) : ResolveM Unit :=
 functions of that name and their repeats, or a struct's traits. An instance
 of a generic function names the types it is made with first. -/
 def resolveName (prog : Program) (x : Name) : ResolveM Unit := do
+  if (← read).checks.turns.any (·.1 == x) then return ← runCheck x
   let (x, given) := (decodeInstance x).getD (x, [])
   for a in given do resolveTraits prog a
   let x := baseName x
@@ -237,8 +342,11 @@ def resolveMethod (prog : Program) (used : Bool) (sd : StructDecl) (j : Nat) : R
   checkAt who (checkParamOrder fd)
   let wrong (p : Param) := p.conv == .deinit && p.ty != .struct sd.name
   for p in fd.params do
+    runNeeded (.method sd.name j) p.name
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
     if wrong p then checkAt who (methodSignature prog sd.name fd (Thunk.pure false))
+    runNeeded (.method sd.name j) (defaultPart p.name)
+  runNeeded (.method sd.name j) ""
   resolveUses prog (resolveUsed prog) who (some 1) (usesIn prog fd.result)
   let byValue := Thunk.mk fun _ => used || resolvesBefore prog (some sd.name, fd.name)
   checkAt who (methodSignature prog sd.name fd byValue)
@@ -273,144 +381,5 @@ def resolveNeed (prog : Program) (who : Name) : Need → ResolveM Unit
     if isAppliedName s then resolveHeld prog (.struct s) else resolveMember prog s m
   | .member t _ => resolveHeld prog t
   | .fails => pure ()
-
-/-- The least `n` between `low` and `low + size` for which `fails n` holds,
-if it holds from some point on. -/
-def leastFailing (fails : Nat → Bool) : Nat → Nat → Nat → Nat
-  | 0, low, _ => low
-  | fuel + 1, low, size =>
-    if size == 0 then low else
-    let half := size / 2
-    if fails (low + half) then leastFailing fails fuel low half
-    else leastFailing fails fuel (low + half + 1) (size - half - 1)
-
-/-- Goes through the body `fd` at `who`, which `check` checks: each statement
-has what it needs resolved, and then its own error, if it has one. An unknown
-name comes in the order of the text among the needs of its statement. A name
-of the prelude is never unknown: that its use is not covered here is no error
-of the program, which the errors after it come before. -/
-def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
-    (check : FunDecl → Except CheckError BodyResult) : ResolveM Unit := do
-  let needs := bodyNeeds prog fd
-  match check fd with
-  | .ok _ => for ns in needs do ns.forM (resolveNeed prog who)
-  | .error e =>
-    if let .unknownVariable x := e then if builtinName prog x then return
-    let fails (n : Nat) : Bool := !(check { fd with body := (firstStmts n fd.body).1 }).isOk
-    let n := leastFailing fails (needs.length + 1) 0 needs.length
-    for ns in needs.take (n - 1) do ns.forM (resolveNeed prog who)
-    if n > 0 then
-      let before := (needs[n - 1]?.getD []).takeWhile fun need => match need, e with
-        | .name x, .unknownVariable y => x != y
-        | .fails, _ => false
-        | _, _ => true
-      before.forM (resolveNeed prog who)
-    let _ ← located who (.error e)
-
-/-- The members `ms` of the struct `sd` in the order of their turns: each name
-where it is first declared, with all its overloads. -/
-def membersByName (sd : StructDecl) (ms : List Member) : List Member :=
-  let named := ms.filterMap fun m => (memberName sd m).map fun n => (baseName n, m)
-  (named.map (·.1)).eraseDups.flatMap fun n => (named.filter (·.1 == n)).map (·.2)
-
-/-- The body of the member `m` of the struct `sd`, as a function. -/
-def memberBody (sd : StructDecl) : Member → Option FunDecl
-  | .init => sd.init
-  | .deinit => sd.deinit.map (deinitDecl sd.name)
-  | .method j => sd.methods[j]?
-  | .field _ => none
-
-/-- The struct `sd` with the body of its member `m` replaced by that of
-`fd`. -/
-def withMemberBody (sd : StructDecl) (m : Member) (fd : FunDecl) : StructDecl :=
-  match m with
-  | .init => { sd with init := some fd }
-  | .deinit => { sd with deinit := some fd.body }
-  | .method j => { sd with methods := sd.methods.set j fd }
-  | .field _ => sd
-
-/-- The turn of a declaration in the first round. -/
-def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
-  | .func i => do
-    let some fd := prog.funs[i]? | return
-    if isInstance prog fd.name then return
-    resolveFun prog false (prog.funs.length + 1) i
-    if fd.name == "main" then
-      checkAt "main" (checkSignature prog fd)
-      unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
-    checkAt fd.name (unknownDecorators prog .function fd.name)
-    resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
-    laterDecls prog (← get).structs fd.name
-  | .struct i _ => match prog.structs[i]? with
-    | some sd => resolveContents prog sd.name
-    | none => pure ()
-
-/-- The turn of a declaration in the second round: the members of a struct
-(as in `checkStruct`), the signatures of what its traits require, and what
-is left to check of it once its members are. -/
-def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
-  | .func _ => pure ()
-  | .struct i ms => do
-    let some sd := prog.structs[i]? | return
-    if sd.trait then
-      if let some (_, t) := sd.fields.head? then throw ⟨sd.name, .invalidType t⟩
-    let ordered := (membersByName sd ms).filter (!suppliedMethod sd ·)
-    for m in ordered do
-      if let .method j := m then resolveMethod prog false sd j
-      if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
-      if let some fd := memberBody sd m then
-        if let some (who, _) := memberCheck prog false sd resolved m then
-          resolveBody prog who fd fun fd =>
-            match memberCheck prog false (withMemberBody sd m fd) resolved m with
-            | some (_, check) => check .type .ends
-            | none => pure (none, [])
-      if m == .init then checkCopying prog sd
-    for t in conformedTraits prog sd do
-      for j in List.range t.methods.length do resolveMethod prog false t j
-    match checkStruct prog false sd ms resolved with
-    | .error ⟨_, .traitConformance _ "Comparable"⟩ | .ok _ => pure ()
-    | .error e => throw e
-
-/-- Whether a struct meets what its traits require, looked at after both
-rounds. -/
-def lastRound (prog : Program) : Decl → ResolveM Unit
-  | .func _ => pure ()
-  | .struct i _ => do
-    let some sd := prog.structs[i]? | return
-    if sd.trait then return
-    if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
-    checkAt sd.name (checkComparable sd)
-
-/-- Resolves the declarations of the program in their order, up to the first
-error. The main file of a program of several comes first, whole (#1817). -/
-def resolveProgram (prog : Program) : ResolveM Unit := do
-  let structs := prog.structs.map (·.name)
-  checkAt "" (checkDistinct structs)
-  if let some s := structs.find? fun s => (findFun prog s).isSome then
-    throw ⟨"", .duplicate s⟩
-  let resolved := resolvedInOrder prog
-  let inMain (d : Decl) : Bool := !(match d with
-    | .func i => prog.funs[i]?.map FunDecl.name
-    | .struct i _ => prog.structs[i]?.map StructDecl.name).any (ofOtherFile prog.mark)
-  let (main, others) := (turnOrder prog).span inMain
-  for ds in [main, others] do
-    ds.forM (firstRound prog resolved)
-    ds.forM (secondRound prog resolved)
-    ds.forM (lastRound prog)
-
-/-- Checks every declaration (`checkTypes`) and that each struct meets what
-its traits require (`checkTraitRequirements`), and gives the missing returns,
-which are reported later. The error of a rejected program is the first in the
-order of resolution (`resolveProgram`). -/
-def checkDecls (prog : Program) (strict : Bool) : Except Rejection (List Rejection) :=
-  let checked : Except Rejection (List Rejection) := do
-    let missing ← checkTypes prog strict
-    checkTraitRequirements prog
-    pure missing
-  match checked with
-  | .ok missing => .ok missing
-  | .error e => match (resolveProgram prog).run {} with
-    | .error first => .error first
-    | .ok _ => .error e
 
 end MojoGrimoire.Check

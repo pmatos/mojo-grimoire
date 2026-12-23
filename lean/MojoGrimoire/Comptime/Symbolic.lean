@@ -74,25 +74,12 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
 /-- Declares a function that holds the statements that check what stands in no
 body, if there are any, next in the order of the program. They are of the
 declaration `owner`, which names the function when it is of a file that the
-main one imports (`importedCheck`). -/
-def declareChecks (owner : Name := "") : M Unit := do
+main one imports (`importedCheck`). They have the turn `turn`. -/
+def declareChecks (owner : Name := "") (turn : Turn := .file) : M Unit := do
   let ss ← takeExtra
   if ss.isEmpty then return
-  modify fun st =>
-    let i := st.out.funs.length
-    let mark := st.source.mark
-    let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
-    let fd : FunDecl := ⟨name, [], .noneType, ss, none, false⟩
-    { st with out := { st.out with funs := st.out.funs ++ [fd], order := st.out.order ++ [.func i] } }
-
-/-- Runs `x`, which checks something of the declaration `owner`. When it is of
-a file that the main one imports, the constants that it computes are forgotten
-again, so that whatever else uses one also stands for what its value calls:
-the main file may not reach `owner` (`flowPart`). -/
-def forgetting (owner : Name) (x : M Unit) : M Unit := do
-  let st ← get
-  x
-  if isImported st.source.mark owner then modify fun st' => { st' with computed := st.computed }
+  let (_, i) ← declareCheck owner turn ss
+  modify fun st => { st with out := { st.out with order := st.out.order ++ [.func i] } }
 
 /-- Checks the constants of the declaration `owner`, or of the file, that
 `chosen` tells. -/
@@ -102,11 +89,15 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
     if c.owner == owner && chosen c then
       let name := owner.elim c.name (· ++ "." ++ c.name)
       let sc : Scope := { names, within := declScope name, static := true }
+      let turn := owner.elim .file (Turn.member · c.before)
       if c.sig.params.isEmpty then
         for x in c.name.splitOn ", " do
-          forgetting (owner.getD x) <| caught (do
-            if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
-              let _ ← force r sc m) addError
+          if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
+            let f ← checkerOf r sc m
+            setTurn f turn
+            modify fun st => { st with out := { st.out with
+              order := st.out.order ++ (List.range st.out.funs.length).filterMap fun i =>
+                if (st.out.funs[i]?).any (·.name == f) then some (Decl.func i) else none } }
       else
         let params ← unknownParams r name c.sig names
         if let some e := c.value then
@@ -114,7 +105,7 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
             let sc := { sc with names := params ++ names }
             let t ← if c.ty == .unknown then pure c.ty else r.ty sc c.ty
             let _ ← r.meaning sc t e) addError
-      declareChecks (owner.getD c.name)
+      declareChecks (owner.getD c.name) turn
 
 /-- Whether a value of the type `t` can be destroyed: the elements of a list and of
 an array too, and a value of the type of a parameter when its
@@ -176,6 +167,12 @@ def plainSignature (fd : FunDecl) : Bool :=
 def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p =>
       if p.name == "self" && p.ty == .struct s then { p with ty := .struct "Self" } else p }
+
+/-- Whether the type `t`, which a trait promises a constant of, names no trait:
+such a constant is a value, and one of a trait a type. -/
+def isPlainType (source : Program) (t : Ty) : Bool :=
+  (Ty.structNames t).all fun s =>
+    !(preludeTraits.contains s || source.structs.any fun sd => sd.trait && sd.name == s) && (nameParts s).isNone
 
 /-- Runs `x`, and gives the declarations that it puts next in the order. -/
 def ordered (x : M Unit) : M (List Decl) := do
@@ -241,27 +238,40 @@ def declared (r : Reader) : M Program := do
   let setFun (plain : Bool) : M Unit := do
     for (o, i) in funs'.zipIdx do
       if plainSignature o.source == plain then
-        putFun i (← stub r o.params { o.source with name := o.name })
+        putFun i (← stub r o.params { o.source with name := o.name } (.func i))
   setFun true
+  let methodStubs (sd : StructDecl) (i : Nat) (all : Bool) : M (List FunDecl) := do
+    let ms := ((structs[i]?).getD []).zipIdx.filter fun (o, _) => all || plainSignature o.source
+    ms.mapM fun (o, j) => stub r (o.params ++ [("Self", Meaning.type (.struct sd.name))])
+      { ofSelf sd.name o.source with name := o.name } (.method sd.name j)
+  for (sd, i) in source.structs.zipIdx do
+    unless sd.trait do setStruct i { sd with methods := ← methodStubs sd i false }
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true }
-      let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
+      let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← noting (.fields sd.name) f (r.ty sc t))
       setStruct i { sd with
-        fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
+        fields, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let ms := (structs[i]?).getD []
-      let init ← (sd.init.map (ofSelf sd.name)).mapM (stub r names)
-      let replacedInits ← (sd.replacedInits.map (ofSelf sd.name)).mapM (stub r names)
-      let methods ← ms.mapM fun o => stub r (o.params ++ names) { ofSelf sd.name o.source with name := o.name }
+      let init ← sd.init.mapM fun fd => stub r names (ofSelf sd.name fd) (.init sd.name 0)
+      let replacedInits ← (sd.replacedInits.zipIdx 1).mapM fun (fd, k) =>
+        stub r names (ofSelf sd.name fd) (.init sd.name k)
+      let methods ← methodStubs sd i true
       let statics := sd.statics ++ (ms.filter fun o => sd.statics.contains o.source.name).map (·.name)
       let some done := (← get).out.structs[i]? | pure ()
       setStruct i { done with init, replacedInits, methods, statics := statics.eraseDups }
   setFun false
   -- The constants, the default values, the claims and the bodies.
+  repeatedConstants
+  for tr in source.structs do
+    if tr.trait then
+      for c in source.constants do
+        if c.owner == some tr.name && c.value.isNone && isPlainType source c.ty then
+          let _ ← declareCheck tr.name (.member tr.name c.before) [.decl "check__type" c.ty none]
   let mut order : List Decl := []
   let decls := if source.order.isEmpty then
       (source.structs.zipIdx.map fun (sd, i) => Decl.struct i sd.defaultMembers) ++
@@ -270,7 +280,7 @@ def declared (r : Reader) : M Program := do
   let body (slot : Slot) (fd : FunDecl) (names : List (Name × Meaning)) (facts : List Claim)
       (own : List Name) : M Unit := do
     modify fun st => { st with own }
-    forgetting ((slot.owner (← get).out).getD "") (readTask r ⟨slot, fd, bodyNames fd names, facts⟩)
+    readTask r ⟨slot, fd, bodyNames fd names, facts⟩
   for (d, at_) in decls.zipIdx do
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))
     match d with
@@ -284,8 +294,9 @@ def declared (r : Reader) : M Program := do
         order := order ++ (← ordered do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
+          declareChecks sd.name (.promised sd.name)
           for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
-            if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x names)
+            if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x names (memberSite sd x))
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
           if fd.name == "__init__" then body (.replaced i k) fd names facts []
@@ -302,7 +313,7 @@ def declared (r : Reader) : M Program := do
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
       let nth (fds : List FunDecl) (y : Name) := (fds.take i).countP (·.name == y)
       copyDefaults r (overloadName o.source.name (nth source.funs o.source.name))
-        (overloadName o.name (nth (← get).out.funs o.name)) o.params
+        (overloadName o.name (nth (← get).out.funs o.name)) o.params (.func i)
       order := order ++ (← ordered declareChecks)
       body (.func i) o.source o.params facts (o.params.map (·.1))
       order := order ++ [d]
@@ -331,10 +342,10 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks : Except Rejection Unit := do
-    let missing ← checkDecls terms false
+    let missing ← checkDecls terms false st.checks
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
-  checks.mapError fun r => .rejected (unmarked st.marks r)
+  checks.mapError fun r => .rejected (unmarked st r)
   pure st.decided
 
 /-- The program without compile-time code that runs as `source` does, where

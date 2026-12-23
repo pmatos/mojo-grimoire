@@ -23,11 +23,19 @@ for each part of `e`. A constant that a trait declares without a value is known
 of a type parameter with that trait only by its type or its bounds.
 :::
 
-:::readable MojoGrimoire.Comptime.force
+:::readable MojoGrimoire.Comptime.compute
 *Rule: a constant is computed when it is used.* It is computed at most once
 for each set of values of the parameters around it, in the scope of its own
 declaration. A constant that nothing uses is checked, but not computed. One
 that needs its own value is `recursiveStruct`.
+:::
+
+:::readable MojoGrimoire.Comptime.checkerOf MojoGrimoire.Comptime.force MojoGrimoire.Comptime.markedUse
+*Rule: a constant is checked when it is first used.* Its own errors come
+before those of the statement that uses it, at the place of the use among what
+that statement needs: in `f(zz, N)` the unknown `zz` comes before an error in
+the value of `N`. So `comptime A = B` reports the error of `B` before its own.
+A constant that is wrong is an error only once, however often it is used.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -59,7 +67,7 @@ MojoGrimoire.Comptime.constantOf 15713614287339604202
 
 MojoGrimoire.Comptime.promised 7839622524545261523
 
-MojoGrimoire.Comptime.force 6957040282646543675
+MojoGrimoire.Comptime.force 8457803810505065450
 
 MojoGrimoire.Comptime.memberOf 6598229311350627744
 
@@ -70,4 +78,10 @@ MojoGrimoire.Comptime.typeOf 13978584208643014656
 MojoGrimoire.Comptime.preludeType? 10846281219498512678
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.compute 8870412986271929346
+
+MojoGrimoire.Comptime.checkerOf 9340969247253369246
+
+MojoGrimoire.Comptime.markedUse 11389480625134654546
 ```

@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.Origins
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.Overloads
 
 /-!
 What a statement needs of the program's declarations (#1597).
@@ -51,14 +52,34 @@ def operandNeeds (prog : Program) (env : TyEnv) (m : Name) (e : Expr) : List Nee
   | some t => if m != "__len__" || (t matches .list _) then [.member t m] else []
   | none => []
 
+/-- Whether `t` is a container of values that are no containers, such as
+`List[S]`, `Optional[S]` or `Tuple[S, Int]`. -/
+def plainContainer (prog : Program) (t : Ty) : Bool :=
+  let simple : Ty → Bool
+    | .list _ | .array _ _ => false
+    | .struct s => !isAppliedName s
+    | _ => true
+  match t with
+  | .list t | .array t _ => simple t
+  | .struct s => isAppliedName s && (findStruct prog s).all fun sd =>
+      sd.fields.all fun (_, t) => simple (match t with
+        | .list t => if isOptionalName s then t else .list t
+        | t => t)
+  | _ => false
+
 /-- What giving the value of `e` to a place of the type `t` needs: what the
 structs in `t` hold, when a copy, a transfer or a conversion makes the value.
 A value of that very type that a call gives needs nothing more, and one that
-may not be copied without `copy` is an error of its own. -/
+may not be copied without `copy` is an error of its own, unless the values in
+a container decide that. A value of another type is no list, whatever the
+elements are (`plainContainer`), unless it is a literal, whose elements are
+converted. -/
 def givenNeeds (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : List Need :=
-  if (match e with | .transfer _ => true | _ => valueTy prog env e != some t) then [.holds t] else
+  if e matches .transfer _ then [.holds t] else
+  if valueTy prog env e != some t then
+    (if plainContainer prog t && !(e matches .list _ (_ :: _)) then [.fails] else []) ++ [.holds t] else
   match e with
-  | .place _ => if copyingOf prog t == .implicit then [.holds t] else []
+  | .place _ => if copyingOf prog t == .implicit || plainContainer prog t then [.holds t] else []
   | _ => []
 
 /-- What passing the arguments `args` to the parameters `ps` needs, once they
@@ -77,6 +98,43 @@ def calledParams (prog : Program) (env : TyEnv) (e : Expr) : List Param :=
 more than one. -/
 def soughtName (f : Name) : Name :=
   if isNoMatchName f || isAmbiguousName f then markedBaseName f else f
+
+/-- What a choice among overloads knows of the argument `e`. -/
+def chosenArg (prog : Program) (env : TyEnv) (e : Expr) : ResArg :=
+  let ty := match e with
+    | .int _ => some .int
+    | .bool _ => some .bool
+    | .str s => some (.str s)
+    | e => valueTy prog env e
+  let taken := if ty matches some (.str _) then some .string else ty
+  let initializes (t : Ty) : Bool := (match t with
+    | .struct s => findStruct prog s
+    | _ => none).any fun (sd : StructDecl) => !sd.implicitInits.isEmpty &&
+      (sd.earlierInits ++ sd.init.toList).any fun (fd : FunDecl) => (fd.params.tail.head?.map Param.ty) == taken
+  { ty, form := if e matches .place _ then .place true else .value, integer := e matches .int _, initializes }
+
+/-- What one overload with the parameters `ps` needs to be tried on the
+arguments: for each that is no value of its parameter's type, the struct that
+it could convert to, up to the first that does not fit. -/
+def triedNeeds : List Param → List ResArg → List Need
+  | p :: ps, a :: args =>
+    if a.ty == some p.ty then triedNeeds ps args else
+    if p.conv == .mutable then [] else
+    (match p.ty with
+      | .struct s => if isAppliedName s then [] else [.holds p.ty]
+      | _ => []) ++ if (argConversions a p).isSome then triedNeeds ps args else []
+  | _, _ => []
+
+/-- The initializers of the struct `sd` as a construction calls them. -/
+def constructors (sd : StructDecl) : List FunDecl :=
+  (sd.earlierInits ++ sd.init.toList).map fun fd => { fd with params := fd.params.tail }
+
+/-- What the choice among the overloads of a call needs: each is tried in the
+order of the text, if it takes the number of arguments given. -/
+def choiceNeeds (prog : Program) (env : TyEnv) (overloads : List FunDecl) (args : List Expr) : List Need :=
+  if overloads.length < 2 then [] else
+  let given := args.map (chosenArg prog env)
+  overloads.flatMap fun fd => if fd.params.length == args.length then triedNeeds fd.params given else []
 
 /-- That the call of `f` with `args` fails, when no overload fits it, more than
 one does, or it has another number of arguments than the function takes. -/
@@ -99,6 +157,9 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
       failedCall prog env f args
     match calleeMethod (soughtName f) with
     | some (s, m, _) =>
+      let overloads := if m == "__init__" then ((findStruct prog s).map constructors).getD []
+        else (methodCandidates prog (.struct s) (baseName m)).map (·.fd)
+      let passed := choiceNeeds prog env overloads args ++ passed
       if m == "__getitem__" || m == "__setitem__" then
         -- A subscript has its receiver first, and an assigned one its getter too.
         match args with
@@ -112,15 +173,20 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
       match env.lookup g with
       | some t => .member t "__call__" :: given
       | none =>
-        let made := (findStruct prog (baseName g)).map fun sd => Need.holds (.struct sd.name)
+        let struct := findStruct prog (baseName g)
+        let made := struct.map fun sd => Need.holds (.struct sd.name)
+        let overloads := match struct with
+          | some sd => constructors sd
+          | none => (funCandidates prog (baseName g)).map (·.fd)
         let measured := if g == "len" then args.flatMap (operandNeeds prog env "__len__") else []
-        .name g :: made.toList ++ given ++ passed ++ measured
+        .name g :: made.toList ++ given ++ choiceNeeds prog env overloads args ++ passed ++ measured
   | .method p m args =>
     let r := match p with
       | .var x => if (env.lookup x).isNone then some (Ty.struct x) else env.lookup x
       | p => placeTyOf prog env p
+    let overloads := (r.map (methodCandidates prog · (baseName (soughtName m)))).getD []
     Place.needs prog env p ++ (r.map (Need.member · (soughtName m))).toList ++ Expr.argNeeds prog env args ++
-      passedNeeds prog env (calledParams prog env (.method p m args)) args
+      choiceNeeds prog env (overloads.map (·.fd)) (.place p :: args) ++ passedNeeds prog env (calledParams prog env (.method p m args)) args
   | .unary _ a => Expr.needs prog env a ++ operandNeeds prog env "__neg__" a
   | .binary op a b =>
     let m := binaryMethod op

@@ -83,12 +83,10 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
       let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
-      let ms ← if ← inOtherFile then pure ms else ms.mapM fun (x, m) => do
-        let m ← caught (force r sc m) fun e => do
-          let mark ← marked e
-          addExtra (.expr (.call mark []))
-          pure (.value (.call mark []) t)
-        pure (x, m)
+      unless ← inOtherFile do
+        let st ← get
+        let place := (st.reading.head?.map (·.place st.out)).getD ""
+        for (_, m) in ms do setTurn (← checkerOf r sc m) (.unused place)
       return some { out := [], scope := { sc with names := ms ++ sc.names } }
     if (← get).own.contains x then return ← goOn [← errorStmt (.duplicate x)]
     pure none
@@ -138,6 +136,37 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     let body ← r.block { inner with names := (x, .value value u) :: inner.names } body
     goOn [.whileLoop again (if body.isEmpty then [.pass] else body)]
   | _ => pure none
+
+/-- The statements `ss` of a block, where one that declares again a constant
+of the names `seen` stands for that error. -/
+def withRepeats (seen : List Name) : List Stmt → M (List Stmt)
+  | [] => pure []
+  | s :: ss => do
+    let c := match s with
+      | .decl x .. => (constName? x).map fun (c : Name) => c.splitOn ", "
+      | _ => none
+    let s ← match (c.getD []).find? seen.contains with
+      | some x => errorStmt (.duplicate x)
+      | none => pure s
+    pure (s :: (← withRepeats (c.getD [] ++ seen) ss))
+
+/-- Declares the check that no constant of the file has the name of an earlier
+declaration, nor an earlier constant that of a declaration. -/
+def repeatedConstants : M Unit := do
+  let source := (← get).source
+  let constants := source.constants.filter (·.owner.isNone)
+  let named (n : Nat) : List Name := constants.flatMap fun c => if c.before == n then c.name.splitOn ", " else []
+  let mut seen : List (Name × Bool) := []
+  for (d, n) in (source.order.map some ++ [none]).zipIdx do
+    let decl := match d with
+      | some (.func i) => source.funs[i]?.map FunDecl.name
+      | some (.struct i _) => source.structs[i]?.map StructDecl.name
+      | none => none
+    for (x, constant) in (named n).map (·, true) ++ decl.toList.map (·, false) do
+      if seen.any fun (y, c) => x == y && (c || constant) then
+        let _ ← declareCheck x .repeated [← errorStmt (.duplicate x)]
+        return
+      seen := (x, constant) :: seen
 
 /-- Reads the statements of a block that is checked as it is declared. Each
 error stands where its statement does, and what follows a `return` is read

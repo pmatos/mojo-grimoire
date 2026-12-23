@@ -78,6 +78,16 @@ private def subscripts : List String := ["struct S:", "    def __getitem__(self,
 -- A repeated name in a function type comes before what follows it there.
 #guard rejection ["def f(g: def(a: Int, a: Int, b: Y) thin -> None):", "    pass", "struct Y(Nope):", "    pass"] ==
   some ("f", .duplicate "a")
+-- A call tries each overload, even after one that fits.
+#guard rejection ["def f():", "    g(3)", "    _ = zz", "def g(a: Int):", "    pass", "def g(a: S):", "    pass",
+    "struct S:", "    var x: Nope"] == some ("S", .unknownVariable "Nope")
+-- It gives an overload up at the first argument that does not fit.
+#guard (rejection ["def f():", "    g(3, 4)", "def g(a: Bool, b: S):", "    pass", "def g():", "    pass",
+    "struct S:", "    var x: Nope"]).map (·.1) == some "f"
+-- Nothing but a list becomes a list, whatever its elements are.
+#guard (rejection ["def f():", "    var t: List[S] = 3", "struct S:", "    var x: Nope"]).map (·.1) == some "f"
+#guard rejection ["def f():", "    var t: List[List[S]] = 3", "struct S:", "    var x: Nope"] ==
+  some ("S", .unknownVariable "Nope")
 -- Never a body, whose turn comes later.
 #guard rejection ["def f():", "    g(zz)", "def g(a: Int):", "    nope()"] ==
   some ("f", .unknownVariable "zz")

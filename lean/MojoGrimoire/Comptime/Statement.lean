@@ -140,25 +140,30 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { read with scope := read.scope.dynamics [x] }
   | .refDecl x e =>
     if let .place p := e then
-      if (← r.known sc p) matches some (.value ..) then reject sc (.escapingReference x)
+      if let some (.value v _) ← r.known sc p then
+        return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
     let read := simple (.refDecl x (← r.expr sc e))
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
-    if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
+    if let some (.value v _) ← r.known sc p then
+      return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
     pure (simple (.assign (← r.place sc p) (← r.expr sc e)))
   | .expr (.call "$ctassert" (c :: _)) => do
     unless ← truth r sc c do reject sc (.violatedConstraint .bool "comptime assert")
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then
-      if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
+      if let some (.value v _) ← r.known sc p then
+        return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e => do pure (simple (.expr (← r.expr sc e)))
   -- What nothing uses is not computed.
   | .discard (.call "$ct" _) => pure { out := [], scope := sc }
   | .discard e => do
     if let .place p := e then
-      if (← r.known sc p) matches some (.value ..) then return { out := [], scope := sc }
+      if let some (.value v _) ← r.known sc p then
+        if ← isCheck v then addExtra (.expr v)
+        return { out := [], scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do pure (simple (.print (← es.mapM (r.expr sc))))
   | .ret e => do pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }

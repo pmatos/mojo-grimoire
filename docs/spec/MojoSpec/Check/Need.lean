@@ -49,7 +49,7 @@ The needs of a use depend on the type of the value it uses, and on the
 parameters of what it calls.
 :::
 
-:::readable MojoGrimoire.Check.operandNeeds MojoGrimoire.Check.givenNeeds MojoGrimoire.Check.passedNeeds
+:::readable MojoGrimoire.Check.operandNeeds MojoGrimoire.Check.plainContainer MojoGrimoire.Check.givenNeeds MojoGrimoire.Check.passedNeeds
 *Rule: what values need.* An operator needs its method of the struct on
 either side. `var t = s` needs what the struct of `s` holds when `s` may be
 copied implicitly; when it may not, that is the error. `var t = s^` and
@@ -57,12 +57,26 @@ copied implicitly; when it may not, that is the error. `var t = s^` and
 more where it is stored, as in `var t = h()`. An argument needs nothing when
 it is only read, or transferred to a parameter of its type. It needs what the
 struct holds when a `var` parameter takes a copy, or when it is converted.
+
+A value of another type never becomes a list, an array, a tuple or an optional
+value of a struct. So `var t: List[S] = 3` is an error before anything that
+`S` holds, while in `var t: List[List[S]] = 3` what `S` holds comes first.
 :::
 
 :::readable MojoGrimoire.Check.soughtName MojoGrimoire.Check.failedCall
 A call that fits none of the overloads, or more than one, needs them all the
 same. It is an error where it stands, so in `f(1, 2) and g(1)`, where `f`
 takes one argument, an error in the signature of `g` comes later.
+:::
+
+:::readable MojoGrimoire.Check.chosenArg MojoGrimoire.Check.triedNeeds MojoGrimoire.Check.constructors MojoGrimoire.Check.choiceNeeds
+*Rule: choosing an overload.* A call of an overloaded function, method or
+initializer tries each overload that takes the number of arguments given, in
+the order of the text. An argument that is no value of its parameter's type
+could be converted by an initializer of that type, so it needs what that
+struct holds. The try ends at the first argument that does not fit. So with
+`def g(a: Int)` and `def g(a: S)`, the call `g(3)` needs what `S` holds,
+although the first one fits.
 :::
 
 :::readable MojoGrimoire.Check.Expr.needs MojoGrimoire.Check.Expr.argNeeds MojoGrimoire.Check.Place.needs
@@ -101,13 +115,13 @@ MojoGrimoire.Check.calledParams 14806100167513782190
 
 MojoGrimoire.Check.operandNeeds 12214272913061775752
 
-MojoGrimoire.Check.givenNeeds 3664676213309800121
+MojoGrimoire.Check.givenNeeds 4589706815610618264
 
 MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 2984493618936121281
+MojoGrimoire.Check.Expr.needs 8012439599360061506
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 
@@ -122,4 +136,14 @@ MojoGrimoire.Check.bodyNeeds 1291219079938197503
 MojoGrimoire.Check.firstStmts 18172056266792784851
 
 MojoGrimoire.Check.failedCall 16312287522934768971
+
+MojoGrimoire.Check.plainContainer 4523699897684865942
+
+MojoGrimoire.Check.chosenArg 11615680942196009386
+
+MojoGrimoire.Check.triedNeeds 5921398395934266880
+
+MojoGrimoire.Check.constructors 9936112458483737546
+
+MojoGrimoire.Check.choiceNeeds 5987528179008018152
 ```

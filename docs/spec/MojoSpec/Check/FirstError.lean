@@ -20,10 +20,28 @@ The order in which declarations are looked at decides only which error of a
 program with several is reported. Whether a program is accepted does not
 depend on it.
 
+:::readable MojoGrimoire.Check.Turn MojoGrimoire.Check.Site MojoGrimoire.Check.defaultPart MojoGrimoire.Check.Checks MojoGrimoire.Check.CheckRunner
+*Definition: the checks of compile-time code.* The check of a constant, of a
+claim or of a default value is a function of its own that nothing in the text
+of the program calls. A use of the constant calls it. A check that no use has
+brought forward has a turn: before all else, for a name that is declared twice;
+in the first round, at its place in the file; with the members of its struct;
+after the bodies, for an unused constant of a function; or when the
+struct's traits are looked at.
+:::
+
 :::readable MojoGrimoire.Check.Resolved MojoGrimoire.Check.ResolveM MojoGrimoire.Check.checkAt
 What has been looked at once is not looked at again. A function whose
 signature is being looked at is marked, so that a signature that needs itself
-is found.
+is found. A trait is marked in the same way.
+:::
+
+:::readable MojoGrimoire.Check.runCheck MojoGrimoire.Check.runNeeded
+A signature needs the constants that its types and its default values name,
+one parameter after the other: in `def f(a: T, b: Array[Int, N])` an unknown
+`T` comes before an error in the value of `N`. The fields of a struct need
+theirs in the same way. A check that a constant needs runs inside the check of
+that constant, so the error of the innermost one is the first.
 :::
 
 :::readable MojoGrimoire.Check.TypeUse MojoGrimoire.Check.repeatsParam MojoGrimoire.Check.anyRepeatsParam MojoGrimoire.Check.typeUses MojoGrimoire.Check.paramUses MojoGrimoire.Check.openUses MojoGrimoire.Check.usesIn
@@ -50,13 +68,16 @@ it is rejected.
 :::readable MojoGrimoire.Check.resolveTraitsIn MojoGrimoire.Check.resolveTraits
 *Rule: naming a struct.* The name of a struct needs the traits that it
 declares, and those that they inherit. So `def f(s: S)` reports an unknown
-trait of `S`, but not an unknown type of one of its fields.
+trait of `S`, but not an unknown type of one of its fields. A trait that
+inherits from itself, through any number of others, is a cycle.
 :::
 
-:::readable MojoGrimoire.Check.resolveContentsIn MojoGrimoire.Check.resolveContents
+:::readable MojoGrimoire.Check.namesUnknown MojoGrimoire.Check.repaired MojoGrimoire.Check.resolvePart MojoGrimoire.Check.resolveParts MojoGrimoire.Check.resolveContentsIn MojoGrimoire.Check.resolveContents
 *Rule: what a struct holds.* Beyond its traits, a struct holds its fields and
 its initializers. Their types are needed as in a parameter that is read, those
-of the initializers first. The
+of the initializers first. A struct in a list, as `S` in a field of the type
+`List[S]`, comes after the last field, and is needed in the same way. Only what a list of
+lists holds comes before the types of the next fields. The
 parts of a struct may use the struct itself.
 :::
 
@@ -78,51 +99,11 @@ struct is not needed, so its errors come later.
 Each need of a statement is met in one of these ways.
 :::
 
-:::readable MojoGrimoire.Check.leastFailing MojoGrimoire.Check.resolveBody
-*Rule: a body.* The statements of a body are taken in the order of the text.
-Each has what it needs looked at first, and then its own error. An unknown
-name has its place among the needs of its statement, so in `f(zz, g(1))` the
-unknown `zz` comes before an error in the signature of `g`, and after one in
-the signature of `f`. A name that every program has in scope is never unknown,
-so a use of one that this specification does not cover hides no later error.
-:::
-
-:::readable MojoGrimoire.Check.membersByName MojoGrimoire.Check.memberBody MojoGrimoire.Check.withMemberBody
-The members of a struct are taken by name: all methods of one name stand at
-the first of them.
-:::
-
-:::readable MojoGrimoire.Check.firstRound
-*Rule: the first round.* What no use has brought forward is looked at in
-rounds, each in the order of the text. In the first, a function has its
-signature looked at, then its decorators that mean nothing, and then its body,
-one overload after the other, and a struct its traits and what it holds.
-:::
-
-:::readable MojoGrimoire.Check.secondRound
-*Rule: the second round.* Next, each struct and each trait has its members
-looked at, the signature of each before its body, and then the signatures of
-what its traits require. So an error in the body of any function comes before
-one in the body of any method.
-:::
-
-:::readable MojoGrimoire.Check.lastRound
-*Rule: meeting the traits.* Whether each struct has all that its traits
-require is asked after both rounds. A struct that lacks a method is therefore
-reported only when no body and no signature holds an error.
-:::
-
-:::readable MojoGrimoire.Check.resolveProgram MojoGrimoire.Check.checkDecls
-*Rule: the first error.* Two structs of one name, or a struct and a function,
-come before everything else. The rounds follow. In a program of several files
-the main file goes through all of them before the others.
-:::
-
 ```pins
 
-MojoGrimoire.Check.Resolved 1224405307311369609
+MojoGrimoire.Check.Resolved 3731143635366643672
 
-MojoGrimoire.Check.ResolveM 16382797732743931496
+MojoGrimoire.Check.ResolveM 533335803884214606
 
 MojoGrimoire.Check.checkAt 4501748512671397671
 
@@ -142,21 +123,21 @@ MojoGrimoire.Check.leastDepth 10045191417037042161
 
 MojoGrimoire.Check.resolveUses 4984051198749397815
 
-MojoGrimoire.Check.resolveTraitsIn 10645429877837963445
+MojoGrimoire.Check.resolveTraitsIn 6427126609746937031
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 
-MojoGrimoire.Check.resolveContentsIn 11831177333700625626
+MojoGrimoire.Check.resolveContentsIn 2670098943818895221
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 8007135695679946931
+MojoGrimoire.Check.resolveFun 12892869889387064276
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
-MojoGrimoire.Check.resolveName 628210225629094747
+MojoGrimoire.Check.resolveName 2273293460154157130
 
-MojoGrimoire.Check.resolveMethod 13134953475031796479
+MojoGrimoire.Check.resolveMethod 9434531003810345579
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 
@@ -164,25 +145,26 @@ MojoGrimoire.Check.resolveHeld 12543036806642651907
 
 MojoGrimoire.Check.resolveNeed 11309307169452428682
 
-MojoGrimoire.Check.leastFailing 17900616034301726914
+MojoGrimoire.Check.Turn 8681825372790955739
 
-MojoGrimoire.Check.resolveBody 18348172694325200538
+MojoGrimoire.Check.Checks 686763451326476099
 
-MojoGrimoire.Check.membersByName 5635153218850128038
+MojoGrimoire.Check.CheckRunner 6427455166846837288
 
-MojoGrimoire.Check.memberBody 6523088169581147198
+MojoGrimoire.Check.runCheck 13821843982304612204
 
-MojoGrimoire.Check.withMemberBody 9542999879577958021
+MojoGrimoire.Check.runNeeded 5616042154830218887
+MojoGrimoire.Check.Site 6812137014686764686
 
-MojoGrimoire.Check.firstRound 15732922817216680603
+MojoGrimoire.Check.defaultPart 16856918516148023016
 
-MojoGrimoire.Check.secondRound 9468279069268831620
+MojoGrimoire.Check.namesUnknown 2858385680246062841
 
-MojoGrimoire.Check.lastRound 13360612795018755042
+MojoGrimoire.Check.repaired 5975833235336076197
 
-MojoGrimoire.Check.resolveProgram 9803533604041189242
+MojoGrimoire.Check.resolveParts 17468455914488501182
 
-MojoGrimoire.Check.checkDecls 12070051390537531068
+MojoGrimoire.Check.resolvePart 12937400349043706774
 
 MojoGrimoire.Check.repeatsParam 6322035784065372361
 

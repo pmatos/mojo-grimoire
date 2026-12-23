@@ -16,7 +16,7 @@ parameters is an ordinary function or struct for each set of values that its
 parameters take, with a name of its own.
 :::
 
-:::readable MojoGrimoire.Comptime.calledByLanguage MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
+:::readable MojoGrimoire.Comptime.calledByLanguage MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.memberSite MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each
 function that the code of a reached one calls, once for each set of values of
 its parameters, whether or not the call runs. Errors that only values tell,
@@ -50,11 +50,11 @@ MojoGrimoire.Comptime.calledByLanguage 17287833036531844066
 
 MojoGrimoire.Comptime.addTask 6989723740393421467
 
-MojoGrimoire.Comptime.stub 7248453679469731017
+MojoGrimoire.Comptime.stub 15964998547712929246
 
 MojoGrimoire.Comptime.bodyNames 2635075173479120396
 
-MojoGrimoire.Comptime.copyDefaults 2611430828836270410
+MojoGrimoire.Comptime.copyDefaults 9032767836752250499
 
 MojoGrimoire.Comptime.requestFun 8964612499719885672
 
@@ -79,4 +79,6 @@ MojoGrimoire.Comptime.mayCall 2684821139519972312
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
 MojoGrimoire.Comptime.drainFor 1959489068271116203
+
+MojoGrimoire.Comptime.memberSite 16428253076119984982
 ```

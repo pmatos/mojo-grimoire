@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Program
-import MojoGrimoire.Check.FirstError
+import MojoGrimoire.Check.Rounds
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.ReachedBodies

@@ -63,9 +63,10 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
     let some e := c.value | pure none
     pure ((constMeanings keys names (declScope (owner.getD x)) id c.name c.ty e).lookup x)
 
-/-- Finds what `m` is: a constant is computed, once, from its own scope. A
-constant that needs its own value is `recursiveStruct`. -/
-def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
+/-- The value of the constant `m`, which is computed once, from its own scope. A
+constant that needs its own value is `recursiveStruct`. A value of another type
+than the declared one has its own errors first. -/
+def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key t e names within wrap := m | pure m
   let st ← get
   if let some m := st.computed.lookup key then return m
@@ -73,9 +74,63 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   modify fun st => { st with open_ := key :: st.open_ }
   let sc : Scope := { names, within, wrap, static := true }
   let t ← if t == .unknown then pure t else r.ty sc t
-  let m ← r.meaning sc t e
+  let m ← caught (r.meaning sc t e) fun err => do
+    let _ ← r.meaning sc .unknown e
+    let mark := Expr.call (← marked err) []
+    addExtra (.expr mark)
+    pure (.value mark .unknown)
   modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
+
+/-- Declares the function that checks the constant `m`, if there is none yet,
+and gives its name. A type that names a struct of the program is checked as
+that of a variable. -/
+def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
+  let .later key _ _ _ within _ := m | pure ""
+  if let some f := (← get).checkers.lookup key then return f
+  let around ← takeExtra
+  let (f, i) ← declareCheck within.name .used []
+  modify fun st => { st with checkers := (key, f) :: st.checkers }
+  let wrong ← caught (do
+      match ← compute r sc m with
+      | .type t => if !(Ty.structNames t).isEmpty then addExtra (.decl "check__type" t none)
+      | .value e .unknown => if ← isCheck e then addExtra (.expr e)
+      | _ => pure ()
+      pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
+  let checks ← takeExtra
+  modify fun st => { st with
+    extra := around
+    out := setBody st.out (.func i) (if (checks ++ wrong).isEmpty then [.pass] else checks ++ wrong) }
+  pure f
+
+/-- Finds what `m` is. In the pass that checks every declaration, a use of a
+constant calls the function that checks it. Where a wrong constant is used,
+that call stands for its value, so that its error has the place of the use
+among the errors of the statement. -/
+def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
+  let .later key .. := m | pure m
+  unless (← get).checking do return ← compute r sc m
+  let check := Expr.call (← checkerOf r sc m) []
+  let inside := (← get).open_.contains key
+  let v ← caught (some <$> compute r sc m) fun e => do
+    -- The check meets the cycle itself, after what it needs before.
+    if inside then
+      addExtra (.expr check)
+      addExtra (.expr (.call (← marked e) []))
+    pure none
+  let wrong ← match v with
+    | some (.value e .unknown) => isCheck e
+    | v => pure v.isNone
+  if wrong then return .value check .unknown
+  addExtra (.expr check)
+  pure (v.getD m)
+
+/-- The mark of the error `e` of a use of the constant that is `v`, whose own
+errors come before it. -/
+def markedUse (sc : Scope) (v : Expr) (e : CheckError) : M Name := do
+  unless (← get).checking do reject sc e
+  if ← isCheck v then addExtra (.expr v)
+  marked e
 
 /-- What the constant `k` that a trait promises of the type parameter whose
 archetype is `a` is: an unknown value, or a type of which the bounds are

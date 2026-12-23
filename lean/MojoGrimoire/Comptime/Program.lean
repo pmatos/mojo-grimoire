@@ -25,7 +25,7 @@ def reader : Nat → Reader
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do
-        if (← get).checking then declaredBlock (reader n) sc ss else blockStep (reader n) sc ss }
+        if (← get).checking then do declaredBlock (reader n) sc (← withRepeats [] ss) else blockStep (reader n) sc ss }
 
 /-- The levels of the pass. -/
 def readerFuel : Nat := 20000

@@ -47,6 +47,13 @@ nothing declares, and is the error reported when that name is the first one
 found.
 :::
 
+:::readable MojoGrimoire.Comptime.declareCheck MojoGrimoire.Comptime.setTurn MojoGrimoire.Comptime.isCheck MojoGrimoire.Comptime.noting
+*Definition: checks.* What compile-time code requires is checked in functions of
+their own, each with a turn. An error in one of them stands at the declaration
+with the code. The checks that a signature or a field needs are
+noted with it.
+:::
+
 :::readable MojoGrimoire.Comptime.State.table MojoGrimoire.Comptime.unknownNorm MojoGrimoire.Comptime.symbolFor MojoGrimoire.Comptime.staticString
 *Definition: unknown values.* A parameter whose value is not known stands as
 a call of a function of its own, `value()`, which gives a value of the
@@ -74,7 +81,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 15030409968760091269
+MojoGrimoire.Comptime.State 10709254599155149331
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -96,7 +103,7 @@ MojoGrimoire.Comptime.marked 17567583268410997368
 
 MojoGrimoire.Comptime.caught 14858946255744907168
 
-MojoGrimoire.Comptime.unmarked 11623576918570153003
+MojoGrimoire.Comptime.unmarked 1773313991697702806
 
 MojoGrimoire.Comptime.markIn? 931305280952561744
 
@@ -117,4 +124,12 @@ MojoGrimoire.Comptime.takeExtra 10356770304935716104
 MojoGrimoire.Comptime.Slot.owner 9440234507689729329
 
 MojoGrimoire.Comptime.Slot.place 15056738379262088765
+
+MojoGrimoire.Comptime.declareCheck 1094408166077422075
+
+MojoGrimoire.Comptime.setTurn 14610038973904638758
+
+MojoGrimoire.Comptime.isCheck 13964032773667418618
+
+MojoGrimoire.Comptime.noting 10123159192126742425
 ```

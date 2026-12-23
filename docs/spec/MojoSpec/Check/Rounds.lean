@@ -1,0 +1,98 @@
+import VersoManual
+import MojoGrimoire.Check.Rounds
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.Rounds`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "The rounds: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.leastFailing MojoGrimoire.Check.resolveBody
+*Rule: a body.* The statements of a body are taken in the order of the text.
+Each has what it needs looked at first, and then its own error. An unknown
+name has its place among the needs of its statement, so in `f(zz, g(1))` the
+unknown `zz` comes before an error in the signature of `g`, and after one in
+the signature of `f`. A name that every program has in scope is never unknown,
+so a use of one that this specification does not cover hides no later error.
+:::
+
+:::readable MojoGrimoire.Check.resolveCheck MojoGrimoire.Check.checkRunner MojoGrimoire.Check.runTurns
+*Rule: a check of compile-time code.* A check runs once, when something first
+needs it or at its turn. The check of a constant of a struct needs what the
+struct holds before anything else.
+:::
+
+:::readable MojoGrimoire.Check.membersByName MojoGrimoire.Check.memberBody MojoGrimoire.Check.withMemberBody
+The members of a struct are taken by name: all methods of one name stand at
+the first of them. The constants of the struct stand among them, each at its
+own place.
+:::
+
+:::readable MojoGrimoire.Check.firstRound
+*Rule: the first round.* What no use has brought forward is looked at in
+rounds, each in the order of the text. In the first, a function has its
+signature looked at, then its decorators that mean nothing, and then its body,
+one overload after the other, and a struct its traits and what it holds.
+:::
+
+:::readable MojoGrimoire.Check.secondRound
+*Rule: the second round.* Next, each struct and each trait has its members
+looked at, the signature of each before its body, and then the signatures of
+what its traits require, with the types of the constants that these promise.
+An unused constant of a function has its turn in this round, where the function
+stands. So an error in the body of any function comes before
+one in the body of any method.
+:::
+
+:::readable MojoGrimoire.Check.lastRound
+*Rule: meeting the traits.* Whether each struct has all that its traits
+require is asked after both rounds, its constants before its methods. A struct that lacks a method is therefore
+reported only when no body and no signature holds an error.
+:::
+
+:::readable MojoGrimoire.Check.resolveProgram MojoGrimoire.Check.traitCycle MojoGrimoire.Check.checkDecls
+*Rule: the first error.* Two structs of one name, or a struct and a function,
+or a constant and any other declaration of its name, come before everything
+else. The rounds follow, and after them the unused constants of methods. In a program of several files
+the main file goes through all of them before the others.
+:::
+
+```pins
+
+MojoGrimoire.Check.leastFailing 17900616034301726914
+
+MojoGrimoire.Check.resolveBody 18348172694325200538
+
+MojoGrimoire.Check.membersByName 3172472220519442196
+
+MojoGrimoire.Check.memberBody 6523088169581147198
+
+MojoGrimoire.Check.withMemberBody 9542999879577958021
+
+MojoGrimoire.Check.firstRound 15730376085808805711
+
+MojoGrimoire.Check.secondRound 13398047935592738781
+
+MojoGrimoire.Check.lastRound 8232518313197780029
+
+MojoGrimoire.Check.resolveProgram 1873863772465868636
+
+MojoGrimoire.Check.checkDecls 13034461834087815029
+
+MojoGrimoire.Check.resolveCheck 4436156389319074484
+
+MojoGrimoire.Check.checkRunner 14572018089783225056
+
+MojoGrimoire.Check.runTurns 13593833788481576225
+
+MojoGrimoire.Check.traitCycle 8853469873068423163
+```

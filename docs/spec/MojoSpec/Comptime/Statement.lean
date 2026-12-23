@@ -68,7 +68,7 @@ MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.stmtStep 4864419518959677872
+MojoGrimoire.Comptime.stmtStep 7517558030006717760
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
