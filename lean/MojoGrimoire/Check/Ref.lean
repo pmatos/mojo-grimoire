@@ -323,6 +323,8 @@ def withinOrigin (os : List Name) (interior : Bool) (o : Shape) : Bool :=
 
 /-- Whether `e` is what the optional value `self` holds (`heldPlace`), which
 its members return a reference to. -/
-def returnsHeld (e : Expr) : Bool := e == .place (heldPlace (.var "self"))
+def returnsHeld : Expr → Bool
+  | .place p => insideHidden p
+  | _ => false
 
 end MojoGrimoire.Check

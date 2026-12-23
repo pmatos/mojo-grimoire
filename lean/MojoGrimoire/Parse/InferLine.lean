@@ -21,6 +21,23 @@ structure BodyScope where
   result : Ty
   out : Option Name
 
+/-- `bindTarget`, where an augmented assignment to the target of a pointer
+finds the target first, once (#1822). -/
+def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
+  let pointed := match s with
+    | .expr (.call f [.place p, rhs]) => match targetCall p with
+      | some (x, e@(.method q _ [])) =>
+        if augOps.any (·.1 == f) && (env.placeTy prog q).any isPointer && env.refResult prog e then
+          some (x, e, Stmt.expr (.call f [.place (rebase (.var x) p), rhs])) else none
+      | _ => none
+    | _ => none
+  match pointed with
+  | none => bindTarget prog env s
+  | some (x, e, s) =>
+    let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
+    let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
+    some (.refDecl x e :: bindings, store, after)
+
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index
 sees the preceding bindings. -/

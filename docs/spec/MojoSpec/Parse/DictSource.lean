@@ -1,0 +1,65 @@
+import VersoManual
+import MojoGrimoire.Parse.DictSource
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The methods of dictionaries" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.entrySource
+*Definition: a pair.* A pair of a dictionary has the fields `key` and
+`value`. `p^.reap_key()` and `p^.reap_value()` take one of them out and
+destroy the other.
+:::
+
+:::readable MojoGrimoire.Parse.dictSource
+*Rule: what every dictionary has.*
+
+- `d[k] = v` stores a pair. Where $`k` is a key already, the new key and
+  value replace the old ones, and otherwise the pair goes to the slot that
+  its hash gives. Room is made first.
+- `d[k]` returns a reference to the value of $`k`, or raises
+  `DictKeyError` when there is none. `k in d` is
+  `d.__contains__(k)`.
+- `d.setdefault(k, x)` stores the pair only where $`k` is no key yet, and
+  returns a reference to its value.
+- `d.pop(k)` moves the value out and raises when there is none, where
+  `d.pop(k, x)` gives $`x`. `d.popitem()` moves out the pair that was
+  stored last.
+- `d.insert(k, v)` stores a pair and gives the old one of $`k`, if any.
+- `d.clear()` destroys every pair and keeps the size of the table.
+- `len(d)` is the number of pairs, and $`d` is true when it has one.
+:::
+
+:::readable MojoGrimoire.Parse.lookedUpDictSource MojoGrimoire.Parse.copiedDictSource
+*Rule: what copies the pairs.* `d.get(k)` and `d.find(k)` give an optional
+copy of the value, and `d.get(k, x)` a copy or $`x`. `d.update(f)` and
+`d |= f` store a copy of each pair of $`f` in the order in which they were stored, and
+`d | f` does so in a copy of $`d`. A literal copies each key and value
+twice: into a pair that lasts until the next one, and into the dictionary.
+:::
+
+:::readable MojoGrimoire.Parse.equalDictSource MojoGrimoire.Parse.writtenDictSource
+*Rule: comparing and writing.* Two dictionaries are equal when they have as
+many pairs and each key of the first has an equal value in the second. A
+dictionary is written as `{k: v, …}`, in the order in which its keys were first stored.
+:::
+
+```pins
+
+MojoGrimoire.Parse.entrySource 14389146055395154569
+
+MojoGrimoire.Parse.dictSource 1111599406007992088
+
+MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
+
+MojoGrimoire.Parse.copiedDictSource 6353964714408586549
+
+MojoGrimoire.Parse.equalDictSource 14618251551728820555
+
+MojoGrimoire.Parse.writtenDictSource 10328565567012443319
+```
