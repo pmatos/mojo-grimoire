@@ -218,6 +218,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   model is behind.
 - `struct-subscripts/`: the probes of the same feature about a struct with
   `__getitem__` and `__setitem__`, with a `behind.json` of their own.
+- `bits/`, `atomics/` and `system/`: the probes of #1906, low-level
+  functions of the library: those of `std.bit`, `Atomic`, the environment, the
+  clock and `prefetch`. The README of each states its rule.
 - `modules/`, `modules-order/` and `modules-flow/`: the probes of #1817,
   programs of several files, the second holding those on when an imported
   file's declarations are checked, the third those on variables without a
