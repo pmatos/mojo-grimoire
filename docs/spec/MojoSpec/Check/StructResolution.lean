@@ -134,7 +134,7 @@ MojoGrimoire.Check.resolveRoot 15314193178183866241
 
 MojoGrimoire.Check.waitingStruct 12513234226469487006
 
-MojoGrimoire.Check.checkFieldTypes 9874289879731420329
+MojoGrimoire.Check.checkFieldTypes 6635078901277256062
 
 
 MojoGrimoire.Check.queueBound 12401933414108398766

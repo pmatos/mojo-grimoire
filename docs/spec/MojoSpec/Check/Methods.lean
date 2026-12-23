@@ -244,15 +244,7 @@ a place that may not change, and is `immutablePlace`.
 ```pins
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.operandTy 12134328114115431408
-
-MojoGrimoire.Check.operandTy.formTy 11631109854753261588
-
-MojoGrimoire.Check.operandTy.sameTy 11967722728041846340
-
 MojoGrimoire.Check.lacks 17105527137324964859
-
-
 
 MojoGrimoire.Check.missingGetter 16675848960489531341
 
@@ -276,7 +268,6 @@ MojoGrimoire.Check.lenCall 2621609005749407395
 
 MojoGrimoire.Check.methodCall 14914075258758787458
 
-
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
@@ -294,7 +285,6 @@ MojoGrimoire.Check.requireInPlace 6075528109034991136
 MojoGrimoire.Check.noAttributes 2906578207371110192
 
 MojoGrimoire.Check.settleOperands 6963294460152667944
-
 
 MojoGrimoire.Check.recheckIntElemArgs 12988797869242589781
 ```
