@@ -1,0 +1,7 @@
+{
+  "program": 92244573185458,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "'List[_]' is not concrete, use '[]' to bind missing parameters"
+}

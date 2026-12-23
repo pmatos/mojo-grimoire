@@ -1,0 +1,12 @@
+{
+  "program": 23304687142932,
+  "outcome": "finished",
+  "stdout": [
+    "sget 0",
+    "sget 0",
+    "sset 0 12",
+    "12"
+  ],
+  "class": null,
+  "diagnostic": null
+}
