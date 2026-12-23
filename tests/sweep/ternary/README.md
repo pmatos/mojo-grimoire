@@ -267,13 +267,10 @@ probes alone.
 ## The model
 
 The model follows this rule. Of the 705 probes here and in
-`ternary-types/`, it misses 25, which `behind.json` lists under #1753:
+`ternary-types/`, it misses 13, which `behind.json` lists under #1753:
 
-- A field or an element assigned again later is copied at its last use
-  before that instead of moved, and `append` moves no element with a move
-  initializer (#1594: `mn_elem_*`, `mn_store_elem`, `so_elem_copy`,
-  `so_field_last`, `so_set_elem`, `so_set_field`, `so_unused_elem`, and the
-  random programs `r_*`).
+- A field assigned again later is copied at its last use before that instead
+  of moved (#1594: `so_field_last`, `so_set_field`, `r_3_7`).
 - Not read yet: a default value or a type that is a conditional
   (`tc_default`, `tc_type`), `in` (`sy_in`), a line that ends in `\`
   (`nl_backslash`), a comparison of three values (`er_chain_cond`), a result that

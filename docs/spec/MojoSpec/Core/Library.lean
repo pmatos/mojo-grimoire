@@ -45,4 +45,6 @@ MojoGrimoire.Core.functionName 17687071460241504966
 MojoGrimoire.Core.libraryFunctions 16066975084622520040
 
 MojoGrimoire.Core.libraryFunction? 7864966323429331930
+
+MojoGrimoire.Core.libraryHelpers 13093619823157364531
 ```

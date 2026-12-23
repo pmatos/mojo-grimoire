@@ -227,7 +227,8 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) dropPre (fin 0 [] · []) fuel r m args
+      (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
+      dropPre (fin 0 [] · []) fuel r m args
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

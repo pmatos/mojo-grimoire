@@ -5,8 +5,8 @@ A feature of the rule loop (#1824)
 This folder covers the functions of the prelude that are not about text:
 `min`, `max`, `abs`, `round`, `divmod`, `pow`, `swap`, `any`, `all`,
 `hex`, `bin`, `oct` and `repr`. [sort](../sort/README.md),
-[math](../math/README.md) and [asserts](../asserts/README.md) hold the
-rest of the feature. It combines with settled rules: the order of operands
+[list-moves](../list-moves/README.md), [math](../math/README.md) and
+[asserts](../asserts/README.md) hold the rest of the feature. It combines with settled rules: the order of operands
 ([operand-order](../operand-order/README.md), #1582), copies and moves
 ([transfers](../transfers/README.md), #1594), numbers
 ([integers](../integers/README.md), [floats](../floats/README.md)) and the
