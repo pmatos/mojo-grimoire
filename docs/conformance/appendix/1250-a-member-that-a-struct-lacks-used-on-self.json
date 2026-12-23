@@ -1,0 +1,7 @@
+{
+  "program": 66729083016262,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownAttribute",
+  "diagnostic": "'S' value has no attribute 'zz'"
+}
