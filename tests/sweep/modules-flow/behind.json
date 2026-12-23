@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/modules-flow/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "modules-flow/reach_const_if": 1817,
-    "modules-flow/reach_local_type": 1817,
     "modules-flow/reach_nested": 1817,
     "modules-flow/turns_flow_ct_named": 1817,
     "modules-flow/turns_flow_default": 1817,
