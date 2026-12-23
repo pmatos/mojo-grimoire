@@ -136,6 +136,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
   match parseRaw ("\n".intercalate (helpers ++ asked.map fun x => buildSource x (callCounts x toks))) with
   | .error _ => prog
   | .ok own =>
+    let prog := if helpers.isEmpty then prog else mapFuns prog (FunDecl.mapIn id (bindDiscovery toks))
     -- A suite reads the arguments of the program.
     let own := mapFuns own (FunDecl.mapIn id fun
       | .call "_arguments" [] => .call argumentsVar []

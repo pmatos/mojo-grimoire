@@ -107,10 +107,13 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names that `prog` imports of `std.sys`, of test suites
+and of the functions that hold a value back, each as one text. -/
 def buildImports (prog : Program) : List (List String) :=
-  let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  [("std.sys", buildFunctions ++ machineFunctions), ("std.testing.suite", suiteNames),
+    ("std.testing", ["assert_raises"]), ("std.benchmark", heldBackFunctions)].filterMap fun (m, names) =>
+      let used := prog.imported.filter names.contains
+      if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/

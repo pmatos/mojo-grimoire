@@ -8,9 +8,10 @@ calls of the text of the library.
 A suite needs the name of each test besides the function, and only the text
 of the program has it. So `suite.test[f]()` gives the name as an argument,
 `suite.test[f]("f")`, and so does `suite.skip[f]()`.
-`TestSuite.discover_tests[…](…)` calls a method made for that call, which
-registers each test that the brackets name: the functions of the file for
-`__functions_in_module()`, those of a tuple `(f, g)`, or those that a
+`TestSuite.discover_tests[…](…)` calls a method made for these brackets, whose
+name in the parsed program holds them, so that the program prints as it was
+written. The method registers each test that they name: the functions of the
+file for `__functions_in_module()`, those of a tuple `(f, g)`, or those that a
 `comptime` constant of the file holds.
 -/
 
@@ -66,8 +67,16 @@ def discoveries : List Token → List (List Tok)
     | .ident "discover_tests", some (inner, _) => (inner.drop 1).dropLast :: discoveries ts
     | _, _ => discoveries ts
 
-/-- The name of the method that stands for the `k`th call of
-`discover_tests`, which has arguments when `withArgs` holds. -/
+/-- The name that `discover_tests` with brackets for the functions `which` has
+in a parsed program: the text of both. -/
+def discoverText (which : Discovered) : Name :=
+  "discover_tests[" ++ (match which with
+    | .everyOne => "__functions_in_module()"
+    | .those [x] => s!"({x},)"
+    | .those xs => "(" ++ ", ".intercalate xs ++ ")") ++ "]"
+
+/-- The name of the method of the text of the library for the `k`th of these
+names, which has arguments when `withArgs` holds. -/
 def discoverName (k : Nat) (withArgs : Bool) : Name := s!"_discover{k}" ++ if withArgs then "_given" else ""
 
 /-- The name that a report has for the function that the tokens `inner`
@@ -96,36 +105,34 @@ def inMain (toks : List Token) (line : Nat) : Bool :=
 /-- The tokens `toks` of a file, which imports `TestSuite`, with the calls
 above rewritten, with `TestSuite._given(…)` for `TestSuite(…)` with arguments,
 and with `TestResult(1)` for `TestResult.pass`, a member that is no name.
-`fuel` bounds the number of tokens, and `k` counts the calls of
-`discover_tests` so far. -/
-def rewriteSuites (all : List Token) : Nat → Nat → List Token → Except SyntaxError (List Token)
-  | 0, _, toks => pure toks
-  | _, _, [] => pure []
-  | fuel + 1, k, dot@⟨.sym ".", _⟩ :: f@⟨.ident m, line⟩ :: open_@⟨.sym "[", _⟩ :: ts => do
+`fuel` bounds the number of tokens. -/
+def rewriteSuites (all : List Token) : Nat → List Token → Except SyntaxError (List Token)
+  | 0, toks => pure toks
+  | _, [] => pure []
+  | fuel + 1, dot@⟨.sym ".", _⟩ :: f@⟨.ident m, line⟩ :: open_@⟨.sym "[", _⟩ :: ts => do
     let again := rewriteSuites all fuel
-    let some (inner, after) := closedBrackets 0 (open_ :: ts) | return dot :: (← again k (f :: open_ :: ts))
+    let some (inner, after) := closedBrackets 0 (open_ :: ts) | return dot :: (← again (f :: open_ :: ts))
     let named := (inner.drop 1).dropLast
     if m == "discover_tests" then
-      if (discovered all named).isNone then
+      let some which := discovered all named |
         throw ⟨line, "outside the subset: `discover_tests` of other functions"⟩
       -- The function would be one of its own tests, which the compiler gives up on.
-      if discovered all named == some .everyOne && !inMain all line then
+      if which == .everyOne && !inMain all line then
         throw ⟨line, "outside the subset: `discover_tests` of every function outside `main`"⟩
-      let withArgs := (after.drop 1).head?.any (·.tok != .sym ")")
-      return dot :: ⟨.ident (discoverName k withArgs), line⟩ :: (← again (k + 1) after)
+      return dot :: ⟨.ident (discoverText which), line⟩ :: (← again after)
     if m == "test" || m == "skip" then
       if let ⟨.sym "(", l⟩ :: ⟨.sym ")", l'⟩ :: rest := after then
         let some x := testName named | throw ⟨line, "outside the subset: a test that is not a name"⟩
-        return dot :: f :: inner.map (⟨·, line⟩) ++ ⟨.sym "(", l⟩ :: ⟨.str x, line⟩ :: ⟨.sym ")", l'⟩ :: (← again k rest)
-    return dot :: (← again k (f :: open_ :: ts))
-  | fuel + 1, k, s@⟨.ident "TestSuite", line⟩ :: open_@⟨.sym "(", _⟩ :: x@⟨.ident _, _⟩ :: ts => do
-    return s :: ⟨.sym ".", line⟩ :: ⟨.ident "_given", line⟩ :: open_ :: x :: (← rewriteSuites all fuel k ts)
-  | fuel + 1, k, r@⟨.ident "TestResult", line⟩ :: dot@⟨.sym ".", _⟩ :: m@⟨.ident x, _⟩ :: ts => do
-    let again := rewriteSuites all fuel k
+        return dot :: f :: inner.map (⟨·, line⟩) ++ ⟨.sym "(", l⟩ :: ⟨.str x, line⟩ :: ⟨.sym ")", l'⟩ :: (← again rest)
+    return dot :: (← again (f :: open_ :: ts))
+  | fuel + 1, s@⟨.ident "TestSuite", line⟩ :: open_@⟨.sym "(", _⟩ :: x@⟨.ident _, _⟩ :: ts => do
+    return s :: ⟨.sym ".", line⟩ :: ⟨.ident "_given", line⟩ :: open_ :: x :: (← rewriteSuites all fuel ts)
+  | fuel + 1, r@⟨.ident "TestResult", line⟩ :: dot@⟨.sym ".", _⟩ :: m@⟨.ident x, _⟩ :: ts => do
+    let again := rewriteSuites all fuel
     match ["skip", "pass", "fail"].idxOf? x with
     | some n => return r :: ⟨.sym "(", line⟩ :: ⟨.int n, line⟩ :: ⟨.sym ")", line⟩ :: (← again ts)
     | none => return r :: (← again (dot :: m :: ts))
-  | fuel + 1, k, t :: ts => return t :: (← rewriteSuites all fuel k ts)
+  | fuel + 1, t :: ts => return t :: (← rewriteSuites all fuel ts)
 
 /-- The tokens `toks` without each line `comptime x = …` that gives a name to
 functions (`discovered`), which a call of `discover_tests` has read. Such a
@@ -146,7 +153,7 @@ def withoutTestLists (all : List Token) : Nat → List Token → Except SyntaxEr
 `TestSuite` rewritten (`rewriteSuites`). -/
 def suiteTokens (imports : List Name) (toks : List Token) : Except SyntaxError (List Token) := do
   unless imports.contains "TestSuite" || imports.contains "TestResult" do return toks
-  withoutTestLists toks toks.length (← rewriteSuites toks toks.length 0 toks)
+  withoutTestLists toks toks.length (← rewriteSuites toks toks.length toks)
 
 /-- Whether the function `fd` of `prog` is a test that a suite can hold: it
 has no parameters and no result, may raise, and is the only one of its
@@ -156,9 +163,9 @@ def isTest (prog : Program) (fd : FunDecl) : Bool :=
     (prog.funs.filter (·.name == fd.name)).length == 1 &&
     (prog.generics.lookup fd.name).isNone && (prog.signatures.lookup fd.name).isNone
 
-/-- The method for the `k`th call of `discover_tests` of the program `prog`,
-which registers those of the functions `which` whose names start with `test_`,
-or raises the error for the first that is no test. -/
+/-- The methods for `discover_tests` of the functions `which` of the program
+`prog`, the `k`th that it calls (`discoverName`), which register those of the functions `which` whose names start with `test_`,
+or raise the error for the first that is no test. -/
 def discoverSource (prog : Program) (which : Discovered) (k : Nat) : String :=
   let own := prog.funs.filter fun fd => !ofOtherFile prog.mark fd.name && fd.name != "main"
   let found := match which with
@@ -177,14 +184,29 @@ def discoverSource (prog : Program) (which : Discovered) (k : Nat) : String :=
 {body start}"
   method false "" "Self()" ++ method true "*, var cli_args: List[StaticString]" "Self._given(cli_args=cli_args^)"
 
+/-- The functions that the calls of `discover_tests` in the file `toks` name,
+each list once. -/
+def discoveredLists (toks : List Token) : List Discovered :=
+  ((discoveries toks).filterMap (discovered toks)).eraseDups
+
+/-- The expression `e` of a file, whose tokens are `toks`, with a call of
+`discover_tests` as one of the method that the library has for it
+(`discoverSource`). -/
+def bindDiscovery (toks : List Token) (e : Expr) : Expr :=
+  match e with
+  | .method p m args =>
+    match (discoveredLists toks).findIdx? (discoverText · == m) with
+    | some k => .method p (discoverName k (!args.isEmpty)) args
+    | none => e
+  | e => e
+
 /-- The text of the helpers that the program `prog`, whose tokens are `toks`,
 imports. The types that a suite uses come with it. -/
 def helperSources (toks : List Token) (prog : Program) : List String :=
   let asked := prog.imported.filter helperNames.contains
   let suite := asked.contains "TestSuite"
   let parts := if asked.any (suiteParts.contains ·) || suite then [testResultSource, testReportSource, suiteReportSource] else []
-  let more := (discoveries toks).zipIdx.map fun (inner, k) =>
-    (discovered toks inner).elim "" (discoverSource prog · k)
+  let more := (discoveredLists toks).zipIdx.map fun (which, k) => discoverSource prog which k
   let sources := parts ++ (if suite then [suiteSource (String.join more)] else []) ++
     (asked.filter fun x => x != "TestSuite" && !suiteParts.contains x).map fun x =>
       if x == "assert_raises" then assertRaisesSource else heldBackSource x

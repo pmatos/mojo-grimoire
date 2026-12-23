@@ -68,7 +68,7 @@ built earlier in another directory: a likely compiler bug,
 ## In the model
 
 The model follows points 1 to 6. It does not know the columns of a program's text, so its errors start with `At ?: ` in
-place of the position. `with assert_raises()` waits for `with` (#1821). The list
+place of the position. The list
 is in `behind.json`.
 
 ## Not recorded
