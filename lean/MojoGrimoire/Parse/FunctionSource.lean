@@ -123,6 +123,12 @@ def F(base: T, exp: T, mod: T) -> T:
     return PowMod(base, exp, mod)
 "
 
+/-- What the names in the text of `chr` stand for: the functions of the number
+of a codepoint. -/
+def codepointNames : Ty → List (Name × Ty)
+  | .num t => [("Chr", .struct (numberCallee "chr" t)), ("HasChr", .struct (numberCallee "haschr" t))]
+  | _ => []
+
 /-- `chr` of the number of a codepoint. A number of none ends the program. -/
 def chrSource : String := "
 def F(c: T) -> String:
@@ -184,12 +190,6 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2)
 
-/-- What the names in the text of `chr` stand for: the functions of the number
-of a codepoint. -/
-def codepointNames : Ty → List (Name × Ty)
-  | .num t => [("Chr", .struct (numberCallee "chr" t)), ("HasChr", .struct (numberCallee "haschr" t))]
-  | _ => []
-
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, the functions of numbers of that type, and
 what the texts of `sort` name. -/
@@ -201,13 +201,13 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
     | _ => [("Part", "sort_part"), ("Less", "sort_less")].map (fun (x, g) =>
           (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++
         [("Swap", .struct (functionName "sort_swap" [Print.tyText t])), ("L", t), ("Order", ts.getLastD .unknown)]
-  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers ++ codepointNames t
+  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers
 
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/
 def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
-  let prog ← libraryText (("F", .struct f) :: ("T", t) :: functionNames ts) (← functionSource g ts)
+  let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?
 
 end MojoGrimoire.Parse

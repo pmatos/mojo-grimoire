@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig
+:::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig MojoGrimoire.Check.codepointSig
 *Definition: the hidden functions of numbers.* For each type of numbers
 there are functions that give a whole number near a value, the digits of an
 integer, a power by a modulus, or the text of the codepoint with a number, or
@@ -33,9 +33,11 @@ MojoGrimoire.Check.numberCallee 16072549106416828148
 
 MojoGrimoire.Check.numberCall? 7108702774462610389
 
-MojoGrimoire.Check.numberFunctions 15209580004257858989
+MojoGrimoire.Check.numberFunctions 4977070476450994174
 
-MojoGrimoire.Check.numberSig 2568245526634668800
+MojoGrimoire.Check.numberSig 9409338067103490903
 
 MojoGrimoire.Check.unfitSig 2288983357073995713
+
+MojoGrimoire.Check.codepointSig 1574657839698674788
 ```
