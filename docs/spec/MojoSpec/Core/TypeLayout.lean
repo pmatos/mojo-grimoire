@@ -1,0 +1,61 @@
+import VersoManual
+import MojoGrimoire.Core.TypeLayout
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The layout of each type: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Each type has one layout, which does not depend on the value. `size_of[T]()`
+and `align_of[T]()` give its two numbers.
+
+:::readable MojoGrimoire.Core.TypeLayout MojoGrimoire.Core.numberBits MojoGrimoire.Core.numberLayout MojoGrimoire.Core.typeLayout
+*Definition: the layout of a type.* A number takes as many bytes as its bits
+fill, so an `Int32` takes four, a `UInt128` 16, and a number of eight bits or
+fewer takes one. A `Bool` takes one byte. A `String`, a list, a view and a
+function used as a value have the layouts of the byte layout rules, whatever
+they hold. An array repeats the layout of its element type.
+
+A `String`, a list and a view leave a pattern of their bytes unused. The
+other types here do not, and neither does an array of them.
+
+A quoted literal and `None` have no layout as elements, and neither has a
+struct that holds such a type, or itself, by value.
+:::
+
+:::readable MojoGrimoire.Core.structLayout MojoGrimoire.Core.structLayouts
+*Definition: the layout of a struct.* The fields of a struct lie in the order
+of their declaration, also when a struct is declared after one that holds it.
+A tuple is laid out as a struct with its elements as fields. A tuple leaves a
+pattern unused where one of its elements does, and a struct never does, even
+if its only field is a list. So an `Optional` of a tuple with a `String` in it
+takes no more room than the tuple, and an `Optional` of a struct always has a
+flag. An `Optional` leaves no pattern unused either.
+:::
+
+:::readable MojoGrimoire.Core.fieldStart
+*Definition: where a field starts.* The offset of a field follows from the
+fields before it. In a struct with a `UInt8`, a `UInt16` and a `UInt8`, in
+that order, they start at offsets zero, two and four, and the struct takes six
+bytes.
+:::
+
+```pins
+MojoGrimoire.Core.TypeLayout 2249467308906768550
+
+MojoGrimoire.Core.numberBits 16592615808747050788
+
+MojoGrimoire.Core.numberLayout 12498644343155803371
+
+MojoGrimoire.Core.typeLayout 5082761738178009937
+
+MojoGrimoire.Core.structLayout 8109624444027199505
+
+MojoGrimoire.Core.structLayouts 6679058314262865259
+
+MojoGrimoire.Core.fieldStart 13809111123556826471
+```

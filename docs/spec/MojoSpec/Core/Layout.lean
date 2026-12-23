@@ -13,19 +13,27 @@ open MojoSpecSite
 On the 64-bit reference target, the layout of a value determines how
 much space it occupies as an array element or a field of a struct.
 
-:::readable MojoGrimoire.Core.Alignment MojoGrimoire.Core.Alignment.bytes MojoGrimoire.Core.Alignment.roundUp MojoGrimoire.Core.Alignment.roundUp_least
-*Definition: alignment.* A byte may start at any offset. A word must
-start at a multiple of eight bytes. Rounding an offset up gives the
-least aligned offset at or beyond it.
+:::readable MojoGrimoire.Core.Alignment MojoGrimoire.Core.Alignment.bytes MojoGrimoire.Core.Alignment.byte MojoGrimoire.Core.Alignment.word MojoGrimoire.Core.Alignment.bytes_pos MojoGrimoire.Core.Alignment.roundUp MojoGrimoire.Core.Alignment.roundUp_least
+*Definition: alignment.* The alignment of a type is a power of two. A
+value of the type starts at an address that is a multiple of it. A byte may
+start at any address, and a word at a multiple of eight bytes. Rounding an
+offset up gives the least aligned offset at or beyond it.
 :::
 
-:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.string MojoGrimoire.Core.Layout.list
+:::readable MojoGrimoire.Core.Alignment.sup MojoGrimoire.Core.Alignment.bytes_sup MojoGrimoire.Core.Alignment.of_sup
+*Definition: the greater alignment.* Of two alignments, one is a multiple of
+the other. So an offset aligned for the greater one is aligned for both.
+:::
+
+:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.number MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.pointer MojoGrimoire.Core.Layout.view MojoGrimoire.Core.Layout.string MojoGrimoire.Core.Layout.list
 *Definition: size and alignment.* The size of a value is the distance
 in bytes between successive elements of its type in an array. This
-distance is a multiple of the alignment. A `Bool` takes one byte.
-An `Int` takes eight bytes. A String slot and a list header each take
-24 bytes. Integers, Strings and lists have word alignment. A String
-slot keeps its size whatever the UTF-8 length. A list stores its elements separately.
+distance is a multiple of the alignment. A number is aligned to its own
+size: a `Bool` takes one byte, a `UInt16` two and an `Int` eight. A pointer
+takes eight bytes. A view, such as a `Span`, takes 16: where its elements
+start, and how many they are. A `String` and a list each take 24 bytes,
+whatever the length of the text or the list, whose elements are stored
+separately. Pointers, views, `String`s and lists have word alignment.
 :::
 
 :::readable MojoGrimoire.Core.Layout.array MojoGrimoire.Core.Layout.array_element
@@ -58,6 +66,15 @@ field of another. In an array of structs, every occurrence of each
 field starts at an aligned offset.
 :::
 
+:::readable MojoGrimoire.Core.Layout.optional MojoGrimoire.Core.Layout.optional_fits
+*Rule: optional values.* An `Optional` holds its value first, at offset
+zero, and then a flag of one byte that says whether there is one. So an
+`Optional[UInt32]` takes eight bytes and an `Optional[Int]` 16. Some types
+never use all patterns of their bytes, such as a list, whose elements are
+never at address zero. An `Optional` of such a type has no flag and takes no
+more room than its value.
+:::
+
 :::readable MojoGrimoire.Core.Layout.occupiedBytes MojoGrimoire.Core.Layout.occupiedBytes_eq (pin := MojoGrimoire.Core.wrap)
 *Definition: bytes occupied by list elements.* Multiply the length by
 the size of one element and express the product as a signed 64-bit
@@ -68,19 +85,39 @@ as elements occupy 72 bytes, whatever their lengths.
 :::
 
 ```pins
-MojoGrimoire.Core.Alignment 1564432262268977793
+MojoGrimoire.Core.Alignment 13656372500358039369
 
-MojoGrimoire.Core.Alignment.bytes 13827236742170729433
+MojoGrimoire.Core.Alignment.bytes 11785668320331058008
 
-MojoGrimoire.Core.Alignment.roundUp 5306555687114054257
+MojoGrimoire.Core.Alignment.byte 6962118058085956538
+
+MojoGrimoire.Core.Alignment.word 14968093888038551838
+
+MojoGrimoire.Core.Alignment.bytes_pos 13137295318156598305
+
+MojoGrimoire.Core.Alignment.roundUp 10483214939590310806
 
 MojoGrimoire.Core.Alignment.roundUp_least 16637455361430895959
 
+MojoGrimoire.Core.Alignment.sup 11170581203496693273
+
+MojoGrimoire.Core.Alignment.bytes_sup 14693248801052530530
+
+MojoGrimoire.Core.Alignment.of_sup 8625675236331325887
+
 MojoGrimoire.Core.Layout 286666776134137056
 
-MojoGrimoire.Core.Layout.int 11442114448990648511
+MojoGrimoire.Core.Layout.number 7186430212623259051
 
-MojoGrimoire.Core.Layout.bool 7113578237706781114
+MojoGrimoire.Core.Layout.int 15112819127594512465
+
+MojoGrimoire.Core.Layout.bool 1110611158656422999
+
+MojoGrimoire.Core.Layout.pointer 15112819127594512465
+
+MojoGrimoire.Core.Layout.view 13454585367965548952
+
+MojoGrimoire.Core.Layout.string 9260134332652505062
 
 MojoGrimoire.Core.Layout.list 9260134332652505062
 
@@ -88,11 +125,11 @@ MojoGrimoire.Core.Layout.array 9651915459401416141
 
 MojoGrimoire.Core.Layout.array_element 12905015115869259969
 
-MojoGrimoire.Core.Layout.fieldAlignment 4870925782155642245
+MojoGrimoire.Core.Layout.fieldAlignment 12994999299402178930
 
 MojoGrimoire.Core.Layout.fieldAlignment_cons 8016783383309552149
 
-MojoGrimoire.Core.Layout.endOf 4281924842213948698
+MojoGrimoire.Core.Layout.endOf 7494993779865702433
 
 MojoGrimoire.Core.Layout.endOf_append 14218145420718830371
 
@@ -112,11 +149,13 @@ MojoGrimoire.Core.Layout.aligned_for_field 11085688637766865032
 
 MojoGrimoire.Core.Layout.array_field_aligned 14965039373007634899
 
+MojoGrimoire.Core.Layout.optional 11795654494755241196
+
+MojoGrimoire.Core.Layout.optional_fits 10253953452053800483
+
 MojoGrimoire.Core.Layout.occupiedBytes 5119902049017568827
 
 MojoGrimoire.Core.Layout.occupiedBytes_eq 15119040549258125506
 
 MojoGrimoire.Core.wrap 5192640480932598721
-
-MojoGrimoire.Core.Layout.string 9260134332652505062
 ```
