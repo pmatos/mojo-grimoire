@@ -5,8 +5,8 @@ import MojoGrimoireProofs.Soundness.ScalarFunctions
 /-!
 Programs of scalar functions that call each other. Each parses to call
 statements with no arguments, lies in the fragment `ScalarFunctions`, is
-source syntax, is accepted, and elaborates to itself, so the soundness
-theorem covers it. A call that never returns runs out of fuel.
+source syntax, is accepted, and elaborates to itself but for the
+ends of its values. A call that never returns runs out of fuel.
 -/
 
 namespace MojoGrimoireTest.Soundness.Calls
@@ -15,11 +15,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp 
 open MojoGrimoire.Soundness
 
 /-- Whether the source parses to a program of the fragment that is source
-syntax, accepted, and its own elaboration. -/
+syntax, accepted, and
+elaborated only by adding the ends of its values. -/
 private def covered (source : String) : Bool :=
   match parse source with
   | .ok p => p.structs.isEmpty && p.funs.all scalarFun && p.funs.all FunDecl.sourceSyntax &&
-      (checkProgram p matches .ok ()) && elabProgram p == p
+      (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
   | .error _ => false
 
 /-- The outcome of checking and running the source with the given fuel. -/
