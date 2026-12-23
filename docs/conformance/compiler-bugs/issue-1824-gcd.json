@@ -33,8 +33,8 @@
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+    "result": "the pin, at the default level and with -O0. 2026-12-23: run 51282978572 of `nightly-mojo.yml` built the reproducer on 1.4.0.dev2026122205 with the results of the pin, but that does not show the bug either way: the program prints timings, which the run does not compare; the library code behind it is unchanged in main at 342bd6a4"
   }
 }

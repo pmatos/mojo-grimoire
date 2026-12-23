@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] The compiler segfaults on a `return` whose `finally` raises, when an outer `except` catches the error\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when the body of a `try` always returns, its `finally` raises, and an `except` of an outer `try` in the same function catches that error. With `-O0` the same program builds and runs as expected.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef main():\n    try:\n        try:\n            return\n        finally:\n            raise Error(\"x\")\n    except:\n        print(\"caught\")\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139). `-O1` and `-O2` give the same. The top frames after the signal handler are in the `mojo` binary itself, with no symbols.\n\n### Further observations\n\n- With `-O0` the program builds and prints `caught`.\n- A `break` in place of the `return`, with a loop around both `try` statements, crashes too. So does an outer `finally` in place of the `except`, and a `finally` that calls a function that raises.\n- Each of these changes makes the program build and run as expected: a body that returns only under a condition; a body that does not return; no outer `try`, in a function declared `raises`; a `finally` that catches its own error.\n\n### Expected behavior\n\nThe program builds and prints `caught`.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "draft_text": "**Title:** [BUG] The compiler segfaults on a `return` whose `finally` raises, when an outer `except` catches the error\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when the body of a `try` always returns, its `finally` raises, and an `except` of an outer `try` in the same function catches that error. With `-O0` the same program builds and runs as expected.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef main():\n    try:\n        try:\n            return\n        finally:\n            raise Error(\"x\")\n    except:\n        print(\"caught\")\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139). `-O1` and `-O2` give the same. The top frames after the signal handler are in the `mojo` binary itself, with no symbols.\n\n### Further observations\n\n- With `-O0` the program builds and prints `caught`.\n- A `break` in place of the `return`, with a loop around both `try` statements, crashes too. So does an outer `finally` in place of the `except`, and a `finally` that calls a function that raises.\n- Each of these changes makes the program build and run as expected: a body that returns only under a condition; a body that does not return; no outer `try`, in a function declared `raises`; a `finally` that catches its own error.\n\n### Expected behavior\n\nThe program builds and prints `caught`.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n\nAssisted-by: AI\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -30,9 +30,9 @@
     "notes": "provisional, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the crash at the default level, -O1 and -O2, and `caught` at -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the crash at the default level, -O1 and -O2, and `caught` at -O0"
   }
 }

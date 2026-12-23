@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Compiler segfaults when a nested `def` with a capture list overloads a nested `def` without one\n\n### Bug description\n\nTwo nested functions have one name and different parameters. The first has no capture list and the second has one. Calling the name crashes `mojo build` with a segmentation fault instead of reporting an error.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 1\n\n    def f():\n        print(\"a\")\n\n    def f(n: Int) {imm x}:\n        print(\"b\", x)\n\n    f()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nAt least an error, `error: invalid redefinition of 'f'`, which the compiler gives when the `def` with the capture list comes first, with the note `cannot overload with this non-function definition`.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139.\n\n- With `{imm}`, which captures nothing here, in place of `{imm x}`, it crashes too.\n- Without the call `f()` the program builds.\n- With no capture list on either, the program builds and prints `a`.\n\nThe reference page on overloading counts \"nested functions with the same name in one function\" as an overload set, so accepting the program may be the intended result instead. `modular/modular#7666` is about nested functions of one name in different blocks, and says that closures with capture lists can't overload in one block either.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Compiler segfaults when a nested `def` with a capture list overloads a nested `def` without one\n\n### Bug description\n\nTwo nested functions have one name and different parameters. The first has no capture list and the second has one. Calling the name crashes `mojo build` with a segmentation fault instead of reporting an error.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var x = 1\n\n    def f():\n        print(\"a\")\n\n    def f(n: Int) {imm x}:\n        print(\"b\", x)\n\n    f()\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nAt least an error, `error: invalid redefinition of 'f'`, which the compiler gives when the `def` with the capture list comes first, with the note `cannot overload with this non-function definition`.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139.\n\n- With `{imm}`, which captures nothing here, in place of `{imm x}`, it crashes too.\n- Without the call `f()` the program builds.\n- With no capture list on either, the program builds and prints `a`.\n\nThe reference page on overloading counts \"nested functions with the same name in one function\" as an overload set, so accepting the program may be the intended result instead. `modular/modular#7666` is about nested functions of one name in different blocks, and says that closures with capture lists can't overload in one block either.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -33,9 +33,9 @@
     "notes": "no ruling on the semantics is needed: the fixed compiler rejects the program"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the crash; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the crash"
   }
 }

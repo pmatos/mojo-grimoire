@@ -14,7 +14,7 @@
  "upstream": {
   "status": "unfiled",
   "draft": null,
-  "draft_text": "**Title:** [BUG] Compiler segfaults on a `try` after a loop that always raises\n\n### Bug description\n\nA `while` loop whose body always raises stands before a `try` whose body raises under a condition that never holds. `mojo build` crashes with a segmentation fault. With `-O0` it builds and the program is right.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo` and run `mojo build repro.mojo`:\n\n```mojo\ndef main() raises:\n    var n = 0\n    while n < 3:\n        raise Error(\"loop\")\n    try:\n        if n < 0:\n            raise Error(\"body\")\n    except:\n        print(\"caught\")\n```\n\n### Expected behavior\n\nThe program builds and ends with the unhandled error `loop`, as with `-O0`.\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O1`, at `-O2` and at the default level. The top named frames are `mlir::Block::~Block()`, `mlir::Block::erase()` and `mlir::RewriterBase::inlineBlockBefore(...)`, called from a pass.\n\n- A `finally:` in place of the `except:` crashes too.\n- With a call of a function that always raises in place of the loop's `raise`, the program builds, unless the handler prints `n`.\n- Each of these changes makes the program build: `if n < 3` in place of `while n < 3`; `while True`; a loop body that raises on some iterations only; `n < 5`, which holds, in the `try`; no condition there.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+  "draft_text": "**Title:** [BUG] Compiler segfaults on a `try` after a loop that always raises\n\n### Bug description\n\nA `while` loop whose body always raises stands before a `try` whose body raises under a condition that never holds. `mojo build` crashes with a segmentation fault. With `-O0` it builds and the program is right.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo` and run `mojo build repro.mojo`:\n\n```mojo\ndef main() raises:\n    var n = 0\n    while n < 3:\n        raise Error(\"loop\")\n    try:\n        if n < 0:\n            raise Error(\"body\")\n    except:\n        print(\"caught\")\n```\n\n### Expected behavior\n\nThe program builds and ends with the unhandled error `loop`, as with `-O0`.\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O1`, at `-O2` and at the default level. The top named frames are `mlir::Block::~Block()`, `mlir::Block::erase()` and `mlir::RewriterBase::inlineBlockBefore(...)`, called from a pass.\n\n- A `finally:` in place of the `except:` crashes too.\n- With a call of a function that always raises in place of the loop's `raise`, the program builds, unless the handler prints `n`.\n- Each of these changes makes the program build: `if n < 3` in place of `while n < 3`; `while True`; a loop body that raises on some iterations only; `n < 5`, which holds, in the `try`; no condition there.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
   "target": "new report",
   "tracking": 177,
   "report": null,
@@ -32,9 +32,9 @@
   "notes": "none needed for the semantics"
  },
  "nightly": {
-  "version": "1.4.0.dev2026121305",
+  "version": "1.4.0.dev2026122205",
   "checked": "2026-12-23",
   "reproduces": true,
-  "result": "as in `compiler`; no newer nightly was run"
+  "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
  }
 }

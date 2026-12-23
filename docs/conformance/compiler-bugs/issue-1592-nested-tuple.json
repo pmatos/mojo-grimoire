@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] The compiler segfaults when a tuple field of a field is assigned under an `if` and the outer field is assigned later\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when an `if` assigns a tuple that is a field of a field, and the outer field is assigned whole after the `if`.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct B(Copyable):\n    var t: Tuple[Int]\n\n\n@fieldwise_init\nstruct C(Copyable):\n    var b: B\n\n\ndef main():\n    var c = C(B((1,)))\n    if c.b.t[0] > 0:\n        c.b.t = (1,)\n    c.b = B((1,))\n    print(c.b.t[0])\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O0` and `-O1` as at the default level.\n\n### Further observations\n\n- With `List[Int]`, `Optional[Int]` or `String` in place of `Tuple[Int]`, the compiler does not crash but rejects the program, for example with `error: field 'c.b.t' destroyed out of the middle of a value, preventing the overall value from being destroyed`. The crash may be in the making of this message for a tuple. With `Int` the program builds.\n- `print(c.b.t[0])` inside the `if`, after the assignment, does not help. The same `print` between the `if` and the assignment to `c.b` makes the program build.\n- The program also builds when the assignment to `c.b.t` is not under an `if`, when its condition is the constant `True`, and when `t` is a field of the variable itself.\n\n### Expected behavior\n\nThe program builds and prints `1`. If the assignment has to be rejected, the compiler reports an error.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "draft_text": "**Title:** [BUG] The compiler segfaults when a tuple field of a field is assigned under an `if` and the outer field is assigned later\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when an `if` assigns a tuple that is a field of a field, and the outer field is assigned whole after the `if`.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\n@fieldwise_init\nstruct B(Copyable):\n    var t: Tuple[Int]\n\n\n@fieldwise_init\nstruct C(Copyable):\n    var b: B\n\n\ndef main():\n    var c = C(B((1,)))\n    if c.b.t[0] > 0:\n        c.b.t = (1,)\n    c.b = B((1,))\n    print(c.b.t[0])\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O0` and `-O1` as at the default level.\n\n### Further observations\n\n- With `List[Int]`, `Optional[Int]` or `String` in place of `Tuple[Int]`, the compiler does not crash but rejects the program, for example with `error: field 'c.b.t' destroyed out of the middle of a value, preventing the overall value from being destroyed`. The crash may be in the making of this message for a tuple. With `Int` the program builds.\n- `print(c.b.t[0])` inside the `if`, after the assignment, does not help. The same `print` between the `if` and the assignment to `c.b` makes the program build.\n- The program also builds when the assignment to `c.b.t` is not under an `if`, when its condition is the constant `True`, and when `t` is a field of the variable itself.\n\n### Expected behavior\n\nThe program builds and prints `1`. If the assignment has to be rejected, the compiler reports an error.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n\nAssisted-by: AI\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -30,9 +30,9 @@
     "notes": "provisional, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at -O0, -O1 and the default level; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

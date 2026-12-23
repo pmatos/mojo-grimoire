@@ -32,8 +32,8 @@
   },
   "nightly": {
     "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the crash; no newer nightly was run"
+    "result": "the crash. 2026-12-23: run 51282978572 of `nightly-mojo.yml` built the reproducer on 1.4.0.dev2026122205 with the results of the pin, but that does not show the bug either way: the crash needs `--target-cpu sapphirerapids`"
   }
 }
