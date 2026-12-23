@@ -125,11 +125,12 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
     | none => pure [k]
   pure parts.flatten
 
-/-- Rejects the type `t` for the parameter `p` when it does not meet a bound
-of it. -/
+/-- Rejects the type `t` for the parameter `p` when it names what nothing
+declares, or does not meet a bound of `p`. -/
 def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
-  let bounds ← boundsOf r sc p
   let st ← get
+  if let some x := unknownIn st t then reject sc (.unknownVariable x)
+  let bounds ← boundsOf r sc p
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
     | .struct a => !st.widened.contains (a, k) ||
@@ -159,7 +160,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
             p.constants.any (·.name == g) do
           if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
           unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
-      reject sc (.typeMismatch (.struct "AnyType") .int)
+      notType sc e
   | some t =>
     let m ← r.meaning sc t e
     match m with

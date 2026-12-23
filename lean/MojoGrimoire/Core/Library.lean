@@ -4,9 +4,10 @@ import MojoGrimoire.Core.Syntax
 The names of the generic types of the standard library that are declared by
 a text in the language (#1770, `MojoGrimoire.Parse.libraryStructs`).
 
-Such a type is a struct named by its text, like a type of tuples. No program
-can write the ones here: `Hasher[]` is the hasher that a `__hash__` takes,
-and `Hasher[T]` holds the functions that give the hash of a `T`.
+A type such as `Dict[Int, Bool]` is a struct named by its text, like a type
+of tuples. What such a type needs besides, and no program can name, is a
+type of the same kind: `Hasher[T]` holds the functions that give the hash of
+a `T`.
 -/
 
 namespace MojoGrimoire.Core
@@ -14,16 +15,22 @@ namespace MojoGrimoire.Core
 /-- The name of the generic type `g` applied to the types written `args`. -/
 def appliedName (g : Name) (args : List String) : Name := g ++ "[" ++ ", ".intercalate args ++ "]"
 
-/-- The generic type that the name `s` applies, if any: `Hasher` of
-`Hasher[Bool]`. -/
+/-- The generic type that the name `s` applies, if any: `Dict` of
+`Dict[Int, Bool]`. -/
 def genericOf? (s : Name) : Option Name :=
   if s.endsWith "]" then some (s.takeWhile (· != '[')).toString else none
 
-/-- The generic types that a text of the library declares. -/
-def libraryGenerics : List Name := ["Hasher"]
+/-- The generic types that hold a hash table, the pairs of one and the hash of
+a value, with the number of their arguments. -/
+def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Hasher", 1)]
+
+/-- The number of the arguments of the generic type `g`, if it is one of
+`libraryGenerics`. -/
+def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
-def isLibraryName (s : Name) : Bool := s.startsWith "Hasher[" && s.endsWith "]"
+def isLibraryName (s : Name) : Bool :=
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"

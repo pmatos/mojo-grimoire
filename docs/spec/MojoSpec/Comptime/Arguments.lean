@@ -32,8 +32,9 @@ their types.
 
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
-takes a type that has each of them, and any other type is `typeMismatch`. A
-bound may be a constant that names several traits. A parameter with a type takes
+takes a type that has each of them, and any other type is `typeMismatch`. A name
+in the brackets that nothing declares is `unknownVariable`, also inside the type,
+`Box[List[Nope]]`, whatever the traits are. A bound may be a constant that names several traits. A parameter with a type takes
 a value, which converts to that type as an argument of a call does.
 :::
 
@@ -74,9 +75,9 @@ MojoGrimoire.Comptime.paramTy 1099369371294787228
 
 MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
-MojoGrimoire.Comptime.checkBounds 8167146946727614892
+MojoGrimoire.Comptime.checkBounds 10200488990265247920
 
-MojoGrimoire.Comptime.argumentFor 14934647546713163329
+MojoGrimoire.Comptime.argumentFor 7939283655542274841
 
 MojoGrimoire.Comptime.bindParams 1521050293783199254
 ```
