@@ -68,7 +68,9 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
 statement of a block on its own lines, $`\mathit{stmt}`, is one of the
 forms from $`\mathsf{if}` on or a $`\mathit{line}`. The value after `return` or
-`=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). The place $`p` written may be
+`=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). An expression on
+its own cannot start with a member of the expected type, $`.x`, since no type is
+expected there. The place $`p` written may be
 a call, `f(x) = e` or `s.m() += e`, which writes through the reference
 the call returns. A block follows
 a `:`: a line of simple statements, on the same line, or an indented
@@ -138,7 +140,7 @@ name declares a constant, which is described with the constants of a file.
 ```pins
 MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 14061816462510427165
+MojoGrimoire.Parse.simpleStmt 13768346882975461830
 
 MojoGrimoire.Parse.exprTail 5547303874886648305
 

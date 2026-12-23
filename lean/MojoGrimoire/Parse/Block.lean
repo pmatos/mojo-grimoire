@@ -43,7 +43,8 @@ open MojoGrimoire.Core
 mutual
 /-- Reads a simple statement, one that holds no block. A call written to,
 `f(x) = e` or `f(x) += e`, names the location that it returns (#1010). One
-that takes a tuple apart stands for several (`unpackStmts`, #1332). -/
+that takes a tuple apart stands for several (`unpackStmts`, #1332). None starts
+with a member of an expected type, `.x`, as a statement expects none. -/
 def simpleStmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
@@ -90,6 +91,7 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
       match (← peek), (← peek2) with
       | some (.sym "-"), _ | some (.sym "+"), _ | some (.sym "~"), _ | some (.ident "not"), _ =>
         pure [exprStmt (← expr n)]
+      | some (.sym "."), _ => fail "no type gives this member a meaning"
       | _, _ =>
         let first ← chain n
         if ← atSym "," then
