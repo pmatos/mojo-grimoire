@@ -7,7 +7,6 @@
     "simd/cv_bool_Scalarb": 1813,
     "simd/cv_float32_Scalarb": 1813,
     "simd/cv_int32_Scalarb": 1813,
-    "simd/e_lanemember": 1813,
     "simd/e_refparam": 1813,
     "simd/f_builtin": 1813,
     "simd/f_math": 1813,
@@ -28,7 +27,6 @@
     "simd/n_hash": 1813,
     "simd/o_matmul": 1813,
     "simd/p_fmt": 1813,
-    "simd/p_tstring": 1813,
     "simd/pb_import_bit": 1813,
     "simd/pb_infer_2": 1813,
     "simd/pb_infer_w4": 1813,
@@ -56,7 +54,6 @@
     "simd/x_brace": 1813,
     "simd/x_braces3": 1813,
     "simd/x_dtype_invalid": 1813,
-    "simd/x_dtype_set": 1813,
     "simd/x_len_list_only": 1813
   }
 }

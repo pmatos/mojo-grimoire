@@ -117,7 +117,7 @@ them.
 
 ## What the model does not do
 
-244 of the 267 probes agree with the model. The others, in
+245 of the 267 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - brackets that a signature leaves out, `x: SIMD` and `SIMD[_, 4]`, the rule of
@@ -127,8 +127,8 @@ them.
   `bo_overload_int`);
 - a literal as an operand of an operator of the program's own struct
   (`dt_mix_dunder`, `sc_struct_ops`);
-- a trait's constant in the signature of its methods (`bo_trait`), a t-string
-  (`bo_tstring`) and `match` (`dt_match`);
+- a trait's constant in the signature of its methods (`bo_trait`), and `match`
+  on types (`dt_match`);
 - the static methods of `DType`, `size_of`, three more types of numbers, `join`
   of vectors with an unknown number of lanes, and `Scalar[dt](x, x)`
   (`dt_static`, `dt_from_str2`, `bo_size`, `dt_size`, `dt_all_f`,

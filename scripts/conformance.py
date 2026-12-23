@@ -11,7 +11,8 @@ Each program `tests/conformance/AREA/NAME.mojo` has its expected result in
      "diagnostic": the compiler's first error, for a rejection}
 
 A rejection's class is found by matching the compiler's first error against
-the patterns of tests/conformance/diagnostics.json, in order; a diagnostic
+the patterns of tests/conformance/diagnostics.json and of the files beside it
+named diagnostics-FEATURE.json, which come first, in order; a diagnostic
 that none matches is recorded with the class null, and `record` lists it, so
 that a pattern is added for it. When the first error only says that a
 function could not be instantiated, the note that names the constraint
@@ -203,8 +204,11 @@ def recorded(program: Path) -> Result | None:
 
 
 def load_patterns(path: Path = SUITE / "diagnostics.json") -> list[tuple[str, str]]:
-    data = json.loads(path.read_text())
-    return [(entry["pattern"], entry["class"]) for entry in data["patterns"]]
+    """The patterns of `path`, after those of the files beside it for one
+    feature each, such as diagnostics-patterns.json."""
+    files = [*sorted(path.parent.glob(f"{path.stem}-*.json")), path]
+    entries = [e for file in files for e in json.loads(file.read_text())["patterns"]]
+    return [(entry["pattern"], entry["class"]) for entry in entries]
 
 
 # --- commands -------------------------------------------------------------

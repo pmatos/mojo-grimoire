@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Number
+import MojoGrimoire.Core.Program
 
 /-!
 The number that a `DType` holds at run time (#2052).
@@ -29,5 +30,12 @@ def dtypeCode : NumTy → Nat
 
 /-- The value of the field of `DType` that names the type (`dtypeCode`). -/
 def dtypeCodeValue (t : NumTy) : Number := .ofInt (.int .uint8) (dtypeCode t)
+
+/-- The field of `DType` that tells which type it names (`dtypeCode`). -/
+def dtypeField : Name := "_code"
+
+/-- Whether the struct `sd` is the one of the library (`MojoGrimoire.Parse.dtypeSource`), not one that a program
+declares. -/
+def isLibraryDType (sd : StructDecl) : Bool := sd.name == "DType" && sd.fields == [(dtypeField, .num (.int .uint8))]
 
 end MojoGrimoire.Core

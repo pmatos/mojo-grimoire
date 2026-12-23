@@ -79,7 +79,7 @@ def nonOperandKeywords : List String :=
 def startsOperand : Tok → Bool
   | .int _ | .float _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
+  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "==", templateOpen].contains s
   | .newline | .indent _ | .dedent => false
 
 /-- The callee of `is` or `is not`, read if the operator is there. -/

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.dtypeField MojoGrimoire.Parse.isLibraryDType MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.withDType
+:::readable MojoGrimoire.Parse.dtypeSource MojoGrimoire.Parse.usesDType MojoGrimoire.Parse.withDType
 *Rule: `DType` is a type like others.* A value of `DType` names a number type.
 It is copied implicitly, kept in variables, fields, lists and optional values,
 passed and returned, compared with `==` and `!=`, and used as a key:
@@ -44,10 +44,6 @@ the types of eight bits. `d.is_numeric()` holds for every type but `bool` and
 
 ```pins
 MojoGrimoire.Parse.dtypeSource 6336335687412820263
-
-MojoGrimoire.Parse.dtypeField 11768532838486161227
-
-MojoGrimoire.Parse.isLibraryDType 3331576697437077133
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 

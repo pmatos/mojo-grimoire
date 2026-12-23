@@ -18,9 +18,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The field of `DType` that tells which type it names (`dtypeCode`). -/
-def dtypeField : Name := "_code"
-
 /-- What the question `m` of `DType`, as in `dt.is_integral()`, answers for the
 number type `t`. The type of a boolean scalar is of none of these kinds. -/
 def dtypeAnswer? (t : NumTy) (m : Name) : Option Bool :=
@@ -61,10 +58,6 @@ def dtypeSource : String :=
     def write_repr_to(self, mut w: String):
         w.write(\"DType.\", self)
 " ++ String.join (dtypeQuestions.map question)
-
-/-- Whether the struct `sd` is the one of `dtypeSource`, not one that a program
-declares. -/
-def isLibraryDType (sd : StructDecl) : Bool := sd.name == "DType" && sd.fields == [(dtypeField, .num (.int .uint8))]
 
 /-- Whether the tokens hold a `DType` elsewhere than as `DType.int8` in the
 brackets of a type of numbers or of a conversion, or ask a number for its

@@ -10,6 +10,7 @@ import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.CaseErrors
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -146,6 +147,7 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
+  | .call "$star" [p] => if p matches .call "$any" [] || (patternName? p).isSome then none else some outsideRest
   | .call _ args => Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
@@ -323,12 +325,14 @@ reported where such code first stands. A function inside a function is outside
 the subset wherever it stands (`nestedLine`). -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some line := nestedLine 0 false .newline toks then throw (.outside ⟨line, outsideNested⟩)
+  let nested := (nestedLine 0 false .newline toks).map fun line => (⟨line, outsideNested⟩ : Outside)
+  if let some o := Outside.first nested (outsideCases toks) then throw (.outside o)
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let own := names raw
   let (raw, bodies) := withInput toks raw bodies
   let raw := withDType toks raw
   let library := (names raw).filter (!own.contains ·)
+  let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw declared toks then
     let outside (p : Program) : Option String :=
       let ds := (declaredOn line p).filter fun d => !library.contains (d.owner.getD d.decl.name)

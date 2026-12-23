@@ -240,7 +240,7 @@ def resolveStruct (prog : Program) :
             r ← resolveStruct prog fuel chain true r v
       if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
-      (allDecorators prog (if sd.trait then .trait else .struct) s).mapError (⟨s, ·⟩)
+      (allDecorators prog (if sd.trait then .trait else if prog.cases.any (·.name == s) then .caseType else .struct) s).mapError (⟨s, ·⟩)
       let mut held : List (List Name) := []
       if !defers && !waitingStruct sd then
         let queued := r.queue

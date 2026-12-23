@@ -211,7 +211,9 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   if let .call f [.str k] := e then
     if f == expectedMember then
       if t == .unknown then outside "a member of the type that is expected"
-      return ← (← memberMeaning r sc (.type t) k).elim (reject sc (.unknownAttribute (Print.tyText t) k)) pure
+      if let some m ← memberMeaning r sc (.type t) k then return m
+      -- A case of an `enum` is a value, which evaluation gives (#1810).
+      if (casesOf? (← get).out t).isNone then reject sc (.unknownAttribute (Print.tyText t) k)
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m

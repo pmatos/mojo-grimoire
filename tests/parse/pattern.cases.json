@@ -1,0 +1,12 @@
+{"template": "program.template", "page": "conformance-parse-order.md", "rows": {
+
+}, "cases": [
+{"name": "pattern_prose_deeper_case", "statements": ["def main():\n    var n = 2\n    match n:\n        case 1:\n            print(\"1\")\n          case 2:\n            print(\"2\")\n        case _:\n            pass"], "line": 6, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
+{"name": "pattern_prose_case_kw", "statements": ["enum E:\n    case a\n    case if\n\n\ndef main():\n    print(1)"], "line": 3, "diagnostic": "enum case must have the form 'case name'"},
+{"name": "pattern_prose_case_in_struct", "statements": ["struct S:\n    var a: Nope\n    case b\n\n\ndef main():\n    print(1)"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "pattern_prose_case_nl", "statements": ["enum E:\n    case\n        a\n    case b\n\n\ndef main():\n    print(E.a == E.b)"], "excused": "#1810", "line": 2, "diagnostic": "enum case must have the form 'case name'"},
+{"name": "pattern_prose_enum_nl", "statements": ["enum\n    E:\n    case a\n\n\ndef main():\n    print(1)"], "line": 2, "diagnostic": "identifier may not appear at the start of the line"},
+{"name": "pattern_prose_semi_enum", "statements": ["comptime A = 1; enum E:\n    case a\n\n\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'enum' statement must be on its own line"},
+{"name": "pattern_prose_no_cases", "statements": ["def main():\n    match 1:\n    print(\"a\")"], "line": 2, "diagnostic": "'match' statement must have at least one 'case' block"},
+{"name": "pattern_prose_stmt_first", "statements": ["def main():\n    match 1:\n        print(\"a\")\n        case _:\n            pass"], "line": 2, "diagnostic": "'match' statement must have at least one 'case' block"}
+]}

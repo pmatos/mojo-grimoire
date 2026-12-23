@@ -119,8 +119,9 @@ def repeatsFieldwise (sd : StructDecl) (fd : FunDecl) : Bool :=
   | _ => false
 
 /-- Whether the struct `sd` is `@fieldwise_init` and one of its
-initializers repeats the synthesized one (`repeatsFieldwise`). -/
+initializers repeats the synthesized one (`repeatsFieldwise`). The one of an
+`enum` or a `union` takes hidden fields, which none repeats (#1810). -/
 def repeatedFieldwise (sd : StructDecl) : Bool :=
-  sd.fieldwiseInit && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
+  sd.fieldwiseInit && !sd.fields.any (·.1 == tagField) && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
 
 end MojoGrimoire.Check

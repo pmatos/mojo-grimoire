@@ -150,7 +150,7 @@ def outputNumber (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
 
 /-- Writes the line of a `print` with the arguments `args` to the output that
 they name, and gives the temporaries that die after it. The values of a
-`write` on an output (`directMark`) go there one by one. -/
+`write` on an output (`TextLayout.directMark`) go there one by one. -/
 def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) : EvalM (List Value) := do
   let (given, output) := splitOutput args

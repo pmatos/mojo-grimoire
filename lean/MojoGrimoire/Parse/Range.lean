@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Compared
+import MojoGrimoire.Parse.Conversion
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.TupleValues
@@ -56,11 +57,23 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     | _, _ => result
   ⟨.index p i, result, computed⟩
 
+/-- The name of the place that a member of a type is, a value with no other
+name. A place whose name starts so is one of a source program. -/
+def typeMemberMark : Name := "$refmember"
+
+/-- The place of the value that `typeMember` gives for `p`, if it does: that of
+a temporary, which has no other name. -/
+def TyEnv.memberPlace (prog : Program) (env : TyEnv) (p : Place) : Option InferredPlace := do
+  let (e, t) ← env.typeMember prog p
+  pure ⟨.deref typeMemberMark e, t, false⟩
+
 /-- A subscript of a range produces a value, including where a
-reference is expected. Its getter has no setter and no origin. -/
+reference is expected. Its getter has no setter and no origin. So does a
+member of a type (`memberPlace`). -/
 def InferredPlace.read (p : InferredPlace) : Expr :=
   match p.place with
   | .index q i => if p.computed then .method q "__getitem__" [i] else .place p.place
+  | .deref x e => if x == typeMemberMark then e else .place p.place
   | _ => .place p.place
 
 /-- The annotation `range` on a range value names the overloaded

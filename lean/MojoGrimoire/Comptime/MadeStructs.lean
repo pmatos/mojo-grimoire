@@ -32,14 +32,24 @@ def runsDestructor (p : Program) : Nat → Ty → Bool
   | n + 1, .list t | n + 1, .array t _ => runsDestructor p n t
   | _, _ => false
 
+/-- The value of the type with cases `t` whose struct has these fields
+(`StructDecl.withCases`), as a call of its case with what that holds (#1810). -/
+def makeCase (t : CaseType) (fields : List (Name × Expr)) : Option Expr := do
+  let .int k ← fields.lookup tagField | none
+  let (c, _) ← t.cases[k.toNat]?
+  let held := (List.range fields.length).filterMap fun i => fields.lookup (caseField c i)
+  pure (.method (.var t.name) c (held.flatMap fun | .list _ es => es | _ => []))
+
 /-- Gives a value of the struct `x` of the program with these fields. It runs
 no initializer that the program declares: a struct with one gets another for
 this (`madeInit`), and so does one whose values have a destructor to run, since
-a call then tells a constant from another value (`madeConstant`). -/
+a call then tells a constant from another value (`madeConstant`). A value of a
+type with cases is made by its case (`makeCase`). -/
 def makeStruct (x : Name) (fields : List (Name × Expr)) : M Expr := do
   let out := (← get).out
   let i := out.structs.findIdx (·.name == x)
   let some sd := out.structs[i]? | outside "a struct that is not there"
+  if let some e := (out.cases.find? (·.name == x)).bind (makeCase · fields) then return e
   if sd.fieldwiseInit && sd.init.isNone && !runsDestructor out 100 (.struct x) then return .call x (fields.map (·.2))
   let args := .call madeMark [] :: fields.map (·.2)
   let has := (sd.replacedInits ++ sd.init.toList).any isMadeInit

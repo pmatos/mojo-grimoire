@@ -37,12 +37,6 @@ of a view $`a` only reads the elements. A parameter
 taken `mut` accepts no converted argument.
 :::
 
-:::readable MojoGrimoire.Parse.expectedDType?
-*Rule: a member of `DType` where one is expected.* `.int8` is `DType.int8` as the
-value of a variable, an argument, a result or an operand of `==` that has the
-type `DType`.
-:::
-
 :::readable MojoGrimoire.Parse.balanced MojoGrimoire.Parse.float64 (pin := MojoGrimoire.Parse.given)
 *Rule: a literal beside a number.* A literal operand takes the type of the
 other operand, on either side of the operator, but for a power.
@@ -97,7 +91,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 14142858343670024091
+MojoGrimoire.Parse.given 11905088797058969367
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
@@ -151,5 +145,4 @@ MojoGrimoire.Parse.readingView 14683855632774569090
 
 MojoGrimoire.Parse.laneGiven 4109783016742841306
 
-MojoGrimoire.Parse.expectedDType? 4593256132866873632
 ```
