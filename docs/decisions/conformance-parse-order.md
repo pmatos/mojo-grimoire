@@ -33,10 +33,10 @@ The probes of #1600 found that the compiler's order is finer, on the
 nightly 1.4.0.dev2026121305. Its second phase checks syntax and types
 together, so a type error comes before a syntax error of a later statement.
 Methods come after all free functions, and `import` statements belong to
-the first phase. The model follows this for a program of one file: it puts a
+the first phase. The model follows this: it puts a
 name that nothing declares in the place of each syntax error, and takes the
-first error of that program (`readProgram`, `lean/MojoGrimoire/Parse/FirstError.lean`). For a program of
-several files it still reports every syntax error first. The
+first error of that program (`readProgram`, `lean/MojoGrimoire/Parse/FirstError.lean`). In a program of several files,
+the errors of a declaration in another file come where it is needed. The
 [feature's README](../../tests/sweep/syntax/README.md) states the rule, in
 points 12 and 13. Its programs are in `tests/parse/syntax_N.cases.json`,
 each with the line of the compiler's first error. `excused` marks those for

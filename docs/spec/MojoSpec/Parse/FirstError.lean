@@ -28,7 +28,8 @@ syntax error. An error in a method that comes after a syntax error is therefore
 reported only when something before that error uses the method. Uses of values
 that are not initialized or were moved, and a missing `return`, need the whole
 function, so they come after every syntax error. When something in the file is
-outside the subset, the first syntax error in the order of the pieces is the one
+outside the subset, such as a type or a function of the library used as a value,
+the first syntax error in the order of the pieces is the one
 reported.
 :::
 

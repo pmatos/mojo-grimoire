@@ -104,21 +104,35 @@ before it checks a condition or reads a block. -/
 def headsAt (ts : List Token) (s : Start) : List Token :=
   ts.take s.index ++ chainHeads ts.length true (ts.drop s.index) ++ endBlocks (emptyBlock s.line) s.line s.opened
 
+/-- Whether the piece `p` has a syntax error of its own. -/
+def FilePiece.isBroken (p : FilePiece) : Bool := !(parseTokens (fileTokens [p])).isOk
+
 /-- The first syntax error of the file `ps`, and the piece it is in. -/
 def pieceError (ps : List FilePiece) : Option (PieceKey × SyntaxError) :=
   match parseTokens (fileTokens ps) with
   | .ok _ => none
-  | .error e => (pieceOfLine ps e.line).map (·, e)
+  | .error e => (pieceOfLine FilePiece.isBroken ps e.line).map (·, e)
 
 /-- The error in the piece at `k` of the file `ps` when its body is `body`, if
 it has one. -/
 def errorWith (ps : List FilePiece) (k : PieceKey) (body : List Token) : Option SyntaxError :=
   (pieceError (changePiece ps k ({ · with body }))).bind fun (k', e) => if k' == k then some e else none
 
+/-- The body `ts` of the function at `k` in the file `ps` with the syntax error
+`n` after a statement among `starts` that is complete before it, on its line. A
+`var` with only a name is not. -/
+def cutBehind (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (starts : List Start) :
+    Option (List Token) :=
+  starts.reverse.findSome? fun s =>
+    let line := (ts.drop s.index).takeWhile (·.tok != .newline)
+    (List.range line.length).reverse.findSome? fun i =>
+      let body := ts.take (s.index + i + 1) ++ ⟨.newline, s.line⟩ :: endBlocks (markedLine n s.line) s.line s.opened
+      if (s.word == "var" && i < 2) || (errorWith ps k body).isSome then none else some body
+
 /-- The body `ts` of the function at `k` in the file `ps` with its syntax error
 `e`, the error `n`, in the place of the statement that has it, and the error
 that comes first: `e`, or one in the conditions of a chain that holds this
-statement. -/
+statement. A statement that is complete before the error is checked first. -/
 def cutBody (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (e : SyntaxError) :
     List Token × SyntaxError :=
   let all := bodyStarts 0 true true [] [] ts
@@ -132,9 +146,11 @@ def cutBody (ps : List FilePiece) (k : PieceKey) (ts : List Token) (n : Nat) (e 
       let s ← starts.find? fun s => s.index == i && s.word == "if"
       let e ← errorWith ps k (headsAt ts s)
       some (cutAt n ts s, e)
-  chain.getD <| (starts.reverse.findSome? fun s =>
-    let body := cutAt n ts s
-    if (errorWith ps k body).isNone then some (body, e) else none).getD (markedLine n e.line, e)
+  chain.getD <|
+    if let some body := (if e.message == notAtEnd then cutBehind ps k ts n starts else none) then (body, e) else
+    (starts.reverse.findSome? fun s =>
+      let body := cutAt n ts s
+      if (errorWith ps k body).isNone then some (body, e) else none).getD (markedLine n e.line, e)
 
 /-- Whether the piece `p` has the name of a syntax error in its header. -/
 def Piece.isMarked (p : Piece) : Bool := p.head.any fun t => match t.tok with
@@ -153,8 +169,9 @@ def markedFunction (n line : Nat) (name : Name) (member : Bool) : Piece :=
 /-- The declaration `p` at file scope with the syntax error `n` in the place of
 its signature: the signature of a function, the value of a constant, a trait
 that a trait or a struct inherits from, or, if `header` holds, the fields of a
-struct whose header stays. -/
-def markedItem (n : Nat) (header : Bool) (p : FilePiece) : FilePiece :=
+struct whose header stays, with its initializers if the error is one of a field
+(`field`). -/
+def markedItem (n : Nat) (header field : Bool) (p : FilePiece) : FilePiece :=
   let line := (p.head.head?.map (·.line)).getD 0
   let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
   match p.word with
@@ -165,9 +182,16 @@ def markedItem (n : Nat) (header : Bool) (p : FilePiece) : FilePiece :=
     if header && word == "struct" then
       let head := (p.head.reverse.dropWhile fun t => t.tok == .newline || t.tok matches .indent _).reverse
       { p with head := head ++ at_ [.newline, .indent 1], body := at_ [.dedent]
-               members := [{ head := at_ [.ident "var", .ident "$f", .sym ":", .ident (syntaxName n), .newline] }] }
+               members := { head := at_ [.ident "var", .ident "$f", .sym ":", .ident (syntaxName n), .newline] } ::
+                 if field then p.members.filter fun m => m.word == "def" && m.name == "__init__" else [] }
     else { p with head := at_ [.ident word, .ident p.name, .sym "(", .ident (syntaxName n), .sym ")", .sym ":"]
                   members := [], body := emptyBlock line }
+
+/-- Whether the error on the line `line` is one inside a field of the type `p`,
+whose members all start as members do. -/
+def FilePiece.errorInField (p : FilePiece) (line : Nat) : Bool :=
+  (walkLines memberLineError true {} (p.members.flatMap Piece.tokens)).isNone &&
+    ((p.members.filter (·.startsBy line)).getLast?.any fun m => m.word == "var" && !leftOf p.column line m.tokens)
 
 /-- The method or constant `m` of a type with the syntax error `n` in the place
 of its signature or of its value. -/
@@ -183,11 +207,12 @@ structure FirstSyntax where
   error : SyntaxError
   errors : List SyntaxError
 
-/-- The errors `f?`, if any, and the one `e` at `k`. -/
-def FirstSyntax.add (f? : Option FirstSyntax) (k : PieceKey) (e : SyntaxError) : FirstSyntax :=
+/-- The errors `f?`, if any, and the one `e` at `k`, where the first `mains`
+declarations are those of the main file. -/
+def FirstSyntax.add (mains : Nat) (f? : Option FirstSyntax) (k : PieceKey) (e : SyntaxError) : FirstSyntax :=
   match f? with
   | none => { key := k, error := e, errors := [e] }
-  | some f => if k.before f.key then { key := k, error := e, errors := e :: f.errors }
+  | some f => if k.before mains f.key then { key := k, error := e, errors := e :: f.errors }
       else { f with errors := e :: f.errors }
 
 /-- Cuts what stands at the error `e` after a field or a constant of a type
@@ -213,27 +238,28 @@ def cutAfterMember (ps : List FilePiece) (k : PieceKey) (n : Nat) (e : SyntaxErr
 /-- Puts a name in the place of each syntax error of the file `ps`: in a
 function at the statement that has it, in a type after the member that it
 follows, and for one in a signature, or in the members of a type, in the place
-of this. -/
-def cutErrors : Nat → List FilePiece → Option FirstSyntax → Option (List FilePiece × FirstSyntax)
+of this. The first `mains` declarations are those of the main file. -/
+def cutErrors (mains : Nat) : Nat → List FilePiece → Option FirstSyntax → Option (List FilePiece × FirstSyntax)
   | 0, _, _ => none
   | fuel + 1, ps, found => match parseTokens (fileTokens ps) with
     | .ok _ => found.map (ps, ·)
     | .error e => do
-      let k ← pieceOfLine ps e.line
+      let k ← pieceOfLine FilePiece.isBroken ps e.line
       let p ← pieceAt ps k
       let n := (found.map (·.errors.length)).getD 0
       if p.word == "def" && (errorWith ps k (emptyBlock e.line)).isNone then
         let (body, e) := cutBody ps k p.body n e
-        cutErrors fuel (changePiece ps k ({ · with body })) (FirstSyntax.add found k e)
+        cutErrors mains fuel (changePiece ps k ({ · with body })) (FirstSyntax.add mains found k e)
       else if let some (ps, k) := cutAfterMember ps k n e then
-        cutErrors fuel ps (FirstSyntax.add found k e)
+        cutErrors mains fuel ps (FirstSyntax.add mains found k e)
       else
         let tries := match k.member with
-          | none => [true, false].map fun header => ps.modify k.item (markedItem n header)
+          | none => [true, false].map fun header =>
+              ps.modify k.item fun p => markedItem n header (p.errorInField e.line) p
           | some _ => [changePiece ps k (markedMember n)]
         let ps := (tries.find? fun ps => (pieceError ps).all (·.1 != k)).getD
           (changePiece ps k ({ · with gone := true }))
-        cutErrors fuel ps (FirstSyntax.add found k e)
+        cutErrors mains fuel ps (FirstSyntax.add mains found k e)
 
 /-- The names that the tokens `ts` hold. -/
 def namesIn (ts : List Token) : List Name := ts.filterMap fun t => match t.tok with
@@ -248,8 +274,8 @@ def onlyDots (ts : List Token) : Bool := ts.all fun t =>
 /-- The file `ps` with nothing after the first error `f`: the bodies there are
 empty, and what nothing before it uses is left out. Only the signatures and
 the fields of the rest are read earlier than their place. -/
-def emptyLater (ps : List FilePiece) (f : FirstSyntax) : List FilePiece :=
-  let later (k : PieceKey) : Bool := f.key.before k
+def emptyLater (mains : Nat) (ps : List FilePiece) (f : FirstSyntax) : List FilePiece :=
+  let later (k : PieceKey) : Bool := f.key.before mains k
   let empty (k : PieceKey) (p : Piece) : Piece :=
     if p.word == "def" && later k && !onlyDots p.body then { p with body := emptyBlock 0 } else p
   let ps := ps.zipIdx.map fun (p, i) =>
@@ -264,10 +290,13 @@ def emptyLater (ps : List FilePiece) (f : FirstSyntax) : List FilePiece :=
   ps.zipIdx.map fun (p, i) => if kept used p i then p else { p with gone := true }
 
 /-- The file of the tokens `ts`, which has a syntax error, with a name in the
-place of each, and the errors, if the pieces that have them can be told. -/
-def cutFile (ts : List Token) : Option (List FilePiece × FirstSyntax) := do
+place of each, and the errors, if the pieces that have them can be told. In a
+program of several files `mark` marks the names of the other files, whose
+declarations come after those of the main file. -/
+def cutFile (mark : String) (ts : List Token) : Option (List FilePiece × FirstSyntax) := do
   let ps := filePieces ts
-  let (ps, f) ← cutErrors (3 * ps.length + (ps.map (·.members.length)).sum * 2 + 2) ps none
-  some (emptyLater ps f, f)
+  let mains := ps.findIdx (ofOtherFile mark ·.name)
+  let (ps, f) ← cutErrors mains (3 * ps.length + (ps.map (·.members.length)).sum * 2 + 2) ps none
+  some (emptyLater mains ps f, f)
 
 end MojoGrimoire.Parse

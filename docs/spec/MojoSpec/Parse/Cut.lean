@@ -30,20 +30,25 @@ stands in its place and ends the body: each block that is open there ends with
 it, and an open `try` gets an empty `except`.
 :::
 
-:::readable MojoGrimoire.Parse.chainHeads MojoGrimoire.Parse.headsAt MojoGrimoire.Parse.pieceError MojoGrimoire.Parse.errorWith MojoGrimoire.Parse.cutBody
+:::readable MojoGrimoire.Parse.chainHeads MojoGrimoire.Parse.headsAt MojoGrimoire.Parse.FilePiece.isBroken MojoGrimoire.Parse.pieceError MojoGrimoire.Parse.errorWith MojoGrimoire.Parse.cutBehind MojoGrimoire.Parse.cutBody
 *Rule: the statement with the error.* The error of a body is at the last
 statement without which the body has none. The conditions of a chain of `if`,
 `elif` and `else` are read before all of its blocks. So an error in a later
 condition, or a missing `:` after `else`, comes before the errors in the
 blocks above it, and it stands in the place of the whole chain.
+
+When a statement is complete and something follows it on its line, the statement
+stays and the error stands after it. So in `nosuch y` the unknown `nosuch` comes
+first. A `var` with only a name is not complete.
 :::
 
-:::readable MojoGrimoire.Parse.Piece.isMarked MojoGrimoire.Parse.markedFunction MojoGrimoire.Parse.markedItem MojoGrimoire.Parse.markedMember
+:::readable MojoGrimoire.Parse.Piece.isMarked MojoGrimoire.Parse.markedFunction MojoGrimoire.Parse.markedItem MojoGrimoire.Parse.FilePiece.errorInField MojoGrimoire.Parse.markedMember
 *Definition: an error outside a body.* An error in the signature of a function is
 one in the type of its parameters, and an error in a constant is its value. An
 error in the header of a type counts as a trait that the type names, so it is
 found where the type is first used. An error among the fields counts as the type
-of a field.
+of a field, which comes after the signatures of the initializers. Where a member
+is none, or has no name, not even these are read.
 :::
 
 :::readable MojoGrimoire.Parse.FirstSyntax MojoGrimoire.Parse.FirstSyntax.add MojoGrimoire.Parse.cutAfterMember MojoGrimoire.Parse.cutErrors
@@ -58,10 +63,17 @@ members' column is an error among the fields.
 *Definition: the file up to the first error.* The bodies after the first
 syntax error in the order of the pieces are empty, and the declarations after it
 that nothing before it uses are left out. A method whose body is `...` keeps it,
-as a trait requires it.
+as a trait requires it. In a program of several files the declarations of the
+main file, members included, come before those of the others.
 :::
 
 ```pins
+MojoGrimoire.Parse.FilePiece.isBroken 0
+
+MojoGrimoire.Parse.cutBehind 0
+
+MojoGrimoire.Parse.FilePiece.errorInField 0
+
 MojoGrimoire.Parse.syntaxPrefix 1289125699537322682
 
 MojoGrimoire.Parse.syntaxName 2441883186114165768

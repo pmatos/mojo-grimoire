@@ -63,6 +63,16 @@ private def unknown : Option (String ⊕ Nat) := some (.inl "unknownVariable")
 #guard first ["trait T:", "    var x: Nope", "def main():", "    print(1 +)"] == some (.inl "invalidType")
 #guard first ["def main():", "    print(1 +)", "trait T:", "    var x: Int"] == some (.inr 2)
 
+-- What follows a complete statement on its line is an error after it.
+#guard first ["def main():", "    print(nosuch) y"] == unknown
+#guard first ["def main():", "    var k = 0", "    k nosuch"] == some (.inr 3)
+#guard first ["def main():", "    if nosuch y:", "        pass"] == some (.inr 2)
+#guard first ["def main():", "    print print(1)"] == some (.inr 2)
+
+-- The initializers' signatures come before a field, and after what is no member.
+#guard first ["struct M:", "    var x Int", "    def __init__(out self, y: Nope):", "        pass", "def main():", "    pass"] == unknown
+#guard first ["struct M:", "    print(1)", "    def __init__(out self, y: Nope):", "        pass", "def main():", "    pass"] == some (.inr 2)
+
 -- What needs the whole function comes after every syntax error.
 #guard first ["def main():", "    var x: Int", "    print(x)", "    print(1 +)"] == some (.inr 4)
 

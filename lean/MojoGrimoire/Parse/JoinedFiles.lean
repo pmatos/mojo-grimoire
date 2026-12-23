@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ModuleMembers
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Parse.FirstError
 
 /-!
 A program of several files as one (#1817).
@@ -193,10 +194,10 @@ def JoinedFiles.place (j : JoinedFiles) (line : Nat) : List Name × Nat :=
 def JoinedFiles.errorOf (j : JoinedFiles) (n : Name) : Option LinkError :=
   (List.range j.errors.length).findSome? fun i => if errorName j.mark i == n then j.errors[i]? else none
 
-/-- Parses the joined text into a program of the subset, as `parseSubset`
-does the text of one file. -/
+/-- Parses the joined text into a program of the subset, or gives its first
+error, as `readProgram` does the text of one file. -/
 def JoinedFiles.parse (j : JoinedFiles) : Except ReadError Program := do
-  let (raw, bodies, declared) ← (parseTokens j.tokens).mapError ReadError.syntax
+  let (raw, bodies, declared) ← (parseTokens j.tokens).mapError (firstError j.mark j.tokens)
   subsetProgram j.tokens { raw with mark := j.mark } bodies declared
 
 end MojoGrimoire.Parse

@@ -133,8 +133,12 @@ structure PieceKey where
   member : Option Nat := none
   deriving BEq
 
-/-- Whether the piece at `a` comes before the one at `b`. -/
-def PieceKey.before (a b : PieceKey) : Bool :=
+/-- Whether the piece at `a` comes before the one at `b`, where the first
+`mains` declarations are those of the main file, whose members come before the
+other files. -/
+def PieceKey.before (mains : Nat) (a b : PieceKey) : Bool :=
+  if a.item < mains && b.item ≥ mains then true else
+  if a.item ≥ mains && b.item < mains then false else
   match a.member, b.member with
   | none, none => a.item < b.item
   | none, some _ => true
@@ -187,9 +191,13 @@ def leftOf (column line : Nat) (ts : List Token) : Bool := ts.any fun t => match
 /-- Which piece of the file `ps` the line `line` belongs to: the last that
 starts there or before, and a type itself for a field, for a member that has
 no name or is none (`memberLineError`), or for a line that stands left of the
-members. -/
-def pieceOfLine (ps : List FilePiece) (line : Nat) : Option PieceKey := do
-  let (p, i) ← (ps.zipIdx.filter (·.1.startsBy line)).getLast?
+members. Of several on one line, it is the first that is `broken`. -/
+def pieceOfLine (broken : FilePiece → Bool) (ps : List FilePiece) (line : Nat) : Option PieceKey := do
+  let start (p : FilePiece) : Nat := (p.head.head?.map (·.line)).getD 0
+  let before := ps.zipIdx.filter (·.1.startsBy line)
+  let top := (before.map (start ·.1)).foldl max 0
+  let last := before.filter (start ·.1 == top)
+  let (p, i) ← (if last.length ≤ 1 then none else last.find? (broken ·.1)) <|> last.getLast?
   if (walkLines memberLineError true {} (p.members.flatMap Piece.tokens)).isSome then return { item := i }
   let some (m, j) := (p.members.zipIdx.filter (·.1.startsBy line)).getLast? | some { item := i }
   some { item := i, member := if m.isLate && !leftOf p.column line m.tokens then some j else none }

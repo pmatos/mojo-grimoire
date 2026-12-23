@@ -43,14 +43,16 @@ members left has the body `pass`.
 :::readable MojoGrimoire.Parse.PieceKey MojoGrimoire.Parse.PieceKey.before MojoGrimoire.Parse.pieceAt MojoGrimoire.Parse.changePiece MojoGrimoire.Parse.Piece.isLate MojoGrimoire.Parse.pieceOrder
 *Rule: the order of the pieces.* The functions, the types and the constants at
 file scope come first, from top to bottom, and a type with its fields. After all
-of them come the methods and the constants of the types, from top to bottom.
+of them come the methods and the constants of the types, from top to bottom. In a
+program of several files the main file goes through all of this first.
 :::
 
 :::readable MojoGrimoire.Parse.Piece.startsBy MojoGrimoire.Parse.FilePiece.column MojoGrimoire.Parse.leftOf MojoGrimoire.Parse.pieceOfLine
 *Definition: the piece of a line.* A line belongs to the last piece that starts
 on it or before it. A field belongs to its type, and so does a member that is an
 error as a member, by its name or its first word. A line that stands left of the
-members' column, but not at the column of the type, belongs to the type too.
+members' column, but not at the column of the type, belongs to the type too. Of several
+declarations on one line, the first with an error has the line.
 :::
 
 ```pins

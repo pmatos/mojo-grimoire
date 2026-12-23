@@ -201,7 +201,8 @@ own; only their words are reserved here.
     2. The declarations from top to bottom, **syntax and types together**.
        A free function: its signature, then its body, statement by
        statement. A struct or trait: its header, the syntax of all members,
-       then the types of its fields. A `comptime` constant. What follows a
+       then the signatures of its initializers (`or_init_before_field`), then
+       its fields. A `comptime` constant. What follows a
        complete field or constant of a type on its line is an error of the
        next step (`or_field_junk_two`, `or_const_junk_used`). A trait with a
        field is an error at its header (`or_trait_field_type`).
@@ -218,7 +219,9 @@ own; only their words are reserved here.
     fields are read at that use (`ko_call_badsig_after`), and their errors
     come then; its body waits for its turn (`ko_call_badbody`).
 
-    In a statement, the syntax comes before the types. A chain of `if`,
+    In a statement, the syntax comes before the types. What follows a complete
+    statement on its line is an error after it: in `nosuch y` the unknown
+    `nosuch` comes first (`or_junk_*`). A chain of `if`,
     `elif` and `else` is read in two passes: first all conditions, stepping
     over the bodies, and the `:` of the `else` (`syntax_prose_or_chain_else_colon`),
     then each condition's type and its body in turn
@@ -245,10 +248,11 @@ own; only their words are reserved here.
     the line before (`ly_struct_nl_var` against `ly_struct_nl_self`). After
     `def` any word counts as the name (`ly_def_nl_var`).
 
-The model differs in point 12 for a program of several files, where it reports
-any syntax error before any type error. It also differs where a constant of a
-type ends in an operator (`or_const_bad_value`): it takes the error, which is
-reported at the next token, for one of the next declaration.
+The model differs in point 12 where a constant of a type ends in an operator
+(`or_const_bad_value`): it takes the error, which is reported at the next token,
+for one of the next declaration. In a program of several files a declaration
+of another file is read where it is needed
+([modules-order](../modules-order/README.md)), and its syntax errors come then.
 
 ## Errors with no class yet
 
@@ -280,9 +284,8 @@ with the misses of each round fixed before the next:
 | 3 | 480 | 8 |
 | 4 | 400 | 2 |
 
-The first round found the dropped text of point 4. After the last fixes,
-two of the 1,420 are left. In both, the error is in a declaration that an
-earlier body uses, which the predictor does not follow (point 12). When
+After the last fixes, two of the 1,420 are left, with an error in a
+declaration that an earlier body uses, which the predictor does not follow. When
 the compiler's first error was one of types, the predictor's syntax error,
 if any, was looked for among the compiler's later errors.
 
@@ -302,7 +305,7 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done, with 1293 probes here and 542 in
+Steps 1 to 3 of the loop are done, with 1300 probes here and 547 in
 `tests/parse/`, all recorded. Step 4, the model, comes in three parts:
 
 - Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
@@ -314,8 +317,7 @@ Steps 1 to 3 of the loop are done, with 1293 probes here and 542 in
   `for` (`as_f_elem`), a method of a literal number or of an operator's
   result (`rs_ti_1`, `rs_h2`) and the type of a literal number (`to_y3`).
 - The order of point 12, where a type error can come before a syntax error
-  (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done for
-  programs of one file, but for `or_const_bad_value` and `or_for_iter_body` (a
+  (`Parse/Pieces.lean`, `Parse/Cut.lean`, `Parse/FirstError.lean`), is done, but for `or_const_bad_value` and `or_for_iter_body` (a
   loop over an unknown name is outside the subset). The model takes each syntax
   error for a name that nothing declares, at its place, and reports the first
   error that this program has. Of 8,000 random programs
@@ -324,9 +326,8 @@ Steps 1 to 3 of the loop are done, with 1293 probes here and 542 in
   model has not (#937). Of 4,210 programs of the test suite that were broken at
   random, once or twice, compiler and model agree on 4,051, on the line of a
   syntax error or on the class of another. The second half of them, 2,099, was
-  not looked at while the model was written: 2,006 agreed at once. Most of the
-  others need words outside this feature, such as set literals, or have a line
-  that the compiler reads on past its first error.
+  compared only when the model was written: 2,006 agreed at once. Of 864 random
+  programs of two or three files, all but 5 agree.
 
 The model disagrees with 299 of the probes here, listed in `behind.json`, and
 reports another line for 18 of those in `tests/parse/`, marked `excused`.
