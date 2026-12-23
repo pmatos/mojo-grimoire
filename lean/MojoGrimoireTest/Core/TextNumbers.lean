@@ -24,7 +24,7 @@ private def fails (text : String) (base : Int) : Bool :=
 
 -- The base 0 takes the base from the prefix.
 #guard reads "0x1f" 0 31 && reads "0b101" 0 5 && reads "0o17" 0 15 && reads "12" 0 12
-#guard reads "0" 0 0 && reads "0_0" 0 0 && fails "012" 0 && fails "0 " 0
+#guard reads "0" 0 0 && reads "0_0" 0 0 && fails "012" 0 && reads " 0 " 0 0
 
 #guard fails "1" 1 && fails "1" 37 && fails "1" (-2)
 

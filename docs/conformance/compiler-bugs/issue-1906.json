@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] [stdlib] `Atomic.compare_exchange` with a release failure ordering crashes the compiler\n\n### Bug description\n\nA release ordering makes no sense for the failure case of `compare_exchange`, which only reads. `Atomic.load` with such an ordering is rejected with a clear error. `compare_exchange` crashes the compiler: LLVM finds a broken module and aborts. `Ordering.acquire_release` does the same.\n\n### Steps to reproduce\n\n```mojo\nfrom std.atomic import Atomic, Ordering\n\n\ndef main():\n    var a = Atomic[Int64](1)\n    var x = Int64(3)\n    print(a.compare_exchange[failure_ordering=Ordering.release](x, 5))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nAn error such as the one of `a.load[ordering=Ordering.release]()`:\n\n```\nerror: 'pop.load' op invalid atomic ordering 'release' for load operation. Valid orderings are: unordered, monotonic, acquire, seq_cst\n```\n\n### Actual behavior\n\n```\nBasic Block in function 'main' does not have terminator!\nlabel %8\nLLVM ERROR: Broken module found, compilation aborted!\n```\n\nand a stack dump. The same happens with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] [stdlib] `Atomic.compare_exchange` with a release failure ordering crashes the compiler\n\n### Bug description\n\nA release ordering makes no sense for the failure case of `compare_exchange`, which only reads. `Atomic.load` with such an ordering is rejected with a clear error. `compare_exchange` crashes the compiler: LLVM finds a broken module and aborts. `Ordering.acquire_release` does the same.\n\n### Steps to reproduce\n\n```mojo\nfrom std.atomic import Atomic, Ordering\n\n\ndef main():\n    var a = Atomic[Int64](1)\n    var x = Int64(3)\n    print(a.compare_exchange[failure_ordering=Ordering.release](x, 5))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nAn error such as the one of `a.load[ordering=Ordering.release]()`:\n\n```\nerror: 'pop.load' op invalid atomic ordering 'release' for load operation. Valid orderings are: unordered, monotonic, acquire, seq_cst\n```\n\n### Actual behavior\n\n```\nBasic Block in function 'main' does not have terminator!\nlabel %8\nLLVM ERROR: Broken module found, compilation aborted!\n```\n\nand a stack dump. The same happens with `-O0`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -29,9 +29,9 @@
     "notes": "proposed as a bug, not ruled; a crash is never meant"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
+    "version": "1.4.0.dev2026122205",
     "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

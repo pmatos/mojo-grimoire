@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Checksum
+import MojoGrimoireGen.Changes
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Comptime.Program
@@ -46,7 +46,9 @@ fits. Every class of the file is reached:
   parameter with `^` or leaves it;
 - `unprovenConstraint`, `notMaterializable`, `failedEvaluation`,
   `transferFromConstant` and `invalidParameter` by compile-time code of its
-  own (`comptimeCode`).
+  own (`comptimeCode`);
+- `invalidDecorator` and `inlinedRecursion` by a function with a decorator
+  (`decorated`).
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -74,20 +76,6 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)
-
-/-- `prog` with its declarations in the default order, after one was added
-or changed. -/
-def reorder (prog : Program) : Program := { prog with order := { prog with order := [] }.declOrder }
-
-/-- `prog` with the statements `ss` at the end of `main`. -/
-def atEnd (prog : Program) (ss : List Stmt) : Program :=
-  { prog with funs := prog.funs.map fun fd =>
-      if fd.name == "main" then { fd with body := fd.body ++ ss } else fd }
-
-/-- `prog` with the function `fd` added before `main`. -/
-def addFun (prog : Program) (fd : FunDecl) : Program :=
-  let (mains, others) := prog.funs.partition (·.name == "main")
-  reorder { prog with funs := others ++ [fd] ++ mains }
 
 /-- `prog` with the struct `sd` added after its own. -/
 def addStruct (prog : Program) (sd : StructDecl) : Program :=
@@ -334,7 +322,7 @@ def comptimeCode : List (String × (Program → Program)) := [
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated
 
 /-- The rejection of the program `prog` as parsed, whose compile-time code, if
 it has any, is read first. -/

@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Chained comparison `a < s[i] < c` calls `__getitem__` twice when the type also has `__setitem__`\n\n### Bug description\n\nThe manual says of `a < b < c`: \"The middle value is evaluated once, not twice.\" When the middle value is a subscript of a type with both `__getitem__` and `__setitem__`, the getter runs once for each comparison. With no `__setitem__` it runs once. The same happens with `__getattr__` and `__setattr__`, and to every middle operand of a longer chain.\n\n### Steps to reproduce\n\n```mojo\nstruct Sensor:\n    var reads: Int\n\n    def __init__(out self):\n        self.reads = 0\n\n    def __getitem__(mut self, i: Int) -> Int:\n        self.reads += 1\n        return self.reads\n\n    def __setitem__(mut self, i: Int, value: Int):\n        pass\n\n\ndef main():\n    var s = Sensor()\n    print(0 < s[0] < 2)\n    print(\"reads:\", s.reads)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Actual behavior\n\nIt prints the same with `-O0`:\n\n```console\nFalse\nreads: 2\n```\n\nThe first comparison sees `1` and the second sees `2`.\n\n### Expected behavior\n\n```console\nTrue\nreads: 1\n```\n\nThat is what it prints when `__setitem__` is removed.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Chained comparison `a < s[i] < c` calls `__getitem__` twice when the type also has `__setitem__`\n\n### Bug description\n\nThe manual says of `a < b < c`: \"The middle value is evaluated once, not twice.\" When the middle value is a subscript of a type with both `__getitem__` and `__setitem__`, the getter runs once for each comparison. With no `__setitem__` it runs once. The same happens with `__getattr__` and `__setattr__`, and to every middle operand of a longer chain.\n\n### Steps to reproduce\n\n```mojo\nstruct Sensor:\n    var reads: Int\n\n    def __init__(out self):\n        self.reads = 0\n\n    def __getitem__(mut self, i: Int) -> Int:\n        self.reads += 1\n        return self.reads\n\n    def __setitem__(mut self, i: Int, value: Int):\n        pass\n\n\ndef main():\n    var s = Sensor()\n    print(0 < s[0] < 2)\n    print(\"reads:\", s.reads)\n```\n\nRun `mojo build repro.mojo -o repro && ./repro`.\n\n### Actual behavior\n\nIt prints the same with `-O0`:\n\n```console\nFalse\nreads: 2\n```\n\nThe first comparison sees `1` and the second sees `2`.\n\n### Expected behavior\n\n```console\nTrue\nreads: 1\n```\n\nThat is what it prints when `__setitem__` is removed.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -31,9 +31,9 @@
     "notes": "if Modular says that this is meant, it is not a bug, and rule 5 of tests/sweep/chains/README.md stands"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the same with -O0 and -O3; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

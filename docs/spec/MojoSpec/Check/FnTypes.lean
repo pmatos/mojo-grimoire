@@ -19,7 +19,7 @@ what a caller may do with it.
 :::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
 *Definition: the type of a function value.* The type of the function `f`
 used as a value has `f`'s parameters, but an `out` one, each with its
-name, convention and type, then `f`'s result, which an `out` parameter
+name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
 gives when there is one, and whether `f` raises. A value of a function
 type is called with the parameters of its type, where a parameter written
 with no name has the empty name, and the call gives a value of the
@@ -30,7 +30,8 @@ call of a value is larger than its callee and its arguments.
 :::readable MojoGrimoire.Check.sameShape MojoGrimoire.Check.paramsSameShape
 *Definition: types of the same shape.* Two types have the same shape when
 they are the same but for the names of the parameters of the function
-types inside them. This comparison follows function parameters and
+types inside them, where a keyword-only parameter must have the name of the
+other's. This comparison follows function parameters and
 results. When binding a place, it also follows list and array element
 types at every depth. Arrays must have equal lengths. For conversions,
 collections require identical element types, including parameter names.
@@ -39,7 +40,9 @@ collections require identical element types, including parameter names.
 :::readable MojoGrimoire.Check.convAccepts MojoGrimoire.Check.fnParamsConvert MojoGrimoire.Check.nameConverts
 *Definition: conversion of a function's name.* A function named as a
 value, of the function type $`a`, converts to the function type $`e` when
-both have as many parameters, each of the same shape as the other's, with
+both have as many parameters, each of the same shape as the other's, of a name
+that agrees with the other's where either is keyword-only, whatever their
+markers and default values, with
 a convention that takes what the other's is given: the same convention,
 or `read` for any, since a function that reads a parameter may also be
 given one that the caller moves or lends mutably. The results have the
@@ -72,19 +75,19 @@ function type does.
 :::
 
 ```pins
-MojoGrimoire.Check.funTy 14298453428014886278
+MojoGrimoire.Check.funTy 17661297558085355100
 
-MojoGrimoire.Check.fnParamList 7348618422858438133
+MojoGrimoire.Check.fnParamList 88369794800702570
 
 MojoGrimoire.Check.fnSig 14596537994582197967
 
 MojoGrimoire.Check.sameShape 7075873788415259058
 
-MojoGrimoire.Check.paramsSameShape 9103089384138107922
+MojoGrimoire.Check.paramsSameShape 912197420664187969
 
 MojoGrimoire.Check.convAccepts 1786276331656232139
 
-MojoGrimoire.Check.fnParamsConvert 15663395377801801453
+MojoGrimoire.Check.fnParamsConvert 16336728071945060020
 
 MojoGrimoire.Check.fnConverts 5380705042433383725
 
@@ -100,7 +103,7 @@ MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
 MojoGrimoire.Check.nameConverts 8032218730512518889
 
-MojoGrimoire.Check.paramsRenamed 6941091007404159799
+MojoGrimoire.Check.paramsRenamed 2224136646645580364
 
 MojoGrimoire.Check.converts 5914959116110552949
 

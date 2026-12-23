@@ -125,7 +125,10 @@ of these classes, each with the names or types it concerns:
   not copied implicitly (`notMaterializable`), code that fails when it runs at
   compile time (`failedEvaluation`), a transfer out of a constant or a type
   (`transferFromConstant`), and a parameter in brackets with no type, or with
-  no default value after one that has one (`invalidParameter`).
+  no default value after one that has one (`invalidParameter`);
+* decorators: one that its declaration cannot have, whose arguments it does
+  not take, or that contradicts another (`invalidDecorator`), and a function
+  that is always inlined and calls itself (`inlinedRecursion`).
 :::
 
 :::readable MojoGrimoire.Check.Rejection
@@ -136,7 +139,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 9446761171583738885
+MojoGrimoire.Check.CheckError 15799770989375454964
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

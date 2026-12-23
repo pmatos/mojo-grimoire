@@ -75,8 +75,11 @@ This rule explains the recorded result of every probe in this folder.
    - `atol(t, base)` takes a base from 2 to 36, or 0, with the letters in
      either case. `0x`, `0o` and `0b` are allowed when they fit the base, and
      choose it for base 0, where a plain number is decimal. One that begins
-     with 0 may hold only `0` and `_` up to the end of the text, so even
-     `atol("0 ", 0)` raises (`nm_atol`, `nm_atol_base`).
+     with 0 may hold only `0` and `_` up to the end of the text (`nm_atol`,
+     `nm_atol_base`). So base 0 rejects a zero with whitespace after it,
+     `atol("0 ", 0)`: a likely bug,
+     [issue-1820-atol-zero.json](../../../docs/conformance/compiler-bugs/issue-1820-atol-zero.json),
+     so no probe holds it.
    - The messages are `String is not convertible to integer with base 10:
      '12a'`, with the text as it is between the quotes, and one of its own for
      a number that doesn't fit an `Int`. That one comes as soon as the

@@ -120,7 +120,6 @@ private def misread (ds : List String) : Bool := (parse (source ds ["pass"])) ma
 
 -- The decorator stands before an `__init__` that takes one positional
 -- argument.
-#guard misread ["@implicit", "def f(n: Int):", "    pass"]
 #guard misread ["struct S:", "    @implicit", "    def m(self):", "        pass"]
 #guard misread ["struct S:", "    @implicit", "    def __init__(out self):", "        pass"]
 #guard misread ["struct S:", "    @implicit", "    def __init__(out self, a: Int, b: Int):", "        pass"]

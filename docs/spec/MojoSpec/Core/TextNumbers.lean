@@ -31,8 +31,7 @@ A prefix may stand before the digits: `0x` for the base 16, `0o` for 8 and `0b`
 for 2, in either case, each only where it fits the base. One underscore may
 follow it. In the base 0 the prefix chooses the base, and a number without one
 is decimal. Such a number starts with `0` only when nothing but zeros and
-underscores follows in the text. So `"00"` is 0, while `"01"` and `"0 "`
-are errors.
+underscores follows it. So `"00"` and `"0 "` are 0, while `"01"` is an error.
 
 Read from left to right. The first error raises
 `String is not convertible to integer with base b: 't'`, with the entire

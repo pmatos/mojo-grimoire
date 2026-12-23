@@ -51,14 +51,13 @@ def readDigits (b limit : Nat) : Nat → Bool → List Char → Except Bool Nat
 /-- The integer that `text` spells in the base `base`, from 2 to 36, or 0 for
 the base that its prefix chooses, and 10 without one. A prefix is taken when
 it fits the base, and one `_` may follow it. In base 0 a number with no
-prefix begins with 0 only when nothing but zeros follows, not even
-whitespace. -/
+prefix begins with 0 only when no other digit follows. -/
 def integerOfText (text : String) (base : Int := 10) : Except String Int := do
   if base != 0 && (base < 2 || base > 36) then throw "Base must be >= 2 and <= 36, or 0."
   let message (large : Bool) :=
     s!"String is not convertible to integer with base {base}: '{text}'" ++
       (if large then " String expresses an integer too large to store in Int." else "")
-  let cs := text.toList.dropWhile asciiSpace
+  let cs := ((text.toList.dropWhile asciiSpace).reverse.dropWhile asciiSpace).reverse
   let negative := cs.head? == some '-'
   let cs := if negative || cs.head? == some '+' then cs.drop 1 else cs
   let written := (prefixBase? cs).filter fun (b, _) => base == 0 || base == b
@@ -70,7 +69,7 @@ def integerOfText (text : String) (base : Int := 10) : Except String Int := do
     | none => cs
   let b := (written.map (·.1)).getD (if base == 0 then 10 else base.toNat)
   let limit := if negative then 2 ^ 63 else 2 ^ 63 - 1
-  match readDigits b limit 0 false (digits.reverse.dropWhile asciiSpace).reverse with
+  match readDigits b limit 0 false digits with
   | .ok n => pure (if negative then -(n : Int) else n)
   | .error large => throw (message large)
 

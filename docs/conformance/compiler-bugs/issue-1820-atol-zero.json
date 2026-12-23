@@ -1,0 +1,39 @@
+{
+  "issue": 1820,
+  "title": "`atol(\"0 \", 0)` raises: zero followed by whitespace is not accepted when the base is 0",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show(text: String, base: Int):\n    try:\n        print(repr(text), base, atol(text, base))\n    except e:\n        print(repr(text), base, \"raises:\", e)\n\n\ndef main():\n    show(\"0\", 0)\n    show(\" 0\", 0)\n    show(\"0 \", 0)\n    show(\"0 \", 10)\n    show(\"5 \", 0)\n",
+  "compiler": "prints 0 for `\"0\"`, `\" 0\"` and for `\"0 \"` with base 10, and 5 for `\"5 \"` with base 0; `atol(\"0 \", 0)` raises `String is not convertible to integer with base 0: '0 '`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: returns 0, as Python's `int(\"0 \", 0)` does and as the documentation says (whitespace around the number is trimmed)",
+  "model": "returns 0 for `atol(\"0 \", 0)`, so the reproducer prints `'0 ' 0 0` for it. No probe records the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `atol(\"0 \", 0)` raises: zero with trailing whitespace is rejected when the base is 0\n\n### Bug description\n\n`atol` documents that leading and trailing whitespace is trimmed. With `base=0` this holds for every number but zero: `atol(\"0 \", 0)` raises, while `atol(\"5 \", 0)`, `atol(\" 0\", 0)` and `atol(\"0 \", 10)` work.\n\n### Steps to reproduce\n\n```mojo\ndef show(text: String, base: Int):\n    try:\n        print(repr(text), base, atol(text, base))\n    except e:\n        print(repr(text), base, \"raises:\", e)\n\n\ndef main():\n    show(\"0\", 0)\n    show(\" 0\", 0)\n    show(\"0 \", 0)\n    show(\"0 \", 10)\n    show(\"5 \", 0)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n`atol(\"0 \", 0)` returns 0, as `int(\"0 \", 0)` does in Python.\n\n### Actual behavior\n\n```\n'0' 0 0\n' 0' 0 0\n'0 ' 0 raises: String is not convertible to integer with base 0: '0 '\n'0 ' 10 0\n'5 ' 0 5\n```\n\nThe same happens for `\"00 \"`, `\"-0 \"`, `\"0_0 \"` and `\"0\\n\"`.\n\n### Possible cause\n\nWith base 0 a number that starts with 0 must consist of zeros only (`010` is not a valid literal). That check seems to count the trailing whitespace as part of the number.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7571"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#7571, closed, is about `atol(\"9_ \")`, another case of trailing whitespace; a search for `atol` finds no report of this one."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing `atol` with Python's `int` on 1.1 million random texts; no other text gave a difference."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}
