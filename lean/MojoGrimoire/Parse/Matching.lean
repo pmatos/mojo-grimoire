@@ -130,14 +130,15 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
   | .error what => sc.emit (.expr (.call (rejectCall what) []))
   | .ok (ms, choices) =>
     for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
+    let before (k : Nat) : List Matched := ((cases.zip ms).take k).filterMap fun (c, m) =>
+      if c.guarded.isNone || c.guarded == some true && !m.matched.refutable then some m.matched else none
     let certain (k : Nat) : Bool :=
-      let ms := ((cases.zip ms).take k).filterMap fun (c, m) =>
-        if c.guarded.isNone || c.guarded == some true && !m.matched.refutable then some m.matched else none
-      if whole then covered sc.prog s.ty ms else ms.any (!·.refutable)
+      if whole then covered sc.prog s.ty (before k) else (before k).any (!·.refutable)
     let n := (List.range (cases.length + 1)).find? certain
     let rows := (cases.zip ms).mapIdx fun i (c, m) =>
       CaseRow.mk i m.tests (sc.runCase base s c m.names) c.guarded.isSome
-    let live := rows.take (n.getD rows.length)
+    let live := (rows.take (n.getD rows.length)).filter fun r =>
+      !((ms[r.number]?).any fun m => neverRuns sc.prog s.ty (before r.number) m.matched)
     let fuel := live.foldl (fun k r => k + r.tests.length + 1) 1
     let (tree, ran) ← sc.caseTree base n.isSome fuel live
     let dead ← (rows.filter fun r => !ran.contains r.number).mapM fun r => do

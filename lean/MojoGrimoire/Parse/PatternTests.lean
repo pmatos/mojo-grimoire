@@ -40,10 +40,13 @@ structure PartChoice where
 
 /-- Which values a pattern matches, as far as coverage looks at it: all, those
 of one case, those whose parts each match, or those of either of two. `some`
-stands for values that no case tells apart. -/
+stands for values that no case tells apart, `within c` for some of those of the
+case `c`, and `literal e` for those equal to the literal `e`. -/
 inductive Matched where
   | all
   | some
+  | within (c : Name)
+  | literal (e : Expr)
   | case (c : Name)
   | parts (ps : List Matched)
   | either (p q : Matched)
@@ -66,7 +69,7 @@ mutual
 /-- Whether a value may fail to match. -/
 def Matched.refutable : Matched → Bool
   | .all => false
-  | .some | .case _ => true
+  | .some | .within _ | .literal _ | .case _ => true
   | .parts ps => Matched.anyRefutable ps
   | .either p q => p.refutable && q.refutable
 
@@ -86,7 +89,7 @@ at `p`, and then what the case holds, by the patterns whose meaning is
 def testingCase (p : Place) (c : Name) (test : Expr) (held : PatternMeaning) : PatternMeaning :=
   { held with
     tests := .holds p (some (.case c)) test :: held.tests
-    matched := if held.matched.refutable then .some else .case c }
+    matched := if held.matched.refutable then .within c else .case c }
 
 /-- The tests `ts`, none of which other cases share. -/
 def unshared (ts : List PatternTest) : List PatternTest :=
@@ -159,6 +162,16 @@ def patternElement (p : Place) (star : Option Nat) (n i : Nat) : Place :=
   if star.all (i < ·) then .index p (.int i)
   else .index p (.binary .sub (.call "len" [.place p]) (.int (n - i)))
 
+/-- Whether the expression `e` is a literal that a pattern can be. -/
+def isLiteral (e : Expr) : Bool := constantArg e || e matches .str _ | .unary .neg (.num _)
+
+/-- The meaning of a pattern that asks whether the value of the type `t` at
+`p` equals the literal `e`, with `==` before it or not. -/
+def literalMeaning (p : Place) (t : Ty) (e : Expr) : PatternMeaning :=
+  testing p (some (.literal e)) (.binary .eq (.place p) e) (match e with
+    | .bool b => if t == .bool then .case (toString b) else .literal e
+    | _ => .literal e)
+
 mutual
 /-- The meaning of the pattern `e` for the value of the type `t` at the place
 `p`. `element` says whether a name for it is a use of the subject
@@ -167,9 +180,7 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (element 
     Expr → PatternM PatternMeaning
   | .call "$any" [] => pure {}
   | .call "$equals" [e] =>
-    pure (testing p none (.binary .eq (.place p) e) (match e with
-      | .bool b => if t == .bool then .case (toString b) else .some
-      | _ => .some))
+    pure (if isLiteral e then literalMeaning p t e else testing p none (.binary .eq (.place p) e) .some)
   | .call "$value" _ => throw "an expression that is no pattern"
   | .call "$member" [e] =>
     match e with
@@ -234,11 +245,7 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (element 
     | some (k, i) => pure { names := [{ parts := [{ index := i, kind := k, place := p, ty := t, element }] }] }
     | none => throw "an expression that is no pattern"
   | e =>
-    if constantArg e || e matches .str _ | .unary .neg (.num _) then
-      pure (testing p (some (.literal e)) (.binary .eq (.place p) e) (match e with
-        | .bool b => if t == .bool then .case (toString b) else .some
-        | _ => .some))
-    else throw "an expression that is no pattern"
+    if isLiteral e then pure (literalMeaning p t e) else throw "an expression that is no pattern"
 
 /-- The meanings of the patterns `ps` for the parts `parts`, in order: that
 of all together, and which values each matches. -/
@@ -295,7 +302,7 @@ mutual
 /-- Whether a pattern that matches the values `m` matches the value `v`. -/
 def Matched.covers : Matched → CaseValue → Bool
   | .all, _ => true
-  | .some, _ => false
+  | .some, _ | .within _, _ | .literal _, _ => false
   | .case c, .case d => c == d
   | .parts ps, .parts vs => Matched.coversAll ps vs
   | .parts ps, _ => !Matched.anyRefutable ps
@@ -307,6 +314,26 @@ def Matched.coversAll : List Matched → List CaseValue → Bool
   | p :: ps, v :: vs => p.covers v && Matched.coversAll ps vs
   | _, _ => true
 end
+
+mutual
+/-- Whether a pattern that matches the values `m` may match the value `v`. -/
+def Matched.reaches : Matched → CaseValue → Bool
+  | .case c, .case d | .within c, .case d => c == d
+  | .parts ps, .parts vs => Matched.reachesAll ps vs
+  | .either p q, v => p.reaches v || q.reaches v
+  | _, _ => true
+
+/-- Whether each pattern of `ps` may match the value of `vs` in its place. -/
+def Matched.reachesAll : List Matched → List CaseValue → Bool
+  | p :: ps, v :: vs => p.reaches v && Matched.reachesAll ps vs
+  | _, _ => true
+end
+
+/-- The literals that the values `m` are equal to, if each is equal to one. -/
+def Matched.literals? : Matched → Option (List Expr)
+  | .literal e => Option.some [e]
+  | .either p q => do pure ((← p.literals?) ++ (← q.literals?))
+  | _ => none
 
 /-- The number of combinations of cases that coverage looks at. -/
 def coverageLimit : Nat := 1024
@@ -335,5 +362,13 @@ def caseValues? (prog : Program) : Nat → Ty → Option (List CaseValue)
 `t`: one matches everything, or each combination of cases has one. -/
 def covered (prog : Program) (t : Ty) (ms : List Matched) : Bool :=
   ms.any (!·.refutable) || (caseValues? prog 32 t).any fun vs => vs.all fun v => ms.any (·.covers v)
+
+/-- Whether a case that matches the values `m` can never run after others that
+match the values `ms`: they cover each combination of cases that it may
+match, or each literal that it stands for. -/
+def neverRuns (prog : Program) (t : Ty) (ms : List Matched) (m : Matched) : Bool :=
+  let known := (ms.filterMap (·.literals?)).flatten
+  ms.any (!·.refutable) || m.literals?.any (·.all known.contains) ||
+    (caseValues? prog 32 t).any fun vs => vs.all fun v => !m.reaches v || ms.any (·.covers v)
 
 end MojoGrimoire.Parse

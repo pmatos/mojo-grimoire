@@ -13,6 +13,9 @@ then done with the tests that are left. A case with no test left, or whose
 next test looks at another part, ends the group, and what was known is
 forgotten after it.
 
+Which case a value has is asked once for a group, and the answer kept in a
+hidden variable: the value may die before the choice.
+
 The result is a tree of `if` statements, which holds the statements of each
 case once. Where a case fails, by a test or by its `if` clause, the program
 goes on with the cases after its group: they are the second block of an `if`
@@ -82,12 +85,19 @@ def TestKey.alike : TestKey → TestKey → Bool
   | .case _, .case _ | .literal _, .literal _ => true
   | _, _ => false
 
+/-- The question that the condition `e` of a test for a case asks, and what the
+condition makes of the answer. -/
+def caseQuestion : Expr → Expr × (Expr → Expr)
+  | .binary .eq a k => (a, fun h => .binary .eq h k)
+  | .unary .not a => (a, .unary .not)
+  | a => (a, id)
+
 /-- The case with its first test done. -/
 def CaseRow.tested (r : CaseRow) : CaseRow := { r with tests := r.tests.drop 1 }
 
 /-- The statements that try the cases `rows` in order, and jump to the next
 case where none matches, with the numbers of those that can run. When
-`certain` holds one of them matches: the last question of a group is then
+`certain` holds one of them matches: the last question is then
 asked, as a use of the subject, but not decided on. `fuel` bounds the number
 of tests and cases. -/
 def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
@@ -108,6 +118,16 @@ def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
       let keys := group.filterMap (·.shared?)
       let keys := keys.foldl (init := []) fun ks (_, k, e) => if ks.any (·.1 == k) then ks else ks ++ [(k, e)]
       let last := certain && others.isEmpty
+      let outer ← get
+      set { outer with done := [] }
+      let keys ← match k, keys with
+        | .case _, (_, e) :: _ => do
+          if last && keys.length == 1 then pure keys else
+          let h : Name := base ++ "?" ++ toString outer.env.vars.length
+          sc.emit (.decl h .unknown (some (caseQuestion e).1))
+          pure (keys.map fun (k, e) => (k, (caseQuestion e).2 (.place (.var h))))
+        | _, _ => pure keys
+      let asked := (← get).done.reverse
       let rec chain : List (TestKey × Expr) → LowerM (List Stmt × List Nat)
         | [] => pure ([nextCase], [])
         | (k, e) :: ks => do
@@ -122,12 +142,15 @@ def BodyScope.caseTree (sc : BodyScope) (base : Name) (certain : Bool) :
           let first := (← get).done.reverse
           set outer
           pure (first ++ block, ran)
-      after others (← chain keys)
+      let (block, ran) ← chain keys
+      set outer
+      after others (asked ++ block, ran)
     | none =>
       let mut ran := []
       let outer ← get
       set { outer with done := [] }
-      (r.tests.take 1).forM (sc.runTest base)
+      let test := (r.tests.take 1).forM (sc.runTest base)
+      if certain && rest.isEmpty then addInferred (tried (← asBlock test) []) else test
       let (block, n) ← sc.caseTree base (certain && rest.isEmpty) fuel [r.tested]
       ran := n
       let first := (← get).done.reverse
