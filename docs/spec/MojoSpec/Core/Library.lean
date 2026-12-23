@@ -28,6 +28,13 @@ no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them.
 :::
 
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.importedFunctions
+*Definition: the functions that a program must import.* These functions of
+the modules `std.math` and `std.testing` are declared by a text in the
+same way. A program has them only when it imports them, and may otherwise
+use their names for its own.
+:::
+
 ```pins
 
 MojoGrimoire.Core.appliedName 17271882989180540959
@@ -44,7 +51,13 @@ MojoGrimoire.Core.functionName 293329197587072482
 
 MojoGrimoire.Core.libraryFunctions 2162786217507334886
 
-MojoGrimoire.Core.libraryFunction? 10205247368767049064
+MojoGrimoire.Core.libraryFunction? 2437136177648650549
 
-MojoGrimoire.Core.libraryHelpers 17533932947984141988
+MojoGrimoire.Core.libraryHelpers 9312160774152729725
+
+MojoGrimoire.Core.mathFunctions 14738869062811582049
+
+MojoGrimoire.Core.assertFunctions 11500708095502669173
+
+MojoGrimoire.Core.importedFunctions 11404001535482298494
 ```

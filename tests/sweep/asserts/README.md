@@ -22,15 +22,21 @@ This rule explains the recorded result of every probe in this folder.
    `==` once (`as_eq_Cok`). The second converts to the type of the first,
    as `max` does: a literal, or a value for an `Optional` (`as_eq_mix2`,
    `as_optional`). Anything else is `noMatchingInit` (`as_eq_ty`,
-   `as_eq_T`).
+   `as_eq_T`, `ae_noeq`, `ae_mm`).
 4. **`assert_true(x)` and `assert_false(x)`** take anything `Boolable`
-   (`as_true_int`, `as_true_list`).
+   (`as_true_int`, `as_true_list`, `ae_boolo`). Anything else is
+   `typeMismatch` (`ae_booln`), and a wrong number of arguments
+   `arityMismatch` (`ae_zero`, `ae_three`).
 5. **`assert_almost_equal(a, b)`** takes floats and holds when
    `isclose(a, b)` does, point 5 of [math](../math/README.md), with `atol=`
-   and `rtol=` (`as_alm`, `as_alm_tol`).
-6. **A message** is the last argument or `msg=`, and is evaluated whether
+   and `rtol=` (`as_alm`, `as_alm_tol`) and `equal_nan=` (`na_t22`), which
+   are given by keyword only: a third argument is the message (`na_t19`).
+6. **A message** is the last argument or `msg=` (`na_t0`, `na_t9`), and is evaluated whether
    or not the assert holds (`as_order`). It must be a string
-   (`as_wrongmsg`).
+   (`as_wrongmsg`). An empty message counts as none for `assert_equal`, but
+   for `assert_true` it stands in place of the text (`ae_msg`).
+   The other parameters are `lhs` and `rhs`, and `val` for `assert_true` and
+   `assert_false` (`na_t1`, `na_t8`).
 7. **`with assert_raises():`** holds when its body raises, and with
    `contains=` when the text of the error has that part (`as_raises`,
    `as_raises_contains`). Another error passes through unchanged
@@ -41,7 +47,8 @@ This rule explains the recorded result of every probe in this folder.
 The text starts with `At FILE:LINE:COLUMN: `, the place of the opening
 parenthesis of the call, with the full path of the file. A recorded result
 would hold the path of the machine that recorded it, so most probes print
-`caught` for the error, and `as_text_*` print its text from `.mojo:` on.
+`caught` for the error, `as_text_*` print its text from `.mojo:` on, and
+`ae_*` say whether it ends as the table says.
 
 | Assert | Text after the place |
 | --- | --- |
@@ -57,6 +64,12 @@ would hold the path of the machine that recorded it, so most probes print
 The path can also be that of a file with the same name and text that was
 built earlier in another directory: a likely compiler bug,
 [issue-1824-location.json](../../../docs/conformance/compiler-bugs/issue-1824-location.json).
+
+## In the model
+
+The model follows points 1 to 6. It does not know the columns of a program's text, so its errors start with `At ?: ` in
+place of the position. `with assert_raises()` waits for `with` (#1821). The list
+is in `behind.json`.
 
 ## Not recorded
 
