@@ -165,7 +165,8 @@ functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
 generic function, each with the traits that bound it, and the default
 values and the markers `/` and `*` of each function's parameters, under its
-name, or `S.m` for a method. A program with code of compile time also has the
+name, or `S.m` for a method, and the functions of the standard library that
+it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
@@ -231,7 +232,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 1668910646398513962
+MojoGrimoire.Core.Program 6749830311741610327
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 

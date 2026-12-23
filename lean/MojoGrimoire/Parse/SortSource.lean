@@ -83,6 +83,13 @@ def F(ref xs: L, start: Int, end: Int{params}):
             Swap(xs, i - 1, lo)
             Part(xs, lo, i - 1{args})
         lo = i
+    Insert(xs, lo, end{args})
+"
+
+/-- The insertion sort of the elements from `lo` up to `end`, which is not
+included. -/
+def sortInsertSource (params args : String) : String := s!"
+def F(ref xs: L, lo: Int, end: Int{params}):
     var next = lo + 1
     while next < end:
         var hole = next
@@ -95,11 +102,63 @@ def F(ref xs: L, start: Int, end: Int{params}):
         next += 1
 "
 
+/-- `sort` of a whole list or array that keeps equal elements in order: runs
+of 32 elements by insertion, which are then merged two by two. -/
+def sortStableSource (params args : String) : String := s!"
+def F(ref xs: L{params}):
+    var start = 0
+    while start < len(xs):
+        Insert(xs, start, min(start + 32, len(xs)){args})
+        start += 32
+    var width = 32
+    while width < len(xs):
+        start = 0
+        while start + width < len(xs):
+            Merge(xs, start, start + width, min(start + 2 * width, len(xs)){args})
+            start += 2 * width
+        width *= 2
+"
+
+/-- The merge of two sorted runs, from `start` up to `middle` and from there
+up to `end`. Every element moves out in the order that they end in, and then
+moves back. `order` holds the place of each: the last loop puts them there. -/
+def sortMergeSource (params args : String) : String := s!"
+def F(ref xs: L, start: Int, middle: Int, end: Int{params}):
+    var order: List[Int] = []
+    var i = start
+    var j = middle
+    while i < middle and j < end:
+        if Less(xs, j, i{args}):
+            order.append(j)
+            j += 1
+        else:
+            order.append(i)
+            i += 1
+        xs._move_at(order[len(order) - 1])
+    while i < middle:
+        xs._move_at(i)
+        order.append(i)
+        i += 1
+    while j < end:
+        xs._move_at(j)
+        order.append(j)
+        j += 1
+    for k in range(len(order)):
+        xs._move_at(order[k])
+    for k in range(len(order)):
+        var place = order[k]
+        while place < start + k:
+            place = order[place - start]
+        xs._swap_at(start + k, place)
+"
+
 /-- The text of the function `g`, `sort` or one that it calls, for a list that
 a function orders when `byFunction` holds, if it is one of them. -/
 def sortFunction? (g : Core.Name) (byFunction : Bool) : Option String :=
   let (params, args) := if byFunction then (", before: Order", ", before") else ("", "")
   [("sort", sortSource params args), ("sort_part", sortPartSource params args),
-    ("sort_less", sortLessSource byFunction), ("sort_swap", sortSwapSource)].lookup g
+    ("sort_less", sortLessSource byFunction), ("sort_swap", sortSwapSource),
+    ("sort_insert", sortInsertSource params args), ("sort_stable", sortStableSource params args),
+    ("sort_merge", sortMergeSource params args)].lookup g
 
 end MojoGrimoire.Parse

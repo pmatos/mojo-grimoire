@@ -29,13 +29,63 @@ def optional (x : Name) : Formal := ⟨x, .regular, some (.bool false)⟩
 with no value, which the model does not cover. -/
 def uninitLength : Name := "unsafe_uninit_length"
 
+/-- The parameters that the model does not cover: that of `uninitLength`, and
+the place in the program that an assert reports instead of its own. -/
+def unmodelledParameters : List Name := [uninitLength, "location"]
+
+/-- The parameters of the names `xs`, which only a keyword reaches and a call
+may leave out. -/
+def keywordOnly (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, some (.bool false)⟩
+
+/-- The one parameter of a form of `any` and `all`, by its name `x`, given by
+keyword: the name tells the form for a number from the one for what a loop
+walks. -/
+def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
+
+/-- The parameters of the function `f` of `std.math`, by which it is called. -/
+def mathParameters : Name → List (List Formal)
+  | "sqrt" | "modf" | "frexp" => [required ["x"]]
+  | "floor" | "ceil" | "trunc" => [required ["value"]]
+  | "isnan" | "isinf" | "isfinite" => [required ["val"]]
+  | "copysign" => [required ["magnitude", "sign"]]
+  | "remainder" => [required ["x", "y"]]
+  | "fma" => [required ["a", "b", "c"]]
+  | "clamp" => [required ["val", "lower_bound", "upper_bound"]]
+  | "ceildiv" => [required ["numerator", "denominator"], required ["numerator", "denominator"]]
+  | "align_up" | "align_down" => [required ["value", "alignment"]]
+  | "isclose" => [required ["a", "b"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
+  | "ldexp" => [required ["x", "exp"]]
+  | "gcd" | "lcm" => [unnamed ["m", "n"], unnamed ["s"]]
+  | "factorial" => [required ["n"]]
+  | "comb" => [required ["n", "k"]]
+  | "perm" => [required ["n"] ++ [optional "k"]]
+  | _ => []
+
+/-- The parameters of the assert `f` of `std.testing`. -/
+def assertParameters : Name → List (List Formal)
+  | "assert_equal" | "assert_not_equal" =>
+    List.replicate 2 (required ["lhs", "rhs"] ++ [optional "msg"])
+  | "assert_true" | "assert_false" => [required ["val"] ++ [optional "msg"]]
+  | "assert_almost_equal" =>
+    [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
+  | _ => []
+
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
   | "len" | "Int" | "Bool" | "Error" => [required ["value"], []]
   | "range" => [required ["end"], required ["start", "end"], required ["start", "end", "step"]]
-  | "min" | "max" => [unnamed ["x", "y"], unnamed ["x", "y", "z"]]
-  | _ => []
+  | "min" | "max" => [required ["x"], unnamed ["x", "y"], unnamed ["x", "y", "z"]]
+  | "abs" => [required ["value"]]
+  | "round" => [required ["number"], required ["number", "ndigits"]]
+  | "divmod" => [required ["numerator", "denominator"]]
+  | "pow" => [required ["base", "exp"], required ["base", "exp", "mod"]]
+  | "swap" => [required ["lhs", "rhs"]]
+  | "any" | "all" => [formNamed "iterable", formNamed "value"]
+  | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
+  | "repr" => List.replicate 2 (required ["value"])
+  | "sort" => [required ["span"], required ["span", "cmp_fn"]]
+  | f => mathParameters f ++ assertParameters f
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)
