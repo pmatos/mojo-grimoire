@@ -10,6 +10,7 @@
     "destruction/u_const_if_typed": 1592,
     "destruction/u_discard_ref": 1592,
     "destruction/u_method_temp": 1592,
+    "destruction/u_print_param": 1592,
     "error-order/i1217": 1595,
     "error-order/i1276": 1595,
     "error-order/i1419": 1595,

@@ -1,9 +1,9 @@
 import MojoGrimoire.Parse.WriteTo
-import MojoGrimoireGen.Full.Raising
+import MojoGrimoireGen.Full.Loops
 
 /-!
 The blocks of the generator over the whole subset (#501): `if` and
-`else`, bounded `while` loops, and a declaration without a value that an
+`else`, bounded `while` and `for` loops, and a declaration without a value that an
 `if` and `else` both give one, over every type.
 
 A loop's test is its counter's bound, sometimes with a test of `Int` and
@@ -38,13 +38,16 @@ def scalarTest (c : Ctx) : G Expr :=
 mutual
 /-- A statement with at most `n` more levels of blocks, as a list. -/
 def genStmt (env : Env) (sh : Shape) : Nat → GC (List Stmt)
-  | 0 => simpleStmt env sh
+  | 0 => do
+    if (← get).next?.isSome && (← lift (chance 1 5)) then exitStmt env sh else simpleStmt env sh
   | n + 1 => do
     let loops := if env.features.loops && (← get).depth < 2 then 2 else 0
     let g ← lift (weighted [
       (6, pure (simpleStmt env sh)),
       (2, pure (ifStmt env sh n)),
       (loops, pure (whileStmt env sh n)),
+      (if env.features.fors then 2 * loops else 0, pure (forStmt env sh n)),
+      (if (← get).next?.isSome then 3 else 0, pure (exitStmt env sh)),
       (if env.features.raising && !env.structs.any (·.archetype) then 3 else 0, pure (tryStmt env sh n)),
       (if (← get).raises then 2 else 0, pure (raiseStmt env sh)),
       (1, pure (deferredStmt env sh n))] (pure (simpleStmt env sh)))
@@ -67,8 +70,8 @@ def ifStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
 termination_by (n, 3, 0)
 
 /-- `var k = 0`, then `while k < b:` with a block that ends `k = k + 1`.
-The variables have their state from before the loop after it, and those
-that the block stores into a part of are read. -/
+After the loop, the variables that the block stores into a part of are
+read (`loopBody`). -/
 def whileStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   newStatement
   let k ← lift (fresh "c")
@@ -80,15 +83,40 @@ def whileStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       pure (.binary .and cond0 (← lift (scalarTest (← get))))
     else pure cond0
   let pre := (← get).vars
-  modify fun c => { c with depth := depth + 1, vars := pre.map ({ · with stored := false }) }
-  let (body, post) ← inBlock (genBlock env sh n)
-  let stored := pre.filter fun v => v.init && post.any fun w => w.name == v.name && w.stored
-  modify fun c => { c with depth, vars := pre.map fun v =>
-    { v with stored := v.stored || stored.any (·.name == v.name) } }
   let step : Stmt := .assign (.var k) (.binary .add (.place (.var k)) (.int 1))
-  pure ([.decl k .int (some (.int 0)), .whileLoop cond (body ++ [step])] ++
-    stored.reverse.flatMap (printPart env))
+  let (body, reads) ← loopBody env sh n [step] pre pre
+  pure ([.decl k .int (some (.int 0)), .whileLoop cond (body ++ [step])] ++ reads)
 termination_by (n, 3, 0)
+
+/-- `for x in e:` with a block, sometimes after the declaration of a list. A list that the loop borrows is neither
+changed nor moved in it. -/
+def forStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
+  let made ← if ← lift (chance 1 2) then listFor env sh else pure []
+  let head ← forHead env
+  let pre := (← get).vars
+  let inner := pre.map fun v =>
+    if head.borrowed == some v.name then { v with pinned := true, frozen := true } else v
+  let (body, reads) ← loopBody env sh n [] pre (head.bound ++ inner)
+  pure (made ++ head.loop body :: reads)
+termination_by (n, 3, 0)
+
+/-- The block of a loop, where the statements `step` go before a `continue`,
+and the `print`s that follow the loop. The variables are `pre` before the
+loop and `inner` in its block; after it they are those of `pre`, without
+the values that a `break` has moved. -/
+def loopBody (env : Env) (sh : Shape) (n : Nat) (step : List Stmt) (pre inner : List Var) :
+    GC (List Stmt × List Stmt) := do
+  let around ← get
+  modify fun c => { c with depth := around.depth + 1, breaks := [], leaving := false, caught := false
+                           next? := if env.features.exits then some step else none,
+                           vars := inner.map ({ · with stored := false }) }
+  let (body, post) ← inBlock (genBlock env sh n)
+  let after := afterLoop pre post (← get).breaks
+  modify fun c => { c with depth := around.depth, breaks := around.breaks, leaving := around.leaving,
+                           caught := around.caught, next? := around.next?, vars := after }
+  let stored := after.filter fun v => v.init && post.any fun w => w.name == v.name && w.stored
+  pure (body, stored.reverse.flatMap (printPart env))
+termination_by (n, 2, 1)
 
 /-- `var x: T` with no value, then `if c:` and `else:`, each a block that
 ends by giving `x` a value. -/
@@ -130,22 +158,22 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   let hasElse ← if catches then lift (chance 1 4) else pure false
   let hasFinally ← if c.inFinally then pure false
     else if catches then lift (chance 1 4) else pure true
-  let pre := pre.map fun v => { v with moved := false, reset := false, kept := v.kept || hasParts v.ty }
-  modify fun c => { c with raises := true, vars := pre }
+  let pre := pre.map fun v => { v with moved := false, reset := false, kept := v.kept || showsEnd v.ty }
+  modify fun c => { c with raises := true, caught := catches || c.caught, vars := pre }
   let (body, vb) ← inBlock do
     let ss ← genBlock env sh n
     if hasLoop ss || (← lift (chance 1 2)) then pure (ss ++ (← raiseStmt env sh)) else pure ss
   -- What follows raises to where the whole statement does.
   let normal := restrict pre vb
-  modify fun c' => { c' with raises := c.raises, vars := normal }
-  let caught := (interrupted pre [vb]).map fun v => { v with stays := v.stays || hasParts v.ty }
+  modify fun c' => { c' with raises := c.raises, caught := c.caught, vars := normal }
+  let caught := (interrupted pre [vb]).map fun v => { v with stays := v.stays || showsEnd v.ty }
   let (handler, vh) ← if catches then
       modify fun c' => { c' with vars := caught }
       let e ← if ← lift (chance 2 3) then some <$> lift (fresh "e") else pure none
       let (ss, vh) ← inBlock (genBlock env sh n)
       pure (caughtStmts e ++ ss, vh)
     else pure ([], caught)
-  let handles (v : Var) := hasParts v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
+  let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
   modify fun c' => { c' with vars := normal.map fun v => { v with stays := v.stays || handles v } }
   let (other, vo) ← if hasElse then inBlock (genBlock env sh n) else pure ([], normal)
   let normal := restrict normal vo
@@ -155,7 +183,7 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   if hasFinally then
     let start := (interrupted pre ends).map fun v =>
       { v with moved := false, reset := false, kept := (c.var? v.name).any (·.kept) }
-    modify fun c' => { c' with vars := start, raises := false, inFinally := true }
+    modify fun c' => { c' with vars := start, raises := false, inFinally := true, next? := none }
     let (ss, vf) ← inBlock (genBlock env sh n)
     last := ss
     after := afterFinally after vf
@@ -164,7 +192,7 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       let (moved, reset) := (v.moved || w.moved, v.reset || w.reset)
       { v with kept := w.kept, stays := w.stays, moved, reset }
     | none => v
-  modify fun c' => { c' with raises := c.raises, inFinally := c.inFinally, vars := after }
+  modify fun c' => { c' with raises := c.raises, inFinally := c.inFinally, next? := c.next?, vars := after }
   let used := after.filter fun v => env.features.deinits && v.init && handles v
   pure (tryCatch body (if catches then some handler else none) other last :: used.reverse.flatMap (printPart env))
 termination_by (n, 3, 0)

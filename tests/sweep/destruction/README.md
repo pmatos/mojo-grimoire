@@ -232,7 +232,7 @@ the field that holds it (rule 5). The change that
 added tuples (#1332) made the old element die before the copy initializer
 of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
 that added unpacking made the owner of a copied part die at that copy
-(rule 3, `s_*`). It is behind on 18:
+(rule 3, `s_*`). It is behind on 19:
 
 - A variable that a call initializes and that is never used: it dies
   before the temporaries of its declaration (`u_call_temp`, `u_call_two`,
@@ -248,6 +248,9 @@ that added unpacking made the owner of a copied part die at that copy
 - `u_discard_ref`: `_ = f(v, w)`, where `f` returns a reference into `v`.
   The compiler destroys `w` first, whatever the order of the declarations,
   as for `print(f(v, w))`; the model destroys the later one first (#1793).
+- `u_print_param`: `print(W(1), p)`, where `p` is a `var` parameter. It
+  dies before the temporary (rule 3), as in a call of a function; the
+  model destroys the temporary first (#1866).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
