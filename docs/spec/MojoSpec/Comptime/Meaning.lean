@@ -62,7 +62,7 @@ MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.unknownValue 5715712671574990365
 
-MojoGrimoire.Comptime.valueOf 8594337214931205149
+MojoGrimoire.Comptime.valueOf 13681006184967221207
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 

@@ -40,8 +40,7 @@ expected, it is an `Array[t, n]` of its `n` elements, with the type `t` of the
 first: inference gives that type to what holds the literal, and leaves the
 literal's own type `unknown`, which tells it from a literal that initializes
 an expected type (#46). Passed to the built-in `len`, it is expected to have
-the type `Array[t, n]` of its first element's type `t`, which this rule gives
-when that element is such a literal; an empty literal, or one whose first
+the type `Array[t, n]` of its first element's type `t`; an empty literal, or one whose first
 element is, has none (#341). What inference cannot find stays `unknown`, which
 the checker rejects (#123). Nothing is expected of the arguments of
 `List[u](e₁, …, eₙ)`. A single one is taken by `ref`, which borrows `p^`
@@ -50,15 +49,14 @@ and has no type: the checker rejects it, once it has typed the arguments
 (#176), unless the variable has function type or its struct declares
 `__call__`. So does a method call `p.m(…)` of a field `m`, when the receiver's
 struct has no method `m`: a field whose struct declares `__call__` calls it,
-on the place `p.m` (#196), and a field of function type calls its value, also
-one named `copy`. A method call whose receiver is no variable in scope but
+on the place `p.m` (#196), and a field of function type calls its value. A method call whose receiver is no variable in scope but
 names a struct of the program is the call of the method as a function, `S.m`,
 with the receiver as the first argument (#387); `Self` in a struct's own
 methods is its name (`resolveSelf`).
 
 An operator, a subscript, an in-place operator and a call whose operand is a
 struct that declares the method become calls of the method, as
-`MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is inferred as
+`Dispatch` decides (#191); a literal operand is inferred as
 an argument of the method's other parameter (`inferArg`, `literalArg`), so
 that one passed `mut` or `ref` stays a temporary. Inference knows which
 variables may not change, so no method is chosen whose `mut` parameter an
@@ -86,6 +84,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     | _ => ⟨.deref x a, t, false⟩
   | .field p f =>
     have := sizeOf_name_pos f
+    if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     let ⟨p', t, _⟩ := inferBase prog env p
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
@@ -132,8 +131,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
     let ⟨q', qt, _⟩ := inferBase prog env q
-    if textTy qt then
-      stringCall "__getitem__" (stringReceiver q') [(inferExpr prog env .unknown i).1]
+    if textTy qt || viewsText qt then
+      textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
     if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
     match declaredMethod prog qt "__getitem__" with
@@ -227,10 +226,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
-    if textTy pt || getter.isSome then
+    if textMethod pt m || getter.isSome then
       let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
-      receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)
+      receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
     else
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
