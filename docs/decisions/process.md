@@ -145,9 +145,10 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    `mergify queue add <N>`, then check the head again. A push takes such a
    PR out of the queue for good; review the new commits and queue it again.
 5. Mergify tries its [Markdown strategy](https://docs.mergify.com/merge-queue/conflict-resolution/)
-   on the semantics pages and individual spec entries named by the patterns
-   in `.mergify.yml` (#1313). Independent edits to adjacent paragraphs can
-   keep both changes. Competing edits to the same words, or a conflict in
+   on the semantics pages and spec entries named in `.mergify.yml` (#1313),
+   and its JSON strategy on the sweep's `behind.json` lists. Edits to
+   adjacent paragraphs or entries can keep both changes. Competing edits to
+   the same words or entry, or a conflict in
    any other file, still need a person. With squash merging, Mergify can
    push a merge of `main` to an eligible ready PR if it resolves every
    conflict. It skips drafts, already queued PRs and Dependabot PRs.
