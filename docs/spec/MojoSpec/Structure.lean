@@ -41,6 +41,7 @@ import MojoSpec.Core.TextSearch
 import MojoSpec.Core.Graphemes
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
+import MojoSpec.Core.Closure
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
@@ -80,6 +81,8 @@ import MojoSpec.Parse.ModuleMembers
 import MojoSpec.Parse.JoinedFiles
 import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Decorators
+import MojoSpec.Parse.Params
+import MojoSpec.Parse.Nested
 import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
@@ -210,6 +213,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Closure "Functions inside functions" MojoSpec.Core.Closure (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.TextLayout "Separator and end of written text" MojoSpec.Core.TextLayout (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Layout "Byte layout" MojoSpec.Core.Layout (level := 1)}
@@ -258,6 +263,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Nested "The syntax of functions inside functions" MojoSpec.Parse.Nested (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
@@ -265,6 +272,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Import "The syntax of imports" MojoSpec.Parse.Import (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Decorators "The syntax of decorators" MojoSpec.Parse.Decorators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Params "The syntax of parameters" MojoSpec.Parse.Params (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
 
