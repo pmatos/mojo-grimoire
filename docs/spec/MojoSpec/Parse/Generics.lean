@@ -90,7 +90,7 @@ MojoGrimoire.Parse.explicitCall 8531269432150063892
 
 MojoGrimoire.Parse.renameCall 17572488661185619091
 
-MojoGrimoire.Parse.boundMethods 4168178267056563040
+MojoGrimoire.Parse.boundMethods 3215310281064131877
 
 MojoGrimoire.Parse.archetype 9122900351695259161
 

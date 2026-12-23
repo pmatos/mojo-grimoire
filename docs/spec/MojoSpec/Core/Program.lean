@@ -236,7 +236,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 6749830311741610327
+MojoGrimoire.Core.Program 13461019137442469052
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
@@ -279,6 +279,10 @@ MojoGrimoire.Core.replacedInitName 5103058342438591837
 MojoGrimoire.Core.StructDecl.variant 7984614042428567361
 
 MojoGrimoire.Core.typeArgTexts 7669392319903073273
+
+MojoGrimoire.Core.Program.shownName 5821392554940932585
+
+MojoGrimoire.Core.Program.moduleOf 14330229431672458210
 
 MojoGrimoire.Core.writtenName 16550176087896361945
 

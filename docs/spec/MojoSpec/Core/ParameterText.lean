@@ -25,4 +25,16 @@ zeros would have to fill up the places: `1000` and `0.001`, but `1.0E+4` and
 
 ```pins
 
+MojoGrimoire.Core.numberParameter 125967577607170159
+
+MojoGrimoire.Core.ScalarFloat.parameterText 17078452244653529279
+
+MojoGrimoire.Core.FloatFormat.parameterDigits 14571081912014021976
+
+MojoGrimoire.Core.significantDigits 6633044405566319464
+
+MojoGrimoire.Core.significantDigits.dropZeros 10526834100986378732
+
+MojoGrimoire.Core.paddedDecimal 6446656464062154369
+
 ```

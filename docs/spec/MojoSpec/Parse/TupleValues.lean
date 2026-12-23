@@ -83,7 +83,7 @@ MojoGrimoire.Parse.tupleCreation 14971219229356479984
 
 MojoGrimoire.Parse.defaultElement 12078129609326136751
 
-MojoGrimoire.Parse.tupleConversion 906585674800489756
+MojoGrimoire.Parse.tupleConversion 9755601814842196649
 
 MojoGrimoire.Parse.tupleElement 2319694049411305526
 ```

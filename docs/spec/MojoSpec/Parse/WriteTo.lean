@@ -44,7 +44,7 @@ the subset.
 ```pins
 MojoGrimoire.Parse.writerMark 1377789069351078894
 
-MojoGrimoire.Parse.someType 5886617028066216600
+MojoGrimoire.Parse.someType 4433747697739172550
 
 MojoGrimoire.Parse.writerParams 2783982209729260175
 
@@ -63,4 +63,8 @@ MojoGrimoire.Parse.outsideWriter 374488450525215030
 MojoGrimoire.Parse.writerMisused 4281612649031974609
 
 MojoGrimoire.Parse.hasherTy 2621794881203269419
+
+MojoGrimoire.Parse.someName 1817167378236917004
+
+MojoGrimoire.Parse.someBounds? 11181826372684200456
 ```
