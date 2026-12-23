@@ -10,7 +10,7 @@ import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
-import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Parse.OwnLoops
 import MojoGrimoire.Check.ErrorTypes
 
 /-!
@@ -66,10 +66,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
             (loop.next ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
-        let (source, t) := inferExpr prog env .unknown source
-        let t := t.getD .unknown
-        let (x, b) := env.loopTuple prog x source t b body'
-        let loop := env.forLoop prog x source t b |>.located prog
+        let (x, loop) := env.loopOver prog x source b body'
+        let loop := loop.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::

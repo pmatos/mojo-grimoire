@@ -39,12 +39,19 @@ brackets, with or without its name `shift`, and is a whole number. The call
 binds its argument $`x` as any other call does.
 :::
 
+:::readable MojoGrimoire.Parse.ownIterable? MojoGrimoire.Parse.iteratedPlace MojoGrimoire.Parse.askedMethod?
+*Rule: `next(it)` and `iter(r)`.* When the operand is a struct of the program that
+conforms to `Iterator`, `next(it)` is the call `it.__next__()`. The operand must be
+a place that may change. When it conforms to `Iterable`, `iter(r)` is
+`r.__iter__()`.
+:::
+
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
 MojoGrimoire.Parse.bindPlace 2504218784981348193
 
-MojoGrimoire.Parse.bindExpr 16442771847739035281
+MojoGrimoire.Parse.bindExpr 12804461056439905454
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
@@ -61,4 +68,10 @@ MojoGrimoire.Parse.turnFunction 17238745734769611230
 MojoGrimoire.Parse.turnCall 16316931514190888672
 
 MojoGrimoire.Parse.bindTurn 17708959770519871421
+
+MojoGrimoire.Parse.ownIterable? 11822751605835115387
+
+MojoGrimoire.Parse.iteratedPlace 9653897829747375087
+
+MojoGrimoire.Parse.askedMethod? 4180149425102674993
 ```

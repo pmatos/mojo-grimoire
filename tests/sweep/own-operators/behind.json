@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/own-operators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "own-operators/am_chain": 2047,
     "own-operators/am_fwd_only": 2047,
     "own-operators/am_fwd_refl": 2047,
     "own-operators/am_lit_f32": 2047,
@@ -34,7 +33,6 @@
     "own-operators/int_matmul": 2047,
     "own-operators/int_no_matmul": 2047,
     "own-operators/is_none": 2047,
-    "own-operators/is_op": 2047,
     "own-operators/is_trait": 2047,
     "own-operators/misfit2_matmul": 2047,
     "own-operators/misfit3_matmul": 2047,

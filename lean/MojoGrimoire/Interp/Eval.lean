@@ -289,7 +289,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | none, none, "print", args | none, none, "String", args | none, none, "$String$write", args =>
         writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
       | none, none, _, _ =>
-        builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
+        builtinResult prog n env f args (evalRef prog n env) (evalListArg prog n env · false)
           (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
     | .method p m args => methodCallWith prog env n (evaluators prog n env) ends (dropAll prog n env pre) p m args
     | .callValue t c args =>

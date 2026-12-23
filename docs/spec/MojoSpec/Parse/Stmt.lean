@@ -161,7 +161,7 @@ MojoGrimoire.Parse.decls 2448451536329226331
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 6554173996453703287
+MojoGrimoire.Parse.parseTokens 16306104959794455608
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
@@ -179,5 +179,5 @@ MojoGrimoire.Parse.addDecorators 1798540361119791506
 
 MojoGrimoire.Parse.declaration 13619222205550511740
 
-MojoGrimoire.Parse.structNames 2250063276337367416
+MojoGrimoire.Parse.structNames 15497095894489452394
 ```

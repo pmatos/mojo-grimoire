@@ -79,6 +79,23 @@ def loopParts (c : Expr) (body : List Stmt) : List Stmt × Expr × List Stmt :=
   | .bool true, true, .ifElse test _ _ :: rest => (first, test, rest)
   | _, _, _ => ([], c, body)
 
+/-- What starts the name of the variable that holds the iterator of a loop over a
+struct of the program. No program can write it. -/
+def iteratorName : Name := "$iterator"
+
+/-- Whether `e` asks the iterator of a loop (`iteratorName`) for an element. -/
+def asksIterator : Expr → Bool
+  | .method (.var it) _ _ => it.startsWith iteratorName
+  | _ => false
+
+/-- What a round of a loop over an iterator of the program runs first, up to where
+it asks for an element, that, and the rest of the round, when `body` is the body of
+one that ends where the iterator has nothing left. -/
+def asksFirst? : List Stmt → Option (Stmt × List Stmt × List Stmt)
+  | made :: .ifElse (.call "$try" []) [.assign h e] [.loopExit .breakLoop] :: rest =>
+    if asksIterator e then some (made, [.assign h e], rest) else none
+  | _ => none
+
 /-- Whether nothing runs after the statement `s` in its block. -/
 def leaves : Stmt → Bool
   | .ret _ | .loopExit _ | .expr (.call "$raise" _) => true
@@ -106,12 +123,16 @@ def joinElse (n : Nat) (setup : List Stmt) (c : Expr) (body e : List Stmt) : Lis
   let (first, test, rest) := match head.getLast? with
     | some (.ifElse test rest _) => (head.dropLast, test, rest)
     | _ => (first, test, rest)
+  let asked := asksFirst? body
+  let rest := (asked.map (·.2.2)).getD rest
   let jumps := blockOwnExits e
   if jumps && !blockOwnBreak rest then setup ++ [.whileLoop c body, .ifElse (.bool true) e []] else
   let j := "$jump" ++ toString n
   let e' := if jumps then blockRecordJumps j e else e
   let e' := if e'.getLast?.any leaves then e' else e' ++ [.loopExit .breakLoop]
-  let loop : Stmt := .whileLoop (.bool true) (first ++ [.ifElse test rest e'])
+  let loop : Stmt := .whileLoop (.bool true) (match asked with
+    | some (made, ask, rest) => made :: .ifElse (.call "$try" []) ask e' :: rest
+    | none => first ++ [.ifElse test rest e'])
   if !jumps then setup ++ [loop] else
   let went (k : LoopExit) : Expr := .binary .eq (.place (.var j)) (jumpCode k)
   .decl j .int (some (.int 0)) :: setup ++

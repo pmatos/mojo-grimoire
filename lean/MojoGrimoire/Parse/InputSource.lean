@@ -156,6 +156,16 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable):
         hasher._update(self.path)
 "
 
+/-- The error with which an iterator says that it has nothing left (#2047). -/
+def stopSource : String := "
+struct StopIteration(TrivialRegisterPassable, Writable):
+    def __init__(out self):
+        pass
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(\"StopIteration\")
+"
+
 /-- What opens a file. -/
 def openSource : String := "
 def open(path: Path, mode: String) raises -> FileHandle:
@@ -238,7 +248,8 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let outputs := asked descriptorSources
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false]
-  let sources :=
+  let stops := toks.any (·.tok == .ident stopName) && !taken stopName
+  let sources := (if stops then [stopSource] else []) ++
     (if opens || path || handle || !system.isEmpty then [handleSource, pathSource] else []) ++ (if opens then [openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (·.2) ++

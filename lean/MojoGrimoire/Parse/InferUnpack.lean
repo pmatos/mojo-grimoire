@@ -324,6 +324,14 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       [.assign p e]
   | _ => none
 
+/-- The variable that holds each element `h` of a `for`, which the loop `owns` or not,
+and its binding, where `body` names the element as `b` says (`loopTuple`). -/
+def nameElement (h : Name) (owns : Bool) (b : LoopBinding) (body : List Stmt) : Name × LoopBinding :=
+  if !isUnpacked h then
+    (if !owns || h == "_" || body.any (Stmt.reads h) then h
+      else if Stmt.blockNames h body then lateName h else unusedName h, b)
+  else if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
+
 /-- The variable and the binding of a `for` over `source`, of the type `t`,
 whose `body` names each element `h`, as `b` says. The parts of an element that
 the loop owns move out into the names of `for var`, and any other element that
@@ -337,10 +345,7 @@ def TyEnv.loopTuple (env : TyEnv) (prog : Program) (h : Name) (source : Expr) (t
     | .list _, _ | .array .., _ => !env.refResult prog source
     | .listIter .., _ => !borrowedIterator t
     | _, _ => (iteratorElement? prog t).isSome
-  if !isUnpacked h then
-    (if !owns || h == "_" || body.any (Stmt.reads h) then h
-      else if Stmt.blockNames h body then lateName h else unusedName h, b)
-  else if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
+  nameElement h owns b body
 
 /-- The statements that fail when the names of a `for`, whose statements
 start its `body`, do not fit the tuple `x` that each round takes apart. -/

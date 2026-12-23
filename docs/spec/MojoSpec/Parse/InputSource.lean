@@ -29,6 +29,12 @@ gets, so the file closes at the end of the block.
   raises.
 :::
 
+:::readable MojoGrimoire.Parse.stopSource
+*Definition: `StopIteration`.* The error of an iterator that has nothing left is a
+struct with no fields, passed in registers, that is written as its name. It is known
+everywhere, and a program may declare the name itself.
+:::
+
 :::readable MojoGrimoire.Parse.pathSource
 *Rule: `Path`.* A path is its text, and a `String` or a literal converts to
 one. Paths compare, order and hash as their texts do. `p / q` puts one `/`
@@ -91,11 +97,13 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 11923281425228961313
 
-MojoGrimoire.Parse.inputLibrary 16473784311058826537
+MojoGrimoire.Parse.inputLibrary 17287734450692489898
 
 MojoGrimoire.Parse.withInput 11954964821506136854
 
 MojoGrimoire.Parse.unmodelledFileMember 4059043979228814126
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
+
+MojoGrimoire.Parse.stopSource 1630476891791643320
 ```

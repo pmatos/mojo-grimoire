@@ -219,7 +219,8 @@ design is in
 Left, by cause:
 
 - errors of the library that have a type of their own (`li_*`): the model
-  raises `Error` for each of them, for `StopIteration` too (`nl_stop*`);
+  raises `Error` for each of them but `StopIteration`, which a program that
+  names it gets ([own-iterators](../own-iterators/README.md));
 - a handler that names a generic struct of the program without its parameters,
   which the model rejects as no type (`ex_gen_struct` of
   [names](../names/README.md));

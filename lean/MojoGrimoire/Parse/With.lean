@@ -94,10 +94,6 @@ def TyEnv.enteringBody (env : TyEnv) : TyEnv :=
   | some t => { env with errors := { env.errors with goal := some t, guarded := false, exits := none } }
   | none => env
 
-/-- A declaration that is rejected with the error `err`: its type stands for
-it (`indexErrorType`). -/
-def failing (err : CheckError) : Stmt := .decl failedName (indexErrorType err) none
-
 /-- Why the manager at the place `m` cannot be entered, if it cannot: its type
 has no `__enter__`, or only one that consumes it and an `__exit__` too, which
 would then have nothing to leave. -/

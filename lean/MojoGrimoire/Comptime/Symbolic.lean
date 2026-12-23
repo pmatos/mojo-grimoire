@@ -126,7 +126,8 @@ def destroyed (prog : Program) : Ty → Bool
   | _ => true
 
 /-- Checks the struct `sd` against the constants that its traits promise: each
-that has no value there needs one of its type in the struct. Each
+that has no value there needs one of its type in the struct, and one of
+`iterationTraits` needs its constant and its method. Each
 field needs a type whose values can be destroyed. -/
 def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
   let source := (← get).source
@@ -142,6 +143,11 @@ def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
             match ← force r sc m with
             | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
             | _ => pure ()) fun e => if e == wrong then addError e else pure ()
+  let promised := if sd.trait then [] else boundNames source (source.structs.length + 1) sd.conformances
+  for (k, constant, method) in iterationTraits do
+    if promised.contains k && !(source.constants.any (fun c => c.owner == some sd.name && c.name == constant) &&
+        sd.methods.any (baseName ·.name == method)) then
+      addError (.traitConformance sd.name k)
   let out := (← get).out
   let some made := findStruct out sd.name | return
   if made.fields.any (!destroyed out ·.2) then

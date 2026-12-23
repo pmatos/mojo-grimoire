@@ -128,16 +128,22 @@ def isStaticMethod (p : Program) (key : Name) : Bool :=
   | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
   | _ => false
 
+/-- The traits of the library that a loop asks for, each with the constant and the
+method that it requires of a struct (#2047). -/
+def iterationTraits : List (Name × Name × Name) :=
+  [("Iterable", "IteratorType", "__iter__"), ("IterableOwned", "IteratorOwnedType", "__iter__"),
+   ("Iterator", "Element", "__next__")]
+
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, an argument of the type
 `Some[K]`, a static method with type parameters, whose calls name no
-receiver that says which struct's it is, or a default value that must be
-computed. -/
+receiver that says which struct's it is, a default value that must be
+computed, or a struct that conforms to one of `iterationTraits`. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
+  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
     isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
 
 /-- The rejection of the program `prog`, some of whose default values stand for

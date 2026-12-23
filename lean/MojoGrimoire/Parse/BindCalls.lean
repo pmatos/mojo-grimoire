@@ -83,6 +83,34 @@ def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List E
   | .call g vs => if g == f then .call (givenCallee ["shift"] f) (vs ++ [k]) else .call g vs
   | e => e
 
+/-- The struct of the program that the type `t` is, whose own methods a loop
+over it calls. The library's types have loops of their own. -/
+def ownIterable? (prog : Program) (t : Ty) : Option StructDecl := do
+  let .struct s := t | none
+  let g := (genericOf? s).getD s
+  guard ((rangeType? t).isNone && !s.startsWith "$" && !isTupleName s && !isTraitName prog s)
+  guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g && !isArchetype prog s)
+  findStruct prog s
+
+/-- The place of the receiver of `__iter__` or `__next__` that is called on the value of `e`. -/
+def iteratedPlace (x : Name) : Expr → Place
+  | .place p => p
+  | .transfer p => .transferred p
+  | e => .deref x e
+
+/-- The method call that `iter(a)` or `next(a)`, the call of `f` with the operands
+`args`, is when `a` is a struct of the program that conforms to the trait which the
+function asks for (#2047). An iterator that `next` takes must be a place that may
+change. -/
+def askedMethod? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Option Expr := do
+  guard (builtinIteration prog f && (env.lookup f).isNone)
+  let [a] := args | none
+  let t ← (inferExpr prog env .unknown a).2
+  let _ ← ownIterable? prog t
+  guard (f != "next" || env.mutableAt prog a)
+  guard (conformsTo prog t (if f == "next" then "Iterator" else "Iterable"))
+  return bindMethod prog env (iteratedPlace ("$ref$" ++ f) a) (if f == "next" then "__next__" else "__iter__") []
+
 mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
@@ -106,6 +134,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .copy p => .copy (bindPlace prog env p)
   | .call f args =>
     let args := bindList prog env args
+    if let some e := askedMethod? prog env f args then e else
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args

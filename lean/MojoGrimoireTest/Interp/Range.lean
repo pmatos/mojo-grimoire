@@ -105,7 +105,7 @@ private def pairedStep : EvalM (List Value) := do
   let start (r : Ref) : Ref := ⟨r.loc, [.field "start"]⟩
   let idx (r : Ref) : Ref := ⟨r.loc, [.field "idx"]⟩
   let alias := start live
-  let first ← advanceRange live
+  let first ← advanceRange { structs := [], funs := [] } live
   let available ← rangeStep env "r" false
   let second ← rangeStep env "r" true
   return [first, ← readRef alias, ← readRef (idx live), available, second,

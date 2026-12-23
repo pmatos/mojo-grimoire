@@ -49,8 +49,8 @@ be unrecognized.
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
-- The library's own types of errors, such as `DictKeyError` and
-  `StopIteration`, each of which is an `Error` here, a type of error in a
+- The library's own types of errors but `StopIteration`, such as
+  `DictKeyError`, each of which is an `Error` here, a type of error in a
   function type, as in `def() raises E`, and a function that never returns,
   `-> Never` ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
@@ -58,3 +58,9 @@ be unrecognized.
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
+- Of a loop over a struct of the program with an iterator of its own: a
+  `__next__` that returns a reference or raises another error than
+  `StopIteration`, an `__iter__` whose result has no `__next__`, `enumerate`,
+  `zip` and `List(r)` over such a struct, and a loop over a value whose type
+  is a parameter that is `Iterable`
+  ([#2047](https://github.com/pmatos/mojo-grimoire/issues/2047)).

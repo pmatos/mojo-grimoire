@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/own-methods/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "own-methods/bo_assert": 2047,
     "own-methods/bo_generic": 2047,
     "own-methods/bo_generic2": 2047,
     "own-methods/bo_generic3": 2047,
@@ -58,7 +57,6 @@
     "own-methods/gi_generic": 2047,
     "own-methods/gi_getter_param_infer": 2047,
     "own-methods/gi_kw": 2047,
-    "own-methods/gi_nested": 2047,
     "own-methods/gi_ov": 2047,
     "own-methods/gi_param_set": 2047,
     "own-methods/gi_set_only_var": 2047,

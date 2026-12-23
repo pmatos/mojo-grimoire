@@ -85,6 +85,7 @@ import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Import
 import MojoSpec.Parse.ImportForms
+import MojoSpec.Parse.OriginMembers
 import MojoSpec.Parse.ModuleFiles
 import MojoSpec.Parse.ModuleItems
 import MojoSpec.Parse.ModuleNames
@@ -311,6 +312,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Import "The syntax of imports" MojoSpec.Parse.Import (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OriginMembers "Members that are the same for every origin" MojoSpec.Parse.OriginMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Decorators "The syntax of decorators" MojoSpec.Parse.Decorators (level := 1)}
 

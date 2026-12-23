@@ -62,7 +62,9 @@ The excluded constructs, each temporary:
 
 - A `for` loop over anything but a range value, stored or direct
   ([range loops](semantics-loop-exits.md#range-loops), #1029),
-  a list, an array or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
+  a list, an array or a [list iterator](semantics-loop-exits.md#list-loops) (#1214),
+  or a struct of the program with
+  [an iterator of its own](semantics-own-iterators.md) (#2047).
 - An explicit [remaining length](semantics-list-ranges.md#remaining-length)
   above `Int.MAX` is [unresolved](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)
   (#239). This depends on the live value. Only a call that reaches

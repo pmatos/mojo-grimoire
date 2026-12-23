@@ -2,6 +2,7 @@ import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
+import MojoGrimoire.Parse.OriginMembers
 
 /-!
 The parsing of functions, structs and programs, whose bodies are the
@@ -347,10 +348,9 @@ def decls : Nat → Program → P Program
 
 /-- The names that a handler takes for a type when they stand alone: those of
 the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. `StopIteration` is not, since the
-model raises an `Error` in its place. -/
+among them when it is one of the `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 
@@ -362,7 +362,7 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks := setCalls toks
+  let toks := setCalls (withoutOrigins toks)
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports, structs := structNames imports toks }

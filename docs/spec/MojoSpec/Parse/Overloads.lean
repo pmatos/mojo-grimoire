@@ -63,7 +63,8 @@ names are the standard library's too, and of a method, but one that the
 language calls by an operator, a subscript, a test, a call of a value or a
 copy. These methods have a special name `__m__` or `copy`. The initializers
 of a struct are in the subset, and so are the methods `__enter__` and
-`__exit__`, which a `with` calls.
+`__exit__`, which a `with` calls, and `__iter__` and `__next__`, which a loop
+calls.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -162,7 +163,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 5941516474804860537
+MojoGrimoire.Parse.resolvedName 16674681594263481299
 
 MojoGrimoire.Parse.supportedOverloads 12204191816112982094
 
@@ -188,7 +189,7 @@ MojoGrimoire.Parse.constantArg 2506521597989654545
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 3143466843332646476
+MojoGrimoire.Parse.TyEnv.resArg 1602985948242685486
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 

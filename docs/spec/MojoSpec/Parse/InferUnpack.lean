@@ -73,7 +73,7 @@ a tuple of another number of elements assigned to places. No element is
 bound to the part `*b`.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.loopTuple
+:::readable MojoGrimoire.Parse.nameElement MojoGrimoire.Parse.TyEnv.loopTuple
 *Rule: a pattern in a loop.* In `for a, b in xs`, each name is a reference to
 a part of the element that the round visits, and cannot change it.
 `for var a, b in xs` copies the parts of a borrowed element into variables,
@@ -136,5 +136,7 @@ MojoGrimoire.Parse.unpackError 8742041389806357423
 
 MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
-MojoGrimoire.Parse.TyEnv.loopTuple 17203268273216930335
+MojoGrimoire.Parse.TyEnv.loopTuple 7503450506096286831
+
+MojoGrimoire.Parse.nameElement 15834524243015235773
 ```

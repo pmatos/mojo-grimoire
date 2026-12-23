@@ -65,7 +65,7 @@ the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
 :::
 
-:::readable MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition MojoGrimoire.Interp.writeIdx MojoGrimoire.Interp.floatRangeHasNext (pin := MojoGrimoire.Core.FloatRange.count?) (pin := MojoGrimoire.Core.FloatRange.element) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
+:::readable MojoGrimoire.Interp.noneLeft MojoGrimoire.Interp.advanceRange MojoGrimoire.Interp.readCursor MojoGrimoire.Interp.writePosition MojoGrimoire.Interp.writeIdx MojoGrimoire.Interp.floatRangeHasNext (pin := MojoGrimoire.Core.FloatRange.count?) (pin := MojoGrimoire.Core.FloatRange.element) (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Core.IntRange.advance?) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.IntRange.hasNext) (pin := MojoGrimoire.Core.IntBounds.position)
 *Taking one element.* Both `next(r)` and `r.__next__()` raise
 `StopIteration` if the range is empty, leaving the fields unchanged.
 The position is `curr` in the one-argument form and `start` in the
@@ -117,7 +117,7 @@ MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
-MojoGrimoire.Interp.advanceRange 9073612417330776427
+MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.rangeList 18330911243531873092
 
@@ -127,7 +127,7 @@ MojoGrimoire.Interp.rangeValue 14855310512167989527
 
 MojoGrimoire.Interp.rangeIndex 6667656632736425071
 
-MojoGrimoire.Interp.rangeCall 12946095687513579011
+MojoGrimoire.Interp.rangeCall 4695334130908937855
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
@@ -178,4 +178,6 @@ MojoGrimoire.Interp.RangeState 12603291138682910143
 MojoGrimoire.Interp.rangeState 12023782327815882788
 
 MojoGrimoire.Core.FloatRange.index 11257594788495636286
+
+MojoGrimoire.Interp.noneLeft 14501281883473178861
 ```

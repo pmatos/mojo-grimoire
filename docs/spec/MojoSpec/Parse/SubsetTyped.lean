@@ -58,7 +58,9 @@ excluded before checking the Boolean index.
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
 each `for` with what it may bind, each condition, and then the element. In the
-rest of the statement it is a value of its type.
+rest of the statement it is a value of its type. A loop over a struct of the program
+is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
+`map` and `filter` of such a struct are too when it conforms to `Iterable`.
 :::
 
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -111,7 +113,7 @@ MojoGrimoire.Parse.inferExpr 575792163600843821
 
 MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 10936972424374308724
+MojoGrimoire.Parse.TypedScope.iterableOutside 10905644180768473596
 
 MojoGrimoire.Parse.TypedScope.clausesOutside 1325928886904438416
 

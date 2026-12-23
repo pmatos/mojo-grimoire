@@ -28,7 +28,9 @@ parameters. Neither may use an argument of the call (`valueAsType`). In the body
 *Rule: constants of a declaration.* The type of every constant is checked,
 used or not. A struct with a trait must have each constant that the trait
 promises without a value, of the type that it promises, or it is
-`traitConformance`. A field whose type is a parameter, or a list or an array of
+`traitConformance`. `Iterable` promises `IteratorType` and asks for the method
+`__iter__`, `IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator`
+for `Element` and `__next__`. A field whose type is a parameter, or a list or an array of
 it, needs a bound that says how
 to destroy it, such as `Deinitable`. In a program of several files, a use of a
 constant reaches what its value calls, wherever else the constant is used.
@@ -66,7 +68,7 @@ MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
+MojoGrimoire.Comptime.declaredPromises 16410421606696245410
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
