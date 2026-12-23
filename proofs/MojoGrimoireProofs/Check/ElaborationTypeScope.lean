@@ -38,30 +38,6 @@ theorem lift_same {α} (m : Except CheckError α) (s mid out : State) (t : α)
     (StateT.lift m : CheckM α).run out = .ok (t,out) := by
   cases m <;> cases ok; rfl
 
-theorem preserves_place (p : Program) (s lowered mid : State) (q : Place) (t : Ty) (scope : Extends s lowered)
-    (source : (placeTy p q).run s = .ok (t,mid)) :
-    (placeTy p q).run lowered = .ok (t,lowered) := by
-  match q with
-  | .var x =>
-    rw [placeTy] at source ⊢
-    obtain ⟨v,u,lookup,done⟩ := CallInput.bind_success source
-    obtain ⟨seen,_⟩ := lookup_source x s u v lookup
-    obtain ⟨w,visible,ty,_⟩ := scope x v seen
-    rw [StateT.run_bind,lookup_visible x lowered w visible]
-    cases done
-    exact congrArg (fun t => Except.ok (t,lowered)) ty
-  | .field a f =>
-    rw [placeTy] at source ⊢
-    obtain ⟨base,u,left,right⟩ := CallInput.bind_success source
-    rw [StateT.run_bind,preserves_place p s lowered u a base scope left]
-    exact lift_same _ u mid lowered t right
-  | .index a i =>
-    rw [placeTy] at source ⊢
-    obtain ⟨base,u,left,right⟩ := CallInput.bind_success source
-    rw [StateT.run_bind,preserves_place p s lowered u a base scope left]
-    exact lift_same _ u mid lowered t right
-  | .transferred a => exact preserves_place p s lowered mid a t scope source
-
 /-- Replacing one visible or shadowed binding with one of the same type and
 mode preserves the source scope in both directions. -/
 theorem replace_scope (s : State) (before after : List VarState) (v w : VarState)
@@ -85,10 +61,5 @@ theorem replace_scope (s : State) (before after : List VarState) (v w : VarState
 def Legal (p : Program) (s : State) (q : Place) : Prop :=
   ∃ v t, visible (splitPlace q).1 s = some v ∧ (placeTy p q).run s = .ok (t,s) ∧
     splitPlace.indexed q = false ∧ (v.access matches .alias ..) = false ∧ v.access.canChange = true
-
-theorem Legal.extends {p : Program} {s out : State} {q : Place} (legal : Legal p s q) (frame : Extends s out) : Legal p out q := by
-  obtain ⟨v,t,visible,ty,direct,plain,write⟩ := legal
-  obtain ⟨w,seen,_,access⟩ := frame _ v visible
-  exact ⟨w,t,seen,preserves_place p s out s q t frame ty,direct,access ▸ plain,access ▸ write⟩
 
 end MojoGrimoire.Check.TypeCleanup

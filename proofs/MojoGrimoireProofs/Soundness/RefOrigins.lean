@@ -44,31 +44,6 @@ theorem RefFrame.start {vars : List VarState} (plain : ∀ v ∈ vars, ¬ v.acce
   · intro x v os m sub found access
     exact absurd (by rw [access]) (plain v (List.mem_of_find?_eq_some found))
 
-/-- Every reference that locating a place gives lies at one of the places
-that the checker says the place may be, unless the place is reached through
-a reference that may point into a temporary. -/
-theorem placeRef_origins {prog : Program} {vars : List VarState} {env : Env} (frame : RefFrame vars env)
-    {fuel : Nat} {p : Place} {m m' : Machine} {r : Ref}
-    (named : (vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ _ true) = false)
-    (ok : (placeRef prog fuel env p).run m = (.ok r, m')) : ∃ o ∈ resolvePlace vars p, At env o r := by
-  have here := placeRef_at fuel p ok
-  cases found : vars.find? (·.name == (splitPlace p).1) with
-  | some v =>
-    cases access : v.access with
-    | alias os may sub tmp =>
-      cases tmp with
-      | true => simp [found, access] at named
-      | false =>
-        obtain ⟨b, bound, o, mem, origin⟩ := frame.origins _ _ os may sub found access
-        rw [resolvePlace_alias found access]
-        exact ⟨rebase o p, List.mem_map_of_mem mem, here.rebase bound origin⟩
-    | _ =>
-      rw [resolvePlace_plain fun w seen => by rw [found] at seen; cases seen; simp [access]]
-      exact ⟨p, List.mem_singleton_self p, here⟩
-  | none =>
-    rw [resolvePlace_plain fun w seen => by rw [found] at seen; cases seen]
-    exact ⟨p, List.mem_singleton_self p, here⟩
-
 /-- The agreement depends on the names, the types and the access of the
 checker's variables, and not on which of their parts are initialized. -/
 theorem RefFrame.aligned {vars other : List VarState} {env : Env} (frame : RefFrame vars env)
@@ -137,73 +112,5 @@ theorem execRef_ok {prog : Program} {fuel : Nat} {refs : Bool} {env env' : Env} 
       simp only [evalRef] at located
       obtain ⟨s, s', located⟩ := runNested_ok located
       exact ⟨k, s, s', r, located, rfl⟩
-
-/-- Running a `ref` binding to a bound variable is never stuck. It binds
-the new name to the variable's own reference and changes nothing else, or
-runs out of fuel or stack. -/
-theorem execRef_var {env : Env} {y : Name} {b : Binding} (bound : env.lookup y = some b) (prog : Program)
-    (fuel : Nat) (refs : Bool) (x : Name) (m : Machine) :
-    ReadOnly (execStmt prog fuel refs env (.refDecl x (.place (.var y)))) m
-      ((x, ⟨b.ref, false, b.ty, true⟩) :: env) := by
-  cases fuel with
-  | zero => exact ReadOnly.out _ _
-  | succ n =>
-    have located : ReadOnly (evalRef prog n env (.place (.var y))) m b.ref := by
-      cases n with
-      | zero => exact ReadOnly.out _ _
-      | succ k => simp only [evalRef]; exact (readVariableRef bound prog k m).nested 1
-    have ty : refTy prog env (.place (.var y)) = b.ty := by simp [refTy, Interp.placeTy, bound]
-    simp only [execStmt, ty]
-    apply ReadOnly.nested
-    apply located.bind
-    exact ReadOnly.pure _ m
-
-/-- A `ref` binding to a place, accepted and run, keeps the agreement of
-the checker's references with the run's, when checking the indices of the
-place keeps the names, types and access of the variables. -/
-theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {env env' : Env} {x : Name}
-    {p : Place} {fuel : Nat} {refs : Bool} {m m' : Machine} (frame : RefFrame s.vars env)
-    (indices : ∀ mid, (checkIndices prog p).run s = .ok ((), mid) → Aligned s.vars mid.vars)
-    (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
-    (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
-    RefFrame out.vars env' := by
-  obtain ⟨mid, t, may, sub, tmp, fresh, checked, read, temp, rfl⟩ := refPlace_ok accepted
-  obtain ⟨n, _, _, r, located, rfl⟩ := execRef_ok ran
-  have same := indices mid checked
-  have now := frame.aligned same
-  obtain ⟨v, seen⟩ := locatePlace_root read
-  refine now.push (v := ⟨x, t, _, _, _, _, _, _⟩) (b := ⟨r, false, _, true⟩) ?_ ?_ ?_
-  · cases found : mid.vars.find? (·.name == x) with
-    | none => rfl
-    | some w =>
-      obtain ⟨u, before, -, -⟩ := same.symm.find x w found
-      have := List.any_eq_false.mp fresh u (List.mem_of_find?_eq_some before)
-      exact absurd (List.find?_some before) this
-  · rintro os _ _ _ ⟨⟩ o mem
-    exact now.rooted.resolve seen mem
-  · intro os _ _ access
-    simp only [Access.alias.injEq] at access
-    obtain ⟨rfl, -, -, named⟩ := access
-    obtain ⟨b1, -, hval⟩ := Check.CallInput.tempOrigin_place_ok prog p mid
-    rw [temp] at hval
-    have hpair : (tmp, mid) = (((mid.vars.find? (·.name == (splitPlace p).1)).any
-        (·.access matches .alias _ _ _ true)) || b1, mid) := Except.ok.inj hval
-    have h : tmp = (((mid.vars.find? (·.name == (splitPlace p).1)).any
-        (·.access matches .alias _ _ _ true)) || b1) := congrArg Prod.fst hpair
-    rw [named] at h
-    exact placeRef_origins now (Bool.or_eq_false_iff.mp h.symm).1 located
-
-/-- A `ref` binding to a variable or to fields of one, accepted and run,
-keeps the agreement of the checker's references with the run's. -/
-theorem refFields_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {env env' : Env} {x : Name}
-    {p : Place} {fuel : Nat} {refs : Bool} {m m' : Machine} (frame : RefFrame s.vars env)
-    (fields : Fields p)
-    (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
-    (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
-    RefFrame out.vars env' := by
-  refine refDecl_frame frame (fun mid checked => ?_) accepted ran
-  rw [field_indices prog p fields] at checked
-  cases checked
-  exact Aligned.refl _
 
 end MojoGrimoire.Soundness

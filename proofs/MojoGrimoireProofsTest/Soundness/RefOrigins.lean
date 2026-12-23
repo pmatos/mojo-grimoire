@@ -17,18 +17,6 @@ namespace MojoGrimoireTest.Soundness.RefOrigins
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse MojoGrimoire.Soundness
 
-/-- In a function that starts with no reference, `ref r = x` and then
-`ref q = r`, accepted and run, leave the run's references at the origins
-that the checker records. -/
-example {prog : Program} {sig : FunDecl} {s s1 s2 : MojoGrimoire.Check.State} {env env1 env2 : Env}
-    {n k : Nat} {m m1 m1' m2 : Machine} (plain : ∀ v ∈ s.vars, ¬ v.access matches .alias ..)
-    (one : (checkSimple prog sig (.refDecl "r" (.place (.var "x")))).run s = .ok ((), s1))
-    (runOne : (execStmt prog n false env (.refDecl "r" (.place (.var "x")))).run m = (.ok env1, m1))
-    (two : (checkSimple prog sig (.refDecl "q" (.place (.var "r")))).run s1 = .ok ((), s2))
-    (runTwo : (execStmt prog k false env1 (.refDecl "q" (.place (.var "r")))).run m1' = (.ok env2, m2)) :
-    RefFrame s2.vars env2 :=
-  refFields_frame (refFields_frame (.start plain env) (.root _) one runOne) (.root _) two runTwo
-
 /-- A reference at `r.f`, where `r` is bound to a reference at `x[i]`, lies
 at `x[i].f`. -/
 example {env : Env} {i : Expr} {b : Binding} {r : Ref} (bound : env.lookup "r" = some b)
