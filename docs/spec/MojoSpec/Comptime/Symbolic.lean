@@ -42,7 +42,7 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.usedMark MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
@@ -80,11 +80,9 @@ MojoGrimoire.Comptime.declared 7769396270771022022
 
 MojoGrimoire.Comptime.checkDeclared 614082195418167239
 
-MojoGrimoire.Comptime.expand 4095209227502616456
+MojoGrimoire.Comptime.expand 17709519604320881024
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
-
-MojoGrimoire.Comptime.usedMark 12832077460282324239
 ```

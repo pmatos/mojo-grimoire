@@ -28,6 +28,8 @@ condition that a claim or a `comptime if` may decide.
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
+A function of the library that stands behind a name, such as the one that gives
+`stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`.
 :::
 
@@ -42,7 +44,7 @@ MojoGrimoire.Comptime.methodStep 8442296851327400843
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 7511750859014942162
+MojoGrimoire.Comptime.callStep 17145392320050179470
 
 MojoGrimoire.Comptime.exprStep 1048610292676664919
 ```

@@ -159,7 +159,8 @@ in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
 are added first. Those of the library that read the surroundings are part of the
-program from the start too (`withInput`).
+program from the start too (`withInput`), and no construct in them is outside
+the subset.
 In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
@@ -192,11 +193,11 @@ MojoGrimoire.Parse.FunDecl.outside 2021844802535477230
 
 MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
-MojoGrimoire.Parse.parseSubset 12864331451036674750
+MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 628213905087936786
+MojoGrimoire.Parse.subsetProgram 12559710965196536740
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 

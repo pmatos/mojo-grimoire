@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Parse.DefaultValues
 
 /-!
@@ -32,7 +32,8 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
 
 /-- Whether the language calls the method `m` without its name in the
 program. -/
-def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to"
+def calledByLanguage (m : Name) : Bool :=
+  m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
@@ -211,6 +212,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
   let source := (← get).source
+  unless params.isEmpty do
+    let name := (printedName (← get).out s params).getD ""
+    modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++

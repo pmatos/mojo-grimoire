@@ -13,6 +13,7 @@ import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
+import MojoSpec.Comptime.PrintedName
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.Statement
@@ -73,6 +74,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PrintedName "The name that a struct with parameters writes" MojoSpec.Comptime.PrintedName (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 

@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 12548378752918171388
+MojoGrimoire.Comptime.callOpen 16043044390621559766
 
 MojoGrimoire.Comptime.methodOpen 6422860911638667383
 
@@ -81,5 +81,5 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 17655003789651360770
 
-MojoGrimoire.Comptime.conforms 5787384768636017551
+MojoGrimoire.Comptime.conforms 17970536078396594006
 ```

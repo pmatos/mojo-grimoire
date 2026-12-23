@@ -144,6 +144,16 @@ are in the model, but for [what is left](#what-is-left). A probe holds its input
     that begins with `/` (`op_split`, `op_parts`). `join` takes no `Path`
     (`op_join_path`).
 
+12. **With compile-time code** all of this works as without it: constants and
+    parameters give paths, prompts, positions and values to write (`ct_open`,
+    `ct_name`, `ct_param`, `ct_struct`, `ct_for_print`, `ct_whence`). A constant
+    cannot read what surrounds the run. A call that may raise gives none
+    (`ct_value`), and a value that asks for a file or for the arguments fails while
+    it is computed (`ct_value_try`, `ct_value_exists`, `ct_value_argv`). One
+    computed from the text of a path is a constant like any other
+    (`ct_value_path`), and so is one whose function prints, also to `stderr`
+    (`ct_value_print`, `ct_value_stderr`).
+
 ## Checked on programs that the rule had not seen
 
 A script that applies the rule wrote random programs that read files whole
@@ -173,7 +183,9 @@ input and use arguments, and predicted their output. It was right on
    directory of the run, `/dev/stdin` with it. Permissions and links do not
    exist in the model. A line of input that is not UTF-8, and a move in a
    directory, are outside too.
-6. **Left out of any probe:** the text of `argv()[0]`, which depends on where
+6. A constant whose value asks for a file or for the arguments, or prints to
+   `stderr`, is outside the subset (the probes `ct_value_*` of point 12).
+7. **Left out of any probe:** the text of `argv()[0]`, which depends on where
    the program was built.
 
 ## Errors with no class yet

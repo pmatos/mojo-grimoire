@@ -349,16 +349,6 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   checks.mapError fun r => .rejected (unmarked st.marks r)
   pure st
 
-/-- The rejection of the program `prog`, some of whose default values stand for
-the errors `marks` (`defaultValue`), if a call uses one of these. -/
-def usedMark (prog : Program) (marks : List (Name × CheckError)) : Option Rejection :=
-  if marks.isEmpty then none else
-  let prog := inferRaw prog
-  let fds := prog.funs ++ prog.structs.flatMap fun sd =>
-    sd.init.toList ++ sd.replacedInits ++ sd.methods ++ (sd.deinit.map (deinitDecl sd.name)).toList
-  fds.findSome? fun fd => (Stmt.blockCallNames fd.body).findSome? fun x =>
-    (marks.lookup x).map fun e => ⟨fd.name, e⟩
-
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
@@ -368,6 +358,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
     { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
+  if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
   pure prog
 
 end MojoGrimoire.Comptime
