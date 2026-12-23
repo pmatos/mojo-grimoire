@@ -80,16 +80,26 @@ and the like do what the same text does with the type written out.
    `Roundable`, `Sized`, `Indexer` and `Comparable` require their method, with
    the result that the trait names and without `raises`; else
    `traitConformance`. `Hashable`, `Equatable` and `Writable` give theirs from
-   the fields. `Defaultable` gives an initializer too, so a struct without one
-   that takes nothing conforms (`br_defaultable`, `br_default_values`).
+   the fields.
+7. **The initializer that `Defaultable` gives** (`di_*`, `br_defaultable`).
+   A struct that conforms to `Defaultable` and declares no initializer without
+   parameters gets one, beside those it declares. It makes the fields in their
+   order, each as `T()` of its type does. An initializer whose parameters all
+   have default values fits `S()` as well, which is then ambiguous, but `T()`
+   in a generic body runs the derived one (`br_default_values`). A struct with
+   a field whose type is not `Defaultable` still conforms, and only `S()` is an
+   error, `violatedConstraint`.
 
 ## Status
 
-The model reads and runs these but the probes in
+The model agrees on all of these but the probes in
 [behind.json](behind.json): methods of numbers called by their names
-(`bm_int`, `bi_method`; #1331), the type `NoneType` for the literal `None`
-(`bd_none`, `bv_none`), `DType` (`at_dt`, `be_dt`), `Indexer`
-(`br_indexer`), two methods `__round__` in one struct (`bs_round_struct`), an
-assignment to a `mut` parameter whose type is not `Deinitable`
-(`bd_reset_kept`), and the initializer that `Defaultable` gives a struct
-(`br_default_values`).
+(`bm_int`, `bm_bool`, `bi_method`, `bb_method`; #1331), the type `NoneType`
+for the literal `None` (`bd_none`, `bv_none`), `DType` (`at_dt`, `be_dt`;
+#1813), `Indexer` (`br_indexer`), two methods `__round__` in one struct
+(`bs_round_struct`), an assignment to a `mut` parameter whose type is not
+`Deinitable` (`bd_reset_kept`), a `Dict` as a key (`by_dict_key`; #1770),
+`RegisterPassable` of texts, tuples and Optionals (`by_register_static`,
+`by_register_parts`), an `Error` as a field (`di_error_field`), and `T()` in a
+generic body where the derived initializer stands beside one with default
+values (`br_default_values`, `di_defaults_generic`).

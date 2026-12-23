@@ -20,7 +20,8 @@ equality.
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It is never copied
 implicitly. The types of its pairs and of what its methods give are declared
-with it.
+with it. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+`Iterable`.
 :::
 
 ```pins
@@ -33,5 +34,5 @@ MojoGrimoire.Parse.dictParts 5423014761084662511
 
 MojoGrimoire.Parse.joined 6447950157798401021
 
-MojoGrimoire.Parse.dictDecl 3800635107563560477
+MojoGrimoire.Parse.dictDecl 14927920465529052137
 ```

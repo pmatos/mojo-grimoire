@@ -63,11 +63,12 @@ def derivesInit (prog : Program) (sd : StructDecl) : Bool :=
 /-- The construction `S()` of a struct that `Defaultable` can give no
 initializer, since a field's type is not `Defaultable`: a constraint that does
 not hold (`unmetMark`). -/
-def underivedInit? (prog : Program) (f : Name) (args : List (Expr × Option Ty)) :
+def underivedInit? (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
-  guard args.isEmpty
   let sd ← prog.structs.find? (·.name == f)
   guard (derivesInit prog sd && !sd.fields.all (conformsTo prog ·.2 "Defaultable"))
+  -- The arguments of any other construction are typed once, where it is chosen.
+  guard args.get.isEmpty
   return (.call (unmetMark ++ "Defaultable") [], some (.struct f))
 
 /-- The initializer that converts a value of the type `u` to the type `t`,

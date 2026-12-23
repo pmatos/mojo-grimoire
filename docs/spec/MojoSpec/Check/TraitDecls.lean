@@ -79,7 +79,9 @@ MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 11137995717617212920
 
-MojoGrimoire.Check.preludeRequirement 11343156219543794581
+MojoGrimoire.Check.preludeRequirement 6527482260996551270
+
+MojoGrimoire.Check.preludeRequirement.preludeMethods 2312304404468128606
 
 MojoGrimoire.Check.unmetTrait 12586680189529407596
 

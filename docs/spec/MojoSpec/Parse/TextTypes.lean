@@ -18,7 +18,7 @@ language orders two of them by `<`, but the type is not `Comparable`. A write gi
 
 ```pins
 
-MojoGrimoire.Parse.staticSource 12955326151941953398
+MojoGrimoire.Parse.staticSource 6205890621797777148
 
 MojoGrimoire.Parse.staticDecl 16688951777459488098
 ```

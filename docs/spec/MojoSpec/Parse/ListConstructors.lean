@@ -45,11 +45,13 @@ something of its own.
 :::
 
 ```pins
+MojoGrimoire.Parse.defaultArray 17953465956619175504
+
 MojoGrimoire.Parse.TyEnv.newList 7559205915374101081
 
 MojoGrimoire.Parse.arrayKeywords 14005794219305241800
 
 MojoGrimoire.Parse.filledArray 6871186959411384367
 
-MojoGrimoire.Parse.bindNewList 16573575179141668755
+MojoGrimoire.Parse.bindNewList 16206513005342630377
 ```

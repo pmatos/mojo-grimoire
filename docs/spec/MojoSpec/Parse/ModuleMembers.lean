@@ -28,6 +28,10 @@ constants that a trait requires. An error in a method that is not needed is not 
 :::
 
 ```pins
+MojoGrimoire.Parse.takesDocstring 2920954174668895289
+
+MojoGrimoire.Parse.joinDocstrings 3003846430678119496
+
 
 MojoGrimoire.Parse.HeldMember 15250856950233636907
 
@@ -35,7 +39,7 @@ MojoGrimoire.Parse.Held 17233767537636425861
 
 MojoGrimoire.Parse.memberNameOf 3003313648629949186
 
-MojoGrimoire.Parse.holdItem 8898201699301799499
+MojoGrimoire.Parse.holdItem 11473136796552548085
 
 MojoGrimoire.Parse.Held.all 15412769544778368694
 
@@ -47,5 +51,5 @@ MojoGrimoire.Parse.needsMember 821016711382615098
 
 MojoGrimoire.Parse.libraryRequired 9101983045201090978
 
-MojoGrimoire.Parse.requiredMembers 17248768241089188040
+MojoGrimoire.Parse.requiredMembers 242833622375409655
 ```

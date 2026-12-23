@@ -74,7 +74,9 @@ The types of vectors that a call takes or gives count as names it calls.
 :::
 
 ```pins
-MojoGrimoire.Parse.instanceOf 6153134234391131104
+MojoGrimoire.Parse.construct 1803431701210428111
+
+MojoGrimoire.Parse.instanceOf 3533211490298559241
 
 MojoGrimoire.Parse.Place.mapIn 12986724277117548330
 
@@ -92,11 +94,11 @@ MojoGrimoire.Parse.mapFuns 12855530497966901021
 
 MojoGrimoire.Parse.explicitCall 4990404834385370014
 
-MojoGrimoire.Parse.renameCall 17572488661185619091
+MojoGrimoire.Parse.renameCall 15756873338643177449
 
 MojoGrimoire.Parse.boundMethods 3215310281064131877
 
-MojoGrimoire.Parse.archetype 9122900351695259161
+MojoGrimoire.Parse.archetype 9614166418901566929
 
 MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 

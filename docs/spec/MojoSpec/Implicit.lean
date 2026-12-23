@@ -46,6 +46,7 @@ import MojoSpec.Parse.TextValues
 import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
+import MojoSpec.Parse.DefaultInits
 import MojoSpec.Parse.Implicit
 import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
@@ -184,6 +185,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DefaultInits "The initializer that `Defaultable` gives" MojoSpec.Parse.DefaultInits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}
 

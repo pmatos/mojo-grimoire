@@ -56,7 +56,7 @@ so are those of vectors, and `Slice`, after the type of its parts.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 6399070215500657702
+MojoGrimoire.Parse.tupleDecl 447329769434500295
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
@@ -78,7 +78,7 @@ MojoGrimoire.Parse.namesTuples 4189354386302456029
 
 MojoGrimoire.Parse.appliedArguments 4186334410002796318
 
-MojoGrimoire.Parse.programTuples 3764563751869752364
+MojoGrimoire.Parse.programTuples 16355769407874064325
 
 MojoGrimoire.Parse.declareTuple 8195359064700480084
 

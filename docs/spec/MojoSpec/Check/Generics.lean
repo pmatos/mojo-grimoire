@@ -116,27 +116,35 @@ elements.
 :::
 
 ```pins
+MojoGrimoire.Check.preludeParents 9842795713309622639
+
 MojoGrimoire.Check.archetypeName 12491828172452399332
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
-MojoGrimoire.Check.boundNames 2376638610322132711
+MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.intTraits 9714002451989986552
+MojoGrimoire.Check.intTraits 44470397403367119
 
-MojoGrimoire.Check.boolTraits 9705158589051177863
+MojoGrimoire.Check.boolTraits 5628433282628884940
 
-MojoGrimoire.Check.stringTraits 14380346994831778134
+MojoGrimoire.Check.stringTraits 9497069587082796944
 
-MojoGrimoire.Check.conformsTo 16458503550669006417
+MojoGrimoire.Check.errorTraits 18312651608359429847
+
+MojoGrimoire.Check.conformsTo 16505575411711242565
+
+MojoGrimoire.Check.conformsTo.meets 11203748387712294793
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
 MojoGrimoire.Check.tyKey 7031344349770645019
 
-MojoGrimoire.Check.typeArgTy 15542028983667023691
+MojoGrimoire.Check.typeArgTy 1359470599623932196
+
+MojoGrimoire.Check.typeArgTy.preludeTy 2916100994385751074
 
 MojoGrimoire.Check.instanceError 4875773830584275619
 

@@ -113,7 +113,6 @@ MojoGrimoire.Comptime.symbolFor 7055509603171326300
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 8539687919168789551
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 

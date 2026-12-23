@@ -71,7 +71,7 @@ hidden by a variable, and a declaration of the program takes precedence.
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
-  if let some r := vectorConversion prog f args <|> underivedInit? prog f args.get then some r else
+  if let some r := vectorConversion prog f args <|> underivedInit? prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
       hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
