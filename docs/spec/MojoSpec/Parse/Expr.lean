@@ -175,7 +175,7 @@ MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
 MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
 
-MojoGrimoire.Parse.startsOperand 13913076104536322388
+MojoGrimoire.Parse.startsOperand 17392467787810408683
 
 MojoGrimoire.Parse.stringRest 18255458067004723072
 
@@ -195,7 +195,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 6324472550562711958
 
-MojoGrimoire.Parse.primary 8727765709891755811
+MojoGrimoire.Parse.primary 16875974523328818875
 
 
 MojoGrimoire.Parse.exprList 9371572756956909137
