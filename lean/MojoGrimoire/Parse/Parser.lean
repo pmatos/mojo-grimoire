@@ -147,7 +147,8 @@ def effects (type : Bool) : P (Bool × Effect) := do
   let mut raises := false
   let mut abi := none
   for _ in [0, 1, 2] do
-    if type && (← acceptKw "thin") then
+    -- Only a function type takes a `thin`.
+    if ← if type then acceptKw "thin" else pure false then
       if thin then fail "function effect 'thin' was already specified"
       thin := true
     else if ← acceptKw "raises" then
