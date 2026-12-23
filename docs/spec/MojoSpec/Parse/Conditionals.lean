@@ -115,11 +115,11 @@ MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 14068586400917325465
+MojoGrimoire.Parse.Expr.splits 2745055066075218878
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 8528748077467437701
+MojoGrimoire.Parse.BodyScope.lower 9806361309956336838
 
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
@@ -144,7 +144,7 @@ MojoGrimoire.Parse.madeByCall 6748596588528376571
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
-MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
+MojoGrimoire.Parse.BodyScope.lowerCall 1320363035841559603
 
 MojoGrimoire.Parse.BodyScope.emitBefore 15015681054241055662
 
