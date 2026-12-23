@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.Layout
 import MojoGrimoire.Core.Program
 
 /-!
@@ -33,20 +33,16 @@ structure Declared where
 statements of the function being read start, last first; each function
 read so far, as declared, with those lines in order, last first; and each
 function declared so far, last first. The check of the constructs outside
-the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
-holds the indentation of the block being read, `block`; the context of a
-`;` that starts a line, `ctx`, the indentation of the innermost `if`,
-`def` or `struct` around it, past which the `;` must stand (#906). The
-names
+the subset reports a line from them (`MojoGrimoire.Parse.Subset`). The names
 in `locals` distinguish a subscript of a local `List` or `Array` from
 a type application while reading a primary expression (#232). -/
 structure PState where
   toks : List Token
+  /-- The line of the token read last. -/
+  last : Nat := 0
   lines : List Nat
   bodies : List (Declared × List Nat)
   declared : List Declared := []
-  block : Nat := 0
-  ctx : Nat := 0
   nextRef : Nat := 0
   locals : List Name := []
   /-- In a method of a trait, whether a body of `...` was read; none
@@ -107,25 +103,6 @@ def peek2 : P (Option Tok) := do pure ((← get).toks.drop 1 |>.head? |>.map (·
 /-- The token after the next two, if any. -/
 def peek3 : P (Option Tok) := do pure ((← get).toks.drop 2 |>.head? |>.map (·.tok))
 
-/-- Runs `p` with the indentation of the block being read set to `col`, and
-then restores it. -/
-def withBlock {α : Type} (col : Nat) (p : P α) : P α := do
-  let old := (← get).block
-  modify fun s => { s with block := col }
-  let r ← p
-  modify fun s => { s with block := old }
-  pure r
-
-/-- Runs `p` with the context of a `;` that starts a line set to the
-indentation of the block being read, where the `if`, `def` or `struct`
-that `p` reads stands, and then restores it. -/
-def withCtx {α : Type} (p : P α) : P α := do
-  let old := (← get).ctx
-  modify fun s => { s with ctx := s.block }
-  let r ← p
-  modify fun s => { s with ctx := old }
-  pure r
-
 /-- The line of the next token. -/
 def curLine : P Nat := do pure ((← get).toks.head?.map (·.line) |>.getD 0)
 
@@ -137,10 +114,20 @@ def markStmt : P Unit := do
 /-- Fails with a syntax error at the next token. -/
 def fail {α : Type} (message : String) : P α := do throw ⟨← curLine, message⟩
 
+/-- Fails with a syntax error where something is missing: after the token
+read last, when the next one stands on a later line. The end of a
+statement has the line of what is missing there (`Layout.breakLine`). A `var`
+or `ref` is read as part of what is before it, and is where the error is. -/
+def failMissing {α : Type} (message : String) : P α := do
+  let st ← get
+  let here := st.last == 0 || st.toks.head?.any fun t => t.tok == .newline || t.tok == .ident "var" || t.tok == .ident "ref"
+  let line ← curLine
+  throw ⟨if here then line else min line st.last, message⟩
+
 /-- Reads the next token. -/
 def next : P Tok := do
   match (← get).toks with
-  | t :: rest => modify (fun s => { s with toks := rest }); pure t.tok
+  | t :: rest => modify (fun s => { s with toks := rest, last := t.line }); pure t.tok
   | [] => fail "unexpected end of file"
 
 /-- Whether the next token is the symbol `s`. -/
@@ -159,11 +146,11 @@ def acceptKw (k : String) : P Bool := do
 
 /-- Reads the symbol `s`, or fails. -/
 def expectSym (s : String) : P Unit := do
-  unless ← acceptSym s do fail s!"expected `{s}`"
+  unless ← acceptSym s do failMissing s!"expected `{s}`"
 
 /-- Reads the keyword `k`, or fails. -/
 def expectKw (k : String) : P Unit := do
-  unless ← acceptKw k do fail s!"expected `{k}`"
+  unless ← acceptKw k do failMissing s!"expected `{k}`"
 
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do
@@ -174,18 +161,5 @@ def expectNewline : P Unit := do
 def skipNewlines : Nat → P Unit
   | 0 => pure ()
   | fuel + 1 => do if (← peek) == some .newline then let _ ← next; skipNewlines fuel
-
-/-- Reads the end of a line and a `;` that starts the next one, past the
-context `ctx`, if both are next, and says whether they were: the `;`
-continues the simple statements of the line before (#906). -/
-def acceptLineSemi : P Bool := do
-  match ← peek, ← peek2 with
-  | some .newline, some (.lineSemi c) =>
-    if c > (← get).ctx then
-      let _ ← next
-      let _ ← next
-      pure true
-    else pure false
-  | _, _ => pure false
 
 end MojoGrimoire.Parse

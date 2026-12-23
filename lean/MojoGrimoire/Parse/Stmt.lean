@@ -95,6 +95,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next
         let _ ← next
+        if (← peek2) == some (.sym ";") then let _ ← next
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"
   | _ => fail "expected a field or a method"
@@ -160,8 +161,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
 the lines after its `:`, where a string literal alone on the first line is
 its docstring, or on the line of the `:` (#925, #939). A body that holds
 only the docstring is "body must not be empty", unless the file ends after
-it, and a `;` that starts the line after a docstring on the line of the
-`:` stands where a member starts (`docstringOnly`, #980). -/
+it (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
@@ -172,15 +172,16 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
     else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
   let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names, false, [], false, [], []⟩
-  let (sd, ms) ← withCtx do
+  let (sd, ms) ← do
     if (← peek) == some .newline then
       expectNewline
-      let some (.indent col) ← peek | fail "expected an indented struct body"
+      if ← atEnd then return (empty, [])
+      let some (.indent _) ← peek | failMissing emptyBody
       let _ ← next
-      withBlock col do
-        if ← atDocstring then
-          unless ← docstringOnly false do let _ ← next
-        members s fuel empty []
+      if ← atDocstring then
+        unless ← docstringOnly false do let _ ← next
+      checkMembers false
+      members s fuel empty []
     else
       ownLine
       if ← docstringOnly true then pure (empty, [])
@@ -188,7 +189,9 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
         let _ ← next
         let _ ← next
         fail "expected a field or `pass`"
-      else lineMembers fuel empty []
+      else
+        checkMembers true
+        lineMembers fuel empty []
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.
@@ -208,7 +211,7 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some (.ident "fn") => fnRemoved
     | some (.ident "comptime") =>
       let _ ← next
-      constDecl (some k) ms.length n
+      constDecl (some k) ms.length n (required := false)
       expectNewline
       traitMembers k n sd ms
     | some (.sym "@") | some (.ident "def") =>
@@ -240,14 +243,14 @@ def traitDecl (fuel : Nat) : P (StructDecl × List Member) := do
   let empty : StructDecl :=
     { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none,
       deinit := none, methods := [], conformances := parents, trait := true }
-  withCtx do
-    expectNewline
-    let some (.indent col) ← peek | fail "expected an indented trait body"
-    let _ ← next
-    withBlock col do
-      if ← atDocstring then
-        unless ← docstringOnly false do let _ ← next
-      traitMembers k fuel empty []
+  expectNewline
+  if ← atEnd then return (empty, [])
+  let some (.indent _) ← peek | failMissing emptyBody
+  let _ ← next
+  if ← atDocstring then
+    unless ← docstringOnly false do let _ ← next
+  checkMembers false
+  traitMembers k fuel empty []
 
 /-- The program `prog` with the struct `sd`, whose members stand in the
 order `ms`, declared after its other declarations, and with the type
@@ -297,7 +300,7 @@ def decls : Nat → Program → P Program
         expectSym ")"
       expectNewline
       if ← atKw "fn" then fnRemoved
-      expectKw "struct"
+      unless ← acceptKw "struct" do fail "expected a struct after a decorator"
       let (sd, ms) ← structDecl true n
       let sd := if implicit then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
@@ -328,18 +331,11 @@ function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
 walk of its body visits them, each statement before the statements it
 holds. The builtin type names that the program's structs take are bound
-to them (`bindBuiltinNames`), in the declarations it gives too. The first
-error is that of a declaration or `layout`, the first dedent to no enclosing
-indentation, the latter when both are on one line. -/
-def parseTokens (toks : List Token) (layout : Option SyntaxError := none) :
+to them (`bindBuiltinNames`), in the declarations it gives too. -/
+def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+  let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks, lines := [], bodies := [], imports := importsOf toks }
-  if let some layout := layout then
-    if let .error e := parsed then
-      if e.line < layout.line then throw e
-    throw layout
-  let (raw, st) ← parsed
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
@@ -350,7 +346,7 @@ def parseLines (source : String) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let lexed := lexAll source
   if let some e := firstFileError lexed then throw e
-  parseTokens lexed.tokens lexed.layoutError
+  parseTokens lexed.tokens
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

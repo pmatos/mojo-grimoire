@@ -51,7 +51,7 @@ def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"
 it with `allowKeyword`: a method's name in a struct, and the name of a field
 or a method after `.` (#268, #278). -/
 def memberName : P Name := do
-  let some (.ident x) ← peek | fail "expected a name"
+  let some (.ident x) ← peek | failMissing "expected a name"
   let _ ← next
   pure x
 
@@ -63,14 +63,15 @@ def name : P Name := do
       let _ ← next
       fail s!"`{x}` is a keyword"
     if keywords.contains x then fail s!"`{x}` is a keyword"
+  else fail "expected a name"
   memberName
 
 /-- Reads the name that a declaration binds: of a variable, a parameter,
 a field, a function or a struct, or fails at the line of a keyword. -/
 def bindingName : P Name := do
   if let some (.ident x) ← peek then
-    if unbindableNames.contains x then fail s!"`{x}` cannot be the name of a declaration"
-    if keywords.contains x then fail s!"`{x}` is a keyword"
+    if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
+    if keywords.contains x then failMissing s!"`{x}` is a keyword"
   memberName
 
 /-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/

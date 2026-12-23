@@ -3,7 +3,6 @@ import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
-import MojoGrimoire.Parse.Continuation
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
 
@@ -82,7 +81,7 @@ def startsOperand : Tok → Bool
   | .int _ | .float _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
   | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
-  | .lineSemi _ | .newline | .indent _ | .dedent => false
+  | .newline | .indent _ | .dedent => false
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
@@ -129,9 +128,10 @@ def condRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    unless ← acceptTernaryIf do return a
+    unless ← acceptKw "if" do return a
     let c ← orRest n (← andExpr n)
-    expectTernaryElse
+    unless ← acceptKw "else" do
+      failMissing "expected 'else' clause in ternary; add 'else' and the false branch"
     pure (.call condCall [c, a, ← expr n])
 
 /-- Reads the rest of a chain of `or`. -/
@@ -314,7 +314,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "fn") => fnRemoved
     | some (.ident "comptime") =>
       let _ ← next
-      expectSym "("
+      unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
@@ -351,7 +351,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.sym "[") =>
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
-    | _ => pure (.place (.var (← name)))
+    | _ => fail "expected an expression"
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a
@@ -380,7 +380,7 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
       let e ← expr n
       if ← acceptSym "," then pure (e :: (← exprList n close))
       else
-        expectSym close
+        unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
 /-- A written type, with the arithmetic grammar for value indices. -/
