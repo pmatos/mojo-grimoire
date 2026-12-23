@@ -23,7 +23,7 @@ this is known only when both sides are the same. Otherwise the answer is a
 condition that a claim or a `comptime if` may decide.
 :::
 
-:::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
+:::readable MojoGrimoire.Comptime.rebindCall? MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration that it runs. The rest of the expression stays as it is.
@@ -36,13 +36,15 @@ MojoGrimoire.Comptime.staticOpen 12880035640730523666
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 5948583079627832705
+MojoGrimoire.Comptime.methodCall 9752964672982920392
 
 MojoGrimoire.Comptime.methodStep 8442296851327400843
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 17090241418788774821
+MojoGrimoire.Comptime.callStep 6668064023410832602
 
-MojoGrimoire.Comptime.exprStep 14464773263490318022
+MojoGrimoire.Comptime.exprStep 3803310833534492665
+
+MojoGrimoire.Comptime.rebindCall? 2490081622708361164
 ```

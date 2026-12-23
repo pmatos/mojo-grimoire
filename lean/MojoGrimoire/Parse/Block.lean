@@ -100,10 +100,12 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
         | .expr (.call "$tuple" es) => patternRest n es
         | .expr e => do
           -- A call that returns a reference is a place to write (#1010).
-          if (e matches .call .. | .method ..) && (← atSym "=") then
+          let named := e matches .call .. | .method ..
+            | .callValue _ (.place (.index (.field _ _) _)) _
+          if named && (← atSym "=") then
             expectSym "="
             return [.assign (← callPlace e) (← exprs n)]
-          if e matches .call .. | .method .. then
+          if named then
             if let some op ← acceptOp augOps then
               return [.expr (.call (augCallee op) [.place (← callPlace e), ← expr n])]
           pure [exprStmt (← exprTail n e)]

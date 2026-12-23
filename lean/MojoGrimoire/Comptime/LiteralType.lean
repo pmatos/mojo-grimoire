@@ -1,0 +1,96 @@
+import MojoGrimoire.Comptime.Scope
+import MojoGrimoire.Print.Source
+
+/-!
+The types of literals (#1946).
+
+`type_of(3)` is `IntLiteral[3]`, a type with the one value `3`. A variable of
+such a type is a name for the literal: a use of it is one of the literal, and
+an assignment must assign the same one. As the value of a type parameter, and
+as the type of the elements of a list, a literal type becomes the ordinary one
+(`tests/sweep/type-of/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The text of a string literal, or of several joined with `+`. -/
+def literalText? : Expr → Option String
+  | .str s => some s
+  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
+  | _ => none
+
+/-- The names of the types of literals. -/
+def literalTypes : List Name := ["IntLiteral", "FloatLiteral", "StringLiteral"]
+
+/-- The type of the literal `e`, whose one value is `e`: `IntLiteral[3]`. -/
+def literalType? (e : Expr) : Option Ty :=
+  let named (s : Name) (e : Expr) : Ty := .struct (s ++ "[" ++ Print.exprText 0 e ++ "]")
+  match e with
+  | .str _ => some (named "StringLiteral" e)
+  | _ => match plainNorm e with
+    | .int none p => p.const?.map fun n => named "IntLiteral" (.int n)
+    | .float x => some (named "FloatLiteral" (.num (.literal x)))
+    | _ => none
+
+/-- The type of the function `g` of the program, whose one value is `g`. -/
+def functionType (g : Name) : Ty := .struct s!"FunctionLiteral[{g}]"
+
+/-- Whether `t` is the type of a literal, or of one function. -/
+def isLiteralType : Ty → Bool
+  | .struct s => ("FunctionLiteral" :: literalTypes).any fun l => s.startsWith (l ++ "[")
+  | _ => false
+
+/-- The one value of the literal type `t`. -/
+def literalOf? (t : Ty) : Option Expr := do
+  let .struct s := t | none
+  let l ← literalTypes.find? fun l => s.startsWith (l ++ "[")
+  let toks ← (lex ((s.drop (l.length + 1)).dropEnd 1).toString).toOption
+  let (e, _) ← ((expr 100).run { toks, lines := [], bodies := [] }).toOption
+  pure e
+
+/-- The type `t`, or the ordinary type that a literal type becomes as the
+value of a type parameter: `List[type_of(3)]` is `List[Int]`. -/
+def ordinaryType (t : Ty) : Ty :=
+  match t with
+  | .struct s =>
+    if s.startsWith "IntLiteral[" then .int
+    else if s.startsWith "FloatLiteral[" then .num (.float .float64)
+    else if s.startsWith "StringLiteral[" then .string
+    else t
+  | t => t
+
+/-- Whether the literal or the function `e` is the value of the literal type `t`. -/
+def isValueOf (e : Expr) (t : Ty) : Bool :=
+  literalType? e == some t || match e with
+    | .place (.var g) => functionType g == t
+    | _ => false
+
+/-- A type of which nothing is known, always the same for the text `key`. -/
+def unknownType (key : String) : M Ty := do
+  let st ← get
+  if let some x := st.instances.lookup key then return .struct x
+  let sd := boundedType st.out "reflect" s!"field{st.instances.length}" []
+  set { st with instances := (key, sd.name) :: st.instances
+                out := { st.out with structs := st.out.structs ++ [sd] } }
+  return .struct sd.name
+
+/-- Creates a value of the type `t`. A literal type has one value, which no
+argument makes. -/
+def constructed (sc : Scope) (t : Ty) (args : List Expr) (plain : Ty → List Expr → Expr) : M Expr := do
+  if !isLiteralType t then return plain t args
+  match literalOf? t, args with
+  | some e, [] => pure e
+  | _, _ => reject sc (.noMatchingInit t)
+
+/-- Whether the expression `e` holds a `type_of(…)`. -/
+def asksForType (e : Expr) : Bool := ((Print.exprText 0 e).splitOn (typeOfWord ++ "(")).length > 1
+
+/-- The type of a parameter, a field or a result, of which a literal type is
+outside the subset. -/
+def storedType (t : Ty) : M Ty := do
+  if isLiteralType t then outside "a parameter, a field or a result of the type of a literal"
+  pure t
+
+end MojoGrimoire.Comptime

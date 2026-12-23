@@ -37,6 +37,7 @@ def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
   | .family g => erroneous sc (.arityMismatch g 0 0)
+  | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
 
@@ -106,6 +107,20 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
 def Name.mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
 
+/-- What the argument `e` of the type `t`, if that is known, costs the parameter
+`p` of a function that a call may take. `open_` tells that the type of `p` names
+a parameter in brackets (`tests/sweep/variadic-overloads/README.md`). -/
+def argumentCost (p : Param) (open_ : Bool) (t : Option Ty) (e : Expr) : Nat :=
+  let number := t.any fun t => t matches .num _ | .bool
+  let isPlace := e matches .place _
+  let literal := e matches .int _ | .num _ | .bool _ | .str _
+  if p.conv == .owned then if isPlace then (if number then 3 else 2) else if literal then 1 else 0
+  else if open_ || p.conv != .read then if isPlace && !number then 0 else 1
+  else if isPlace || number || literal then 0 else 1
+
+/-- Whether `a` comes before `b` in the order of lists. -/
+def costsLess (a b : List Nat) : Bool := decide (a < b)
+
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
 def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
@@ -118,14 +133,31 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
-    let params ← bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
+    let params ← bindParams r sc g sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args) (ps := fd.params)
     pure (.call (← requestFun r i params) args)
   let st ← get
   let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
   let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
   if let c :: cs := fits then
     if args.isEmpty && cs.any (types · == types c) then return ← erroneous sc (.ambiguousCall g)
-  let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
+  -- Of several that fit, the one with the fewest conversions is called, then
+  -- the one whose parameters cost the least, then the one with the fewest.
+  let costed ← fits.mapM fun c@(i, fd, sig) => do
+    let isOpen (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
+    let given := ((boundParams source (key i) fd.params args).toOption).getD []
+    let costs ← given.mapM fun (p, e) => do
+      let t ← typeOf sc e
+      let same := isOpen p.ty || t.all fun t => settledTy t == p.ty
+      pure (if same then 0 else 1, argumentCost p (isOpen p.ty) t e)
+    let refs := fd.params.countP fun p => p.conv == .ref || p.conv == .mutable
+    pure ([(costs.map (·.1)).sum, (costs.map (·.2)).sum, sig.params.length + refs], c)
+  let best := costed.foldl (init := none) fun best c => match best with
+    | some b => if costsLess c.1 (Prod.fst b) then some c else some b
+    | none => some c
+  let tried ← match best with
+    | some c => if fits.length > 1 then pure [c.2] else candidates g
+    | none => candidates g
+  let call := firstOf (reject sc (.unknownVariable g)) one tried
   let [(i, fd, sig)] ← candidates g | call
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
@@ -172,7 +204,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
       | .ok given => pure given
       | .error why => reject sc (misfit m ps.length args.length why)
     if sig == {} && brackets.isEmpty then return m
-    requestMethod r x i (← bindParams r sc m sig names brackets fun f => inferFrom sc given f >>= inferDefaults r key ps names args)
+    requestMethod r x i (← bindParams r sc m sig names brackets (fun f => inferFrom sc given f >>= inferDefaults r key ps names args) (ps := ps))
   if all.any fun (_, _, sig) => sig.params.isEmpty && !sig.claims.isEmpty then
     let st ← get
     let fits := all.filter fun c => ((one c).run st) matches .ok _
@@ -248,39 +280,35 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
   | _ => pure none
 
-/-- The type whose conformance to `k` is that of `t`, if `t` is a type of optional
-values: that of the values. -/
-def heldGiving (k : Name) (t : Ty) : Ty :=
-  let ks := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Equatable", "Writable", "Hashable"]
-  match writtenTy t with
-  | .fn ps r _ => match appliedGeneric? r == some "Optional" && ks.contains k, ps.toList with
-    | true, [(_, _, u)] => u
-    | _, _ => t
-  | _ => t
-
-/-- The type whose conformance to `k` is that of `t`: that of its elements for
-a list, an array or an optional value and a trait that they give it. -/
-def elementGiving (k : Name) : Ty → Ty
-  | .list t => if ["Copyable", "Equatable", "Writable", "Hashable"].contains k then elementGiving k t else .list t
-  | .array t n => if ["Copyable", "Equatable", "Writable", "Hashable"].contains k then elementGiving k t else .array t n
-  | t => heldGiving k t
-
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/
 def conforms (t : Ty) (ks : List Name) : M Expr := do
-  let parts ← ks.mapM fun k => do
-    let st ← get
-    let (t, a) := match elementGiving k t with
-      | .struct a => (Ty.struct a, a)
-      | t => (t, "")
-    if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
-    if !isArchetype st.out a || meetsBound st.out t k then return .bool (meetsBound st.out t k)
-    let key := s!"conforms_to({a}, {k})"
-    let e ← symbolFor (.other key) .bool
-    modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }
-    pure e
-  match parts with
+  let parts ← (ks.flatMap namedTraits).mapM fun k => do
+    let some us := traitParts k 64 t | pure [Expr.bool false]
+    us.mapM fun t => do
+      let st ← get
+      let a := match t with
+        | .struct a => a
+        | _ => ""
+      if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
+      if !isArchetype st.out a || meetsBound st.out t k then return .bool (meetsBound st.out t k)
+      let key := s!"conforms_to({a}, {k})"
+      let e ← symbolFor (.other key) .bool
+      modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }
+      pure e
+  match parts.flatten with
   | [] => pure (.bool true)
   | p :: ps => pure (ps.foldl (.binary .and) p)
+
+/-- The size of an array that is the value of `e`, which is not known: a number
+that no array of the program has, the same for equal values. -/
+def sizeOf (e : Expr) : M Nat := do
+  let st ← get
+  unless st.checking do outside "the size of an array"
+  let key := (norm st.table false e).key
+  if let some k := st.sizes.lookup key then return k
+  let k := 10 ^ 15 + st.sizes.length
+  set { st with sizes := (key, k) :: st.sizes }
+  pure k
 
 end MojoGrimoire.Comptime

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.TraitParts
 import MojoGrimoire.Core.ParameterText
 import MojoGrimoire.Parse.Representation
 
@@ -51,8 +52,9 @@ def withLibraryTypes (prog : Program) (t : Ty) : Program × Ty :=
 /-- Whether a value of the type `t` meets the bound `k` in the program `prog`
 (`conformsTo`). -/
 def meetsBound (prog : Program) (t : Ty) (k : Name) : Bool :=
-  let (prog, t) := withLibraryTypes prog t
-  conformsTo prog t k
+  (namedTraits k).all fun k => (traitParts k 64 t).any fun ts => ts.all fun t =>
+    let (prog, t) := withLibraryTypes prog t
+    conformsTo prog t k
 
 /-- The names of the prelude's types that are structs without parameters here,
 deep in the name of another type. -/

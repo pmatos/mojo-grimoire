@@ -19,7 +19,9 @@ A `value` is known: the expression `e`, of the type `t`, gives it wherever
 it stands, with nothing to look up. A `later` constant is computed only when
 something uses it, from the scope of its own declaration. A `family` is a
 struct, a function or a constant that still needs arguments in brackets. A
-`dynamic` name is a variable of the running program. -/
+`dynamic` name is a variable of the running program. A `handle` is
+`reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
+the list of the types of the fields of `t`. -/
 inductive Meaning where
   | value (e : Expr) (t : Ty)
   | type (t : Ty)
@@ -27,6 +29,9 @@ inductive Meaning where
   | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
       (within : FunDecl) (wrap : List Stmt → List Stmt)
   | family (name : Name)
+  | handle (t : Ty)
+  | question (t : Ty) (member : Name)
+  | fieldTypes (t : Ty)
   | dynamic
 
 /-- Where an expression stands: the names in scope, innermost first; the
@@ -35,8 +40,9 @@ stand around what follows them (`wrap`), which gives the types of the
 variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
 that it may use no variable and a constant in it needs no copy; for a
-type, whether it may leave out its arguments in brackets (`open_`); and the
-claims that are known to hold there (`facts`). -/
+type, whether it may leave out its arguments in brackets (`open_`); the
+claims that are known to hold there (`facts`); and the variables that hold a
+text of the compiler, a `StaticString` (`texts`). -/
 structure Scope where
   names : List (Name × Meaning) := []
   within : FunDecl
@@ -45,6 +51,7 @@ structure Scope where
   static : Bool := false
   open_ : Bool := false
   facts : List Claim := []
+  texts : List Name := []
 
 /-- The names `xs` as variables of the running program. -/
 def Scope.dynamics (sc : Scope) (xs : List Name) : Scope :=

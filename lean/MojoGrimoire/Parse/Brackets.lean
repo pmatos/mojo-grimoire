@@ -116,6 +116,48 @@ def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
   let some (inner, _) := closedBrackets 0 st.toks | fail "expected `]`"
   pure (spell none inner)
 
+/-- The word of the language that gives the type of an expression (#1946). -/
+def typeOfWord : Name := "type_of"
+
+/-- Whether `x` is the text of `type_of(…)` (`typeOfText`), with whatever
+follows it. -/
+def isTypeOf (x : Name) : Bool := x.startsWith (typeOfWord ++ "(")
+
+/-- Reads the expressions in the parentheses of `type_of(…)`, up to its `)`. A
+type stands there as a value (`typeValue`). -/
+def typeOfArgs (value : P Expr) (type : P Ty) : Nat → P (List Expr)
+  | 0 => fail "too many arguments"
+  | n + 1 => do
+    if ← acceptSym ")" then return []
+    let st ← get
+    let ends := do pure ((← peek).any fun t => t == .sym ")" || t == .sym ",")
+    let read : P Expr := do
+      let e ← value
+      unless ← ends do fail "expected `)`"
+      pure e
+    let e ← match read.run st with
+      | .ok (e, st) => do set st; pure e
+      | .error why => match type.run st with
+        | .ok (t, st) => do set st; pure (typeValue t)
+        | .error _ => throw why
+    if ← acceptSym "," then return e :: (← typeOfArgs value type n)
+    expectSym ")"
+    return [e]
+
+/-- Reads `type_of(…)` from its first word, and gives its text: a type is
+named by it until the pass over compile-time code finds the type
+(`MojoGrimoire.Comptime.typeOfMeaning`). -/
+def typeOfText (value : P Expr) (type : P Ty) (fuel : Nat) : P Name := do
+  let _ ← next
+  let st ← get
+  expectSym "("
+  let _ ← typeOfArgs value type fuel
+  let some (inner, _) := closedBrackets 0 st.toks | fail "expected `)`"
+  pure (typeOfWord ++ spell none inner)
+
+/-- Whether `type_of(` comes next. -/
+def atTypeOf : P Bool := do pure ((← peek) == some (.ident typeOfWord) && (← peek2) == some (.sym "("))
+
 /-- Reads the brackets after the name of a type, and the members after it,
 such as `.T`, if there are any, and gives their text. -/
 def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
@@ -127,7 +169,12 @@ def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
     if ← acceptSym "." then
       let some (.ident x) ← peek | fail "expected a name"
       let _ ← next
-      return "." ++ x ++ (← typeSuffix value type n)
+      -- A list of types is what a call gives: `reflect[T].field_types()[0]`.
+      let called := (← peek) == some (.sym "(") && (← peek2) == some (.sym ")") && (← peek3) == some (.sym "[")
+      if called then
+        expectSym "("
+        expectSym ")"
+      return "." ++ x ++ (if called then "()" else "") ++ (← typeSuffix value type n)
     return ""
 
 /-- The place that the brackets after the place `p` name, when they are

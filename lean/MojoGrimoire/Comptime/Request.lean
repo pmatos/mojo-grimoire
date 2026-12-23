@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Conditions
+import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Comptime.PrintedName
 
@@ -46,11 +47,14 @@ def addTask (t : Task) : M Unit := do
   modify fun st => if st.checking then st else { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
-a stub for its body. -/
+a stub for its body. A type may ask for the type of a parameter before it
+(`typeOfMeaning`). -/
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDecl := do
-  let sc : Scope := { names, within := { fd with body := [] }, static := true }
-  let params ← fd.params.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
-  pure { fd with params, result := ← r.ty sc fd.result, body := stubBody }
+  let after (params : List Param) : Scope :=
+    { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true }
+  let params ← fd.params.foldlM (init := []) fun (ps : List Param) p => do
+    pure (ps ++ [{ p with ty := ← storedType (← r.ty (after ps) p.ty) }])
+  pure { fd with params, result := ← storedType (← r.ty (after params) fd.result), body := stubBody }
 
 /-- The names in scope at the top of the body of `fd`: its arguments, then
 `names`. -/
@@ -133,8 +137,11 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     return
   let ds ← ds.mapM fun (x, e) => do
     let some p := ps.find? (·.name == x) | pure (x, e)
-    let before := (ps.takeWhile (·.name != x)).map fun q => (q.name, Meaning.dynamic)
-    pure (x, ← defaultValue r { names := before ++ names, within := declScope key, static := true } p e own)
+    let earlier := ps.takeWhile (·.name != x)
+    let sc : Scope := { names := earlier.map (fun q => (q.name, .dynamic)) ++ names, within := declScope key, static := true }
+    -- The type of `p` may ask for that of a parameter before it.
+    let typed ← if asksForType (.list p.ty []) then (·.params) <$> stub r names { sc.within with params := earlier } else pure []
+    pure (x, ← defaultValue r { sc with within := { sc.within with params := typed } } p e own)
   modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(countedKey st.out key', ds)] } }
 
 /-- The function of index `i` of the program with the parameters `params`, by
@@ -220,7 +227,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let self (fd : FunDecl) : FunDecl :=
     { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
   let sc : Scope := { names, within := declScope x, static := true }
-  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
+  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedType (← r.ty sc t))
   let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }

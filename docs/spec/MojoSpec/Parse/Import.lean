@@ -26,7 +26,8 @@ An import stands among the declarations of a file. It may name `Hasher`,
 for them. It may also name the functions of `std.math` and `std.testing` that the
 section on types of the library lists, the constants `pi`, `tau` and `e` of
 `std.math`, and the questions about the build of `std.sys`, which the chapter on
-compile-time code describes. Those stand in inner modules of `std.sys` too. A program with any other import is one of several files, whose
+compile-time code describes. Those stand in inner modules of `std.sys` too. So
+does it name `reflect` of `std.reflection`, and `Reflected`, which is the same. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.
 :::
 
@@ -34,7 +35,7 @@ imports have more forms and rules of their own.
 *Rule: the scope of an import.* An imported name is known in the whole
 file, also before the line that imports it. `Hasher` and the names of
 `std.math`, `std.testing` and `std.sys` are known only in a file that imports them. The
-other names above are known in every file.
+other names above are known in every file, but for `Reflected`.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -45,8 +46,8 @@ or a field reads it as that name.
 :::
 
 :::readable MojoGrimoire.Parse.withBuildImports
-*Definition: the imported questions.* A program records the names of `std.sys`
-that it imports.
+*Definition: the imported questions.* A program records the names of `std.sys`,
+and `Reflected`, that it imports.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -62,7 +63,7 @@ MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 8060781433598442297
+MojoGrimoire.Parse.importable 9818992341849012043
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
@@ -74,5 +75,5 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 1735447019280727184
+MojoGrimoire.Parse.withBuildImports 3982451345451886558
 ```

@@ -95,7 +95,7 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .var x => match nameParts x with
     | some (g, [.brackets args]) => some (g, args)
     | _ => none
-  | .index (.var g) i => some (g, [(none, i)])
+  | .index (.var g) i => some (g, indexArgs i)
   | _ => none
 
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
@@ -147,6 +147,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
+      let t := ordinaryType t
       checkBounds r sc p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
@@ -171,9 +172,11 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
 /-- The values of the parameters `sig` of the declaration `g`: the arguments
 in brackets `args`, then what `infer` finds for those that are open, then the
 default values. `lost` is the error when that fits no parameter or leaves one
-without a value. The parameters may name the ones before them, and `outer`. -/
+without a value. The parameters may name the ones before them, and `outer`;
+a claim may ask for the types of the parameters `ps` in parentheses. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
-    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none) : M (List (Name × Meaning)) := do
+    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
+    (ps : List Param := []) : M (List (Name × Meaning)) := do
   let given ← match assignArgs g sig.params args with
     | .ok given => pure given
     | .error e => reject sc e
@@ -206,7 +209,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
     all := all ++ [(p.name, m)]
   for c in sig.claims do
-    let claim ← r.expr (own all) c
+    let ps ← if asksForType c then ps.mapM fun p => do pure { p with ty := ← r.ty (own all) p.ty } else pure []
+    let sc' := (own all).dynamics (ps.map (·.name))
+    let claim ← r.expr { sc' with within := { sc'.within with params := ps ++ sc'.within.params } } c
     let st ← get
     match proved? sc.facts (claimOf st.table claim) with
     | some true => pure ()
@@ -214,15 +219,21 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     | none => if st.checking then reject sc (.unprovenConstraint g)
   pure all
 
-/-- The type of each parameter of `ps` that one of the arguments `args` of a
-call fills, by its place or its name, with that argument, in the order of the
-parameters; the others take their default values. `key` is the name of the
-declaration in `Program.defaults`. -/
-def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
-    Except Misbinding (List (Ty × Expr)) := do
+/-- Each parameter of `ps` that one of the arguments `args` of a call fills, by
+its place or its name, with that argument, in the order of the parameters; the
+others take their default values. `key` is the name of the declaration in
+`Program.defaults`. -/
+def boundParams (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Param × Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
   let filled ← bindArgs (formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) ps) names
-  pure (((ps.filter (·.conv != .out)).zip filled).filterMap fun (q, i) => (i.bind (values[·]?)).map (q.ty, ·))
+  pure (((ps.filter (·.conv != .out)).zip filled).filterMap fun (q, i) => (i.bind (values[·]?)).map (q, ·))
+
+/-- The type of each parameter of `ps` that an argument fills, with that
+argument (`boundParams`). -/
+def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Ty × Expr)) := do
+  pure ((← boundParams p key ps args).map fun (q, e) => (q.ty, e))
 
 /-- The error of a call of `g`, with `n` arguments for its `k` parameters,
 that `why` says do not fit. -/

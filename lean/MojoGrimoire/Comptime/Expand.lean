@@ -75,6 +75,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let found ← checkDeclared uncovered (withOpened source)
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+  let prog := withStrings prog
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

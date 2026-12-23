@@ -26,6 +26,7 @@ def importable : List (String × List Name) :=
    ("std.hash", ["Hashable", "Hasher", "hash"]),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
+   ("std.reflection", ["reflect", "Reflected"]),
    ("std.sys", buildFunctions ++ machineFunctions),
    ("std.sys._assembly", ["inlined_assembly"]),
    ("std.sys.compile", ["is_defined", "get_defined_int"]),
@@ -98,12 +99,12 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
 
-/-- The program `prog` with the names of `std.sys` that the lines of its file,
+/-- The program `prog` with the names of `std.sys` and `std.reflection` that the lines of its file,
 whose tokens are `toks`, import and it does not declare, among those it
 imports. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
-  let used := (buildFunctions ++ machineFunctions).filter fun x =>
+  let used := ("Reflected" :: buildFunctions ++ machineFunctions).filter fun x =>
     imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

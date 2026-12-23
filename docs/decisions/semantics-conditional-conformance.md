@@ -53,8 +53,8 @@ no error of their own for it.
 - A default method of a trait beside a method of the struct with the same name
   and other parameters (`ov_default_*`).
 - Two initializers that differ in their `where` alone (`us_init_overload`).
-- `len` and `Bool` of a value whose type parameter has the trait only by a claim
-  (`us_add*`, `us_bool*`, `us_sized*`).
+- `Bool` of a value whose type parameter has the trait only by a claim
+  (`us_bool*`).
 - `type_of(x).f()` and `x.f()` for a static method (`st_via_*`, `us_static`), with
   #1946.
 - `B(copy=b)` for a struct that writes no copy constructor (`cp_ctor_form`).

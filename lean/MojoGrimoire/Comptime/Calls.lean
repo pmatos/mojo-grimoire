@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.Reflection
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -8,6 +8,14 @@ compile-time code replaced by what it stands for (`exprStep`).
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The call `rebind[t](e)`, if the call of `g` is one. -/
+def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
+    M (Option Expr) := do
+  if g != "rebind" || (sc.names.lookup g).isSome || !(← candidates g).isEmpty then return none
+  let ([(none, t)], [e]) := (brackets, args) | reject sc (.arityMismatch g 1 args.length)
+  let .type t ← r.meaning sc .unknown t | reject sc (.typeMismatch (.struct "AnyType") .unknown)
+  some <$> rebound sc t (← r.expr sc e)
 
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
@@ -20,6 +28,14 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       | .type t, .traits ks => return ← conforms t ks
       | .type _, .type (.struct k) | .type _, .family k => return ← erroneous sc (.traitConformance k k)
       | _, _ => pure ()
+  if f == "len" then
+    if let [a] := args then
+      let list := match a with
+        | .place _ | .method _ "field_types" [] => true
+        | _ => false
+      if list then if let .ok (.fieldTypes t, st) := (r.meaning sc .unknown a).run (← get) then
+        set st
+        return ← fieldCount sc t
   let args' := args.mapM (r.expr sc)
   if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
     if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
@@ -40,12 +56,13 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if g == "materialize" then
       if let [(none, e)] := brackets then
         if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
+    if let some e ← rebindCall? r sc g brackets args then return e
     if let some e ← open_ g brackets then return e
     if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
       return ← erroneous sc (.arityMismatch g 0 brackets.length)
   | none => if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
-  | some (.type t) => pure (construct t (← args'))
+  | some (.type t) => constructed sc t (← args') construct
   | some (.value (.place (.var g)) _) => do
     requestPlain r g
     pure (.call g (← args'))
@@ -87,7 +104,13 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     callMethod r (if x.isEmpty then none else some x) m
     pure (.method q m' args)
   match ← r.known sc p with
-  | some (.family s) => staticOpen r sc s m brackets args
+  | some (.type t) => if isLiteralType t then return ← erroneous sc (.unknownAttribute (Print.tyText t) m)
+  | _ => pure ()
+  match ← r.known sc p with
+  | some (.handle t) => if m == "T" then constructed sc t args construct else ask r sc t m brackets args
+  | some (.fieldTypes t) => askTypes r sc t m brackets args
+  | some (.family s) =>
+    if s == reflectWord then erroneous sc (.arityMismatch s 1 0) else staticOpen r sc s m brackets args
   | some (.type t) =>
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
@@ -154,7 +177,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
     if let .place (.index (.field q m) i) := c then
-      if ← isOpenMethod m then return ← methodCall r sc q m [(none, i)] args
+      if (← r.known sc q) matches some (.handle _) | some (.fieldTypes _) then
+        return ← methodCall r sc q m (indexArgs i) args
+      if ← isOpenMethod m then return ← methodCall r sc q m (indexArgs i) args
       let structs := (← get).source.structs
       if structs.any (fun sd => sd.methods.any (·.name == m)) && !structs.any (fun sd => (sd.fields.lookup m).isSome) then
         return ← erroneous sc (.arityMismatch m 0 1)
@@ -166,6 +191,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
           if g == "materialize" then
             if let [(none, e)] := brackets then
               if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
+          if let some e ← rebindCall? r sc g brackets args then return e
           let p := (← get).source
           if p.structs.any (·.name == g) && (signature? p g).isSome then
             let args ← args.mapM (r.expr sc)
@@ -174,8 +200,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
             let args ← args.mapM (r.expr sc)
             return ← (markIn? args).elim (callOpen r sc g brackets args) pure
       match ← r.known sc p with
-      | some (.type t) => return construct t (← args.mapM (r.expr sc))
+      | some (.type t) => return ← constructed sc t (← args.mapM (r.expr sc)) construct
       | some (.value (.place (.var g)) _) => return .call g (← args.mapM (r.expr sc))
+      | some (.handle _) => return ← erroneous sc (.arityMismatch reflectWord 0 args.length)
       | _ => pure ()
     pure (.callValue (← r.ty sc t) (← r.expr sc c) (← args.mapM (r.expr sc)))
   | .withDrops .. | .temp .. => pure e

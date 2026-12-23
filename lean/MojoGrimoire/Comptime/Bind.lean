@@ -16,10 +16,11 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- The parts of a name with brackets or members, `P[3].T`: the name it
-starts with, and what follows it. -/
+starts with, and what follows it, which may be a call with no arguments. -/
 inductive Suffix where
   | brackets (args : List BracketArg)
   | member (x : Name)
+  | called
 
 /-- Reads the suffixes of a name up to the end of its text. -/
 def suffixes : Nat → P (List Suffix)
@@ -31,19 +32,30 @@ def suffixes : Nat → P (List Suffix)
     if ← acceptSym "." then
       let x ← memberName
       return .member x :: (← suffixes n)
+    if ← acceptSym "(" then
+      expectSym ")"
+      return .called :: (← suffixes n)
     unless (← peek).all (· == .newline) do fail "expected the end of the line"
     return []
 
 /-- The name that the text `s` starts with and its suffixes, when it is a
-name with brackets or members (`MojoGrimoire.Parse.bracketText`). -/
+name with brackets or members (`MojoGrimoire.Parse.bracketText`), or one that
+starts with `type_of(…)`. -/
 def nameParts (s : Name) : Option (Name × List Suffix) := do
-  guard ((s.contains '[' || s.contains '.') && !s.startsWith "$")
+  guard ((s.contains '[' || s.contains '.' || isTypeOf s) && !s.startsWith "$")
   let toks ← (lex s).toOption
+  if isTypeOf s then
+    let (inner, rest) ← closedBrackets 0 (toks.drop 1)
+    let (parts, _) ← ((suffixes (10 * toks.length + 100)).run { toks := rest, lines := [], bodies := [] }).toOption
+    return (typeOfWord ++ spell none inner, parts)
   let read : P (Name × List Suffix) := do
     let x ← memberName
     return (x, ← suffixes (10 * toks.length + 100))
   let (r, _) ← (read.run { toks, lines := [], bodies := [] }).toOption
   return r
+
+/-- The arguments in brackets that the index `i` of a place is. -/
+def indexArgs (i : Expr) : List BracketArg := ((indices? i).getD [i]).map splitKeyword
 
 /-- Whether the argument leaves its parameter open. -/
 def BracketArg.isOpen (a : BracketArg) : Bool := a.2 == .place (.var "_") || a.2 == .place (.var "*")
@@ -80,6 +92,7 @@ def meaningText (table : Name → Option Norm) : Meaning → String
   | .type t => Print.tyText t
   | .traits ks => " & ".intercalate ks
   | .later k .. | .family k => k
+  | .handle t | .question t _ | .fieldTypes t => Print.tyText t
   | .dynamic => "?"
 where
   /-- The text of a value, without the conversions that give its type. -/

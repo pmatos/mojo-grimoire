@@ -63,7 +63,8 @@ function with parameters in brackets, and is then outside the subset
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
+  | .expr e@(.callValue _ (.place (.index (.var _) _)) _)
+  | .expr e@(.callValue _ (.place (.index (.field _ _) _)) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
@@ -319,6 +320,7 @@ def primary (fuel : Nat) : P Term :=
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
+      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
           return .place (.index (.var x) (.list t []))
@@ -335,6 +337,8 @@ def primary (fuel : Nat) : P Term :=
           return .expr (.listInit t args)
       if appliedGenerics.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
+        -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+        if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
         expectSym "("
         return .expr (.list t (← exprList n ")"))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then

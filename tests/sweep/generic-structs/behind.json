@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/generic-structs/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "generic-structs/param_method_param": 1814,
     "generic-structs/plain_subscript": 1814,
     "generic-structs/name_list_value": 1814,
     "generic-structs/name_phantom_dict": 1770,

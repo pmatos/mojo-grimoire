@@ -104,9 +104,5 @@ MojoGrimoire.Parse.keywordInit 10003084560155904936
 
 MojoGrimoire.Parse.marker 7921185387501102432
 
-MojoGrimoire.Parse.MethodDecorator 15226193887309229663
-
-MojoGrimoire.Parse.methodDecorator 6789033345274465069
-
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
 ```

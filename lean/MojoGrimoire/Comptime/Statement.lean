@@ -123,6 +123,24 @@ def roundsLoop (k : Name) (rounds : List (List Stmt)) (unread : List Stmt) : Lis
       .whileLoop (.binary .lt at_ (.int rounds.length))
         (.assign (.var k) (.binary .add at_ (.int 1)) :: body (rounds.zipIdx.map fun (ss, i) => (i, ss)))]
 
+/-- Whether `e` is no value but a type, or something else that only code of
+compile time names. -/
+def isNoValue (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
+  match e with
+  | .place p => match ← r.known sc p with
+    | some (.type _) | some (.traits _) | some (.handle _) | some (.question ..) | some (.fieldTypes _) => pure true
+    | some _ => pure false
+    | none => pure ((← typeOrTraits? r sc e).isSome)
+  | .method _ "field_types" [] => pure (← fieldTypes? r sc e).isSome
+  | _ => pure false
+
+/-- Whether `e` is the name of a type that `reflect` gives, a `StaticString`. -/
+def isText (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
+  match e with
+  | .method p m _ => pure ((m == "name" || m == "base_name") && (← r.known sc p) matches some (.handle _))
+  | .place (.var x) => pure (sc.texts.contains x)
+  | _ => pure false
+
 /-- One step of the reading of a statement. -/
 def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   let simple (s : Stmt) : Read := { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
@@ -135,32 +153,50 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
       return { out := [], scope := { sc with names := ms ++ sc.names } }
     let t ← r.ty { sc with static := true, open_ := init.isSome } t
+    let init_ := init
     let init ← init.mapM (r.expr sc)
+    if isLiteralType t then
+      let some e := init | outside "a variable of the type of a literal with no value"
+      unless isValueOf e t do reject sc (.typeMismatch t .unknown)
+      return { out := [], scope := { sc with names := (x, .value e t) :: sc.names } }
     let read := simple (.decl x t init)
-    pure { read with scope := read.scope.dynamics [x] }
+    let isText := t == .unknown && (← init_.elim (pure false) (isText r sc))
+    let texts := if isText then x :: sc.texts else sc.texts.filter (· != x)
+    pure { read with scope := { read.scope.dynamics [x] with texts } }
   | .refDecl x e =>
     if let .place p := e then
       if (← r.known sc p) matches some (.value ..) then reject sc (.escapingReference x)
     let read := simple (.refDecl x (← r.expr sc e))
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
-    if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
+    let known ← r.known sc p
+    if let some (.value _ t) := known then
+      if isLiteralType t then
+        unless isValueOf (← r.expr sc e) t do reject sc (.typeMismatch t .unknown)
+        return { out := [], scope := sc }
+    if known matches some (.value ..) then reject sc (.immutablePlace p)
     pure (simple (.assign (← r.place sc p) (← r.expr sc e)))
   | .expr (.call "$ctassert" (c :: _)) => do
     unless ← truth r sc c do reject sc (.violatedConstraint .bool "comptime assert")
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then
-      if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
+      if let some (.value _ t) ← r.known sc p then
+        reject sc (if isLiteralType t then .typeMismatch t .int else .immutablePlace p)
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
-  | .expr e => do pure (simple (.expr (← r.expr sc e)))
+  | .expr e => do
+    -- A type alone does nothing.
+    if ← isNoValue r sc e then return { out := [], scope := sc }
+    pure (simple (.expr (← r.expr sc e)))
   -- What nothing uses is not computed.
   | .discard (.call "$ct" _) => pure { out := [], scope := sc }
   | .discard e => do
     if let .place p := e then
       if (← r.known sc p) matches some (.value ..) then return { out := [], scope := sc }
     pure (simple (.discard (← r.expr sc e)))
-  | .print es => do pure (simple (.print (← es.mapM (r.expr sc))))
+  | .print es => do
+    for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
+    pure (simple (.print (← es.mapM (r.expr sc))))
   | .ret e => do pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
     let (chosen, others) ← chooseArm r sc (armsOf 10000 n.toNat c a b)

@@ -93,7 +93,8 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++
+          funLines 1 fd (signatureOf prog (signatureKey sd.name "__deinit__" i))
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
@@ -121,10 +122,12 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` and `std.reflection` that `prog`
+imports, each as one text. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  (if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]) ++
+    if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
 its functions or methods takes a hasher, and those of the functions that it

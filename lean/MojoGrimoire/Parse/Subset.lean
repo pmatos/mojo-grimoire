@@ -281,16 +281,16 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
 
 /-- The line of the first code of compile time, whose tokens are `toks`: a
 word `comptime` that names no method, a call of `materialize` or of
-`conforms_to`, or else the first declaration of `ds` with a default value that
+`conforms_to`, a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
 are such code (#1814). -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
-  let calls (t : Tok) : Bool := t == .sym "(" || t == .sym "["
+  let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
   let before := (.newline : Tok) :: toks.map (·.tok)
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
-    (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
+    (t.tok == .ident "comptime" || (["materialize", "conforms_to", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   first.map (·.1.line) <|> computedDefaultLine prog ds <|> if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`

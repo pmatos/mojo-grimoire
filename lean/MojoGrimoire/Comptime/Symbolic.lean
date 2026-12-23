@@ -63,7 +63,8 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
         addError e
         pure (.type .unknown)
   let claims ← sig.claims.mapM fun c => do
-    let c ← r.expr (sc.dynamics (args.map (·.name))) c
+    let args ← args.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
+    let c ← r.expr { sc.dynamics (args.map (·.name)) with within := { sc.within with params := args } } c
     addExtra (.ifElse c [.pass] [])
     conditionClaim c
   pure (← withFacts r sc claims).facts
@@ -213,7 +214,7 @@ def declared (r : Reader) : M Program := do
     unless sd.trait do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true }
-      let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
+      let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedType (← r.ty sc t))
       let own := (((← get).structs.lookup sd.name).map (·.2)).getD []
       let sd ← conditioned r sd.name sd own
       for (o, k) in ((structs[i]?).getD []).zipIdx do

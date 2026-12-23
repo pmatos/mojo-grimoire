@@ -36,7 +36,7 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
@@ -122,9 +122,9 @@ MojoGrimoire.Check.intTraits 13516554495937027151
 
 MojoGrimoire.Check.boolTraits 9705158589051177863
 
-MojoGrimoire.Check.stringTraits 14380346994831778134
+MojoGrimoire.Check.stringTraits 2448157315219330688
 
-MojoGrimoire.Check.conformsTo 13468197060281105282
+MojoGrimoire.Check.conformsTo 4141563213965104567
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -165,4 +165,8 @@ MojoGrimoire.Check.heldTy? 17553294136030221065
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
+
+MojoGrimoire.Check.errorTraits 18312651608359429847
+
+MojoGrimoire.Check.staticStringTraits 15819012429600606402
 ```

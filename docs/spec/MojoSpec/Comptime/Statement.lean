@@ -31,12 +31,15 @@ or an array known at compile time, with the variable of the loop as a constant.
 variables declared in the body die at the end of each round.
 :::
 
-:::readable MojoGrimoire.Comptime.Read MojoGrimoire.Comptime.stmtStep
+:::readable MojoGrimoire.Comptime.Read MojoGrimoire.Comptime.isNoValue MojoGrimoire.Comptime.isText MojoGrimoire.Comptime.stmtStep
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
 assign to it. A constant that is discarded, `_ = N`, is not made. A branch of an
-`if` whose condition is known is not reached.
+`if` whose condition is known is not reached. A variable of a literal type is
+a name for the literal: assigning it any other value is `typeMismatch`. A type
+alone does nothing as a statement, and printing one is `notPrintable`. A
+variable that holds the name of a type is a `StaticString`.
 :::
 
 :::readable MojoGrimoire.Comptime.computeRest MojoGrimoire.Comptime.blockStep
@@ -68,9 +71,13 @@ MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.stmtStep 4864419518959677872
+MojoGrimoire.Comptime.stmtStep 17018188357826468949
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
 MojoGrimoire.Comptime.blockStep 15984632979468376244
+
+MojoGrimoire.Comptime.isNoValue 16086819675609431976
+
+MojoGrimoire.Comptime.isText 561085264433481777
 ```

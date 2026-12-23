@@ -1,0 +1,90 @@
+import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.LiteralType
+import MojoGrimoire.Check.Instantiate
+
+/-!
+The type of an expression, `type_of(e)` (#1946).
+
+A type is named by its text, `type_of(x + 1)`, until the pass comes to it.
+Then it is the type that `e` has where the text stands. `e` never runs, and is
+no use of what it names, so nothing of it is left in the program; but it is
+checked as if it stood there. So the pass that checks every declaration also
+checks a function that takes the variables of `e` as arguments and holds `e`
+alone, and an error of it is one of the statement around
+(`tests/sweep/type-of/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The expressions in the parentheses of the text `x` of a `type_of(…)`. -/
+def typeOfOperands (x : Name) : Option (List Expr) := do
+  let toks ← (lex x).toOption
+  let n := 10 * toks.length + 100
+  let (es, _) ← ((typeOfArgs (expr n) (annotation n) n).run { toks := toks.drop 2, lines := [], bodies := [] }).toOption
+  pure es
+
+/-- The first error of the expression `e` where the scope `sc` ends: that of a
+function with nothing else in it, whose arguments are the variables that `e`
+names. They are values that it may take, but for a parameter that the function
+around only reads. -/
+def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
+  let xs := ((sc.names.filter fun (x, m) => m matches .dynamic && Expr.names x e).map (·.1)).eraseDups
+  let ps ← xs.mapM fun x => do
+    let conv := match sc.within.params.find? (·.name == x) with
+      | some p => if p.conv == .read then Conv.read else .owned
+      | none => .owned
+    pure (⟨conv, x, (← typeOf sc (.place (.var x))).getD .unknown⟩ : Param)
+  let out := (← get).out
+  let bare (fd : FunDecl) : FunDecl := { fd with body := stubBody }
+  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], raises := true }
+  let prog : Program := { out with
+    funs := out.funs.map bare ++ [fd]
+    structs := out.structs.map fun sd => if sd.trait then sd else
+      { sd with init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
+                deinit := sd.deinit.map fun _ => stubBody }
+    order := [.func out.funs.length] }
+  let terms := inferRaw prog
+  let check : Except Rejection Unit := do checkFlow terms false (← checkTypes terms false)
+  match check with
+  | .error r => pure (if r.decl == valueName then some r.error else none)
+  | .ok _ => pure none
+
+/-- The method that the place `p` names without calling it, if it is one of a
+struct of the program. -/
+def boundMethod? (sc : Scope) (p : Place) : M (Option Name) := do
+  let .field q m := p | pure none
+  let some (.struct s) ← typeOf sc (.place q) | pure none
+  let some sd := findStruct (← get).out s | pure none
+  let method := sd.methods.any (·.name == m) || (← get).uncalled.any fun (y, n, _) => y == s && n == m
+  pure (if method && (sd.fields.lookup m).isNone then some m else none)
+
+/-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
+def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
+  let some es := typeOfOperands x | outside "`type_of` of an expression that cannot be read"
+  let [e] := es | reject sc (.arityMismatch typeOfWord 1 es.length)
+  let sc := { sc with static := false }
+  if e == .place (.var "None") then return .type .noneType
+  match ← typeOrTraits? r sc e with
+  | some (.type t) => return .type (← unknownType s!"AnyStruct[{Print.tyText t}]")
+  | some (.traits ks) => return .type (← unknownType s!"AnyTrait[{" & ".intercalate ks}]")
+  | _ => pure ()
+  let e ← r.expr sc e
+  if let some m := markIn? [e] then
+    if let .call m _ := m then if let some why := (← get).marks.lookup m then reject sc why
+  if let some t := literalType? e then return .type t
+  if let .place (.var g) := e then
+    if sc.texts.contains g then return .type (.struct "StaticString")
+    if (sc.names.lookup g).isNone && (findFun (← get).out g).isSome then return .type (functionType g)
+  if let .place p := e then
+    if let some m ← boundMethod? sc p then reject sc (.unsupportedBoundMethod m)
+  if (← get).checking && !(e matches .place (.var _)) then
+    if let some why ← errorOf sc e then reject sc why
+  match ← typeOf sc e with
+  | some t => pure (.type (settledTy t))
+  | none =>
+    if let some why ← errorOf sc e then reject sc why
+    outside "`type_of` of an expression whose type is not known"
+
+end MojoGrimoire.Comptime

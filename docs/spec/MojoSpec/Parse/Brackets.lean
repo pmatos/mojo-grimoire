@@ -29,6 +29,12 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
+:::readable MojoGrimoire.Parse.typeOfWord MojoGrimoire.Parse.isTypeOf MojoGrimoire.Parse.typeOfArgs MojoGrimoire.Parse.typeOfText MojoGrimoire.Parse.atTypeOf
+*Definition: `type_of(e)`.* The word `type_of` with an expression or a type in
+parentheses is a type, which may have members and arguments in brackets after
+it, as in `type_of(p).n`. It too is a name with one spelling.
+:::
+
 :::readable MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
@@ -58,7 +64,17 @@ MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
 MojoGrimoire.Parse.bracketText 13417990318043128918
 
-MojoGrimoire.Parse.typeSuffix 17172943196781717624
+MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
 MojoGrimoire.Parse.appliedPlace 10677060011373676172
+
+MojoGrimoire.Parse.typeOfWord 10437693099613494332
+
+MojoGrimoire.Parse.isTypeOf 16098360009309501676
+
+MojoGrimoire.Parse.typeOfArgs 10474445904002923936
+
+MojoGrimoire.Parse.typeOfText 1953445195417491040
+
+MojoGrimoire.Parse.atTypeOf 4200528328911365128
 ```

@@ -1,0 +1,136 @@
+import MojoGrimoire.Driver.Main
+
+/-!
+Tests of `type_of(e)` and of `reflect[T]` (#1946). The rules are checked by the
+probes of `tests/sweep/type-of/` and `tests/sweep/reflection/` and by random
+programs; this is one test of each part of them. Each verdict is the pinned
+compiler's.
+-/
+
+namespace MojoGrimoireTest.Comptime.TypeOf
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp MojoGrimoire.Driver
+
+/-- What the program `source` prints, or the class of its error. -/
+private def result (source : String) : Except String (List String) :=
+  match parseSubset source with
+  | .error (.rejected r) => .error (CheckError.className r.error)
+  | .error (.syntax e) => .error e.message
+  | .error (.outside o) => .error o.message
+  | .ok prog => match run prog 100000 with
+    | .rejected r => .error (CheckError.className r.error)
+    | .finished out => .ok out
+    | _ => .error "stopped"
+
+/-- A struct with two fields and a function that prints, before a program. -/
+private def names : String := "@fieldwise_init
+struct P(Movable, Writable):
+    var x: Int
+    var y: Bool
+def say(n: Int) -> Int:
+    print(\"say\", n)
+    return n
+"
+
+private def prints (source : String) (out : List String) : Bool := (result (names ++ source)).toOption == some out
+
+private def fails (source error : String) : Bool :=
+  match result (names ++ source) with
+  | .error e => e == error
+  | .ok _ => false
+
+-- The expression is checked but does not run.
+#guard prints "def main():
+    var y: type_of(say(1)) = 3
+    print(y)
+" ["3"]
+#guard fails "def main():
+    var y: type_of(say(True, 1)) = 3
+" "arityMismatch"
+
+-- It is no use: a value that was moved away still has a type.
+#guard prints "def main():
+    var p = P(1, True)
+    var q = p^
+    var r: type_of(p) = q^
+    print(r.x)
+" ["1"]
+
+-- A literal keeps its type, which has one value; as an argument in brackets it
+-- is an ordinary type.
+#guard prints "def main():
+    var y: type_of(3) = 3
+    print(y + 1)
+" ["4"]
+#guard fails "def main():
+    var y: type_of(3) = 4
+" "typeMismatch"
+#guard prints "def main():
+    var y: List[type_of(3)] = [4]
+    print(y[0])
+" ["4"]
+
+-- So does a function.
+#guard fails "def tell(n: Int) -> Int: return n
+def main():
+    var y: type_of(say) = tell
+" "typeMismatch"
+
+-- The type of a type has no value of a program.
+#guard fails "def main():
+    var y: type_of(Int) = 3
+" "typeMismatch"
+
+-- What a claim tells of the type of an argument.
+#guard prints "def f(x: Some[AnyType]) where conforms_to(type_of(x), Writable): print(x)
+def main(): f(3)
+" ["3"]
+
+-- Names, and the fields of a struct.
+#guard prints "def main():
+    comptime R = reflect[P]
+    print(R.name(), R.base_name(), R.field_count())
+    comptime for i in range(R.field_count()):
+        comptime n = R.field_names()[i]
+        print(n, reflect[R.field_types()[i]].name())
+    print(R.field_index[\"y\"](), reflect[R.Field[\"y\"].T].name(), R.field_offset[name=\"y\"]())
+" ["main.P P 2", "x SIMD[DType.int, 1]", "y Bool", "1 Bool 8"]
+
+-- A reference to a field reads and changes it.
+#guard prints "def main():
+    var p = P(1, True)
+    reflect[P].field_ref[0](p) = 7
+    print(p.x, reflect[P].field_ref[1](p))
+" ["7 True"]
+
+-- An index that no field has is an error only where the code is reached.
+#guard fails "def main(): print(reflect[reflect[P].field_types()[2]].name())\n" "failedEvaluation"
+#guard fails "def main(): print(reflect[P].fields())\n" "unknownAttribute"
+
+-- The number of fields is known in an instance, and so chooses a branch.
+#guard prints "def f[T: AnyType]():
+    comptime if reflect[T].field_count() == 2: print(\"two\")
+    else: print(\"other\")
+def main():
+    f[P]()
+    f[Int]()
+" ["two", "other"]
+
+-- What the types of the library that hold values conform to follows from them.
+#guard prints "def main():
+    print(comptime (conforms_to(Optional[String], ImplicitlyCopyable)),
+        comptime (conforms_to(Tuple[Int, List[Int]], ImplicitlyCopyable)),
+        comptime (conforms_to(Tuple[Int, List[Int]], KeyElement)),
+        comptime (conforms_to(Array[P, 2], Writable)),
+        comptime (conforms_to(Array[P, 2], Defaultable)))
+" ["True False True True False"]
+
+-- Of two generic functions that fit, the one whose parameters cost less is called.
+#guard prints "def f[T: ImplicitlyCopyable & Deinitable, n: Int = 1](a: T, var b: String) -> Int: return 1
+def f[n: Int = 1, m: Int = 1](ref a: String, b: String) -> Int: return 2
+def main():
+    var s = String(\"q\")
+    print(f(s, s))
+" ["2"]
+
+end MojoGrimoireTest.Comptime.TypeOf

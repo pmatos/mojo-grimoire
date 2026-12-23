@@ -32,7 +32,7 @@ names the parameter, such as `X()`, tells nothing of it.
 until `f` is known to be a declaration with parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
+:::readable MojoGrimoire.Comptime.boundParams MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
 their types.
@@ -50,7 +50,8 @@ a value, which converts to that type as an argument of a call does.
 that there is: its argument in brackets, what inference finds, its default
 value. A parameter that has none of them is `arityMismatch`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
-values, or be proved from the claims that are known where the call stands. A
+values, or be proved from the claims that are known where the call stands. It may ask for
+the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 :::
 
@@ -71,9 +72,9 @@ MojoGrimoire.Comptime.matchArg 11564582620652839639
 
 MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
-MojoGrimoire.Comptime.bracketed? 15595283724232416787
+MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
-MojoGrimoire.Comptime.filledBy 1093884363962649163
+MojoGrimoire.Comptime.filledBy 4270225180522585641
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
@@ -81,11 +82,13 @@ MojoGrimoire.Comptime.paramTy 1099369371294787228
 
 MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
-MojoGrimoire.Comptime.checkBounds 7040826308175771785
+MojoGrimoire.Comptime.checkBounds 15390727491348439010
 
-MojoGrimoire.Comptime.argumentFor 11203862009818425014
+MojoGrimoire.Comptime.argumentFor 233616778753060505
 
-MojoGrimoire.Comptime.bindParams 1521050293783199254
+MojoGrimoire.Comptime.bindParams 1567367919594155045
 
 MojoGrimoire.Comptime.inferDefaults 17506313683235634941
+
+MojoGrimoire.Comptime.boundParams 851739424432350551
 ```

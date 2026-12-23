@@ -33,7 +33,7 @@ MojoGrimoire.Comptime.withStrings 14907253813209203538
 
 MojoGrimoire.Comptime.checkDeclared 9474886318826921534
 
-MojoGrimoire.Comptime.expand 4095209227502616456
+MojoGrimoire.Comptime.expand 17177806342377094130
 
 MojoGrimoire.Comptime.usedMark 12832077460282324239
 

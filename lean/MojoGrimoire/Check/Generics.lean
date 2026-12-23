@@ -82,8 +82,18 @@ def boolTraits : List Name :=
 
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
-  ["Movable", "Copyable", "Deinitable", "Writable", "Stringable", "Representable",
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
    "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
+
+/-- The traits of the prelude that `Error` conforms to. -/
+def errorTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
+
+/-- The traits of the prelude that `StaticString`, the type of a text of the
+compiler, conforms to. -/
+def staticStringTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
+   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
@@ -100,7 +110,7 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
       ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
-    | none => false
+    | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)
   | .list u | .array u _ =>
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
       (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||

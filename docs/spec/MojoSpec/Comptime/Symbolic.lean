@@ -45,7 +45,7 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
-MojoGrimoire.Comptime.declaredClaims 4516767676158613950
+MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
@@ -57,7 +57,7 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 3004251484256478070
+MojoGrimoire.Comptime.declared 9908966259753200119
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 ```

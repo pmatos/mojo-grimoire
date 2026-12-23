@@ -93,14 +93,15 @@ added, since the next iteration starts so; the state after the loop has
 them too. The changes recorded for operands start afresh with each
 statement.
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.requireDroppable MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.checkConstructed)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
 A value that a statement destroys follows the rule of values that may not
-be destroyed (`checkAbandoned`).
+be destroyed (`checkAbandoned`). A call that returns a reference makes no
+such value.
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -267,9 +268,11 @@ MojoGrimoire.Check.checkAssign 5828909972305596919
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 6247162587864609789
+MojoGrimoire.Check.checkSimple 805249786224867369
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
 MojoGrimoire.Check.checkConstructed 1456227588129336084
+
+MojoGrimoire.Check.requireDroppable 10929464044259117268
 ```

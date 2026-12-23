@@ -17,9 +17,11 @@ parameters the model does not name (#1740). -/
 def outsideKeyword (x : Name) : String := s!"the keyword argument `{x}` of a standard library call"
 
 /-- A subscript with several indices, or with one that only its name gives,
-where the model reads its place and calls no method (#1740). -/
+where the model reads its place and calls no method (#1740), or a type that
+stands as a value where no code of compile time takes it (#1946). -/
 def indicesOutside (f : Name) : Option String :=
-  if f == indicesCall then some "a subscript with several indices or a keyword, used as a place" else none
+  if f == indicesCall then some "a subscript with several indices or a keyword, used as a place"
+  else if f == typeCall then some "a type used as a value" else none
 
 /-- A call of a function value whose arguments, given by keyword, are
 evaluated in another order than that of the parameters (`turnedCallee`,

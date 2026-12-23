@@ -254,6 +254,9 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       let _ ← next
       return literalTy n
     if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← atTypeOf then
+      let x ← typeOfText value (ty value argument fuel) fuel
+      return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do
       expectSym "["

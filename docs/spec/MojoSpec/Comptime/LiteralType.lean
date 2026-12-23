@@ -1,0 +1,56 @@
+import VersoManual
+import MojoGrimoire.Comptime.LiteralType
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Types with one value: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.literalTypes MojoGrimoire.Comptime.literalType? MojoGrimoire.Comptime.functionType MojoGrimoire.Comptime.isLiteralType MojoGrimoire.Comptime.literalOf? MojoGrimoire.Comptime.isValueOf
+*Definition: the type of a literal.* `type_of(3)` is `IntLiteral[3]`, a type
+whose one value is `3`; `1 + 2` has it too. `2.5` and `"a"` have such types as
+well. The type of a function of the program has that function as its one value:
+another function with the same parameters and result is `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Comptime.ordinaryType MojoGrimoire.Comptime.storedType
+*Rule: a literal type in brackets is an ordinary one.* `List[type_of(3)]` is
+`List[Int]`, and `f[type_of(3)]()` runs `f[Int]`. A parameter, a field or a
+result of a literal type is outside this semantics.
+:::
+
+:::readable MojoGrimoire.Comptime.unknownType MojoGrimoire.Comptime.asksForType MojoGrimoire.Comptime.constructed
+*Rule: constructing.* `type_of(3)()` is `3`. A literal type takes no argument:
+`type_of(3)(5)` is `noMatchingInit`.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.literalText? 6004532326584160982
+
+MojoGrimoire.Comptime.literalTypes 12551289932713636893
+
+MojoGrimoire.Comptime.literalType? 11900912676243620138
+
+MojoGrimoire.Comptime.functionType 13624254227441093685
+
+MojoGrimoire.Comptime.isLiteralType 4385376675311366034
+
+MojoGrimoire.Comptime.literalOf? 5330473442473040346
+
+MojoGrimoire.Comptime.isValueOf 16788220668262872790
+
+MojoGrimoire.Comptime.ordinaryType 14483926394885413187
+
+MojoGrimoire.Comptime.storedType 17778087605337458279
+
+MojoGrimoire.Comptime.unknownType 2853947193867797370
+
+MojoGrimoire.Comptime.asksForType 4684370237881404331
+
+MojoGrimoire.Comptime.constructed 2892586217512126513
+```
