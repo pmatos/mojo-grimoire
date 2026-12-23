@@ -1,0 +1,37 @@
+{
+  "issue": 1821,
+  "title": "`mkdtemp(dir=\"\")` creates the directory in the root of the file system",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.os import rmdir\nfrom std.tempfile import mkdtemp\n\n\ndef main() raises:\n    var made = mkdtemp(prefix=\"new-\", dir=\"\")\n    print(made.startswith(\"/new-\"), made)\n    rmdir(made)\n",
+  "compiler": "run as root, prints `True /new-hu1xiw5e`: the directory was made in `/`; without the right to write there it raises. At the default level and with -O0",
+  "fixed": "proposed, not ruled: creates the directory in the current directory, as Python's `tempfile.mkdtemp(dir=\"\")` does",
+  "model": "rejects the import of `std.tempfile` as outside the subset (#1821), so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `mkdtemp(dir=\"\")` and `NamedTemporaryFile(dir=\"\")` create in `/`\n\n### Bug description\n\nWith an empty `dir`, `std.tempfile` puts the new file or directory in the root of the file system. Everywhere else an empty directory name means the current directory, for example in `os.path.join(\"\", name)` and in Python's `tempfile`. `os.path.dirname(\"file.txt\")` returns `\"\"`, so `mkdtemp(dir=dirname(path))`, the usual way to create a temporary file beside another, hits this.\n\n### Steps to reproduce\n\n```mojo\nfrom std.os import rmdir\nfrom std.tempfile import mkdtemp\n\n\ndef main() raises:\n    var made = mkdtemp(prefix=\"new-\", dir=\"\")\n    print(made.startswith(\"/new-\"), made)\n    rmdir(made)\n```\n\nRun `mojo build repro.mojo && ./repro` as a user who may write to `/`.\n\n### Expected behavior\n\nThe directory is created in the current directory, and the program prints `False`.\n\n### Actual behavior\n\n```\nTrue /new-hu1xiw5e\n```\n\nA user who may not write to `/` gets an error instead. `NamedTemporaryFile(dir=\"\")` behaves the same.\n\n### Possible cause\n\nThe path seems to be built as `dir + \"/\" + name` and not with `os.path.join`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `mkdtemp` finds modular/modular#7778, closed, about a symbolic link, and no report of this one."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing `std.tempfile` with Python's `tempfile`. The program must be able to write to `/` to show it, and removes what it made."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}
