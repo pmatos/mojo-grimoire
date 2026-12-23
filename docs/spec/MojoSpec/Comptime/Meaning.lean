@@ -10,9 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeMark MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
+:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
 *Definition: values of structs.* A value of a struct at compile time is that
-of its fields. To make it, no initializer of the program runs.
+of its fields. To make it, no initializer of the program runs. When it dies, its
+destructor runs as that of any other value.
 :::
 
 :::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
@@ -49,12 +50,9 @@ variable, `var b: Box = Box(1)`, may leave them out.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.madeMark 9349384147257307921
-
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 15033091814580448103
+MojoGrimoire.Comptime.makeStruct 543160813105142829
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
@@ -79,4 +77,6 @@ MojoGrimoire.Comptime.knownStep 14905462658443916862
 MojoGrimoire.Comptime.meaningStep 10763275435655861045
 
 MojoGrimoire.Comptime.tyStep 13517691323361982597
+
+MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 ```

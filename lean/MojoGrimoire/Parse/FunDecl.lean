@@ -60,7 +60,7 @@ def marker : P Unit := do
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
 named `self` still needs a type. An initializer keeps its `out self`. A
-parameter passed `imm` or `var` may have a default value, `x: T = e`,
+parameter not passed `mut` or `out` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
 default has one, but for the keyword-only ones after `*` (`marker`). -/
 def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
@@ -85,7 +85,7 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
       | none => fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
-      unless c == .read || c == .owned do fail "only `imm` and `var` parameters may have defaults"
+      if c == .mutable || c == .out then fail "'mut' and 'out' arguments must not have defaults"
       let e ← expr n
       modify fun s => { s with paramDefaults := s.paramDefaults ++ [(x, e)] }
     else unless (← get).paramDefaults.isEmpty || (← get).paramMarkers.star.isSome || c == .out do

@@ -48,6 +48,7 @@ condition counts as known or not in the same way in both.
 In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
 expansion writes such a call with its arguments in the order they are made and
 gives their turns, as for [keyword arguments](semantics-keyword-arguments.md).
+[Default values](semantics-default-values.md) are made at the same time.
 
 ## Classes of error
 
