@@ -98,7 +98,9 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       let earlier := earlierNamed sd.methods i
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
-      (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
+      -- Of the methods of one name, some may be static: those without `self`.
+      let mixed := (sd.statics.filter (· == fd.name)).length < (sd.methods.filter (·.name == fd.name)).length
+      (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) then line 1 "@staticmethod" else []) ++
       decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
