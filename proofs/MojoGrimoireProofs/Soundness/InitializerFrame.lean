@@ -16,7 +16,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- The runtime binding for the non-owned receiver. -/
 def receiverEnv (name : Name) (loc : Nat) (rest : Env) : Env :=
-  ("self", ⟨⟨loc, []⟩, false, .struct name, false⟩) :: rest
+  ("self", ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩) :: rest
 
 variable {prog : Program} {name : Name} {ps : List Param} {s : Check.State} {v : VarState}
   {rest : Env} {loc : Nat} {m : Machine}
