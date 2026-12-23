@@ -26,7 +26,7 @@ Usage:
   scripts/conformance_appendix.py check [--jobs N] [--model MODEL] [ENTRY...]
       Compares the model with the recorded results, and needs no compiler. It
       says which files to delete, or to correct, for each example on which
-      the two agree. The `appendix` hook runs it.
+      the two agree.
 
 An ENTRY is a file under docs/spec/MojoSpec/Chapters/; with none it takes all
 of them. The model must be built. It exits with 1 when an example agrees, or

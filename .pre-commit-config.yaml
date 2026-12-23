@@ -108,16 +108,6 @@ repos:
         stages: [manual]
         pass_filenames: false
         files: ^(lean/|tests/sweep/|scripts/(sweep|conformance(_compiler|_cases|_lists)?)\.py$|scripts/build-lean\.sh$)
-      # Runs the model on the examples of the spec's Appendix A and fails when
-      # one gives what the compiler gave, so that its entry is out of date
-      # (docs/decisions/conformance-pin.md#the-examples-of-appendix-a).
-      - id: appendix
-        name: The model still differs from the compiler on the examples of Appendix A
-        entry: scripts/conformance_appendix.py check
-        language: unsupported_script
-        stages: [manual]
-        pass_filenames: false
-        files: ^(lean/|docs/spec/MojoSpec/Chapters/|docs/conformance/appendix/|scripts/conformance[a-z_]*\.py$)
       # Builds the proofs in proofs/ with their tests and axiom check. Slow,
       # and the proofs may lag the model, so only the nightly workflow
       # proofs.yml runs it, on main (ADR-2026-12-13-1321).

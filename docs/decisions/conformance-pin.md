@@ -86,17 +86,14 @@ read what the text claims, so read the text of a listed entry against the
 results.
 
 `scripts/conformance_appendix.py record` runs the same and keeps the compiler's
-results in `docs/conformance/appendix/`, one `.json` file for each example. The
-`appendix` hook then runs the model alone, on every PR
-(`scripts/conformance_appendix.py check`, less than a second once the model is
-built). It fails when the model gives an example's recorded result, and prints
-the files to delete, or the command that records a corrected example. A PR that
-adds an entry, or changes its example, records it. One file for each example
-keeps PRs that fix different gaps from conflicting. The check ignores a result
-whose entry is gone, and `record` with no entry named deletes it: otherwise a
-PR that deletes an entry would fail once another merges with its result.
-Rejected: running the compiler in the check, which takes about a minute and
-which CI does not install.
+results in `docs/conformance/appendix/`, one `.json` file for each example.
+`scripts/conformance_appendix.py check` then runs the model alone, in less than
+a second. It fails when the model gives an example's recorded result, and prints
+the files to delete, or the command that records a corrected example. One file
+for each example keeps PRs that fix different gaps from conflicting. The check
+ignores a result whose entry is gone, and `record` with no entry named deletes
+it: otherwise a PR that deletes an entry would fail once another merges with its
+result. Rejected: running the compiler in the check, which takes about a minute.
 
 Many examples leave out the declarations that the text describes. Such an
 example has a companion in `docs/conformance/appendix/`: a whole program with

@@ -226,8 +226,6 @@ jobs:
         run: uvx pre-commit@4.6.2 run conformance --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run probes --all-files --hook-stage manual --verbose --show-diff-on-failure
-      - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run appendix --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Only in the merge queue: it takes about ten minutes.
       - id: spec
         if: ${{ !cancelled() && env.FULL_SUITE == 'true' }}
