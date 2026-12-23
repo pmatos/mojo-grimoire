@@ -51,7 +51,7 @@ def fileLineError (t : Token) (ts : List Token) : Option SyntaxError :=
   let error : Option SyntaxError := some ⟨t.line, "expected a struct or a function"⟩
   let after := ts.head?.map (·.tok)
   match t.tok with
-  | .ident "def" | .ident "struct" | .ident "trait" => nameError ts
+  | .ident "def" | .ident "struct" | .ident "trait" | .ident "enum" | .ident "union" => nameError ts
   | .ident "fn" | .ident "__extension" | .ident "__enum" | .sym "@" => none
   | .ident "from" | .ident "import" => indentedNext (t :: ts)
   | .ident "async" => if after == some (.ident "def") then none else error

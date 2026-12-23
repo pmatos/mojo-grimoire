@@ -348,6 +348,12 @@ def primary (fuel : Nat) : P Term :=
       if ← acceptSym "," then return .expr (.call tupleCall (e :: (← exprList n ")")))
       expectSym ")"
       pure (.expr e)
+    | some (.sym ".") =>
+      -- A case of the type that is expected here (#1810).
+      let _ ← next
+      let c ← memberName
+      if ← acceptSym "(" then return .expr (.call (caseOfExpected true) (.str c :: (← argList n)))
+      pure (.expr (.call (caseOfExpected false) [.str c]))
     | some (.sym "[") =>
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))

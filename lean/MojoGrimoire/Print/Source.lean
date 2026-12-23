@@ -1,5 +1,5 @@
-import MojoGrimoire.Print.Comptime
-import MojoGrimoire.Parse.Unpacking
+import MojoGrimoire.Print.Simple
+import MojoGrimoire.Print.Pattern
 
 /-!
 The printer: from a program of the core calculus, as the parser reads it,
@@ -45,71 +45,6 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
-/-- The text of an augmented assignment that the parser reads as a call of
-the callee `+=`, `-=` or `*=` (`augCallee`), if `f` is one. -/
-def augText (f : Name) : Option String :=
-  if augOps.any (·.1 == f) then some f else none
-
-/-- The indentation of a line at the depth `d`, four spaces a level. -/
-def indent (d : Nat) : String := "".pushn ' ' (4 * d)
-
-/-- A line at the depth `d`. -/
-def line (d : Nat) (s : String) : List String := [indent d ++ s]
-
-/-- The text of a simple statement, one that holds no block. -/
-def simpleText : Stmt → String
-  | .pass => "pass"
-  | .decl x t init =>
-    if let some c := constName? x then constText c {} t init else
-    let annot := if t == .unknown then "" else ": " ++ tyText t
-    "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
-  | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
-  | .assign p e => placeText p ++ " = " ++ exprText 0 e
-  | .expr (.call "$raise" []) => "raise"
-  | .expr (.call "$ctassert" args) => "comptime assert " ++ argsText args
-  | .expr (.call "$raise" [e]) => "raise " ++ exprText 0 e
-  | .expr (.call f [.place p, e]) => match augText f with
-    | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e
-    | none => exprStmtText (.call f [.place p, e])
-  | .expr e => exprStmtText e
-  | .discard e => "_ = " ++ exprText 0 e
-  | .print args => "print(" ++ argsText args ++ ")"
-  | .ret none => "return"
-  | .ret (some e) => "return " ++ exprText 0 e
-  | .loopExit k => k.keyword
-  | .drop p => "pass  # drop " ++ placeText p
-  | .dropIfPresent p => "pass  # drop if present " ++ placeText p
-  | .ifElse .. | .whileLoop .. => "pass"
-
-/-- The text of the pattern that takes apart the hidden variable `h`, among
-the statements `ms` of the whole pattern (`unpackInto`): the names or places
-of its parts, with a comma after a single one, and each nested pattern in
-parentheses, which `fuel` bounds. -/
-def patternText (ms : List Stmt) : Nat → Name → String
-  | 0, _ => ""
-  | fuel + 1, h =>
-    let parts := (partsOf h ms).map fun
-      | .decl x _ _ => if isUnpacked x then "(" ++ patternText ms fuel x ++ ")" else x
-      | .refDecl x _ => x
-      | .assign p _ => placeText p
-      | _ => "_"
-    ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
-
-/-- The text of `var a, b: T = e`, `ref a, b = e` or `a, b = e`, whose
-pattern is the statements `ms`. -/
-def unpackText (ms : List Stmt) (h : Name) (t : Ty) (e : Expr) : String :=
-  let bound := ms.filter fun s => !(match s with | .decl x .. => isUnpacked x | _ => false)
-  (if bound.any (· matches .decl ..) then "var " else if bound.any (· matches .refDecl ..) then "ref " else "") ++
-    patternText ms unpackDepth h ++ (if t == .unknown then "" else ": " ++ tyText t) ++ " = " ++ exprText 0 e
-
-/-- The lines at the depth `d` of the statement `s` of a pattern, before the
-statements `rest`, if it is one: those of the whole pattern stand on the
-line of the tuple that it takes apart, or in the head of a `for`. -/
-def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
-  match s with
-  | .decl "$unpack" t (some e) => some (line d (unpackText (patternSplit rest).1 unpackName t e))
-  | s => (stmtPart? s).map fun _ => []
-
 mutual
 /-- The lines of a statement at the depth `d`. An `else` block that holds
 one `if` alone is written `elif`, as the parser reads it. -/
@@ -130,7 +65,12 @@ def stmtLines (d : Nat) : Stmt → List String
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
   | .ifElse (.call "$ctif" [c]) a b =>
     line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
-  | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
+  | .ifElse (.call "$match" [e]) cases _ => line d ("match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
+  | .ifElse (.call "$ctmatch" [e]) cases _ =>
+    line d ("comptime match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
+  | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
+  | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
+  | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
     line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
@@ -142,7 +82,7 @@ def stmtLines (d : Nat) : Stmt → List String
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
         (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
-  | .whileLoop c body => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) body
+  | .whileLoop c body => line d ("while " ++ conditionText c body ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
 
 /-- The lines of the `else` block `b` of an `if` at the depth `d`: none
@@ -152,24 +92,30 @@ def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [] => []
   | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
+  | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]
+  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)] =>
+    line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
     if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
     else line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse c a b)] =>
     if ct then line d "else:" ++ stmtLines (d + 1) s
-    else line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+    else line d ("elif " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
   | b => line d "else:" ++ blockLines (d + 1) b
 
 /-- The lines of a block at the depth `d`. An empty block, which no program
 writes, is `pass`. -/
 def blockLines (d : Nat) : List Stmt → List String
   | [] => line d "pass"
-  | s :: rest => stmtsLines d (s :: rest)
+  | s :: rest => stmtsLines d (s :: rest) ++ (if (s :: rest).all onPatternLine then line d "\"\"" else [])
 
 /-- The lines of the statements `ss` at the depth `d`. -/
 def stmtsLines (d : Nat) : List Stmt → List String
   | [] => []
-  | s :: rest => (patternLines d s rest).getD (stmtLines d s) ++ stmtsLines d rest
+  | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
+    line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
+  | s :: rest =>
+    (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
 end
 
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
@@ -232,6 +178,17 @@ of the `i`th. -/
 def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
   (ds.take i).countP fun fd => some fd.name == ds[i]?.map (·.name)
 
+/-- The cases of the type named `s`, if it has any. -/
+def casesOf (prog : Program) (s : Name) : List (Name × Bool) :=
+  ((prog.cases.find? (·.name == s)).map (·.cases)).getD []
+
+/-- The text of the case that the static method `fd` of `sd` makes. -/
+def caseDeclText (prog : Program) (sd : StructDecl) (fd : FunDecl) : String :=
+  let parens := ((casesOf prog sd.name).lookup fd.name).getD false
+  let values := fd.params.zipIdx.map fun (p, i) =>
+    (if p.name == payloadName (i + 1) then "" else p.name ++ ": ") ++ tyText p.ty
+  "case " ++ fd.name ++ (if parens then "(" ++ ", ".intercalate values ++ ")" else "")
+
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
@@ -256,10 +213,11 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
+      if isMakerBody fd.body then line 1 (caseDeclText prog sd fd) else
       let earlier := earlierNamed sd.methods i
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
-      (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
+      (if sd.statics.contains fd.name && !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
       else funLines 1 fd sig ds
@@ -272,7 +230,9 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
   let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    [(if sd.trait then "trait " else "struct ") ++ sd.name ++ bracketsText sig ++
+    [(if sd.trait then "trait " else match prog.cases.find? (·.name == sd.name) with
+        | some t => if t.union then "union " else "enum "
+        | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)

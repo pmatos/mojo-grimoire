@@ -85,6 +85,9 @@ structure PState where
   /-- The names of the origin written in the type of a view last read, if
   it names one (`viewArgs`). -/
   viewOrigin : Option (List Name) := none
+  /-- The type with cases being read, if one is, and those read so far. -/
+  caseType : Option CaseType := none
+  caseTypes : List CaseType := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

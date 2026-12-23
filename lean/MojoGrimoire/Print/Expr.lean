@@ -144,6 +144,7 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call f [a, b] =>
     if f == isCall || f == isNotCall then
       let (l, r) := operandPrecs .eq
@@ -156,6 +157,7 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
   | .call "$type" [.list t []] => tyText t
+  | .call "$expected" [.str c] => "." ++ c
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args

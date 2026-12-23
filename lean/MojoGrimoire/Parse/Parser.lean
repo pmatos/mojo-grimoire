@@ -29,9 +29,9 @@ them can name a variable, a parameter, a field, a function or a struct,
 or stand where a type or a name is read (#929). `alias` is not among
 them. -/
 def reservedWords : List String :=
-  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
-   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
-   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
+  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "enum", "except",
+   "finally", "for", "from", "global", "guard", "import", "in", "is", "lambda", "match", "nonlocal",
+   "raise", "trait", "try", "union", "with", "yield", "__enum", "__extension", "__match",
    "__mlir_region"]
 
 /-- The keywords, which are not names. -/

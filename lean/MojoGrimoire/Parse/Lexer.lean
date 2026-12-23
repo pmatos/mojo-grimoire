@@ -67,7 +67,7 @@ structure Lexed where
 def symbols : List String :=
   ["**=", "//=", "<<=", ">>=", "->", "**", "//", "<<", ">>", "==", "!=", "<=", ">=", "+=", "-=",
    "*=", "/=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", ",", ":", ";", ".", "=", "+", "-", "~",
-   "*", "/", "%", "<", ">", "^", "@", "&", "|"]
+   "*", "/", "%", "<", ">", "^", "@", "&", "|", "{", "}"]
 
 /-- Whether `c` may start a name. -/
 def isNameStart := Core.Name.isStart
@@ -245,8 +245,8 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
       match symbols.find? fun s => (c :: cs).take s.length == s.toList with
       | some s =>
         let depth' :=
-          if s == "(" || s == "[" then depth + 1
-          else if s == ")" || s == "]" then depth - 1
+          if s == "(" || s == "[" || s == "{" then depth + 1
+          else if s == ")" || s == "]" || s == "}" then depth - 1
           else depth
         next (.sym s) ((c :: cs).drop s.length) depth'
       | none => throw ⟨line, s!"unexpected character {c}"⟩
@@ -256,7 +256,7 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
 in their parentheses as a group. -/
 def wordsBeforeOperand : List String :=
   ["in", "not", "and", "or", "is", "if", "elif", "else", "while", "for", "return", "raise", "assert", "with",
-   "var", "ref", "comptime", "type_of"]
+   "var", "ref", "comptime", "type_of", "match", "case", "guard"]
 
 /-- Whether an expression can end in the token `t`. -/
 def endsOperand : Tok → Bool

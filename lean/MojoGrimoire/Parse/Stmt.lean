@@ -34,6 +34,36 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- Reads the values of a case up to its `)`: each a type, or a type after the
+name `x:`, which the checker rejects. `i` counts them from 1. -/
+def caseValues : Nat → Nat → P (List Param)
+  | 0, _ => fail "a case too long"
+  | n + 1, i => do
+    if ← acceptSym ")" then return []
+    let _ ← acceptKw "var"
+    let named := (← peek) matches some (.ident _) && (← peek2) == some (.sym ":")
+    let x ← if named then do let x ← bindingName; expectSym ":"; pure x else pure (payloadName i)
+    let t ← annotation n
+    if ← acceptSym "," then pure (⟨.owned, x, t⟩ :: (← caseValues n (i + 1)))
+    else
+      expectSym ")"
+      pure [⟨.owned, x, t⟩]
+
+/-- Reads a case of an `enum` or a `union`, from its `case`, as the static
+method that makes a value of it (#1810). -/
+def caseMember (n : Nat) (sd : StructDecl) (ms : List Member) : P (StructDecl × List Member) := do
+  let some t := (← get).caseType | fail "expected a field or a method"
+  let line ← curLine
+  let _ ← next
+  let c ← nonDiscardName
+  let parens ← acceptSym "("
+  let ps ← if parens then caseValues n 1 else pure []
+  let fd : FunDecl := ⟨c, ps, .struct sd.name, makerBody t.cases.length (ps.map (·.name)), none, false⟩
+  modify fun st => { st with
+    caseType := some { t with cases := t.cases ++ [(c, parens)] }
+    declared := ⟨some sd.name, line, fd, false, {}⟩ :: st.declared }
+  pure ({ sd with methods := sd.methods ++ [fd], statics := sd.statics ++ [c] }, ms ++ [.method sd.methods.length])
+
 /-- A nonempty composition of traits joined by `&`. Parentheses group
 another composition. Accumulate names in reverse order, including across
 groups, so that each name is added once (#862). -/
@@ -75,7 +105,7 @@ says whether one follows. -/
 def memberEnd : P Bool := do
   let more ← lineEnd
   if more then
-    unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
+    unless (← atKw "var") || (← atKw "pass") || ((← get).caseType.isSome && (← atKw "case")) do fail "expected a field or `pass` after `;`"
   pure more
 
 /-- Reads a field or a `pass` of a struct, after the members `ms` of `sd`,
@@ -86,6 +116,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.ident "case") => caseMember n sd ms
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -164,6 +195,7 @@ it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
+  modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
   addSignature s { params, claims := ← ctClaims fuel }
@@ -192,6 +224,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.
+  modify fun st => { st with caseTypes := st.caseTypes ++ st.caseType.toList, caseType := none }
   pure ({ sd with replacedInits :=
       (sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ++
       sd.deinitDecls }, ms)
@@ -285,7 +318,7 @@ def decls : Nat → Program → P Program
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants }
+        constants := st.constants, cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next
@@ -304,6 +337,11 @@ def decls : Nat → Program → P Program
       decls n (addStruct prog sd ms (← takeMemberGenerics))
     | some (.ident "struct") =>
       let _ ← next
+      let (sd, ms) ← structDecl false n
+      decls n (addStruct prog sd ms (← takeMemberGenerics))
+    | some (.ident "enum") | some (.ident "union") =>
+      let union := (← next) == .ident "union"
+      modify fun st => { st with caseType := some { name := "", union } }
       let (sd, ms) ← structDecl false n
       decls n (addStruct prog sd ms (← takeMemberGenerics))
     | some (.ident "trait") =>

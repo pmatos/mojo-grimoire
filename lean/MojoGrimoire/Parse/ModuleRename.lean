@@ -172,7 +172,8 @@ def renameSimple (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
 
 /-- The words that start a statement with a block, or go on with one. -/
 def blockWords : List Name :=
-  ["def", "struct", "trait", "if", "elif", "else", "while", "for", "try", "except", "finally", "with"]
+  ["def", "struct", "trait", "if", "elif", "else", "while", "for", "try", "except", "finally", "with",
+   "match", "case", "guard", "enum", "union"]
 
 /-- Whether the name `n` in a handler `except n:` is a type to catch: the
 bare name of a struct. -/
@@ -195,7 +196,7 @@ def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : B
       let (rest, body) ← renameHeader all { imports := true } true rest
       return (t :: rest, body)
     | [] => return ([], {})
-  | "struct" | "trait" => match ts with
+  | "struct" | "trait" | "enum" | "union" => match ts with
     | t :: rest => do
       let (rest, body) ← renameHeader all { type := true } false rest
       return (t :: rest, body)
