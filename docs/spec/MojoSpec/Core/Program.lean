@@ -164,7 +164,8 @@ errors of a program are reported in the order of the source.
 functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
 generic function, each with the traits that bound it, and the default
-values and the markers `/` and `*` of each function's parameters, under its
+values and the markers `/` and `*` of each function's parameters, and the
+decorators of each declaration that Mojo's syntax does not keep with it, under its
 name, or `S.m` for a method, and the functions of the standard library that
 it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
@@ -236,7 +237,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 13461019137442469052
+MojoGrimoire.Core.Program 6030218182035265857
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
