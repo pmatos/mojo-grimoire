@@ -37,8 +37,8 @@ These constructs are outside the subset today.
   subscript, a test, a call of a value, a construction or a copy;
 - a `List[…]` or an `Array[…]` whose name a struct of the program takes,
   since the struct takes no type arguments;
-- a compile-time member of a value, such as the element type `xs.T`
-  of a list or the flag `x.__unsafe_is_trivially_deinitable` of an integer.
+- a compile-time member of a value of a library type, such as the element
+  type `xs.T` of a list or the flag `x.__unsafe_is_trivially_deinitable` of an integer.
 - a use of a member of `List` whose types this specification does not
   define yet, such as `try_index` or `_storage`;
 - a use of a member of an array that takes or gives a type this
@@ -131,14 +131,18 @@ is an element, unless `e` names a generic function, whose instance it calls.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.comptimeLine
-*Rule: code of compile time.* The specification gives the syntax of constants,
-claims, parameters in brackets and the statements of compile time, but not
-yet what they mean. A program with any of them is outside the subset. The word
-`comptime` as the name of a method, `s.comptime()`, is no such code.
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
+*Rule: programs with compile-time code.* A program has compile-time code when
+it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
+constant or takes a parameter in brackets other than a type bounded by traits.
+The word `comptime` as the name of a method, `s.comptime()`, is no such code.
+The program that runs as it does (the section "Compile-time code") takes its
+place, and the constructs outside the subset are looked for there, in the code
+that is reached and in every declaration as it is checked. One is reported at
+the line where the first compile-time code stands.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.firstOutside MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -152,7 +156,7 @@ its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 In the absence of an error or exclusion the result is the program
-that `parse` gives. The construct is reported as
+that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::
 
@@ -183,13 +187,17 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 12244521802560647794
+MojoGrimoire.Parse.parseSubset 17886223822909862157
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
 
-MojoGrimoire.Parse.firstOutside 11037716221996801092
+MojoGrimoire.Parse.subsetProgram 17280560055189840225
 
 MojoGrimoire.Parse.callsElement 10326248427183082180
 
-MojoGrimoire.Parse.comptimeLine 6148548073512683156
+MojoGrimoire.Parse.comptimeLine 3390409365432456275
+
+MojoGrimoire.Parse.programOutside 5814138330399673783
+
+MojoGrimoire.Parse.declaredOn 13988165543802664899
 ```

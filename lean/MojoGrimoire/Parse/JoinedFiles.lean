@@ -159,8 +159,6 @@ def JoinedFiles.errorOf (j : JoinedFiles) (n : Name) : Option LinkError :=
 does the text of one file. -/
 def JoinedFiles.parse (j : JoinedFiles) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseTokens j.tokens).mapError ReadError.syntax
-  let raw := { raw with mark := j.mark }
-  if let some o := firstOutside j.tokens raw bodies declared then throw (ReadError.outside o)
-  pure (inferRaw raw)
+  subsetProgram j.tokens { raw with mark := j.mark } bodies declared
 
 end MojoGrimoire.Parse

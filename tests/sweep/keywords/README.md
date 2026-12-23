@@ -216,7 +216,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 717 of the 779 probes. This folder's own `behind.json`
+The model agrees with 730 of the 779 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
@@ -228,8 +228,7 @@ a syntax error, by cause:
   (`mx_lib_n1`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
-- a keyword in the brackets of a generic function or struct (`br_*`, `gi_*`,
-  `gn_*`);
+- a type argument by keyword (`gi_*`);
 - a function value whose function has default values or keyword-only
   parameters, and a function type with `*` (`fv_*`);
 - a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
@@ -238,8 +237,8 @@ a syntax error, by cause:
   and a `var` argument copied before a later one converts
   (`cv_conv_order`, #1753).
 
-`br_f_param_toomany` and `lb_array_init` differ for a reason that needs no
-keyword: too many brackets on a generic function, and `Array[T, n](fill)`.
+`lb_array_init` differs for a reason that needs no keyword:
+`Array[T, n](fill)`.
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
 
 ## Left out

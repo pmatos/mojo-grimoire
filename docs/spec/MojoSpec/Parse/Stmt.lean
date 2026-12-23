@@ -115,7 +115,8 @@ in each function body.
 The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
-with it (`addFun`), unless a function of its name comes first, and a
+with it (`addFun`), those of a later function of its name apart from those of
+the first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
 of its name comes first. The default values of parameters are recorded with
 the program once its last declaration is read (`decls`).
@@ -150,9 +151,9 @@ MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
 MojoGrimoire.Parse.addStruct 8912886297581250906
 
-MojoGrimoire.Parse.addFun 13876408956180249439
+MojoGrimoire.Parse.addFun 13555249085828185503
 
-MojoGrimoire.Parse.decls 11376351722011346653
+MojoGrimoire.Parse.decls 8068985406341697132
 
 MojoGrimoire.Parse.parseLines 15830767443724967908
 

@@ -131,14 +131,15 @@ def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
 
 /-- The place that the brackets after the place `p` name, when they are
 arguments of a declaration with parameters and no index of a value: several
-of them, a type that is no value, or one with the name of its parameter.
-`index` reads an index. -/
+of them, a type that is no value, one with the name of its parameter, or
+none before the arguments of a call, `f[](x)`. `index` reads an index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
     P (Option Place) := do
   let st ← get
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
-    let ordinary : Bool := match index.run { st with toks := st.toks.drop 1 } with
+    let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
+    let ordinary : Bool := !empty && match index.run { st with toks := st.toks.drop 1 } with
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
     if ordinary then return none

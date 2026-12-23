@@ -66,6 +66,7 @@ structure Features where
   strings : Bool := false
   tuples : Bool := false
   optionals : Bool := false
+  conditionals : Bool := false
   raising : Bool := false
   traits : Bool := false
   deriving Repr
@@ -283,7 +284,8 @@ not in a loop there, and `inFinally` in the block of a `finally`.
 `next?` holds where a `break` or a `continue` may stand: the statements
 that go before a `continue`. `leaving` holds in a block that ends with a
 `break`, and `breaks` are the variables where each `break` of the innermost
-loop leaves it. -/
+loop leaves it. `sums` holds in a function, which has the checksum's
+accumulator, and in no method. -/
 structure Ctx where
   vars : List Var := []
   depth : Nat := 0
@@ -293,6 +295,7 @@ structure Ctx where
   next? : Option (List Stmt) := none
   leaving : Bool := false
   breaks : List (List Var) := []
+  sums : Bool := true
   busy : List Name := []
   locked : List Name := []
 

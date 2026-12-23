@@ -1,0 +1,106 @@
+import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Parse.Keywords
+
+/-!
+When a call makes the constants among its arguments.
+
+The other arguments are evaluated first, from left to right, and the
+constants are made just before the call. So the temporaries that hold them
+die first after it: `f(N, g(5))` runs `g`, then `f`, then destroys `N`, then
+the result of `g` (`tests/sweep/comptime/README.md`). The call then gives its
+arguments in that order, with their turns (`turnedCallee`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- An argument of a call, and whether it makes a constant. -/
+abbrev MadeArg := Expr × Bool
+
+/-- Whether evaluating the argument `e` may do something that the order of
+the arguments shows. -/
+def mayAct : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ | .place (.var _) | .place (.field (.var _) _) | .transfer _ => false
+  | _ => true
+
+/-- Whether the order of the arguments `args` changes when the constants
+among them are made last. -/
+def movesConstants (args : List MadeArg) : Bool :=
+  (args.dropWhile fun (_, made) => !made).any fun (e, made) => !made && mayAct e
+
+/-- The call of the declaration `c` with the arguments `args`, its constants
+last, or none when they do not fill its parameters. -/
+def constantsLast (c : Callee) (args : List MadeArg) : Option Expr := do
+  let (names, values) := (args.map fun (e, _) => splitKeyword e).unzip
+  let filled ← (bindArgs (c.params.map (·.2)) names).toOption
+  let params := (c.params.zip filled).zipIdx
+  let given := params.filterMap fun ((_, i), j) => do
+    let i ← i
+    pure (i + (if (args[i]?).any (·.2) then args.length else 0), j, ← values[i]?)
+  let given := (given.mergeSort fun a b => a.1 ≤ b.1).map (·.2)
+  let rest := params.filterMap fun (((_, p), i), j) => if i.isSome then none else p.default.map (j, ·)
+  let all := given ++ rest
+  guard (all.length == c.params.length)
+  pure (.call (boundCallee (turnedCallee (all.map (·.1)) c.cand.name)) (all.map (·.2)))
+
+/-- The declaration that a call of `f` runs, when it is the only one of its
+name in the program `p`. -/
+def onlyCallee (p : Program) (f : Name) : Option Callee :=
+  let cs := match findStruct p f with
+    | some sd => initCallees p sd
+    | none => funCallees p f
+  match cs with
+  | [c] => some c
+  | _ => none
+
+/-- The method `m` of the struct `s` that a call runs, when it is the only one
+of its name and returns a value. -/
+def onlyMethod (p : Program) (s m : Name) : Option Callee :=
+  match methodCallees p s m with
+  | [c] => if c.cand.fd.origin.isSome then none else
+      some { c with cand := { c.cand with name := methodCallee s c.cand.name } }
+  | _ => none
+
+/-- The value of the place `p`, as the receiver of a method. -/
+def receiverArg : Place → Expr
+  | .transferred q => .transfer q
+  | p => .place p
+
+/-- Whether the argument `e` of the source makes a constant where it stands:
+it names one, or is `comptime (…)`. -/
+def makesConstant (r : Reader) (sc : Scope) (e : Expr) : M Bool := do
+  match (splitKeyword e).2 with
+  | .place p => pure ((← r.known sc p) matches some (.value ..))
+  | .call f _ => pure (f == ctValueCall)
+  | _ => pure false
+
+/-- The operation `out` that the expression `e` of the source is, with its
+constants made last. -/
+def madeLast (r : Reader) (sc : Scope) (e out : Expr) : M Expr := do
+  if sc.static || (← get).checking then return out
+  let p := (← get).out
+  let flagged (src out : List Expr) : M (List MadeArg) := do
+    if src.length != out.length then return []
+    (src.zip out).mapM fun (s, o) => do pure (o, ← makesConstant r sc s)
+  let viaMethod (recv : Expr) (m : Name) (args : List MadeArg) : M (Option Expr) := do
+    if !movesConstants args then return none
+    match ← typeOf sc recv with
+    | some (.struct s) => pure ((onlyMethod p s m).bind (constantsLast · args))
+    | _ => pure none
+  let other ← match e, out with
+    | .call _ src, .call f args | .callValue _ _ src, .call f args =>
+      let args ← flagged src args
+      pure (if movesConstants args then (onlyCallee p f).bind (constantsLast · args) else none)
+    | .method q _ src, .method q' m args | .callValue _ (.place (.field q _)) src, .method q' m args =>
+      let args ← flagged src args
+      let recv := receiverArg q'
+      viaMethod recv m ((recv, ← makesConstant r sc (.place q)) :: args)
+    | .binary _ a b, .binary op a' b' =>
+      viaMethod a' (binaryMethod op) (← flagged [a, b] [a', b'])
+    | .place (.index q i), .place (.index q' i') =>
+      viaMethod (.place q') "__getitem__" (← flagged [.place q, i] [.place q', i'])
+    | _, _ => pure none
+  pure (other.getD out)
+
+end MojoGrimoire.Comptime

@@ -265,12 +265,15 @@ def takeMemberGenerics : P (List (Name × List (Name × List Name))) := do
   pure gs
 
 /-- The program `prog` with the function `fd` declared after its other
-declarations, and with its type parameters `tps`, if any, unless a
-function of its name comes first. -/
+declarations, and with its type parameters `tps`, if any: those of the first
+function of its name stand in `generics`. -/
 def addFun (prog : Program) (fd : FunDecl) (tps : List (Name × List Name) := []) : Program :=
+  let again := prog.funs.countP (·.name == fd.name)
   { prog with funs := prog.funs ++ [fd], order := prog.order ++ [.func prog.funs.length],
-              generics := if tps.isEmpty || prog.funs.any (·.name == fd.name) then prog.generics
-                else prog.generics ++ [(fd.name, tps)] }
+              generics := if tps.isEmpty || again > 0 then prog.generics else prog.generics ++ [(fd.name, tps)]
+              signatures := if tps.isEmpty || again == 0 then prog.signatures else
+                prog.signatures ++ [(signatureKey none fd.name again,
+                  { params := tps.map fun (x, bs) => { name := x, bounds := bs } })] }
 
 /-- Reads the declarations of a program up to the end of the file. -/
 def decls : Nat → Program → P Program
@@ -281,7 +284,8 @@ def decls : Nat → Program → P Program
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
       pure { prog with
-        defaults := st.defaults, markers := st.markers, signatures := st.signatures, constants := st.constants }
+        defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
+        constants := st.constants }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next

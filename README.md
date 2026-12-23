@@ -27,9 +27,11 @@ parked until GM (ADR-2026-12-13-1320).
 - The static checker (accept or reject, with the error class) and the run-time
   semantics (output, run-time errors, destructor timing).
 - Soundness: accepted programs never fail with an ownership or type error.
+- Compile-time code: constants, parameters, `where` and `comptime if`, `for` and
+  `assert`.
 
-Out of scope for v1: compile-time parameters and `comptime` evaluation, Python
-interop, async, GPU kernels and codegen correctness.
+Out of scope for v1: Python interop, async, GPU kernels and codegen
+correctness.
 
 ## Layout
 
