@@ -17,15 +17,16 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Check.TypeCleanup
 
 /-- An owned scalar binding allocated at the root of a fresh store cell. -/
-def scalarBinding (loc : Nat) (t : Ty) : Binding := ⟨⟨loc, []⟩, true, t, false⟩
+def scalarBinding (loc : Nat) (t : Ty) : Binding := ⟨⟨loc, []⟩, true, t, false, none⟩
 
 /-- The binding of the scalar variable `v` at the root of the cell `loc`:
 owned when the function owns `v`. -/
-def varBinding (loc : Nat) (v : VarState) : Binding := ⟨⟨loc, []⟩, v.access == .owned, v.ty, false⟩
+def varBinding (loc : Nat) (v : VarState) (conv : Option Conv := none) : Binding :=
+  ⟨⟨loc, []⟩, v.access == .owned, v.ty, false, conv⟩
 
 /-- The binding of the variable `v` at the part `r` of a cell: owned when
 the function owns `v`. At the root of a cell it is `v`'s binding there. -/
-def partBinding (r : Ref) (v : VarState) : Binding := ⟨r, v.access == .owned, v.ty, false⟩
+def partBinding (r : Ref) (v : VarState) : Binding := ⟨r, v.access == .owned, v.ty, false, none⟩
 
 /-- A scalar variable that the function does not own has a binding it
 does not own. -/
