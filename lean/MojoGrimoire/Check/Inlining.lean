@@ -49,7 +49,7 @@ def checkInlining (prog : Program) (bodies : InstBodies) (visited : List Name) :
       | .fail _ => none
   match circling calls inlined.length inlined with
   | [] => pure ()
-  | w :: _ => throw ⟨w, .unclassed "a function that is always inlined and calls itself"⟩
+  | w :: _ => throw ⟨w, .inlinedRecursion (baseName w)⟩
 
 /-- The exported functions and methods of a program, by their places, each
 with its symbol: the one that `@export` gives, or its own name. A method of
@@ -69,7 +69,7 @@ def checkExports (es : List (Name × String)) : Except Rejection Unit :=
   | [] => pure ()
   | (w, s) :: rest =>
     if rest.any (·.2 == s) || (s == "main" && w != "main") then
-      throw ⟨w, .unclassed s!"two exported functions with the symbol `{s}`"⟩
+      throw ⟨w, .duplicate s⟩
     else checkExports rest
 
 end MojoGrimoire.Check

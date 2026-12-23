@@ -1,537 +1,151 @@
 {
   "note": "The first matching pattern selects the CheckError class. See ./diagnostics.md for matching rules and examples.",
   "patterns": [
-    {
-      "pattern": "^member method closures are not supported; add '\\(\\)' to call '.*'$",
-      "class": "unsupportedBoundMethod"
-    },
-    {
-      "pattern": "^'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'$",
-      "class": "raisingCall"
-    },
-    {
-      "pattern": "^a bare 'raise' can only re-raise an error in an 'except' block; raise an explicit error value instead$",
-      "class": "raisingCall"
-    },
-    {
-      "pattern": "^cannot call function that may raise in a context that cannot raise$",
-      "class": "raisingCall"
-    },
-    {
-      "pattern": "^cannot transfer value into destination, because '.*' doesn't conform to 'Movable'$",
-      "class": "notMovable"
-    },
-    {
-      "pattern": "^'.*' abandoned without being explicitly destroyed: unhandled explicitly destroyed type '.*'$",
-      "class": "missingExplicitDestruction"
-    },
-    {
-      "pattern": "^function instantiation failed: rebind input type '.*' does not match result type '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^TODO: function type conversions between closures not supported yet$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid redefinition of '.*'$",
-      "class": "duplicate"
-    },
-    {
-      "pattern": "^'.*' has an explicitly declared fieldwise initializer$",
-      "class": "duplicate"
-    },
-    {
-      "pattern": "^redefinition of function '.*' with identical signature$",
-      "class": "duplicate"
-    },
-    {
-      "pattern": "^redefinition of function '.*', cannot overload on argument conventions$",
-      "class": "duplicate"
-    },
-    {
-      "pattern": "^redefinition of function '.*', cannot overload on return type$",
-      "class": "duplicate"
-    },
-    {
-      "pattern": "^module does not contain a 'main' function$",
-      "class": "noMain"
-    },
-    {
-      "pattern": "^'.*' does not accept arguments; remove them$",
-      "class": "noMain"
-    },
-    {
-      "pattern": "^'.*' does not return a value; remove the return type$",
-      "class": "noMain"
-    },
-    {
-      "pattern": "^'deinit' convention is only valid on struct method arguments$",
-      "class": "invalidConvention"
-    },
-    {
-      "pattern": "^invalid call to '.*': violated constraint$",
-      "class": "violatedConstraint"
-    },
-    {
-      "pattern": "^cannot use a dynamic value in type (specification|parameter)$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^cannot use a dynamic value in a parameter list$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^cannot use a dynamic value in subscript$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^cannot use a dynamic value in call argument$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^cannot use a dynamic value in operator argument$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^invalid call to '.*': cannot use a dynamic value in a parameter list$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^expected a type, found a tuple value; use 'Tuple\\[\\.\\.\\.\\]' to write a tuple type$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^cannot declare '.*' without a contextual type from its initializer$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^cannot unpack value of type '.*' into \\d+ values$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^unexpected parameter$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^'.*' failed to infer parameter '.*', specify the parameter or use '_' or '\\.\\.\\.' to unbind the parameter explicitly$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^expected a type, not a value$",
-      "class": "valueAsType"
-    },
-    {
-      "pattern": "^cannot convert function to non-function type '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^'.*' parameter '.*' has '.*' type, but value has type '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^cannot form a reference to overloaded declaration of '.*'$",
-      "class": "ambiguousCall"
-    },
-    {
-      "pattern": "^cannot access (instance field|method|comptime) '.*' directly; did you mean '[Ss]elf\\.'\\?$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^unqualified access to struct parameter '.*'; use 'Self\\..*' instead$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^struct fields do not support trait types; '.*' is a trait, use a concrete type or compile-time generic$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^'.*' is not (concrete|a concrete type), use '\\[\\]' to bind missing parameters$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^structs only conform to traits or trait compositions; remove the struct type from the conformance list$",
-      "class": "traitConformance"
-    },
-    {
-      "pattern": "^'.*' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods$",
-      "class": "notAList"
-    },
-    {
-      "pattern": "^invalid (call to '.*'|indirect call|initialization): missing required argument: '.*'$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^invalid (call to '.*'|indirect call): unexpected argument$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^((invalid (call to '.*'|indirect call): )?unexpected keyword (argument|parameter) '.*'|keyword argument '.*' may not be specified in the index list, it is needed for the new value)$",
-      "class": "unexpectedKeyword"
-    },
-    {
-      "pattern": "^invalid call to '.*': unexpected parameter$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^invalid call to '.*': failed to infer parameter '.*'$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^invalid call to '.*': '.*' parameter '.*' has '.*' type, but value has type '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid call to '__init__': no candidates found$",
-      "class": "noMatchingInit"
-    },
-    {
-      "pattern": "^cannot define a struct here with name '.*'$",
-      "class": "duplicate"
-    },
-    {
-      "pattern": "^traits do not support 'var' fields; use 'comptime' to declare associated types$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^Direct access of trait members is not supported\\.$",
-      "class": "unknownAttribute"
-    },
-    {
-      "pattern": "^'.*' requires (\\d+ operands?|at least 2 operands|at most 3 operands)$",
-      "class": "arityMismatch"
-    },
-    {
-      "pattern": "^cannot synthesize copy constructor because field '.*' has non-copyable type '.*'$",
-      "class": "uncopyableField"
-    },
-    {
-      "pattern": "^cannot synthesize implicit copy constructor because field '.*' has non-implicitly-copyable type '.*'$",
-      "class": "uncopyableField"
-    },
-    {
-      "pattern": "^cannot synthesize fieldwise init because field '.*' has non-copyable and non-movable type '.*'$",
-      "class": "recursiveStruct"
-    },
-    {
-      "pattern": "^function instantiation failed: constraint failed: (range requires a numeric dtype|the SIMD type must be (floating point|numeric( or boolean)?)|dtype must be integral|cannot index using a floating point type|Only FP8->F64, .* castings are implemented\\. .*|must be (an integral (or bool )?type|integral)|the type must be numeric|unsupported type combination|Passing a `String` to `external_call` is .*|prefetch pointer mutability must match .*|a float literal exponent requires a floating point SIMD type|an integer cannot be raised to a floating point power; use a floating point base, e\\.g\\. 'Float64\\(x\\) \\*\\* n'|a floating-point range requires an explicit step; use range\\(start, end, step\\))$",
-      "class": "violatedConstraint"
-    },
-    {
-      "pattern": "^'pop\\.(load|store)' op invalid atomic ordering '.*' for .*$",
-      "class": "violatedConstraint"
-    },
-    {
-      "pattern": "^function instantiation failed: constraint failed: (Array|Dict|List|Set) iteration requires the (element( type)?|key and value types) to be `Copyable`\\.$",
-      "class": "violatedConstraint"
-    },
-    {
-      "pattern": "^function instantiation failed: constraint failed: (Automatic indexing require more args in \\*args|Index .* not in (\\*args|kwargs)|Cannot both use manual and automatic indexing|there is a single curly [{}] left unclosed or unescaped|Empty conversion flag\\.|Conversion flag \".*\" not recognized\\.)$",
-      "class": "violatedConstraint"
-    },
-    {
-      "pattern": "^'.*' does not implement all requirements for '.*'$",
-      "class": "traitConformance"
-    },
-    {
-      "pattern": "^function instantiation failed: constraint failed: Could not derive Equatable for .* - member field `.*` does not implement Equatable$",
-      "class": "traitConformance"
-    },
-    {
-      "pattern": "^all members of '.*' struct must themselves be '.*'$",
-      "class": "traitConformance"
-    },
-    {
-      "pattern": "^trivial types must not declare '.*' methods; they are trivially destroyable$",
-      "class": "traitConformance"
-    },
-    {
-      "pattern": "^no matching method in call to '.*'$",
-      "class": "noMatchingMethod"
-    },
-    {
-      "pattern": "^no matching function in call to '.*'$",
-      "class": "noMatchingInit"
-    },
-    {
-      "pattern": "^ambiguous call to '.*'$",
-      "class": "ambiguousCall"
-    },
-    {
-      "pattern": "^ambiguous call to '.*', each candidate requires [0-9]+ implicit conversions?, disambiguate with an explicit cast$",
-      "class": "ambiguousCall"
-    },
-    {
-      "pattern": "^'.*' does not implement the '.*' method$",
-      "class": "missingMethod"
-    },
-    {
-      "pattern": "^'.*' has '__setitem__' but no '__getitem__' method$",
-      "class": "missingMethod"
-    },
-    {
-      "pattern": "^cannot construct '.*' with itself, you can remove the constructor call$",
-      "class": "noMatchingInit"
-    },
-    {
-      "pattern": "^MLIR type '.*' must be created with an MLIR operation, not constructor syntax$",
-      "class": "noMatchingInit"
-    },
-    {
-      "pattern": "^value of type '.*' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'$",
-      "class": "implicitCopy"
-    },
-    {
-      "pattern": "^'.*' is uninitialized at (the implicit )?return from this function$",
-      "class": "uninitializedAtExit"
-    },
-    {
-      "pattern": "^use of uninitialized value '.*'$",
-      "class": "uninitializedUse"
-    },
-    {
-      "pattern": "^'.*' used with all fields manually initialized but without calling an '__init__' method$",
-      "class": "uninitializedUse"
-    },
-    {
-      "pattern": "^field '.*' destroyed out of the middle of a value, preventing the overall value from being destroyed$",
-      "class": "partiallyDestroyed"
-    },
-    {
-      "pattern": "^value '.*' cannot be consumed, because ('.*'|it) is used later$",
-      "class": "partiallyDestroyed"
-    },
-    {
-      "pattern": "^aliasing values passed mutably to 'move' argument and constructed as a result in implicit move constructor of '.*'$",
-      "class": "argumentExclusivity"
-    },
-    {
-      "pattern": "^aliasing values passed (im)?mutably to '.*' argument and (passed (im)?mutably to '.*' argument|constructed as a result) in ('.*' (initializer )?)?call$",
-      "class": "argumentExclusivity"
-    },
-    {
-      "pattern": "^invalid call to '.*': invalid use of mutating method on rvalue of type '.*'$",
-      "class": "immutablePlace"
-    },
-    {
-      "pattern": "^invalid (call to '.*'|indirect call): value passed to mutable argument '.*' must be mutable$",
-      "class": "immutablePlace"
-    },
-    {
-      "pattern": "^use of unknown declaration '.*'$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^use of unknown declaration '.*'; did you mean '.*'\\?$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^'Self' type may only be used inside a struct, trait, or extension$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^'Self' type is not available in this context$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^cannot read from discard pattern '.*'$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^'.*' value has no attribute 'copy'$",
-      "class": "notCopyable"
-    },
-    {
-      "pattern": "^'.*' value has no attribute '.*'$",
-      "class": "unknownAttribute"
-    },
-    {
-      "pattern": "^'.*' has no attributes$",
-      "class": "unknownAttribute"
-    },
-    {
-      "pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from type value '.*' to an instance of '.*'; did you mean to instantiate '.*'\\?$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|list literal|initializer list or set literal) to (ref )?'.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid call to '__getitem__': value passed to 'key' cannot be converted from slice literal to '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid call to '__getitem__': value passed to 'idx' cannot be converted from slice literal to 'I'(, argument type '(ContiguousSlice|Slice)' does not conform to trait 'Indexer')?$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid call to '.*': l-value of type '.*' cannot be converted to reference of type '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^cannot pass '.*' value, expected '.*' in call argument$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value| in assignment| in '.*' argument| in collection literal)?$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^ambiguous merge: left value has type '.*' and right value has type '.*', and both convert to each other$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^value of type '.*' is not compatible with value of type '.*'$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type$",
-      "class": "typeMismatch"
-    },
-    {
-      "pattern": "^use of invalidated interior reference '.*'$",
-      "class": "invalidatedReference"
-    },
-    {
-      "pattern": "^attempt to resolve a recursive reference to declaration '.*'$",
-      "class": "recursiveStruct"
-    },
-    {
-      "pattern": "^field '.*' has non-'Deinitable' type '.*'$",
-      "class": "recursiveStruct"
-    },
-    {
-      "pattern": "^cannot return reference with incompatible origin: '.*' vs '.*'$",
-      "class": "escapingReference"
-    },
-    {
-      "pattern": "^value of type '.*' doesn't have a memory origin in ('ref' binding|return value|origin specifier)$",
-      "class": "escapingReference"
-    },
-    {
-      "pattern": "^cannot return '.*'s origin, because it has RegisterPassable type '.*'(; use a 'ref' argument with (a Mut|an Imm)Origin instead)?$",
-      "class": "escapingReference"
-    },
-    {
-      "pattern": "^(`len\\(String/StringSpan\\)` is not supported|String does not support `__len__`) because Mojo strings are UTF-8 encoded, so a single length is ambiguous: it could mean the number of UTF-8 bytes, the number of Unicode code points, or the number of user-visible characters \\(grapheme clusters\\)\\. Use `s\\.byte_length\\(\\)` or `len\\(s\\.bytes\\(\\)\\)` for the number of UTF-8 bytes, `len\\(s\\.codepoints\\(\\)\\)` for Unicode code points, or `len\\(s\\.graphemes\\(\\)\\)` for grapheme clusters\\.$",
-      "class": "ambiguousStringLength"
-    },
-    {
-      "pattern": "^String does not support direct positional indexing like `s\\[i\\]` because Mojo strings are UTF-8 encoded, and the same position can mean three different things\\. Use one of: `s\\[byte=i\\]` for a raw UTF-8 byte, `s\\[codepoint=i\\]` for a Unicode code point, or `s\\[grapheme=i\\]` for a user-visible character \\(grapheme cluster\\)\\.$",
-      "class": "ambiguousStringIndex"
-    },
-    {
-      "pattern": "^String does not support direct positional slicing like `s\\[a:b\\]` because Mojo strings are UTF-8 encoded, and the same range can mean different things\\. Use `s\\[byte=a:b\\]` to slice by raw UTF-8 byte positions, or `s\\[codepoint=a:b\\]` to slice by Unicode code points\\.$",
-      "class": "ambiguousStringSlice"
-    },
-    {
-      "pattern": "^invalid call to '(print|write|format)': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$",
-      "class": "notPrintable"
-    },
-    {
-      "pattern": "^'.*' must be a method(, not a global function)?$",
-      "class": "notAMethod"
-    },
-    {
-      "pattern": "^'.*' argument must be passed as 'deinit'$",
-      "class": "invalidSelf"
-    },
-    {
-      "pattern": "^'.*' argument must have type 'Self'(;.*)?$",
-      "class": "invalidSelf"
-    },
-    {
-      "pattern": "^'.*' must only be applied to arguments of Self type$",
-      "class": "invalidSelf"
-    },
-    {
-      "pattern": "^__init__ method must return Self type with 'out' argument$",
-      "class": "invalidSelf"
-    },
-    {
-      "pattern": "^self argument must be present in instance method$",
-      "class": "invalidSelf"
-    },
-    {
-      "pattern": "^destructor must not declare 'raises'; remove the 'raises' keyword$",
-      "class": "invalidReturn"
-    },
-    {
-      "pattern": "^'.*' result type must be elided \\(or None\\)$",
-      "class": "invalidReturn"
-    },
-    {
-      "pattern": "^'__mlir_i1__' result type must be __mlir_type\\.i1$",
-      "class": "invalidReturn"
-    },
-    {
-      "pattern": "^'out' argument cannot be returned by name(;.*)?$",
-      "class": "invalidReturn"
-    },
-    {
-      "pattern": "^unnamed argument cannot follow named argument$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^unnamed argument must be positional-only$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^argument type must be specified$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "^cannot emit (an empty list|initializer list) without a contextual type$",
-      "class": "invalidType"
-    },
-    {
-      "pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)",
-      "class": "transferFromBorrowed"
-    },
-    {
-      "pattern": "expression must be mutable|cannot (assign|mutate)",
-      "class": "immutablePlace"
-    },
-    {
-      "pattern": "value passed to mutable argument",
-      "class": "immutablePlace"
-    },
-    {
-      "pattern": "^no matching function in initialization$",
-      "class": "noMatchingInit"
-    },
-    {
-      "pattern": "^function instantiation failed: constraint failed: expected \\d+ elements in the SIMD list literal, found \\d+$",
-      "class": "noMatchingInit"
-    },
-    {
-      "pattern": "^'(break|continue)' is not inside a loop$",
-      "class": "notInLoop"
-    },
-    {
-      "pattern": "return expected|missing return|function with results",
-      "class": "missingReturn"
-    },
-    {
-      "pattern": "does not designate a value with an origin",
-      "class": "transferFromElement"
-    },
-    {
-      "pattern": "does not live in a memory location, so it need not be transferred",
-      "class": "transferFromElement"
-    },
-    {
-      "pattern": "attempt to resolve a recursive reference to declaration",
-      "class": "recursiveStruct"
-    },
-    {
-      "pattern": "negative indexing is not supported",
-      "class": "negativeIndex"
-    },
-    {
-      "pattern": "constraint failed: index is out of bounds",
-      "class": "constantIndexOutOfBounds"
-    }
+    {"pattern": "^member method closures are not supported; add '\\(\\)' to call '.*'$", "class": "unsupportedBoundMethod"},
+    {"pattern": "^'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'$", "class": "raisingCall"},
+    {"pattern": "^a bare 'raise' can only re-raise an error in an 'except' block; raise an explicit error value instead$", "class": "raisingCall"},
+    {"pattern": "^cannot call function that may raise in a context that cannot raise$", "class": "raisingCall"},
+    {"pattern": "^cannot transfer value into destination, because '.*' doesn't conform to 'Movable'$", "class": "notMovable"},
+    {"pattern": "^'.*' abandoned without being explicitly destroyed: unhandled explicitly destroyed type '.*'$", "class": "missingExplicitDestruction"},
+    {"pattern": "^function instantiation failed: rebind input type '.*' does not match result type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^TODO: function type conversions between closures not supported yet$", "class": "typeMismatch"},
+    {"pattern": "^invalid redefinition of '.*'$", "class": "duplicate"},
+    {"pattern": "^'.*' has an explicitly declared fieldwise initializer$", "class": "duplicate"},
+    {"pattern": "^redefinition of function '.*' with identical signature$", "class": "duplicate"},
+    {"pattern": "^redefinition of function '.*', cannot overload on argument conventions$", "class": "duplicate"},
+    {"pattern": "^redefinition of function '.*', cannot overload on return type$", "class": "duplicate"},
+    {"pattern": "^module does not contain a 'main' function$", "class": "noMain"},
+    {"pattern": "^'.*' does not accept (arguments; remove them|parameters; remove the square brackets)$", "class": "noMain"},
+    {"pattern": "^'.*' does not return a value; remove the return type$", "class": "noMain"},
+    {"pattern": "^'deinit' convention is only valid on struct method arguments$", "class": "invalidConvention"},
+    {"pattern": "^invalid call to '.*': violated constraint$", "class": "violatedConstraint"},
+    {"pattern": "^expected a type, found a tuple value; use 'Tuple\\[\\.\\.\\.\\]' to write a tuple type$", "class": "valueAsType"},
+    {"pattern": "^cannot declare '.*' without a contextual type from its initializer$", "class": "invalidType"},
+    {"pattern": "^cannot unpack value of type '.*' into \\d+ values$", "class": "typeMismatch"},
+    {"pattern": "^unexpected parameter$", "class": "arityMismatch"},
+    {"pattern": "^'.*' failed to infer parameter '.*', specify the parameter or use '_' or '\\.\\.\\.' to unbind the parameter explicitly$", "class": "arityMismatch"},
+    {"pattern": "^expected a type, not a value$", "class": "valueAsType"},
+    {"pattern": "^cannot convert function to non-function type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^'.*' parameter '.*' has '.*' type, but value has type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^cannot form a reference to overloaded declaration of '.*'$", "class": "ambiguousCall"},
+    {"pattern": "^cannot access (instance field|method|comptime) '.*' directly; did you mean '[Ss]elf\\.'\\?$", "class": "unknownVariable"},
+    {"pattern": "^unqualified access to struct parameter '.*'; use 'Self\\..*' instead$", "class": "unknownVariable"},
+    {"pattern": "^struct fields do not support trait types; '.*' is a trait, use a concrete type or compile-time generic$", "class": "invalidType"},
+    {"pattern": "^'.*' is not (concrete|a concrete type), use '\\[\\]' to bind missing parameters$", "class": "invalidType"},
+    {"pattern": "^structs only conform to traits or trait compositions; remove the struct type from the conformance list$", "class": "traitConformance"},
+    {"pattern": "^'.*' is not subscriptable, it does not implement the `__getitem__`/`__setitem__` methods$", "class": "notAList"},
+    {"pattern": "^invalid (call to '.*'|indirect call|initialization): missing required argument: '.*'$", "class": "arityMismatch"},
+    {"pattern": "^invalid (call to '.*'|indirect call): unexpected argument$", "class": "arityMismatch"},
+    {"pattern": "^((invalid (call to '.*'|indirect call): )?unexpected keyword (argument|parameter) '.*'|keyword argument '.*' may not be specified in the index list, it is needed for the new value)$", "class": "unexpectedKeyword"},
+    {"pattern": "^invalid call to '.*': unexpected parameter$", "class": "arityMismatch"},
+    {"pattern": "^invalid call to '.*': failed to infer parameter '.*'$", "class": "arityMismatch"},
+    {"pattern": "^invalid call to '.*': '.*' parameter '.*' has '.*' type, but value has type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '__init__': no candidates found$", "class": "noMatchingInit"},
+    {"pattern": "^cannot define a struct here with name '.*'$", "class": "duplicate"},
+    {"pattern": "^traits do not support 'var' fields; use 'comptime' to declare associated types$", "class": "invalidType"},
+    {"pattern": "^Direct access of trait members is not supported\\.$", "class": "unknownAttribute"},
+    {"pattern": "^'.*' requires (\\d+ operands?|at least 2 operands|at most 3 operands)$", "class": "arityMismatch"},
+    {"pattern": "^cannot synthesize copy constructor because field '.*' has non-copyable type '.*'$", "class": "uncopyableField"},
+    {"pattern": "^cannot synthesize implicit copy constructor because field '.*' has non-implicitly-copyable type '.*'$", "class": "uncopyableField"},
+    {"pattern": "^cannot synthesize fieldwise init because field '.*' has non-copyable and non-movable type '.*'$", "class": "recursiveStruct"},
+    {"pattern": "^'.*' does not implement all requirements for '.*'$", "class": "traitConformance"},
+    {"pattern": "^function instantiation failed: constraint failed: Could not derive Equatable for .* - member field `.*` does not implement Equatable$", "class": "traitConformance"},
+    {"pattern": "^function instantiation failed: constraint failed: expected \\d+ elements in the SIMD list literal, found \\d+$", "class": "noMatchingInit"},
+    {"pattern": "^function instantiation failed: constraint failed: negative indexing is not supported.*$", "class": "negativeIndex"},
+    {"pattern": "^function instantiation failed: constraint failed: index is out of bounds.*$", "class": "constantIndexOutOfBounds"},
+    {"pattern": "^(function instantiation failed: constraint failed:.*|violated constraint)$", "class": "violatedConstraint"},
+    {"pattern": "^'pop\\.(load|store)' op invalid atomic ordering '.*' for .*$", "class": "violatedConstraint"},
+    {"pattern": "^function instantiation failed: failed to compile-time evaluate function call$", "class": "failedEvaluation"},
+    {"pattern": "^invalid (call to '.*'|bindings in signature): lacking evidence to prove correctness$", "class": "unprovenConstraint"},
+    {"pattern": "^cannot materialize comptime value of type '.*' to runtime because it is not '.*'$", "class": "notMaterializable"},
+    {"pattern": "^(invalid call to '.*': )?cannot use a dynamic value in .*$", "class": "valueAsType"},
+    {"pattern": "^cannot call raising function in .*$", "class": "raisingCall"},
+    {"pattern": "^cannot transfer from a parameter expression; did you want to introduce a local '.*'\\?$", "class": "transferFromConstant"},
+    {"pattern": "^'.*' has no free parameters; remove the extra binding$", "class": "arityMismatch"},
+    {"pattern": "^('.*' refers to an unbound parameter in '.*'|cannot access comptime member '.*' with unbound parameter '.*'|cannot use parametric function as a runtime closure)$", "class": "arityMismatch"},
+    {"pattern": "^(required positional parameter follows optional positional parameter; change the ordering|parameters must always have a type)$", "class": "invalidParameter"},
+    {"pattern": "^'.*' abandoned without being explicitly destroyed: Use `deinit_with\\(\\)` .*$", "class": "missingExplicitDestruction"},
+    {"pattern": "^cannot implicitly convert '.*' to a `StringSpan`$", "class": "typeMismatch"},
+    {"pattern": "^cannot access instance field '.*' without an instance of '.*'$", "class": "unknownVariable"},
+    {"pattern": "^all members of '.*' struct must themselves be '.*'$", "class": "traitConformance"},
+    {"pattern": "^trivial types must not declare '.*' methods; they are trivially destroyable$", "class": "traitConformance"},
+    {"pattern": "^no matching method in call to '.*'$", "class": "noMatchingMethod"},
+    {"pattern": "^no matching function in call to '.*'$", "class": "noMatchingInit"},
+    {"pattern": "^ambiguous call to '.*'$", "class": "ambiguousCall"},
+    {"pattern": "^ambiguous call to '.*', each candidate requires [0-9]+ implicit conversions?, disambiguate with an explicit cast$", "class": "ambiguousCall"},
+    {"pattern": "^'.*' does not implement the '.*' method$", "class": "missingMethod"},
+    {"pattern": "^'.*' has '__setitem__' but no '__getitem__' method$", "class": "missingMethod"},
+    {"pattern": "^cannot construct '.*' with itself, you can remove the constructor call$", "class": "noMatchingInit"},
+    {"pattern": "^MLIR type '.*' must be created with an MLIR operation, not constructor syntax$", "class": "noMatchingInit"},
+    {"pattern": "^value of type '.*' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'$", "class": "implicitCopy"},
+    {"pattern": "^'.*' is uninitialized at (the implicit )?return from this function$", "class": "uninitializedAtExit"},
+    {"pattern": "^use of uninitialized value '.*'$", "class": "uninitializedUse"},
+    {"pattern": "^'.*' used with all fields manually initialized but without calling an '__init__' method$", "class": "uninitializedUse"},
+    {"pattern": "^field '.*' destroyed out of the middle of a value, preventing the overall value from being destroyed$", "class": "partiallyDestroyed"},
+    {"pattern": "^value '.*' cannot be consumed, because ('.*'|it) is used later$", "class": "partiallyDestroyed"},
+    {"pattern": "^aliasing values passed mutably to 'move' argument and constructed as a result in implicit move constructor of '.*'$", "class": "argumentExclusivity"},
+    {"pattern": "^aliasing values passed (im)?mutably to '.*' argument and (passed (im)?mutably to '.*' argument|constructed as a result) in ('.*' (initializer )?)?call$", "class": "argumentExclusivity"},
+    {"pattern": "^invalid call to '.*': invalid use of mutating method on rvalue of type '.*'$", "class": "immutablePlace"},
+    {"pattern": "^invalid (call to '.*'|indirect call): value passed to mutable argument '.*' must be mutable$", "class": "immutablePlace"},
+    {"pattern": "^use of unknown declaration '.*'$", "class": "unknownVariable"},
+    {"pattern": "^use of unknown declaration '.*'; did you mean '.*'\\?$", "class": "unknownVariable"},
+    {"pattern": "^'Self' type may only be used inside a struct, trait, or extension$", "class": "unknownVariable"},
+    {"pattern": "^'Self' type is not available in this context$", "class": "unknownVariable"},
+    {"pattern": "^cannot read from discard pattern '.*'$", "class": "unknownVariable"},
+    {"pattern": "^'.*' value has no attribute 'copy'$", "class": "notCopyable"},
+    {"pattern": "^'.*' value has no attribute '.*'$", "class": "unknownAttribute"},
+    {"pattern": "^'.*' has no attributes$", "class": "unknownAttribute"},
+    {"pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from type value '.*' to an instance of '.*'; did you mean to instantiate '.*'\\?$", "class": "typeMismatch"},
+    {"pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|list literal|initializer list or set literal) to (ref )?'.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '__getitem__': value passed to 'key' cannot be converted from slice literal to '.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '__getitem__': value passed to 'idx' cannot be converted from slice literal to 'I'(, argument type '(ContiguousSlice|Slice)' does not conform to trait 'Indexer')?$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '.*': l-value of type '.*' cannot be converted to reference of type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^cannot pass '.*' value, expected '.*' in call argument$", "class": "typeMismatch"},
+    {"pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value| in assignment| in '.*' argument| in collection literal)?$", "class": "typeMismatch"},
+    {"pattern": "^ambiguous merge: left value has type '.*' and right value has type '.*', and both convert to each other$", "class": "typeMismatch"},
+    {"pattern": "^value of type '.*' is not compatible with value of type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type$", "class": "typeMismatch"},
+    {"pattern": "^use of invalidated interior reference '.*'$", "class": "invalidatedReference"},
+    {"pattern": "^attempt to resolve a recursive reference to declaration '.*'$", "class": "recursiveStruct"},
+    {"pattern": "^field '.*' has non-'Deinitable' type '.*'$", "class": "recursiveStruct"},
+    {"pattern": "^cannot return reference with incompatible origin: '.*' vs '.*'$", "class": "escapingReference"},
+    {"pattern": "^value of type '.*' doesn't have a memory origin in ('ref' binding|return value|origin specifier)$", "class": "escapingReference"},
+    {"pattern": "^cannot return '.*'s origin, because it has RegisterPassable type '.*'(; use a 'ref' argument with (a Mut|an Imm)Origin instead)?$", "class": "escapingReference"},
+    {"pattern": "^(`len\\(String/StringSpan\\)` is not supported|String does not support `__len__`) because Mojo strings are UTF-8 encoded, so a single length is ambiguous: it could mean the number of UTF-8 bytes, the number of Unicode code points, or the number of user-visible characters \\(grapheme clusters\\)\\. Use `s\\.byte_length\\(\\)` or `len\\(s\\.bytes\\(\\)\\)` for the number of UTF-8 bytes, `len\\(s\\.codepoints\\(\\)\\)` for Unicode code points, or `len\\(s\\.graphemes\\(\\)\\)` for grapheme clusters\\.$", "class": "ambiguousStringLength"},
+    {"pattern": "^String does not support direct positional indexing like `s\\[i\\]` because Mojo strings are UTF-8 encoded, and the same position can mean three different things\\. Use one of: `s\\[byte=i\\]` for a raw UTF-8 byte, `s\\[codepoint=i\\]` for a Unicode code point, or `s\\[grapheme=i\\]` for a user-visible character \\(grapheme cluster\\)\\.$", "class": "ambiguousStringIndex"},
+    {"pattern": "^String does not support direct positional slicing like `s\\[a:b\\]` because Mojo strings are UTF-8 encoded, and the same range can mean different things\\. Use `s\\[byte=a:b\\]` to slice by raw UTF-8 byte positions, or `s\\[codepoint=a:b\\]` to slice by Unicode code points\\.$", "class": "ambiguousStringSlice"},
+    {"pattern": "^invalid call to '(print|write|format)': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$", "class": "notPrintable"},
+    {"pattern": "^'.*' must be a method(, not a global function)?$", "class": "notAMethod"},
+    {"pattern": "^'.*' argument must be passed as 'deinit'$", "class": "invalidSelf"},
+    {"pattern": "^'.*' argument must have type 'Self'(;.*)?$", "class": "invalidSelf"},
+    {"pattern": "^'.*' must only be applied to arguments of Self type$", "class": "invalidSelf"},
+    {"pattern": "^__init__ method must return Self type with 'out' argument$", "class": "invalidSelf"},
+    {"pattern": "^self argument must be present in instance method$", "class": "invalidSelf"},
+    {"pattern": "^destructor must not declare 'raises'; remove the 'raises' keyword$", "class": "invalidReturn"},
+    {"pattern": "^'.*' result type must be elided \\(or None\\)$", "class": "invalidReturn"},
+    {"pattern": "^'__mlir_i1__' result type must be __mlir_type\\.i1$", "class": "invalidReturn"},
+    {"pattern": "^'out' argument cannot be returned by name(;.*)?$", "class": "invalidReturn"},
+    {"pattern": "^unnamed argument cannot follow named argument$", "class": "invalidType"},
+    {"pattern": "^unnamed argument must be positional-only$", "class": "invalidType"},
+    {"pattern": "^argument type must be specified$", "class": "invalidType"},
+    {"pattern": "^cannot emit (an empty list|initializer list) without a contextual type$", "class": "invalidType"},
+    {"pattern": "^@(align|deprecated|export) (accepts either|can not be applied|must have|requires|value must) .*$", "class": "invalidDecorator"},
+    {"pattern": "^'@(always_inline|implicit|inline|no_inline|staticmethod)' (argument must be an InlineLevel, .*|cannot have arguments|decorator takes .* arguments?, found \\d+|may only be applied to '__init__' methods|operand must be .*)$", "class": "invalidDecorator"},
+    {"pattern": "^'(reason' argument must be a string literal|use' must reference a symbol)$", "class": "invalidDecorator"},
+    {"pattern": "^function has conflicting inline level from a previous '@.*' decorator$", "class": "invalidDecorator"},
+    {"pattern": "^(unrecognized body decorators|unsupported compiler decorator|only methods on structs may be declared static)$", "class": "invalidDecorator"},
+    {"pattern": "^decorator @register_passable(\\(.*\\))? is removed, conform to .* trait instead$", "class": "invalidDecorator"},
+    {"pattern": "^'@parameter' closures are no longer supported; .*$", "class": "invalidDecorator"},
+    {"pattern": "^function has recursive call to 'always_inline' function$", "class": "inlinedRecursion"},
+    {"pattern": "^(invalid re-export of .*|only 'main' can be exported as 'main')$", "class": "duplicate"},
+    {"pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)", "class": "transferFromBorrowed"},
+    {"pattern": "expression must be mutable|cannot (assign|mutate)", "class": "immutablePlace"},
+    {"pattern": "value passed to mutable argument", "class": "immutablePlace"},
+    {"pattern": "^no matching function in initialization$", "class": "noMatchingInit"},
+    {"pattern": "^'(break|continue)' is not inside a loop$", "class": "notInLoop"},
+    {"pattern": "return expected|missing return|function with results", "class": "missingReturn"},
+    {"pattern": "does not designate a value with an origin", "class": "transferFromElement"},
+    {"pattern": "does not live in a memory location, so it need not be transferred", "class": "transferFromElement"},
+    {"pattern": "attempt to resolve a recursive reference to declaration", "class": "recursiveStruct"}
   ]
 }

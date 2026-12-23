@@ -288,13 +288,23 @@ square brackets take it too, and so does a keyword of a subscript that
 names the parameter of the new value. A missing argument and a positional argument
 too many stay `arityMismatch`.
 
-## Compile-time errors with no class
+## Errors of compile-time code
 
-The errors that only compile-time code has, such as "lacking evidence to prove
-correctness" and a failed `comptime assert`, have no class yet (#1814). Their
-probes record none, and the model gives `unclassed` for each. The README of
-each folder that [the rule](../../tests/sweep/comptime/README.md) names lists
-the messages. A class for each is the human's to choose.
+See [compile-time code](conformance-classes-comptime.md) for the classes
+that only such code has, and for the messages it shares with older classes.
+
+## Errors of decorators
+
+The human leaves the names of classes to the implementer since 2026-12-23
+(#1819). `invalidDecorator` is a decorator on a declaration that cannot have it,
+one with arguments that it does not take, and one that contradicts another, as
+`@always_inline` beside `@no_inline`. The compiler has a message for each decorator;
+they are one class, since each says that the decorator is wrong there.
+`inlinedRecursion` is "function has recursive call to 'always_inline' function".
+Two exported functions of one symbol, "invalid re-export of f", are
+`duplicate`. The messages of `@always_inline("builtin")` about the body of its
+function, and those of the decorators that the model does not have, record no
+class.
 
 ## Bound List methods
 

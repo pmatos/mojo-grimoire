@@ -163,7 +163,7 @@ subscript with a setter is changed in a copy, which is then stored back.
    arguments or a wrong number of them first, then `immutablePlace`, then
    an argument of the wrong type (`e_mut_*`), and a store reports
    `immutablePlace` before any error in its value (`e_store_unknown`). A
-   field named on the struct, `P.x`, is an error with no class yet
+   field named on the struct, `P.x`, is `unknownVariable`
    (`n_field`, `q_name_store`).
 10. **Slices.** `p[a:b]` calls the getter of `p` that takes a `Slice` or a
     `ContiguousSlice`, on a value too (`c_struct*`, `s_list_slice`,

@@ -1,5 +1,5 @@
 {"template": "plain_top.template", "cases": [
-{"name": "st_args", "statements": ["struct S1:\n    @staticmethod()\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.f())"], "outcome": "rejected", "diagnostic": "'@staticmethod' cannot have arguments"},
+{"name": "st_args", "statements": ["struct S1:\n    @staticmethod()\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.f())"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "'@staticmethod' cannot have arguments"},
 {"name": "st_plain_call_type", "statements": ["struct S1:\n    def __init__(out self):\n        pass\n    def f(self) -> Int:\n        return 2\ndef main():\n    var s = S1()\n    print(S1.f(s))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "st_missing", "statements": ["struct S1:\n    @staticmethod\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.g())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'S1' value has no attribute 'g'"},
 {"name": "st_arity", "statements": ["struct S1:\n    @staticmethod\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.f(1))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'f': unexpected argument"},
@@ -9,7 +9,7 @@
 {"name": "u_list_call", "statements": ["def f1() -> List[Int]:\n    return [1, 2]\ndef main():\n    var xs: List = f1()\n    print(len(xs))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "u_param", "statements": ["def f1(xs: List) -> Int:\n    return len(xs)\ndef main():\n    print(f1([1, 2]), f1(List[Int]()))"], "outcome": "finished", "stdout": ["2 0"]},
 {"name": "u_param_list", "statements": ["def f1(xs: List) -> Int:\n    return len(xs)\ndef main():\n    var a: List[Int] = [1, 2]\n    print(f1(a), f1([1, 2, 3]))"], "outcome": "finished", "stdout": ["2 3"]},
-{"name": "u_param_mut", "statements": ["def f1(mut xs: List):\n    xs.clear()\ndef main():\n    var a: List[Int] = [1, 2]\n    f1(a)\n    print(len(a))"], "outcome": "rejected", "diagnostic": "invalid call to 'clear': lacking evidence to prove correctness"},
+{"name": "u_param_mut", "statements": ["def f1(mut xs: List):\n    xs.clear()\ndef main():\n    var a: List[Int] = [1, 2]\n    f1(a)\n    print(len(a))"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'clear': lacking evidence to prove correctness"},
 {"name": "u_param_mut_append", "statements": ["def f1(mut xs: List):\n    xs.append(1)\ndef main():\n    var a: List[Int] = [1, 2]\n    f1(a)\n    print(len(a))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'append': value passed to 'value' cannot be converted from 'IntLiteral[1]' to 'T'"},
 {"name": "u_ret", "statements": ["def f1() -> List:\n    return [1, 2]\ndef main():\n    print(len(f1()))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'List[_]' is not concrete, use '[]' to bind missing parameters"},
 {"name": "u_ret_typed", "statements": ["def f1() -> List:\n    return List[Int]()\ndef main():\n    print(len(f1()))"], "outcome": "rejected", "class": "invalidType", "diagnostic": "'List[_]' is not concrete, use '[]' to bind missing parameters"},
@@ -20,7 +20,7 @@
 {"name": "p_two", "statements": ["def f1(xs: List, ys: List) -> Int:\n    return len(xs) + len(ys)\ndef main():\n    print(f1([1], [\"a\"]))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "p_elem", "statements": ["def f1(xs: List):\n    var x = xs[0]\ndef main():\n    f1([1])"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'xs.T' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
 {"name": "p_elem_print", "statements": ["def f1(xs: List):\n    print(xs[0])\ndef main():\n    f1([1])"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type 'xs.T' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
-{"name": "p_var", "statements": ["def f1(var xs: List) -> Int:\n    return len(xs)\ndef main():\n    print(f1([1]))"], "outcome": "rejected", "diagnostic": "'xs' abandoned without being explicitly destroyed: Use `deinit_with()` to explicitly destroy a `List` of non-`Deinitable` elements"},
+{"name": "p_var", "statements": ["def f1(var xs: List) -> Int:\n    return len(xs)\ndef main():\n    print(f1([1]))"], "outcome": "rejected", "class": "missingExplicitDestruction", "diagnostic": "'xs' abandoned without being explicitly destroyed: Use `deinit_with()` to explicitly destroy a `List` of non-`Deinitable` elements"},
 {"name": "p_opt", "statements": ["def f1(o: Optional) -> Bool:\n    return Bool(o)\ndef main():\n    print(f1(3), f1(Optional[Int](None)))"], "outcome": "finished", "stdout": ["True False"]},
 {"name": "p_dict", "statements": ["def f1(o: Dict) -> Int:\n    return len(o)\ndef main():\n    print(f1({1: 2}))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "p_scalar", "statements": ["def f1(o: SIMD):\n    print(o)\ndef main():\n    f1(3)\n    f1(2.5)"], "outcome": "finished", "stdout": ["3", "2.5"]},
@@ -30,6 +30,6 @@
 {"name": "p_unused_bad_body", "statements": ["def f1(o: List):\n    o.nosuch()\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'List[o.T]' value has no attribute 'nosuch'"},
 {"name": "p_partial", "statements": ["def f1(o: Dict[String, _]) -> Int:\n    return len(o)\ndef main():\n    print(f1({\"a\": 2}))"], "outcome": "finished", "stdout": ["1"]},
 {"name": "p_method", "statements": ["struct P1:\n    def __init__(out self):\n        pass\n    def m(self, xs: List) -> Int:\n        return len(xs)\ndef main():\n    print(P1().m([1, 2]))"], "outcome": "finished", "stdout": ["2"]},
-{"name": "p_mut_clear", "statements": ["def f1(mut xs: List):\n    _ = xs.pop()\ndef main():\n    var a: List[Int] = [1, 2]\n    f1(a)\n    print(len(a))"], "outcome": "rejected", "diagnostic": "invalid call to 'pop': lacking evidence to prove correctness"},
+{"name": "p_mut_clear", "statements": ["def f1(mut xs: List):\n    _ = xs.pop()\ndef main():\n    var a: List[Int] = [1, 2]\n    f1(a)\n    print(len(a))"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'pop': lacking evidence to prove correctness"},
 {"name": "p_ref", "statements": ["def f1(ref xs: List) -> Int:\n    return len(xs)\ndef main():\n    var a: List[Int] = [1, 2]\n    print(f1(a))"], "outcome": "finished", "stdout": ["2"]}
 ]}

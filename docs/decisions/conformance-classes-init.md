@@ -114,4 +114,5 @@ literal or an initializer. A failed instantiation when binding a place
 to a wider function type gives the same class. Its rebind note starts
 with “note: error:” and identifies the incompatible input and result
 types. The runner keeps this note with the failure before treating any
-later error as separate. A failed instantiation alone has no class.
+later error as separate. A failed instantiation alone has no class, unless
+its note says that [code failed at compile time](conformance-classes-comptime.md).

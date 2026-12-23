@@ -41,7 +41,8 @@ is not to accept it.
 :::readable MojoGrimoire.Check.checkDeprecated MojoGrimoire.Check.checkLevel MojoGrimoire.Check.checkFunctionDecorator
 *Rule: the decorators of functions.* Every decorator of a function that gives an
 inline level (`Decorator.level?`) gives the same one, and `@inline(.x)` with
-another name $`x` is `unknownAttribute`. `@deprecated` has one argument: a reason,
+another name $`x` is `unknownAttribute`. Where no other class is named here, a
+decorator that breaks a rule is `invalidDecorator`. `@deprecated` has one argument: a reason,
 a string, also as `reason="…"`, or `use=f`, where $`f` is a declaration.
 `@doc_hidden` has none (`arityMismatch`). `@export` has at most a string, and
 stands on no function with parameters in brackets. `@staticmethod`
@@ -52,15 +53,15 @@ function.
 :::readable MojoGrimoire.Check.checkStructDecorator
 *Rule: the decorators of structs.* `@fieldwise_init` a second time is `duplicate`.
 `@align(n)` takes a positive power of two, and a string there is `missingMethod`.
-`@register_passable` is an error: the trait of that name replaces it.
+`@register_passable` is `invalidDecorator`: the trait of that name replaces it.
 :::
 
 :::readable MojoGrimoire.Check.checkDecorators MojoGrimoire.Check.checkUnknownDecorators
 *Rule: the order of the errors.* Of the decorators that Mojo knows, the last
 written with an error gives the error of the declaration. Only when none has one
 is a decorator that Mojo does not know an error, again the last written: its
-name is `unknownVariable`, unless the name declares something. Every decorator
-of a trait but `@deprecated` is an error of the first kind.
+name is `unknownVariable`, or `invalidDecorator` when the name declares something. Every decorator
+of a trait but `@deprecated` is `invalidDecorator`, an error of the first kind.
 :::
 
 :::readable MojoGrimoire.Check.dropBrackets MojoGrimoire.Check.decoratorsOf MojoGrimoire.Check.declaresName MojoGrimoire.Check.decoratorErrors MojoGrimoire.Check.unknownDecorators MojoGrimoire.Check.allDecorators
@@ -79,17 +80,17 @@ MojoGrimoire.Check.argCount 810996435851972939
 
 MojoGrimoire.Check.knownDecorators 10899922032191701667
 
-MojoGrimoire.Check.checkDeprecated 7090817261457235862
+MojoGrimoire.Check.checkDeprecated 17121643070000614716
 
-MojoGrimoire.Check.checkLevel 6744543400630809163
+MojoGrimoire.Check.checkLevel 13949303861331319019
 
-MojoGrimoire.Check.checkFunctionDecorator 13466131838502270483
+MojoGrimoire.Check.checkFunctionDecorator 1152779041886499387
 
-MojoGrimoire.Check.checkStructDecorator 14352729421613353419
+MojoGrimoire.Check.checkStructDecorator 15301439322960681983
 
-MojoGrimoire.Check.checkDecorators 17308488976458604551
+MojoGrimoire.Check.checkDecorators 252897409444454415
 
-MojoGrimoire.Check.checkUnknownDecorators 413008851837912082
+MojoGrimoire.Check.checkUnknownDecorators 7016604834146267214
 
 MojoGrimoire.Check.dropBrackets 17245122336480503354
 

@@ -30,7 +30,7 @@ has the decorators of its declaration.
 :::readable MojoGrimoire.Check.circling MojoGrimoire.Check.checkInlining
 *Rule: recursion of inlined functions.* Take the instantiated functions that are
 always inlined, and leave out, again and again, each that calls none of those
-left. The program is rejected when one stays: it calls itself through functions
+left. The program is rejected when one stays (`inlinedRecursion`): it calls itself through functions
 that are all always inlined. Only calls in reachable statements count. A
 function on the circle that is not always inlined breaks it.
 :::
@@ -38,7 +38,7 @@ function on the circle that is not always inlined breaks it.
 :::readable MojoGrimoire.Check.exports MojoGrimoire.Check.checkExports
 *Rule: exported functions.* The symbol of an exported function or method is the
 string that `@export` gives, or its own name. No two have the same symbol, and
-none but $`\mathsf{main}` has the symbol `main`.
+none but $`\mathsf{main}` has the symbol `main` (`duplicate`).
 :::
 
 ```pins
@@ -49,9 +49,9 @@ MojoGrimoire.Check.placeDecorators 16122152490570247515
 
 MojoGrimoire.Check.circling 10214900410753059787
 
-MojoGrimoire.Check.checkInlining 17252904830769496251
+MojoGrimoire.Check.checkInlining 6350125829064638963
 
 MojoGrimoire.Check.exports 14162070241211387621
 
-MojoGrimoire.Check.checkExports 11225464278606169599
+MojoGrimoire.Check.checkExports 15843760464186404717
 ```

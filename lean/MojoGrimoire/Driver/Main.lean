@@ -89,7 +89,13 @@ def CheckError.className : CheckError → String
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
-  | .unclassed _ => "unclassed"
+  | .unprovenConstraint .. => "unprovenConstraint"
+  | .notMaterializable .. => "notMaterializable"
+  | .failedEvaluation => "failedEvaluation"
+  | .transferFromConstant .. => "transferFromConstant"
+  | .invalidParameter .. => "invalidParameter"
+  | .invalidDecorator .. => "invalidDecorator"
+  | .inlinedRecursion .. => "inlinedRecursion"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
