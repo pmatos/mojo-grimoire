@@ -8,6 +8,7 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
 import MojoGrimoire.Elab.Arms
+import MojoGrimoire.Elab.RaiseEdges
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -65,7 +66,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c (armsRun ctx.prog c a) (waysOf ctx.prog c a) after
+    elabIfWith ctx c (armsRun c) (waysOf ctx.prog c a) after
       (fun exits => liveBlock ctx.prog (sl.yesArm c exits) ctx.env a)
       (liveBlock ctx.prog (sl.noArm c) ctx.env b)
       (fun exits cont => elabBlockLive { ctx with sl := sl.yesArm c exits } a cont)
@@ -109,7 +110,7 @@ def elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) : List Place 
   | [] => (after, [])
   | s :: rest =>
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
-    let tail := elabBlockLive { ctx with sl, env } rest after
+    let tail := elabBlockLive { ctx with sl, env, owned := ctx.ownedAfter s } rest after
     let must := mustWriteBlock sl rest ctx.mustWrite
     let here := elabStmtLive { ctx with mustWrite := must } s tail.1
     (here.1, (if bareDecl s then [s] else here.2) ++ tail.2)
@@ -124,7 +125,7 @@ elaborated by `elabStmtLive`. -/
 def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : List Place × List Stmt :=
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c (armsRun ctx.prog c a) (waysOf ctx.prog c a) after
+    elabIfWith ctx c (armsRun c) (waysOf ctx.prog c a) after
       (fun exits => (blockSum t.kids.1 (exitSummaries (ctx.sl.yesArm c exits))).toList)
       (blockSum t.kids.2 (exitSummaries (ctx.sl.noArm c))).toList
       (fun exits cont =>
@@ -146,7 +147,7 @@ def elabBlockTree (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List
   | [] => (after, [], Thunk.pure ctx.mustWrite)
   | s :: rest =>
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
-    let tail := elabBlockTree { ctx with sl, env } rest ts.tail after
+    let tail := elabBlockTree { ctx with sl, env, owned := ctx.ownedAfter s } rest ts.tail after
     let must := tail.2.2.get
     let here := elabStmtTree { ctx with mustWrite := must } s (ts.headD (.step .next LiveSum.id)) tail.1
     (here.1, (if bareDecl s then [s] else here.2) ++ tail.2.1,
@@ -238,7 +239,7 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := sl.result ++ orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body⟩
   let block := elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2.1
 
@@ -311,9 +312,10 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let result := resultSlot fd
   let returned := result ++
     if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
-  let elaborated := elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
-    (env ++ [(resultName, fd.result)])
-    (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
+  let elaborated := withEdges prog (fun body =>
+    elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
+      (env ++ [(resultName, fd.result)]) (ownedSlots prog fd.params ++ out) body
+      (paramParts [.owned, .mutable, .deinit] fd.params parts)) body
   let ordered := if dying.isEmpty then elaborated else
     readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated
   { fd with body := match fd.resultOut with

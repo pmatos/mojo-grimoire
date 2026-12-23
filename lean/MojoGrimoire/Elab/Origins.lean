@@ -59,6 +59,16 @@ def refCallee (prog : Program) (env : TyEnv) : Expr → Option (Signature × Lis
   | _ => none
 end
 
+/-- Whether the value of `e` is a view: a copy of one, one of two that `and`
+or `or` picks, or one that a place holds or a call returns. A copy of a view
+shows what the view shows (#1225): it points where the view does, and
+`a and b` of two views where either does (`locSlots`). -/
+def givesView (prog : Program) (env : TyEnv) : Expr → Bool
+  | .place p | .copy p => (placeTyOf prog env p).any isView
+  | .binary op a _ => (op == .and || op == .or) && givesView prog env a
+  | .withDrops e .. => givesView prog env e
+  | e => (refCallee prog env e).any (isView ·.1.result)
+
 mutual
 /-- The slots that the located operand `e` may point into: those of a place,
 or those of the origin arguments of a call that returns a reference, the
@@ -66,6 +76,9 @@ receiver of a method among them, which may be such a call in turn. A value
 that holds pointers keeps what they may point to (#1822). -/
 def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | .place p => sl.of p
+  | .copy p => if givesView prog env (.copy p) then sl.of p else []
+  | .binary op a b =>
+    if givesView prog env (.binary op a b) then union (locSlots prog sl env a) (locSlots prog sl env b) else []
   | .call f args =>
     match callSig prog f with
     | .ok sig => union (originArgs prog sl env (sig.origin.getD []) sig.params args)
@@ -142,7 +155,7 @@ mutual
 /-- The places that the located operand `e` may point into, through
 references: those of a place, or those of the origin arguments of a call or
 a method that returns a reference, the receiver of a method among them,
-each `whole`. -/
+each `whole`, and those of a view that is copied or picked. -/
 def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
   | .place p => expandPlace prog sl env p
   | .call f args =>
@@ -160,6 +173,9 @@ def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
     | none => []
   | .withDrops e _ _ _ => refPlaces prog sl env e
   | .temp x _ => expandPlace prog sl env (.var x)
+  | .copy p => if givesView prog env (.copy p) then expandPlace prog sl env p else []
+  | .binary op a b =>
+    if givesView prog env (.binary op a b) then union (refPlaces prog sl env a) (refPlaces prog sl env b) else []
   | _ => []
 
 /-- The places among the arguments `args` passed to the parameters named
@@ -330,9 +346,11 @@ def methodSigOn (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) 
   (placeTyOf prog env p).bind fun t => (methodSig prog t m n).toOption
 
 /-- Whether the receiver `p` of a call of the method `m` with `n` arguments,
-and each argument, is passed by value, as the method's signature says. -/
+and each argument, is passed by value, as the method's signature says. The
+receiver of `copy` is read by the call. -/
 def methodModes (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) :
     Bool × List Bool :=
+  (fun modes : Bool × List Bool => (m != "copy" && modes.1, modes.2)) <|
   match methodSigOn prog env p m n with
   | some sig =>
     -- A comparison of pointers reads only the pointers (#1822).

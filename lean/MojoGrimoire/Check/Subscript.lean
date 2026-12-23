@@ -116,7 +116,7 @@ def setterLiteral (prog : Program) (q : Place) (t : Ty) (params : List Param) (e
 value of `q[i] = v`, which a hidden variable holds: only a conversion takes
 its value, as inference makes a written construction before (#1753). -/
 def storedValue : Expr → Expr
-  | v@(.call _ (a :: _)) =>
+  | v@(.call _ (a :: _)) | v@(.withDrops (.call _ (a :: _)) _ _ _) =>
     match a with
     | .place p => if isCondValue p then a else v
     | .transfer p => if isCondValue (.transferred p) then a else v

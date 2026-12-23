@@ -121,7 +121,12 @@ mutual
 /-- `mustWrite`, joining with `unionInto`. -/
 def mustWriteJoin (sl : Slots) : Stmt → List Place
   | .assign p _ => if sl.isSlot p then sl.defines p else []
-  | .ifElse _ a b => (mustWriteBlockJoin sl a []).filter (mustWriteBlockJoin sl b []).contains
+  | .ifElse c a b =>
+    let yes := mustWriteBlockJoin sl a []
+    if c == .call "$try" [] then yes
+    else if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
+      unionInto yes (mustWriteBlockJoin sl b [])
+    else yes.filter (mustWriteBlockJoin sl b []).contains
   | _ => []
 
 /-- `mustWriteBlock`, joining with `unionInto`. -/
@@ -135,7 +140,8 @@ mutual
 /-- `mustWriteJoin` is `mustWrite`. -/
 theorem mustWriteJoin_eq (sl : Slots) (s : Stmt) : mustWriteJoin sl s = mustWrite sl s := by
   match s with
-  | .ifElse _ a b => simp only [mustWriteJoin, mustWrite, mustWriteBlockJoin_eq sl a, mustWriteBlockJoin_eq sl b]
+  | .ifElse _ a b => simp only [mustWriteJoin, mustWrite, mustWriteBlockJoin_eq sl a, mustWriteBlockJoin_eq sl b,
+      unionInto_eq]
   | .assign .. | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [mustWriteJoin, mustWrite]
 termination_by structural s

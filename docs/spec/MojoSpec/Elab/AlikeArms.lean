@@ -22,7 +22,7 @@ members, and so have the slots that an `if` reads from its branches. A loop
 and the drops after it depend only on the members of the lists of what dies.
 :::
 
-:::readable MojoGrimoire.Elab.AlikeExits MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.withExits_env MojoGrimoire.Elab.heldBy_exits
+:::readable MojoGrimoire.Elab.AlikeExits MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.SameExits.noArm MojoGrimoire.Elab.SameExits.yesArm MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.withExits_noArm MojoGrimoire.Elab.withExits_yesArm MojoGrimoire.Elab.withExits_env MojoGrimoire.Elab.heldBy_armParts MojoGrimoire.Elab.edgesLive_armParts MojoGrimoire.Elab.edgesLive_exits MojoGrimoire.Elab.edgesLive_same
 *Definition and lemma: agreeing destinations.* Two sets of destinations
 agree when each way out goes to the same slots, in any order. The branches of
 an `if` and the body of a loop keep agreeing destinations.
@@ -47,7 +47,6 @@ form whenever their blocks have, and so have the copies of a cleanup.
 :::
 
 ```pins
-
 MojoGrimoire.Elab.SameMembers.ite 4306677955720688144
 
 MojoGrimoire.Elab.SameMembers.runArms_fst 11412291411234665791
@@ -66,23 +65,21 @@ MojoGrimoire.Elab.SameExits.noArm 3571043564263242364
 
 MojoGrimoire.Elab.SameExits.yesArm 4294140510549810300
 
-MojoGrimoire.Elab.withExits_atLoop 2978372256687995241
+MojoGrimoire.Elab.withExits_atLoop 17126293352408174394
 
-MojoGrimoire.Elab.withExits_noArm 8305050066169290518
+MojoGrimoire.Elab.withExits_noArm 10550118412690999654
 
-MojoGrimoire.Elab.withExits_yesArm 8504052262193560029
+MojoGrimoire.Elab.withExits_yesArm 10533374403646144072
 
 MojoGrimoire.Elab.withExits_env 15942753250859515480
-
-MojoGrimoire.Elab.heldBy_exits 17221418606146447275
 
 MojoGrimoire.Elab.liveStmt_exits 14652993025848897729
 
 MojoGrimoire.Elab.blockSum_exits 11774787638729734691
 
-MojoGrimoire.Elab.raiseDest_same 637475991492232629
+MojoGrimoire.Elab.raiseDest_same 18005176879740623825
 
-MojoGrimoire.Elab.wayDest_same 10345378053888130446
+MojoGrimoire.Elab.wayDest_same 14016165227580092700
 
 MojoGrimoire.Elab.atReturn_same 6947933847982893535
 
@@ -97,4 +94,12 @@ MojoGrimoire.Elab.simple_out_congr 7965523728712667676
 MojoGrimoire.Elab.AlikeBlocks 13442534816368779815
 
 MojoGrimoire.Elab.elabIfWith_same 12076804885543896734
+
+MojoGrimoire.Elab.heldBy_armParts 13040646770314362390
+
+MojoGrimoire.Elab.edgesLive_armParts 2856582005720053365
+
+MojoGrimoire.Elab.edgesLive_exits 10965971674686914787
+
+MojoGrimoire.Elab.edgesLive_same 1652124701950659973
 ```

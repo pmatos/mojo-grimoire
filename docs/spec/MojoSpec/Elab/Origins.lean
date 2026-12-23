@@ -35,13 +35,15 @@ To find the signature of the method a call names, the destruction of values need
 type of the receiver. It follows the types of the variables declared so far, which a
 body that validation accepts gives.
 
-:::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee
+:::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee MojoGrimoire.Elab.givesView
 *Definition: callees.* The destruction of values follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the
 type of $`p` and a value that a temporary holds the type of the call,
 copy or literal that makes it, and so the signature of the method a call names. A call's signature, that of a function, of a
 struct's construction or of a method, comes with its arguments, the
-receiver of a method first.
+receiver of a method first. The value of an expression is a view when it is a
+copy of one, one of two that `and` or `or` picks, or one that a place holds or a
+call returns (`givesView`).
 :::
 
 :::readable MojoGrimoire.Elab.locSlots MojoGrimoire.Elab.originArgs MojoGrimoire.Elab.refSlots
@@ -57,7 +59,9 @@ reference has the type of the place, or the result type of the call.
 The slots of $`p` are used directly for a transfer $`p\,\hat{}`
 passed to an origin parameter of convention `var`. When the argument
 or receiver is copied into a `var` parameter, the result points into the
-copy. The original can die as soon as the copy is made.
+copy. The original can die as soon as the copy is made. A copy of a view
+points where the view does, and `a and b` or `a or b` of two views where either
+of them does.
 :::
 
 :::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.wholeOrigins MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
@@ -154,7 +158,8 @@ MojoGrimoire.Elab.placeTyOf 17992904262201940390
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
-MojoGrimoire.Elab.locSlots 6160104246018341582
+MojoGrimoire.Elab.locSlots 15057018161554307645
+
 
 MojoGrimoire.Elab.originArgs 14483127094532015941
 
@@ -164,7 +169,8 @@ MojoGrimoire.Elab.expandPlace 490745897993903942
 
 MojoGrimoire.Elab.isListPlace 1897012950780344559
 
-MojoGrimoire.Elab.refPlaces 16858418835845330388
+MojoGrimoire.Elab.refPlaces 1360753415248275700
+
 
 MojoGrimoire.Elab.originPlaces 9783603065399544989
 
@@ -184,7 +190,8 @@ MojoGrimoire.Elab.callModes 11805538651410263474
 
 MojoGrimoire.Elab.readsOnce 590306458167656810
 
-MojoGrimoire.Elab.methodModes 629338456695907697
+MojoGrimoire.Elab.methodModes 2548671712486782757
+
 
 MojoGrimoire.Elab.refTarget 7641839869182420985
 
@@ -201,6 +208,8 @@ MojoGrimoire.Elab.wholeOrigins 9657406797956770322
 MojoGrimoire.Elab.callParams 13441753934951023792
 
 MojoGrimoire.Elab.methodSigOn 4413961290988164323
+
+MojoGrimoire.Elab.givesView 5332538554143268102
 
 MojoGrimoire.Elab.heldSlots 4167505036860902023
 
