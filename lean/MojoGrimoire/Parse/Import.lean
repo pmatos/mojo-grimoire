@@ -32,7 +32,8 @@ def importable : List (String × List Name) :=
    ("std.memory", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
-   ("std.sys", buildFunctions ++ machineFunctions),
+   ("std.sys", ["argv", "stderr", "stdout"] ++ buildFunctions ++ machineFunctions),
+   ("std.sys.arg", ["argv"]),
    ("std.sys._assembly", ["inlined_assembly"]),
    ("std.sys.compile", ["is_defined", "get_defined_int"]),
    ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
@@ -40,7 +41,10 @@ def importable : List (String × List Name) :=
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
-   ("std.testing", assertFunctions)]
+   ("std.testing", assertFunctions),
+   ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
+   ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
+   ("std.pathlib", ["Path"])]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String

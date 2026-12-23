@@ -26,6 +26,8 @@ import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.FunctionSource
+import MojoSpec.Parse.InputSource
+import MojoSpec.Parse.SystemSource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.Representation
@@ -138,6 +140,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.MathSource "The functions of std.math" MojoSpec.Parse.MathSource (level := 1)}
 

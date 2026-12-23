@@ -70,7 +70,8 @@ program's declarations resolve in their order (`resolvedInOrder`). The values a 
 are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. The hidden variables of a function that hold what its views show
-are numbered once it is inferred (`numberedViews`). Reading a program splits
+are numbered once it is inferred (`numberedViews`). The library's declarations for the surroundings are added first
+(`withInput`). Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), makes each type
 parameter of a generic function stand for its archetype
@@ -114,7 +115,7 @@ MojoGrimoire.Parse.inferProgram 11033903488176167484
 
 MojoGrimoire.Parse.inferRaw 16027233961283867206
 
-MojoGrimoire.Parse.parse 909073263098664137
+MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.inferDeclared 4166453173504041019
 
