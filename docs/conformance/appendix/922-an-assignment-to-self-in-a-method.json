@@ -1,0 +1,7 @@
+{
+  "program": 124568553017472,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "immutablePlace",
+  "diagnostic": "expression must be mutable in assignment"
+}

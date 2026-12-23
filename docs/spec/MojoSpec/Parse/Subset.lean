@@ -169,7 +169,7 @@ MojoGrimoire.Parse.Place.outside 6966618422785731634
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
-MojoGrimoire.Parse.Expr.outside 7914086637881582315
+MojoGrimoire.Parse.Expr.outside 3098311170941703152
 
 MojoGrimoire.Parse.Expr.listOutside 1067039594136359739
 
@@ -189,7 +189,7 @@ MojoGrimoire.Parse.parseSubset 12864331451036674750
 
 MojoGrimoire.Parse.thinValue 12787582704707248331
 
-MojoGrimoire.Parse.subsetProgram 7719669262675521998
+MojoGrimoire.Parse.subsetProgram 7361843705139650886
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 

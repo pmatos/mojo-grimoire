@@ -74,16 +74,26 @@ suite on new nightlies.
 
 Each entry of the [appendix](spec.md#appendix-a) shows a program on which the
 spec and the compiler differ. A move of the pin, or a fix of the model, can
-make an entry out of date, and no build notices. On its first run, on
+make an entry out of date. On its first run, on
 2026-12-17, `scripts/conformance_appendix.py` found four entries whose gap was
-closed, and two that were half closed.
+closed, and two that were half closed. By 2026-12-23, 22 more entries had
+gone out of date.
 
 The script runs each example with the model and with the new compiler, at the
 default level and at `-O0`. It lists each example on which the two agree, and
-with `--old` also each whose result changed between the compilers. It stores
-no results, and it does not read what the text claims, so read the text of a
-listed entry against the results. Without `--old` it is also a check for a PR
-that fixes a gap.
+with `--old` also each whose result changed between the compilers. It does not
+read what the text claims, so read the text of a listed entry against the
+results.
+
+`scripts/conformance_appendix.py record` runs the same and keeps the compiler's
+results in `docs/conformance/appendix/`, one `.json` file for each example.
+`scripts/conformance_appendix.py check` then runs the model alone, in less than
+a second. It fails when the model gives an example's recorded result, and prints
+the files to delete, or the command that records a corrected example. One file
+for each example keeps PRs that fix different gaps from conflicting. The check
+ignores a result whose entry is gone, and `record` with no entry named deletes
+it: otherwise a PR that deletes an entry would fail once another merges with its
+result. Rejected: running the compiler in the check, which takes about a minute.
 
 Many examples leave out the declarations that the text describes. Such an
 example has a companion in `docs/conformance/appendix/`: a whole program with
