@@ -21,26 +21,52 @@ structure BodyScope where
   result : Ty
   out : Option Name
 
+/-- `bindTarget`, where an augmented assignment to the target of a pointer
+finds the target first, once (#1822). -/
+def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
+  let pointed := match s with
+    | .expr (.call f [.place p, rhs]) => match targetCall p with
+      | some (x, e@(.method q _ [])) =>
+        if augOps.any (·.1 == f) && (env.placeTy prog q).any isPointer && env.refResult prog e then
+          some (x, e, Stmt.expr (.call f [.place (rebase (.var x) p), rhs])) else none
+      | _ => none
+    | _ => none
+  match pointed with
+  | none => bindTarget prog env s
+  | some (x, e, s) =>
+    let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
+    let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
+    some (.refDecl x e :: bindings, store, after)
+
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index
 sees the preceding bindings. -/
 def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) := do
-  let (bindings, store, late) ← bindTarget prog env s
+  let (bindings, store, late) ← bindPointed prog env s
   let (rev, final) := (bindings ++ [store]).foldl (init := ([], env)) fun (ss, scope) st =>
     let (st', scope') := inferSimpleStmt prog result scope st
     (st' :: ss, scope')
   return ((rev.modifyHead late).reverse, final)
 
+/-- `bindTargets`, with the value saved right before the write, after the
+destination, where it is one that `savedValue` tells. -/
+def bindWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) :=
+  match savedValue prog env s with
+  | none => bindTargets prog result env s
+  | some (value, s) =>
+    let (value, env) := inferSimpleStmt prog result env value
+    (bindTargets prog result env s).map fun (ss, final) => (ss.dropLast ++ value :: ss.getLast?.toList, final)
+
 /-- `inferUnpack`, or what the write `s` to a slice stands for
-(`sliceWrite`), or `bindTargets`, when `s` is one of these. -/
+(`sliceWrite`), or `bindWrites`, when `s` is one of these. -/
 def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     Option (List Stmt × TyEnv) :=
   inferUnpack prog result env s rest <|>
   match sliceWrite prog env (inferExpr prog env .unknown) s with
-  | some s => bindTargets prog result env s <|>
+  | some s => bindWrites prog result env s <|>
     let (s', env') := inferSimpleStmt prog result env s
     some ([s'], env')
-  | none => bindTargets prog result env s
+  | none => bindWrites prog result env s
 
 /-- The statements that `return e` is. In a function whose `out` parameter
 is the result, it initializes that parameter with `e`, which the model reads

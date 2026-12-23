@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Constants
+import MojoGrimoire.Parse.RunsCall
 
 /-!
 The parsing of statements and blocks.
@@ -48,10 +49,12 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "pass" then pure [.pass]
-    else if (← atSym "...") && (← get).ellipsis.isSome then
-      let _ ← next
-      modify fun s => { s with ellipsis := some true }
+    else if ← acceptSym "..." then
+      modify fun s => { s with ellipsis := s.ellipsis.map fun _ => true }
       pure [.pass]
+    else if ← acceptKw "assert" then
+      let c ← expr n
+      pure [.expr (.call assertCall (c :: (← if ← acceptSym "," then do pure [← expr n] else pure [])))]
     else if let some k ← loopExits.findM? acceptKw then
       pure [.loopExit (if k == "break" then .breakLoop else .continueLoop)]
     else if ← acceptKw "raise" then
@@ -73,12 +76,15 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
       | .call _ ps, t, some e => pure (unpackStmts .var ps (t.getD .unknown) e)
       | _, _, _ => fail "expected `=` after a pattern"
     else if ← acceptKw "ref" then
-      let bound ← namePattern (· == .sym "=") n
+      let bound ← namePattern (fun t => t == .sym "=" || t == .sym ":") n
+      let t ← if (bound matches .place (.var _)) && (← acceptSym ":") then pure (some (← annotation n)) else pure none
       expectSym "="
       match bound with
       | .call _ ps => pure (unpackStmts .ref ps .unknown (← exprs n))
       | .place (.var "_") => pure [.discard (← expr n)]
-      | .place (.var x) => pure [.refDecl x (← expr n)]
+      | .place (.var x) =>
+        let e ← expr n
+        pure [.refDecl x (t.elim e fun t => .call typedRefCall [.list t [], e])]
       | _ => fail "expected a name"
     else
       match (← peek), (← peek2) with
@@ -136,10 +142,8 @@ def exprTail (fuel : Nat) (e : Expr) : P Expr :=
     -- From the tightest level out, each reads what follows `e` on it.
     let (e, _) ← binaryLevels.foldrM (init := (e, [])) fun ops (e, tighter) => do
       pure (← arithRest n ops tighter e, ops :: tighter)
-    let e ← if let some f ← acceptIs then pure (.call f [e, ← arith n binaryLevels]) else match ← acceptOp compOps with
-      | some op => pure (.binary op e (← arith n binaryLevels))
-      | none => pure e
-    condRest n (← orRest n (← andRest n e))
+    let e ← compareRest n e
+    assignRest n (← condRest n (← orRest n (← andRest n e)))
 
 /-- Reads simple statements that `;` separates, an optional `;` after
 them and the end of their line, and records where each after the first
@@ -203,20 +207,49 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       modify fun st => { st with locals := h.name :: st.locals }
       pure [nestedStmt h body]
     else if ← acceptKw "while" then
+      let start := (← get).lines
       let c ← expr n
-      pure [.whileLoop c (← block false n)]
+      loopElse start (.whileLoop c (← block false n)) n
     else if ← acceptKw "with" then withRest n
     else if ← acceptKw "for" then
+      let start := (← get).lines
       markStmt
       let binding ← loopKeyword
-      let bound ← namePattern (fun _ => false) n
+      let stored := binding == .plain && [some (.sym "."), some (.sym "[")].contains (← peek2)
+      let bound ← if stored then pure (.place (.var targetName)) else namePattern (fun _ => false) n
+      let target ← if stored then storedTarget n else pure []
       expectKw "in"
       let source ← expr n
       let (x, parts) := loopTarget binding bound
+      let parts := target ++ parts
       let _ ← markParts (.pass :: parts)
       let body ← withLocals (x :: boundIn parts) (block false n)
-      pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]
+      loopElse start (.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)) n
     else simpleStmts n
+
+/-- Reads the `else` block of the loop `loop`, just read, if it has one: an
+`if` under the head `$else`, whose first block is the loop
+(`MojoGrimoire.Parse.joinElse`, #1819). Both are recorded at the line of the
+loop, where `start` ends. -/
+def loopElse (start : List Nat) (loop : Stmt) (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    unless ← acceptKw "else" do return [loop]
+    modify fun st =>
+      { st with lines := st.lines.take (st.lines.length - start.length) ++ start.take 1 ++ start }
+    pure [.ifElse (.call "$else" []) [loop] (← block false n)]
+
+/-- Reads the place that a `for` assigns each value to, as the assignment that
+starts its body (#1819). Mojo evaluates the calls in it once more than there are
+rounds, which is outside the model. -/
+def storedTarget (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    let .place p := ← chain n | fail "a loop that assigns to what a call returns"
+    if placeRunsCall p then fail "a loop that assigns to a place which a call finds"
+    pure [.assign p (.place (.var targetName))]
 
 /-- Reads the rest of a `with` after its keyword, or after the comma that ends
 a manager and its target: `with A, B: body` is `with A:` around `with B: body`

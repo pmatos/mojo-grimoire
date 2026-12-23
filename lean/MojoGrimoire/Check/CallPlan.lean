@@ -119,7 +119,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
     locs := fun ps => match ps with
       | [] => pure []
       | prm :: prms => do
-        let rest ← tail.locs prms
+        let rest := (← pointerLocs prog prm e) ++ (← tail.locs prms)
         if let .transfer q := e then
           let c := if prm.conv == .owned then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest

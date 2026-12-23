@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/set/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "set/k_set_dup": 1770,
-    "set/loop_else": 1770,
     "set/mg_setop_ctx": 1770,
     "set/ow_listctor_set": 1770,
     "set/ow_setctor_range": 1770,

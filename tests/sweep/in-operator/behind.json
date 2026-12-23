@@ -1,10 +1,6 @@
 {
   "note": "Probes of tests/sweep/in-operator/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "in-operator/in_chain": 1770,
-    "in-operator/in_chain2": 1770,
-    "in-operator/in_chain_calls": 1770,
-    "in-operator/in_chain_places": 1770,
     "in-operator/in_empty_brace": 1770,
     "in-operator/in_empty_lit": 1770,
     "in-operator/in_items": 1770,

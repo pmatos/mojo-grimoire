@@ -1,21 +1,17 @@
 {
   "note": "Probes of tests/sweep/comprehensions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "comprehensions/br_K_get": 1599,
     "comprehensions/br_err_key": 1826,
     "comprehensions/br_key_const_int": 1826,
     "comprehensions/br_none_val": 1770,
-    "comprehensions/br_unhash_val": 1599,
     "comprehensions/br_user_getref": 1822,
     "comprehensions/cm_err_iter_type": 1826,
-    "comprehensions/cm_init_in": 1826,
     "comprehensions/cm_lambda": 1826,
     "comprehensions/cm_nonit": 1826,
     "comprehensions/cm_ord_err1": 1826,
     "comprehensions/cm_str_it": 1826,
     "comprehensions/cm_target_elem": 1826,
     "comprehensions/cm_user_gen": 1826,
-    "comprehensions/cm_walrus": 1826,
     "comprehensions/zmcm2": 1826
   }
 }

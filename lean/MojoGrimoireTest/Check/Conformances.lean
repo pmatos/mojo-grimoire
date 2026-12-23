@@ -56,9 +56,9 @@ private def sigThenS (pre : String) : String :=
 #guard rejection (structOf ["Sized", "Nope"]) == some ("S", .unknownVariable "Nope")
 
 -- Every prelude trait is read as a trait. Comparable requires strict order
--- (#194). Other missing requirements remain #857's.
+-- (#194) and Sized a length (#1814). Other missing requirements remain #857's.
 #guard preludeTraits.all fun t =>
-  if t == "Comparable" then rejection (structOf [t]) == some ("S", .traitConformance "S" t)
+  if t == "Comparable" || t == "Sized" then rejection (structOf [t]) == some ("S", .traitConformance "S" t)
   else accepted (structOf [t])
 
 -- The struct's conformances come before its fields, as the compiler

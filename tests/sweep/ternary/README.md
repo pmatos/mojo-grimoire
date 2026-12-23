@@ -273,7 +273,7 @@ The model follows this rule. Of the 705 probes here and in
   of moved (#1594: `so_field_last`, `so_set_field`, `r_3_7`).
 - Not read yet: a default value or a type that is a conditional
   (`tc_default`, `tc_type`), `in` (`sy_in`), a line that ends in `\`
-  (`nl_backslash`), a comparison of three values (`er_chain_cond`), a result that
+  (`nl_backslash`), a result that
   refers to a field, `ref[self.a]` (`pd_rgetter`), `+` on two lists
   (`op_add`), a `Float64` as a condition (`cd_float`), and a `String`
   where a bound asks for `ImplicitlyCopyable` (`ps_generic2`).

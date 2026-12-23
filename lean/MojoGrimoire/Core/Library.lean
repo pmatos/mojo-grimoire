@@ -34,6 +34,13 @@ def isLibraryName (s : Name) : Bool :=
     s.startsWith "Contains[" || s.startsWith "SetLiteral[") &&
     s.endsWith "]"
 
+/-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
+no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
+a program that does not import `Path` or that declares a type of the same name
+itself. -/
+def hiddenFileTypes : List Name :=
+  ["BorrowedFileDescriptor", "FileHandle", "Path"].map (appliedName · [])
+
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
 
@@ -42,11 +49,15 @@ written `args` (#1824), which no program can write. A text of the library
 declares each one that a program calls. -/
 def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g) args
 
+/-- The function that the statement `assert c, m` calls with its condition and
+its message. No expression can name it, since `assert` is a keyword. -/
+def assertCall : Name := "assert"
+
 /-- The functions of the prelude that a text of the library declares, one
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr"]
+   "repr", "sort", "chr", assertCall]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
@@ -73,6 +84,10 @@ def bitFunctions : List Name :=
 
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
+
+/-- The functions of `std.memory` that are operations on vectors (#1813). Only
+a program that imports one has it. -/
+def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/

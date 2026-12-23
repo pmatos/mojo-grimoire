@@ -91,6 +91,7 @@ def CheckError.className : CheckError → String
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
+  | .conflictingSignature .. => "conflictingSignature"
   | .consumingManager .. => "consumingManager"
   | .unprovenConstraint .. => "unprovenConstraint"
   | .notMaterializable .. => "notMaterializable"
@@ -253,7 +254,7 @@ def main (args : List String) : IO UInt32 := do
     | .print _ => return (← printBack source)
     | .run _ options => pure options
   if importsFiles source then return ← runFiles file source options
-  match MojoGrimoire.Parse.parseSubset source with
+  match MojoGrimoire.Parse.parseSubset source (file : System.FilePath).fileStem with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
   | .error (.rejected r) => reportRejected "" r

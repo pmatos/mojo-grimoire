@@ -82,7 +82,7 @@ archetype is `a` is: an unknown value, or a type of which the bounds are
 known. -/
 def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let st ← get
-  let traits := conformedTraits st.source a
+  let traits := (if a.trait then [a] else []) ++ conformedTraits st.source a
   let cs := st.source.constants.filter fun c => c.name == k && traits.any fun tr => some tr.name == c.owner
   let some c := cs.head? | pure none
   let key := s!"{a.name}.{k}"
@@ -103,7 +103,7 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let .struct i := t | pure none
   let some (s, params) := (← get).structs.lookup i
     | match findStruct (← get).out i with
-      | some sd => if sd.archetype then promised sd k else pure none
+      | some sd => if sd.archetype || sd.trait then promised sd k else pure none
       | none => pure none
   if let some m := params.lookup k then return some m
   let names := [("Self", Meaning.type t)]
@@ -121,9 +121,23 @@ def isMemberName (k : Name) : M Bool := do
   pure <| p.constants.any (fun c => c.owner.isSome && (c.name.splitOn ", ").contains k) ||
     p.signatures.any fun (s, sig) => p.structs.any (·.name == s) && sig.params.any (·.name == k)
 
+/-- The first name in the type `t` that nothing declares. -/
+def unknownIn (st : State) (t : Ty) : Option Name :=
+  (Ty.structNames t).find? fun s =>
+    s.all (fun c => c.isAlphanum || c == '_') && !st.source.structs.any (·.name == s) &&
+      nameError st.out true s matches some (.unknownVariable _)
+
+/-- Rejects the expression `e`, which stands where a type is expected and is
+none: a name that nothing declares is unknown. -/
+def notType {α : Type} (sc : Scope) (e : Expr) : M α := do
+  if let .place (.var x) := e then
+    if (sc.names.lookup x).isNone then
+      if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
+  reject sc (.typeMismatch (.struct "AnyType") .int)
+
 /-- The type that the expression `e` of the program has where it stands. -/
 def typeOf (sc : Scope) (e : Expr) : M (Option Ty) := do
-  pure ((typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1))
+  return (← typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1)
 
 /-- The type that the name `x` of the prelude names, if it names one. -/
 def preludeType? (x : Name) : Option Ty :=

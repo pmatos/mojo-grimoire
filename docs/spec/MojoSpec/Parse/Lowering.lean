@@ -1,0 +1,115 @@
+import VersoManual
+import MojoGrimoire.Parse.Lowering
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Statements before a statement" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.Lowering MojoGrimoire.Parse.LowerM MojoGrimoire.Parse.BodyScope.emitBefore MojoGrimoire.Parse.BodyScope.emit MojoGrimoire.Parse.asBlock MojoGrimoire.Parse.hiddenName MojoGrimoire.Parse.BodyScope.heldValue MojoGrimoire.Parse.BodyScope.typeOf
+*Definition: statements before a statement.* A statement may stand for some
+statements that run before it, with hidden variables that hold their values,
+and then for itself, with a hidden variable moved in place of an expression.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.assignTo
+*Rule: an assignment inside an expression.* `x := e` does what the statement
+`x = e` does, and its value is then $`x`. So a type kept in memory is not
+copied, and a later operand that changes $`x` changes the value too. For a type
+passed by value, such as `Int`, the value is the one that was assigned. $`x`
+must exist, for `:=` declares nothing, and it may be uninitialized before.
+:::
+
+:::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.typeInPlace? MojoGrimoire.Parse.storesDirectly
+*Definition: storage for a conditional.* The value of a conditional can be
+made where the statement puts it when it has a type other than `None`, which
+is the one expected if there is one, and when an assignment stores into the
+place directly: a variable, what a returned reference points to, or a field or
+an element of one that no setter writes and whose index runs no call.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.keepSecond MojoGrimoire.Parse.BodyScope.literalChain?
+*Definition: the second operand of a chain.* The second operand of a chain of
+comparisons becomes a value of its own, even when the first comparison is
+false: a variable at its last use moves into it, and any other place is copied.
+A value that an operation made, and `b^`, stay as they are. A chain in which
+every comparison is one of literals is a constant, and makes no such value.
+:::
+
+:::readable MojoGrimoire.Parse.elementsOf
+*Definition: the types of elements.* The elements of a literal expect the type
+of the elements of the list or the array that it is to be, or each the type at
+its place in a tuple.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
+*Rule: the value of an arm.* An arm that names a place gives its value as an
+assignment takes it: a variable at its last use moves, and any other place
+is copied. This holds also where the conditional is only borrowed. The value
+that a call or an operation makes in an arm, and one that converts, is moved
+once into the value of the conditional.
+A pointer in an arm takes the type of the conditional, which may point to more.
+:::
+
+:::readable MojoGrimoire.Parse.dryRun
+*Rule: evaluating a comprehension.* A comprehension is a hidden variable and the
+statements that it abbreviates, which run before the statement that holds it.
+`[e for x in xs if c]` is
+
+```
+var h = X()
+for x in xs:
+    if c:
+        h.append(e)
+```
+
+where `X` is the type that the comprehension builds. `{e for x in xs if c}` calls
+`h.add(e)` instead, and `{k: v for x in xs if c}` is `h[k] = v`, which evaluates
+the key before the value and gives a key that is there already the later value.
+The clauses nest in the order of the text. An element, a key or a value `[]` is
+`invalidType`, whatever is expected. The parameter of a call, an operand, an arm
+of a conditional and the element of another comprehension expect no type.
+:::
+
+```pins
+
+MojoGrimoire.Parse.Lowering 3543609504857354990
+
+MojoGrimoire.Parse.LowerM 7275428072462822051
+
+MojoGrimoire.Parse.BodyScope.emitBefore 15015681054241055662
+
+MojoGrimoire.Parse.BodyScope.emit 2252423798304927725
+
+MojoGrimoire.Parse.asBlock 8552253758788383092
+
+MojoGrimoire.Parse.hiddenName 1428133267957771077
+
+MojoGrimoire.Parse.BodyScope.heldValue 7175709301072156641
+
+MojoGrimoire.Parse.BodyScope.typeOf 12840571249260478125
+
+MojoGrimoire.Parse.BodyScope.keepSecond 16097748303618103375
+
+MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
+
+MojoGrimoire.Parse.elementsOf 4948928353019047182
+
+MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
+
+MojoGrimoire.Parse.madeByCall 6748596588528376571
+
+MojoGrimoire.Parse.dryRun 4306499214311671483
+
+MojoGrimoire.Parse.BodyScope.assignTo 15105818386524008525
+
+MojoGrimoire.Parse.valueConditional? 10886063446458344723
+
+MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
+
+MojoGrimoire.Parse.storesDirectly 2565414235657849039
+```

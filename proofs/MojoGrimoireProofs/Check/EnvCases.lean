@@ -65,12 +65,16 @@ theorem OrdinaryCallee.struct {f : Name} (h : OrdinaryCallee f) (prog : Program)
     calleeStruct prog f = findStruct prog f := by
   simp [calleeStruct, h.turns]
 
+/-- No operation on strings has the signature of an ordinary callee. -/
+theorem OrdinaryCallee.stringSig {f : Name} (h : OrdinaryCallee f) : stringSig f = Option.none := by
+  simp [Check.stringSig, h.string]
+
 /-- A call of a `@fieldwise_init` struct that declares no `__init__` calls
 its fieldwise initializer, which takes each field `var`. -/
 theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
     (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
-  simp only [callSig, ordinary.string, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
     ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met, ordinary.struct, found, init, fieldwise,
     ite_true, Bool.false_eq_true, ite_false]
   rfl
@@ -80,7 +84,7 @@ after `self`. -/
 theorem callSig_declaredInit {prog : Program} {f : Name} {sd : StructDecl} {fd : FunDecl}
     (ordinary : OrdinaryCallee f) (found : findStruct prog f = some sd) (init : sd.init = some fd) :
     callSig prog f = .ok ⟨none, fd.params.tail, .struct sd.name, none, false⟩ := by
-  simp only [callSig, ordinary.string, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
     ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met, ordinary.struct, found, init,
     Bool.false_eq_true, ite_false]
   rfl
@@ -169,6 +173,9 @@ theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f 
     split at h
     · cases h; exact .inl ⟨e, rfl, rfl⟩
     · cases h
+  | listIter e traversal =>
+    simp only [fieldOf] at h
+    split at h <;> simp_all
   | _ => simp [fieldOf] at h
 
 /-- The program declares the struct `sd` under the name `s`. A name that
