@@ -56,16 +56,17 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.strip()` or `s.split()`. A method named
+  yet, such as `s.split()` or `s.reserve_bytes(8)`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
-  holds for a member of a quoted literal, such as `"ab".strip()`; a name
+  holds for a member of a quoted literal, such as `"ab".split()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A view of a String, `StringSpan`, a t-string, a loop over the characters of
-  a String, a `Codepoint`, and a method of a constant such as
-  `String.digits.find("3")`
+- A t-string, a loop over the characters of a String, a `Codepoint`, and a method
+  of a constant such as `String.digits.find("3")`. Of the views of a text: a list of
+  them, one as a value of a conditional expression,
+  `String(from_utf8_lossy=b)`, and bytes given as a list literal
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - A struct that `join` or `format` writes, by its own writer or, with
   `{!r}`, as its representation, such as `",".join([P(1)])` for a

@@ -120,7 +120,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | _, .str _ => if t == .unknown then some (e, .string) else none
     | _, _ => none
   if let some (e, u) := quick then return .value e u
-  if t == staticString then
+  if isStaticString t then
     match literalText? e with
     | some s =>
       -- A literal of a declared type is not known when it is compared.

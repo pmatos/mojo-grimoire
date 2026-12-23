@@ -153,12 +153,17 @@ def step (s : Stmt) (own : Counted (List Place)) (tail : Counted OpenMust) : Cou
 
 mutual
 /-- An assignment writes the slots it defines. A conditional writes the
-slots both branches write. A loop might never run. -/
+slots both branches write, a `try` those of its protected body, and a
+`finally` those of either block. A loop might never run. -/
 def stmt (sl : Slots) : Stmt → Counted (List Place)
   | .assign p _ => assignment sl p
-  | .ifElse _ a b =>
+  | .ifElse c a b =>
     let yes := block sl a
+    if c == .call "$try" [] then ⟨yes.value.writes, yes.work⟩ else
     let no := block sl b
+    if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then
+      let either := Counted.prepend no.value.writes yes.value.writes
+      ⟨either.value, yes.work + no.work + either.work⟩ else
     let both := Counted.filter (Counted.contains no.value.writes) yes.value.writes
     ⟨both.value, yes.work + no.work + both.work⟩
   | _ => ⟨[], 0⟩
@@ -200,10 +205,14 @@ theorem stmt_mem (sl : Slots) (s : Stmt) (q : Place) :
     have ha := block_mem sl a [] q
     have hb := block_mem sl b [] q
     simp only [List.contains_nil, Bool.and_false, Bool.or_false] at ha hb
-    simp only [stmt, mustWrite, Counted.filter_value, Counted.contains_value]
-    apply Bool.eq_iff_iff.mpr
-    simp only [Bool.and_eq_true, List.contains_iff_mem, List.mem_filter] at *
-    grind
+    simp only [stmt, mustWrite]
+    split
+    · exact ha
+    · split <;> simp only [Counted.filter_value, Counted.contains_value, Counted.prepend_value]
+      · rw [contains_union, ← ha, ← hb, List.contains_append, Bool.and_or_distrib_right]
+      · apply Bool.eq_iff_iff.mpr
+        simp only [Bool.and_eq_true, List.contains_iff_mem, List.mem_filter] at *
+        grind
   | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
   | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [stmt, mustWrite, List.contains_nil, Bool.false_and]
 termination_by structural s

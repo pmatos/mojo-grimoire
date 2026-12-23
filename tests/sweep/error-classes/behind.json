@@ -44,8 +44,6 @@
     "error-classes/pre_RawFileDescriptor_list": 1596,
     "error-classes/pre_SIMDLength_ann": 1596,
     "error-classes/pre_SIMDLength_list": 1596,
-    "error-classes/pre_StaticString_ann": 1596,
-    "error-classes/pre_StaticString_list": 1596,
     "error-classes/pre_StopIteration_ann": 1596,
     "error-classes/pre_StopIteration_list": 1596
   }

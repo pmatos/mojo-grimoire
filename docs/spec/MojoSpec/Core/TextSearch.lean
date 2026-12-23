@@ -26,6 +26,11 @@ is not empty and holds nothing else. `t.is_ascii_printable()` holds when every
 character of $`t` is one from the space to `~`, as for the empty text.
 :::
 
+:::readable MojoGrimoire.Core.onlyNewlines
+*Definition: ends of lines.* `v.isnewline()` holds when $`v` is not empty and holds only
+the characters that end a line.
+:::
+
 :::readable MojoGrimoire.Core.textOrd MojoGrimoire.Core.codepoint?
 *Definition: codepoints and numbers.* `ord(t)` is the number of the one codepoint of
 $`t`. A text with none, or with more than one, raises an error whose message
@@ -57,4 +62,6 @@ MojoGrimoire.Core.textOrd 6620426708283014004
 MojoGrimoire.Core.codepoint? 1463445790575391752
 
 MojoGrimoire.Core.textConstants 5017545281514735721
+
+MojoGrimoire.Core.onlyNewlines 3573318581443509211
 ```

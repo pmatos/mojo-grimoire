@@ -36,11 +36,11 @@ places, lies in a given variable at a given path. Two facts are compared
 field by field.
 :::
 
-:::readable MojoGrimoire.Elab.LiveFm MojoGrimoire.Elab.LiveFm.evalBy MojoGrimoire.Elab.LiveFm.eval MojoGrimoire.Elab.LiveFm.restrict MojoGrimoire.Elab.LiveFm.restrict_evalBy MojoGrimoire.Elab.LiveFm.node MojoGrimoire.Elab.LiveFm.node_evalBy MojoGrimoire.Elab.LiveFm.ite MojoGrimoire.Elab.LiveFm.ite_evalBy
+:::readable MojoGrimoire.Elab.LiveFm MojoGrimoire.Elab.LiveFm.evalBy MojoGrimoire.Elab.LiveFm.eval MojoGrimoire.Elab.LiveFm.restrict MojoGrimoire.Elab.LiveFm.restrict_evalBy MojoGrimoire.Elab.LiveFm.beq MojoGrimoire.Elab.LiveFm.eq_of_beq MojoGrimoire.Elab.LiveFm.node MojoGrimoire.Elab.LiveFm.node_evalBy MojoGrimoire.Elab.LiveFm.ite MojoGrimoire.Elab.LiveFm.ite_evalBy
 *Definition: formulas.* A formula is a constant or a test of a fact,
 with a formula for each outcome. Combining two formulas (`ite`) tests each
 fact once on each path: once a fact is tested, the formulas below know its
-value (`restrict`), and a test whose outcomes agree is dropped (`node`).
+value (`restrict`), and a test whose outcomes are the same formula (`beq`) is dropped (`node`).
 These steps keep the value of a formula.
 :::
 
@@ -49,6 +49,14 @@ These steps keep the value of a formula.
 the disjunction of formulas, and the disjunction of a list, each with the
 value its name says. Replacing each fact of a formula by a formula
 (`subst`) gives the value the replacements give the facts.
+:::
+
+:::readable MojoGrimoire.Elab.LiveSum.lookup_eq_none MojoGrimoire.Elab.LiveSum.lookup_map_snd MojoGrimoire.Elab.LiveSum.lookup_append_none MojoGrimoire.Elab.LiveSum.lookup_append_some MojoGrimoire.Elab.LiveSum.lookup_filter
+*Lemma: looking up a place.* In a list that gives formulas to places, the
+first entry of a place counts. A place with no entry has no formula. Mapping
+the formulas maps the one found, joining two lists finds the entry of the first
+that has one, and leaving out the entries of some places keeps those of the
+others.
 :::
 
 ```pins
@@ -68,11 +76,11 @@ MojoGrimoire.Elab.LiveFm.evalBy 5048756721782435390
 
 MojoGrimoire.Elab.LiveFm.eval 16979009098353861068
 
-MojoGrimoire.Elab.LiveFm.restrict 459835699178690622
+MojoGrimoire.Elab.LiveFm.restrict 16606720392430139653
 
 MojoGrimoire.Elab.LiveFm.restrict_evalBy 3133180029744539783
 
-MojoGrimoire.Elab.LiveFm.node 15397443806311074008
+MojoGrimoire.Elab.LiveFm.node 6545977084401538968
 
 MojoGrimoire.Elab.LiveFm.node_evalBy 16504534846096648720
 
@@ -119,4 +127,18 @@ MojoGrimoire.Elab.LiveFm.eval_disj 9605649267778068610
 MojoGrimoire.Elab.LiveFm.eval_any 8709409156369606939
 
 MojoGrimoire.Elab.LiveAtom.Target 16207644965929737959
+
+MojoGrimoire.Elab.LiveSum.lookup_eq_none 13623932715468766734
+
+MojoGrimoire.Elab.LiveSum.lookup_map_snd 17465202684567838344
+
+MojoGrimoire.Elab.LiveSum.lookup_append_none 13454801500724803945
+
+MojoGrimoire.Elab.LiveSum.lookup_append_some 17425468512602771621
+
+MojoGrimoire.Elab.LiveSum.lookup_filter 6622928933762198401
+
+MojoGrimoire.Elab.LiveFm.beq 7491183357433230990
+
+MojoGrimoire.Elab.LiveFm.eq_of_beq 14671638676260834166
 ```

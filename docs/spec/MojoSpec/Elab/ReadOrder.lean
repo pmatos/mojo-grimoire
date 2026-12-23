@@ -113,7 +113,7 @@ and there the first such place counts. Two parts of one field that die apart,
 such as `self.d.w` and `self.d.u`, have a rank each.
 :::
 
-:::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.Reads.within MojoGrimoire.Elab.loadOrder MojoGrimoire.Elab.dropOf
+:::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.Reads.within MojoGrimoire.Elab.loadOrder
 *Definition: read order.* Two fields of the same parameter that dies
 field by field, and that die at one operation, die in the order that the
 operation reads them, by their rank. The fields it does not read
@@ -159,8 +159,6 @@ MojoGrimoire.Elab.sameDying 14861219338352883418
 MojoGrimoire.Elab.insertRead 6592845229455648310
 
 MojoGrimoire.Elab.readOrder 995142976804522302
-
-MojoGrimoire.Elab.dropOf 1325903504683265944
 
 MojoGrimoire.Elab.readPlace 5168505681277550048
 
