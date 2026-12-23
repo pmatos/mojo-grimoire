@@ -178,7 +178,7 @@ in the imperative mood, lower case, no full stop, under 72 characters.
 
 Several agents work on this repository at the same time, and the merge queue
 lands PRs more slowly than they can write them. A PR that waits drifts into
-conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once)):
+conflicts, so ([several agents](docs/decisions/process-agents.md#several-agents-at-once)):
 
 - **Claim an issue before you start.** Skip an issue labelled `in-progress`,
   `sym:claimed` or `sym:running`, or one that an open PR names, by a closing
@@ -208,6 +208,10 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   its place. Conflicts elsewhere, such as in pins, do not hold you back.
   Label your PR `fast-track` once conflicts have put it out of the queue
   twice.
+- **Finished features that conflict may land as one PR.** One agent joins
+  three to five of them ([groups](docs/decisions/process-agents.md#groups-of-features)).
+  Don't push to a PR in a group: it stays a draft and closes once the group
+  is on `main`.
 - **Keep few PRs open.** With four of your PRs open and unmerged, or more
   than fifteen ready PRs waiting in the queue, start no new issue: fix
   conflicts and queue failures first.
