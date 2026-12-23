@@ -47,7 +47,8 @@ structure Origin where
 /-- Where the ways out of a statement go, as the slots live there. Inside
 the body of a loop (`Slots.atLoop`), `brk` holds the slots live after the
 loop, where a `break` goes, and `cont` those at its next test, where a
-`continue` goes (#276). Inside the protected body of a `try` or a `finally`,
+`continue` goes (#276). Inside a case of a `match`, `next` holds the slots
+live at the cases after it, where a case that fails goes (#1810). Inside the protected body of a `try` or a `finally`,
 `raised` holds the slots live where the error of a `raise` goes: those its
 handler or cleanup uses and those live after the statement (#1593). Inside
 that of a `finally`, `returned` holds those live where a `return` goes, and
@@ -55,6 +56,7 @@ every way starts with the cleanup (#1460). -/
 structure Exits where
   brk : List Place := []
   cont : List Place := []
+  next : List Place := []
   raised : List Place := []
   returned : List Place := []
 
@@ -62,6 +64,7 @@ structure Exits where
 def Exits.at (x : Exits) : Way → List Place
   | .exit .breakLoop => x.brk
   | .exit .continueLoop => x.cont
+  | .exit .nextCase => x.next
   | .raised => x.raised
   | .returned => x.returned
 
@@ -149,23 +152,27 @@ def Slots.wayDest (sl : Slots) (after : List Place) : Way → List Place
 given the slots `no` live at its second block for those live after it, and
 those live after the statement. Under `$finally`, each way starts with the
 cleanup and then goes on to its own destination (`Slots.wayDest`). Under
-`$try`, an error goes to the handler, or past the statement. Any other
+`$try`, an error goes to the handler, or past the statement. Under
+`casesHead`, a case that fails goes to the second block. Any other
 block keeps the ways of the statement. -/
 def Slots.armExits (sl : Slots) (c : Expr) (no : List Place → List Place) (after : List Place) : Exits :=
   if c == .call "$finally" [] then
     let through (w : Way) := no (sl.wayDest after w)
-    ⟨through (.exit .breakLoop), through (.exit .continueLoop), through .raised, through .returned⟩
+    ⟨through (.exit .breakLoop), through (.exit .continueLoop), through (.exit .nextCase), through .raised,
+      through .returned⟩
   else if c == .call "$try" [] || c == .call "$success" [] then
     { sl.exits with raised := union (no after) after }
+  else if c == casesHead then { sl.exits with next := no after }
   else sl.exits
 
 /-- The slots in the first block of an `if` headed by `c`: in the protected
-body of a `try`, an error goes where `x` says, and in that of a `finally`
-every way does. -/
+body of a `try`, an error goes where `x` says, in that of a `finally`
+every way does, and in a case of a `match` a failure does. -/
 def Slots.yesArm (sl : Slots) (c : Expr) (x : Exits) : Slots :=
   if c == .call "$finally" [] then { sl with raising := .jump, returning := true, exits := x }
   else if c == .call "$try" [] then
     { sl with raising := .jump, exits := { sl.exits with raised := x.raised } }
+  else if c == casesHead then { sl with exits := { sl.exits with next := x.next } }
   else sl
 
 /-- The slots in the second block of an `if` headed by `c`: in the `else`

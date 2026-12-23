@@ -231,6 +231,7 @@ def blockSum : List LiveTree → Inputs → LiveSum
 structure WaySums where
   brk : Thunk LiveSum
   cont : Thunk LiveSum
+  next : Thunk LiveSum
   raised : Thunk LiveSum
   returned : Thunk LiveSum
 
@@ -238,16 +239,17 @@ structure WaySums where
 def WaySums.at (s : WaySums) : Way → LiveSum
   | .exit .breakLoop => s.brk.get
   | .exit .continueLoop => s.cont.get
+  | .exit .nextCase => s.next.get
   | .raised => s.raised.get
   | .returned => s.returned.get
 
 /-- The summaries that `f` gives. -/
 def WaySums.of (f : Way → LiveSum) : WaySums :=
   ⟨Thunk.mk fun _ => f (.exit .breakLoop), Thunk.mk fun _ => f (.exit .continueLoop),
-    Thunk.mk fun _ => f .raised, Thunk.mk fun _ => f .returned⟩
+    Thunk.mk fun _ => f (.exit .nextCase), Thunk.mk fun _ => f .raised, Thunk.mk fun _ => f .returned⟩
 
 theorem WaySums.of_at (f : Way → LiveSum) (w : Way) : (WaySums.of f).at w = f w := by
-  rcases w with ⟨_ | _⟩ | _ | _ <;> rfl
+  rcases w with ⟨_ | _ | _⟩ | _ | _ <;> rfl
 
 /-- Where the way `w` goes on to from the cleanup of a `finally`
 (`Slots.wayDest`), given the inputs `i` of the statement. -/
@@ -266,29 +268,33 @@ def armSums (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : WaySums 
   if c == .call "$finally" [] then WaySums.of fun w => blockSum tb (before (wayInput sl i w) i)
   else WaySums.of fun
     | .raised => orSum (blockSum tb i) (i .next)
+    | .exit .nextCase => blockSum tb i
     | w => i (.out w)
 
 /-- The inputs of the first block of an `if` headed by `c`, given where its
 ways out go: a protected body reads those that the statement binds. -/
 def armInputs (c : Expr) (ways : WaySums) (i : Inputs) : Inputs
   | .next => i .next
-  | .out w => if c == .call "$finally" [] || (c == .call "$try" [] && w == .raised) then ways.at w
+  | .out w => if c == .call "$finally" [] || (c == .call "$try" [] && w == .raised) ||
+        (c == casesHead && w == .exit .nextCase) then ways.at w
       else i (.out w)
 
 /-- Whether the way `w` out of the first block of an `if` headed by `c`
 reads where that way goes from the statement: a handler ends the way of an
-error, and a cleanup goes on along each way that does not leave the
+error, the cases after it that of a case that fails, and a cleanup goes on along each way that does not leave the
 function (`Slots.jumps`). -/
 def wayPasses (sl : Slots) (c : Expr) (w : Way) : Bool :=
-  if c == .call "$finally" [] then sl.jumps w else !(c == .call "$try" [] && w == .raised)
+  if c == .call "$finally" [] then sl.jumps w
+  else !(c == .call "$try" [] && w == .raised) && !(c == casesHead && w == .exit .nextCase)
 
 /-- The ways out of an `if` headed by `c` whose blocks have the trees `ta` and `tb`. -/
 def armWays (sl : Slots) (c : Expr) (ta tb : List LiveTree) : List Way :=
   Way.all.filter fun w => (ta.any (·.leaves w) && wayPasses sl c w) || tb.any (·.leaves w)
 
-/-- The ways out of a loop whose body has the trees `tb`: all but its own exits. -/
+/-- The ways out of a loop whose body has the trees `tb`: all but its own
+exits. A case lies in no loop inside its `match`, so it fails in none. -/
 def loopWays (tb : List LiveTree) : List Way :=
-  [.returned, .raised].filter fun w => tb.any (·.leaves w)
+  [.returned, .exit .nextCase, .raised].filter fun w => tb.any (·.leaves w)
 
 mutual
 /-- The summaries of a statement, built once, bottom up. -/
@@ -324,7 +330,7 @@ def treeBlock (prog : Program) (sl : Slots) (env : TyEnv) : List Stmt → List L
 end
 
 /-- Every way is one of `Way.all`. -/
-theorem Way.mem_all (w : Way) : w ∈ Way.all := by rcases w with ⟨_ | _⟩ | _ | _ <;> decide
+theorem Way.mem_all (w : Way) : w ∈ Way.all := by rcases w with ⟨_ | _ | _⟩ | _ | _ <;> decide
 
 /-- The ways of an `if`, one by one. -/
 theorem armWays_contains (sl : Slots) (c : Expr) (ta tb : List LiveTree) (w : Way) :
@@ -335,9 +341,9 @@ theorem armWays_contains (sl : Slots) (c : Expr) (ta tb : List LiveTree) (w : Wa
 
 /-- The ways of a loop, one by one. -/
 theorem loopWays_contains (tb : List LiveTree) (w : Way) :
-    (loopWays tb).contains w = (!(w matches .exit _) && tb.any (·.leaves w)) := by
+    (loopWays tb).contains w = (!(w matches .exit .breakLoop | .exit .continueLoop) && tb.any (·.leaves w)) := by
   apply Bool.eq_iff_iff.mpr
   simp only [loopWays, List.contains_iff_mem, List.mem_filter]
-  rcases w with ⟨_ | _⟩ | _ | _ <;> simp
+  rcases w with ⟨_ | _ | _⟩ | _ | _ <;> simp
 
 end MojoGrimoire.Elab

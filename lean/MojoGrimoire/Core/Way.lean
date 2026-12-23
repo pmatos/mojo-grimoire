@@ -4,7 +4,9 @@ import MojoGrimoire.Core.Syntax
 The ways out of a protected body, and the copies of its cleanup.
 
 The cleanup of a `finally` runs on every way out of its body: at its normal
-end, and when an error, a `return`, a `break` or a `continue` leaves it. A
+end, and when an error, a `return`, a `break` or a `continue` leaves it. So
+does the jump from a case of a `match` that fails to the next one (#1810),
+which no `finally` lies between. A
 value dies at its last use on the way that the program takes, so the same
 cleanup destroys different values on different ways. The explicit form of a
 program therefore holds a copy of the cleanup for each way that its body
@@ -19,7 +21,7 @@ such a condition.
 namespace MojoGrimoire.Core
 
 /-- A way out of a body other than its normal end: a `break` or a
-`continue` of the loop around it, an error, or a `return`. -/
+`continue` of the loop around it, a jump to the next case of a `match`, an error, or a `return`. -/
 inductive Way where
   | exit (k : LoopExit)
   | raised
@@ -30,11 +32,12 @@ inductive Way where
 def Way.name : Way → Name
   | .exit .breakLoop => "$broke"
   | .exit .continueLoop => "$continued"
+  | .exit .nextCase => "$failed"
   | .raised => "$raised"
   | .returned => "$returned"
 
 /-- The ways, in the order in which a cleanup holds their copies. -/
-def Way.all : List Way := [.returned, .exit .breakLoop, .exit .continueLoop, .raised]
+def Way.all : List Way := [.returned, .exit .breakLoop, .exit .continueLoop, .exit .nextCase, .raised]
 
 /-- The condition of the `if` whose first block is the copy of the cleanup
 for the way `w`. -/
@@ -47,7 +50,7 @@ def wayOf : Expr → Option Way
 
 /-- The condition for a way names it. -/
 @[simp] theorem wayOf_head (w : Way) : wayOf w.head = some w := by
-  rcases w with ⟨_ | _⟩ | _ | _ <;> decide
+  rcases w with ⟨_ | _ | _⟩ | _ | _ <;> decide
 
 /-- A cleanup with the copies `ws` for their ways and `normal` for the
 normal end. -/

@@ -58,9 +58,10 @@ def SameExits (sl : Slots) (x : Exits) : Prop := AlikeExits sl.exits x
 theorem SameExits.atLoop {sl : Slots} {x : Exits} (h : SameExits sl x)
     {a a' c c' : List Place} (ha : SameMembers a a') (hc : SameMembers c c') :
     SameExits (sl.atLoop a c) (({sl with exits := x} : Slots).atLoop a' c').exits := by
-  rintro (⟨_ | _⟩ | _ | _)
+  rintro (⟨_ | _ | _⟩ | _ | _)
   · exact ha
   · exact hc
+  · exact h (.exit .nextCase)
   · exact h .raised
   · exact h .returned
 
@@ -78,12 +79,20 @@ theorem SameExits.yesArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr
   unfold Slots.yesArm; split
   · exact hd
   · split
-    · rintro (⟨_ | _⟩ | _ | _)
+    · rintro (⟨_ | _ | _⟩ | _ | _)
       · exact h (.exit .breakLoop)
       · exact h (.exit .continueLoop)
+      · exact h (.exit .nextCase)
       · exact hd .raised
       · exact h .returned
-    · exact h
+    · split
+      · rintro (⟨_ | _ | _⟩ | _ | _)
+        · exact h (.exit .breakLoop)
+        · exact h (.exit .continueLoop)
+        · exact hd (.exit .nextCase)
+        · exact h .raised
+        · exact h .returned
+      · exact h
 
 theorem withExits_noArm (ctx : Ctx) (x : Exits) (c : Expr) :
     Ctx.withExits {ctx with sl := ctx.sl.noArm c} x = {ctx.withExits x with sl := (ctx.withExits x).sl.noArm c} := by
@@ -94,7 +103,9 @@ theorem withExits_yesArm (ctx : Ctx) (x : Exits) (c : Expr) (y z : Exits) :
       {ctx.withExits x with sl := (ctx.withExits x).sl.yesArm c z} := by
   unfold Slots.yesArm Ctx.withExits; split
   · rfl
-  · split <;> rfl
+  · split
+    · rfl
+    · split <;> rfl
 
 /-- Every destination may list its live slots in another order. -/
 theorem liveStmt_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
@@ -233,14 +244,22 @@ theorem armExits_same {sl : Slots} {x : Exits} (he : SameExits sl x) (c : Expr) 
     AlikeExits (sl.armExits c no A) (({sl with exits := x} : Slots).armExits c no' A') := by
   unfold Slots.armExits
   split
-  · rintro (⟨_ | _⟩ | _ | _) <;> exact hn _ _ (wayDest_same he h _)
+  · rintro (⟨_ | _ | _⟩ | _ | _) <;> exact hn _ _ (wayDest_same he h _)
   · split
-    · rintro (⟨_ | _⟩ | _ | _)
+    · rintro (⟨_ | _ | _⟩ | _ | _)
       · exact he (.exit .breakLoop)
       · exact he (.exit .continueLoop)
+      · exact he (.exit .nextCase)
       · exact SameMembers.union (hn _ _ h) h
       · exact he .returned
-    · exact he
+    · split
+      · rintro (⟨_ | _ | _⟩ | _ | _)
+        · exact he (.exit .breakLoop)
+        · exact he (.exit .continueLoop)
+        · exact hn _ _ h
+        · exact he .raised
+        · exact he .returned
+      · exact he
 
 /-- An `if` completes alike for agreeing blocks and destinations. -/
 theorem elabIfWith_same (ctx : Ctx) {x : Exits} (he : SameExits ctx.sl x) (c : Expr) (run : Bool × Bool)

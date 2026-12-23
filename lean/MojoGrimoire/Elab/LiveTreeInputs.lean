@@ -34,7 +34,9 @@ theorem yesArm_exits (sl : Slots) (c : Expr) (x y : Exits) :
       {sl.yesArm c {} with exits := (({sl with exits := x} : Slots).yesArm c y).exits} := by
   unfold Slots.yesArm; split
   · rfl
-  · split <;> rfl
+  · split
+    · rfl
+    · split <;> rfl
 
 theorem noArm_exits (sl : Slots) (x : Exits) (c : Expr) :
     ({sl with exits := x} : Slots).noArm c = {sl.noArm c with exits := x} := by
@@ -118,6 +120,10 @@ theorem wayInput_mem {sl : Slots} {i : Inputs} {A X : List Place} (hx : ∀ d, X
     · simp only [Slots.wayDest, wayInput, hj, ↓reduceIte]
       exact hw (by simp [Slots.jumps, hj]) d
 
+/-- A condition that is one private head is not another. -/
+theorem head_ne {c e f : Expr} (h : (c == e) = true) (ne : e.beq f = false) : (c == f) = false := by
+  rw [(Expr.beq_iff c e).mp h]; exact ne
+
 /-- The first block of an `if` sees each way out go where the inputs say,
 when its second block has the summaries `tb`. -/
 theorem ExitInputs.yesArm {sl : Slots} {c : Expr} {f g : Way → Bool} {i : Inputs} {A X : List Place}
@@ -132,10 +138,11 @@ theorem ExitInputs.yesArm {sl : Slots} {c : Expr} {f g : Way → Bool} {i : Inpu
   · have through := hb _ _ (wayInput_mem hx w fun hs => h w (le w hw (by simp [wayPasses, hf, hs])) hs) d
     simp only [armInputs, armSums, hf, Bool.true_or, ↓reduceIte, WaySums.of_at]
     simp only [Slots.yesArm, Slots.armExits, hf, ↓reduceIte]
-    rcases w with ⟨_ | _⟩ | _ | _ <;> exact through
+    rcases w with ⟨_ | _ | _⟩ | _ | _ <;> exact through
   · simp only [Bool.not_eq_true] at hf
     by_cases ht : (c == .call "$try" []) = true
-    · by_cases hr : w = .raised
+    · have hc : (c == casesHead) = false := head_ne ht (by decide)
+      by_cases hr : w = .raised
       · subst hr
         have hn : before (i .next) i = i := by funext t; cases t <;> rfl
         have hd := hb X _ hx d
@@ -145,13 +152,30 @@ theorem ExitInputs.yesArm {sl : Slots} {c : Expr} {f g : Way → Bool} {i : Inpu
         rw [contains_union, orSum_mem, hd, hx]
       · have hr' : (w == Way.raised) = false := by simpa using hr
         simp only [Slots.yesArm, hf, ht, Bool.false_eq_true, ↓reduceIte] at hj ⊢
-        simp only [armInputs, hf, hr', Bool.and_false, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-        have := h w (le w hw (by simp [wayPasses, hf, hr']))
-        rcases w with ⟨_ | _⟩ | _ | _ <;> first | exact absurd rfl hr | exact this hj d
+        simp only [armInputs, hf, hc, hr', Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
+        have := h w (le w hw (by simp [wayPasses, hf, hc, hr']))
+        rcases w with ⟨_ | _ | _⟩ | _ | _ <;> first | exact absurd rfl hr | exact this hj d
     · simp only [Bool.not_eq_true] at ht
-      simp only [Slots.yesArm, hf, ht, Bool.false_eq_true, ↓reduceIte] at hj ⊢
-      simp only [armInputs, hf, ht, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-      exact h w (le w hw (by simp [wayPasses, hf, ht])) hj d
+      by_cases hc : (c == casesHead) = true
+      · by_cases hn : w = .exit .nextCase
+        · subst hn
+          have hs : (c == .call "$success" []) = false := head_ne hc (by decide)
+          have hd := hb X _ hx d
+          rw [show before (i .next) i = i by funext t; cases t <;> rfl] at hd
+          simp only [armInputs, armSums, hf, ht, hs, hc, WaySums.of_at, Slots.yesArm, Slots.armExits, Exits.at,
+            Bool.false_eq_true, ↓reduceIte, beq_self_eq_true, Bool.and_self, Bool.or_true, Bool.or_self,
+            Bool.false_and]
+          exact hd
+        · have hn' : (w == Way.exit .nextCase) = false := by simpa using hn
+          simp only [Slots.yesArm, hf, ht, hc, Bool.false_eq_true, ↓reduceIte] at hj ⊢
+          simp only [armInputs, hf, ht, hn', Bool.and_false, Bool.false_and, Bool.or_false, Bool.false_eq_true,
+            ↓reduceIte]
+          have := h w (le w hw (by simp [wayPasses, hf, ht, hn']))
+          rcases w with ⟨_ | _ | _⟩ | _ | _ <;> first | exact absurd rfl hn | exact this hj d
+      · simp only [Bool.not_eq_true] at hc
+        simp only [Slots.yesArm, hf, ht, hc, Bool.false_eq_true, ↓reduceIte] at hj ⊢
+        simp only [armInputs, hf, ht, hc, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
+        exact h w (le w hw (by simp [wayPasses, hf, ht, hc])) hj d
 
 /-- Closing a summary that reads no way out keeps what it finds. -/
 theorem closing_mem {ws : List Way} {f : Inputs → LiveSum} {i : Inputs} {A X L : List Place} {q : Place}
@@ -219,9 +243,10 @@ theorem treeStmt_inputs (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     apply treeBlock_inputs prog _ env body B Y (atLoop S j) hY
     rw [treeBlock_atLoop]
     intro w hw hjump d
-    rcases w with ⟨_ | _⟩ | _ | _
+    rcases w with ⟨_ | _ | _⟩ | _ | _
     · exact hj d
     · exact hY d
+    · exact he (.exit .nextCase) (by simp [hw]) hjump d
     · exact he .raised (by simp [hw]) hjump d
     · exact he .returned (by simp [hw]) hjump d
   | .expr e =>

@@ -38,17 +38,20 @@ end
 
 mutual
 /-- Whether the statement `s` may leave by the way `w`: an error as
-`stmtLeaks` says, a `return` anywhere in it, and a `break` or a `continue`
-that no loop in it takes. -/
+`stmtLeaks` says, a `return` anywhere in it, a `break` or a `continue`
+that no loop in it takes, and the failure of a case that no `match` in it
+takes. -/
 def stmtTakes (prog : Program) (w : Way) (s : Stmt) : Bool :=
   match s with
   | .ret _ => w == .returned || (w == .raised && stmtLeaks prog s)
   | .loopExit k => w == .exit k
   | .ifElse c a b => if w == .raised then stmtLeaks prog (.ifElse c a b)
+      else if c == casesHead && w == .exit .nextCase then blockTakes prog w b
       else blockTakes prog w a || blockTakes prog w b
   | .whileLoop c b => match w with
     | .raised => stmtLeaks prog (.whileLoop c b)
     | .returned => blockTakes prog w b
+    | .exit .nextCase => blockTakes prog w b
     | .exit _ => false
   | s => w == .raised && stmtLeaks prog s
 
@@ -71,10 +74,12 @@ def handlerReached (prog : Program) : List Stmt → Bool
   | a => blockLeaks prog a
 
 /-- Whether each branch of an `if` headed by `c` whose first block is `a`
-can run: a literal condition rules one out, and the handler of a `try`
-runs only when an error of its body reaches it. -/
+can run: a literal condition rules one out, the handler of a `try`
+runs only when an error of its body reaches it, and the cases after a case
+only when it may fail. -/
 def armsRun (prog : Program) (c : Expr) (a : List Stmt) : Bool × Bool :=
-  (canTake c true, if c == .call "$try" [] then handlerReached prog a else canTake c false)
+  (canTake c true, if c == .call "$try" [] then handlerReached prog a
+    else if c == casesHead then blockTakes prog (.exit .nextCase) a else canTake c false)
 
 /-- The slots live at the start of the branches of an `if`, `yes` and
 `no`, or their summaries, as the `if` reads them: those of a branch that

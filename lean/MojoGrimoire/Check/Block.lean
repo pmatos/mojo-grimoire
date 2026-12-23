@@ -81,7 +81,8 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   expect .bool t
 
 /-- The private heads for protected code, normal completion, cleanup and
-the copies of a cleanup for the ways out (`wayOf`). -/
+the copies of a cleanup for the ways out (`wayOf`). The head of a case of a
+`match` is not one: nothing in a case is protected. -/
 def guardedHead : Expr → Bool
   | .call "$try" [] | .call "$success" [] | .call "$finally" [] => true
   | c => (wayOf c).isSome
@@ -107,6 +108,19 @@ def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM
     modify fun s => { s with tries := s.tries.drop 1, raises }
     clause
     modify fun s => { s with tries := s1.tries.take 1 ++ s.tries, live := s.live && s1.live, raises := s0.raises }
+
+/-- Checks a case of a `match`, `body`, and the cases after it, `rest`,
+which start from what the case leaves where it fails, joined, and cannot
+be reached when it never does (#1810). -/
+def checkCases (body rest : CheckM Unit) : CheckM Unit := do
+  let s0 ← get
+  set { s0 with next := some s0.vars.length, failures := none }
+  body
+  let s1 ← get
+  restoreKeeping { onEdge s0 s1.failures with next := s0.next }
+  modify ({ · with failures := s0.failures })
+  rest
+  restoreKeeping { joinStates s1 (← get) with next := s0.next }
 
 /-- Start a new statement with no operand changes; none waits for an
 operation then, as each is made by its operation's last step (`operation`).
@@ -156,6 +170,8 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         let allowed := (← get).raises
         let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
         checkGuarded c sig.raises (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
+    else if c == casesHead then
+      checkCases (checkScope prog sig thenBlock) (checkScope prog sig elseBlock)
     else do
       checkCond prog c
       let s0 ← get

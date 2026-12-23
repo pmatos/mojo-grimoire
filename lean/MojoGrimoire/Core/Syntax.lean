@@ -26,17 +26,21 @@ which `temp` fills (`tempName`).
 
 namespace MojoGrimoire.Core
 
-/-- How a statement leaves the body of the innermost loop around it:
-`break` leaves the loop, and `continue` goes on to its next test. -/
+/-- How a statement jumps out of the blocks around it: `break` leaves the
+innermost loop, `continue` goes on to its next test, and `nextCase`, which
+no program writes, leaves a case of a `match` that fails for the cases
+after it (`casesHead`, #1810). -/
 inductive LoopExit where
   | breakLoop
   | continueLoop
+  | nextCase
   deriving DecidableEq, Repr
 
 /-- The keyword that writes the loop exit `k`. -/
 def LoopExit.keyword : LoopExit → Name
   | .breakLoop => "break"
   | .continueLoop => "continue"
+  | .nextCase => "$next"
 
 mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
@@ -144,6 +148,11 @@ inductive Stmt where
   | drop (p : Place)
   /-- Cleans up a slot whose last use may leave it empty on this path. -/
   | dropIfPresent (p : Place)
+
+/-- The condition of the `if` that tries a case of a `match`, its first
+block, before the cases after it, its second block (#1810). The second
+block runs only when the first leaves by `nextCase`. -/
+def casesHead : Expr := .call "$cases" []
 
 mutual
 /-- The calls that locate a place, inner calls first. Each occurrence
