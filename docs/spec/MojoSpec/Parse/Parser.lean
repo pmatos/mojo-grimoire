@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -115,9 +115,9 @@ MojoGrimoire.Parse.loopExits 504114154156664219
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 5994921127374061363
+MojoGrimoire.Parse.name 421531831758743957
 
-MojoGrimoire.Parse.memberName 5356130517085408949
+MojoGrimoire.Parse.memberName 3654043606679015588
 
 MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
@@ -136,7 +136,7 @@ MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.bindingName 2563797708619309862
+MojoGrimoire.Parse.bindingName 12954709801482099660
 
 MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 

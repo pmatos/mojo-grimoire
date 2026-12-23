@@ -16,7 +16,6 @@
     "match/us_name_method": 1810,
     "match/us_nested_fn_case": 1810,
     "match/z_alias_enum": 1810,
-    "match/z_multi_line_or": 1810,
     "match/z_param_generic": 1810,
     "match/z_two_err_guard_pat": 1810,
     "match/z_two_err_or": 1810

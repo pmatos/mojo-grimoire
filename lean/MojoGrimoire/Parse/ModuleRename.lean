@@ -236,11 +236,8 @@ def renameLine (b : Block) (bs : List Block) : Nat → List Token → Walk (List
   | n + 1, ts => do
     match ts with
     | [] => return ([], b, {})
-    | t :: rest =>
+    | t :: _ =>
       if t.tok == .sym "@" then return (ts, b, {})
-      if let .lineSemi _ := t.tok then
-        let (rest, b, body) ← renameLine b bs n rest
-        return (t :: rest, b, body)
       let isBlock (t : Option Tok) := match t with
         | some (.ident x) => blockWords.contains x
         | _ => false
