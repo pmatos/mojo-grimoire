@@ -19,6 +19,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- A name has a size, so a place is larger than the one its field is of. -/
+theorem sizeOf_name_pos (f : Name) : 0 < sizeOf f := by
+  cases f; simp only [String.ofByteArray.sizeOf_spec]; omega
+
+/-- An expression has a size, so a place is larger than the one its index is of. -/
+theorem sizeOf_expr_pos (e : Expr) : 0 < sizeOf e := by
+  cases e <;> simp <;> omega
+
 /-- The place and its type, with the receiver's choice of getter.
 An integer result alone cannot distinguish a range read from an
 integer lane or an element of a list. -/

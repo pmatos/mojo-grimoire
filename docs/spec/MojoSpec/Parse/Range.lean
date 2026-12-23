@@ -29,6 +29,12 @@ type, such as `List[Int]`, can fail to resolve. It then supplies no
 integer result to serve as a loop source.
 :::
 
+:::readable MojoGrimoire.Parse.sizeOf_name_pos MojoGrimoire.Parse.sizeOf_expr_pos
+*Lemma: a place is larger than what it is taken from.* A name and an index
+each have a size. So the inference of a place comes to an end when it goes on
+with the place before the last field or index.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.rangeAnnotation MojoGrimoire.Parse.TyEnv.rangeArgOutside
 *An overloaded name in a type.* A range value used to initialize a
 variable or parameter whose annotation names the overloaded function
@@ -74,4 +80,8 @@ MojoGrimoire.Check.bindsSourceName 11252559561738792655
 MojoGrimoire.Check.typeNameError 12858279880125092598
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
+
+MojoGrimoire.Parse.sizeOf_name_pos 7187730299064532334
+
+MojoGrimoire.Parse.sizeOf_expr_pos 18232738722171236386
 ```

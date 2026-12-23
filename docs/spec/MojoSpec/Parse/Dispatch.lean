@@ -81,7 +81,8 @@ bindings and the counters of enclosing range loops. A counter
 permits a mutable reference bound directly to it. The discard pattern
 `_` introduces no counter into scope. Inference distinguishes a local `ref` binding from
 a parameter for the resolution of a collection name in a type.
-A subscript has the type of the receiver's elements. In a call to
+A subscript has the type of the receiver's elements, or for a struct that of
+the result of its getter. In a call to
 a range's `__getitem__` or an array's `unsafe_get`, an index is
 inferred without an expected type. A range constructor
 called with the wrong number of arguments supplies no result type.
@@ -203,7 +204,7 @@ MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 15288139264112427485
+MojoGrimoire.Parse.TyEnv.placeTy 1564816188920539553
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
