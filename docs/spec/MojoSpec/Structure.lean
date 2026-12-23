@@ -4,6 +4,7 @@ import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Layout
 import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
+import MojoSpec.Core.Origin
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
@@ -13,6 +14,7 @@ import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
+import MojoSpec.Core.Chain
 import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Number
@@ -44,6 +46,7 @@ import MojoSpec.Core.Graphemes
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
+import MojoSpec.Core.Foreign
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
@@ -52,6 +55,8 @@ import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.ParameterText
+import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
 import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
@@ -62,10 +67,12 @@ import MojoSpec.Parse.Operators
 import MojoSpec.Parse.Brackets
 import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.ArgNames
+import MojoSpec.Parse.Term
 import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
+import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.Patterns
@@ -96,6 +103,7 @@ import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.LibraryKeywords
+import MojoSpec.Parse.FileWrites
 import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
@@ -139,6 +147,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
@@ -154,6 +164,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Decorator "Decorators" MojoSpec.Core.Decorator (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Chain "Chained comparisons" MojoSpec.Core.Chain (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
 
@@ -215,6 +227,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
@@ -233,9 +247,13 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ParameterText "Numbers in the name of a struct" MojoSpec.Core.ParameterText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
@@ -257,11 +275,15 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.ArgNames "The syntax of arguments given by keyword" MojoSpec.Parse.ArgNames (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Term "What a postfix chain reads" MojoSpec.Parse.Term (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Slices "The syntax of slices" MojoSpec.Parse.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 
@@ -306,6 +328,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryKeywords "Keywords in calls of the standard library" MojoSpec.Parse.LibraryKeywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FileWrites "Writing to a file" MojoSpec.Parse.FileWrites (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideExpressions "Members and calls that the types find" MojoSpec.Parse.OutsideExpressions (level := 1)}
 

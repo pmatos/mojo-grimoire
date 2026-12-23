@@ -86,6 +86,7 @@ its result is fresh storage of its own. When operations
 are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
 declared in the order they are made.
+When that type holds pointers, they point to what the call was passed.
 :::
 
 :::readable MojoGrimoire.Elab.shownLast
@@ -108,7 +109,7 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
-MojoGrimoire.Elab.valueRootTy 2626392500018926709
+MojoGrimoire.Elab.valueRootTy 3541091944675992606
 
 MojoGrimoire.Elab.isTempArg 452870463063557742
 

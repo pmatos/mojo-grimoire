@@ -24,13 +24,15 @@ open MojoGrimoire.Core
 
 /-- The files of a program joined into one text: its tokens, the lines of
 each file after those of the files read before it; the mark of the names it
-makes; the errors that names stand for; and each file read, with the lines
-before its own. -/
+makes; the errors that names stand for; each file read, with the lines before
+its own; and the files' names as modules, by their numbers. The main file is the
+module of its own name in whatever directory it lies. -/
 structure JoinedFiles where
   tokens : List Token
   mark : String
   errors : List LinkError
   offsets : List (Nat × List Name)
+  modules : List String
 
 /-- The mark for the names of files of the texts `sources`: `__`, or more
 underscores, so that no text has it before a digit. -/
@@ -181,7 +183,10 @@ def joinFiles (fs : ModuleFiles) : Except LinkError JoinedFiles := do
       (importable.find? (·.2.contains n)).map fun (m, _) =>
         let path := ((m.splitOn ".").flatMap fun x => [Tok.ident x, .sym "."]).dropLast
         ([Tok.ident "from"] ++ path ++ [Tok.ident "import", Tok.ident n, Tok.newline]).map (⟨·, 0⟩)
-    return ⟨library.flatten ++ tokens, mark, w.errors.toList, s.read.map fun (r, _) => (r.offset, r.found.file)⟩
+    return ⟨library.flatten ++ tokens, mark, w.errors.toList, s.read.map fun (r, _) => (r.offset, r.found.file),
+      (List.range s.read.length).map fun k =>
+        let file := ((s.read.find? (·.1.number == k)).map (·.1.found.file)).getD []
+        if k == 0 then file.getLast?.getD "" else ".".intercalate file⟩
 
 /-- The file and the line in it of the line `line` of the joined text. -/
 def JoinedFiles.place (j : JoinedFiles) (line : Nat) : List Name × Nat :=
@@ -197,6 +202,6 @@ def JoinedFiles.errorOf (j : JoinedFiles) (n : Name) : Option LinkError :=
 does the text of one file. -/
 def JoinedFiles.parse (j : JoinedFiles) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseTokens j.tokens).mapError ReadError.syntax
-  subsetProgram j.tokens { raw with mark := j.mark } bodies declared
+  subsetProgram j.tokens { raw with mark := j.mark, modules := j.modules } bodies declared
 
 end MojoGrimoire.Parse

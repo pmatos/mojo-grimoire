@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Core.TextView
+import MojoGrimoire.Core.Vector
 
 /-!
 The types of optional values (#1332).
@@ -29,9 +30,10 @@ def isOptionalTy : Ty → Bool
 
 /-- Whether `s` names a type of the prelude applied to its arguments that
 the program declares as a struct: one of tuples, of optional values, of
-dictionaries, of their pairs or of hashers, or `Slice`. -/
+dictionaries, of their pairs, of sets or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
-  isTupleName s || isOptionalName s || isLibraryName s || s == sliceTyName ||
+  -- A type of vectors is declared in the same way (#1813).
+  isTupleName s || isOptionalName s || isLibraryName s || isVectorName s || s == sliceTyName ||
     s == staticName -- `StaticString` is written with no arguments either.
 
 /-- Whether `t` is a type whose name `isAppliedName` accepts. -/
@@ -59,10 +61,11 @@ def insideHidden : Place → Bool
   | _ => false
 
 /-- The type of the values that the field `f` of the type `t` holds for its
-struct: the elements of the hidden list of an optional value, and `t` for
-any other field. -/
+struct: the elements of the hidden list of an optional value, the lanes of a
+vector, and `t` for any other field. -/
 def heldBy (f : Name) : Ty → Ty
   | .list t => if f == heldField then t else .list t
+  | .array t n => if f == lanesField then t else .array t n
   | t => t
 
 /-- The callee of `a is b`, whose arguments are its operands, until their

@@ -48,11 +48,38 @@ condition counts as known or not in the same way in both.
 In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
 expansion writes such a call with its arguments in the order they are made and
 gives their turns, as for [keyword arguments](semantics-keyword-arguments.md).
+[Default values](semantics-default-values.md) are made at the same time.
+
+## The name that a struct writes
+
+`print(Box(1))` writes `Box[SIMD[DType.int, 1]](x=1)`, but the copy of `Box`
+is a struct with a name of its own, `Box__v1`. So the program that `expand`
+gives says for each copy the name that it writes, in `Program.shown`, which
+`Writable`'s default and `repr` read. The alternative was a field in the
+declaration of a struct, which nearly every test of the checks builds by hand.
+The names of the program's files are in `Program.modules`, because a struct
+deep in such a name says its file. When a parameter has no text in the model,
+such as a list, a program that would write it is outside the subset.
+
+## A parameter declared `Some[K]`
+
+A function with a parameter `x: Some[K]` goes through `expand` as one with a
+type parameter that only the argument gives. `Some[Writer]` stays a `String`,
+as before.
 
 ## Classes of error
 
 The errors that only compile-time code has are five classes
 ([the classes](conformance-classes-comptime.md)).
+
+## Time
+
+The pass asks for the types of many expressions: about 1,500 for one import
+of Lojok. Each is the body of a function beside the declarations read so far.
+Inferring the whole program for each took more than a minute for a file of
+Lojok, so what inference makes of the declarations is kept from one
+expression to the next (`MojoGrimoire.Parse.Ready`) while their signatures
+stay the same, and only the new function is inferred.
 
 ## What waits
 

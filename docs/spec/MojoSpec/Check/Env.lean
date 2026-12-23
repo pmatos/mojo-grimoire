@@ -36,8 +36,8 @@ type, and none for any other type.
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type. A function type's name is
 `def`.
-The type of a view
-is named `Span`, and that of a view of a text `StringSpan`.
+The type of a view is named `Span`, that of a view of a text `StringSpan`, and
+that of a pointer `Pointer`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -66,7 +66,9 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
+elements give no type. An `in` whose right operand cannot be searched is `missingMethod`.
+A chain of comparisons that give no one type passed by value is `typeMismatch`.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -79,11 +81,12 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, those on a table the ones of `tableSig`, and the
-hidden functions of numbers those of `numberSig`. A call that does not fit a
-function of the prelude with one declaration has the signature of `unfitSig`.
-The step that names an element which a loop made itself takes the value and
-gives it back.
+the signatures of `hashSig`, those on a table the ones of `tableSig`, those on
+vectors the ones of `vectorSig`, the hidden functions of numbers those of
+`numberSig`, and those on files, input and arguments those of `inputSig`. A
+call that does not fit a function of the prelude with one
+declaration has the signature of `unfitSig`. The step that names an element
+which a loop made itself takes the value and gives it back.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -119,6 +122,8 @@ or `unprovenConstraint` when they are of a type parameter.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
 `missingMethod`.
+The methods of a pointer have the signatures that the section on them gives, and
+`Pointer(to=p)` that of a method of `p` which gives the pointer.
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
@@ -195,8 +200,8 @@ trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
-and whose result is one or $`\mathsf{None}`,
-and no other. The same holds for a function's result, unless it is
+whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
@@ -251,7 +256,7 @@ MojoGrimoire.Check.fieldOf 5324369628345262979
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 3477229020007914087
+MojoGrimoire.Check.typeName 4404053807430594616
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -259,9 +264,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 13315616520664299398
+MojoGrimoire.Check.callSig 12040314703672788342
 
-MojoGrimoire.Check.methodSig 8712328319192390508
+MojoGrimoire.Check.methodSig 13364380705120332208
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -273,7 +278,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 7971973577768511705
+MojoGrimoire.Check.validTy 11495101596347875093
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 

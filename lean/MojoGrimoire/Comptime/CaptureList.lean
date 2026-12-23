@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Calls
+import MojoGrimoire.Comptime.Expression
 
 /-!
 What the capture list of a function inside another captures (#937).
@@ -11,21 +11,6 @@ that the body uses and no entry names, in the order of their first use
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- Whether a value of the type `t` is made from a constant wherever the
-constant is used. -/
-def madeImplicitly (prog : Program) : Ty → Bool
-  | .list _ | .array .. | .listIter .. => false
-  | .struct s => match findStruct prog s with
-    | some sd => sd.copying == .implicit
-    | none => match writtenTy (.struct s) with
-      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
-      | _ => true
-  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
-    | .list _ | .array .. => false
-    | .struct s => (findStruct prog s).all (·.copying == .implicit)
-    | _ => true
-  | _ => true
 
 /-- Whether a value of the type `t` is trivial: a move leaves the variable as
 it was. -/

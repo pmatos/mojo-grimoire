@@ -77,7 +77,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
     let c ← r.expr static c
     let claim ← conditionClaim c
-    let known := (norm (← get).table false c).truth?
+    let known := (norm (← get).table false (joinChains c)).truth?
     decide_ (some n.toNat) known
     if known.isSome && !(c matches .bool _) then addExtra (.discard c)
     let head : Expr := known.elim c .bool

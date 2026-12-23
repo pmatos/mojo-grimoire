@@ -35,7 +35,7 @@ def outsideOperatorWrite := "a write to a field or element of an operator's resu
 
 /-- Whether the place `p` lies in the result of an operator. -/
 def inOperatorResult : Place → Bool
-  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .deref _ (.binary ..) | .deref _ (.unary ..) | .deref _ (.withDrops (.binary ..) ..) => true
   | .field p _ | .index p _ | .transferred p => inOperatorResult p
   | _ => false
 
@@ -50,11 +50,12 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
     else Expr.typedOutside sc env e
   | .decl _ (.listIter _ (.view _)) none => some outsideLateView
-  | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
+  | .decl _ t init => env.pointersOutside t <|> init.bind (Expr.typedOutside sc env)
+  | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: _)) =>
     (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
-  | .expr e | .discard e => Expr.typedOutside sc env e
+  | .expr e | .discard e => Expr.typedOutside sc env (resultUnused e)
   | .assign p e =>
     writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args

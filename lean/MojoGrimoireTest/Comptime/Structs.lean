@@ -93,4 +93,51 @@ def main():
 "
   ["4 6"]
 
+-- `Writable`'s default names the struct with its parameters; a struct deep in
+-- that name says its file.
+#guard prints "@fieldwise_init
+struct P(Copyable, Writable):
+    var a: Int
+@fieldwise_init
+struct Box[T: Copyable & Deinitable & Writable](Copyable, Writable):
+    var x: Self.T
+@fieldwise_init
+struct V[n: Int, b: Bool, p: P](Copyable, Writable):
+    var x: Int
+def main():
+    print(Box(1), Box(P(2)))
+    print(V[3, True, P(4)](5))
+    print(repr(Box(\"a\")))
+"
+  ["Box[SIMD[DType.int, 1]](x=1) Box[main.P](x=P(a=2))",
+    "V[3 : SIMD[DType.int, 1], True, {4 : SIMD[DType.int, 1]}](x=5)", "Box[String](x='a')"]
+
+-- A static method with a type parameter, called through its struct.
+#guard prints "struct S:
+    @staticmethod
+    def show[T: Writable](x: T):
+        print(x)
+def main():
+    S.show(3)
+    S.show[String](\"a\")
+"
+  ["3", "a"]
+
+-- An argument declared `Some[K]` has a type parameter that only it gives.
+private def some_ : String := "def both(x: Some[Writable], y: Some[Copyable & Writable]):
+    print(x, y)
+def main():
+"
+#guard prints (some_ ++ "    both(1, True)\n    both(\"a\", 2)\n") ["1 True", "a 2"]
+#guard rejected (some_ ++ "    both[Int](1, True)\n") "arityMismatch" "main"
+
+-- A type parameter that the elements of a list give.
+#guard prints "def size[T: Copyable](xs: List[T], x: T) -> Int:
+    return len(xs)
+def main():
+    var xs: List[String] = [\"a\", \"b\"]
+    print(size(xs, \"c\"), size([1], 2))
+"
+  ["2 1"]
+
 end MojoGrimoireTest.Comptime.Structs

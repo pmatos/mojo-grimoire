@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.DefaultValues
 
 /-!
 The structs and functions of the program that a run needs.
@@ -31,7 +31,8 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
 
 /-- Whether the language calls the method `m` without its name in the
 program. -/
-def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to"
+def calledByLanguage (m : Name) : Bool :=
+  m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
@@ -64,18 +65,6 @@ def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Me
   let closure := fd.name.startsWith "__call__" && (names.lookup "self").isSome
   (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (p.name, .dynamic)) ++ names
 
-/-- Copies the decorators, and the default values and the markers of the
-parameters, of `key` to `key'`, in the scope of `names`. -/
-def copyDefaults (r : Reader) (key key' : Name) (names : List (Name × Meaning)) : M Unit := do
-  if let some m := (← get).source.markers.lookup key then
-    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(key', m)] } }
-  if let some ds := (← get).source.decorators.lookup key then
-    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(key', ds)] } }
-  let some ds := (← get).source.defaults.lookup key | pure ()
-  let sc : Scope := { names, within := declScope key }
-  let ds ← ds.mapM fun (x, e) => do pure (x, ← r.expr sc e)
-  modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(key', ds)] } }
-
 /-- The function of index `i` of the program with the parameters `params`, by
 its name there. -/
 def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name := do
@@ -93,9 +82,9 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   let slot := (← get).out.funs.length
   modify fun st => { st with out := { st.out with funs := st.out.funs ++ [sig] } }
   let nth (fds : List FunDecl) (y : Name) := fds.countP (·.name == y)
-  copyDefaults r (overloadName fd.name (nth (st.source.funs.take i) fd.name))
-    (overloadName x (nth ((← get).out.funs.take slot) x)) names
   addTask { slot := .func slot, source := fd, names := bodyNames fd names, refs := env.refs }
+  copyDefaults r (overloadName fd.name (nth (st.source.funs.take i) fd.name))
+    (overloadName x (nth ((← get).out.funs.take slot) x)) fd.params names
   pure x
 
 /-- The functions of the program named `x` that have no parameters in
@@ -159,6 +148,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
   let source := (← get).source
+  unless params.isEmpty do
+    let name := (printedName (← get).out s params).getD ""
+    modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
@@ -175,9 +167,6 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ self)
   let replacedInits ← (sd.replacedInits.map self).mapM (stub r names)
   setStruct i { done with init, replacedInits }
-  let keys := source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)
-  for key in keys.eraseDups do
-    if key.startsWith (s ++ ".") then copyDefaults r key (x ++ (key.drop s.length).toString) names
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
   let methods := sd.methods.zipIdx.filter fun (fd, k) => plain fd.name ((sd.methods.take k).countP (·.name == fd.name))
   let (now, later) := methods.partition fun (fd, _) => calledByLanguage fd.name || promised.contains fd.name
@@ -191,6 +180,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   for (fd, k) in (sd.replacedInits.map self).zipIdx.reverse do
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, [], []⟩
   if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, [], []⟩
+  for key in declaredKeys source do
+    if key.startsWith (s ++ ".") then
+      copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
   pure x
 
 /-- The method of index `k` of the struct that the struct `x` of the program
@@ -214,13 +206,14 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   setStruct i { out with
     methods := out.methods ++ [sig]
     statics := if sd.statics.contains fd.name then out.statics ++ [m] else out.statics }
-  copyDefaults r (s ++ "." ++ overloadName fd.name earlier) (x ++ "." ++ m) names
   addTask { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs }
+  copyDefaults r (s ++ "." ++ overloadName fd.name earlier) (x ++ "." ++ m) fd.params names
   pure m
 
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do
   let st ← get
+  let current := st.current
   let within := match t.slot with
     | .func i => st.out.funs[i]?
     | .init s => st.out.structs[s]?.bind (·.init)
@@ -228,11 +221,14 @@ def readTask (r : Reader) (t : Task) : M Unit := do
     | .method s i => st.out.structs[s]?.bind (·.methods[i]?)
     | .replaced s i => st.out.structs[s]?.bind (·.replacedInits[i]?)
   let some within := within | outside "a body with no place"
+  let owner := ((t.slot.owner st.out).bind fun x => st.structs.lookup x).elim "" (·.1)
+  let types := ", ".intercalate ((t.source.params.filter (·.name != "self")).map (Print.tyText ·.ty))
   let refs := t.refs ++ hiddenRefs ((st.passes.lookup (t.slot.place st.out)).getD [])
-  set { st with reading := t.slot :: st.reading, refs, kept := [] }
+  set { st with
+    reading := t.slot :: st.reading, refs, kept := [], current := s!"{owner}.{t.source.name}({types})" }
   let body ← r.block { names := t.names, within := { within with body := [] }, facts := t.facts, around := t.names.length } t.source.body
   modify fun st' => { st' with
-    out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, refs := st.refs, kept := st.kept }
+    out := setBody st'.out t.slot body, reading := st'.reading.erase t.slot, refs := st.refs, kept := st.kept, current }
 
 /-- Reads the bodies that wait, the next one first. -/
 def drain (r : Reader) : Nat → M Unit

@@ -85,6 +85,16 @@ def failedCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Li
     (refCallee prog env (.call f args)).any (·.1.params.length != args.length)
   if wrong then [.fails] else []
 
+/-- What the type arguments in the name `f` of a call need: `List[S]` and the
+other types of the library that hold values of `S` need what `S` holds, and `S`
+alone needs nothing. -/
+def bracketNeeds (prog : Program) (f : Name) : List Need :=
+  ((decodeInstance f).map (·.2)).getD [] |>.filterMap fun a =>
+    match typeArgTy prog a with
+    | .ok (.list t) | .ok (.array t _) => some (.holds t)
+    | .ok (.struct s) => if isAppliedName s then some (.holds (.struct s)) else none
+    | _ => none
+
 mutual
 /-- What evaluating the expression `e` needs, where it stands as an operand
 that is only read. -/
@@ -114,7 +124,7 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
       | none =>
         let made := (findStruct prog (baseName g)).map fun sd => Need.holds (.struct sd.name)
         let measured := if g == "len" then args.flatMap (operandNeeds prog env "__len__") else []
-        .name g :: made.toList ++ given ++ passed ++ measured
+        .name g :: bracketNeeds prog f ++ made.toList ++ given ++ passed ++ measured
   | .method p m args =>
     let r := match p with
       | .var x => if (env.lookup x).isNone then some (Ty.struct x) else env.lookup x

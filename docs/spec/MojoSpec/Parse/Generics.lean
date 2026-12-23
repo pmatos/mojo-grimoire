@@ -39,7 +39,8 @@ renamed with the type.
 *Rule: what an archetype has.* The archetype of a type parameter has no
 fields and no initializer. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
-archetype, and the comparisons that `Equatable` and `Comparable` promise.
+archetype, the comparisons that `Equatable` and `Comparable` promise, and the
+`__len__` that `Sized` requires.
 Its static methods are its bounds' static methods.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
@@ -66,6 +67,7 @@ of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
+The types of vectors that a call takes or gives count as names it calls.
 :::
 
 ```pins
@@ -89,7 +91,7 @@ MojoGrimoire.Parse.explicitCall 4990404834385370014
 
 MojoGrimoire.Parse.renameCall 17572488661185619091
 
-MojoGrimoire.Parse.boundMethods 4168178267056563040
+MojoGrimoire.Parse.boundMethods 3215310281064131877
 
 MojoGrimoire.Parse.archetype 9122900351695259161
 
@@ -107,7 +109,7 @@ MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
 
 MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
-MojoGrimoire.Parse.programCallNames 15073656582373049830
+MojoGrimoire.Parse.programCallNames 579069041877970346
 
 MojoGrimoire.Parse.withInstances 9701104442702301341
 

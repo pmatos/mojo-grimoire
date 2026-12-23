@@ -126,24 +126,24 @@ where the declaration itself is rejected.
     a constant passed there costs, by the
     [overload rule](../variadic-overloads/README.md).
 
-## Errors with no class yet
+## Classes of the errors
 
-These rejections are part of the rule but no class of
-[diagnostics.json](../../conformance/diagnostics.json) fits, so they are not
-recorded. The model step adds the classes, with these names.
+These rejections have these classes in
+[diagnostics.json](../../conformance/diagnostics.json). A syntax error of the
+model is not recorded.
 
-| Program | Compiler's message | Class to add |
+| Program | Compiler's message | Class |
 | --- | --- | --- |
-| `def f(a: Int, b: Int = a)`, also `self.n`, a local variable | cannot use a dynamic value in default argument | `dynamicDefault` |
-| `def f(a: Int = g())` where `g` raises | cannot call raising function in default argument | `raisingDefault` |
-| `def f(mut a: Int = 1)`, `out`, `*a`, `**k` | '…' arguments must not have defaults | `defaultNotAllowed` |
-| `def f(a: Int = 1, b: Int)` | required positional argument follows optional positional argument; change the ordering | `requiredAfterDefault` |
+| `def f(a: Int, b: Int = a)`, also `self.n`, a local variable | cannot use a dynamic value in default argument | `valueAsType` (`er_dynamic_*`) |
+| `def f(a: Int = g())` where `g` raises | cannot call raising function in default argument | `raisingCall` (`er_raising_*`) |
+| `def f(mut a: Int = 1)`, `out`, `*a`, `**k` | '…' arguments must not have defaults | a syntax error |
+| `def f(a: Int = 1, b: Int)` | required positional argument follows optional positional argument; change the ordering | a syntax error |
 | `def f(a: Int = Int)` | cannot implicitly convert 'Int' type as a value to an instance of 'Int' | `typeMismatch` |
 | a function value for a type with fewer parameters | cannot be converted from 'def f(a: Int, b: Int) thin -> Int' to 'def(Int) thin -> Int' | `typeMismatch` |
 
 A default whose value cannot be computed, such as an index out of range,
-gives `function instantiation failed`, which has no class for constants
-either ([comptime](../comptime/README.md)).
+gives `function instantiation failed`, which is `failedEvaluation`
+([comptime](../comptime/README.md)).
 
 A default for a field of a struct (`var n: Int = 3`) and `**k = …` are syntax
 errors.
@@ -174,9 +174,24 @@ calls.
 
 ## Status
 
-Steps 1 to 3 of #1689 are done. The model takes only a whole number or a
-`Bool` as a default, and not in a trait. Two probes are left out because the
+The [model](../../../docs/decisions/semantics-default-values.md) follows the
+rule. Two probes are left out because the
 model's printer does not write them back as the same program: a `__deinit__`
 with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
-probes on which it disagrees.
+probes on which the model disagrees, by cause:
+
+- forms and types that it lacks: `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
+  `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
+  `Some[...]` (`ge_some*`, `fv_some`), `ex_iter`, `mi_ct_in_type`;
+- `X()` for a bound that promises an initializer, and the initializer that
+  `Defaultable` gives (`tr_init`, `tr_dfl_*`, `ex_defaultable`);
+- a default for a second index (`ex_setitem`), and a function with a default
+  that is no literal as a value (`fv_keep`);
+- a copy between two conversions, which is a gap of the keyword arguments
+  (`random_14`);
+- single cases: `ex_copyinit`, `ex_len`, `mi_infer_type3`, `ty_field_fw`,
+  `ty_notype`.
+
+`random_*` and two more generators gave 1,490 calls and programs that the model
+runs as the compiler does, but for the copies between conversions.

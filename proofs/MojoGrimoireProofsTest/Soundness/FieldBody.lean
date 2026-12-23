@@ -23,7 +23,7 @@ private def relay : FunDecl :=
 private def readOnlyRelay := {relay with params := [{p with conv := .read}]}
 
 private def pair (x y : Int) : Value := .struct "Pair" [("a", .int x), ("b", .int y)]
-private def outer : Env := [("p", ⟨⟨0, []⟩, false, .struct "Outer", false⟩)]
+private def outer : Env := [("p", ⟨⟨0, []⟩, false, .struct "Outer", false, none⟩)]
 
 private def negated : Expr := .unary .neg (.place rightB)
 private def change : FunDecl := {relay with body := [.assign leftA negated]}

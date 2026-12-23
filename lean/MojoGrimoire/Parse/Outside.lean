@@ -30,6 +30,16 @@ inductive ReadError where
   | rejected (r : Check.Rejection)
   deriving BEq
 
+/-- Whether `thin` is among the effects of a function type that the tokens
+start with: `raises`, `thin` and `abi("…")`, in any order. -/
+def thinFollows : List Token → Bool
+  | [] => false
+  | t :: ts =>
+    if t.tok == .ident "abi" then match ts with
+      | _ :: _ :: _ :: ts => thinFollows ts
+      | _ => false
+    else t.tok == .ident "thin" || (t.tok == .ident "raises" && thinFollows ts)
+
 /-- Whether the function type is `thin` whose tokens after its `def` are the
 ones given, with `d` parentheses open. -/
 def isThin : Nat → List Token → Bool
@@ -38,7 +48,7 @@ def isThin : Nat → List Token → Bool
     if t.tok == .sym "(" then isThin (d + 1) ts
     else if t.tok != .sym ")" then isThin d ts
     else if d > 1 then isThin (d - 1) ts
-    else (ts.take 2).takeWhile (fun u => u.tok == .ident "raises" || u.tok == .ident "thin") |>.any (·.tok == .ident "thin")
+    else thinFollows ts
 
 /-- The line of the first function inside a function, `lambda`, or function
 type that is not `thin`, among the tokens after `before` at the depth `d` of
