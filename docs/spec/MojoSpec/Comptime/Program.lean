@@ -19,8 +19,8 @@ of this chapter.
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type parameter of a static method, an
-argument declared `Some[K]`, or a statement of compile time. Any other program
-stays as it is.
+argument declared `Some[K]`, or a statement of compile time, or when it imports
+a question about the build. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened

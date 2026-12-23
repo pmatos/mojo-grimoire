@@ -121,6 +121,13 @@ private def readBack (t : String) : Option String :=
   "def(Int, /, b: Int) thin -> None", "def(a: Int, b: Bool = True, /) thin -> None",
   "def(*, a: Int = -1, b: Int) thin -> None"].all fun t => readBack t == some t
 
+-- A name in backticks.
+#guard runWith ["def h(`if`: Int, a: Int):", "    print(`if`, a)"] ["h(a=1, `if`=2)", "h(1, `a`=2)"] ==
+  some (.finished ["2 1", "1 2"])
+#guard runWith [] ["var `` = 1"] == none
+#guard runWith [] ["var `a = 1"] == none
+#guard runWith [] ["var `a", "b` = 1"] == none
+
 /-- A generic function of two type parameters. -/
 private def t : List String :=
   ["def t[T: Writable & Copyable, U: Writable & Copyable](a: T, b: U):", "    print(a, b)"]
