@@ -31,26 +31,7 @@ theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = tru
     rw [init] at parts
     have eligible : initializerEligible prog sd fd = true := parts
     have signature := (initializerEligible_parts eligible).2.1
-    rw [(Check.findStruct_some found).2] at signature
+    rw [found.name] at signature
     exact .inr ⟨fd, rfl, eligible, Check.callSig_initializer found init signature⟩
-
-/-- The fragment and the checker give a place of fields the same type. -/
-theorem typeOfPath_of_pathTy {prog : Program} {t : Ty} : ∀ {p : Place} {u : Ty},
-    pathTy prog t p = some u → typeOfPath prog t p = some u
-  | .var _, u, h => h
-  | .field q f, u, h => by
-    simp only [pathTy] at h
-    split at h
-    · rename_i s hq
-      have hq' := typeOfPath_of_pathTy hq
-      simp only [typeOfPath, hq', Option.bind_some]
-      cases found : findStruct prog s with
-      | none => simp [found] at h
-      | some sd =>
-        simp only [found, Option.bind_some] at h
-        rw [Check.fieldOf_found found h]
-        rfl
-    · cases h
-  | .index .., _, h | .transferred _, _, h => by simp [pathTy] at h
 
 end MojoGrimoire.Soundness

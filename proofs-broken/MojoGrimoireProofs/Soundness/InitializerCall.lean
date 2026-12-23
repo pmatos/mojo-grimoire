@@ -90,7 +90,7 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
 whole struct and can overwrite only the caller's scalar variables. -/
 theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {params : List Param}
     {vars : List VarState} {env : Env} {m : Machine} {args : List Expr} {n : Nat}
-    (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
+    (ok : checkProgram prog = .ok ()) (found : Check.Declares prog sd.name sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (each : ∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true)
     (argsRun : ArgsRun prog vars env {fd with params} args)

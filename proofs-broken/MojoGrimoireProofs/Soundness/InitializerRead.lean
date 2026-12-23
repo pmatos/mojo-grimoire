@@ -65,7 +65,7 @@ theorem readReceiverField {m : Machine} {loc : Nat} {val : Value} {pending : Lis
   have lookup : (receiverEnv name loc rest).lookup "self" =
       some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
   obtain ⟨v, sv, read⟩ := fieldValue (prog := prog) (m := m) lookup
-    (by simp [partAt, slot, Value.get]) path.steps part (whole.toScalar scalar) fuel
+    (by simp [partAt, slot, Value.get]) path.declared path.steps part (whole.toScalar scalar) fuel
   exact ⟨v, .scalar sv, read⟩
 
 end MojoGrimoire.Soundness

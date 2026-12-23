@@ -1,7 +1,7 @@
 import MojoGrimoireTest.Soundness.ListCallOutcome
 import MojoGrimoireProofs.Check.ListPassing
 import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ScalarLocals
+import MojoGrimoireProofs.Soundness.ListLiteral
 import MojoGrimoireProofs.Soundness.ScalarArgCheck
 import MojoGrimoireProofs.Check.ElementRead
 
