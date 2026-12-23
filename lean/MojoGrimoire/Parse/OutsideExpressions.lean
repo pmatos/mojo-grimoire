@@ -81,7 +81,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
   | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
-      some "a static method called through a value" else none
+      some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value

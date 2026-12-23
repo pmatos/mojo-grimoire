@@ -27,6 +27,16 @@ setter then changes that place itself. Any other index is a value built
 for the call, and the setter changes only that copy.
 :::
 
+:::readable MojoGrimoire.Interp.indexedRef (pin := MojoGrimoire.Interp.Result.read)
+*An indexed place.* A list or array index locates the element at
+that position. The one lane of an `Int` shares its location, and that of a
+number that only literals make is an `Int`. A range
+subscript gives an integer value. In `r[i][0]`, the range is located
+before evaluating `i` and read after it. The resulting integer is
+fixed before its lane index is evaluated. A reference to that lane
+requires a temporary.
+:::
+
 ```pins
 MojoGrimoire.Interp.plainIndex 5231697466794295802
 
@@ -37,4 +47,8 @@ MojoGrimoire.Interp.byRef 902222520146227621
 MojoGrimoire.Interp.refIndices 12676003229828564566
 
 MojoGrimoire.Interp.byRefIndices 2449144994136085699
+
+MojoGrimoire.Interp.indexedRef 12559677530984718095
+
+MojoGrimoire.Interp.Result.read 11173268804495183915
 ```
