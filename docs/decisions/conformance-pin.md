@@ -92,9 +92,11 @@ results in `docs/conformance/appendix/`, one `.json` file for each example. The
 built). It fails when the model gives an example's recorded result, and prints
 the files to delete, or the command that records a corrected example. A PR that
 adds an entry, or changes its example, records it. One file for each example
-keeps PRs that fix different gaps from conflicting. Rejected: running the
-compiler in the check, which takes about a minute and which CI does not
-install.
+keeps PRs that fix different gaps from conflicting. The check ignores a result
+whose entry is gone, and `record` with no entry named deletes it: otherwise a
+PR that deletes an entry would fail once another merges with its result.
+Rejected: running the compiler in the check, which takes about a minute and
+which CI does not install.
 
 Many examples leave out the declarations that the text describes. Such an
 example has a companion in `docs/conformance/appendix/`: a whole program with

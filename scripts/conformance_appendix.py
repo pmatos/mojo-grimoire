@@ -21,6 +21,8 @@ Usage:
       [--model MODEL] [ENTRY...]
       The same, and also writes the compiler's results of each example to
       docs/conformance/appendix/, in a `.json` file named as its companion.
+      With no ENTRY it deletes the results whose example is gone. `check`
+      ignores those, so that a PR that deletes an entry never fails on them.
   scripts/conformance_appendix.py check [--jobs N] [--model MODEL] [ENTRY...]
       Compares the model with the recorded results, and needs no compiler. It
       says which files to delete, or to correct, for each example on which
@@ -121,19 +123,19 @@ def load(entries: list[Path]) -> tuple[list[Example], list[str]]:
     return examples, problems
 
 
-def unused(entries: list[Path]) -> list[str]:
-    """The companions and recorded results of no example."""
+def unused(entries: list[Path], extension: str) -> list[Path]:
+    """The companions, or the recorded results, of no example."""
     used = {
         companion(entry, number, extension)
         for entry in entries
         for number in range(1, len(EXAMPLE.findall(entry.read_text())) + 1)
-        for extension in ("mojo", "json")
     }
-    return [
-        f"{path.relative_to(ROOT)}: no such example"
-        for path in sorted(COMPANIONS.glob("*"))
-        if path not in used
-    ]
+    return sorted(set(COMPANIONS.glob(f"*.{extension}")) - used)
+
+
+def unused_companions(entries: list[Path]) -> list[str]:
+    paths = unused(entries, "mojo")
+    return [f"{path.relative_to(ROOT)}: no such example" for path in paths]
 
 
 # --- comparing ------------------------------------------------------------
@@ -219,7 +221,10 @@ def check(
 ) -> int:
     examples, problems = load(entries)
     if whole:
-        problems += unused(entries)
+        problems += unused_companions(entries)
+    if whole and keep:
+        for path in unused(entries, "json"):
+            path.unlink()
     mojos = [new] + ([old] if old else [])
     patterns = load_patterns()
     agreeing = changed = 0
@@ -329,7 +334,7 @@ def advice(example: Example, found, ours: Result, model: Path) -> str | None:
 def check_kept(jobs: int, model: Path, entries: list[Path], whole: bool) -> int:
     examples, problems = load(entries)
     if whole:
-        problems += unused(entries)
+        problems += unused_companions(entries)
 
     def one(example: Example) -> str | None:
         found = kept(example)

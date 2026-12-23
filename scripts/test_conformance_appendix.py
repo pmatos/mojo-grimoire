@@ -229,14 +229,21 @@ class Appendix(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(wanted, out)
 
-    def test_a_result_of_no_example_is_found(self):
+    def test_recording_deletes_a_result_of_no_example(self):
         self.entry("1-a", MAIN)
         self.compiler = {"new": finished("2")}
         self.run_tool("record")
         (self.root / "entries" / "1-a.md").unlink()
-        code, out = self.run_tool("check")
-        self.assertEqual(code, 1)
-        self.assertIn("companions/1-a.json: no such example", out)
+        self.entry("2-b", MAIN)
+        self.assertEqual(self.run_tool("record")[0], 0)
+        self.assertFalse((self.root / "companions" / "1-a.json").exists())
+
+    def test_results_of_a_deleted_entry_do_not_fail_the_check(self):
+        self.entry("1-a", MAIN)
+        self.compiler = {"new": finished("2")}
+        self.run_tool("record")
+        (self.root / "entries" / "1-a.md").unlink()
+        self.assertEqual(self.run_tool("check")[0], 0)
 
     def test_a_recorded_crash_and_syntax_error_are_compared(self):
         self.entry("1-a", MAIN, text="The compiler crashes.")
