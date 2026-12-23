@@ -149,7 +149,7 @@ the last rows.
 | no such case: `unknownAttribute` | 'zz' is not a case of 'E' | `ic_and`, `op_Some` |
 | a `guard` that goes on: `guardFallsThrough` | guard 'else' block must not fall through | `gd_fallthrough` |
 | a field twice: none yet | keyword argument 'x' was already used; remove the duplicate | `st_dup_field` |
-| a runtime value in `comptime match`: none yet | cannot use a dynamic value in 'match' subject | `cm_runtime` |
+| a runtime value in `comptime match`: `valueAsType` | cannot use a dynamic value in 'match' subject | `cm_runtime` |
 | a name returned as a reference that can change: none yet | cannot return reference with incompatible origin mutability: ... | `rs_ret_ref` in [match](../match/README.md) |
 
 ## Forms the parser rejects

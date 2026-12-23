@@ -26,10 +26,21 @@ a value. A tuple literal holds only places when each of its elements is a
 place, or such a literal.
 :::
 
-:::readable MojoGrimoire.Parse.takenPart MojoGrimoire.Parse.holdTuple
+:::readable MojoGrimoire.Parse.Stmt.reads MojoGrimoire.Parse.Expr.reads MojoGrimoire.Parse.Expr.listReads MojoGrimoire.Parse.Place.reads
+*Definition: a statement that reads a name itself.* A statement reads the
+variables that it names wherever its own expressions are evaluated each time
+that it runs: the iterable of a `for` and the condition of an `if` are among
+these. The blocks that it holds, the condition of a `while`, the arms of a
+conditional expression and the right operand of `and` or `or` are not.
+:::
+
+:::readable MojoGrimoire.Parse.takenPart MojoGrimoire.Parse.holdTuple MojoGrimoire.Parse.heldPart MojoGrimoire.Parse.takeApart MojoGrimoire.Parse.bindPart?
 *Rule: how the parts are taken.* A value, such as the result of a call, a
 transfer `t^` or a literal with some element that is a value, becomes a
-tuple of its own, and each element moves out of it. A place is held by
+tuple of its own, and each element moves out of it. With `var`, the whole
+tuple moves once, element by element, and an element whose name a later
+statement reads itself is in its variable by that move. The transfer in `var a, b = t^` is that same
+move. A place is held by
 reference, and each element is copied out of it. A literal of places alone is
 built first, and then its elements are copied out of it as out of a place, so
 `var a, b = (x, y)` copies `x` and `y` twice each. An inner pattern takes its
@@ -37,9 +48,13 @@ element the way the pattern around it takes its own.
 :::
 
 :::readable MojoGrimoire.Parse.unpackStmt MojoGrimoire.Parse.inferUnpack
-*Rule: a part that no name keeps.* An element that `_` takes, or a variable
-that the program never names again, stays in a tuple whose elements move out.
-What stays there dies with the tuple, after the other elements have moved.
+*Rule: a part that no name keeps.* Once a `var` pattern has moved the whole
+tuple, it looks at its names in order. An element whose variable no later
+statement of the block reads itself moves into it, a second move, and dies
+there when the program never names it again. An element
+for `_` dies where it is. An element with a pattern of its own is taken apart
+at its turn, by the same rule, so its parts move once more. In a pattern
+that assigns to places, what no place takes dies with the tuple.
 :::
 
 :::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.keptName MojoGrimoire.Parse.keptTarget MojoGrimoire.Parse.keptTargets
@@ -62,10 +77,26 @@ bound to the part `*b`.
 *Rule: a pattern in a loop.* In `for a, b in xs`, each name is a reference to
 a part of the element that the round visits, and cannot change it.
 `for var a, b in xs` copies the parts of a borrowed element into variables,
-and moves them out of an element that the loop owns.
+and moves them out of an element that the loop owns, as `var a, b = e` does
+of a value. An element that the loop owns gets its name with no further move
+only when a statement of the body reads the name itself.
 :::
 
 ```pins
+MojoGrimoire.Parse.Stmt.reads 6865109894917455943
+
+MojoGrimoire.Parse.Expr.reads 18198408132646618798
+
+MojoGrimoire.Parse.Expr.listReads 18377551224028277682
+
+MojoGrimoire.Parse.Place.reads 18206409676629069548
+
+
+MojoGrimoire.Parse.heldPart 3032723508181287943
+
+MojoGrimoire.Parse.takeApart 15824947142132958965
+
+MojoGrimoire.Parse.bindPart? 18316411152460222027
 
 MojoGrimoire.Parse.Place.names 10250675709531339377
 
@@ -85,9 +116,9 @@ MojoGrimoire.Parse.placeOrPlaces 17556754393362087290
 
 MojoGrimoire.Parse.takenPart 11291623690626473498
 
-MojoGrimoire.Parse.holdTuple 1149391947144529003
+MojoGrimoire.Parse.holdTuple 5162983342432442963
 
-MojoGrimoire.Parse.unpackStmt 11599021128010389567
+MojoGrimoire.Parse.unpackStmt 5134927042357367932
 
 MojoGrimoire.Parse.inferUnpack 4969137229103464582
 
@@ -105,5 +136,5 @@ MojoGrimoire.Parse.unpackError 8742041389806357423
 
 MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
-MojoGrimoire.Parse.TyEnv.loopTuple 2013390873233272127
+MojoGrimoire.Parse.TyEnv.loopTuple 17203268273216930335
 ```

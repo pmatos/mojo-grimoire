@@ -174,27 +174,13 @@ is a value behind a subscript, not a place of its own.
 
 These messages match no pattern of
 `tests/conformance/diagnostics.json`, so their probes record no class.
-Each states a condition of a library function that the program breaks, so
-the class `violatedConstraint` fits all but the last. The step that
-models vectors proposes it.
+The first states a condition of a library function that the program breaks, so
+the class `violatedConstraint` fits it, as it does the other messages of this
+kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 
 | Message | Probes |
 | --- | --- |
-| `Strict inequality is only defined for Scalars`, or `Greater than or equal` | `q_lt`, `h_ltvar`, `f_min3`, `r_bad_890006` |
-| `must be a scalar; use the fill keyword` | `c_bool_splat`, `x_splat_bool_int`, `q_meth_bool` |
 | `SIMD vector length must be a power of two` | `c_len3`, `s_slice_3`, `y_len3_op` |
-| `The SIMD types must be identical or else the exponent must be a scalar` | `o_pow_other`, `o_litpow` |
-| `expected a scalar type` | `k_int_vec`, `cv_int32_UInt8` |
-| `constructing from an Intable value requires an integral dtype` | `k_float_vec`, `cv_float32_Float64` |
-| `the simd type must be bool` | `s_select_int` |
-| `The element type of the vector must be integer or boolean` | `r_and_float` |
-| `output width must be a positive integer less than simd size` | `s_slice_oob`, `s_slice_neg` |
-| `offset must be a multiple of the subvector's size` | `s_insert`, `s_insert_oob` |
-| `the simd width must be at least 2` | `s_split1` |
-| `Constraint: -length <= shift < length` | `s_rot4` |
-| `shift must be greater than or equal to 0 and less than equal to the length` | `s_shift5` |
-| `size of the mask must match the output SIMD size` | `s_shuffle_few` |
-| `invalid index in the shuffle operation` | `s_shuffle_neg` |
 | `invalid call to '__getitem__'`, for a slice | `l_slice` |
 
 ## The model

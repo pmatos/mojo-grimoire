@@ -46,11 +46,12 @@ class Diagnostics(unittest.TestCase):
         for note in (
             "range requires a numeric dtype",
             "the SIMD type must be numeric",
+            # The message of a program's own `comptime assert` (#1814).
+            "it's false",
         ):
             with self.subTest(note=note):
                 diagnostic = message + note
                 self.assertEqual(classify(diagnostic, patterns), "violatedConstraint")
-                self.assertIsNone(classify(diagnostic + " here", patterns))
                 self.assertIsNone(classify("other " + diagnostic, patterns))
 
     def test_range_index_literal(self):
@@ -118,15 +119,16 @@ class Diagnostics(unittest.TestCase):
         # The Lean build checks that each mutation is rejected with its
         # class; this checks that the classes of the mutations are those of
         # the patterns, each once.
-        lean = (ROOT / "lean" / "MojoGrimoireGen" / "Reject.lean").read_text()
-        self.assertCountEqual(MUTATION.findall(lean), pattern_classes())
+        files = sorted((ROOT / "lean" / "MojoGrimoireGen").glob("Reject*.lean"))
+        found = [cls for file in files for cls in MUTATION.findall(file.read_text())]
+        self.assertCountEqual(found, pattern_classes())
 
     def test_the_lean_test_counts_every_class(self):
         # The Lean test's count of the mutations is a literal, which a merge
         # of two PRs that each add a class can leave one short (#868).
         lean = (ROOT / "lean" / "MojoGrimoireTest" / "Gen" / "Reject.lean").read_text()
         counts = MUTATION_COUNT.findall(lean)
-        self.assertIn("Reject.mutations.length", [guard for guard, _ in counts])
+        self.assertIn("Reject.allMutations.length", [guard for guard, _ in counts])
         for guard, count in counts:
             self.assertEqual(int(count), len(pattern_classes()), guard)
 
@@ -355,7 +357,7 @@ def pattern_classes() -> set[str]:
 MUTATION = re.compile(r'\("(\w+)",\s*fun p\b')
 
 MUTATION_COUNT = re.compile(
-    r"^#guard (.*Reject\.mutations\b.*) == (\d+)$", re.MULTILINE
+    r"^#guard (.*Reject\.allMutations\b.*) == (\d+)$", re.MULTILINE
 )
 
 

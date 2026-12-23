@@ -154,8 +154,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     let m ← r.meaning sc t e
     match m with
     | .value .. => pure m
-    | .type _ | .family _ => reject sc (.typeMismatch t .unknown)
-    | _ => reject sc (.unclassed "a value that is no constant")
+    | _ => reject sc (.typeMismatch t .unknown)
 
 /-- The values of the parameters `sig` of the declaration `g`: the arguments
 in brackets `args`, then what `infer` finds for those that are open, then the
@@ -200,7 +199,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     match proved? sc.facts (claimOf st.table claim) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
-    | none => if st.checking then reject sc (.unclassed "lacking evidence to prove a claim")
+    | none => if st.checking then reject sc (.unprovenConstraint g)
   pure all
 
 /-- The type of each parameter of `ps` that one of the arguments `args` of a

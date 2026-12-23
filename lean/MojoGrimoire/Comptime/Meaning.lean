@@ -85,9 +85,9 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
         if t == .unknown || t == fd.result then return .value e fd.result
   addExtra (checks t)
   modify fun st => { st with fresh := st.fresh + 1 }
-  if markIn? [e] |>.isSome then return .value (.call (← marked (.unclassed "a value with an error")) []) t
+  if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
   match typeWhere st.out (declScope sc.within.name) id t e with
-  | none => pure (.value (.call (← marked (.unclassed "a value of no type")) []) t)
+  | none => pure (.value (.call (← marked .failedEvaluation) []) t)
   | some (u, _) =>
     let u := settledTy u
     let n := match norm st.table false e, u with
@@ -153,7 +153,7 @@ def sizeOf (e : Expr) : M Nat := do
 
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
-  let .family g := m | reject sc (.unclassed "arguments in brackets of what takes none")
+  let .family g := m | reject sc (.arityMismatch "" 0 args.length)
   let p := (← get).source
   if p.structs.any (·.name == g) then
     let params ← bindParams r sc g ((signature? p g).getD {}) [] args
@@ -253,7 +253,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   match e with
   | .call "$if" [c, a, b] =>
     if let some ma ← typeOrTraits? r sc a then
-      let .value c _ ← r.meaning sc .bool c | reject sc (.unclassed "a condition that is no value")
+      let .value c _ ← r.meaning sc .bool c | reject sc (.typeMismatch .bool .unknown)
       return ← if c == .bool true || c == .call "Bool" [.bool true] then pure ma else r.meaning sc t b
   | .binary op a b =>
     if op == .bitAnd then

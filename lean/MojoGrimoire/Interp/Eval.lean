@@ -90,9 +90,10 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .transfer p => do take (← placeRef prog n env p)
     | .unary .invert a => do
       invertedResult prog (callFun prog n · ·) (destroy prog n) (← evalResult prog n env a)
-    | .unary op a =>
-      if op.isArithmetic || a matches .place _ then do unary op (← evalExpr prog n env a)
-      else do testedResult op (← evalResult prog n env a) fun v => destroy prog n v
+    | .unary op a => match op.isArithmetic, a with
+      | true, _ => do unary op (← evalExpr prog n env a)
+      | _, .place p => do unary op (← (← placeResult prog n env p).read)
+      | _, _ => do testedResult op (← evalResult prog n env a) fun v => destroy prog n v
     | .binary .and a b => evalLogic prog n env false a b [] []
     | .binary .or a b => evalLogic prog n env true a b [] []
     | .binary op a b => do

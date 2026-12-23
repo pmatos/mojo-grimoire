@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.ViewMethods
+import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
@@ -213,13 +214,16 @@ fill value, `extend` from a span and a strided slice give `noMatchingMethod`. Al
 elements are not `Equatable`. The other methods that a type lacks, and `copy` on
 `None` or a function, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
-that two fit equally well `ambiguousCall` (#417, #761). -/
+that two fit equally well `ambiguousCall` (#417, #761). `$takeFirst` of
+any other value gives the value, for the name of a loop that made it (#1825). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
+  if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
+    pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>

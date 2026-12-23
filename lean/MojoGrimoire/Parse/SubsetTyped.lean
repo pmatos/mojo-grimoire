@@ -150,11 +150,10 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
       Stmt.blockTypedOutside sc env' k' rest
     let (source, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env source)
     let storage := t.getD .unknown
-    unless (storage matches .list _ | .array .. | .listIter ..) || (rangeType? storage).isSome ||
-        storage == invalidRangeResult do throw (k, .loopHeader)
-    unless env.coveredBinding sc.prog b source storage do throw (k, .expression outsideBinding)
-    let inner := (env.forLoop sc.prog x source storage (env.refResult sc.prog source) b).inner
-    foundTyped k (Expr.typedOutside sc env source)
+    unless storage == invalidRangeResult || env.walkable sc.prog source storage do throw (k, .loopHeader)
+    unless env.bindable sc.prog b source storage do throw (k, .expression outsideBinding)
+    let inner := (env.forLoop sc.prog x source storage b).inner
+    (iteratorLeaves 64 source).forM fun e => foundTyped k (Expr.typedOutside sc env e)
     if let .place p := source then
       if b == .ref && env.valueRooted sc.prog p then throw (k, .expression outsideValueLoop)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body

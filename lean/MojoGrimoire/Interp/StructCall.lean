@@ -108,10 +108,12 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
 an owned traversal removes from its list, or a case of a `match` from the
-value that holds it (`$takeFirst`, #1594, #1810), with or
-without the places that die around it. -/
+value that holds it (`$takeFirst`, #1594, #1810), with or without the places
+that die around it. A loop that made the element itself only names it
+(#1825). -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
+  | .method (.transferred _) "$takeFirst" _ => false
   | .method _ "$takeFirst" _ => true
   | e => e.asTransfer matches .transfer _
 
@@ -214,6 +216,11 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure v) []
     return .value v
   let r ← ev.placeRef p
+  if m == "$takeFirst" && p matches .transferred _ then
+    let v ← take r
+    dropPre
+    fin 0 [] (pure v) []
+    return .value v
   if m == "$move_at" || m == "$swap_at" then
     let ks ← args.mapM fun e => do asInt (← ev.expr e)
     let es := ks.map fun k => { r with path := r.path ++ [.elem k.toNat] }

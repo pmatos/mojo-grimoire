@@ -288,13 +288,10 @@ square brackets take it too, and so does a keyword of a subscript that
 names the parameter of the new value. A missing argument and a positional argument
 too many stay `arityMismatch`.
 
-## Compile-time errors with no class
+## Errors of compile-time code
 
-The errors that only compile-time code has, such as "lacking evidence to prove
-correctness" and a failed `comptime assert`, have no class yet (#1814). Their
-probes record none, and the model gives `unclassed` for each. The README of
-each folder that [the rule](../../tests/sweep/comptime/README.md) names lists
-the messages. A class for each is the human's to choose.
+See [compile-time code](conformance-classes-comptime.md) for the classes
+that only such code has, and for the messages it shares with older classes.
 
 ## Patterns and types with cases
 
