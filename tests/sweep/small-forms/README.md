@@ -197,8 +197,7 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
   (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
 - `(a, b) := …` (`wb_unpack`);
 - a static method called through a value (`st_inst*`, `st_self`) or used as one
-  (`st_value`);
-- an import that the model does not know (`doc_before_import`).
+  (`st_value`).
 
 On decorators it is behind on purpose:
 
