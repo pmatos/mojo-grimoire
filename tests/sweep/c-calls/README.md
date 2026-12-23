@@ -96,7 +96,8 @@ of `read` arguments, as `print` has, copies, deaths
    - A function that the program exports is not one to call by name: a call
      that can run of a C function whose name is the symbol of an exported
      function is `conflictingSignature`, even if the kinds agree or nothing
-     calls the exported one (`export_*`).
+     calls the exported one (`export_*`). An exported function is compiled
+     whether or not `main` reaches it (`export_comptime_*`).
    - The library calls C functions too, and those count: a call of `close`
      or `write` that differs from the library's is rejected in a program that
      only prints (`lib_close`, `lib_write`) and accepted in one that does not
