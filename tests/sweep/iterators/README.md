@@ -39,6 +39,12 @@ and then moved a fixed number of times.
      of these functions are `noMatchingInit` (`rv_str`, `rv_tuple`,
      `rv_enum2`, `rv_zip`, `rv_rv`), a list literal is `ambiguousCall`
      (`rv_lit`).
+   - `reversed` of a range walks the numbers of the range from its last one,
+     whatever its step (`rr_neg`, `rr_i8c`), also next to the bounds of its
+     type (`rr_ov`, `rr_ov2`). An empty range stays empty (`rr_empt`,
+     `rr_zero`). A range of `Float64` works too, with the values that its
+     elements have by position (`rr_f`). The result is a range of a type of
+     its own (`rr_ty`, `rr_ty2`) with a length (`rr_len`).
    - Other arguments that do not fit are `noMatchingInit` (`en_int`,
      `en_none`, `en_noitertype`, `en_kwbad`). The parameters are `iterable`
      and, of `reversed`, `value` (`en_kwiter`, `rv_kw_2`).
@@ -64,11 +70,24 @@ and then moved a fixed number of times.
    | `filter(it, f)` | takes one, moves it once, calls `f`; if `True` moves it once more, else destroys it and takes the next |
 
    Then the loop binds it:
-   - one name, `p` or `var p`: every part of the tuple is moved once;
+   - one name, `p` or `var p`: no move when a statement of the body reads
+     the name itself, even only a part of it (`nm_e_p1`, `nm_eo_ref`,
+     `en_MVp`, `lv_use`). A read inside a block that the body holds, in the
+     condition of a `while`, in an arm of a conditional expression or in the
+     right operand of `and` or `or` does not count, whether it runs or not
+     (`lv_if`, `lv_loop`, `lv_whilec`, `lv_tern`, `lv_and`, `lw_try`). The
+     iterable of a `for`, the condition of an `if`, and a statement after one
+     that may leave the body do (`lw_inner`, `lv_ifret`, `lw_contT`). Without
+     such a read every part is moved once more, and the tuple dies
+     before the body when nothing uses it at all (`mt_en_p`, `mt_en_vp`).
+     This holds for any loop that owns its elements, such as `for p in xs^`
+     (`mt_L_o_p`, `zmforx`);
    - a pattern, `i, x`: no move. The names are references into the tuple,
      which lives in a hidden temporary;
-   - `var i, x`: every part is moved once, then each part once more into
-     its own variable, in order.
+   - `var i, x`: as `var i, x = e` ([tuples](../tuples/README.md), rule 6):
+     every part is moved once, then a part whose name no statement reads
+     itself once more, and one that nothing uses dies there (`lt_pat`,
+     `lt_pat2`, `lt_pat3`).
 
    A tuple inside a tuple moves part by part, first to last. So
    `for i, x in enumerate(xs)` copies each element and moves the copy
@@ -112,10 +131,21 @@ and then moved a fixed number of times.
    - The result of a function over an owned list has only the version that
      owns: `zip(a, enumerate(b^))` is `implicitCopy` (`zx_b_eno`).
      `enumerate(b)` has both (`zx_b_en`, `zx_o_en`).
-6. **References.** The iterator holds a reference to the list, so two of
-   them to one list that can change are `argumentExclusivity`: `zip(xs,
-   xs[1:])` (`zp_slice`). `zip(xs, xs)`, and a list that a function only
-   reads, are fine (`zp_same`, `zp_ro_slice`).
+6. **References.** An iterator holds a reference to what it walks.
+   `enumerate(xs)`, `reversed(xs)` and a slice `xs[a:b]` can change `xs` by
+   it if `xs` can change; `zip(xs, …)`, `map(xs, f)` and `filter(xs, f)`
+   only read `xs`. An iterator made of another one holds what that one
+   holds. Two arguments of one `zip` that refer to the same place are
+   `argumentExclusivity` when one of them can change it: `zip(xs,
+   enumerate(xs))` (`hz_x0`), `zip(reversed(xs), reversed(xs))` (`hz_x4`),
+   `zip(xs, map(reversed(xs), f))` (`hz_y5`), `zip(xs, xs[1:])`
+   (`zp_slice`).
+   - `zip(xs, xs)`, `zip(map(xs, f), xs)` and `zip(enumerate(zip(xs, ys)),
+     xs)` only read it and are fine (`zp_same`, `hz_x6`, `hz_y1`), and so is
+     any call on a list that a function only reads (`zp_ro_slice`, `hz_ro`)
+     or on a copy (`hz_x20`).
+   - Two elements of one list count as the same place, whatever their
+     indices (`hz_x13`), and two fields do not (`hz_x15`).
 7. **`iter` and `next`.** `var it = iter(xs)` makes an iterator.
    `next(it)` gives a **copy** of the next element of a borrowed list, so
    changing what it gives leaves the list alone (`it_next`, `nx_T`,
@@ -146,4 +176,21 @@ and then moved a fixed number of times.
 
   | Program | The compiler's first error |
   | --- | --- |
+  | `reversed` of a range of an unsigned type, or of a range that is reversed | `function instantiation failed` |
   | `for i, x in enumerate(xs)` and `next(iter(xs))` with a borrowed list of a type that only moves | `function instantiation failed` |
+
+## In the model
+
+`Parse/IteratorCalls` chooses the version (rule 5) and `Parse/Iterators`
+gives the steps of a loop (rules 2 to 4). Not modelled yet:
+
+- an iterator of others as a value: `var it = enumerate(xs)`, `List(it)`,
+  `iter(xs)` and `next(it)` of a list, `reversed` of a range outside a loop;
+- `filter` inside `zip` after another iterable (`i2_5`);
+- patterns that mix `var` or `ref` with plain names, `i, var x`;
+- a `lambda` as the function of `map` and `filter` (#937);
+- loops over a `Dict`, a `Set`, an `Optional` or a type with an iterator of
+  its own inside these functions, and `std.itertools`;
+- the names of parameters other than `start` (#1740);
+- the moves that an owned array costs, and a list that dies before the body
+  of a loop over it that names nothing (`mt_L_p`, `mt_rv_p`).

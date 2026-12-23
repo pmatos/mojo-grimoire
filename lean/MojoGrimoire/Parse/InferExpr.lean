@@ -39,7 +39,7 @@ that does not fit `Int`: it keeps its own type, so its copies come first (#338, 
 literal compared with an array or a list takes that operand's type when it
 fits (`MojoGrimoire.Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first, as in Mojo: inference gives that type to what
+the type `t` of the first: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
 takes the type of its elements (#46). Passed to the built-in `len`, a
@@ -289,7 +289,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .callValue _ c args =>
     let (c', t) := inferExpr prog env .unknown c
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t
-    (e, if t == env.invalidRange then t else u)
+    (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
 /-- Infers inside the arguments `args` of a call, passed to the parameters

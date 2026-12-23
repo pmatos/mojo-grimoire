@@ -37,6 +37,40 @@ structure ForLoop where
   inner : TyEnv
   outer : TyEnv
 
+/-- The name of the variable `x` of a loop that owns its elements, where the
+body never uses it. No program can write it. -/
+def unusedName (x : Name) : Name := "$unused " ++ x
+
+/-- What stands for the variable `x` of a loop that owns its elements, where
+only a part of the body uses it that may not run. No program can write it. -/
+def lateName (x : Name) : Name := "$late " ++ x
+
+/-- The loop `l` whose variable `x` has the name `y` instead. -/
+def ForLoop.renamed (l : ForLoop) (x y : Name) : ForLoop :=
+  let new (z : Name) := if z == x then y else z
+  { l with
+    next := l.next.map fun
+      | .decl z t e => .decl (new z) t e
+      | .assign (.var z) e => .assign (.var (new z)) e
+      | s => s
+    inner := { l.inner with
+      vars := l.inner.vars.map fun (z, t) => (new z, t)
+      fixed := l.inner.fixed.map new
+      counters := l.inner.counters.map new } }
+
+/-- The name of the variable that holds an element on its way to the name that
+a loop gives it. Loops inside one another each have their own. -/
+def TyEnv.elementName (env : TyEnv) : Name := "$element" ++ toString env.vars.length
+
+/-- The statements that give the element `e` of the type `t` to the name `x`
+of a loop, as `b` says, by way of the variable `h` where one is needed. One
+that nothing uses (`unusedName`) is made first, and then moved into its
+variable, where it dies. -/
+def ownElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : List Stmt :=
+  if x.startsWith (unusedName "") || x == "_" then
+    .decl h t (some e) :: b.bind x t (.transfer (.var h))
+  else b.bind x t e
+
 /-- A borrowed traversal shares the list with its origin. Snapshot the
 length, then locate the element on every visit. An owned traversal
 instead removes the first element, leaving the suffix for the next
@@ -45,7 +79,8 @@ body, even when it immediately continues (#1214). The binding `b` says
 what the name is (#1594): a plain one may not change; `for var` binds a
 variable of its own, a copy of a borrowed element or the owned element
 itself; `for ref` binds a reference to the element of the borrowed list
-`list` at the cursor's position, which may change where the list may
+`list` at the cursor's position, counted from the end for `reversed`, which
+may change where the list may
 (`free`). -/
 def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
     (b : LoopBinding := .plain) (list : Option Place := none) (free : Bool := true) :
@@ -58,7 +93,7 @@ def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
   if !borrowedIterator storage then
     let more := if storage matches .listIter .. then "$remaining" else "__bool__"
     ⟨[.decl name storage (some source)], .method items more [],
-      b.bind x elem (.method items "$takeFirst" []), own, outer⟩
+      ownElement env.elementName b x elem (.method items "$takeFirst" []), own, outer⟩
   else
     let cursor := "$cursor" ++ suffix
     let start := Stmt.decl cursor (RangeType.mk .zero .int).ty
@@ -68,7 +103,9 @@ def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
     let next := if x == "_" then Stmt.discard read
       else if b == .var then .decl x elem (some read)
       else match b, list with
-        | .ref, some q => .refDecl x (.place (.index q index))
+        | .ref, some q =>
+          let fromEnd := Expr.binary .sub (.binary .sub (.method q "__len__" []) (.int 1)) index
+          .refDecl x (.place (.index q (if storage matches .listIter _ .backward then fromEnd else index)))
         | _, _ => .refDecl x read
     let next := [next]
     let fixed := if b == .ref && free then outer.fixed else x :: outer.fixed
@@ -81,7 +118,7 @@ transfer gives up the list. An array is traversed as a list is. Other loops use 
 value `for var` and `for ref` bind as a variable that may change. The
 binding `b` is a list loop's (`listLoop`); the program `prog` decides
 whether a borrowed list may change. -/
-def TyEnv.forLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
+def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (byRef : Bool) (b : LoopBinding := .plain) : ForLoop :=
   match t, source with
   | .list u, .place p =>
@@ -108,7 +145,11 @@ def TyEnv.forLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t :
     env.listLoop x u t (iteratorOrigin true source) b
       (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog source)
   | .listIter u _, _ =>
-    env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source)
+    let list := match source with
+      | .method p m [] => if ["__reversed__", "$reverse"].contains m then some p else none
+      | _ => none
+    env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source) b list
+      (list.any (env.freePlace prog))
   | _, _ =>
     let cursor := "$cursor" ++ toString env.vars.length
     let element := ((rangeType? t).map (·.elem)).getD .unknown

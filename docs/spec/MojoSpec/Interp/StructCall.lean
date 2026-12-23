@@ -81,7 +81,8 @@ with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
 returns, and when it raises. The two steps of `sort` move one element of a
 list or an array where it is, by its move initializer, and exchange two
-elements, whose moves are steps of their own.
+elements, whose moves are steps of their own. An element that a loop made
+itself gets its name with no move.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -124,7 +125,7 @@ MojoGrimoire.Interp.copied 12001803358986319875
 
 MojoGrimoire.Interp.moved 8318165709871160556
 
-MojoGrimoire.Interp.takesValue 14343044179386146246
+MojoGrimoire.Interp.takesValue 13612540029528511093
 
 MojoGrimoire.Interp.literalElems 17503982323807255659
 
@@ -134,7 +135,8 @@ MojoGrimoire.Interp.movedFrom 15814274905099617586
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
-MojoGrimoire.Interp.methodCallWith 17184190332825689686
+MojoGrimoire.Interp.methodCallWith 9925955592509614115
+
 
 MojoGrimoire.Interp.listFrom 11657008055947501227
 

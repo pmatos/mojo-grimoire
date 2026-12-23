@@ -68,8 +68,8 @@ open MojoGrimoireTest.Parse.RangeProgram
 #guard prints ["var r = range(2)", "print(len(iter(r)))"] ["2"] (raises := true)
 #guard outside ["var r = range(2)", "print(reversed(iter(r)))"] 2 (raises := true)
 #guard prints ["var r = range(2)", "ref t = iter(r)", "print(t[0])"] ["0"] (raises := true)
-#guard outside ["var r = range(2)", "print(reversed(iter(r, r)))"] 2 (raises := true)
-#guard outside ["var r = range(2)", "print(reversed(next(r.__iter__(1), 0)))"] 2 (raises := true)
+#guard rejects ["var r = range(2)", "print(reversed(iter(r, r)))"] "noMatchingInit" (raises := true)
+#guard rejects ["var r = range(2)", "print(reversed(next(r.__iter__(1), 0)))"] "arityMismatch" (raises := true)
 
 -- Even a discarded or unreachable call requires permission to raise.
 -- An enclosing handler grants it only for the protected body.

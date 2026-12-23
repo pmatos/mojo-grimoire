@@ -2,6 +2,7 @@ import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
+import MojoGrimoire.Check.RangeMethods
 
 /-!
 The checker's operations on the variables in scope and on places: finding

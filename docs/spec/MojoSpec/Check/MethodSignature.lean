@@ -133,7 +133,8 @@ alias a mutably passed array. `concat`, named with the size $`j` of its
 argument, takes the array and an array of $`j` elements of type $`t`, both
 `deinit`, and gives an array of $`k + j` elements of type $`t`. A `for`
 over an array goes through its elements as one over a list does: it borrows
-an array in a place, and takes any other array.
+an array in a place, and takes any other array. `reversed` borrows it to go
+through it from its last element.
 A contiguous slice of an array gives a view, and it has no strided slice.
 :::
 
@@ -143,19 +144,6 @@ comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
 and a list `__eq__` and `__ne__`, when its element type is one that the
 specification compares (`seqElem`). Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
-:::
-
-:::readable MojoGrimoire.Check.rangeMethodBuilder MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
-*Range methods.* The methods `copy` and `__iter__` each return a copy of the range.
-The method `__len__` reads the range, takes no other arguments and
-returns an `Int` regardless of the element type.
-The method `__next__` takes a mutable receiver and no other arguments.
-Its result has the scalar type of the range. The method `__getitem__`
-reads the range and an `Int` index and gives a value of that same scalar type.
-A call of `__init__` takes the bounds of the receiver's form, with an
-optional `idx` for the
-strided form, and returns a new range. The result of `__deinit__`
-is `None`.
 :::
 
 :::readable MojoGrimoire.Check.overloaded
@@ -179,8 +167,6 @@ MojoGrimoire.Check.storageMethod 2622317862764939136
 
 MojoGrimoire.Check.iteratorMethod 9512558453321228018
 
-MojoGrimoire.Check.boundRangeMethod 10186734423764809593
-
 MojoGrimoire.Check.boundListMethod 3397114633359605273
 
 MojoGrimoire.Check.seqMethod 6904571498324226459
@@ -197,7 +183,7 @@ MojoGrimoire.Check.listMethodName 676142662835736493
 
 MojoGrimoire.Check.listMethod 11969981961833991838
 
-MojoGrimoire.Check.arrayMethod 276275929602739787
+MojoGrimoire.Check.arrayMethod 16626535127687182997
 
 MojoGrimoire.Check.listInitElem 13576042242949269723
 
@@ -211,11 +197,12 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
+MojoGrimoire.Check.overloaded 9046257948324692452
+
 MojoGrimoire.Check.rangeMethod 15859336576579010222
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Check.overloaded 15538954743701966972
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 
@@ -223,5 +210,4 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
-
 ```
