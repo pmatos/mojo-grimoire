@@ -184,19 +184,24 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2)
 
+/-- What the names in the text of `chr` stand for: the functions of the number
+of a codepoint. -/
+def codepointNames : Ty → List (Name × Ty)
+  | .num t => [("Chr", .struct (numberCallee "chr" t)), ("HasChr", .struct (numberCallee "haschr" t))]
+  | _ => []
+
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, the functions of numbers of that type, and
 what the texts of `sort` name. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
-    | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod"),
-        ("Chr", "chr"), ("HasChr", "haschr")].map
+    | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod")].map
         fun (x, f) => (x, Ty.struct (numberCallee f t))
     | _ => [("Part", "sort_part"), ("Less", "sort_less")].map (fun (x, g) =>
           (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++
         [("Swap", .struct (functionName "sort_swap" [Print.tyText t])), ("L", t), ("Order", ts.getLastD .unknown)]
-  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers
+  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers ++ codepointNames t
 
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/

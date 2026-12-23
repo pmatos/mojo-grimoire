@@ -16,6 +16,14 @@ open MojoGrimoire.Core
 /-- The callee of the function `f` of the numbers of the type `t`. -/
 def numberCallee (f : Name) (t : NumTy) : Name := "$number$" ++ f ++ "$" ++ t.key
 
+/-- The signature of the function `g` of a codepoint's number of the type `t`
+(#1820): the text of the codepoint, and whether there is one. -/
+def codepointSig (g : Name) (t : Ty) : Option Signature :=
+  match g with
+  | "chr" => some (readingSig [t] .string)
+  | "haschr" => some (readingSig [t] .bool)
+  | _ => none
+
 /-- The function and the type of the numbers that the callee `f` names, if
 it is a `numberCallee`. -/
 def numberCall? (f : Name) : Option (Name × NumTy) :=
@@ -26,18 +34,17 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
 
 /-- The names of the functions of numbers: a whole number near a value, the
 digits of an integer in a base, a power by a modulus and whether there is
-one, and the text of the codepoint with a number and whether there is one. -/
-def numberFunctions : List Name := wholeFunctions.map (·.1) ++ ["digits", "powmod", "haspowmod", "chr", "haschr"]
+one. -/
+def numberFunctions : List Name := wholeFunctions.map (·.1) ++ ["digits", "powmod", "haspowmod"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
   let (g, t) ← numberCall? f
+  if let some sig := codepointSig g (.num t) then return sig
   guard (numberFunctions.contains g)
   let t := Ty.num t
   match g with
   | "digits" => some (readingSig [t, .int] .string)
-  | "chr" => some (readingSig [t] .string)
-  | "haschr" => some (readingSig [t] .bool)
   | "powmod" => some (readingSig [t, t, t] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
   | _ => some (readingSig [t] t)
