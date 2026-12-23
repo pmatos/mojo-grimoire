@@ -114,7 +114,9 @@ and then moved a fixed number of times.
      (`rv_M`).
 5. **Borrowed and owned.** Each function has a version that reads its
    iterables and one that owns them. An overload is chosen by cost, here as
-   for any function of the program (`ufMV*`, `ufT*`):
+   for any function of the program (`ufMV*`, `ufT*`;
+   [variadic-overloads](../variadic-overloads/README.md) has the general
+   rule):
 
    - passing a **place** to a `var` parameter costs 2,
    - passing an **owned value** to a parameter that reads costs 1,
