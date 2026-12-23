@@ -66,10 +66,13 @@ def NumTy.ofDType? (field : String) : Option NumTy :=
   else (IntKind.ofDType? field).map .int <|> (FloatFormat.ofDType? field).map .float <|>
     (SpecialFloatFormat.ofDType? field).map .special
 
+/-- The name of the type among the members of `DType`. -/
+def NumTy.dtypeName : NumTy → String
+  | .bool => "bool"
+  | t => t.name.toLower
+
 /-- The type as its reflected name writes it. -/
-def NumTy.simdName : NumTy → String
-  | .bool => "SIMD[DType.bool, 1]"
-  | t => s!"SIMD[DType.{t.name.toLower}, 1]"
+def NumTy.simdName (t : NumTy) : String := s!"SIMD[DType.{t.dtypeName}, 1]"
 
 /-- Whether the type is an integer type. -/
 def NumTy.isInt (t : NumTy) : Bool := t matches .int _

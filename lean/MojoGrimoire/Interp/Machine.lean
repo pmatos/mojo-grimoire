@@ -58,6 +58,9 @@ structure Binding where
   ty : Ty
   /-- An explicit `ref` binding writes through a live referent. -/
   alias : Bool := false
+  /-- The convention of a parameter. An error that leaves the function
+  destroys what a `deinit` or an `out` one still holds (`leaveRaised`). -/
+  conv : Option Conv := none
   deriving DecidableEq, Repr
 
 /-- The variables in scope, innermost first. -/
@@ -310,7 +313,9 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
   | .method p m args =>
     (((placeTy prog env p).bind fun t => (methodSig prog t m args.length).toOption).map
       (·.result)).getD .unknown
-  | .withDrops e _ _ _ => refTy prog env e
+  | .withDrops e _ _ _ | .temp _ e => refTy prog env e
+  | .transfer p | .copy p => (placeTy prog env p).getD .unknown
+  | .list t _ => t
   | _ => .unknown
 end
 

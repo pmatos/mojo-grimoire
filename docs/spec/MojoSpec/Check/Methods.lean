@@ -61,35 +61,6 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.argumentTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy MojoGrimoire.Check.operandTy.formTys (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
-*Definition: the type of an operand from its form.* The type of an
-operand is found, without checking or reading it, from its form: a
-literal's, a place's type, the result of the function, struct or method
-it calls, the literal that a literal's copy or a sum of literals gives
-(`StringOp.literalResult`, `formTys`), an $`\mathsf{Int}` for the built-in `len` that nothing hides,
-the range type selected by the number of bounds and the scalar type
-of the first bound of the built-in `range` (through open literals and
-including the result of a call through a function value),
-the same range type for `iter` or its element type for `next`
-(again including an argument supplied by a function value,
-even through inversion), the element type for a range's `__getitem__`,
-`Int` for its `__len__`,
-the result of its operator, the type of the `__invert__` of the operand
-for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
-on operands whose forms give the same struct type, $`\mathsf{Int}`,
-String or list type, that type, where a quoted literal counts as a String, an array of its first element's type for a
-literal with no type expected each of whose elements' forms gives that
-type, a quoted literal again counting as a String (one whose element's form gives none, or another type, is left to
-checking), a list or an array literal's type, an $`\mathsf{Int}` for $`[e]` of type $`\mathsf{Int}`, and
-$`\mathsf{List}[u]` for $`\mathsf{List}[u](\ldots)`. A call of a name
-that a variable hides, and any other form, gives none, and so does a
-lookup that fails. The operand itself then reports the error.
-Bounds of a range, iterator arguments and String positions also use
-the result type of a call through a function value, or `None` for
-a call of the prelude `print`. For example, when `f` stores a function
-that gives an `Int`, the index in `s[f(s)]` is an integer.
-:::
-
 :::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
 *Rule: a method that a type lacks.* A value whose type is known and lacks
 the method $`m` gives `missingMethod` of that type and $`m`. Every type of
@@ -210,6 +181,9 @@ A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 A method of a view that changes elements needs a view that can change them,
 and records a change of the elements and not of the list.
+The target that a method of a pointer names must hold a value when it is read
+(`readTarget`). The pointer itself is not read again after the arguments
+(`readAgain`).
 :::
 
 :::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter
@@ -268,25 +242,7 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 15859336576579010222
-
-MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
-
-MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
-
-MojoGrimoire.Check.iterationResult 12211267176712237581
-
-MojoGrimoire.Check.declaredResult 12428125447265203069
-
-MojoGrimoire.Check.operandTy.rangeElem 7685493223549626257
-
 MojoGrimoire.Check.afterMethod 15668284759930542169
-
-MojoGrimoire.Check.operandTy 12134328114115431408
-
-MojoGrimoire.Check.operandTy.formTy 11631109854753261588
-
-MojoGrimoire.Check.operandTy.sameTy 11967722728041846340
 
 MojoGrimoire.Check.lacks 17105527137324964859
 
@@ -306,12 +262,11 @@ MojoGrimoire.Check.seqMisfit 3188310630961921415
 
 MojoGrimoire.Check.seqCallMisfit 13900005669693859232
 
-MojoGrimoire.Check.lenMisfit 12546174551641488367
+MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
-MojoGrimoire.Check.methodCall 18064323429745630114
-
+MojoGrimoire.Check.methodCall 14914075258758787458
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
@@ -328,8 +283,6 @@ MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 MojoGrimoire.Check.requireInPlace 6075528109034991136
 
 MojoGrimoire.Check.noAttributes 2906578207371110192
-
-MojoGrimoire.Check.operandTy.formTys 10249290860915122141
 
 MojoGrimoire.Check.settleOperands 6963294460152667944
 

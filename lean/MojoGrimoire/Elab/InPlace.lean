@@ -70,12 +70,12 @@ def buildPlaces (ctx : Ctx) (e : Expr) : Option (List Place) :=
   match e with
   | .copy p | .place p =>
     match placeTyOf ctx.prog ctx.env p with
-    | some t => if needsDrop t then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
+    | some t => if builtInPlace t then some ((expandPlace ctx.prog ctx.sl ctx.env p).map (·.place)) else none
     | none => none
   | e =>
     match refCallee ctx.prog ctx.env e with
     | some (sig, args) =>
-      if sig.origin.isNone && needsDrop sig.result then some (byRefPlaces ctx sig args) else none
+      if sig.origin.isNone && builtInPlace sig.result then some (byRefPlaces ctx sig args) else none
     | none => none
 
 /-- The places that the reference which the call `e` returns points into, when
@@ -83,7 +83,7 @@ an assignment copies a value from it that needs destruction, and `none` for
 any other expression. -/
 def copiedReferent (ctx : Ctx) (e : Expr) : Option (List Place) := do
   let (sig, _) ← refCallee ctx.prog ctx.env e
-  if sig.origin.isSome && needsDrop sig.result then
+  if sig.origin.isSome && builtInPlace sig.result then
     some ((refPlaces ctx.prog ctx.sl ctx.env e).map (·.place))
   else none
 
@@ -93,6 +93,7 @@ def opRaises (prog : Program) (env : TyEnv) : Expr → Bool
   | .call f _ => (findCallee prog f).elim (callRaises prog f) (·.raises)
   | .method p m _ => match placeTyOf prog env p with
     | some (.struct s) => (findCallee prog (methodCallee s m)).any (·.raises)
+    | some (.listIter _ (.pointer ..)) => false
     | _ => methodRaises prog m
   | .withDrops e .. => opRaises prog env e
   | _ => false

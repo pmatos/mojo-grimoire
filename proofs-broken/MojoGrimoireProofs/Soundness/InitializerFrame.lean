@@ -53,7 +53,7 @@ theorem ReceiverFrame.param (frame : ReceiverFrame name ps s v) {p : Param} (mem
 
 /-- Neither the receiver nor an ordinary parameter is a local reference. -/
 theorem ReceiverFrame.noAlias (frame : ReceiverFrame name ps s v) :
-    ∀ w ∈ s.vars, ∀ os mu sub temp, w.access ≠ .alias os mu sub temp := by
+    ∀ w ∈ s.vars, ∀ os ss mu temp, w.access ≠ .alias os ss mu temp := by
   intro w mem
   rw [frame.vars, List.mem_append, List.mem_singleton] at mem
   rcases mem with mem | rfl
@@ -63,7 +63,7 @@ theorem ReceiverFrame.noAlias (frame : ReceiverFrame name ps s v) :
     simp
 
 theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.VarOrigins s.vars :=
-  fun w mem os mu sub temp alias => absurd alias (frame.noAlias w mem os mu sub temp)
+  fun w mem os ss mu temp alias => absurd alias (frame.noAlias w mem os ss mu temp)
 
 theorem ReceiverFrame.reset (frame : ReceiverFrame name ps s v) :
     ReceiverFrame name ps {s with changes := []} v :=
@@ -78,56 +78,17 @@ theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFra
     frame.ending, frame.unique, frame.quiet⟩
   simp only [frame.vars, SlotPreservation.replace_visible v w same _ [] frame.skip]
 
-/-- Every named parameter still denotes the cell supplied at entry,
-even when the caller supplied a mutable argument. -/
-theorem ParamCells.receiverValue {p : Param} (cells : ParamCells prog ps m.store rest)
-    (unique : ("self" :: ps.map Param.name).Nodup) (mem : p ∈ ps)
-    (name : Name) (loc : Nat) :
-    ∃ b w, (receiverEnv name loc rest).lookup p.name = some b ∧
-      partAt m.store b.ref = some w ∧ ParamValue prog p.ty w := by
-  obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm mem
-  obtain ⟨named, r, w, bound, part, whole, -⟩ := cells.cells _ _ hb
-  have distinct : ((receiverEnv name loc rest).map Prod.fst).Nodup := by
-    simpa [receiverEnv, cells.names] using unique
-  have got := lookup_of_mem distinct (List.mem_cons_of_mem _ (List.of_mem_zip hb).2)
-  rw [named] at got
-  exact ⟨b.2, w, got, by rw [bound]; exact part, whole⟩
-
-/-- A scalar parameter holds a whole scalar. -/
-theorem ParamCells.receiverParam {p : Param} (cells : ParamCells prog ps m.store rest)
-    (unique : ("self" :: ps.map Param.name).Nodup) (mem : p ∈ ps) (sc : scalarParam p = true)
-    (name : Name) (loc : Nat) :
-    ∃ b w, (receiverEnv name loc rest).lookup p.name = some b ∧
-      partAt m.store b.ref = some w ∧ ScalarValue p.ty w := by
-  obtain ⟨b, w, got, part, whole⟩ := cells.receiverValue unique mem name loc
-  exact ⟨b, w, got, part, whole.toScalar (scalarParam_parts sc).2⟩
-
-/-- Replacing the receiver leaves all ordinary parameter cells intact. -/
-theorem ParamCells.setReceiver {store : Array Value} (cells : ParamCells prog ps store rest)
-    (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc) (next : Value) :
-    ParamCells prog ps (store.setIfInBounds loc next) rest := by
-  refine ⟨cells.length, ?_, cells.apart⟩
-  intro p b mem
-  obtain ⟨name, r, w, bound, part, whole, root⟩ := cells.cells p b mem
-  have ne := away b (List.of_mem_zip mem).2
-  rw [bound] at ne
-  have kept : (store.setIfInBounds loc next)[r.loc]? = store[r.loc]? :=
-    Array.getElem?_setIfInBounds_ne (Ne.symm ne)
-  refine ⟨name, r, w, bound, ?_, whole, ?_⟩
-  · simpa only [partAt, kept] using part
-  · simpa only [StructRoot, kept] using root
-
 /-- Supply the shared expression proof with the actual receiver cell.
 Initialization is needed only for the path that a field operand reads. -/
 theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
-    (ok : checkProgram prog = .ok ()) (noDeinit : NoDeinit prog)
+    (ok : checkProgram prog = .ok ()) (noDeinit : NoDeinit prog) (structs : PlainStructs prog)
     (ordinary : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
     (cells : ParamCells prog ps m.store rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
     (slot : m.store[loc]? = some w) (ready : ReceiverPathReady prog (.struct name) v.uninit w) :
     ScalarFrame prog m.store s.vars (receiverEnv name loc rest) true := by
   let fn : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
   have locals := ParamCells.frame (fd := fn) .flow cells ordinary
-    (List.nodup_cons.mp frame.unique).2 noDeinit
+    (List.nodup_cons.mp frame.unique).2 noDeinit structs
   unfold funStart at locals
   simp only [bodyStates_initializer (fd := fn) rfl, fn] at locals
   have access : ∀ u ∈ ps.reverse.map paramState, ScalarAccess u.access := by
@@ -152,7 +113,7 @@ theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
   have distinct : ((receiverEnv name loc rest).map Prod.fst).Nodup := by
     simpa [receiverEnv, cells.names] using frame.unique
   refine ⟨perm, perm.nodup_iff.mpr distinct, ?_, ?_, ?_, RefFrame.start plain _,
-    PositionalRooted.start plain, ?_, noDeinit⟩
+    PositionalRooted.start plain, ?_, noDeinit, structs⟩
   · intro u mem scalar
     rw [frame.vars, List.mem_append, List.mem_singleton] at mem
     rcases mem with mem | rfl

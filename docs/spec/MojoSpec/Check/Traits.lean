@@ -23,7 +23,7 @@ those of copying.
 *Rule: register-passable structs.* Each field must satisfy the register
 trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
 the field must have a declarable type used by value, such as $`\mathsf{Int}`,
-$`\mathsf{Bool}`, a thin function type or a struct
+$`\mathsf{Bool}`, a vector, a thin function type or a struct
 declaring that trait. For `RegisterPassable` the field may also be a
 struct declaring `RegisterPassable` (`registerPassableStruct`). A String,
 list or array satisfies neither trait. A mismatch is `traitConformance`.
@@ -83,7 +83,7 @@ MojoGrimoire.Check.checkTrivialDestructor 1904695812069128236
 
 MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
-MojoGrimoire.Check.checkRegisterField 3846502452684831486
+MojoGrimoire.Check.checkRegisterField 13995555679298606911
 
 MojoGrimoire.Check.registerOrigin 4268211359207429657
 

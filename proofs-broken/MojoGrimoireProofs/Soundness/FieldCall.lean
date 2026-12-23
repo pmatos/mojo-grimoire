@@ -33,7 +33,7 @@ locals, preserving the borrowed parts and their types. -/
 theorem FieldBlock.run {n : Nat} {inner : Env} (block : FieldBlock prog fd fuel)
     (lt : n < fuel) (origin : fd.origin = none)
     (each : ∀ p ∈ fd.params, FieldParam prog p)
-    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog)
+    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) (structs : PlainStructs prog)
     (cells : ParamCellsAt true prog fd.params m.store inner) :
     Executes (runBody prog n fd.origin.isSome inner fd.body) m
       (ReturnPostAt (parameterWrites fd.params inner) prog fd.result inner m.store) := by
@@ -46,7 +46,7 @@ theorem FieldBlock.run {n : Nat} {inner : Env} (block : FieldBlock prog fd fuel)
         rcases each p mem with ⟨borrow, -⟩ | ⟨_, scalar⟩
         · exact borrow
         · simp [ty] at scalar)
-      distinct noDeinit
+      distinct noDeinit structs
     obtain ⟨_, _, ends, body⟩ := block k (by omega) m inner cells frame
     simp only [origin, Option.isSome_none]
     exact runScopedBody (k + 1) (fun n eq => by cases eq; exact body) ends
@@ -100,7 +100,7 @@ theorem evalCall_fields {s out : Check.State} {callee : Name} {args : List Expr}
   | succ j =>
     have resolve := callSig_of_found free found
     have noOut : ∀ p ∈ fd.params, p.conv ≠ .out := fun p mem => (each p mem).noOut
-    have same := Check.funSig_params_noOut (fd := fd) noOut
+    have same := Check.funSig_params_noOut (fd := fd) noOut origin
     have prep := prepareCheckedFields (fuel := j) frame fields (same.symm ▸ each) resolve checked
     rw [same] at prep
     let writes := fieldWrites env args fd.params
@@ -117,7 +117,7 @@ theorem evalCall_fields {s out : Check.State} {callee : Name} {args : List Expr}
         j (by rw [List.find?_eq_none]; intro p mem; simp [noOut p mem]) (bind (j - 1))
       · intro n inner machine eq bound
         have distinct := accepted_params_distinct accepted (findCallee_mem free found)
-        exact (body.run (n := n) (m := machine) (by omega) origin each distinct frame.noDeinit
+        exact (body.run (n := n) (m := machine) (by omega) origin each distinct frame.noDeinit frame.structs
           bound.cells).weaken fun _ _ h => ⟨h.1, bound.overwrites each h.2.1 h.2.2⟩
       · rintro n r state _ ⟨typed, changes⟩
         exact (callEnd_fields (m := state) frame.noDeinit loads noTemps typed changes).weaken

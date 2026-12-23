@@ -50,7 +50,7 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
       sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do
-      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
       checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
@@ -81,7 +81,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
-    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
+    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
       stage, folds, resolved, raises := fd.raises }
   let (missing, s) ← (do
       checkBlock prog fd fd.body

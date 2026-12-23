@@ -38,6 +38,16 @@ theorem rebase_index (o q : Place) (i : Expr) : rebase o (.index q i) = .index (
 
 theorem rebase_transferred (o q : Place) : rebase o (.transferred q) = .transferred (rebase o q) := rfl
 
+/-- A place reached through a reference may be the same place in each of
+the reference's origins. -/
+theorem resolvePlace_alias {vars : List VarState} {p : Place} {v : VarState} {os : List Place} {ss : List Shape} {m tmp : Bool}
+    (found : vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os ss m tmp) :
+    resolvePlace vars p = os.map (rebase · p) := by
+  obtain ⟨name, ty, a, u, mv, h, t, ps⟩ := v
+  simp only at access
+  subst access
+  simp [resolvePlace, found]
+
 /-- A place whose variable is no reference may only be itself. -/
 theorem resolvePlace_plain {vars : List VarState} {p : Place}
     (plain : ∀ v, vars.find? (·.name == (splitPlace p).1) = some v → ¬ v.access matches .alias ..) :
@@ -51,7 +61,7 @@ theorem resolvePlace_plain {vars : List VarState} {p : Place}
 /-- The variables `vars` hold their references by origins that start from
 variables in scope which are no references themselves. -/
 def Rooted (vars : List VarState) : Prop :=
-  ∀ x v os m sub tmp, vars.find? (·.name == x) = some v → v.access = .alias os m sub tmp →
+  ∀ x v os ss m tmp, vars.find? (·.name == x) = some v → v.access = .alias os ss m tmp →
     ∀ o ∈ os, ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias ..
 
 /-- Adding a variable of a fresh name keeps the references rooted, when its
@@ -59,7 +69,7 @@ own origins, if it is a reference, start from variables in scope that are
 no references. -/
 theorem Rooted.push {vars : List VarState} (rooted : Rooted vars) {v : VarState}
     (fresh : vars.find? (·.name == v.name) = none)
-    (origins : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os,
+    (origins : ∀ os ss m tmp, v.access = .alias os ss m tmp → ∀ o ∈ os,
       ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias ..) :
     Rooted (v :: vars) := by
   have past {y : Name} {w : VarState} (found : vars.find? (·.name == y) = some w) :
@@ -70,14 +80,14 @@ theorem Rooted.push {vars : List VarState} (rooted : Rooted vars) {v : VarState}
       rw [fresh] at found
       cases found
     simp [ne, found]
-  intro x u os m sub tmp found access o mem
+  intro x u os ss m tmp found access o mem
   by_cases here : (v.name == x) = true
   · simp only [List.find?_cons, here, Option.some.injEq] at found
     subst found
-    obtain ⟨w, root, plain⟩ := origins os m sub tmp access o mem
+    obtain ⟨w, root, plain⟩ := origins os ss m tmp access o mem
     exact ⟨w, past root, plain⟩
   · simp only [List.find?_cons, here] at found
-    obtain ⟨w, root, plain⟩ := rooted x u os m sub tmp found access o mem
+    obtain ⟨w, root, plain⟩ := rooted x u os ss m tmp found access o mem
     exact ⟨w, past root, plain⟩
 
 /-- Typing an operand before a check that always fails never succeeds. -/

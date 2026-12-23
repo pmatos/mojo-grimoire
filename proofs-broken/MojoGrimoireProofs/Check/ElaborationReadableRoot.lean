@@ -61,7 +61,7 @@ theorem probe_variable (prog : Program) (s : State) (x : Name) (v : VarState) (s
 
 /-- The exact reachable-flow verdict on an ordinary named variable. -/
 theorem read_root_verdict (prog : Program) (s : State) (x : Name) (v : VarState)
-    (seen : visible x s = some v) (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (seen : visible x s = some v) (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (phase : s.phase = .flow) (reachable : s.live = true) :
     (readPlace prog (.var x)).run s =
       (if initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) then .ok (v.ty,s)
@@ -82,7 +82,7 @@ theorem copy_verdict (prog : Program) (s : State) (x : Name) (v : VarState) (asR
          (if (v.ty matches .list _ | .array ..) then .error (.violatedConstraint v.ty "copy")
           else .error (.notCopyable v.ty))
        else .ok (v.ty,s)) := by
-  have plain (os : List Place) (mutable sub tmp : Bool) : v.access ≠ .alias os mutable sub tmp := by
+  have plain (os : List Place) (ss : List Shape) (mutable : Bool) (tmp : Bool) : v.access ≠ .alias os ss mutable tmp := by
     rw [owned]; intro h; cases h
   have root := read_root_verdict prog s x v seen plain flow reachable
   simp only [checkExprAs,checkIndices,throughGetter,indicesOf]

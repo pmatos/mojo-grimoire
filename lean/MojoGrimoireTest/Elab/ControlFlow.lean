@@ -40,11 +40,10 @@ private def both (s : Stmt) (after live : List Place) (out : List Stmt)
 
 -- A protected body keeps the handler's values while it may raise. On
 -- failure it releases a remaining body-only value before the handler
--- starts. On success the handler-only value is released after the body's
--- last statement that may raise: here none may, so at its start (#1592),
--- and the handler, which no error reaches, keeps nothing alive (#1593).
+-- starts. No statement of this body may raise, so the handler, which no
+-- error reaches, keeps nothing alive (#1593).
 #guard both (.ifElse (.call "$try" []) showX showY) [] [x]
-  [.ifElse (.call "$try" []) [.dropIfPresent y, .print [.place x], .drop x]
+  [.ifElse (.call "$try" []) [.print [.place x], .drop x]
     [.dropIfPresent x, .print [.place y], .drop y], .dropIfPresent x]
 
 -- A raise can skip the last uses of both x and y. Drop the live
@@ -102,7 +101,8 @@ private def guarded (name : Name) : Bool :=
   elabIfWith ctx (.call name []) (true, true) [.returned] [z] (fun _ after => union [x] after) (fun after => union [y] after)
       (fun _ after => (union [x] after, [.print (after.map .place)]))
       (fun after => (union [y] after, [.print (after.map .place)])) ==
-    ([x, z, y], [.ifElse (.call name []) [.print [.place y, .place z]]
+    (if name == "$try" then [x, z, y] else [x, y, z], [.ifElse (.call name [])
+      (if name == "$try" then normal else [.print [.place y, .place z]])
       (if name == "$finally" then [.ifElse (Way.head .returned) [.print []] normal]
         else (if name == "$success" then [] else [.dropIfPresent x]) ++ normal)] ++
       if name == "$try" then [.dropIfPresent y, .dropIfPresent x] else [])

@@ -83,12 +83,12 @@ def boolTraits : List Name :=
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
   ["Movable", "Copyable", "Deinitable", "Writable", "Stringable", "Representable",
-   "Equatable", "Comparable", "Hashable", "Boolable", "Sized", "Defaultable", "KeyElement"]
+   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
 
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
 inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
-so, and a struct also `Movable` and `Deinitable`; a number, `Bool` and `String` the prelude's
+so, and a struct also `Movable` and `Deinitable`; a number, `Bool`, `String` and `NoneType` the prelude's
 traits they conform to, and a list those that its elements give it. -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   k == "AnyType" || match t with
@@ -105,6 +105,8 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
       (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
+  | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
+      "RegisterPassable", "TrivialRegisterPassable"].contains k
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
@@ -121,13 +123,15 @@ def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
     | none => false
   | _ => false
 
-/-- The name of the type `t` as a type argument of an instance; `?` for a
-type that no instance takes. -/
+/-- The name of the type `t` as a type argument of an instance; it holds `?`
+for a type that no instance takes. -/
 def tyKey : Ty → String
   | .num t => t.key
   | .bool => "Bool"
   | .string | .str _ => "String"
   | .struct s => s
+  | .list t => s!"List[{tyKey t}]"
+  | .array t n => s!"Array[{tyKey t}, {n}]"
   | _ => "?"
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
@@ -154,12 +158,15 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
 /-- The type that the written type argument `a` denotes, or the error of
 a name of no type there: an integer literal or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
-unknown (`nameError`). -/
-def typeArgTy (prog : Program) (a : String) : Except CheckError Ty :=
-  match a with
-  | "Bool" => pure .bool
-  | "String" => pure .string
-  | _ =>
+unknown (`nameError`). A list or an array has its elements' type in brackets,
+`fuel` levels deep at most. -/
+def typeArgTy (prog : Program) (a : String) (fuel : Nat := 100) : Except CheckError Ty :=
+  match a, fuel, decodeInstance a with
+  | "Bool", _, _ => pure .bool
+  | "String", _, _ => pure .string
+  | _, fuel + 1, some ("List", [t]) => .list <$> typeArgTy prog t fuel
+  | _, fuel + 1, some ("Array", [t, n]) => do pure (.array (← typeArgTy prog t fuel) (n.toNat?.getD 0))
+  | _, _, _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
     if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
@@ -215,7 +222,7 @@ def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
   | .list t => .list (Ty.substStructs σ t)
   | .listIter t k => .listIter (Ty.substStructs σ t) k
   | .array t n => .array (Ty.substStructs σ t) n
-  | .fn ps r raises => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) raises
+  | .fn ps r effect => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with the structs `σ` replaced. -/
@@ -257,8 +264,8 @@ def heldTy? (prog : Program) (t : Ty) : Option Ty :=
 /-- The type parameters `arch`, bound as `binds`, with those that the
 parameter type `p` holds and `binds` lacks bound as the type `u` of an
 argument has them: `p` is one itself, a type of tuples as `u` is, of
-which each element binds, or the type of a view, which binds what the
-elements of `u` are (#1225), `fuel` levels deep. -/
+which each element binds, or the type of a list, an array or a view, which
+binds what the elements of `u` are (#1225), `fuel` levels deep. -/
 def bindTypes (prog : Program) (arch : List Name) :
     Nat → List (Name × Ty) → Ty → Ty → List (Name × Ty)
   | 0, binds, _, _ => binds
@@ -266,6 +273,9 @@ def bindTypes (prog : Program) (arch : List Name) :
     match p, tupleTypes? prog p, tupleTypes? prog u with
     | .listIter p (.view _), _, _ => match u with
       | .list u | .array u _ | .listIter u (.view _) => bindTypes prog arch fuel binds p u
+      | _ => binds
+    | .list p, _, _ | .array p _, _, _ => match u with
+      | .list u | .array u _ => bindTypes prog arch fuel binds p u
       | _ => binds
     | .struct a, none, _ =>
       if arch.contains a && (binds.lookup a).isNone then binds ++ [(a, u)] else binds
@@ -279,7 +289,7 @@ it writes some type arguments (`inferredCallee`), runs, from the
 types `ts` of its arguments, with its parameters (a method's after its
 receiver, `genericParams`) and its result: each type
 parameter takes the type argument written for it, or the type of the first argument whose parameter has its
-type, or holds it as an element of a tuple or a view (`bindTypes`), an integer
+type, or holds it as an element of a tuple, a list or a view (`bindTypes`), an integer
 literal's as an `Int`. When the arguments are as many as
 the parameters and each type parameter is bound to a type that meets its
 bounds, the instance is that of those types; when one is left unbound, it
@@ -304,7 +314,7 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
   match arch.mapM (fun a => binds.lookup a) with
   | none => pure (instanceName g ["?"], ps, fd.result)
   | some us =>
-    guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && tyKey u != "?")
+    guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },
       Ty.substStructs σ fd.result)

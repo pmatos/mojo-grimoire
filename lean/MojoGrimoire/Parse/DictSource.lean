@@ -134,6 +134,16 @@ struct Pairs:
     def clear(mut self):
         self._entries.clear()
         self._table = _tableCleared(self._table)
+
+    def _next(mut self) -> K:
+        var entry = self._nextEntry()
+        return entry^.reap_key()
+
+    def _nextEntry(mut self) -> Entry:
+        var entry = self._take(_tableAt(self._table, 0))
+        if len(self._entries) == 0:
+            self._table = _tableCleared(self._table)
+        return entry^
 "
 
 /-- What a dictionary has whose values can be copied. -/
@@ -174,10 +184,10 @@ struct Pairs:
         _ = keys^
         return result^
 
-    def update(mut self, other: Pairs):
-        for i in range(len(other._entries)):
-            var j = _tableAt(other._table, i)
-            self._store(other._entries[j].key.copy(), other._entries[j].value.copy(), _tableHash(other._table, j))
+    def update(mut self, _other: Pairs):
+        for i in range(len(_other._entries)):
+            var j = _tableAt(_other._table, i)
+            self._store(_other._entries[j].key.copy(), _other._entries[j].value.copy(), _tableHash(_other._table, j))
 
     def __or__(self, other: Pairs) -> Pairs:
         var result = self.copy()

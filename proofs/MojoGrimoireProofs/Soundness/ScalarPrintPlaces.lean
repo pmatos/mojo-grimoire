@@ -34,6 +34,20 @@ theorem printLiterals {P : List (Name × Ty)} (prog : Program) (args : List Expr
       rw [Check.recheckLiterals_cons prog a tail k ks locs]
       exact ih ks fun b mem => fields b (.tail _ mem)
 
+/-- Neither scalar operands nor literal text leave a getter to clean up. -/
+theorem printGettersCleanup {P : List (Name × Ty)} (prog : Program) (args : List Expr)
+    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) :
+    gettersHaveCleanup prog args = false := by
+  induction args with
+  | nil => exact Check.gettersHaveCleanup_nil prog
+  | cons a rest ih =>
+    have clean : getterHasCleanup prog a = false := by
+      rcases fields a (.head _) with arg | ⟨text, rfl⟩
+      · exact scalarGetterCleanup prog arg
+      · exact Check.getterHasCleanup_str prog text
+    rw [Check.gettersHaveCleanup_cons, clean, ih fun b mem => fields b (.tail _ mem)]
+    rfl
+
 /-- An argument of the fragment is no wrapped list literal. -/
 theorem notWrapped_of_opArg {prog : Program} {P : List (Name × Ty)} {a : Expr}
     (h : opArg prog P a = true) :
@@ -41,6 +55,23 @@ theorem notWrapped_of_opArg {prog : Program} {P : List (Name × Ty)} {a : Expr}
   intro t es pre early post he
   subst he
   simp [opArg, opExpr] at h
+
+/-- A scalar print argument has no wrapped literal, so the drops of the
+wrapped literals are absent from the scalar fragment's print. -/
+theorem printDrops (prog : Program) {P : List (Name × Ty)} (args : List Expr)
+    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) :
+    args.forM (checkPrintLiteralDrops prog) = pure () := by
+  induction args with
+  | nil => rfl
+  | cons a t ih =>
+    have ha : checkPrintLiteralDrops prog a = pure () := by
+      apply Check.checkPrintLiteralDrops_other
+      rcases fields a (.head _) with arg | ⟨text, rfl⟩
+      · exact notWrapped_of_opArg arg
+      · intro _ _ _ _ _ eq; cases eq
+    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
+    rw [ha, pure_bind]
+    exact ih (fun b mem => fields b (.tail _ mem))
 
 end ScalarStmtCheck
 end MojoGrimoire.Soundness

@@ -44,9 +44,10 @@ meets the traits it names and those they inherit, transitively, and
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
-no trait of the program. A list or an array is `Movable`, `Deinitable`, `Sized`
+no trait of the program. `NoneType` can be moved, copied, destroyed, written and
+made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are.
+its elements are. A `String` is not `Sized`.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound
@@ -59,7 +60,8 @@ A concrete type lacks neither.
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
 *Definition: a type argument.* A type argument is a type's name: a number
-type's, `Bool`, `String`, or a struct's or an archetype's. A literal or a trait
+type's, `Bool`, `String`, or a struct's or an archetype's, or `List[T]` or
+`Array[T, 2]` with such a name for $`T`. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -96,7 +98,7 @@ after `self`, and a call `x.m(...)` on a value of the struct calls it.
 *Rule: the instance a call runs.* A call of a generic function or method with as
 many arguments as parameters binds each type parameter to the type argument written for
 it, or else to the type of the first argument whose parameter has that type, or holds it as the type of an
-element of a tuple; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
+element of a tuple, a list or an array; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
 runs that instance, with its parameters and its result at those types.
 When one is left unbound, the call names an instance that cannot exist
 (`arityMismatch`). Otherwise the call stays a call of the generic function
@@ -121,25 +123,25 @@ MojoGrimoire.Check.intTraits 9714002451989986552
 
 MojoGrimoire.Check.boolTraits 9705158589051177863
 
-MojoGrimoire.Check.stringTraits 9683189277420796250
+MojoGrimoire.Check.stringTraits 14380346994831778134
 
-MojoGrimoire.Check.conformsTo 17232870227862170908
+MojoGrimoire.Check.conformsTo 16458503550669006417
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 4916946377808103887
+MojoGrimoire.Check.tyKey 7031344349770645019
 
-MojoGrimoire.Check.typeArgTy 5804604737792611092
+MojoGrimoire.Check.typeArgTy 15542028983667023691
 
 MojoGrimoire.Check.instanceError 4875773830584275619
 
 MojoGrimoire.Check.instanceError.firstError 11509213981556567621
 
-MojoGrimoire.Check.Ty.substStructs 16239445127577075781
+MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 14647564600415114800
+MojoGrimoire.Check.genericCall 5834910334502993227
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -155,7 +157,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 17209617463467345293
+MojoGrimoire.Check.bindTypes 17526015127486555157
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 

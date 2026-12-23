@@ -33,8 +33,8 @@ also be places that can change, or the call is an `immutablePlace`.
 
 :::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers MojoGrimoire.Check.mathSig.number MojoGrimoire.Check.mathSig.closeness
 *Rule: a call that does not fit an imported function.* The functions of
-`std.math`, `std.testing` and `std.bit` that have one declaration follow the
-same rule:
+`std.math`, `std.testing`, `std.bit`, `std.os` and `std.time` that have one
+declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
 another type. A turn of bits with no count in brackets is an `arityMismatch`
 too. `ceildiv`, `gcd`, `lcm`, `assert_equal` and `assert_not_equal`
@@ -62,7 +62,7 @@ MojoGrimoire.Check.unfitSig 16825792846227633388
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 6813887233339443611
+MojoGrimoire.Check.mathSig 17096241381384975491
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 

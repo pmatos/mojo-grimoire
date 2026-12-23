@@ -63,11 +63,11 @@ MojoGrimoire.Elab.MovedList 13335642181749206278
 
 MojoGrimoire.Elab.transferredArgs_moved 7875103792727181071
 
-MojoGrimoire.Elab.consumedIn_index 3545724206214997477
+MojoGrimoire.Elab.consumedIn_index 11757158155879010128
 
-MojoGrimoire.Elab.consumedList_index 8951923977048523904
+MojoGrimoire.Elab.consumedList_index 494653121459670581
 
-MojoGrimoire.Elab.consumedIndex_index 8993130434903832014
+MojoGrimoire.Elab.consumedIndex_index 9413242909009486639
 
 MojoGrimoire.Elab.elabExpr_transferred 11893645054402516043
 
@@ -77,7 +77,7 @@ MojoGrimoire.Elab.elabLate_transferred 4779974356549748751
 
 MojoGrimoire.Elab.elabPlaceSum_transferred 4247639982491985186
 
-MojoGrimoire.Elab.indexEarlyOf_eq 13881768418352388658
+MojoGrimoire.Elab.indexEarlyOf_eq 959209021751578654
 
 MojoGrimoire.Elab.elabPlace_var 11486248668908741782
 
@@ -85,13 +85,13 @@ MojoGrimoire.Elab.elabPlace_field 3265271168372903072
 
 MojoGrimoire.Elab.elabPlace_transferred 13488752305273143072
 
-MojoGrimoire.Elab.elabPlace_index 1689698787856878262
+MojoGrimoire.Elab.elabPlace_index 6551567720403968143
 
-MojoGrimoire.Elab.consumedIn_standing 14378953452985728707
+MojoGrimoire.Elab.consumedIn_standing 13908784470025783088
 
-MojoGrimoire.Elab.consumedList_standing 11508853470665092930
+MojoGrimoire.Elab.consumedList_standing 9086744285394538475
 
-MojoGrimoire.Elab.consumedIndex_standing 9549653194649394420
+MojoGrimoire.Elab.consumedIndex_standing 8290516466758234003
 
 MojoGrimoire.Elab.consumedIn_plain 10564535748457194712
 

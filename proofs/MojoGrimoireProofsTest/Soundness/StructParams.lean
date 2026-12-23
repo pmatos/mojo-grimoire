@@ -21,7 +21,7 @@ private def newlyCovered (text : String) : Bool :=
   (sourceProgram text).any fun p =>
     decide (StructFunctions.fieldwise p.core) && decide (StructFunctions p.core) &&
       !decide (ListFunctions p.core) &&
-      (checkSource p).toOption.any fun ir => ir.core == p.core
+      (checkSource p).toOption.any fun ir => MojoGrimoire.Elab.stripProgram ir.core == p.core
 
 private def outside (text : String) : Bool :=
   (sourceProgram text).any fun p =>
@@ -175,11 +175,11 @@ private def mutableBorrow : String :=
 private def shared (text : String) : Bool :=
   (sourceProgram text).any fun p => decide (OpFunctions p.core)
 
--- Each newly covered program has unchanged elaboration, belongs to the
+-- Each newly covered program is elaborated only by adding ends, belongs to the
 -- shared proof and distinguishes v1 from the original public fragment.
 private def added (text : String) : Bool :=
   (sourceProgram text).any fun p =>
-    addedByStructV1 p.core && (checkSource p).toOption.any fun ir => ir.core == p.core
+    addedByStructV1 p.core && (checkSource p).toOption.any fun ir => MojoGrimoire.Elab.stripProgram ir.core == p.core
 
 private def userInitializer : String :=
   "struct Box(Movable):\n" ++
@@ -365,10 +365,11 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard outcome recursiveMutable == some (.finished ["43 4"])
 #guard added mutualCalls
 #guard outcome mutualCalls == some (.finished ["4"])
-#guard added borrowedInitializer
+-- The ends that elaboration adds to these initializers take them out too.
+#guard !added borrowedInitializer
 #guard outcome borrowedInitializer == some (.finished ["39"])
 #guard outcome borrowedReads == some (.finished ["915"])
-#guard added borrowedReads
+#guard !added borrowedReads
 #guard outcome borrowedRecursion == some (.finished ["2127"])
 #guard outcome borrowedReplacement == some (.finished ["2136"])
 #guard outcome nestedBorrow == some (.finished ["2127"])
@@ -376,7 +377,9 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard !shared receiverBorrow
 #guard outside receiverBorrow
 #guard outcome receiverBorrow == some (.finished ["915"])
-#guard shared repeatedInitializer
+-- The fragment asks that elaboration leave each struct as it is. The ends
+-- of values that it adds to an initializer take this program out.
+#guard !shared repeatedInitializer
 #guard rejection repeatedInitializer == some (.argumentExclusivity (.var "x"))
 #guard outside indexedInitializer
 #guard outcome indexedInitializer == some (.finished ["43 4"])

@@ -12,8 +12,10 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
 *Definition: the library types of a program.* A program declares each type
-of dictionaries that it uses, after the type of its pairs, and the
+of dictionaries that it uses, after the type of its pairs, each type of sets, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
+It declares each type `Atomic[T]` that it uses too. A type of vectors is
+declared once.
 :::
 
 :::readable MojoGrimoire.Parse.neverDecl
@@ -23,9 +25,9 @@ of. It converts to no other type, and can be neither printed nor tested.
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 3449157669039118039
+MojoGrimoire.Parse.libraryDecl 6916337284205463767
 
-MojoGrimoire.Parse.libraryParts 872173670740464863
+MojoGrimoire.Parse.libraryParts 4466886595611899582
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

@@ -70,6 +70,12 @@ order (`MojoGrimoire.Check.LoadOrder`). What a getter's reference points into
 counts as a plain place, or as a copy if it fills a `var` parameter.
 :::
 
+:::readable MojoGrimoire.Elab.lateArgs MojoGrimoire.Elab.lateArgs_eq
+*Definition: what a late getter reads when it is called.* A getter that is
+called late reads its arguments then, but for those that were built in their
+turn into values of their own, which read their places as they were built.
+:::
+
 ```pins
 MojoGrimoire.Elab.placeSlots 5196932188157879485
 
@@ -90,4 +96,8 @@ MojoGrimoire.Elab.inLoadOrder 1632909092584325542
 MojoGrimoire.Elab.markLate 6173766107068590534
 
 MojoGrimoire.Elab.argSlots 4490638367996074495
+
+MojoGrimoire.Elab.lateArgs 4344673242812914178
+
+MojoGrimoire.Elab.lateArgs_eq 14811178706238861071
 ```

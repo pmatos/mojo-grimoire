@@ -117,6 +117,33 @@ def main():
     take(p.a^)
     exit(0)")) matches some (.partiallyDestroyed "p")
 
+-- A value that the function was lent for writing stays too.
+#guard outcome (counted ++ "
+def f(mut t: T):
+    print(\"in\")
+    exit(1)
+def main():
+    var t = T(1)
+    f(t)") == some (.failed (.exited 1) ["in"])
+
+-- The fields of a half-built `self` die at their last use, which is `exit`
+-- itself when it reads one of them.
+private def half (code : String) : String := counted ++ s!"
+struct P:
+    var a: T
+    var b: T
+    def __init__(out self, c: Int):
+        self.a = T(5)
+        print(\"set\")
+        if c == 1:
+            print(\"y\")
+            exit({code})
+        self.b = T(6)
+def main():
+    var p = P(1)"
+#guard outcome (half "self.a.n") == some (.failed (.exited 5) ["set", "y"])
+#guard outcome (half "3") == some (.failed (.exited 3) ["set", "del 5", "y"])
+
 -- A struct of the program may take the name of the type.
 #guard outcome "struct Never:\n    def __init__(out self):\n        pass\ndef f() -> Never:\n    return Never()\ndef main():\n    _ = f()\n    print(1)"
   == some (.finished ["1"])

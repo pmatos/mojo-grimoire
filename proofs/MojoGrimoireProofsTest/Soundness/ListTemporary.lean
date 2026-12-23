@@ -1,7 +1,7 @@
 import MojoGrimoireTest.Soundness.ListCallOutcome
 import MojoGrimoireProofs.Check.ListPassing
 import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ScalarLocals
+import MojoGrimoireProofs.Soundness.ListLiteral
 import MojoGrimoireProofs.Soundness.ScalarArgCheck
 import MojoGrimoireProofs.Check.ElementRead
 
@@ -12,7 +12,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Sound
 
 private def params : List Param := [⟨.read, "a", .list .int⟩, ⟨.read, "b", .list .bool⟩]
 private def args : List Expr := [.list (.list .int) [.place (.var "x"), .int 3], .list (.list .bool) []]
-private def locals : Env := [("x", ⟨⟨0, []⟩, true, .int, false⟩)]
+private def locals : Env := [("x", ⟨⟨0, []⟩, true, .int, false, none⟩)]
 
 private def decls (mode : String) : String :=
   "def show(" ++ mode ++ "xs: List[Int]):\n    print(len(xs))\n\n" ++

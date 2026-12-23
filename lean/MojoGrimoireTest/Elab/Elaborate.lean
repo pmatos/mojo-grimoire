@@ -87,20 +87,23 @@ private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
     .drop (v "b")]
 
 -- `while i < 3: show(a); i = i + 1`, then `print(i)`: `a` lives through the
--- loop and dies after it; `i` is an `Int` and is never dropped.
+-- loop and dies after it. A number ends as any other value does: the old
+-- value of `i` once `+` has read it, the last one after `print` (#1592).
 #guard
-  let loop := Stmt.whileLoop (.binary .lt (.place (v "i")) (.int 3))
-    [showS (v "a"), .assign (v "i") (.binary .add (.place (v "i")) (.int 1))]
-  body [newRes "a" 1, .decl "i" .int (some (.int 0)), loop, .print [.place (v "i")]] ==
-    [newRes "a" 1, .decl "i" .int (some (.int 0)), loop, .dropIfPresent (v "a"),
-      .print [.place (v "i")]]
+  let loop (next : Expr) := Stmt.whileLoop (.binary .lt (.place (v "i")) (.int 3))
+    [showS (v "a"), .assign (v "i") next]
+  let next := Expr.binary .add (.place (v "i")) (.int 1)
+  body [newRes "a" 1, .decl "i" .int (some (.int 0)), loop next, .print [.place (v "i")]] ==
+    [newRes "a" 1, .decl "i" .int (some (.int 0)), loop (.withDrops next [v "i"] [] []),
+      .dropIfPresent (v "a"), .print [.place (v "i")], .drop (v "i")]
 
 -- `while ...: var t = Res(i); show(t)`: a value declared in the loop dies in
 -- the same iteration.
 #guard
   let c := Expr.binary .lt (.place (v "i")) (.int 3)
   body [.decl "i" .int (some (.int 0)), .whileLoop c [newRes "t" 0, showS (v "t")]] ==
-    [.decl "i" .int (some (.int 0)), .whileLoop c [newRes "t" 0, showS (v "t"), .drop (v "t")]]
+    [.decl "i" .int (some (.int 0)), .whileLoop c [newRes "t" 0, showS (v "t"), .drop (v "t")],
+      .dropIfPresent (v "i")]
 
 -- `def f(var r: Res, var s: Res, t: Res): show(s)`: `r` is never used and
 -- dies on entry; `t` is borrowed and never dropped. `s`, a parameter, dies
@@ -120,20 +123,21 @@ private def pair (deinit : List Stmt) : StructDecl :=
 private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { structs := [sd], funs := [] } sd).deinit
 
 -- `__deinit__`: `print(self.b.id)`. `self.a` is never used and is destroyed
--- before the body; `self.b` after its last use.
+-- before the body; `self.b` after its last use. `self.n`, a number, ends as `self.a` does.
 #guard deinitOf (pair [.print [.place (.field (fld "self" "b") "id")]]) ==
-  some [.drop (fld "self" "a"), .print [.place (.field (fld "self" "b") "id")],
+  some [.drop (fld "self" "a"), .drop (fld "self" "n"), .print [.place (.field (fld "self" "b") "id")],
     .drop (fld "self" "b")]
 
 -- `__deinit__`: `show(self.a); print("mid"); show(self.b)`: each field dies
 -- after its own last use, not all at the end, once the call is done, as a
 -- parameter does (#407).
 #guard deinitOf (pair [showS (fld "self" "a"), say "mid", showS (fld "self" "b")]) ==
-  some [showD (fld "self" "a"), say "mid", showD (fld "self" "b")]
+  some [.drop (fld "self" "n"), showD (fld "self" "a"), say "mid", showD (fld "self" "b")]
 
 -- `__deinit__`: `consume(self.a^)`: a field moved away is not destroyed.
 #guard deinitOf (pair [.expr (.call "consume" [.transfer (fld "self" "a")])]) ==
-  some [.drop (fld "self" "b"), .expr (.call "consume" [.transfer (fld "self" "a")])]
+  some [.drop (fld "self" "b"), .drop (fld "self" "n"),
+    .expr (.call "consume" [.transfer (fld "self" "a")])]
 
 -- `var a = Res(1); print("mid"); ref r = a; print("end")`: an unused
 -- `ref` binding locates `a` without using it, so `a` dies at its previous
@@ -180,7 +184,7 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
     .print [.place (.index (v "xs") (.call "pz" [.place (v "a")]))], say "end"] ==
   [newRes "a" 1, xs,
     .print [.place (.index (v "xs")
-      (.withDrops (.call "pz" [.place (v "a")]) [] [] [v "a"]))], say "end"]
+      (.withDrops (.call "pz" [.place (v "a")]) [] [] [v "a"]))], .drop (v "xs"), say "end"]
 
 -- A bare place whose last use is a read place's index dies there (#377).
 #guard
@@ -188,9 +192,11 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
   body [newRes "a" 1, xs,
     .print [.place (.index (v "xs") (.place (fld "a" "id")))], say "end"] ==
   [newRes "a" 1, xs,
-    .print [.place (.index (v "xs") (.withDrops (.place (fld "a" "id")) [] [v "a"] []))], say "end"]
+    .print [.place (.index (v "xs") (.withDrops (.place (fld "a" "id")) [] [v "a"] []))],
+    .drop (v "xs"), say "end"]
 
--- Nested indices elaborate the inner one first (#377).
+-- Nested indices elaborate the inner one first (#377). The list `ys` dies
+-- once its element is read, before `xs` is (#1592).
 #guard
   let xs : Stmt := .decl "xs" (.list .int) (some (.list .int [.int 10, .int 20]))
   let ys : Stmt := .decl "ys" (.list .int) (some (.list .int [.int 1, .int 0]))
@@ -198,8 +204,9 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
     .print [.place (.index (v "xs") (.place (.index (v "ys") (.call "pz" [.place (v "a")]))))],
     say "end"] ==
   [newRes "a" 1, xs, ys,
-    .print [.place (.index (v "xs") (.place (.index (v "ys")
-      (.withDrops (.call "pz" [.place (v "a")]) [] [] [v "a"]))))], say "end"]
+    .print [.place (.index (v "xs") (.withDrops (.place (.index (v "ys")
+      (.withDrops (.call "pz" [.place (v "a")]) [] [] [v "a"]))) [] [v "ys"] []))],
+    .drop (v "xs"), say "end"]
 
 -- A `var` parameter that only an unused binding names dies before the body
 -- runs, as one the body never uses does (#523).
@@ -209,7 +216,7 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
 -- In `__deinit__`, a field that only an unused binding names dies before
 -- the body runs, like every unused field (#523).
 #guard deinitOf (pair [say "in", .refDecl "r" (.place (fld "self" "a")), say "after"]) ==
-  some [.drop (fld "self" "a"), .drop (fld "self" "b"), say "in",
+  some [.drop (fld "self" "a"), .drop (fld "self" "b"), .drop (fld "self" "n"), say "in",
     .refDecl "r" (.place (fld "self" "a")), say "after"]
 
 /-- `cfirst`, `cthree` and the readers the guards below call: a function

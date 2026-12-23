@@ -65,9 +65,11 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
-      | "$String$write", _ :: ps, _ =>
+      | "$String$write", _ :: ps, _ => do
         let construct := f == "String"
-        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+        let r ← checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+        if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
+        pure r
       | _, _, _ => builtin
   | .method p m args =>
     checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)
@@ -91,16 +93,20 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
+      let u ← sharedPointer prog u (e :: es)
+      checkSharedAccess u (e :: es)
       checkArrayLiteral prog late e es u fun _ =>
         checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
+  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e)
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
   | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
+    checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
     loadStanding prog es (loadLiteral prog late es t)
@@ -207,6 +213,7 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
     let u := textual (← lenFirst prog e)
+    if (← sharedPointer prog u (e :: es)) == u then checkSharedAccess u (e :: es)
     checkArrayLiteral prog late e es u fun t =>
       checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
         es.length es.length
@@ -359,6 +366,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length
+        checkSharedAccess u es
         withStanding stands do
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)

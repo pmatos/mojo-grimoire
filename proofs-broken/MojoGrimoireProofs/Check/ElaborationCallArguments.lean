@@ -13,7 +13,7 @@ namespace MojoGrimoire.Check.CallInput
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallBorrow CallLive
 
 theorem read_success (prog : Program) (s mid : State) (x : Name) (v : VarState) (t : Ty)
-    (seen : visible x s = some v) (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (seen : visible x s = some v) (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (phase : s.phase = .flow) (reachable : s.live = true) (check : (readPlace prog (.var x)).run s = .ok (t,mid)) :
     mid = s ∧ wholeBinding x s := by
   rw [read_root_verdict prog s x v seen plain phase reachable] at check
@@ -26,7 +26,7 @@ theorem read_success (prog : Program) (s mid : State) (x : Name) (v : VarState) 
 
 theorem called_named_arg (p : Program) (s out : State) (x : Name) (prm : Param) (fit : Fit) (f : Name)
     (v : VarState) (checked : (passPlace p fit f prm.conv prm.ty (.var x)).run s = .ok ((),out))
-    (seen : visible x s = some v) (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (seen : visible x s = some v) (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (phase : s.phase = .flow) (reachable : s.live = true) :
     wholeBinding x s := by
   cases mode : prm.conv <;> simp only [passPlace,mode] at checked
@@ -52,7 +52,7 @@ theorem readonly_implicit (p : Program) (t : Ty) : ReadOnly (requireImplicitCopy
 
 /-- Every successful pass of a directly named non-alias variable reads its whole value and preserves its starting state. -/
 theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit : Fit) (f : Name)
-    (v : VarState) (seen : visible x s = some v) (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (v : VarState) (seen : visible x s = some v) (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (phase : s.phase = .flow) (reachable : s.live = true)
     (checked : (passPlace p fit f prm.conv prm.ty (.var x)).run s = .ok ((),out)) : out = s ∧ wholeBinding x s := by
   have initialized := called_named_arg p s out x prm fit f v checked seen plain phase reachable
@@ -75,7 +75,7 @@ theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit :
 
 /-- A checked named operand returns its single location and the current change mark. -/
 theorem arg_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit : Fit) (f : Name) (load : ArgLoad)
-    (v : VarState) (seen : visible x s = some v) (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (v : VarState) (seen : visible x s = some v) (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (phase : s.phase = .flow) (reachable : s.live = true) (marked : List Place × Nat)
     (checked : (checkArg p fit f prm load (.place (.var x))).run s = .ok (marked,out)) :
     out = s ∧ wholeBinding x s ∧ marked = ([.var x],s.changes.length) := by

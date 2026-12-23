@@ -10,7 +10,7 @@ import MojoGrimoireProofs.Soundness.ScalarPrintCheck
 import MojoGrimoireProofs.Soundness.ScalarCheckState
 import MojoGrimoireProofs.Soundness.ScalarAssignCheck
 import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ScalarLocals
+import MojoGrimoireProofs.Soundness.ListLiteral
 import MojoGrimoireProofs.Soundness.ListElementWriteCheck
 import MojoGrimoire.Core.Source
 import MojoGrimoireProofs.Soundness.ScalarControlEffect

@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.TextView
 
 /-!
 The builtin type names that a program's struct takes.
@@ -39,10 +40,15 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .bool => if declaresStruct prog "Bool" then .struct "Bool" else .bool
   | .string => if declaresStruct prog "String" then .struct "String" else .string
   | .struct "Never" => .struct (if declaresStruct prog "Never" then "Never" else neverName)
+  | .struct "StaticString" => if declaresStruct prog "StaticString" then .struct "StaticString" else staticText
   | .struct "Byte" => if declaresStruct prog "Byte" then .struct "Byte" else .num (.int .uint8)
   | .list t => .list (Ty.bindBuiltin prog t)
   | .array t n => .array (Ty.bindBuiltin prog t) n
-  | .fn ps r raises => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) raises
+  | .fn ps r effect => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) effect
+  | .struct "StringSlice[]" =>
+    if declaresStruct prog "StringSlice" then .struct "StringSlice" else textSpan
+  | t@(.listIter ..) =>
+    if isTextSpan t && declaresStruct prog "StringSpan" then .struct "StringSpan" else t
   | t => t
 
 /-- The parameters `ps` of a function type with the types in them bound. -/

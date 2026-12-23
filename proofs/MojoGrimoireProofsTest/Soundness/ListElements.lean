@@ -23,12 +23,13 @@ open MojoGrimoire.Soundness MojoGrimoireTest.Soundness.Fragments
 
 /-- Whether the source parses to a program that the second version
 covers and the first, `ListFunctions.v1`, does not, which is source
-syntax, accepted and its own elaboration. -/
+syntax, accepted and
+elaborated only by adding the ends of its values. -/
 private def newlyCovered (source : String) : Bool :=
   match parse source with
   | .ok p => decide (ListFunctions.v2 p) && !decide (ListFunctions.v1 p) &&
       p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
-      (checkProgram p matches .ok ()) && elabProgram p == p
+      (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
   | .error _ => false
 
 /-- The error the checker rejects the source with, if it parses. -/

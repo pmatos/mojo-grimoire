@@ -38,23 +38,24 @@ def elementTy (prog : Program) : Ty → Bool
 
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
-names (`tupleName`), when all its arguments are types, and with `Slice` as
-the prelude's (`sliceTy`). -/
+names (`tupleName`), when all its arguments are types, and with `Slice` and
+`StaticString` as the prelude's (`sliceTy`, `staticText`). -/
 def Ty.withTuples (prog : Program) : Ty → Ty
   | .list t => .list (Ty.withTuples prog t)
   | .array t n => .array (Ty.withTuples prog t) n
   | .listIter t k => .listIter (Ty.withTuples prog t) k
   | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
-  | .fn ps r raises =>
+  | .struct "StaticString" => if builtinName prog "StaticString" then staticText else .struct "StaticString"
+  | .fn ps r effect =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
     else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
-      if g != "Hasher" && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
+      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
-    else .fn ps (Ty.withTuples prog r) raises
+    else .fn ps (Ty.withTuples prog r) effect
   | t => t
 
 /-- The parameters `ps` with their types as `Ty.withTuples` gives them. -/
@@ -63,22 +64,33 @@ def FnParams.withTuples (prog : Program) : FnParams → FnParams
   | .cons x c t ps => .cons x c (Ty.withTuples prog t) (FnParams.withTuples prog ps)
 end
 
+/-- The expression `e`, where `T(…)` that stands for a call of a method of the
+type `T` (`staticMark`) is that call. -/
+def staticCall (e : Expr) : Expr :=
+  match e with
+  | .list (.struct s) [.call f args] =>
+    if f.startsWith staticMark then .method (.var s) (f.drop staticMark.length).toString args else e
+  | e => e
+
 /-- The function `fd` with the tuple types in it as structs. -/
 def FunDecl.withTuples (prog : Program) (fd : FunDecl) : FunDecl :=
-  FunDecl.mapIn (Ty.withTuples prog) id fd
+  FunDecl.mapIn (Ty.withTuples prog) staticCall fd
 
 /-- The program `prog` with the tuple types that it writes as structs. -/
 def namesTuples (prog : Program) : Program :=
   let prog' := mapFuns prog (FunDecl.withTuples prog)
-  { prog' with structs := prog'.structs.map fun sd =>
+  { prog' with
+    structs := prog'.structs.map fun sd =>
       { sd with fields := sd.fields.map fun (f, t) => (f, Ty.withTuples prog t)
-                replacedInits := sd.replacedInits.map (FunDecl.withTuples prog) } }
+                replacedInits := sd.replacedInits.map (FunDecl.withTuples prog) }
+    defaults := prog.defaults.map fun (key, ds) =>
+      (key, ds.map fun (x, e) => (x, Expr.mapIn (Ty.withTuples prog) id e)) }
 
 /-- The arguments of the applied type named `s`, such as the types of the
 elements of a tuple, read from the text of the name as from a program's. -/
 def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let toks ← (lex s).toOption
-  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [], library := true }
+  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run { textState s toks with library := true }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome
   -- `None` is a value where a program writes a type, and the type of an
@@ -159,7 +171,7 @@ def declareTuple : Nat → Program → Name → Program
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if s == hasherName || s == neverName then some [] else appliedArguments prog s with
+    match if s == hasherName || s == neverName || s == staticName || isVectorName s then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts

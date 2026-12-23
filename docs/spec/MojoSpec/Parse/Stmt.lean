@@ -45,7 +45,7 @@ $$`\begin{array}{lcl}
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{...}
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
@@ -92,6 +92,8 @@ literal alone on the line after a field, when no
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
 "bare expressions must not appear within structs".
+A field whose type names the places that a pointer may point to is outside the
+subset.
 :::
 
 :::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
@@ -99,8 +101,10 @@ string literal in a body, alone on its line or not, is a syntax error,
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
 sequence of structs, traits, functions and constants,
-in any order, with imports among them (`importLine`), which the program's
-order of declarations records, each
+in any order, with imports among them (`importLine`), after the docstring of
+the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
+between them is skipped. The program's
+order of declarations records them, each
 struct with the order of its members. Any declaration but an
 import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
@@ -116,7 +120,8 @@ with it (`addFun`), those of a later function of its name apart from those of
 the first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
 of its name comes first. The default values of parameters and the decorators
-are recorded with the program once its last declaration is read (`decls`).
+are recorded with the program once its last declaration is read (`decls`), and
+so are the questions about the build that it imports (`withBuildImports`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
@@ -150,15 +155,15 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 17645698316676697563
+MojoGrimoire.Parse.decls 3757479635602328236
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 17335002129467165363
+MojoGrimoire.Parse.parseTokens 15368851741285303218
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 13830446684868585545
+MojoGrimoire.Parse.simpleMember 7335820000887635039
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 

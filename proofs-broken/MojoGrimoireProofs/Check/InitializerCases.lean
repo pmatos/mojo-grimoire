@@ -45,7 +45,7 @@ theorem validFieldType_of_check {prog : Program} {sd : StructDecl} (checked : (c
 declared struct. -/
 theorem declaredFieldStruct_of_check {prog : Program} (ok : checkProgram prog = .ok ())
     {sd : StructDecl} (member : sd ∈ prog.structs) {f s : Name} (field : (f, .struct s) ∈ sd.fields) :
-    ∃ nested, findStruct prog s = some nested := by
+    ∃ nested, Check.Declares prog s nested := by
   obtain ⟨index, atIndex⟩ := List.mem_iff_getElem?.mp member
   obtain ⟨found, _⟩ := ReceiverPreservation.accepted_struct ok index sd atIndex
   obtain ⟨missing, checked⟩ := ReceiverPreservation.accepted_types ok

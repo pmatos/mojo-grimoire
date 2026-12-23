@@ -37,6 +37,17 @@ four differences of rule 2.
      passing it where a pointer that can change its target is wanted is
      `typeMismatch` (`rng5`, `tmp_mutarg`). With `for var i` it can change it (`rng3`), and so it can
      through a temporary `ArcPointer` (`tmp_arc`).
+     A function may return a pointer to a temporary that it is passed. The
+     temporary lives until the last use of the pointer, as a variable would, and
+     through a `ref` parameter it can only be read (`mo_ret_temp*`).
+     So does the value that a subscript's getter gives, `Pointer(to=h[4])` or
+     `f(h[4].w)`; a getter that gives a reference points into `h`. When the
+     struct has a setter too, the getter runs once all arguments are evaluated
+     (`gv_*`).
+   - The element that a loop over a list gives has the origin of the list, not
+     that of an element as `xs[0]` has, with `for ref` too. So it stays valid
+     when the list grows, and `origin_of(xs)` takes the pointer in a `for ref`
+     loop, while `origin_of(xs[0])` does not (`mo_lp_*`).
    - Making a pointer uses its target, so the target must be initialized,
      and whole: otherwise `uninitializedUse` (`pl_uninit_target*`,
      `pl_init_self_whole`), or `partiallyDestroyed` after a field was moved
@@ -53,7 +64,8 @@ four differences of rule 2.
    - `p.unsafe_offset(i)[]`, `p[unsafe_offset=i]`, `p[i]` and `(p + i)[]` are
      the element `i` places further; `i` may be any integer type
      (`ad_offset_idx`, `ad_plain_idx`, `ad_plus`). `q - p` is the distance.
-     There is no `+=` (`ad_iadd`).
+     There is no `p - 1`, which is `typeMismatch` (`mo_minus`), and no `+=`
+     (`ad_iadd`).
    - A pointer to a pointer, and pointers in a list, a tuple, an `Optional`
      or a struct, follow the same rule, with the origins in the type of the
      container (`lt_21` to `lt_27`, `si_struct_keep`, `lj_struct`).
@@ -86,6 +98,11 @@ four differences of rule 2.
 6. **When a pointer stops being valid.** As for a `ref`: a change of a list
    makes the pointers to its elements invalid, `xs.unsafe_ptr()` included,
    and the assignment of a variable, a field or an array does not.
+   - What a call changes does not make the pointer that it returns invalid:
+     `s.at(0)[]` is accepted when `at` takes `mut self` and points into a list
+     of `self`. It does make an earlier one invalid, as in
+     `two(s.at(0)[], s.at(1)[])`, or in
+     `f(Pointer(to=xs[0]), grow(xs))` (`im_*`).
    - Any use of an invalid pointer is `invalidatedReference`, also one that
      does not touch the target: a copy, `==`, `Int(p)`, `_ = p`,
      `p.unsafe_offset(1)`, `p.as_imm()` (`lt_45` to `lt_53`).
@@ -118,6 +135,25 @@ four differences of rule 2.
 9. **Two errors.** Types and mutability are checked in the order of the text,
    then uninitialized and invalid values over the whole body
    (`ms_two_errs*`).
+
+10. **A pointer that chooses a function.** Among several functions of one
+    name, a call takes the one with the fewest conversions, and then the one
+    with the fewest parameters left open, as for every other argument.
+    - `Pointer[T, _]` and `[o: Origin]` take any pointer with no conversion and
+      leave two parameters open: the origin, and whether the target may change
+      (`ov_P_M_mut`, `ov_O_OM_imm`).
+    - `MutPointer[T, _]` and `[o: MutOrigin]` take a pointer that may change its
+      target, and leave one open (`ov_M_U_imm`, `ov_M_U_unt`).
+    - `ImmPointer[T, _]` leaves one open too. A pointer that may change its
+      target is one conversion away (`ov_P_I_mut`, `ov_P_I_imm`, `ov_M_I_mut`).
+    - A type with a named origin leaves none open. It takes a pointer of that
+      very type with no conversion, and one that converts to it with one
+      (`ov_I_A_mut`, `ov_U_A_unt`, `ov_A_V_unt`). One conversion widens the
+      origin or gives up changing, not both (`ov_U_B_mut`).
+    - `_` and an origin parameter of the same kind are one signature: the second
+      function is a redefinition (`ov_P_O_mut`, `ov_M_OM_mut`).
+    - A static method may stand beside others of its name, also beside a method
+      with a receiver (`ov_static`, `ov_static_mixed`).
 
 ## Not recorded
 
@@ -172,11 +208,26 @@ move.
 - `ex_`: aliasing and order; `tmp_`, `rng`: pointers to temporaries and loop
   variables.
 - `r_`, `rb_`, `rf_`: random functions.
+- `ov_`: two functions of one name and a pointer. The name `ov_P_I_mut` says
+  which parameter each has, and what the pointer may do; `unt` is one with an
+  untracked origin.
+- `mo_`: written while the model was made, on what the others leave open:
+  pointers to values of other types, a copy of a value onto itself through a
+  pointer, and what a returned pointer to a temporary keeps alive.
+- `im_`: the pointer that a call returns, used at once, when the call may change
+  what it points into.
+- `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
+  in `_set` have a setter too.
 
 ## Status
 
 Steps 1 to 3 of the loop are done: 1,086 probes in the three folders are
 recorded at both of the suite's compiler settings, and the rule explains each
-result. The model has no `Pointer` yet: it agrees on nine of them, and the
-others are in the folders' `behind.json` under #1822. Step 4 is the model's
-change.
+result.
+
+Step 4, the model, is done for the pointers that `Pointer(to=p)` makes. The
+programs that it does not cover are in the folders' `behind.json` under #1822.
+Most of those here and in `origins/` only share their declarations with
+`OwnedPointer` or `ArcPointer`. The others are about raw addresses, pointers in
+tuples, optional values and struct fields, structs with origin parameters, and
+origins of any value (Appendix A of the specification).

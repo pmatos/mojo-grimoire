@@ -40,9 +40,9 @@ destroyed:
 - at the start of a function body, for a `var` parameter the body never
   uses, or a `mut` parameter it assigns before it reads it.
 
-A protected body keeps the values its handler or cleanup can still
-read. On normal completion, a value kept only for a handler dies as
-control passes the handler. On a raise, a value that was last used
+A statement of a protected body that may raise keeps the values its handler or
+cleanup can still read. When it does not raise, a value kept only for its error
+dies right after it (`withEdges`). When it raises, a value that was last used
 in the protected body and is still present dies before the handler
 starts, unless the handler or a later statement can still read it.
 
@@ -91,9 +91,8 @@ Inside `__deinit__(deinit self)`, each field of `self` is destroyed on its own,
 at the same points, so a field the body never uses is destroyed before the
 body runs.
 
-Only values of struct type, and lists and arrays of them, are dropped:
-values of the other types of the core calculus have no destruction that can
-be observed.
+Numbers, texts, functions and lists are dropped at these points as values of
+struct type are, though only a struct can print as it is destroyed.
 Several values destroyed at the same point are destroyed as Mojo
 does: the parameters first, then what a call made, its temporaries
 the last made first, then the local variables, each the last
@@ -175,6 +174,8 @@ returns the slots live before it, those of `liveStmt`, with its explicit
 form. A declaration with no value appears as written.
 A while test that returns a Boolean reference keeps its origins until execution reads the Boolean. Either outgoing edge releases any origin
 whose last use was the test.
+A declared pointer reads nothing of what it may point to, so its declaration
+keeps no slot until a copy.
 :::
 
 :::readable MojoGrimoire.Elab.flatWrites MojoGrimoire.Elab.flatBlock_eq MojoGrimoire.Elab.elabFlat MojoGrimoire.Elab.elabBlockTree_eq_elabFlat
@@ -245,7 +246,7 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 ```pins
 MojoGrimoire.Elab.elabStmt 4050089860297458436
 
-MojoGrimoire.Elab.flatWrites 9793831678767809875
+MojoGrimoire.Elab.flatWrites 8132841866419774428
 
 MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
 
@@ -253,11 +254,11 @@ MojoGrimoire.Elab.elabFlat 3783941127132833244
 
 MojoGrimoire.Elab.elabBlockTree_eq_elabFlat 1202026931851320923
 
-MojoGrimoire.Elab.elabBlockLive 8921023094555076963
+MojoGrimoire.Elab.elabBlockLive 10772084298854879713
 
 MojoGrimoire.Elab.elabBlock 16508067753363976873
 
-MojoGrimoire.Elab.elabBody 1668468019755151093
+MojoGrimoire.Elab.elabBody 3138331549175833896
 
 MojoGrimoire.Elab.ownedParams 17813571617926097473
 
@@ -271,19 +272,20 @@ MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 17266684150065720947
+MojoGrimoire.Elab.elabFun 7957293287398864064
 
-MojoGrimoire.Elab.elabStmtLive 18181544755097039971
+MojoGrimoire.Elab.elabStmtLive 9940374713533747349
+
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 14881796721601574549
+MojoGrimoire.Elab.elabStmtTree 4417756516709323844
 
-MojoGrimoire.Elab.elabBlockTree 9538405167028285031
+MojoGrimoire.Elab.elabBlockTree 9902842994757552330
 
-MojoGrimoire.Elab.elabIfWith 8168315451362905511
+MojoGrimoire.Elab.elabIfWith 15779596336374773306
 
-MojoGrimoire.Elab.elabLoopWith 9284420761283837458
+MojoGrimoire.Elab.elabLoopWith 17620548440733353712
 
 MojoGrimoire.Elab.resultSlot 10289592127695868891
 ```

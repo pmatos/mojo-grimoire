@@ -1,16 +1,8 @@
 import MojoGrimoireProofs.Soundness.FieldReturn
 import MojoGrimoireProofs.Soundness.ScopedBody
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 import MojoGrimoireProofs.Soundness.ScalarCallValue
-import MojoGrimoire.Interp.Run
-import MojoGrimoireProofs.Soundness.StructEval
-import MojoGrimoireProofs.Soundness.ScalarStore
-import MojoGrimoireProofs.Soundness.ScalarPrintValue
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
-import MojoGrimoireProofs.Soundness.StructCallCheck
+import MojoGrimoireProofs.Soundness.ScalarCall
 import MojoGrimoireProofs.Check.KeepBlock
 import MojoGrimoireProofs.Soundness.StructFragment
 import MojoGrimoireProofs.Soundness.StructElab
@@ -38,5 +30,28 @@ theorem FieldPermissions.weaken {after} (permit : FieldPermissions vars env allo
   intro v mem writable b lookup
   obtain ⟨old, member, h⟩ := less.mem mem
   exact permit old member (h.access.symm.trans writable) b (h.name ▸ lookup)
+
+/-- A checked mutable argument contributes only a path at or below
+one of the caller's writable bindings. -/
+theorem FieldPermissions.covers {store} {args : List Expr} {params : List Param}
+    (permit : FieldPermissions vars env allowed)
+    (frame : ScalarFrameAt true prog store vars env)
+    (typed : ∀ a p, (a, p) ∈ args.zip params → CheckedFieldArg prog vars a p) :
+    ∀ r ∈ fieldWrites env args params, ∃ base ∈ allowed, base.loc = r.loc ∧ base.path <+: r.path := by
+  intro r mem
+  obtain ⟨⟨a, p⟩, pair, atRef⟩ := List.mem_filterMap.mp mem
+  obtain ⟨_, v, source, change⟩ := typed a p pair
+  cases source with
+  | @place q v steps _ path found access source declared =>
+    obtain ⟨base, _, bound, _, free, _⟩ := fieldBase frame found access source
+    by_cases writable : p.conv = .mutable
+    case neg =>
+      simp [guard, writable] at atRef
+      cases atRef
+    simp [guard, writable, path, bound, partBinding] at atRef
+    subst r
+    have can := change writable
+    have mutableAccess := (access.resolve_left free).resolve_left (canChange_readOnly can)
+    exact ⟨base, permit v (List.mem_of_find?_eq_some found) mutableAccess _ bound, rfl, List.prefix_append _ _⟩
 
 end MojoGrimoire.Soundness

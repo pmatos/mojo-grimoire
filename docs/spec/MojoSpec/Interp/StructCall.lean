@@ -75,7 +75,7 @@ where it was taken, as the section on where a value moves says.
 
 :::readable MojoGrimoire.Interp.methodCallWith
 *Definition: a method call on a place.* A method of the standard
-library's, of a list or of a sequence runs as such; the comparison of a
+library's, of a list, of a sequence or of a pointer runs as such; the comparison of a
 struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
@@ -100,6 +100,7 @@ methods of a list says, destroying what they take out, and then the
 temporaries that `resize`, `count` and `__contains__` read. Derived
 equality compares the borrowed operands field by field, stopping at the
 first difference.
+The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 :::
 
 ```pins
@@ -130,7 +131,8 @@ MojoGrimoire.Interp.movedFrom 18386239328582754712
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
-MojoGrimoire.Interp.methodCallWith 9925955592509614115
+MojoGrimoire.Interp.methodCallWith 70930431564272413
+
 
 MojoGrimoire.Interp.listFrom 328513674043462736
 

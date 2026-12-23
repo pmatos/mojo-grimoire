@@ -32,6 +32,8 @@ destroy the other.
   stored last.
 - `d.insert(k, v)` stores a pair and gives the old one of $`k`, if any.
 - `d.clear()` destroys every pair and keeps the size of the table.
+- A loop that owns $`d` takes out the pair whose key was stored first, or
+  only its key.
 - `len(d)` is the number of pairs, and $`d` is true when it has one.
 :::
 
@@ -53,11 +55,11 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 
 MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 1111599406007992088
+MojoGrimoire.Parse.dictSource 13638938528617409781
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 
-MojoGrimoire.Parse.copiedDictSource 6353964714408586549
+MojoGrimoire.Parse.copiedDictSource 1512091871727420384
 
 MojoGrimoire.Parse.equalDictSource 14618251551728820555
 

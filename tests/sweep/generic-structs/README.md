@@ -38,6 +38,9 @@ points below are what the written-out form does not show.
    `wrong_type_ann`, `too_many`, `var_param`, `uncop_type_only`,
    `box_trp_string`). A struct with no parameters takes no brackets
    (`plain_subscript`).
+   The brackets take types of the library too, `Box[Optional[Int]]`
+   (`arg_*`). A name that nothing declares is reported before any bound, also
+   when it stands inside another type (`arg_unknown*`).
 4. **Creating a value.** `Box[Int](3)` gives the parameters, and `Box(3)`
    infers them from the arguments of the constructor (`fieldwise`,
    `nested`). `var b: Box = e` takes them from the type of `e` (`no_param`). When an argument does not fit, or a parameter is
@@ -59,14 +62,38 @@ points below are what the written-out form does not show.
 7. **Printing** an instance of a struct that is `Writable` with no
    `write_to` shows its parameters in the type's name, as in
    `P[4 : SIMD[DType.int, 1]](a=1)` and `P[SIMD[DType.int, 1]](a=1)`
-   (`writable*`).
+   (`writable*`). `repr` and `String` give the same name (`name_repr*`,
+   `name_string_of`), all parameters stand in it, the ones with defaults too
+   (`name_default`, `name_mixed`), and a struct with its own `write_to` writes
+   no name (`name_write_to`). A parameter is written so:
+   - a type has the name it has two types deep in a representation
+     ([functions](../functions/README.md)): it names its module, unless it is
+     a number, `Bool`, `String`, a list or a tuple. A struct of the program
+     says its file, `Box[main.P]`, also when that file is the main one, and a
+     file of a package its path, `pk.sub.P` (`name_struct_arg`, `name_nested`,
+     `name_containers`, `name_phantom*`, `pf_*`);
+   - an integer is followed by its type, `3 : SIMD[DType.int, 1]`, and a
+     `Bool` is not (`name_int*`, `name_bool`);
+   - a floating-point number has 17 significant digits as `Float64`, 9 as
+     `Float32`, 5 as `Float16` and 4 as `BFloat16`, without the zeros at the
+     end. It has an exponent when more than three zeros would have to fill up
+     the places: `1000`, but `1.0E+4`, and `0.001`, but `1.0E-4`
+     (`name_float*`);
+   - a text ends in the character of code zero, followed by its number of
+     bytes: `{"hi\0", 2 : SIMD[DType.int, 1]}` (`name_string`);
+   - a value of a struct is its fields in braces, in the order of their
+     declarations, and that of a tuple has braces twice (`name_struct_value*`,
+     `name_tuple_value`). The elements of a list cannot be written
+     (`name_list_value`).
 
 ## Probes
 
 `random_N` are random programs with the generic structs `Box[T]` and
 `Pair[T, U]`, generic functions over them, and constants of a struct type.
-The others are named for what they show.
+`name_*` and `pf_*` print names, in one file and in several. `arg_*` write
+types of the library, and names that nothing declares, in the brackets. The
+others are named for what they show.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 112 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 179 probes.

@@ -114,20 +114,30 @@ def neverAt (prog : Program) (env : TyEnv) : Place → Bool
   | .deref _ e => neverIn prog env e
 end
 
-/-- What follows a call that never returns where the places `gone` have no
-value: the loop without an end that uses each variable of `o` that holds a
-whole value. One with a part moved out would die there, which a value with a
-missing part cannot (`partiallyDestroyed`). The `self` of an initializer, which
-is `built` part by part, is not such a value. -/
-def useForever (o : Owners) (built : Bool) (gone : List Place) : List Stmt :=
-  let kept := o.owned.filter fun x => !gone.any (rootOf · == x)
+/-- The place that the statement `s` lends to `exit`, which reads its argument
+by reference. -/
+def lentToExit : Stmt → List Place
+  | .expr (.call f [.place p]) => if (libraryFunction? f).any (·.1 == "exit") then [p] else []
+  | _ => []
+
+/-- What follows the statement `s`, a call that never returns, where the places
+`gone` have no value: the loop without an end that uses each variable of `o`
+that holds a whole value, one that others own among them. One with a part moved
+out would die there, which a value with a missing part cannot
+(`partiallyDestroyed`). The `self` of an initializer, which is `built` part by
+part, is not such a value: its parts stay only when the call reads one of them
+(`lentToExit`). -/
+def useForever (o : Owners) (built : Bool) (gone : List Place) (s : Stmt) : List Stmt :=
+  let kept := (o.owned ++ o.lent).filter fun x => !gone.any (rootOf · == x)
   let broken := (o.owned ++ o.lent).filter fun x =>
     !(built && x == "self") && gone.any (rootOf · == x) && !gone.contains (.var x)
+  let lent := (lentToExit s).filter fun p => built && rootOf p == "self" && !kept.contains "self"
+  let used := kept.map Place.var ++ lent
   broken.map (fun x => .expr (.call endsBroken [.str x])) ++
-    [.whileLoop (.bool true) (if kept.isEmpty then [.pass] else kept.map fun x => .discard (.place (.var x)))]
+    [.whileLoop (.bool true) (if used.isEmpty then [.pass] else used.map fun p => .discard (.place p))]
 
 /-- `gone` once the place `p` has a value. -/
-def filled (p : Place) (gone : List Place) : List Place :=
+def filledPlace (p : Place) (gone : List Place) : List Place :=
   gone.filter fun q => q != p && !belowPlace p q
 
 /-- The simple statement `s` where the places `gone` have no value, followed by
@@ -138,15 +148,15 @@ def simpleNever (prog : Program) (built : Bool) (o : Owners) (gone : List Place)
   let after (moved : List Place) (never : Bool) (value : List Place → List Place) : List Stmt × Flow :=
     let gone := moving moved
     let raised : Gone := if stmtRaises prog s then some gone else none
-    if never then (s :: useForever o built gone, ⟨none, raised, none, none, none⟩) else ([s], ⟨some (value gone), raised, none, none, none⟩)
+    if never then (s :: useForever o built gone s, ⟨none, raised, none, none, none⟩) else ([s], ⟨some (value gone), raised, none, none, none⟩)
   match s with
-  | .decl x _ (some e) => after (movedIn prog o.env e) (neverIn prog o.env e) (filled (.var x))
-  | .decl x _ none => after [] false fun gone => .var x :: filled (.var x) gone
+  | .decl x _ (some e) => after (movedIn prog o.env e) (neverIn prog o.env e) (filledPlace (.var x))
+  | .decl x _ none => after [] false fun gone => .var x :: filledPlace (.var x) gone
   | .refDecl _ e | .discard e => after (movedIn prog o.env e) (neverIn prog o.env e) id
   | .expr (.call "$raise" es) => ([s], ⟨none, some (moving (movedInAll prog o.env es)), none, none, none⟩)
   | .expr e => after (movedIn prog o.env e) (neverIn prog o.env e) id
   | .print es => after (movedInAll prog o.env es) (neverInAny prog o.env es) id
-  | .assign p e => after (movedAt prog o.env p ++ movedIn prog o.env e) (neverIn prog o.env e) (filled p)
+  | .assign p e => after (movedAt prog o.env p ++ movedIn prog o.env e) (neverIn prog o.env e) (filledPlace p)
   | .ret value =>
     let moved := moving ((value.map (movedIn prog o.env)).getD [])
     ([s], ⟨none, if stmtRaises prog s then some moved else none, none, none, some moved⟩)
@@ -180,7 +190,7 @@ def neverStmt (prog : Program) (built : Bool) (result : Ty) (o : Owners) (gone :
       let taken (yes : Bool) : Gone := if canTake c yes then head else none
       let (a, fa) := neverBlock prog built result o (taken true) a
       let (b, fb) := neverBlock prog built result o (taken false) b
-      let raised : Gone := if exprRaises prog c || dunderRaises prog then head else none
+      let raised : Gone := if exprRaises prog c || conditionRaises prog then head else none
       ([.ifElse c a b], { Flow.leaves fa fb with here := fa.here.join fb.here, raised := (fa.raised.join fb.raised).join raised })
   | .whileLoop c body =>
     let test (g : Gone) : Gone := g.map fun g => movedIn prog o.env c ++ g
@@ -188,7 +198,7 @@ def neverStmt (prog : Program) (built : Bool) (result : Ty) (o : Owners) (gone :
     let (_, first) := neverBlock prog built result o (enter gone) body
     let again := (gone.join first.here).join first.continued
     let (body, f) := neverBlock prog built result o (enter again) body
-    let raised : Gone := if exprRaises prog c || dunderRaises prog then test again else none
+    let raised : Gone := if exprRaises prog c || conditionRaises prog then test again else none
     let done : Gone := if canTake c false then test again else none
     ([.whileLoop c body], ⟨done.join f.broke, f.raised.join raised, none, none, f.returned⟩)
   | s =>

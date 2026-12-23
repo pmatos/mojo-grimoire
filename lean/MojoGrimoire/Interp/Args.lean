@@ -114,12 +114,14 @@ operands are evaluated in order and then read (`loadFirst`, with `call`
 for the getters), a place without a copy of the value in it. Then each
 writes its text, with `call` for the writers of structs (`writeValue`),
 and a string literal is written as it is. `String` writes its arguments
-`twice`, first to find how long the text is. Also the values that the
+`twice`, first to find how long the text is. `send` takes each text as soon
+as it is written. Also the values that the
 arguments made, temporaries that die once their text is written (#1333),
 in the order in which they were made: a literal is built once every
-argument is evaluated. -/
+argument is evaluated. A view owns none of the elements that it shows. -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (twice := false) : EvalM ((String → String → String) × List Value) := do
+    (args : List Expr) (call : GetterCall) (twice := false)
+    (send : String → EvalM Unit := fun _ => pure ()) : EvalM ((String → String → String) × List Value) := do
   let (layout, args) := splitLayout args
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
@@ -129,14 +131,18 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
     | .inl t => pure (Sum.inl t)
     | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
     | .inr o => do
-      let v := (← shownList (← load o)).narrow
-      pure (.inr (v, some (o matches .literal ..)))) os
+      let made ← load o
+      let v := (← shownList made).narrow
+      pure (.inr (v, if made matches .view .. then none else some (o matches .literal ..)))) os
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
   let write := vs.mapM fun
-    | .inl t => pure t
-    | .inr (v, _) => writeValue call v
+    | .inl t => do send t; pure t
+    | .inr (v, _) => do
+      let t ← writeValue call v
+      send t
+      pure t
   if twice then discard write
   let made (literal : Bool) := vs.filterMap fun
     | .inr (v, some l) => if l == literal then some v else none
@@ -153,7 +159,7 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
   let v ← match init with
     | some e => eval e
     | none => blank
-  pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
+  pure ((x, ⟨← alloc v.narrow, true, t, false, none⟩) :: env)
 
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
@@ -270,10 +276,12 @@ def lookupVar (env : Env) (x : Name) : EvalM Ref := do
 
 /-- Moves the value `v` of a temporary into its hidden variable `x`, which
 its declaration left blank (`MojoGrimoire.Elab.tempBlock`), and gives the
-place `x`. -/
+place `x`. The condition of a loop fills it at each test: whatever value it held
+was destroyed, unless it is a pointer, which is never destroyed. -/
 def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
   let r ← lookupVar env x
-  unless (← inspectRef r).empty do stuck s!"a temporary {x} filled twice"
+  let old ← inspectRef r
+  unless old.empty || old matches .pointer _ do stuck s!"a temporary {x} filled twice"
   writeRef r v
   pure r
 

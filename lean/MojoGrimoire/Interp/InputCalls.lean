@@ -1,0 +1,177 @@
+import MojoGrimoire.Core.Directories
+import MojoGrimoire.Core.FileText
+import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Interp.String
+
+/-!
+What the calls on what surrounds a run do (#1821,
+`MojoGrimoire.Check.inputSig`), by the operations on files
+(`MojoGrimoire.Core.System`), and the errors that they raise.
+-/
+
+namespace MojoGrimoire.Interp
+
+open MojoGrimoire.Core
+
+/-- What the operation `act` gives, whose error is raised with the name `what`
+of the operation. -/
+def onFile {α : Type} (what : String) (act : System → Answer (α × System)) : EvalM α := do
+  match ← onSystem act with
+  | .ok a => pure a
+  | .error e => throw (.raised (e.text what))
+
+/-- The operation `act` that only looks at what surrounds the run, as one that
+leaves it as it is. -/
+def looking {α : Type} (act : System → Answer α) (s : System) : Answer (α × System) :=
+  match act s with
+  | .done a => .done (a, s)
+  | .failed e => .failed e
+  | .outside what => .outside what
+
+/-- What the path `path` leads to. -/
+def lookAt (path : String) : EvalM Entry :=
+  onFile "" (looking (·.find path))
+
+/-- The operation `act` that only changes what surrounds the run, as one that
+gives nothing else. -/
+def changing (act : System → Answer System) (s : System) : Answer (Unit × System) :=
+  match act s with
+  | .done s => .done ((), s)
+  | .failed e => .failed e
+  | .outside what => .outside what
+
+/-- Makes the directories on the way to the file `path`. -/
+def makeParents (path : String) : EvalM Unit := do
+  let some parent := parentPath? path | return
+  if parent.isEmpty then return
+  match ← lookAt parent with
+  | .directory => pure ()
+  | .file _ => throw (.raised (fileInTheWay parent))
+  | .missing => onFile s!"mkdir {parent}" (changing (·.makeDirectories parent))
+
+/-- Opens the file `path` in the mode written `mode`, and gives its
+descriptor. -/
+def openFile (path mode : String) : EvalM Nat := do
+  let some access := openMode? mode | throw (.raised (noMode path))
+  if access.creates then makeParents path
+  onFile s!"open {path}" (·.openFile path access)
+
+/-- Makes the directory `path` and those on the way to it. One that is there
+already is an error unless `existing` holds. -/
+def makeAll (path : String) (existing : Bool) : EvalM Unit := do
+  let head := pathHead (withoutSlashes path)
+  let missing := !head.isEmpty && (← lookAt head) == .missing
+  -- An error on the way shows again in the last step.
+  if missing then let _ ← onSystem (changing (·.makeDirectories head))
+  if missing && pathName (withoutSlashes path) == "." then return
+  match ← onSystem (changing (·.makeDirectory path)) with
+  | .ok () => pure ()
+  | .error e => unless existing && (← lookAt path) == .directory do throw (.raised (e.text s!"mkdir {path}"))
+
+/-- Removes the directories that `path` lies in, the inner ones first, until one
+is not empty. There are no more than `fuel`. -/
+def removeParents (path : String) : Nat → EvalM Unit
+  | 0 => pure ()
+  | fuel + 1 => do
+    let head := pathHead (withoutSlashes path)
+    if head.isEmpty then return
+    match ← onSystem (changing (·.removeDirectory head)) with
+    | .ok () => removeParents head fuel
+    | .error _ => pure ()
+
+/-- Writes `text` to the descriptor `d`: 1 is what the program prints, 2 the
+standard error output. What is written to a file that is only read is lost. -/
+def writeText (d : Nat) (text : String) : EvalM Unit := do
+  match d with
+  | 1 => emit text
+  | 2 => let _ ← onSystem fun s => .done ((), { s with errorOutput := s.errorOutput.push text })
+  | d => let _ ← onSystem (changing (·.write d text.toUTF8))
+
+/-- Reads at most `size` bytes of the file `d`, or all that are left when
+`size` is negative. -/
+def readBytes (d : Nat) (size : Int) (what : String) : EvalM ByteArray :=
+  onFile what fun s =>
+    if size < 0 then s.readWith d fun bytes i => bytes.size - i else s.read d size.toNat
+
+/-- Moves the position of the file `d` to `offset`, counted from what the
+number `whence` says. Some systems give a meaning to 3 and 4. -/
+def seekFrom (d : Nat) (offset whence : Int) (s : System) : Answer (Nat × System) :=
+  match whence with
+  | 0 => s.seek d offset .start
+  | 1 => s.seek d offset .here
+  | 2 => s.seek d offset .fromEnd
+  | 3 | 4 => .outside "a move to data or to a hole of a file"
+  | _ => .failed .invalidArgument
+
+/-- Reads a line of standard input, without its line feed. -/
+def inputLine : EvalM String := do
+  let bytes ← onFile "read" (·.readLine 0)
+  if bytes.isEmpty then throw (.raised "EOF")
+  let bytes := if bytes.data.back? == some 10 then bytes.extract 0 (bytes.size - 1) else bytes
+  match textOf bytes with
+  | .ok line => pure line
+  | .error _ => throw (.outside "a line of input that is not UTF-8")
+
+/-- The integer that a value is, if it is one. -/
+def Value.whole? (v : Value) : Option Int := do
+  let .int x ← v.number? | failure
+  pure x.toInt
+
+/-- The value of the call `f` on what surrounds the run, of the arguments
+`args`. -/
+def inputResult (f : Name) (args : List Value) : EvalM Value := do
+  let wholes := args.filterMap (·.whole?)
+  match f, args, wholes with
+  | "$fileOpen", [.string path, .string mode], _ => do pure (.int (← openFile path mode))
+  | "$fileRead", [_, _, .string what], [d, size] => do
+    match textOf (← readBytes d.toNat size what) with
+    | .ok text => pure (.string text)
+    | .error i => throw (.raised s!"{what}: invalid UTF-8 at byte index {i}")
+  | "$fileReadBytes", [_, _, .string what], [d, size] => do
+    let bytes := (← readBytes d.toNat size what).toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
+    pure (.list (.ofList bytes) bytes.length)
+  | "$fileSeek", _, [d, offset, whence] => do
+    let n ← onFile "lseek" (seekFrom d.toNat offset whence)
+    pure (.num (.ofInt (.int .uint64) n))
+  | "$fileWrite", [_, .string text], [d] => do
+    writeText d.toNat text
+    pure .none
+  | "$fileClose", _, [d] => do
+    let _ ← onSystem (changing (·.closeFile d.toNat))
+    pure .none
+  | "$fileRemove", [.string path], _ => do
+    onFile s!"unlink {path}" (changing (·.removeFile path))
+    pure .none
+  | "$directoryMake", [.string path], _ => do
+    onFile s!"mkdir {path}" (changing (·.makeDirectory path))
+    pure .none
+  | "$directoriesMake", [.string path, .bool existing], _ => do
+    makeAll path existing
+    pure .none
+  | "$directoryRemove", [.string path], _ => do
+    onFile s!"rmdir {path}" (changing (·.removeDirectory path))
+    pure .none
+  | "$parentsRemove", [.string path], _ => do
+    removeParents path path.length
+    pure .none
+  | "$directoryNames", [.string path], _ => do
+    let names ← onFile s!"opendir {path}" (looking (·.listDirectory path))
+    pure (.list (.ofList (names.map .string)) names.length)
+  | "$fileSize", [.string path], _ => do pure (.int (← onFile s!"stat {path}" (looking (·.fileSize path))))
+  | "$pathIsFile", [.string path], _ => do pure (.bool ((← lookAt path) matches .file _))
+  | "$pathIsDirectory", [.string path], _ => do pure (.bool ((← lookAt path) matches .directory))
+  | "$pathName", [.string path], _ => pure (.string (pathName path))
+  | "$pathHead", [.string path], _ => pure (.string (pathHead path))
+  | "$pathJoin", [.string path, .string other], _ => pure (.string (joinPaths path other))
+  | "$pathSuffix", [.string path], _ => pure (.string (pathSuffix path))
+  | "$pathRepr", [.string path], _ => pure (.string s!"Path({textRepr path})")
+  | "$inputLine", [.string prompt], _ => do
+    emit prompt
+    .string <$> inputLine
+  | "$workingDirectory", [], _ => throw (.outside "the path of the directory of the run")
+  | "$arguments", [], _ => do
+    let names ← onFile "" fun s => .done (s.arguments, s)
+    pure (.list (.ofList (names.map .string)) names.length)
+  | _, _, _ => throw (.error (.stuck "a call on what surrounds the run with other arguments"))
+
+end MojoGrimoire.Interp

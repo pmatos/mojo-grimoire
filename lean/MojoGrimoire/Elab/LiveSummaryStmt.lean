@@ -42,14 +42,15 @@ theorem belowPlace_iff (d q : Place) :
 
 /-- Some place of `after` outside `known` is strictly above `q`. -/
 def aboveOutside (q : Place) (known : List Place) : LiveFm :=
-  .any ((strictPrefixes (splitPlace q).2).map fun a => .atom (.other (splitPlace q).1 a known))
+  .any ((strictPrefixes (splitPlace q).2).map fun a => .atom (otherAt (splitPlace q).1 a known))
 
 /-- `aboveOutside` holds when a place live after and outside `known` is strictly above `q`. -/
 theorem aboveOutside_eval (q : Place) (known A : List Place) :
     (aboveOutside q known).eval A = A.any fun d => belowPlace d q && !known.contains d := by
   apply Bool.eq_iff_iff.mpr
   simp only [aboveOutside, LiveFm.eval, LiveFm.any_evalBy, List.any_map, Function.comp_def,
-    LiveFm.atom_evalBy, LiveAtom.eval, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
+    LiveFm.atom_evalBy, otherAt_eval]
+  simp only [LiveAtom.eval, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
     Bool.not_eq_true', belowPlace_iff]
   grind
 
@@ -312,6 +313,21 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) (bod
     · simp only [↓reduceIte, LiveFm.eval_disj]; rfl
   show _ = (orSum start2S (B (atLoop start2S i))).mem A q
   rw [contains_union, h2, hb _ start2S h2, orSum_mem]
+
+/-- The summary of a loop whose test uses `uc` and never fails: only a
+`break` leaves it, so what follows the loop is live only where a `break` is. -/
+def foreverSum (uc : List Place) (B : Inputs → LiveSum) (i : Inputs) : LiveSum :=
+  orSum (ofPlaces uc false) (B (atLoop (ofPlaces uc false) i))
+
+/-- `foreverSum` finds live the slots live before a loop whose test never fails. -/
+theorem foreverSum_mem (uc : List Place) (B : Inputs → LiveSum) (body : List Place → List Place)
+    (A : List Place) (i : Inputs)
+    (hb : ∀ Y (S : LiveSum), (∀ d, Y.contains d = S.mem A d) →
+      ∀ d, (body Y).contains d = (B (atLoop S i)).mem A d) (q : Place) :
+    (union uc (body uc)).contains q = (foreverSum uc B i).mem A q := by
+  have hs : ∀ d, uc.contains d = (ofPlaces uc false).mem A d := fun d => by
+    rw [ofPlaces_mem, Bool.false_and, Bool.or_false]
+  rw [foreverSum, orSum_mem, contains_union, hs, hb _ _ hs]
 
 end LiveSum
 

@@ -63,7 +63,7 @@ where
 /-- Whether `f` has the type of a function that says whether one value of the
 type `u` goes before another: it reads both, and does not raise. -/
 def ordersValues (u : Ty) : Ty → Bool
-  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool false => a == u && b == u
+  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool .plain => a == u && b == u
   | _ => false
 
 /-- The call of `sort` on the inferred arguments `rs`, the first of the type
@@ -150,6 +150,11 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
+  | "assert", _ => do
+    guard (t == .bool)
+    let us ← (rs.drop 1).mapM fun r => materialized r.1 r.2
+    guard (us.all (printable prog))
+    callFor prog env f (t :: us) rs .noneType
   | "repr", 1 => do
     guard (t == .noneType || printable prog t)
     if t == .noneType then return (.str "None", some .string)
@@ -157,6 +162,10 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "exit", 1 =>
     if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none
+  | "prefetch", 1 => match t with
+    | .listIter (.num u) (.pointer ..) =>
+      some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+    | _ => none
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
   | "hex", 2 | "bin", 2 | "oct", 2 => do
     let (t, rs) ← match t, rs with
@@ -165,6 +174,20 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | _, _ => none
     callFor prog env f [t, .string] rs .string
   | _, _ => env.mathCall prog f t rs <|> env.assertCall prog f t rs
+
+/-- The call of the function `f` of `std.os` or `std.time` on the inferred
+arguments `rs`, when a declaration takes them (#1906). A parameter that owns
+its value takes what a transfer gives. -/
+def TyEnv.systemCall (prog : Program) (env : TyEnv) (f : Name) (rs : List TypedArg) :
+    Option (Expr × Option Ty) := do
+  let f := if f == "sleep" && rs.any fun r => materialized r.1 r.2 == some .int then wholeSleep else f
+  let sig ← systemFunctionSig f
+  guard (sig.params.length == rs.length)
+  let es ← (sig.params.zip rs).mapM fun (p, r) => do
+    match p.conv, ← argumentFor prog env p.ty r with
+    | .owned, .place (.transferred q) => some (.transfer q)
+    | _, e => some e
+  pure (.call (systemCallee f) es, some sig.result)
 
 /-- Whether `f` names a function of the library that `TyEnv.functionCall`
 reads: one of the prelude, or one of `importedFunctions` that the program
@@ -195,7 +218,7 @@ error of its own. -/
 def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Thunk (List TypedArg)) :
     Option (Expr × Option Ty) := do
   let (given, f) := givenNames callee
-  guard (libraryNames prog f)
+  guard (f == Core.assertCall || libraryNames prog f)
   let some rs := settled f given args.get
     | return (.call (noMatchName f) (args.get.map (borrowedTransfer ·.1)), none)
   if rs.isEmpty then if let some k := divisorOfNone f then return (.int k, some .int)
@@ -204,7 +227,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)

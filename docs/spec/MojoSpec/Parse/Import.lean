@@ -19,22 +19,34 @@ $$`\begin{array}{lcl}
 \mathit{names} & ::= & x~(,~x)^* \mid (x~(,~x)^*~,^?)
 \end{array}`
 
-An import stands among the declarations of a file. It may name `Hasher`,
-`Hashable` and `hash` of the module `std.hash`, `Dict`, `List` and `Optional` of
+An import stands among the declarations of a file. It may name `Atomic` of the
+module `std.atomic`, `Hasher`,
+`Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
 `std.collections`, and `DictEntry` of `std.collections.dict`.
-`std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
+`std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. It may also name the functions of `std.math`, `std.testing`, `std.bit` and `std.sys` that the
-section on types of the library lists, and the constants `pi`, `tau` and `e` of
-`std.math`. `std.sys.terminate` may stand for `std.sys`. A program with any other import is one of several files, whose
-imports have more forms and rules of their own.
+for them. It may also name the functions of `std.math`, `std.testing`,
+`std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
+library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast` and
+`pack_bits` of `std.memory`, the names of `std.ffi` that the section on C
+functions lists, and the questions about the build of `std.sys`, which the
+chapter on compile-time code describes. Those stand in inner modules of
+`std.sys` too, `exit` in `std.sys.terminate` and `prefetch` in
+`std.sys.intrinsics`. For files and input it may name
+`Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
+`std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+program with any other import is one of several files, whose imports have more
+forms and rules of their own.
 :::
 
-:::readable MojoGrimoire.Parse.importsOf
-*Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher`, `DictEntry` and
-the names of `std.math`, `std.testing` and `std.bit` are known only in a file
-that imports them. The other names above are known in every file.
+:::readable MojoGrimoire.Parse.importsOf MojoGrimoire.Parse.setCalls
+*Rule: the scope of an import.* An imported name is known in the whole file,
+also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and the
+names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`,
+`std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
+a file that imports them. The other names above are known in every file. A set literal
+needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -44,6 +56,11 @@ place asks for. A file that also gives such a name to a variable, a parameter
 or a field reads it as that name.
 :::
 
+:::readable MojoGrimoire.Parse.withBuildImports
+*Definition: the imported questions.* A program records the names of `std.sys`
+that it imports.
+:::
+
 :::readable MojoGrimoire.Parse.importedTwice
 *Rule: no second declaration.* An import declares the names that it lists. A
 struct, a trait or a function with the name of an import is a `duplicate`.
@@ -51,13 +68,13 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 
 ```pins
 
-MojoGrimoire.Parse.moduleName 16653450065636120583
+MojoGrimoire.Parse.moduleName 545347457191048276
 
-MojoGrimoire.Parse.importedNames 2211857713731931880
+MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 2664222840762263682
+MojoGrimoire.Parse.importable 17189664757851482964
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
@@ -68,4 +85,8 @@ MojoGrimoire.Parse.withConstants 13405297056445485011
 MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
+
+MojoGrimoire.Parse.withBuildImports 1735447019280727184
+
+MojoGrimoire.Parse.setCalls 8603009428230696015
 ```

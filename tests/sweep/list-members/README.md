@@ -88,7 +88,9 @@ and an element with no move initializer of its own moves its fields
      (`ct_pos_M*`).
    - `Array[T, n](fill=v)` builds `n` copies of `v` in place, with no move.
      `v` is borrowed, and `T` must be copyable. The type arguments cannot be
-     left out (`af_*`).
+     left out (`af_*`). The type may be written with a compile-time constant or
+     a parameter, or stand behind a name (`ac_*`). A keyword that no constructor
+     of the array has is `noMatchingInit` (`ak_misnamed`, `ak_both`).
    - A list that nothing uses dies before the values made for the call
      (`ci_call`, `mc_temp`), as any call's result does.
 7. **Operators.** They need copyable elements, `violatedConstraint`
@@ -151,7 +153,8 @@ records one.
 - `ar_`, `oa_`: operators, by name too.
 - `mv_`, `mb_`, `me_`, `md_`: moves in each method. `t_`, `pop_`,
   `resize_`, `rs_`: `insert`, `pop` and `resize`.
-- `af_`: the array with `fill`. `la_`, `lx_`, `ld_`, `lo_`: literals.
+- `af_`, `ac_`, `ak_`: the array with `fill`, with constants, and its other
+  keywords. `la_`, `lx_`, `ld_`, `lo_`: literals.
 - `ti`, `dw`: `try_index` and `deinit_with`.
 - `ax_`, `lj_`, `vw_`: lists in fields, tuples and loops, forms taken from
   a large program, and the methods of a view that change a list.
@@ -164,6 +167,8 @@ The programs on which the model is behind are in `behind.json`. By cause:
   does not have (`ct_un*`, `rs_un*`, `me_resize_un*`).
 - `List[T](copy=ys)` takes the list at the last use of `ys`, and the model
   copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
+- `Array[T, n](copy=xs)`, `(move=xs^)` and `(uninitialized=True)` are not in
+  the model (`ak_copy`, `ak_move`, `ac_copy`, `af_uninit`).
 - In `ci_call`, `ci_call_rev`, `mc_temp`, `mc_lit`, `mc_fill` and `af_owner` a result
   that nothing uses dies before the values made for its call, for every
   function (#1592).
@@ -173,6 +178,6 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - `List(range(n))` and `fill=None` for optional elements find no type
   (`ci_inf_range`, `ci_inf_none`).
 - The others need a feature of their own: `in`, `write_to`, a dictionary, a
-  function that prints as a value, a generic function that takes a list (`oa_generic`), `==` of such
-  lists (`oa_gen_eq_C`), or a
-  method called on a value that no variable holds (`dw_temp`, `ar_idx`).
+  function that prints as a value, `==` of lists in a generic function
+  (`oa_gen_eq_C`), or a method called on a value that no variable holds
+  (`dw_temp`).

@@ -60,7 +60,7 @@ and writes the place of the call in the source file, so it is not recorded.
 ## Status
 
 The model has the rule, but for these, in `behind.json`: a temporary of the
-arguments and the fields of a half-built `self`, which it treats as before an
-ordinary call and as if they stayed; `tempord`, where an `Int` is `Intable`;
-and two errors of names (`funval`, `ownnever`). `lifetimes/` has the numbers of
-the random programs that the rule was tested on.
+arguments, which it treats as before an ordinary call; `tempord`, where an
+`Int` is `Intable`; and the function `exit` as a value (`funval`).
+`lifetimes/` has the numbers of the random programs that the rule was tested
+on.

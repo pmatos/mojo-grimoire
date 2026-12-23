@@ -36,9 +36,11 @@ String have the names that the definitions list. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
 :::
 
-:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.bitParameters MojoGrimoire.Check.keywordOnly
-*Table: the names in `std.math`, `std.testing` and `std.bit`.* The definitions
+:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.systemParameters MojoGrimoire.Check.keywordOnly
+*Table: the names in the modules that a program imports.* The definitions
 list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
+`getenv` takes `name` and `default`, `setenv` `name`, `value` and `overwrite`,
+`unsetenv` `name`, and `sleep` `sec`.
 `gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
 `rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
 `lhs` and `rhs`, those of one take `val`, and each may take `msg`.
@@ -46,7 +48,7 @@ list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 
 :::readable MojoGrimoire.Check.libraryGetter
 *Table: indices.* The one index of a list, an array, a view, a number or a
-`range` is named `idx`, and a String has a getter that takes `byte`. A slice
+`range` is named `idx`, and a text has a getter that takes `byte`. A slice
 is given by position only.
 :::
 
@@ -69,21 +71,21 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 15211321704686287438
+MojoGrimoire.Check.libraryFunction 10130347171813074070
 
 MojoGrimoire.Check.listParameters 3007247097644048170
 
 MojoGrimoire.Check.arrayParameters 9545587920596269893
 
-MojoGrimoire.Check.textParameters 4479860957954695541
+MojoGrimoire.Check.textParameters 6173581905718386894
 
-MojoGrimoire.Check.libraryMethod 1851108164321969849
+MojoGrimoire.Check.libraryMethod 16339195440717859338
 
 MojoGrimoire.Check.lacksMember 2898916489738965010
 
 MojoGrimoire.Check.uninitLength 14685635168910470201
 
-MojoGrimoire.Check.libraryGetter 2141363659488315323
+MojoGrimoire.Check.libraryGetter 8160876373639193374
 
 MojoGrimoire.Check.viewParameters 2032114059515036294
 
@@ -95,5 +97,5 @@ MojoGrimoire.Check.keywordOnly 17585106284451941950
 
 MojoGrimoire.Check.unmodelledParameters 6604695525728762356
 
-MojoGrimoire.Check.bitParameters 9825708621714039998
+MojoGrimoire.Check.systemParameters 1362738923750731608
 ```

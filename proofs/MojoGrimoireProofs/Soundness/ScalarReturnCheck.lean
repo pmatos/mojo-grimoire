@@ -1,10 +1,9 @@
 import MojoGrimoireProofs.Soundness.ScalarAssignCheck
 import MojoGrimoireProofs.Soundness.ScalarPrintCheck
 import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ScalarLocals
+import MojoGrimoireProofs.Soundness.ListLiteral
 import MojoGrimoireProofs.Soundness.ScalarCheckState
-import MojoGrimoireProofs.Soundness.ScalarCleanup
-import MojoGrimoireProofs.Soundness.ScalarWeaker
+import MojoGrimoireProofs.Soundness.ScalarReturn
 import MojoGrimoireProofs.Check.StmtCases
 
 /-!

@@ -88,6 +88,19 @@ def endStep (prog : Program) (target : Option Place) (p : Place) (replaced : Boo
 theorem endDrops_loop (prog : Program) (ps : List Place) (t : Ty) (target : Option Place) :
     endDrops prog ps t target = (do let _ ← forIn ps false (endStep prog target); pure t) := rfl
 
+/-- A mutable local reference whose place is typed and whose origins are
+visible. -/
+def Replaceable (p : Program) (s : State) (q : Place) : Prop :=
+  ∃ v t os ss tmp, visible (splitPlace q).1 s = some v ∧ v.access = .alias os ss true tmp ∧
+    (placeTy p q).run s = .ok (t,s) ∧ ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w
+
+/-- The releases of an expression boundary: strict releases of legal
+places, with at most one release of the assigned local reference, the
+in-place target, among them. -/
+def Schedule (p : Program) (s : State) (target : Option Place) (ds : List Place) : Prop :=
+  (∀ d ∈ ds, Legal p s d) ∨ ∃ before q after, ds = before ++ q :: after ∧ target = some q ∧
+    (∀ d ∈ before, Legal p s d) ∧ Replaceable p s q ∧ ∀ d ∈ after, Legal p s d
+
 /-- Two states agree on everything but their variable records and the
 changes of the current statement, and their bindings agree in shape. -/
 def Kept (s out : State) : Prop :=
