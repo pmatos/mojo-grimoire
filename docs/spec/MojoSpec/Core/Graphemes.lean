@@ -47,17 +47,17 @@ cluster, `\r\n` is one, and four flags are two.
 ```pins
 MojoGrimoire.Core.ClusterClass 7105937974980514009
 
-MojoGrimoire.Core.clusterRanges 6296445311539906100
+MojoGrimoire.Core.clusterRanges 531112908339738652
 
-MojoGrimoire.Core.clusterClass 1403094250811904485
+MojoGrimoire.Core.clusterClass 16549169717100374015
 
 MojoGrimoire.Core.ClusterEnd 1352062780285751418
 
-MojoGrimoire.Core.ClusterEnd.takes 732653918397862353
+MojoGrimoire.Core.ClusterEnd.takes 8790795464118277856
 
-MojoGrimoire.Core.ClusterEnd.add 7835279045222754739
+MojoGrimoire.Core.ClusterEnd.add 13701462192112716205
 
-MojoGrimoire.Core.clustersFrom 5599469675632679487
+MojoGrimoire.Core.clustersFrom 15088982659383050531
 
-MojoGrimoire.Core.graphemes 12057619547725321457
+MojoGrimoire.Core.graphemes 36459499948278349
 ```

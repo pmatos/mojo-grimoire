@@ -67,23 +67,23 @@ last character, or else says that $`u` holds an invalid one.
 :::
 
 ```pins
-MojoGrimoire.Core.asciiSpace 6509677996465483623
+MojoGrimoire.Core.asciiSpace 15312375646161000688
 
-MojoGrimoire.Core.digitValue? 6844726354352170741
+MojoGrimoire.Core.digitValue? 11002919669863113014
 
-MojoGrimoire.Core.prefixBase? 9911864881553833051
+MojoGrimoire.Core.prefixBase? 16882565618198140143
 
-MojoGrimoire.Core.readDigits 7133258070264825893
+MojoGrimoire.Core.readDigits 1292406586876048348
 
-MojoGrimoire.Core.integerOfText 4051922809284661659
+MojoGrimoire.Core.integerOfText 2745064379846495840
 
-MojoGrimoire.Core.leadingDigits 8421115626108411756
+MojoGrimoire.Core.leadingDigits 11277352969321721839
 
-MojoGrimoire.Core.decimalOf? 8381587072712077259
+MojoGrimoire.Core.decimalOf? 4790582965975099098
 
-MojoGrimoire.Core.floatOfText 6752694163689872059
+MojoGrimoire.Core.floatOfText 5922401261535300332
 
-MojoGrimoire.Core.ScalarFloat.ofDecimal 6430311498979280014
+MojoGrimoire.Core.ScalarFloat.ofDecimal 135655897137932107
 
-MojoGrimoire.Core.textRepr 17322295111548609949
+MojoGrimoire.Core.textRepr 6475095310786626606
 ```

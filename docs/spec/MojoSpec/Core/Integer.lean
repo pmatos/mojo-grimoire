@@ -71,5 +71,4 @@ MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
 MojoGrimoire.Core.ScalarInt.cast 18333279859197106093
 
-MojoGrimoire.Core.intOfString 18158279182383728606
 ```

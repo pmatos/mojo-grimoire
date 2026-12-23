@@ -24,11 +24,11 @@ name in capitals, such as `String.DIGITS`.
 :::
 
 ```pins
-MojoGrimoire.Parse.textFunction 14880816905629999671
+MojoGrimoire.Parse.textFunction 11546551938401090266
 
-MojoGrimoire.Parse.stringCall 15762367403644637437
+MojoGrimoire.Parse.stringCall 11784626081893857590
 
-MojoGrimoire.Parse.textConstant? 3566672100519723406
+MojoGrimoire.Parse.textConstant? 18413780715957739635
 
-MojoGrimoire.Parse.TyEnv.textMember 13720306614560673661
+MojoGrimoire.Parse.TyEnv.textMember 17987349889912885986
 ```

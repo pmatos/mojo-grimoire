@@ -127,7 +127,7 @@ declares, so it is `missingMethod` (`missingInPlace`). A named call of
 ```pins
 MojoGrimoire.Check.StringOp 2532007740540199847
 
-MojoGrimoire.Check.StringOp.ofMethod 14628687245429393558
+MojoGrimoire.Check.StringOp.ofMethod 16868345656771508901
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
@@ -135,23 +135,23 @@ MojoGrimoire.Check.stringCallee 18029693653488498407
 
 MojoGrimoire.Check.stringMethod 14073316457510262915
 
-MojoGrimoire.Check.stringOp 16223399138077920716
+MojoGrimoire.Check.stringOp 14455946402195214492
 
-MojoGrimoire.Check.StringOp.signature 10819400340295131488
+MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 9241618012105888641
 
-MojoGrimoire.Check.unmodelledStringMembers 6772175566355139353
+MojoGrimoire.Check.unmodelledStringMembers 18075384924777125867
 
 MojoGrimoire.Check.stringHasMember 626945072575429917
 
-MojoGrimoire.Check.unmodelledLiteralMembers 552540797660820736
+MojoGrimoire.Check.unmodelledLiteralMembers 554512897480766176
 
 MojoGrimoire.Check.literalHasMember 12072450954295628939
 
-MojoGrimoire.Check.literalModelled 6190557758978549144
+MojoGrimoire.Check.literalModelled 1856297532904911053
 
 MojoGrimoire.Check.StringOp.overloaded 18107611017957020586
 
@@ -163,7 +163,7 @@ MojoGrimoire.Check.StringOp.literalResult 13523738919592262955
 
 MojoGrimoire.Check.JustifySide 403555315471680637
 
-MojoGrimoire.Check.StringOp.literalParam 2969604737811121286
+MojoGrimoire.Check.StringOp.literalParam 4592467737295704052
 
 MojoGrimoire.Check.missingInPlace 2047393225876157796
 
@@ -201,5 +201,5 @@ MojoGrimoire.Check.textWriterBase 7328643720266627251
 
 MojoGrimoire.Check.materialized 6346968065090968292
 
-MojoGrimoire.Check.StringOp.raises 4616619071525762586
+MojoGrimoire.Check.StringOp.raises 17114573043357768444
 ```

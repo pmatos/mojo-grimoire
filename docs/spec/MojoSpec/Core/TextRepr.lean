@@ -23,11 +23,11 @@ for a text with both kinds is no literal.
 :::
 
 ```pins
-MojoGrimoire.Core.hexByte 16962508517438823462
+MojoGrimoire.Core.hexByte 2578265514383689843
 
-MojoGrimoire.Core.letterEscape? 12559200095753060285
+MojoGrimoire.Core.letterEscape? 13966211089538444404
 
-MojoGrimoire.Core.textRepr 17322295111548609949
+MojoGrimoire.Core.textRepr 6475095310786626606
 
-MojoGrimoire.Core.textAscii 17370654172391031903
+MojoGrimoire.Core.textAscii 16562877694147745073
 ```

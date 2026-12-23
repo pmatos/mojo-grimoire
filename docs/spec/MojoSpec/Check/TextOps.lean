@@ -33,15 +33,15 @@ text. A literal has `find` and `rfind`, but looks only for another literal, so a
 ```pins
 MojoGrimoire.Check.TextOp 8590014114780309521
 
-MojoGrimoire.Check.textFunctionName 6247184364082115649
+MojoGrimoire.Check.textFunctionName 15263644382834800349
 
-MojoGrimoire.Check.TextOp.ofMethod 3021573392861088001
+MojoGrimoire.Check.TextOp.ofMethod 11728210378287310678
 
-MojoGrimoire.Check.TextOp.params 10242403822551985152
+MojoGrimoire.Check.TextOp.params 17425319511636049238
 
-MojoGrimoire.Check.TextOp.raises 9637446469600879916
+MojoGrimoire.Check.TextOp.raises 9433265765460195311
 
-MojoGrimoire.Check.TextOp.onLiteral 11848509935798318576
+MojoGrimoire.Check.TextOp.onLiteral 17996444609714569376
 
-MojoGrimoire.Check.TextOp.ofLiteral 13899239409814948319
+MojoGrimoire.Check.TextOp.ofLiteral 12657811065068241405
 ```

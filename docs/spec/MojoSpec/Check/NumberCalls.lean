@@ -35,9 +35,9 @@ MojoGrimoire.Check.numberCall? 1854314311127504161
 
 MojoGrimoire.Check.numberFunctions 3424393262983782659
 
-MojoGrimoire.Check.numberSig 8290168089921725896
+MojoGrimoire.Check.numberSig 8712730512919062744
 
-MojoGrimoire.Check.unfitSig 14527051740814060895
+MojoGrimoire.Check.unfitSig 7742714319159025982
 
-MojoGrimoire.Check.codepointSig 1574657839698674788
+MojoGrimoire.Check.codepointSig 11726289668495644609
 ```

@@ -89,7 +89,7 @@ String there. `sep` is checked before `end`, and both after the values.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 9853146205010015568
+MojoGrimoire.Check.checkInvocation 3773161114897109494
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 

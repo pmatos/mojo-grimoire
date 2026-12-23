@@ -64,17 +64,17 @@ MojoGrimoire.Parse.TyEnv.stringGetter 10505408647887756865
 
 MojoGrimoire.Parse.affixBounds 12044741882129001921
 
-MojoGrimoire.Parse.stringCall 8379215349826320268
+MojoGrimoire.Parse.stringCall 11784626081893857590
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Check.StringOp.signature 10819400340295131488
+MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Parse.TyEnv.stringConversion 8373684798440251780
 
 MojoGrimoire.Parse.TyEnv.printArg 1478943294341118926
 
-MojoGrimoire.Parse.TyEnv.stringTemporary 12937538958626936628
+MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
@@ -92,5 +92,5 @@ MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
 MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Parse.textDefaults 1836006487708092190
+MojoGrimoire.Parse.textDefaults 16095951882901999917
 ```

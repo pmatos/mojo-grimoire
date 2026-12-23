@@ -42,7 +42,7 @@ MojoGrimoire.Core.hasherName 5916206096141227314
 
 MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 2162786217507334886
+MojoGrimoire.Core.libraryFunctions 4091132089499543250
 
 MojoGrimoire.Core.libraryFunction? 10205247368767049064
 

@@ -40,21 +40,21 @@ this order.
 :::
 
 ```pins
-MojoGrimoire.Core.textFind 5795899418967415343
+MojoGrimoire.Core.textFind 12047833150974110332
 
-MojoGrimoire.Core.stringAffixMatches 3069569755890227316
+MojoGrimoire.Core.stringAffixMatches 16656637012084168879
 
-MojoGrimoire.Core.wideSpace 14102498698919236755
+MojoGrimoire.Core.wideSpace 413559382206433973
 
-MojoGrimoire.Core.onlySpace 8172975117355020928
+MojoGrimoire.Core.onlySpace 14641582348804179063
 
-MojoGrimoire.Core.onlyPrintable 16062566229702364872
+MojoGrimoire.Core.onlyPrintable 5448960716645114353
 
-MojoGrimoire.Core.asciiSpace 6509677996465483623
+MojoGrimoire.Core.asciiSpace 15312375646161000688
 
-MojoGrimoire.Core.textOrd 3542264821489979498
+MojoGrimoire.Core.textOrd 6620426708283014004
 
-MojoGrimoire.Core.codepoint? 14443279848301775854
+MojoGrimoire.Core.codepoint? 1463445790575391752
 
-MojoGrimoire.Core.textConstants 8919556629340215203
+MojoGrimoire.Core.textConstants 5017545281514735721
 ```

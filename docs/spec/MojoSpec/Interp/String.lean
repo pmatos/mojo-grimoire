@@ -88,7 +88,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 17658086217676212905
+MojoGrimoire.Interp.stringValue 11729208900550262042
 
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
@@ -97,9 +97,7 @@ MojoGrimoire.Core.stringLower 12995069881913597477
 
 MojoGrimoire.Core.stringAffixMatches 16656637012084168879
 
-MojoGrimoire.Core.intOfString 18158279182383728606
-
-MojoGrimoire.Core.integerOfText 4051922809284661659
+MojoGrimoire.Core.integerOfText 2745064379846495840
 
 MojoGrimoire.Interp.stringResult 12582258141987134503
 
@@ -122,11 +120,7 @@ MojoGrimoire.Interp.stringReplace 14934544153759848765
 MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
 
 
-MojoGrimoire.Interp.hexByte 2578265514383689843
-
-MojoGrimoire.Interp.reprText 16401424407209975598
-
-MojoGrimoire.Interp.reprValue 18159215839774890840
+MojoGrimoire.Interp.reprValue 10613986601468269446
 
 
 MojoGrimoire.Interp.stringFormat 2876538777386350066
@@ -137,17 +131,17 @@ MojoGrimoire.Core.formatTemplate 13751744884269837875
 
 MojoGrimoire.Interp.Value.show 3843744595027837951
 
-MojoGrimoire.Core.textRepr 17322295111548609949
+MojoGrimoire.Core.textRepr 6475095310786626606
 
-MojoGrimoire.Interp.textValue 17058563443208378402
+MojoGrimoire.Interp.textValue 3859557473813220708
 
-MojoGrimoire.Core.textFind 5795899418967415343
+MojoGrimoire.Core.textFind 12047833150974110332
 
-MojoGrimoire.Core.graphemes 12057619547725321457
+MojoGrimoire.Core.graphemes 36459499948278349
 
-MojoGrimoire.Core.textOrd 3542264821489979498
+MojoGrimoire.Core.textOrd 6620426708283014004
 
-MojoGrimoire.Core.textAscii 17370654172391031903
+MojoGrimoire.Core.textAscii 16562877694147745073
 
-MojoGrimoire.Core.floatOfText 6752694163689872059
+MojoGrimoire.Core.floatOfText 5922401261535300332
 ```
