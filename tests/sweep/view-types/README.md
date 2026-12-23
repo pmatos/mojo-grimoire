@@ -6,11 +6,29 @@ values other than lists. The rule for the views themselves is in that
 README, and this page adds to it.
 
 1. **What converts to a view.** A parameter, or a declared variable, of type
-   `Span[Int, _]` takes a view, a `List`, an `Array`, a value of these and an
-   array literal; the temporary lives as long as the view (`../views/spannote`,
-   `cv_arr_*`, `cv_list_annot*`). `Span(xs)` does the same by hand
+   `Span[Int, _]` takes a view, a `List`, an `Array` and a value of these. A
+   parameter also takes a literal (`../views/spannote`, `cv_arr_*`,
+   `cv_list_annot*`). The temporary lives as long as the view, also when the
+   parameter is `var` or a call returns a part of it (`../views/li_var`,
+   `../views/li_part*`). `Span(xs)` does the same by hand
    (`cv_ctor_*`, `op_to_span`). The type of the elements must be the same:
    an `Int` list is no `Span[Float64, _]` (`mt_ty_float`).
+   - A literal takes the type of the elements: `[7, 8]` fits a
+     `Span[Float64, _]`, and `["a"]` a `Span[String, _]`. It converts
+     nothing else: `[True]` for `Int`, `[1, None]` for `Optional[Int]` and
+     `[[1]]` for `List[Int]`, an array of arrays, are `typeMismatch`, and so
+     are an empty literal and one for a `Span[mut=True, Int, _]`
+     (`../views/li_*`).
+   - The list of a literal is made once every argument of the call is
+     evaluated, parameter by parameter, and it reads the places among its
+     elements then: after `var x = 1`, `f([x], up(x))`, where `up` adds 1 to
+     `x`, shows `[2]`, as it does for a `List` parameter (`../views/li_late*`).
+     So it dies before the lists that calls among the arguments made, which
+     die the last made first (`../views/li_two*`, `../views/li_call_two`).
+   - No variable takes a literal: `var a: Span[Int, _] = [1, 2]`, and
+     `a = [1, 2]` for a view `a`, are `noMatchingInit` (`../views/li_bind*`,
+     `../views/li_assign*`, `../views/rebind_list`). Neither does a parameter
+     written `ref`, which takes only a view (`../views/li_ref*`).
    - The conversion borrows the list as the slice `xs[:]` does, so it can
      change the elements when the list can be, it is made invalid by a
      change of the list, and it counts in aliasing (`cv_ctor_append`,

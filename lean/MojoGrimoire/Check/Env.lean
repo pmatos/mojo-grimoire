@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
@@ -27,6 +28,10 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
     | .struct s => (dataStruct prog s).any (·.registerPassable)
     | _ => false
 
+/-- Whether `p^` leaves the value of type `t` in `p` usable: one used by
+value, and a view, which is copied and never moved (#1225). -/
+def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t
+
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
   | .num t => t.name
@@ -37,6 +42,7 @@ def typeName : Ty → Name
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
+  | .listIter _ (.view _) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -190,7 +196,8 @@ unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `uncopyable`
 (#410). On a list whose elements cannot be copied, `resize` with a
 fill value, `extend` from a span and a strided slice give `noMatchingMethod`. All require
-`Copyable` (#910, #907, #1225). The other methods that a type lacks, and `copy` on
+`Copyable` (#910, #907, #1225). So does a comparison of a view whose
+elements are not `Equatable`. The other methods that a type lacks, and `copy` on
 `None` or a function, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
@@ -200,8 +207,10 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   match t with
-  | .listIter u k => match iteratorMethod u k m with
-    | some sig => pure sig
+  | .listIter u k => match viewMethod u k m <|> iteratorMethod u k m with
+    | some sig =>
+      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with
     | some sig =>

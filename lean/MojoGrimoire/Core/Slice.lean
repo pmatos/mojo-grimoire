@@ -81,4 +81,11 @@ def sliced (m : Name) : Option Slice := sliceOf m <|> storeOf m
 slice and for an assignment to one. -/
 def getterName (m : Name) : Name := if (sliced m).isSome then "__getitem__" else m
 
+/-- The hidden variable of the list that the argument `e` shows, when `e` is
+the view of a literal (#1225). -/
+def literalShown : Expr → Option Name
+  | .method (.deref _ (.temp x (.list ..))) _ _ => some x
+  | .withDrops e .. => literalShown e
+  | _ => none
+
 end MojoGrimoire.Core

@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A strided slice of a list is a new list. It holds copies of the elements
 at the positions that the slice takes, in order. It is independent of the
-list that it is taken from. A contiguous slice gives a view into the list,
-which is not yet specified.
+list that it is taken from. A contiguous slice gives a view into the list
+instead.
 
 :::readable MojoGrimoire.Interp.sliceBound
 *Definition: a bound of a slice.* For a list of $`n` elements and a step
@@ -49,7 +49,8 @@ MojoGrimoire.Interp.sliceBound 10584101692930911734
 
 MojoGrimoire.Interp.slicePositions 15848334749541458622
 
-MojoGrimoire.Interp.sliceValues 14344351354550349888
+MojoGrimoire.Interp.sliceValues 12493097458654039999
+
 
 MojoGrimoire.Interp.stridedSlice 5484158013193429457
 ```

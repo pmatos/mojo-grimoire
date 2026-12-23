@@ -108,7 +108,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
-    if q.ty.any (byValueIn prog) && !isCondValue (.transferred p) then q
+    if q.ty.any (keptByTransfer prog) && !isCondValue (.transferred p) then q
     else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
@@ -151,7 +151,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p; (.place q.place, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
-    if q.ty.any (byValueIn prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
+    if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     if let some e := env.stringGetter prog p' then stringCall "copy" e [] else
@@ -325,11 +325,11 @@ whose result the setter stores back, or which is the reference it returns,
 or else a value that may not change (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    if prm.conv == .mutable || prm.conv == .ref then (nameValue prog env x).1
+    if prm.keepsPlace then (nameValue prog env x).1
     else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1
-    else if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
+    else if prm.keepsPlace then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
   | a => indexArg (some prm) a (inferPassed prog prm a fun exp => inferExpr prog env exp a).1
   termination_by a => (sizeOf a, 2)

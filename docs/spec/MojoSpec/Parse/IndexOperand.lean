@@ -83,7 +83,7 @@ MojoGrimoire.Parse.Ty.bindBuiltin 17214075020988527458
 
 MojoGrimoire.Check.typeNameError 17412471109579406270
 
-MojoGrimoire.Check.hasMethod 7609017347981016318
+MojoGrimoire.Check.hasMethod 10180643357037709369
 
 MojoGrimoire.Check.methodUnaryTy 7495857156269472057
 
@@ -105,7 +105,7 @@ MojoGrimoire.Check.rightParam 13346750587532084257
 
 MojoGrimoire.Check.Fit.misfit 11410134148340529417
 
-MojoGrimoire.Check.funSig 4278566203935260465
+MojoGrimoire.Check.funSig 5461361956484039449
 
 MojoGrimoire.Parse.TyEnv.indexArgument 14237965954656450847
 

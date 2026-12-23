@@ -90,19 +90,46 @@ def placeIndex : Expr → Expr
   | .list .int [e] => if listElement e then e else .list .int [e]
   | i => i
 
+/-- Whether an element may be one of a literal whose view shows elements of
+type `u`, where `own` is its type with none expected of it, and `t` with `u`
+expected: it has that type, or is a string literal where a `String` is
+shown. No element is converted to a struct or a list, so a literal of
+literals shows no lists (#1225). -/
+def showable (u : Ty) (own t : Option Ty) : Bool :=
+  match u with
+  | .list _ | .struct _ => own == some u
+  | u => t == some u || u == .string && t matches some (.str _)
+
+/-- The inferred value `r` of the raw `raw`, bound to a variable of the type
+`t`: no variable shows a literal, which would have no initializer of the
+view, as an argument does (#1225). -/
+def boundLiteral (t : Ty) (raw : Expr) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match t, raw, r.1 with
+  | .listIter _ (.view _), .list .., .method (.deref _ (.list _ es)) .. => (.call tupleCall es, none)
+  | .listIter _ (.view _), .list .., .list _ es => (.call tupleCall es, none)
+  | _, _, _ => r
+
 /-- Forms a literal of annotation `written`, with type `expected` expected
 of it, and gives its inferred type. `elements` converts its elements in
 order under the supplied element expectation, preserving their count.
-It is called once. Fresh inference and retyping differ only in that
+It is called once, but for a view. Fresh inference and retyping differ only in that
 conversion; the literal's annotation and result type follow the same rules.
 An open singleton expected as `Int` becomes its element when that element
 is an `Int`, unless it is `foldable` or a `listElement`. Explicit
 annotations take precedence. A singleton expected as another number type
 is its element when that is a constant; any other keeps the type, for the
 walk of the subset to find (#1331). With nothing expected, the elements
-merge to one type (`mergedElems`). -/
+merge to one type (`mergedElems`). Where a view is expected, a literal whose
+elements fit it is a list that lives as long as the view of it (#1225). -/
 def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
+  if let (.unknown, .listIter u (.view a)) := (written, expected) then
+    let es := elements u
+    if a != .changing && !es.isEmpty && ((elements .unknown).zip es).all (fun (o, e) => showable u o.2 e.2) then
+      (.method (.deref "$refWhole" (.list (.list u) (es.map (·.1)))) wholeSlice [],
+        some (.listIter u (.view .inferred)))
+    else (.list .unknown (es.map (·.1)), none)
+  else
   let intExpected := written == .unknown && expected == .int
   let numExpected := written == .unknown && expected.isNum
   let t := if written == .unknown then openLiteralTy expected else written
@@ -312,7 +339,7 @@ def lenConverted (first : Expr × Option Ty) (n : Nat)
 became is put back in a literal when `prm` is `mut` or `ref`, so that it
 stays a temporary. Callers pass only the form of a literal. -/
 def literalArg (prm : Param) (a' : Expr) : Expr :=
-  if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
+  if prm.keepsPlace && !(a' matches .list ..) then .list .int [a']
   else a'
 
 /-- The argument `i'` that inference gave the argument `i` passed to the

@@ -93,6 +93,8 @@ itself, whose arguments do not convert to their parameters' archetypes:
 `typeMismatch`, or `arityMismatch` for too few or too many.
 The type of what an optional value holds is read from its declaration in
 the same way.
+A view given for a parameter whose type is a view binds the type of its
+elements.
 :::
 
 ```pins
@@ -142,7 +144,7 @@ MojoGrimoire.Check.splitTypeArgs 11233978245815415146
 
 MojoGrimoire.Check.renameTypes 16910664029275753009
 
-MojoGrimoire.Check.bindTypes 15601227961512142288
+MojoGrimoire.Check.bindTypes 4272416772135004192
 
 MojoGrimoire.Check.tupleTypes? 11738870378591472631
 

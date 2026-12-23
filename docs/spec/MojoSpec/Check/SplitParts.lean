@@ -41,11 +41,11 @@ MojoGrimoire.Check.strictlyBelow 1485282388884625054
 
 MojoGrimoire.Check.placeRoot 2237010801648342713
 
-MojoGrimoire.Check.assignedFields 8580569890781163959
+MojoGrimoire.Check.assignedFields 6812299246776615717
 
-MojoGrimoire.Check.droppedParts 13248398998004215741
+MojoGrimoire.Check.droppedParts 9626131878513249856
 
 MojoGrimoire.Check.crossPart 14853849753475918998
 
-MojoGrimoire.Check.splitPart 6471598407205418804
+MojoGrimoire.Check.splitPart 16141718135266571798
 ```

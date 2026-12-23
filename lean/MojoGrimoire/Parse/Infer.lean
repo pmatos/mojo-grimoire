@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.Keywords
+import MojoGrimoire.Parse.ViewNames
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -97,7 +98,9 @@ reference expects its result type of the value it returns: Mojo checks a
 literal against that type before checking its memory origin (#1016). -/
 def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
-  let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
+  let fixed := fd.params.filter fun p => match p.ty with
+    | .listIter _ (.view a) => a != .changing
+    | _ => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
     { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved
       readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
@@ -105,18 +108,19 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns
 (`borrowReturned`), found once inference has made the `^` of a value
-passed by register the place itself. -/
+passed by register the place itself. The hidden variables of what views
+show are numbered last (`numberedViews`). -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart resolved fd
   let body := inferBlock prog result out env fd.body
-  { fd with body := if fd.origin.isSome then borrowReturnedIn body else body }
+  { fd with body := numberedViews (if fd.origin.isSome then borrowReturnedIn body else body) }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (fun b => inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b)
+    deinit := sd.deinit.map (fun b => numberedViews (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b))
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload

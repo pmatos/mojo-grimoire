@@ -77,6 +77,9 @@ structure PState where
   /-- Whether the text being read is the library's own (#1770), which may
   apply the generic types that no program can name. -/
   library : Bool := false
+  /-- The names of the origin written in the type of a view last read, if
+  it names one (`viewArgs`). -/
+  viewOrigin : Option (List Name) := none
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

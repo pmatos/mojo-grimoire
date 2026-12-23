@@ -1,7 +1,5 @@
-import MojoGrimoire.Interp.Range
-import MojoGrimoire.Interp.Unwind
-import MojoGrimoire.Check.FnTypes
 import MojoGrimoire.Interp.RefIndices
+import MojoGrimoire.Interp.View
 
 /-!
 The preparation of a call's arguments, in the order that
@@ -23,6 +21,7 @@ def indexedRef (base : Result) (k : Int) : EvalM Result := do
     let .ref r := base | stuck "expected a sequence location"
     let j ← position es.length k
     pure (.ref { r with path := r.path ++ [.elem j] })
+  | .view origin first length => do pure (.ref (← viewElem origin first length k))
   | .int _ | .num _ => do let _ ← position 1 k; pure base
   | .struct s fs =>
     let some t := rangeType? (.struct s) | stuck "expected a range"

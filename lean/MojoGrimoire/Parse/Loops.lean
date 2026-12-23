@@ -103,6 +103,9 @@ def TyEnv.forLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t :
     else
       let loop := env.listLoop x u (.listIter u .consuming) (.method (.transferred (.var root)) "$intoIter" []) b
       { loop with setup := .decl root t (some source) :: loop.setup }
+  | .listIter u (.view _), _ =>
+    env.listLoop x u t (iteratorOrigin true source) b
+      (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog source)
   | .listIter u _, _ =>
     env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source)
   | _, _ =>

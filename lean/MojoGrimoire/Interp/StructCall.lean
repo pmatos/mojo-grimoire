@@ -96,6 +96,11 @@ def copied (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM V
 def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=
   if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
 
+/-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
+which it borrows. -/
+def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
+  copied prog fuel ev (← listSource fuel ev.listArg e)
+
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
 an owned traversal removes from its list (`$takeFirst`, #1594), with or
@@ -195,7 +200,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     (p : Place) (m : Name) (args : List Expr) : EvalM Result := do
   let (fin, raised) := ends
   let load := fun ps es => ev.args ps es >>= ev.loadArgs
-  if let some v ← builtinMethod prog env ev.placeRef load (listSource fuel ev.listArg) p m args then
+  if let some v ← builtinMethod prog env ev.placeRef load (listFrom prog fuel ev) p m args then
     dropPre
     fin 0 [] (pure v) []
     return .value v
@@ -207,9 +212,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     return res
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
-  | .list .. | .listIter .. =>
-    listCall (equal false) (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      dropPre (fin 0 [] · []) fuel r m args
+  | .list .. | .listIter .. | .view .. =>
+    listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
+      (copied prog fuel ev) dropPre (fin 0 [] · []) fuel r m args
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

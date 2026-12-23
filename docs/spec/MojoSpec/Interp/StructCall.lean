@@ -29,7 +29,7 @@ and with none left each of them stops the run with
 $`\mathsf{outOfFuel}`.
 :::
 
-:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved
+:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.listFrom
 *Rule: copying and moving a value.* A copy of a struct that declares a
 copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
@@ -39,6 +39,8 @@ or moves each field in turn, and a list copies each element, so that a
 field or an element with an initializer of its own runs it. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
+A view is copied as it is. A list made from the elements of another value
+holds copies of them, made in their order.
 :::
 
 :::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.literalElems MojoGrimoire.Interp.literalMoved MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.fieldsMoved
@@ -108,9 +110,10 @@ MojoGrimoire.Interp.Evaluators.outOfFuel 4616403214312468867
 
 MojoGrimoire.Interp.runInit 10577044342954434473
 
-MojoGrimoire.Interp.copyValue 9532717120059292790
+MojoGrimoire.Interp.copyValue 14166647118890352372
 
-MojoGrimoire.Interp.moveValue 17624706313602312106
+MojoGrimoire.Interp.moveValue 15437757334499230690
+
 
 MojoGrimoire.Interp.ownsInits 1483430404881413374
 
@@ -122,11 +125,14 @@ MojoGrimoire.Interp.takesValue 894205595938601327
 
 MojoGrimoire.Interp.literalElems 10512226219771066883
 
-MojoGrimoire.Interp.literalMoved 17848988838488944082
+MojoGrimoire.Interp.literalMoved 15793154003906136601
 
 MojoGrimoire.Interp.movedFrom 17141646776460342441
 
-MojoGrimoire.Interp.fieldsMoved 5139922433974097159
+MojoGrimoire.Interp.fieldsMoved 13659190654675239072
 
-MojoGrimoire.Interp.methodCallWith 3717252106423925260
+MojoGrimoire.Interp.methodCallWith 11809608848952755837
+
+MojoGrimoire.Interp.listFrom 9215007724823212734
+
 ```

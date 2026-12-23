@@ -39,6 +39,9 @@ def tyText : Ty → String
   | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
   | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
+  | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
+  | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
+  | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"

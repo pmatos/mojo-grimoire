@@ -249,6 +249,7 @@ stage, `ends`.
 A standalone call that returns a reference through a `var` origin
 does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
+An assignment to a variable that holds a view follows the rule of views.
 :::
 ```pins
 MojoGrimoire.Check.cannotEndPart 10894261187720646252
@@ -261,11 +262,13 @@ MojoGrimoire.Check.checkDecl 13041265496956545780
 
 MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 10427931317111831613
+MojoGrimoire.Check.checkAssign 1231633728128748275
+
 
 MojoGrimoire.Check.listUnknown 5001572640992420679
 
-MojoGrimoire.Check.checkSimple 17788150525124360651
+MojoGrimoire.Check.checkSimple 14498010380614298458
+
 
 MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 

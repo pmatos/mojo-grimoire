@@ -40,6 +40,13 @@ list literal in a name. An error that says that no method fits a slice,
 or an assignment to one, names `__getitem__`.
 :::
 
+:::readable MojoGrimoire.Core.literalShown
+*Definition: the list of a literal that a view shows.* An argument that is a
+literal where the parameter is a view, as in `f([1, 2])`, is the view of a
+list that a hidden variable holds, and this is that variable. Any other
+argument shows no literal.
+:::
+
 ```pins
 MojoGrimoire.Core.SlicePart 2605239978126296617
 
@@ -68,4 +75,6 @@ MojoGrimoire.Core.storeOf 9570379406863406372
 MojoGrimoire.Core.sliced 4248347778198314132
 
 MojoGrimoire.Core.getterName 1814977644994447469
+
+MojoGrimoire.Core.literalShown 13277920268669700915
 ```
