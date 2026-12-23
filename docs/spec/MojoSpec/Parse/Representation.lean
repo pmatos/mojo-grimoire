@@ -20,7 +20,15 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.tableText MojoGrimoire.Parse.hashBuilderText
+*Rule: the names of dictionaries and sets.* A dictionary is `Dict[K, V]` and a set
+`Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
+Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
+`H` also says the module that declares it. Two types deep or more, so do `Dict` and
+`Set` themselves.
+:::
+
+:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprTableSource MojoGrimoire.Parse.reprOwnSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
@@ -34,6 +42,9 @@ of the file `main.mojo`.
   everywhere.
 - An optional value is the name of its type, then in parentheses the
   representation of what it holds, or `None`.
+- A dictionary is the name of its type, then `({`, each key and its value by
+  their representations with `: ` between them, in the order in which the
+  dictionary walks them, and `})`. A set has its elements in place of the pairs.
 - A tuple is the name of its type, then in parentheses the representations
   of its elements, with a comma after the only one of a tuple of one.
 - A struct that declares `Writable` with a method `write_repr_to` is what
@@ -51,7 +62,7 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 9538877472698534004
+MojoGrimoire.Parse.structText 14916116300449990545
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -67,7 +78,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 6827066896709052770
+MojoGrimoire.Parse.reprSource 2193441586109965987
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -78,4 +89,10 @@ MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 MojoGrimoire.Parse.reprVectorSource 37854401401453033
 
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
+
+MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+
+MojoGrimoire.Parse.tableText 11849677309812516536
+
+MojoGrimoire.Parse.reprTableSource 16632246050062268892
 ```
