@@ -135,7 +135,8 @@ archetype of a type parameter, all of them requirements.
 :::
 
 :::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
-*Rule: copyable structs.* A struct that declares `Copyable` gets a copy
+*Rule: copyable structs.* A struct that declares `Copyable` and writes no copy
+initializer of its own gets a copy
 initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
 implicitly copyable. Otherwise the struct is rejected with
@@ -161,7 +162,9 @@ The flow phase follows Mojo's pass manager. First,
 the first missing return in the order of the declarations is rejected.
 Then each body is checked in the order of the declarations, the members
 of the structs interleaved with the free functions (`declBodies`), up to
-every stage. When that finds a value that may not end, it is checked again
+every stage. A body with no such error may still destroy a value that must be
+destroyed by a call (`MojoGrimoire.Check.abandonedValue`),
+`missingExplicitDestruction`. When the check finds a value that may not end, it is made again
 up to the stage of uses, whose error comes first: so a value that may not
 end comes after the body's uses and what it leaves at a return.
 Last, `main` must be declared.
@@ -188,15 +191,15 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 2885649070074096289
 
-MojoGrimoire.Check.checkStruct 8329772097909926174
+MojoGrimoire.Check.checkStruct 573946984251330103
 
-MojoGrimoire.Check.checkCopying 750290046770344924
+MojoGrimoire.Check.checkCopying 6014932950693730687
 
 MojoGrimoire.Check.located 16796575033288478659
 
 MojoGrimoire.Check.declBodies 17260342992786226887
 
-MojoGrimoire.Check.checkFlow 15157331359155011421
+MojoGrimoire.Check.checkFlow 17675190139671426700
 
 MojoGrimoire.Check.memberName 5103511501470906727
 
@@ -204,5 +207,5 @@ MojoGrimoire.Check.addGroup 7937699955569334868
 
 MojoGrimoire.Check.orderedMembers 2681722733459363892
 
-MojoGrimoire.Check.repeatedBefore 6751916385541780018
+MojoGrimoire.Check.repeatedBefore 12582752111094503941
 ```

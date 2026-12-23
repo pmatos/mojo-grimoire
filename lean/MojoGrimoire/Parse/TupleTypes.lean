@@ -142,7 +142,7 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
     methods := ⟨"__len__", [⟨.read, "self", .struct s⟩], .int, [.ret (some (.int n))], none, false⟩ ::
       (if writes then [tupleWriter s n] else []) ++ (if equal then tupleEquality s n else []) ++
       (if order then tupleOrder s n else [])
-    conformances := ["Movable", "Deinitable", "Sized"] ++ (if writes then ["Writable"] else []) ++
+    conformances := ownTraits prog ts ++ ["Sized"] ++ (if writes then ["Writable"] else []) ++
       (if order then ["Comparable"] else if equal then ["Equatable"] else []) ++
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 

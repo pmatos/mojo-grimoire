@@ -17,7 +17,7 @@ What a type of tuples declares follows from the types of its elements.
 element, made in order. Its values are copied implicitly when those of
 every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
-tuple can always be moved. `__len__` gives the number of elements. A tuple
+tuple can be moved, and destroyed, when every element can. `__len__` gives the number of elements. A tuple
 is written, compared for equality, ordered and hashed when all of its elements
 are.
 :::
@@ -56,7 +56,7 @@ so are those of vectors, and `Slice`, after the type of its parts.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 6399070215500657702
+MojoGrimoire.Parse.tupleDecl 5261833336552795906
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 

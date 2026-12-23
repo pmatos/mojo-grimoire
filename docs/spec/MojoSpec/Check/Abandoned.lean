@@ -1,0 +1,130 @@
+import VersoManual
+import MojoGrimoire.Check.Abandoned
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.Abandoned`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Values that a call must destroy: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.anyExplicit MojoGrimoire.Check.explicitPlace MojoGrimoire.Check.explicitValue MojoGrimoire.Check.madeTy MojoGrimoire.Check.temporaryName
+*Definition: values that a call must destroy.* A value whose type lacks
+`Deinitable` (`lacksBound`) is never destroyed by Mojo. It ends when it moves
+into a call that takes it, a method with `deinit self` for example, or it moves
+to a new owner, which has the same duty. An expression makes such a value when
+it is no place and no call that returns a reference. A value that no variable
+holds is named `(expression temporary)`.
+:::
+
+:::readable MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
+*Definition: the ways out of a body.* Each statement that may raise has a way
+out of its own, on which every value that a variable still holds dies. The value
+that the statement stores is not there on that way, and what its operands have
+taken is gone. In a `try` that way leads to the handler, and otherwise out of the
+function, where the `out` parameter dies too.
+:::
+
+:::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock
+*Rule: values that no variable holds.* A new value needs an owner. It has one
+when a variable or a field is initialized with it, when it is returned, when it is
+an element of a literal, and when it is the argument of a `var` or `deinit`
+parameter or the receiver of a method that takes `self` so. A value that a call
+only borrows, that `print`, `len`, an operator or a condition reads, or that a
+statement leaves unused dies there, which is `missingExplicitDestruction`. An
+argument that is made before a later one that may raise dies on the way out of
+that one, which is the same error. Statements that no path reaches do not count.
+:::
+
+:::readable MojoGrimoire.Check.receivesWhole MojoGrimoire.Check.givesAway MojoGrimoire.Check.anyGivesAway MojoGrimoire.Check.splitsWhole MojoGrimoire.Check.anySplitsWhole
+*Rule: a `deinit` parameter that one branch gives away.* A `deinit` parameter
+ends field by field, so its type need not be `Deinitable`. When one branch of an
+`if` moves it whole and the other does not, and both go on, it dies whole at the
+end of the other, which is `missingExplicitDestruction`:
+
+```
+def finish(deinit self):
+    if self.n > 0:
+        self^.close()
+```
+:::
+
+:::readable MojoGrimoire.Check.abandonedValue
+*Rule: a body destroys nothing that only a call may.* A body is rejected,
+`missingExplicitDestruction`, when a value whose type lacks `Deinitable` would
+die in it on any path, those of the errors included: at its last use, at the end
+of its scope, where two branches join of which one has moved it, where an
+assignment replaces it, or as a value that no variable holds. A program that is
+not rejected runs as the rules of destruction say.
+:::
+
+:::readable MojoGrimoire.Check.takenBodies MojoGrimoire.Check.uncheckedEnds
+*Rule: bodies that are not looked at again.* The body of a default method is
+looked at in its trait, where `self` has only what the trait gives, and not once
+more in each struct that takes it. The methods of the library's types end every
+such value, or cannot be called with one.
+:::
+
+```pins
+MojoGrimoire.Check.anyExplicit 12991839402742030606
+
+MojoGrimoire.Check.explicitPlace 8314613908444116164
+
+MojoGrimoire.Check.explicitValue 5844973011807186799
+
+MojoGrimoire.Check.madeTy 16621296926026889715
+
+MojoGrimoire.Check.temporaryName 7271024944894579808
+
+MojoGrimoire.Check.spareDrops 11090583595640634138
+
+MojoGrimoire.Check.wayOut 17710694473768543461
+
+MojoGrimoire.Check.openEdges 12162221429012734495
+
+MojoGrimoire.Check.openBlock 8585426912219469669
+
+MojoGrimoire.Check.edgedProgram 7275549762850554917
+
+MojoGrimoire.Check.takesOver 8832094874929030463
+
+MojoGrimoire.Check.heldAcrossRaise 17145702128927517714
+
+MojoGrimoire.Check.abandonedIn 7946135025284362392
+
+MojoGrimoire.Check.abandonedArgs 15518973236743670161
+
+MojoGrimoire.Check.abandonedAt 1353121588042338536
+
+MojoGrimoire.Check.leavesStmt 6463344400624886049
+
+MojoGrimoire.Check.leavesBlock 6211713808439328089
+
+MojoGrimoire.Check.abandonedStmt 9629145101282545642
+
+MojoGrimoire.Check.abandonedBlock 17974043623982566561
+
+MojoGrimoire.Check.receivesWhole 10890297987192383075
+
+MojoGrimoire.Check.givesAway 3816405284452541127
+
+MojoGrimoire.Check.anyGivesAway 607891917977525843
+
+MojoGrimoire.Check.splitsWhole 5731484183555137346
+
+MojoGrimoire.Check.anySplitsWhole 3337811824020640402
+
+MojoGrimoire.Check.abandonedValue 4396087801353014683
+
+MojoGrimoire.Check.takenBodies 6495393542706800329
+
+MojoGrimoire.Check.uncheckedEnds 7178808054149823336
+```

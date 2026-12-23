@@ -49,23 +49,8 @@ hold each of its fields. A part held whole whose field was moved out and
 assigned again is recorded as its fields, which hold all of it.
 :::
 
-:::readable MojoGrimoire.Check.requireDeinitable MojoGrimoire.Check.checkAbandoned
-*Rule: a value that may not be destroyed.* A value of a type parameter
-whose bound lacks `Deinitable` (`lacksBound`) may not reach a point where
-it would be destroyed: an owned variable, a `var` parameter or a local,
-that still holds it when its scope ends or the function returns, or when
-an assignment replaces it whole, and a call's result that nothing takes,
-dropped by an expression statement, by `_ = e` or after `print`. Each is
-$`\mathsf{missingExplicitDestruction}`, an error of the flow phase, named
-after the variable or `(expression temporary)`. Moving the value into
-another owner, `y = x^`, a `var` argument or a `return`, hands the
-obligation on.
-:::
-
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
-*Rule: the end of a variable.* An owned variable that still holds a value
-of a type parameter must be one that may be destroyed (`checkAbandoned`).
-Mojo destroys a struct whole, so a
+*Rule: the end of a variable.* Mojo destroys a struct whole, so a
 variable may not end when it still holds a part, in $`H`, and a field is
 in $`M`, moved out and not assigned again, or $`\epsilon` is in both
 $`M` and $`P`, so that it was moved out whole and then built from its
@@ -100,7 +85,7 @@ which the type phase skips: Mojo reports it after a function's
 other flow errors.
 :::
 
-:::readable MojoGrimoire.Check.checkExit
+:::readable MojoGrimoire.Check.checkExit MojoGrimoire.Check.inRegisters
 *Rule: a return.* When a function returns, each `mut` parameter, the
 `self` of `__init__` and the `out` parameter that is a function's result
 must hold a whole value, since the caller holds them. The `out` result
@@ -110,7 +95,9 @@ the rule names it apart from a `self`, whose wholly unset value is
 $`\mathsf{uninitializedAtExit}` naming a field. A value built field by
 field, with a piece in $`P`, is $`\mathsf{uninitializedAtExit}` too, or a
 use of the variable when it is itself the only piece and nothing of it is
-uninitialized. The `mut` parameters are checked in their order, then the
+uninitialized. The `self` of a struct passed in registers leaves
+`__init__` as its result, so a part of it with no value is a use of it,
+$`\mathsf{uninitializedUse}`. The `mut` parameters are checked in their order, then the
 constructing ones, the `self` of `__init__` and the `out` results, as
 Mojo reports them. Every variable must then be allowed to end; the
 parameters are checked first, since Mojo reports a parameter left
@@ -132,13 +119,6 @@ $`M`, $`T` and $`P` are the unions of the branches' sets, and
 a reference is invalidated when either branch invalidates it. A branch
 that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
-:::
-
-:::readable MojoGrimoire.Check.checkJoinEnds
-*Rule: a value destroyed at a join.* When both branches of an `if` reach
-their end and an owned variable holds its value after one branch only,
-the join destroys it after the other, so it must be one that may be
-destroyed (`checkAbandoned`).
 :::
 
 :::readable MojoGrimoire.Check.initialized_uninitialize MojoGrimoire.Check.initialized_join
@@ -187,9 +167,9 @@ MojoGrimoire.Check.partlyBuilt 16407882392755658731
 
 MojoGrimoire.Check.cannotEnd 7255664204388623649
 
-MojoGrimoire.Check.checkEnd 679288444424958828
+MojoGrimoire.Check.checkEnd 12266276760475371996
 
-MojoGrimoire.Check.checkExit 9030089493243065655
+MojoGrimoire.Check.checkExit 13324459744549524196
 
 MojoGrimoire.Check.endScope 12457233446479169229
 
@@ -239,9 +219,5 @@ MojoGrimoire.Check.blockExitFrom 17713415639750351432
 
 MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
-MojoGrimoire.Check.requireDeinitable 13083521147133275556
-
-MojoGrimoire.Check.checkAbandoned 10905996113296185918
-
-MojoGrimoire.Check.checkJoinEnds 14391913817423670439
+MojoGrimoire.Check.inRegisters 311049226773231908
 ```

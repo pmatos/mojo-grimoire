@@ -189,10 +189,13 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "divmod", _ => some divmodFloatSource
   | "pow", _ => some powModSource
   | "swap", _ => some swapSource
+  | "deinit", _ => some "\ndef F(var value: T):\n    pass\n"
   | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
+  | "arrayEach", [.array _ n] => some (eachArraySource true n)
+  | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
       sortFunction? g (ts.length == 2) <|> mathSource g ts <|> assertSource g ts <|> bitSource g
 

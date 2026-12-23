@@ -87,7 +87,7 @@ def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
 `deinit` or `var`, and no result, not even a reference to `None`. The
 parameter may be named anything. The compiler first walks the parameters
 (`memberParams`), and then reports a missing `self`, its type, a second
-parameter, the result, any convention but `deinit` or `var`, and a wrong
+parameter, `raises`, the result, any convention but `deinit` or `var`, and a wrong
 decorator (`allDecorators`). -/
 def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   checkParamOrder fd
@@ -96,6 +96,7 @@ def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckEr
   if self.conv == .out then throw (.invalidSelf fd.name)
   unless self.ty == .struct s do throw (.invalidSelf fd.name)
   if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
+  if fd.raises then throw (.invalidReturn fd.name)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
   unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)
   allDecorators prog .method (s ++ "." ++ fd.name)

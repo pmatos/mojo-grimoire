@@ -22,17 +22,7 @@ A literal argument is read again once it is built. One that stands is built wher
 At load each getter reads its saved operands, a marked element of an `Int` reads its base and makes its drops, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands, but a comparison calls a getter on its right before it builds a literal on its left. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. One that stands built the literals among its elements in their turn, with their getters and their drops, so it reads only its other elements then. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, but one built in its turn (`argInTurn`), loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state. Once its steps are checked (`settleSteps`), they are recorded in order, after those of its late getters; a late getter that is an operand of an operation leaves its own to that operation (`recordCall`). An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result. A `mut` argument stored back once the call is done, a subscript whose setter stores it or an element of an `Int` (`loadsBack`), skips that load: after the recheck, the last such argument first, its index's getters read their operands again and destroy what they last use, and then its own drops are made (`backDrops`).
 :::
 
-:::readable MojoGrimoire.Check.cannotEndPart
-A variable ends with its full history of touches. For a proper part,
-only touches strictly inside it count. A field moved from a whole owner
-carries that touch even when another branch moves the owner whole.
-For example, after moving `q.a` whole, filling `q.a.a` and moving
-it away leaves nothing to destroy at the next assignment to `q.a`.
-Overwriting the new `q.a.a` while it still holds a value is rejected.
-A tuple taken apart by a pattern may always end, with what is left in it.
-:::
-
-:::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
+:::readable MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
 A strict destruction of owned storage requires the addressed value to be initialized. An element taken by a consuming loop owns its storage even though its binding is fixed. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction, but a conditional destruction of a value being built, which an error leaves partly built, ends only the fields it holds. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
 :::
 
@@ -77,17 +67,13 @@ MojoGrimoire.Check.finishCallWith 11608012522026618242
 
 MojoGrimoire.Check.finishCall 16589337394106669992
 
-MojoGrimoire.Check.cannotEndPart 16604848654402558483
-
-MojoGrimoire.Check.checkPartEnd 14370700314392928892
-
 MojoGrimoire.Check.checkReplaced 2122142527212561029
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 11215100653634317530
+MojoGrimoire.Check.checkDrop 7860101752565110778
 
-MojoGrimoire.Check.checkDrop_steps 6473483208290778579
+MojoGrimoire.Check.checkDrop_steps 4807083524442805290
 
 MojoGrimoire.Check.locateReads 10121853138258278728
 
@@ -105,7 +91,7 @@ MojoGrimoire.Check.gettersHaveCleanup 2726171609443579450
 
 MojoGrimoire.Check.wrappedDrops 6983683500665668248
 
-MojoGrimoire.Check.endDrops 15623256809939756673
+MojoGrimoire.Check.endDrops 15149725894124651538
 
 MojoGrimoire.Check.readCaptured 6595166674905433734
 

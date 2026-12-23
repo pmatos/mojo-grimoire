@@ -24,7 +24,7 @@ standard library are written with them.
 
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
-`divmod`, `swap` and `hash` have one declaration each, for every type that has
+`divmod`, `swap`, `hash` and `deinit` have one declaration each, for every type that has
 what it needs, and `chr` has one that takes an `Int`. A call with another number of arguments is an `arityMismatch`,
 and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
@@ -75,5 +75,5 @@ MojoGrimoire.Check.mathSig.number 17023348537823621228
 
 MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 
-MojoGrimoire.Check.codepointSig 11726289668495644609
+MojoGrimoire.Check.codepointSig 15826896385169256377
 ```

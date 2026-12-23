@@ -92,6 +92,7 @@ def libraryFunction : Name → List (List Formal)
   | "round" => [required ["number"], required ["number", "ndigits"]]
   | "divmod" => [required ["numerator", "denominator"]]
   | "pow" => [required ["base", "exp"], required ["base", "exp", "mod"]]
+  | "deinit" => [required ["value"]]
   | "swap" => [required ["lhs", "rhs"]]
   | "any" | "all" => [formNamed "iterable", formNamed "value"]
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])

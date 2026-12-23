@@ -107,7 +107,7 @@ def resolveTraitsIn (prog : Program) : Nat → Name → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, s => do
     let some sd := findStruct prog s | return
-    for t in sd.conformances.takeWhile (nameKind prog · != .unknown) do
+    for t in sd.conformances.takeWhile (fun e => nameKind prog (entryTrait e) != .unknown) do
       if (findTrait prog t).isSome then resolveTraitsIn prog fuel t
     checkAt sd.name (checkConformances prog sd)
 

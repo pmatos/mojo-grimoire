@@ -88,7 +88,8 @@ methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
 declared after the others (`inferInstances`) and each type of tuples that
-the program uses declared after those (`inferWithTuples`), and each transfer that a
+the program uses declared after those (`inferWithTuples`), with a method for
+each destructor when some body names one (`withDestructors`), and each transfer that a
 call borrows written as a borrowed place (`borrowProgram`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
@@ -123,7 +124,7 @@ MojoGrimoire.Parse.supplied 13069366332078488350
 
 MojoGrimoire.Parse.inferDeclared 4788995530908262526
 
-MojoGrimoire.Parse.inferWithTuples 12762439976120020325
+MojoGrimoire.Parse.inferWithTuples 11430878469190260919
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
 

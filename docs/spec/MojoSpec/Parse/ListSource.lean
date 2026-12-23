@@ -42,10 +42,11 @@ does. It gives the index as an `Optional[Int]`, which is empty where `index`
 raises.
 :::
 
-:::readable MojoGrimoire.Parse.eachSource
+:::readable MojoGrimoire.Parse.eachSource MojoGrimoire.Parse.eachArraySource
 *Rule: `deinit_with`.* `xs^.deinit_with(f)` takes the list and calls `f`
 with each element, the first one first. The element goes to `f` with no
-move. When `f` borrows it, it is destroyed after the call.
+move. When `f` borrows it, it is destroyed after the call, so its type must be
+`Deinitable`. An array has the same method.
 :::
 
 :::readable MojoGrimoire.Parse.listSource
@@ -78,4 +79,6 @@ MojoGrimoire.Parse.repeatSource 2596425042945721333
 MojoGrimoire.Parse.findSource 2410824155812231024
 
 MojoGrimoire.Parse.eachSource 4833745432519421357
+
+MojoGrimoire.Parse.eachArraySource 9144066122352534297
 ```

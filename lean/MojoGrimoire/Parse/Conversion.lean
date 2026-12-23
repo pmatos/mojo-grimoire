@@ -95,9 +95,10 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
 is a number, which its type alone gives, or the constant of `String` that it
-is (`TyEnv.textMember`). -/
+is (`TyEnv.textMember`), or the method of a struct that it names
+(`methodNamed`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
-  env.textMember prog p <|> match p with
+  env.textMember prog p <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> match p with
   | .field (.var x) m => do
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with

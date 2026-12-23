@@ -268,7 +268,7 @@ every incoming path returns, the suffix is still typed but has no
 reachable ownership state to validate. -/
 def flowCheckAt (k : Stage) (check : CheckM Unit) : CheckM Unit := do
   let s ← get
-  if s.live && s.phase == .flow && (k == .uses || s.stage == .ends) then check
+  if s.live && s.phase == .flow && (k == .uses || s.stage == k) then check
 
 /-- Runs `check`, a check of a use in the flow phase (`flowCheckAt`). -/
 def flowCheck (check : CheckM Unit) : CheckM Unit := flowCheckAt .uses check

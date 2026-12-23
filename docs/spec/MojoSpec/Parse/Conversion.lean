@@ -46,9 +46,8 @@ of them.
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
-`v.length` is the number of lanes.
-variable's type. The constants of `String` are read in the same way
-(`TyEnv.textMember`).
+`v.length` is the number of lanes. The constants of `String` are read in the same way
+(`TyEnv.textMember`). `S.m` is the method `m` of the struct `S` as a value.
 :::
 
 ```pins
@@ -62,7 +61,7 @@ MojoGrimoire.Parse.TyEnv.conversion 9102602859006493974
 
 MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
-MojoGrimoire.Parse.TyEnv.typeMember 14542568851344876569
+MojoGrimoire.Parse.TyEnv.typeMember 5085804961674414569
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

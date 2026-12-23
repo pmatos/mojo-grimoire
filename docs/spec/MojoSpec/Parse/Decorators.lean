@@ -28,9 +28,8 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 Each decorator is on a line of its own, and blank lines and comments may stand
-between two. Four forms are outside the subset: `@always_inline("builtin")`,
-which also limits what the function's body may do, `@explicit_destroy`,
-`@unavailable` and `@stable`.
+between two. Three forms are outside the subset: `@always_inline("builtin")`,
+which also limits what the function's body may do, `@unavailable` and `@stable`.
 :::
 
 :::readable MojoGrimoire.Parse.takeDecorator MojoGrimoire.Parse.MethodDecorators MojoGrimoire.Parse.methodDecorators
@@ -58,7 +57,7 @@ MojoGrimoire.Parse.decoratorArg 4345292855594552999
 
 MojoGrimoire.Parse.decoratorArgs 28262462946758720
 
-MojoGrimoire.Parse.outsideDecorators 9890381243154268275
+MojoGrimoire.Parse.outsideDecorators 6506013018045971619
 
 MojoGrimoire.Parse.decorators 14802171883946322630
 

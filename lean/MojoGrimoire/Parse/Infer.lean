@@ -160,7 +160,8 @@ def inferDeclared (prog : Program) : Program :=
 /-- The program `prog` with the types of its tuples declared, and what
 inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
-  inferRounds inferDeclared (writtenTuples prog) roundLimit
+  let prog := writtenTuples prog
+  inferRounds inferDeclared (withDestructors ((programCallNames prog).contains destructorName) prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`). -/
 def inferProgram (prog : Program) : Program := (inferWithTuples prog).2

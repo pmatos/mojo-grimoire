@@ -32,9 +32,7 @@ in a program that holds a constant test that makes code dead
 (`rejectFolded`).
 
 * `if` needs a $`\mathsf{Bool}` condition and joins only branches that can run
-  and reach their ends, each a scope of its own; a variable that holds its
-  value after one of two such branches only is destroyed at the join
-  (`checkJoinEnds`). A `while` needs a $`\mathsf{Bool}` condition and a
+  and reach their ends, each a scope of its own. A `while` needs a $`\mathsf{Bool}` condition and a
   body that keeps what was initialized before the condition, since the
   condition runs again: a part that the condition moves out must be
   assigned again by the body. When the body can reach its end,
@@ -111,7 +109,7 @@ MojoGrimoire.Check.guardedHead 2088635954109061725
 
 MojoGrimoire.Check.checkCond 7909191457462506766
 
-MojoGrimoire.Check.checkStmt 11372363599921592727
+MojoGrimoire.Check.checkStmt 12942470377956459905
 
 MojoGrimoire.Check.checkScope 166070418964333972
 

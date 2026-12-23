@@ -46,7 +46,20 @@ declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule, and so
 do the bounds of a type parameter, its archetype's traits, except that a
 type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
-resolved, before its fields.
+resolved, before its fields. The name after `not` follows the same rule, and
+only `Movable` and `Deinitable` can stand there.
+:::
+
+:::readable MojoGrimoire.Check.checkExplicitDestroy MojoGrimoire.Check.listsClash
+*Rule: opting out of a trait.* Every struct is `Movable` and `Deinitable`,
+unless its list says `not Movable` or `not Deinitable`. An entry may give a
+message for the errors about it, `not Deinitable else "close it"`. A list may
+not opt out of a trait twice, nor out of one that it names or that a trait it
+names inherits: `struct S(Copyable, not Movable)` is `traitConformance`.
+
+`@explicit_destroy("close it")` gives the message in place of the entry. It
+needs one string and, on a struct, an entry `not Deinitable` that has no
+message of its own, or it is `invalidDecorator`.
 :::
 
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.paramStruct
@@ -104,7 +117,7 @@ MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
 MojoGrimoire.Check.checkSignature 9167655101113847734
 
-MojoGrimoire.Check.checkConformances 9570565090500803075
+MojoGrimoire.Check.checkConformances 13322928475495789451
 
 MojoGrimoire.Check.containerStruct 4402289356835674062
 
@@ -129,4 +142,8 @@ MojoGrimoire.Check.checkDelCount 830814645139354052
 MojoGrimoire.Check.checkFieldDecls 9864320033050152003
 
 MojoGrimoire.Check.checkCopyField 290818496782107430
+
+MojoGrimoire.Check.checkExplicitDestroy 1660528268926245623
+
+MojoGrimoire.Check.listsClash 5948642842157557419
 ```

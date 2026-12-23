@@ -16,7 +16,8 @@ A `for` loop over a range, a list or an array, in terms of simpler steps.
 *Traversal.* The source is evaluated in the enclosing scope.
 A range supplies its own cursor. A list or an array in a place, or a
 reference to one, supplies a borrowed iterator. A transfer, a fresh list or
-a fresh array supplies an owned traversal.
+a fresh array supplies an owned traversal. A list whose elements lack
+`Deinitable` keeps them, and `for var` then needs to copy each.
 Each borrowed traversal starts with its own cursor over the length.
 It binds a read-only reference at each position, in order from the
 chosen end. A change to the element through the list is visible through
@@ -59,6 +60,6 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 
 MojoGrimoire.Parse.TyEnv.listLoop 14809466617142107677
 
-MojoGrimoire.Parse.TyEnv.containerLoop 16838257186229666151
+MojoGrimoire.Parse.TyEnv.containerLoop 357863243267298463
 
 ```

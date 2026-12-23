@@ -63,12 +63,16 @@ def TyEnv.listOperation (prog : Program) (env : TyEnv) (inPlace : Bool) (op : Bi
   | .mul, true => run "listRepeat" "__imul__" false .int
   | _, _ => none
 
-/-- The call `p.m(args)` of a method of a list, of the type `pt`, that a text
-of the library declares, on the inferred arguments. -/
+/-- The call `p.m(args)` of a method of a list or an array, of the type `pt`, that a
+text of the library declares, on the inferred arguments. -/
 def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Place) (m : Name)
     (args : Thunk (List TypedArg)) : Option (Expr × Option Ty) := do
+  let self : TypedArg := (match p with | .transferred q => .transfer q | .deref _ e => (if m == "deinit_with" then e else .place p) | p => .place p, pt)
+  let reads (_ : Unit) := args.get.any fun r => r.2 matches some (.fn (.cons _ .read ..) ..)
+  if let some t@(.array ..) := pt then if m == "deinit_with" then
+    return env.listFunction prog (if reads () then "arrayEachRead" else "arrayEach") m t [] true .noneType
+      ((true, t, self) :: args.get.map fun r => (false, .unknown, r))
   let some (.list t) := pt | none
-  let self : TypedArg := (match p with | .transferred q => .transfer q | p => .place p, pt)
   match m with
   | "__add__" | "__mul__" | "__iadd__" | "__imul__" =>
     let op := if m == "__add__" || m == "__iadd__" then .add else .mul
@@ -82,9 +86,11 @@ def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Pl
     let bounds := rs.length - 1
     env.listFunction prog "listFind" m t (List.replicate bounds .int) (equatable prog t) (.struct (optionalName "Int"))
       ((false, .list t, self) :: (rs.zip (t :: List.replicate bounds .int)).map fun (r, u) => (false, u, r))
+  | "clear" | "shrink" => do
+    guard (lacksBound prog t "Deinitable" && args.get.length == (if m == "clear" then 0 else 1))
+    env.listFunction prog m m t [] false .noneType ((false, .list t, self) :: args.get.map fun r => (false, .int, r))
   | "deinit_with" =>
-    let read := args.get.any fun r => r.2 matches some (.fn (.cons _ .read ..) ..)
-    env.listFunction prog (if read then "listEachRead" else "listEach") m t [] true .noneType
+    env.listFunction prog (if reads () then "listEachRead" else "listEach") m t [] true .noneType
       ((true, .list t, self) :: args.get.map fun r => (false, .unknown, r))
   | _ => none
 

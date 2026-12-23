@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.TraitDecls
 import MojoGrimoire.Check.Shape
+import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.Decorators
 
 /-!
 The checks of declarations that the compiler makes as it resolves them,
@@ -53,6 +55,25 @@ def initSignature (prog : Program) (s : Name) (n : Nat) (fd : FunDecl) :
   (fd.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
     (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else none)
 
+/-- Checks `@explicit_destroy` on the struct or trait `sd`: it takes one text,
+and a struct that has it opts out of `Deinitable`, with no message of its own
+(#2051). -/
+def checkExplicitDestroy (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  for d in decoratorsOf prog sd.name do
+    if d.name == "explicit_destroy" then
+      let own := sd.conformances.find? (optedOut · == some "Deinitable")
+      unless (d.args matches some [.text _]) && (sd.trait || own.any (!entryMessage ·)) do
+        throw (.invalidDecorator d.name)
+
+/-- Whether the list of the struct `sd` disagrees with itself (#2051): it opts
+out of a trait twice, or out of one that it names or that a trait it names
+inherits. -/
+def listsClash (prog : Program) (sd : StructDecl) : Bool :=
+  let out := sd.conformances.filterMap optedOut
+  let given := boundNames prog (prog.structs.length + 1) (sd.conformances.filter (optedOut · == none))
+  let given := given ++ given.flatMap preludeParents
+  out.any fun k => out.count k > 1 || given.contains k
+
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
 (`nameKind`): a type there, a struct of the program or of the prelude,
@@ -63,13 +84,22 @@ compiler's "use of unknown declaration", `unknownVariable`, at the
 struct's declaration (#435). A trait's conformances are the traits it
 inherits, under the same rule. The bounds of a type parameter are its
 archetype's conformances: a type there is a value where a trait is
-expected, `valueAsType`. -/
-def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
-  for c in sd.conformances do
+expected, `valueAsType`.
+
+An entry that no list may hold comes before all of these, as does `not` in a
+trait's list, both `traitConformance`, and a list that disagrees with itself
+(`listsClash`) after them (#2051). -/
+def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  checkExplicitDestroy prog sd
+  if let some c := sd.conformances.find? fun c => malformedEntry c || (sd.trait && (optedOut c).isSome) then
+    throw (.traitConformance sd.name (entryTrait c))
+  for e in sd.conformances do
+    let c := entryTrait e
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
     | _ => throw ((nameError prog false c).getD (.unknownVariable c))
+  if listsClash prog sd then throw (.traitConformance sd.name "not")
 
 /-- The struct that the elements of a list or an array of type `t` lead
 to, under any number of lists and arrays; none for any other type. -/

@@ -99,8 +99,6 @@ statement.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 A range subscript follows the rule for computed values (`rangeIndexBase`).
-A value that a statement destroys follows the rule of values that may not
-be destroyed (`checkAbandoned`).
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -264,11 +262,11 @@ MojoGrimoire.Check.checkDecl 1916243768484243097
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 10247231352984684792
+MojoGrimoire.Check.checkAssign 2165934625690671422
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 6247162587864609789
+MojoGrimoire.Check.checkSimple 9843322639959570235
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

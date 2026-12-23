@@ -36,17 +36,19 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.givesBound MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. The
-archetype of a type parameter meets its bounds and what they inherit.
+`Movable` and `Deinitable` unless it opts out of them. The
+archetype of a type parameter meets its bounds and what they inherit, and
+`TrivialRegisterPassable` lets a value be moved, copied and destroyed.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
-made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
-and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
+made without arguments. A list or an array is `Sized` and `Iterable`. A list is
+`Movable`, an array is when its elements are, both are `Deinitable` when their
+elements are, and either is `Copyable`, `Equatable`, `Writable` or `Hashable` when
 its elements are. A `String` is not `Sized`.
 :::
 
@@ -55,7 +57,15 @@ its elements are. A `String` is not `Sized`.
 unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
-A concrete type lacks neither.
+The type of `self` in a trait is as such a parameter whose bound is the trait. A
+struct lacks what it opts out of. An array lacks what its elements lack, and a
+list lacks `Deinitable` when they do.
+:::
+
+:::readable MojoGrimoire.Check.ownTraits
+*Definition: library types that hold values.* An optional value, a tuple and a
+dictionary opt out of `Movable`, and of `Deinitable`, when a type they hold
+lacks it.
 :::
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
@@ -125,7 +135,7 @@ MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 14380346994831778134
 
-MojoGrimoire.Check.conformsTo 16458503550669006417
+MojoGrimoire.Check.conformsTo 13665055381088578324
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -145,7 +155,7 @@ MojoGrimoire.Check.genericCall 5834910334502993227
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 9795321030270075125
+MojoGrimoire.Check.lacksBound 5210174960770790292
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
@@ -166,4 +176,8 @@ MojoGrimoire.Check.heldTy? 17553294136030221065
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
+
+MojoGrimoire.Check.givesBound 14935082243281762407
+
+MojoGrimoire.Check.ownTraits 3147627028983206089
 ```

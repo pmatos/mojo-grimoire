@@ -28,8 +28,6 @@ have a type. A call also follows the rules for subscript setters. It
 cannot return a reference through a binding to a borrowed temporary
 here. A result whose origin names a `var` parameter may point into a
 temporary consumed by the call because the statement leaves it unread.
-The call's result ends there, so it must be one that may be destroyed
-(`requireDeinitable`).
 
 A place on a line of its own is typed and located. The statement leaves
 its value in place without copying it. A bare variable or a field of one
@@ -42,7 +40,7 @@ only needs its expression validated.
 ```pins
 MojoGrimoire.Check.checkSimple_decl 9848527759247914906
 
-MojoGrimoire.Check.checkSimple_expr 15075513973265111415
+MojoGrimoire.Check.checkSimple_expr 317555703362186859
 
 MojoGrimoire.Check.checkSimple_expr_place 16217199582616372225
 

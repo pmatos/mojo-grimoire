@@ -142,7 +142,7 @@ MojoGrimoire.Check.leastDepth 10045191417037042161
 
 MojoGrimoire.Check.resolveUses 4984051198749397815
 
-MojoGrimoire.Check.resolveTraitsIn 10645429877837963445
+MojoGrimoire.Check.resolveTraitsIn 3037051745154077807
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 

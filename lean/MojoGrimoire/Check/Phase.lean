@@ -33,10 +33,13 @@ inductive InstEvent where
 /-- The stages of the flow phase in a function, in the order in which the
 compiler's pass manager reports their errors (#96 part 5): the uses of
 values and what the function leaves at its returns, in the order of the
-body, and then the values that may not end (#159). The checks of uses run
-in both stages, and those of ends only in the last. -/
+body, then the values that die although they must be destroyed by a call
+(#2051), and then the values that may not end (#159). The checks of uses run
+in every stage, and each of the others in its own; that of deaths reads the
+explicit body (`MojoGrimoire.Check.abandonedValue`). -/
 inductive Stage where
   | uses
+  | deaths
   | ends
   deriving BEq
 

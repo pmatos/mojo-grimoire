@@ -36,7 +36,7 @@ program runs.
 :::readable MojoGrimoire.Check.arrayOutsideMembers
 *Definition: members of an array outside the subset.* The members of an
 array that are outside the subset are `__init__` and `__deinit__` called
-by name, `deinit_with`, which takes a closure, `__getitem_param__` and
+by name, `__getitem_param__` and
 `repeat`, which take a parameter, `__hash__`, which takes a hasher,
 `unsafe_ptr`, which gives a pointer, `write_to` and `write_repr_to`,
 which take a writer, `__iter__` and `__reversed__`, which give an
@@ -54,5 +54,5 @@ MojoGrimoire.Check.concatName 11247863585032050641
 
 MojoGrimoire.Check.concatLength 6093581099215630374
 
-MojoGrimoire.Check.arrayOutsideMembers 4578087790517747112
+MojoGrimoire.Check.arrayOutsideMembers 8943882950096288354
 ```

@@ -25,7 +25,7 @@ def entryDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
   let sd ← fromSource [("K", k), ("V", v), ("Entry", .struct s)] [] entrySource
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   pure { sd with copying := if copies then .explicit else .none
-                 conformances := ["Movable", "Deinitable"] }
+                 conformances := ownTraits prog [k, v] }
 
 /-- The types that the declaration of a dictionary from `k` to `v` names. -/
 def dictParts (k v : Ty) : List Name :=
@@ -56,7 +56,8 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
     (if writes then (read writtenDictSource).toList else []))
   pure { sd with
     copying := if copies then .explicit else .none
-    conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
+    methods := if [k, v].any (lacksBound prog · "Deinitable") then sd.methods.filter (·.name != "clear") else sd.methods
+    conformances := ownTraits prog [k, v] ++ ["Sized", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
 end MojoGrimoire.Parse

@@ -103,7 +103,8 @@ type:
 * $`[e^*]_t`, with $`t` a list or an array of $`u` and $`u` a type a
   variable may have, initializes $`t`: it passes each element as to a `var`
   parameter of type $`u`, and an array must have as many elements as its
-  type says, or the literal is `noMatchingInit` $`t`; with $`t` the type
+  type says, or the literal is `noMatchingInit` $`t`, as is one with an element whose type
+  lacks `Movable`; with $`t` the type
   $`?`, no type is expected, and the literal is an array of the type of
   its first element. The rest must have that type. Once every element
   is evaluated, the first element's place, returned reference origins
@@ -287,7 +288,7 @@ MojoGrimoire.Check.printArg 10150647998398576404
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 10337433937680454009
+MojoGrimoire.Check.checkExprAs 5821968012426493060
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 

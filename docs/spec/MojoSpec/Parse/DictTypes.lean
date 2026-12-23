@@ -18,7 +18,8 @@ equality.
 :::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.joined MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
-its keys and values can be copied, compared or written. It is never copied
+its keys and values can be copied, compared or written. It has `clear` only when
+both are `Deinitable`. It is never copied
 implicitly. The types of its pairs and of what its methods give are declared
 with it.
 :::
@@ -27,11 +28,11 @@ with it.
 
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 18277633850210968665
+MojoGrimoire.Parse.entryDecl 5758330562785470242
 
 MojoGrimoire.Parse.dictParts 5423014761084662511
 
 MojoGrimoire.Parse.joined 6447950157798401021
 
-MojoGrimoire.Parse.dictDecl 3800635107563560477
+MojoGrimoire.Parse.dictDecl 1920120335440101926
 ```

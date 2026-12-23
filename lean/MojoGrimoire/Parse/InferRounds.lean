@@ -37,11 +37,11 @@ def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f) else functionDecl f g ts
 
 /-- The program `prog` with the function named `f` declared after its other
-declarations, if it returns a reference to one of two places (`pickDecl?`) or
-is one of the prelude's (`functionDecl?`). -/
+declarations, if it returns a reference to one of two places (`pickDecl?`), is
+one of the prelude's (`functionDecl?`) or stands for a method (`methodValueDecl?`). -/
 def declarePick (prog : Program) (f : Name) : Program :=
   if prog.funs.any (·.name == f) then prog else
-  match pickDecl? prog f <|> functionDecl? prog f with
+  match pickDecl? prog f <|> functionDecl? prog f <|> methodValueDecl? prog f with
   | none => prog
   | some fd => { prog with
       funs := prog.funs ++ [fd]

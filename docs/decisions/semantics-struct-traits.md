@@ -23,3 +23,6 @@ or the properties below. The programs in `structs/trait_list_*` and
 - `TrivialRegisterPassable` anywhere in the list makes the struct pass by
   value and imposes [requirements on its fields and destructor](conformance-classes-traits.md)
   (#217).
+- `not Movable` and `not Deinitable` opt out of the two traits that a struct
+  has otherwise. A value that is not `Deinitable`
+  [must be destroyed by a call](semantics-explicit-destruction.md) (#2051).

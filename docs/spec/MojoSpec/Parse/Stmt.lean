@@ -34,12 +34,13 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field is the field's; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.entryMessageText MojoGrimoire.Parse.traitEntry MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
-\mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
+\mathit{traits} & ::= & (\,) \mid (\mathit{entry}~(,~\mathit{entry})^*~,^?) \\
+\mathit{entry} & ::= & \mathit{composition} \mid \mathsf{not}~\mathit{composition}~(\mathsf{else}~e)^? \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
 \mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
@@ -57,7 +58,8 @@ conformances are recorded in the order written. They say how
 its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct pass by value. Other prelude traits, such as
-`Movable`, leave these properties unchanged. An unknown trait name
+`Movable`, leave these properties unchanged. An entry after `not` is a trait
+that the struct opts out of, with the message of the errors about it. An unknown trait name
 fails resolution. Empty parentheses after
 the name declare no conformances. Each entry in the comma list may join
 names with `&`, and the list may end with a comma. For example,
@@ -131,7 +133,7 @@ whose body holds `...` is a requirement; the others are default bodies.
 ```pins
 MojoGrimoire.Parse.traitComposition 8742463182203813731
 
-MojoGrimoire.Parse.conformances 18291440700138064277
+MojoGrimoire.Parse.conformances 11315483092685860768
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
@@ -172,4 +174,8 @@ MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
 MojoGrimoire.Parse.declaration 13619222205550511740
+
+MojoGrimoire.Parse.entryMessageText 5834612594361004107
+
+MojoGrimoire.Parse.traitEntry 235746840999649216
 ```

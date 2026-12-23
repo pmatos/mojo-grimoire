@@ -184,8 +184,8 @@ order (`resolved`, `resolvedInOrder`), the same for every body of the
 program. The flow phase checks a function up to a
 stage (`Stage`), in the order in which Mojo reports them: the
 uses and what the function leaves at a return, then the values that may
-not end. A check of uses runs in both stages, one of ends only in the
-last (`flowCheckAt`). Validation
+not end, then those that only a call may destroy. A check of uses runs in every
+stage, and one of ends or of deaths only in its own (`flowCheckAt`). Validation
 runs in a monad that reads and updates this state and may reject the
 program.
 :::
@@ -295,7 +295,7 @@ MojoGrimoire.Check.State 14285394777167759058
 
 MojoGrimoire.Check.CheckM 11609401921472024557
 
-MojoGrimoire.Check.flowCheckAt 6025710238417470463
+MojoGrimoire.Check.flowCheckAt 16347447286268939476
 
 MojoGrimoire.Check.flowCheck 11478523732496153148
 

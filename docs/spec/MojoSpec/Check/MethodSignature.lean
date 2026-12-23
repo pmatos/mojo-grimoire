@@ -134,7 +134,8 @@ argument, takes the array and an array of $`j` elements of type $`t`, both
 `deinit`, and gives an array of $`k + j` elements of type $`t`. A `for`
 over an array goes through its elements as one over a list does: it borrows
 an array in a place, and takes any other array. `reversed` borrows it to go
-through it from its last element.
+through it from its last element. `deinit_with` takes out its elements one by
+one, the first one first.
 A contiguous slice of an array gives a view, and it has no strided slice.
 :::
 
@@ -182,7 +183,7 @@ MojoGrimoire.Check.listMethodName 676142662835736493
 
 MojoGrimoire.Check.listMethod 11675322889158227197
 
-MojoGrimoire.Check.arrayMethod 16626535127687182997
+MojoGrimoire.Check.arrayMethod 16402134994939403432
 
 MojoGrimoire.Check.listInitElem 13576042242949269723
 

@@ -45,10 +45,9 @@ def decoratorArgs : Nat → P (List DecoratorArg)
     expectSym ")"
     return [a]
 
-/-- The decorators that change more than how a declaration is compiled: which
-values must be destroyed by a call, and which functions may be used. They are
-outside the model. -/
-def outsideDecorators : List Name := ["explicit_destroy", "unavailable", "stable"]
+/-- The decorators that say which functions may be used. They are outside the
+model. -/
+def outsideDecorators : List Name := ["unavailable", "stable"]
 
 /-- Reads the decorators before a declaration, each on a line of its own, and
 gives the line of each. The form of `@always_inline("builtin")`, which also limits the body to some

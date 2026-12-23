@@ -30,6 +30,7 @@ afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
 as `o.value()`, but raises an error that names the type. A condition on $`o`
 holds when $`o` is full, whatever it holds. `o.or_else(d)` takes $`o` and
 $`d` as `var` parameters do, and gives what $`o` holds, or $`d` when it is empty.
+`o^.deinit_with(f)` takes $`o` and calls `f` with what it holds, if anything.
 :::
 
 :::readable MojoGrimoire.Parse.optionalEquality MojoGrimoire.Parse.optionalWriter
@@ -40,7 +41,7 @@ A full one is written as what it holds, and an empty one as `None`.
 
 :::readable MojoGrimoire.Parse.optionalDecl
 *Definition: the declaration of `Optional[T]`.* It has the members above. It
-is copied as a $`T` is, compares when a $`T` does, and can be written when a
+is copied, moved and destroyed as a $`T` is, compares when a $`T` does, and can be written when a
 $`T` can.
 :::
 
@@ -56,7 +57,7 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 14216154185851983544
 
-MojoGrimoire.Parse.optionalMembers 8828208388529743808
+MojoGrimoire.Parse.optionalMembers 1676645661038338625
 
 MojoGrimoire.Parse.errorTyText 9179980977213364800
 
@@ -64,5 +65,5 @@ MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
 MojoGrimoire.Parse.optionalWriter 972482578432782705
 
-MojoGrimoire.Parse.optionalDecl 7832638205236578347
+MojoGrimoire.Parse.optionalDecl 16167347580888954843
 ```

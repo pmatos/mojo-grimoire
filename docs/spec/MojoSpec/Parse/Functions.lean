@@ -29,7 +29,8 @@ expects does not count.
 - `round` takes a number, and may take an `Int`, the number of digits.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
   one type. `pow` of two numbers is the operator `**`.
-- `swap` takes two places of one type.
+- `swap` takes two places of one type that is `Movable`.
+- `deinit` takes one value of a type that is `Deinitable`, and destroys it.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
@@ -88,7 +89,7 @@ MojoGrimoire.Parse.ordersValues 13944155853866541104
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8157835421316391009
+MojoGrimoire.Parse.TyEnv.fittingCall 16530985969901895
 
 MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
 

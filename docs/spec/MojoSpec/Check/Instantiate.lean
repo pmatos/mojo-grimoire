@@ -78,7 +78,7 @@ temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.abandonedAtBody MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -94,7 +94,8 @@ The first error rejects the program. Type errors come before flow
 errors, which come before instantiation errors. A struct that misses a
 requirement of a trait it conforms to (`checkTraitRequirements`) is
 rejected after the type errors of every body and before any flow
-error. The last flow check reads the bodies with their points of
+error. With the flow errors of a body comes a value that it would destroy
+though only a call may (`abandonedAtBody`). The last flow check reads the bodies with their points of
 destruction explicit: a part that dies on its own on one path while
 another assigns whole the field of a variable that holds it is
 `partiallyDestroyed` (`checkSplitParts`). In a program of several files,
@@ -161,23 +162,25 @@ MojoGrimoire.Check.checkInstBodies 17556229752099709625
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
-MojoGrimoire.Check.checkTiers 16066552619662772628
+MojoGrimoire.Check.checkTiers 103331272686759027
 
-MojoGrimoire.Check.checkProgramAs 15640291473189876333
+MojoGrimoire.Check.checkProgramAs 5061641647715994266
 
-MojoGrimoire.Check.checkWithBodies 3809086419078931040
+MojoGrimoire.Check.checkWithBodies 7365697816022208843
 
-MojoGrimoire.Check.checkProgram 6147689488679271285
+MojoGrimoire.Check.checkProgram 4794712097741000626
 
 MojoGrimoire.Check.sourceBodies 15351563697874847144
 
 MojoGrimoire.Check.checkFolded 10209733799211596866
 
-MojoGrimoire.Check.checkedElaboration 6287164787967278119
+MojoGrimoire.Check.checkedElaboration 914351950374655412
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
 MojoGrimoire.Check.instConversion 12071888790840635210
 
 MojoGrimoire.Check.checkSplitParts 15990684382128823207
+
+MojoGrimoire.Check.abandonedAtBody 13943808492844834688
 ```

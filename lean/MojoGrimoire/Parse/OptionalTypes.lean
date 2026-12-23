@@ -62,7 +62,9 @@ def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
     ⟨"__invert__", [self .read], .bool, [.ret (some (.unary .not (holds "self")))], none, false⟩,
     ⟨"or_else", [self .owned, ⟨.owned, "default_value", t⟩], t,
       [.ifElse (holds "self") [.ret (some (.method (heldIn "self") "pop" []))] [],
-        .ret (some (.transfer (.var "default_value")))], none, false⟩]
+        .ret (some (.transfer (.var "default_value")))], none, false⟩,
+    ⟨"deinit_with", [self .deinit, ⟨.read, "deinit_func", .fn (.cons none .owned t .nil) .noneType false⟩], .noneType,
+      [.expr (.method (.transferred (heldIn "self")) "deinit_with" [.place (.var "deinit_func")])], none, false⟩]
 
 /-- The comparisons of the optional values whose type is named `s`: two
 empty ones are equal, an empty one and a full one are not, and two full ones
@@ -92,7 +94,7 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
     init := none, deinit := none
     methods := optionalMembers s t ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
-    conformances := ["Movable", "Deinitable", "Boolable", "Defaultable"] ++
+    conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
 end MojoGrimoire.Parse

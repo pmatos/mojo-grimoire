@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.Abandoned
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -342,18 +343,29 @@ def checkSplitParts (ir : Program) : Except Rejection Unit :=
   for (w, fd) in sourceBodies ir do
     if let some p := splitPart fd.body then throw ⟨w, .partiallyDestroyed (placeRoot p)⟩
 
+/-- The value that the body at `w` would wrongly destroy (`abandonedValue`), in
+the explicit bodies `edged` of the program `terms` (#2051). -/
+def abandonedAtBody (terms : Program) (edged : Thunk Program) : Name → Option Name :=
+  if anyExplicit terms then
+    let bodies := Thunk.mk fun _ => sourceBodies edged.get
+    let skipped := uncheckedEnds terms
+    fun w => if skipped w then none else
+      (bodies.get.lookup w).bind (abandonedValue edged.get)
+  else fun _ => none
+
 /-- Runs the type and flow checks on the supplied terms, the last of them on
 their explicit bodies (`checkSplitParts`). Only their success forces the
 explicit bodies for instantiation. A struct that does not meet a
 requirement of a trait it conforms to is reported between the two, once
 every body has been through the type phase (#1333). Of a program of several
 files, the flow phase leaves out the bodies that the main file does not
-reach (`flowPart`). -/
-def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
+reach (`flowPart`). `edged` holds the explicit bodies with the ways out of the
+calls that may raise, for `abandonedAtBody`. -/
+def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) (edged : Thunk Program := bodies) :
     Except Rejection Unit := do
   let missing ← checkDecls terms strict
   let (reached, kept) := flowPart terms
-  checkFlow reached strict (missing.filter (kept ·.decl))
+  checkFlow reached strict (missing.filter (kept ·.decl)) (abandonedAtBody terms edged)
   checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
 
@@ -362,7 +374,7 @@ the type phase, or else of the flow phase, or else of the instantiation
 phase, which the compiler reports in that order of tiers (`Phase`,
 ADR-2026-11-21-1941). -/
 def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
-  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict (Thunk.mk fun _ => edgedProgram prog)
 
 /-- Rejects a program that the checker accepts, and that holds a constant
 test that makes code dead (`programFolds`, #346), at its first test of an
@@ -378,8 +390,9 @@ def checkFolded (prog : Program) (resolved : List Name := resolvedInOrder prog) 
 /-- Checks the given terms, and rejects a program that holds a constant
 test that makes code dead at its first test of an `Int` or a list
 (`checkFolded`). -/
-def checkWithBodies (terms : Program) (bodies : Thunk Program) : Except Rejection Unit := do
-  checkTiers terms bodies false
+def checkWithBodies (terms : Program) (bodies : Thunk Program) (edged : Thunk Program := bodies) :
+    Except Rejection Unit := do
+  checkTiers terms bodies false edged
   if programFolds terms then checkFolded terms
 
 /-- Checks a program: the type, flow and instantiation tiers, then the
@@ -387,13 +400,13 @@ folding pass of a program whose constant test makes code dead. A temporary
 origin argument in a place's index is named and destroyed where the
 compiler destroys it (#377). -/
 def checkProgram (prog : Program) : Except Rejection Unit :=
-  checkWithBodies prog (Thunk.mk fun _ => elabProgram prog)
+  checkWithBodies prog (Thunk.mk fun _ => elabProgram prog) (Thunk.mk fun _ => edgedProgram prog)
 
 /-- Checks source terms and returns the same elaboration used by the
 instantiation pass. Rejection in the type or flow phase needs no elaboration. -/
 def checkedElaboration (prog : Program) : Except Rejection Program :=
   let bodies := Thunk.mk fun _ => elabProgram prog
-  (checkWithBodies prog bodies).map fun _ => bodies.get
+  (checkWithBodies prog bodies (Thunk.mk fun _ => edgedProgram prog)).map fun _ => bodies.get
 
 /-- The checked pipeline has the existing source verdict and supplies its
 elaboration on success. -/

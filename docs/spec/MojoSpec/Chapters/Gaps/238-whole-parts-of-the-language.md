@@ -43,5 +43,8 @@ be unrecognized.
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
+- Of values that must be destroyed by a call, a condition on `Deinitable` in a
+  struct's list of traits, and `forget_deinit`
+  ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).

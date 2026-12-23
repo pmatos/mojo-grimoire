@@ -143,9 +143,7 @@ def listUnknown : Expr → Bool
 /-- Checks the assignment of the value `e` to the place `p`. An
 initializer's `return e` is checked as the assignment of `e` to its
 `self` (#437): the compiler converts the value to the struct's type and
-destroys the old `self`, so the same place and value checks apply. The
-old value of a whole variable must be one that may be destroyed
-(`checkAbandoned`). -/
+destroys the old `self`, so the same place and value checks apply. -/
 def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
     if declarationTarget prog x then
@@ -211,7 +209,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     let _ ← readPlace prog p
     set s
     return
-  if path.isEmpty then checkAbandoned prog v
   checkPartEnd prog v path
   let uninit := initPart prog v.uninit v.ty path
   let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
@@ -226,9 +223,7 @@ and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
 statement that returns a reference through one bound to a temporary
 (`tempOrigin`) is `notAPlace`, as the binding was before #80: elaboration
-would destroy its value twice (#379). The result of a call that an
-expression statement, `_ = e` or `print` drops must be one that may be destroyed
-(`requireDeinitable`, #1333). -/
+would destroy its value twice (#379). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => if x == "_" then checkDiscardDecl prog t init else checkDecl prog x t init
@@ -250,21 +245,16 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     | e => do
       checkSetter prog e
       let dead := (← deadCall prog e).isSome
-      let t ← if dead then locateResult prog e else checkExprAs prog false e
+      let _ ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
-      if e matches .call .. then requireDeinitable prog t "(expression temporary)"
   | .discard e => do
-    let t ← checkExprAs prog true e
+    let _ ← checkExprAs prog true e
     deadValue prog e
-    if e matches .call .. then requireDeinitable prog t "(expression temporary)"
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
       (finishText prog false args)
-    for a in args do
-      if a matches .call .. then
-        if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)"
   | .ret value => do
     match value, sig.origin with
     | none, os => do

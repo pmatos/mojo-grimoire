@@ -18,6 +18,8 @@ open MojoGrimoire.Core
 /-- The trait whose rules on a declaration `traitConformance` reports here. -/
 def trivialTrait : Name := "TrivialRegisterPassable"
 
+@[inherit_doc trivialTrait] def registerTrait : Name := "RegisterPassable"
+
 /-- Rejects a struct that declares `TrivialRegisterPassable` and a
 destructor, `__deinit__` or its older name `__del__`: its values are
 destroyed trivially. The compiler reports it where it resolves the
@@ -27,9 +29,12 @@ of the fields and the initializers. A struct that `declaresDestructor`
 has one, and so does one whose destructor declarations are kept beside
 its initializers. -/
 def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
-  unless sd.registerPassable && (declaresDestructor sd || !sd.deinitDecls.isEmpty) do return
+  let own := declaresDestructor sd || !sd.deinitDecls.isEmpty || sd.copyInit.isSome || sd.moveInit.isSome
+  let wrong ← if sd.registerPassable && own then pure trivialTrait
+    else if sd.conformances.contains registerTrait && sd.moveInit.isSome then pure registerTrait
+    else return
   checkFieldNames sd
-  throw (.traitConformance sd.name trivialTrait)
+  throw (.traitConformance sd.name wrong)
 
 /-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
 def registerPassableStruct (prog : Program) (v : Name) : Bool :=
@@ -48,6 +53,24 @@ def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except Chec
     if let .struct v := t then
       if registerPassableStruct prog v then return
     throw (.traitConformance sd.name "RegisterPassable")
+
+/-- Rejects the struct `sd` at a field whose values it cannot destroy, as they
+lack `Deinitable`: a struct that is `Deinitable` and declares no destructor has
+one that destroys each field. The initializer that `@fieldwise_init` gives
+needs each field to move or to be copied as well (#2051). -/
+def checkFieldEnds (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  if sd.trait then return
+  let ends := sd.optsOut "Deinitable" || sd.deinit.isSome
+  let unmoved (t : Ty) := lacksBound prog t "Movable" && copyingOf prog t != .implicit
+  if sd.fields.any fun (_, t) => (!ends && lacksBound prog t "Deinitable") || (sd.fieldwiseInit && unmoved t) then
+    throw (.recursiveStruct sd.name)
+
+/-- Rejects the struct `sd` when a move of its values would move a field that
+cannot be moved: it is `Movable` and declares no move initializer (#2051). -/
+def checkFieldMoves (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
+  if sd.trait || sd.optsOut "Movable" || sd.moveInit.isSome then return
+  if sd.fields.any fun (_, t) => lacksBound prog t "Movable" && copyingOf prog t != .implicit then
+    throw (.traitConformance sd.name "Movable")
 
 /-- A parameter whose origin cannot be returned once every name resolves
 (#225, #888). A `read` parameter passed by value fails earlier, at its
@@ -96,8 +119,8 @@ def suppliedMethod (sd : StructDecl) : Member → Bool
 
 /-- Iteration over a list requires a copyable element, even when the
 element's equality borrows it (#1178). -/
-def iterationErrors (prog : Program) (m : Name) (u : Ty) : List InstEvent :=
-  if copyingOf prog u == .none then [.fail (.violatedConstraint (.list u) m)]
+def iterationErrors (prog : Program) (m : Name) (u : Ty) (t : Ty := .list u) : List InstEvent :=
+  if copyingOf prog u == .none then [.fail (.violatedConstraint t m)]
   else []
 
 /-- A search calls the element's equality. Sequence equality compares
@@ -117,7 +140,8 @@ def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
     else if m == "count" || m == "__contains__" then
       equalityEvents prog "__eq__" u ++ iterationErrors prog m u
     else []
-  | .array u _ => if m == "__contains__" then equalityEvents prog "__eq__" u else []
+  | t@(.array u _) => if m == "__contains__" then equalityEvents prog "__eq__" u else
+    if m == "$iterate" || m == "$reverse" then iterationErrors prog m u t else []
   | .listIter u (.view _) =>
     if searchesView m then
       equalityEvents prog (if m == "__contains__" then "__eq__" else "__ne__") u

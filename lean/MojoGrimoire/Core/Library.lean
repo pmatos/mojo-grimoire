@@ -44,7 +44,7 @@ def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr"]
+   "repr", "sort", "chr", "deinit"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
@@ -85,7 +85,7 @@ def libraryHelpers : List Name :=
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled"]
+   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayEach", "arrayEachRead"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

@@ -25,7 +25,9 @@ checked first (`checkConformances`): a name that is no trait has the
 error of its kind. Once its fields have distinct names and no
 method has a field's name (`checkFieldNames`), a
 `TrivialRegisterPassable` struct with a destructor breaks its trait,
-`traitConformance` (`checkTrivialDestructor`). Then the rest of its
+`traitConformance` (`checkTrivialDestructor`). A field that the struct could
+neither destroy nor move is `recursiveStruct` (`checkFieldEnds`,
+`checkFieldMoves`). Then the rest of its
 declaration is checked (`checkFieldDecls`): its destructor, then each of
 its initializers in the order they are declared. Each initializer
 parameter resolves the struct it reaches at this point, before any later
@@ -127,7 +129,7 @@ MojoGrimoire.Check.PendingStruct 6802589160569996315
 
 MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
 
-MojoGrimoire.Check.resolveStruct 96822159410763595
+MojoGrimoire.Check.resolveStruct 2313256566196111994
 
 MojoGrimoire.Check.resolveRoot 15314193178183866241
 

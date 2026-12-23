@@ -1,7 +1,0 @@
-{
-  "program": 22304922171005,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "invalidReturn",
-  "diagnostic": "destructor must not declare 'raises'; remove the 'raises' keyword"
-}

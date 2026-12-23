@@ -30,7 +30,7 @@ used or not. A struct with a trait must have each constant that the trait
 promises without a value, of the type that it promises, or it is
 `traitConformance`. A field whose type is a parameter, or a list or an array of
 it, needs a bound that says how
-to destroy it, such as `Deinitable`. In a program of several files, a use of a
+to destroy it, such as `Deinitable`, unless the struct opts out of `Deinitable`. In a program of several files, a use of a
 constant reaches what its value calls, wherever else the constant is used.
 :::
 
@@ -42,7 +42,7 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
+:::readable MojoGrimoire.Comptime.declares MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
 *Rule: programs with compile-time code.* A program is valid when every
 declaration is valid for all values of its parameters, no computation at compile
 time fails in reached code, and each claim and each `comptime assert` that is
@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
+MojoGrimoire.Comptime.declaredPromises 17400530840991110158
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -79,11 +79,13 @@ MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
 MojoGrimoire.Comptime.declared 14071850822756090250
 
-MojoGrimoire.Comptime.checkDeclared 8052666155140943321
+MojoGrimoire.Comptime.checkDeclared 5229667696291449906
 
 MojoGrimoire.Comptime.expand 17516817303307366975
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.declares 9415589110117009174
 ```

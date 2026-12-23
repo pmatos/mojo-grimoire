@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The rules that the traits a struct declares set on its declaration, past
 those of copying.
 
-:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.checkRegisterField
+:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.registerTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.checkRegisterField
 *Rule: register-passable structs.* Each field must satisfy the register
 trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
 the field must have a declarable type used by value, such as $`\mathsf{Int}`,
@@ -30,9 +30,20 @@ list or array satisfies neither trait. A mismatch is `traitConformance`.
 
 A struct declaring `TrivialRegisterPassable` is destroyed trivially.
 Declaring a destructor, `__deinit__` or its older name `__del__`, also
-breaks this trait. It is reported after field name conflicts and before
+breaks this trait, and so does a copy or a move initializer of its own. A struct
+declaring `RegisterPassable` may have a destructor and a copy initializer, but no
+move initializer. It is reported after field name conflicts and before
 the destructor's shape, the initializers and the field types. The field
 requirements come later in the declaration (`resolveStruct`).
+:::
+
+:::readable MojoGrimoire.Check.checkFieldEnds MojoGrimoire.Check.checkFieldMoves
+*Rule: fields that cannot end or move.* A struct that is `Deinitable` and writes
+no destructor destroys each of its fields, so none of them may lack
+`Deinitable`. A struct that is `Movable` and writes no move initializer moves
+each of its fields, and the initializer of `@fieldwise_init` moves or copies its
+arguments into them, so none of them may lack `Movable`. Each such struct is
+rejected as `recursiveStruct`.
 :::
 
 :::readable MojoGrimoire.Check.registerOrigin
@@ -68,7 +79,7 @@ is instantiated first. A list's `index` borrows each element.
 The methods `count` and `__contains__` of a list
 then require copyable elements and report `violatedConstraint` if they
 cannot be copied. The same constraint applies when instantiating the
-borrowed forward iterator. The reverse method requires it at the call.
+borrowed forward iterator, of a list or of an array. The reverse method requires it at the call.
 A consuming forward iterator needs only movable elements.
 :::
 
@@ -79,7 +90,7 @@ MojoGrimoire.Check.comparisonShape 13871361257279646772
 
 MojoGrimoire.Check.trivialTrait 13609108610680532505
 
-MojoGrimoire.Check.checkTrivialDestructor 1904695812069128236
+MojoGrimoire.Check.checkTrivialDestructor 9742492289978301405
 
 MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
@@ -97,9 +108,15 @@ MojoGrimoire.Check.suppliedMethod 11092354847003299103
 
 MojoGrimoire.Check.equalityEvents 4892917928511654778
 
-MojoGrimoire.Check.searchEvents 442099456533537977
+MojoGrimoire.Check.searchEvents 1878473081581850244
 
 MojoGrimoire.Check.derivedEqualities 15779056048834947500
 
-MojoGrimoire.Check.iterationErrors 16457319927875671261
+MojoGrimoire.Check.iterationErrors 14452247331421215313
+
+MojoGrimoire.Check.registerTrait 11000991477125962206
+
+MojoGrimoire.Check.checkFieldEnds 6771109722616863153
+
+MojoGrimoire.Check.checkFieldMoves 17150844619279048242
 ```

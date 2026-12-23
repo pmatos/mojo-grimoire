@@ -22,7 +22,7 @@ brackets, as for a type of tuples.
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
-`divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
+`divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
@@ -74,7 +74,7 @@ MojoGrimoire.Core.hasherName 5916206096141227314
 
 MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 4091132089499543250
+MojoGrimoire.Core.libraryFunctions 1994248224765474695
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
@@ -94,7 +94,7 @@ MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 9116930797915943856
+MojoGrimoire.Core.listFunctions 13359729774647695877
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 

@@ -154,13 +154,14 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
 `ImplicitlyCopyable`. The first field that cannot is the error, since the
-compiler cannot synthesize the copy initializer from it (#164). A field
+compiler cannot synthesize the copy initializer from it (#164); a struct
+that declares its own needs none. A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
 struct on the cycle that the compiler names (`copyCycle`). -/
 def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
-  for (f, t) in sd.fields do
+  for (f, t) in if sd.copyInit.isNone then sd.fields else [] do
     let copies := copyingOf prog (heldBy f t)
     let ok := match sd.copying with
       | .none => true
@@ -208,7 +209,8 @@ def orderedMembers (sd : StructDecl) (ms : List Member) : List Member :=
 
 /-- The name of the method `m` of the struct `sd` when a method of that name
 stands before it among the visited members `ms`, so that it redefines it;
-none for a field, an initializer or a destructor, and for the first
+none for a field, an initializer or a destructor, which may stand among the
+methods too when the program names it (#2051), and for the first
 declaration of its name. A malformed repeat resolves its own
 signature before any redefinition, so a bad type precedes a wrong
 operand count, and both precede a redefinition (#215, #1128). -/
@@ -218,7 +220,7 @@ def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Na
   | .method j =>
     if sd.methods[j]?.any (repeatMisfit sd.name) then none else
     match memberName sd m with
-    | none => none
+    | none | some "__deinit__" => none
     | some n =>
       if (ms.takeWhile (· != m)).any (fun m' => memberName sd m' == some n) then some n
       else none
@@ -240,7 +242,8 @@ last member, located at the struct on it that the compiler names
 (`deinitCycle`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6), and then a cycle through a struct that declares `__deinit__`, which
-the search for trivial moves finds (`cycleThrough`, #1401). A Comparable
+the search for trivial moves finds (`cycleThrough`, #1401), and then a field
+that a move of the struct cannot move (`checkFieldMoves`, #2051). A Comparable
 struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
     (resolved : List Name := resolvedInOrder prog) :
@@ -261,6 +264,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   if sd.init.isNone then checkCopying prog sd
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
+  atStruct (checkFieldMoves prog sd)
   atStruct (checkComparable sd)
   pure missing
 
@@ -287,18 +291,23 @@ interleaved (`declBodies`). In a body, a use and what the body leaves at
 a return come in the order of the body, before a value that may not end
 (`Stage`, #159): a body is checked through every stage, and when that
 finds a value that may not end, again up to the stage of uses, whose
-error comes first. A missing `main` comes after every error of the flow
+error comes first. Between the two comes a value that must be destroyed by a
+call and is not, which `abandoned` gives for the body (`abandonedValue`,
+#2051). A missing `main` comes after every error of the flow
 phase. -/
-def checkFlow (prog : Program) (strict : Bool) (missing : List Rejection) :
-    Except Rejection Unit := do
+def checkFlow (prog : Program) (strict : Bool) (missing : List Rejection)
+    (abandoned : Name → Option Name := fun _ => none) : Except Rejection Unit := do
   let bodies := declBodies prog strict .flow
   for (w, _) in bodies do
     if let some r := missing.find? (·.decl == w) then throw r
   for (w, check) in bodies do
-    if let .error e := check .ends then
+    let checked := check .ends
+    if let .error e := checked then
       if e matches .partiallyDestroyed _ then
         let _ ← (check .uses).mapError (⟨w, ·⟩)
-      throw ⟨w, e⟩
+      else throw ⟨w, e⟩
+    if let some x := abandoned w then throw ⟨w, .missingExplicitDestruction x⟩
+    let _ ← checked.mapError (⟨w, ·⟩)
   if (findFun prog "main").isNone then throw ⟨"", .noMain⟩
 
 end MojoGrimoire.Check

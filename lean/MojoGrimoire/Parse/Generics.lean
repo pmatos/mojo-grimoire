@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Parse.VectorTypes
@@ -156,7 +157,7 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
 with the bounds `bs`, whose static methods are its traits'. -/
 def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let a := archetypeName g t
-  let names := boundNames prog (prog.structs.length + 1) bs
+  let names := (boundNames prog (prog.structs.length + 1) bs).flatMap fun k => k :: preludeParents k
   let ms := boundMethods prog a bs
   { name := a, fields := [], fieldwiseInit := false, init := none, deinit := none,
     copying := if names.contains "ImplicitlyCopyable" then .implicit
@@ -253,14 +254,16 @@ end
 
 mutual
 /-- The names of the functions that the place `p` calls, and of the structs
-in the types written there. -/
+in the types written there, and the name of a destructor. -/
 def Place.callNames : Place → List Name
   | .var _ => []
-  | .field p _ | .transferred p => Place.callNames p
+  | .field p f => (if f == destructorName then [f] else []) ++ Place.callNames p
+  | .transferred p => Place.callNames p
   | .index p i => Place.callNames p ++ Expr.callNames i
   | .deref _ e => Expr.callNames e
 
-/-- The names of the functions that the expression `e` calls. -/
+/-- The names of the functions that the expression `e` calls, and of those that
+stand for methods. -/
 def Expr.callNames : Expr → List Name
   | .place p | .transfer p | .copy p => Place.callNames p
   | .call f args => f :: Expr.listCallNames args
@@ -270,6 +273,7 @@ def Expr.callNames : Expr → List Name
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
   | .callValue _ c args => Expr.callNames c ++ Expr.listCallNames args
   | .withDrops x .. => Expr.callNames x
+  | .funRef f => if f.startsWith methodValueMark then [f] else []
   | _ => []
 
 /-- The names of the functions that the expressions `es` call. -/

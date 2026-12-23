@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.requireStorable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -66,9 +66,10 @@ comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
 is only typed, the origin and the right to change the variable are what it
-needs (`requireMovable`), unless the value is used by value. A value of a
-type parameter whose bound lacks `Movable` (`lacksBound`) cannot be moved
-at all: $`\mathsf{notMovable}`, once the place has a type.
+needs (`requireMovable`), unless the value is used by value. A value whose
+type lacks `Movable` (`lacksBound`) cannot become the value of another place,
+$`\mathsf{notMovable}` (`requireStorable`), but a call takes it where it stands,
+as its argument or its receiver.
 :::
 
 :::readable MojoGrimoire.Check.usePlace
@@ -88,7 +89,7 @@ MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
 MojoGrimoire.Check.requireMovable 4050260107232740879
 
-MojoGrimoire.Check.requireTransferable 18237040529791206466
+MojoGrimoire.Check.requireTransferable 8165424012503997127
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
@@ -103,4 +104,6 @@ MojoGrimoire.Check.usePlace 16086786302874762867
 MojoGrimoire.Check.requireCopyable 12084719305364095369
 
 MojoGrimoire.Check.subscriptTransfer 12147706959122164753
+
+MojoGrimoire.Check.requireStorable 15248205082827238355
 ```

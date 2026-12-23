@@ -3,6 +3,7 @@ import MojoGrimoire.Check.ErrorEdge
 import MojoGrimoire.Check.ArgLoad
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Steps
+import MojoGrimoire.Check.PartEnd
 
 /-!
 The explicit ownership operations of elaborated programs. A destruction
@@ -13,23 +14,6 @@ getter retains both its source locations and its cleanup until load.
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- A part moved out whole starts afresh. Only the touches below it
-survive for its end, including any field moved from a whole owner on
-another branch. Overwriting a live refill inside a moved field would
-destroy part of that field before it has been restored (#145). A tuple
-taken apart ends with the elements left in it (`movesApart`, #1332). -/
-def cannotEndPart (prog : Program) (v : VarState) (path : Path) : Bool :=
-  let ts := if path.isEmpty then v.touched else below path v.touched
-  let replacesRefill := !path.isEmpty && v.held.contains path && (above path v.moved).any (!·.isEmpty)
-  !movesApart v.name && (replacesRefill || cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit)
-    (atOrBelow path v.moved) (partsWithin path v.held) ts (atOrBelow path v.pieces) 0)
-
-/-- The part at `path` must be allowed to end before replacement or
-destruction. -/
-def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := do
-  if cannotEndPart prog v path then
-    flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
 
 /-- Checks the destruction in place of the old value that an assignment
 replaces, the element `p` or the place a reference bound with `ref` points
@@ -60,13 +44,16 @@ built, destroys only the fields it holds. An assignment
 through a bound reference destroys its old target in place and retains
 the reference for the store. The old value of an element that an operation
 builds in place replaces, `target`, is destroyed there too (#309): it must
-be live and may change, but it is not tracked as a part of its list. A tuple
+be live and may change, but it is not tracked as a part of its list. A value
+that moves into the call of a method, `x^`, leaves here but does not die
+(`takenReceiver`). A tuple
 taken apart (`movesApart`) ends with what is left in it. -/
 def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option Place := none) :
     CheckM Unit := do
   dropCall prog p
   let (x, path) := splitPlace p
   let v ← lookup x
+  unless p matches .transferred _ do checkDeath prog v path
   if !ifPresent && (v.access matches .alias ..) && (← get).phase == .inst then return
   if splitPlace.indexed p && target == some p then
     checkReplaced prog p v path
@@ -88,6 +75,7 @@ theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target 
       dropCall prog p
       let (x, path) := splitPlace p
       let v ← lookup x
+      unless p matches .transferred _ do checkDeath prog v path
       if !ifPresent && (v.access matches .alias ..) && (← get).phase == .inst then return
       if splitPlace.indexed p && target == some p then
         checkReplaced prog p v path
@@ -168,6 +156,7 @@ def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place 
       discard (readPlace prog p)
       for q in resolvePlace (← get).vars p do
         let (x, path) := splitPlace q
+        checkDeath prog (← lookup x) path
         checkPartEnd prog (← lookup x) path
       dropCall prog p
       replaced := true

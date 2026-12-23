@@ -1,0 +1,49 @@
+import VersoManual
+import MojoGrimoire.Parse.MethodValues
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Parse.MethodValues`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Methods by their names: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.methodValueMark MojoGrimoire.Parse.methodValueName MojoGrimoire.Parse.methodValue MojoGrimoire.Parse.methodValueDecl? MojoGrimoire.Parse.methodNamed
+*Rule: a method as a value.* `S.m` without a call is the method `m` of the
+struct `S` as a function value. Its first parameter is the receiver, passed as
+`self` is, and a `deinit self` as a `var` parameter. So `xs^.deinit_with(S.close)`
+closes every element of `xs`. A name with several declarations, and a method that
+returns a reference, have no such value yet. A variable named `S` hides the struct.
+:::
+
+:::readable MojoGrimoire.Parse.destructorName MojoGrimoire.Parse.withDestructor MojoGrimoire.Parse.withDestructors
+*Rule: a destructor by its name.* `x^.__deinit__()` and `S.__deinit__(x^)`
+destroy $`x` as the end of its life does. Every struct that is `Deinitable`, or
+that declares a destructor, has this method.
+:::
+
+```pins
+MojoGrimoire.Parse.methodValueMark 12260118351819403827
+
+MojoGrimoire.Parse.methodValueName 12722560557622901464
+
+MojoGrimoire.Parse.methodValue 14475921255127419233
+
+MojoGrimoire.Parse.methodValueDecl? 5377314440671034006
+
+MojoGrimoire.Parse.methodNamed 13541080515898699034
+
+MojoGrimoire.Parse.destructorName 1184053550795589864
+
+MojoGrimoire.Parse.withDestructor 11222869055060263996
+
+MojoGrimoire.Parse.withDestructors 4480785776947849403
+```

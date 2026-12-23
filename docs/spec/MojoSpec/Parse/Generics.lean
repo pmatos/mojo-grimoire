@@ -42,6 +42,7 @@ inherit or default, each a requirement, with the trait standing for the
 archetype, the comparisons that `Equatable` and `Comparable` promise, and the
 `__len__` that `Sized` requires.
 Its static methods are its bounds' static methods.
+Its bounds' parents in the prelude count too.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
 :::
@@ -67,7 +68,8 @@ of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls.
+The types of vectors that a call takes or gives count as names it calls, and so
+does a method that a body names as a value, or its struct's destructor.
 :::
 
 ```pins
@@ -93,15 +95,15 @@ MojoGrimoire.Parse.renameCall 17572488661185619091
 
 MojoGrimoire.Parse.boundMethods 3215310281064131877
 
-MojoGrimoire.Parse.archetype 9122900351695259161
+MojoGrimoire.Parse.archetype 16726832668275349794
 
 MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 
 MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
-MojoGrimoire.Parse.Place.callNames 11885760813733680880
+MojoGrimoire.Parse.Place.callNames 7164050072919426207
 
-MojoGrimoire.Parse.Expr.callNames 6729917950535743041
+MojoGrimoire.Parse.Expr.callNames 14706312811089292342
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 

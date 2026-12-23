@@ -38,8 +38,12 @@ Making ownership explicit preserves destructor selection for every type. A struc
 Instantiation gives the same verdict for a source program and its explicit form in both index modes, including the location of every rejection.
 :::
 
+:::readable MojoGrimoire.Check.checkWithBodies_edged
+The bodies in which each way out of a call that raises is explicit matter only to a program with values that must be destroyed by a call.
+:::
+
 :::readable MojoGrimoire.Check.checkElaborated_of_fixed
-If making ownership explicit leaves a program identical, the full verdict of its explicit form agrees with the verdict of its source, including the location and error of a rejection.
+If making ownership explicit leaves a program identical, and no value in it must be destroyed by a call, the full verdict of its explicit form agrees with the verdict of its source, including the location and error of a rejection.
 :::
 
 ```pins
@@ -61,11 +65,13 @@ MojoGrimoire.Check.synthesizedDestructors_elabProgram 227285586620334321
 
 MojoGrimoire.Check.checkInstBodies_elaborateSource 3235830218220014768
 
-MojoGrimoire.Check.checkElaborated_of_fixed 13964070617204807112
+MojoGrimoire.Check.checkElaborated_of_fixed 8337810269919010055
 
 MojoGrimoire.Check.DeclPreservation.equalityEvents_eq 15685505588345282597
 
 MojoGrimoire.Check.DeclPreservation.derivedEqualities_eq 7035812983284099252
 
 MojoGrimoire.Check.DeclPreservation.variant_eq 3030349691411135262
+
+MojoGrimoire.Check.checkWithBodies_edged 13105413515287867837
 ```

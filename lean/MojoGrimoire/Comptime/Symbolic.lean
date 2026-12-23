@@ -127,7 +127,8 @@ def destroyed (prog : Program) : Ty → Bool
 
 /-- Checks the struct `sd` against the constants that its traits promise: each
 that has no value there needs one of its type in the struct. Each
-field needs a type whose values can be destroyed. -/
+field needs a type whose values can be destroyed, unless the struct opts out of
+`Deinitable` (#2051). -/
 def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
   let source := (← get).source
   let self := Ty.struct sd.name
@@ -144,7 +145,7 @@ def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
             | _ => pure ()) fun e => if e == wrong then addError e else pure ()
   let out := (← get).out
   let some made := findStruct out sd.name | return
-  if made.fields.any (!destroyed out ·.2) then
+  if !made.optsOut "Deinitable" && made.fields.any (!destroyed out ·.2) then
     addError (if made.deinit.isSome then .missingExplicitDestruction "self" else .recursiveStruct sd.name)
 
 /-- A function or a method as written, with what its parameters in brackets
@@ -323,6 +324,13 @@ def withStrings (prog : Program) : Program :=
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
+/-- Whether the program `source` declares a struct or a function named `x`: one
+that its declarations only name, such as `B[X]` for the `X` of another, has no
+body of its own to check. -/
+def declares (source : Program) (x : Name) : Bool :=
+  let written := (x.splitOn "__of").headD x
+  source.structs.any (·.name == written) || source.funs.any (·.name == written)
+
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
 path does with its variables. Otherwise what is known of its conditions.
@@ -334,7 +342,9 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   let checks : Except Rejection Unit := do
     let missing ← checkDecls terms false
     let (reached, kept) := flowPart terms st.unchosen
-    checkFlow reached false (missing.filter (kept ·.decl))
+    let abandoned := abandonedAtBody terms (Thunk.mk fun _ => edgedProgram terms)
+    checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
+      if declares source ((dotParts w).headD "") then abandoned w else none
   checks.mapError fun r => .rejected (unmarked st.marks r)
   pure st.decided
 

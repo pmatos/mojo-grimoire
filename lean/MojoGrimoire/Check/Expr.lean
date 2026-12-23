@@ -27,7 +27,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .bool _ => pure .bool
   | .str s => pure (.str s)
   | .place p => do checkIndices prog p; usePlace prog asRef p
-  | .transfer p => do requireOwnOrigin prog p; checkIndices prog p; transferPlace prog p
+  | .transfer p => do
+    requireOwnOrigin prog p; checkIndices prog p
+    unless asRef do requireStorable prog p
+    transferPlace prog p
   | .copy p => do
     rejectNoneCopy prog p (typePlace prog p)
     checkIndices prog p
@@ -93,6 +96,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
+      if lacksBound prog u "Movable" then throw (CheckError.noMatchingInit (.list u))
       checkArrayLiteral prog late e es u fun _ =>
         checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length
@@ -103,6 +107,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure .int
   | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
+    if !es.isEmpty && lacksBound prog u "Movable" then throw (CheckError.noMatchingInit t)
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
     loadStanding prog es (loadLiteral prog late es t)

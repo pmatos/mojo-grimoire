@@ -22,6 +22,7 @@ def numberCallee (f : Name) (t : NumTy) : Name := "$number$" ++ f ++ "$" ++ t.ke
 (#1820): the text of the codepoint, and whether there is one. -/
 def codepointSig (g : Name) (t : Ty) : Option Signature :=
   match g with
+  | "deinit" => some ⟨none, [⟨.owned, "value", .struct "Deinitable"⟩], .noneType, none, false⟩
   | "chr" => some (readingSig [t] .string)
   | "haschr" => some (readingSig [t] .bool)
   | _ => none
