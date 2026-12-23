@@ -23,7 +23,7 @@ the methods of the traits it inherits.
 :::readable MojoGrimoire.Parse.Place.renameStruct MojoGrimoire.Parse.Expr.renameStruct MojoGrimoire.Parse.Expr.listRenameStruct MojoGrimoire.Parse.Stmt.renameStruct MojoGrimoire.Parse.Stmt.blockRenameStruct MojoGrimoire.Parse.FunDecl.renameStruct
 *Definition: a method of a trait, as a method of another declaration.*
 The trait's type is replaced by the other's in the method's parameters,
-its result and every type its body writes.
+its result, its error and every type its body writes.
 :::
 
 :::readable MojoGrimoire.Parse.takenMethods
@@ -65,7 +65,7 @@ MojoGrimoire.Parse.Stmt.renameStruct 8069337004947798853
 
 MojoGrimoire.Parse.Stmt.blockRenameStruct 6510505268625417058
 
-MojoGrimoire.Parse.FunDecl.renameStruct 1716799462858481879
+MojoGrimoire.Parse.FunDecl.renameStruct 7703946206069030717
 
 MojoGrimoire.Parse.takenMethods 3403037869373391869
 

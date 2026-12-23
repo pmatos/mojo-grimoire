@@ -89,7 +89,7 @@ end
 its result and its body, and `ex` to its body's expressions. -/
 def FunDecl.mapIn (ty : Ty → Ty) (ex : Expr → Expr) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := ty p.ty },
-            result := ty fd.result, body := Stmt.blockMapIn ty ex fd.body }
+            result := ty fd.result, raises := fd.raises.map ty, body := Stmt.blockMapIn ty ex fd.body }
 
 /-- The program `prog` with `f` applied to each function and each method,
 initializer and destructor of its structs. -/

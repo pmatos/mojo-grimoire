@@ -96,7 +96,7 @@ A field whose type names the places that a pointer may point to is outside the
 subset.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.structNames MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
@@ -113,7 +113,9 @@ statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
 `raises`. The identities of calls that supply places start afresh
 in each function body.
-The builtin type names
+A name that stands alone after `except` is a type if it names a struct of the
+library or of the program (`structNames`), and otherwise the variable that
+holds the error. The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
 with it (`addFun`), those of a later function of its name apart from those of
@@ -159,7 +161,7 @@ MojoGrimoire.Parse.decls 2448451536329226331
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 10181699119013574575
+MojoGrimoire.Parse.parseTokens 6554173996453703287
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
@@ -176,4 +178,6 @@ MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
 MojoGrimoire.Parse.declaration 13619222205550511740
+
+MojoGrimoire.Parse.structNames 2250063276337367416
 ```

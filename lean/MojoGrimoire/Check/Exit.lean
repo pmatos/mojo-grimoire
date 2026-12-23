@@ -202,10 +202,11 @@ def joinMay (v w : VarState) : VarState :=
 
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either
-branch leaves it so. A branch that cannot reach its end does not count. -/
+branch leaves it so. A branch that cannot reach its end does not count, nor does
+a handler that no error reaches (`State.phantom`). -/
 def joinStates (a b : State) : State :=
-  if !a.live then b
-  else if !b.live then a
+  if !a.live || a.phantom && b.live then b
+  else if !b.live || b.phantom && a.live then a
   else { a with
          vars := List.zipWith (fun v w =>
              { joinMay v w with uninit := joinUninit v.uninit w.uninit })
@@ -216,7 +217,7 @@ def joinStates (a b : State) : State :=
 join, an owned variable that holds its value on one of them only: the
 join destroys it on the other (`checkAbandoned`). -/
 def checkJoinEnds (prog : Program) (a b : State) : CheckM Unit := do
-  if a.live && b.live then
+  if a.live && b.live && !a.phantom && !b.phantom then
     for (v, w) in List.zip a.vars b.vars do
       if initialized v.uninit [] != initialized w.uninit [] then
         checkAbandoned prog (if initialized v.uninit [] then v else w)
@@ -227,7 +228,7 @@ before, or with a part moved out that was initialized and not moved out
 before: the next iteration would use it uninitialized. A part uninitialized before the loop
 may be assigned and moved out in each iteration. -/
 def checkLoop (before after : State) : CheckM Unit := flowCheck do
-  if after.live then
+  if after.live && !after.phantom then
     for (v, w) in List.zip before.vars after.vars do
       let fresh := w.uninit.filter (fun u => !v.uninit.any (·.isPrefixOf u)) ++
         w.moved.filter fun m => !v.moved.contains m && !v.uninit.any (·.isPrefixOf m)
@@ -256,6 +257,7 @@ still be reached, and the function's body reports it (`exitOutside`). -/
 def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
   let s ← get
   if !s.live then return
+  if s.phantom then return ← set { s with live := false }
   match s.loop with
   | none => pure ()
   | some n =>

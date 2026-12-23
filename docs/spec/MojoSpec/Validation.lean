@@ -21,6 +21,7 @@ import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
+import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
@@ -170,6 +171,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ErrorTypes "The type of a function's errors" MojoSpec.Check.ErrorTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PointerPlaces "The origin of a place" MojoSpec.Check.PointerPlaces (level := 1)}
 

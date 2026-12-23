@@ -35,6 +35,12 @@ def caughtError (env : Env) : EvalM String := do
   let .error msg ← readRef (← lookupVar env "$exception") | stuck "no current error"
   pure msg
 
+/-- The current error and its type. A handler takes it from its hidden variable
+at most once (#1918). -/
+def currentError (env : Env) : EvalM (Value × Ty) := do
+  let some b := env.lookup "$exception" | stuck "no current error"
+  pure (← readRef b.ref, b.ty)
+
 /-- An explicit message is evaluated before the exception leaves the call. -/
 def errorMessage (env : Env) (eval : Expr → EvalM Value) (rethrow : Bool) :
     List Expr → EvalM String
@@ -123,10 +129,19 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     release
     pure (.value v)
   match f, args with
-  | "Error", args | "$raise", args | "$caught", args => do
+  | "$catch", ts => do
+    let (_, t) ← currentError env
+    pure (.value (.bool ((operandTypes ts).contains t)))
+  | "$caught", _ => do pure (.value (← currentError env).1)
+  | "$throw", [.transfer (.var x)] | "$throw", [.place (.var x)] => do
+    let some b := env.lookup x | stuck s!"unknown variable {x}"
+    let v ← take b.ref
+    release
+    throw (.raised v b.ty)
+  | "Error", args | "$raise", args => do
     let msg ← errorMessage env read (f != "Error") args
     release
-    if f == "$raise" then throw (.raised msg)
+    if f == "$raise" then throw (raiseText msg)
     pure (.value (.error msg))
   | "$none", _ => finish .none
   | "len", [a] => finish (← lenOf (read a))

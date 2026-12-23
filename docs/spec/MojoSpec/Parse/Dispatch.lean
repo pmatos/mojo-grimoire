@@ -73,7 +73,7 @@ an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.indexResult MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace MojoGrimoire.Parse.genericIndexArg MojoGrimoire.Parse.TyEnv.indexInfo (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Check.subscriptType)
+:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.ErrorScope MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.indexResult MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace MojoGrimoire.Parse.genericIndexArg MojoGrimoire.Parse.TyEnv.indexInfo (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Check.subscriptType)
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change. These include `read` and `ref` parameters, immutable `ref`
@@ -92,8 +92,10 @@ regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
-program's declarations resolve in their order (`resolvedInOrder`), and the
-places that each reference is bound to.
+program's declarations resolve in their order (`resolvedInOrder`), the
+places that each reference is bound to, and
+what a `raise` means there: the type that the function raises, whether a handler
+is around it, and the variable of the handler that it stands in.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -198,8 +200,7 @@ MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.otherParam 7688086069475894208
 
-MojoGrimoire.Parse.TyEnv 2452405899089079556
-
+MojoGrimoire.Parse.TyEnv 16530552510780658981
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -231,7 +232,7 @@ MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
 MojoGrimoire.Parse.seqTy 7856330407999173995
 
-MojoGrimoire.Parse.unsignedResult 4910926803799964284
+MojoGrimoire.Parse.unsignedResult 15049359835650521024
 
 MojoGrimoire.Parse.borrowedSource 15993921599820255839
 
@@ -244,4 +245,6 @@ MojoGrimoire.Check.subscriptType 15409164397495447654
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
+
+MojoGrimoire.Parse.ErrorScope 8923418619991769966
 ```

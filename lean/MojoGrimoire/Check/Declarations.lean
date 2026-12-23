@@ -32,6 +32,7 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
+  if let some t := invalidError? prog fd then throw (typeError prog t)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
   if let some e := signatureOriginError fd then throw e
 

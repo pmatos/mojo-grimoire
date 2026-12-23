@@ -29,7 +29,7 @@ and move initializers; Mojo synthesizes those it leaves out.
 name $`x` and a type $`t`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.raises
+:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.error MojoGrimoire.Core.FunDecl.effect
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
 name $`f`, parameters, a result type $`t` and a body $`s^*`. A function that
@@ -40,8 +40,9 @@ whose values the reference may point into.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
-Its effect $`\epsilon` says whether it is declared $`\mathsf{raises}` or
-$`\mathsf{abi}(\text{"C"})`, and its type as a value has the same effect.
+A function says whether it is declared $`\mathsf{raises}`, with the type of its
+errors when it names one, or $`\mathsf{abi}(\text{"C"})` (`Raising`), and its type
+as a value has the same effect.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut
@@ -223,7 +224,7 @@ its slot.
 ```pins
 MojoGrimoire.Core.Param 15254264730588750988
 
-MojoGrimoire.Core.FunDecl 14878663229391555261
+MojoGrimoire.Core.FunDecl 850146024005725832
 
 MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
@@ -297,5 +298,7 @@ MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
 MojoGrimoire.Core.isImported 1938566622513857265
 
-MojoGrimoire.Core.FunDecl.raises 6662490243834020992
+MojoGrimoire.Core.FunDecl.effect 1555164082444417809
+
+MojoGrimoire.Core.FunDecl.error 5047227934822532230
 ```

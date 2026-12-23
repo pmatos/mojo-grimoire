@@ -23,10 +23,11 @@ rejections. A sample is recorded as `random_*`.
 
 1. **The type.** `raises X` takes any one concrete type, `Int`, a tuple,
    `None` and types that cannot move included (`ty_*`). It needs no trait. A
-   trait, `Some[…]` or a value is no type here, and there is no list of
-   types. `raises` alone is `raises Error` (`ty_error_same`). An alias, a
-   generic type with its arguments, a type parameter and an associated type
-   `Self.Er` work too (`na_*`, `pa_*`, `tr_assoc*`).
+   trait is accepted, but no value converts to it (`rt_y3`, `rt_y7`).
+   `Some[…]` or a value is no type here, and there is no list of types.
+   `raises` alone is `raises Error` (`ty_error_same`). An alias, a generic type
+   with its arguments, a type parameter and an associated type `Self.Er` work
+   too (`na_*`, `pa_*`, `tr_assoc*`).
 
 2. **What may be raised.** In a function with `raises X`, each `raise v` and
    each call that raises needs an `X`, or a value that converts to it
@@ -55,7 +56,10 @@ rejections. A sample is recorded as `random_*`.
    initializer that can be seen (`lf_local_mv`, `lf_mv_raise_*`). `raise x`
    for a variable is an implicit copy, or none at its last use, and is
    rejected for a type that does not copy implicitly (`ra_var`, `lf_local_t`,
-   `lf_param`). The locals of the function die before the handler starts, as
+   `lf_param`). In the body of a `try` only the first source of a type, in the
+   order of the text, builds the error in its final place. Each later `raise` of
+   that type moves it there once, while a call moves nothing (`mv_n*`,
+   `mv_p*`). An error moves once through a `finally` that has no handlers. The locals of the function die before the handler starts, as
    for `Error`, and temporaries of the statement that raised too
    (`lf_locals`, `lf_operand*`).
 
@@ -86,25 +90,41 @@ rejections. A sample is recorded as `random_*`.
      there is no common type and the `try` is rejected, even if the handler
      does not name the error.
 
-   Each error then converts to the type found. So with two unrelated types
+   Each error then converts to the type found, and there is no common type if one
+   does not (`cc_1`). So with two unrelated types
    `e` is an `Error`, and has only its text (`mg_ab_attr`). The order can
    matter: `mg_three*`, `mo_foldok`.
 
 9. **Dead handlers.** A handler that no type reaches, one after the handler
-   for the rest included, is accepted, but its `e` has no value, so that using
-   it is `uninitializedUse` (`th_unreach`, `th_dup`, `th_conv_first`,
-   `ud_*`). Its body is still checked, and a missing `return` in it is
-   missing (`fl_ret_dead`). If the body of the `try` raises nothing at all,
-   using `e` is allowed, with the type written, or `Error` (`ud_none*`).
+   for the rest included, is accepted, but nothing has a value in it: not its
+   `e`, and no variable from outside, so that using one is `uninitializedUse`
+   (`th_unreach`, `th_dup`, `th_conv_first`, `ud_*`, `dh_*`). Only a `read`
+   parameter passed by value keeps its value. What the handler makes itself
+   has a value up to the next branch, loop or call that may raise, and the result
+   of such a call has none (`dh_c*`, `dh_h*`). In a
+   function with `raises`, inside a `finally` with no other handler around it, a
+   `raise` in it is a use of `__error__`, and a `return` leaves
+   `__result__` uninitialized (`dh_b*`, `dh_rr*`, `dh_z*`). What it
+   leaves does not count where the paths join after the `try`, but a missing
+   `return` in it is missing (`fl_ret_dead`). If the body of the `try` raises
+   nothing at all, using `e` is allowed, with the type written, or `Error`
+   (`ud_none*`), and so is anything else.
 
 10. **The name.** `except NAME:` where `NAME` is not a struct's name but an
     alias or unknown is the old form that binds the error to the name
-    (`na_alias_noas*`, `ty_legacy`). An alias needs `as`.
+    (`na_alias_noas*`, `ty_legacy`). An alias needs `as`. The library's
+    structs count, `String`, `Bool` and `List` for example. `Int`, `Float64`
+    and `StringSlice` are aliases, so `except Int:` calls the error `Int`
+    (`nl_*`). A generic struct without its parameters is `unhandledError`,
+    but the compiler crashes if the error converts to it, as to `Optional`
+    (`issue-1918-generic-handler-crash.json`).
 
 11. **In a handler** `e` is a variable that the handler owns: it can be
     changed, moved away, copied and returned (`lf_*_e`). It dies after its
     last use, or before the handler starts if it is not used (`lf_mv_unused`,
-    `lf_mv_noname`). A bare `raise` raises it as it is then
+    `lf_mv_noname`). An error converted for the handler that is not used, or
+    is given another value first, dies before the one it was made from; else
+    the one it was made from dies first (`un_*`). A bare `raise` raises it as it is then
     (`lf_t_raise_bare_mut`), with its own type converted as rule 2 says
     (`fl_rebare_*`), so in a dead handler it is still checked
     (`fl_rebare_dead`). It is a use of `e`, so after `e` was
@@ -146,21 +166,18 @@ rejections. A sample is recorded as `random_*`.
     inside one that handles the error (`ct_caught`), but not in the value of a
     `comptime`, even in a `try`.
 
-## Errors with no class yet
+18. **Order of the type errors of a `try`:** its body, no common type, its
+    handlers, the types that no handler takes, and then its `else` (`or_*`).
 
-These rejections are part of the rule but no class of
-[diagnostics.json](../../conformance/diagnostics.json) fits, so they are not
-recorded. The model step adds the classes, with these names. The first two
-are what the feature is about: about 30 more programs that were run, and part
-of the random ones, give them.
+## Classes of the rejections
 
-| Program | Compiler's message | Class to add |
+| Program | Compiler's message | Class |
 | --- | --- | --- |
 | rule 7, a type that no handler takes, or a `with` that raises two (rule 13); `except Writable as e` | unhandled error types in try body: 'EB', 'EN' | `unhandledError` |
 | rule 8, no common type, also when one `raise` comes after another or in an empty loop | cannot find a unified error type for the try body: EA, EN | `noCommonError` |
-| `raise EA(1)` with `raises Never`; `raise 3` with `raises Writable` | cannot implicitly convert 'EA' value to 'Never' in raised value | `typeMismatch` |
-| `raise EA` | cannot implicitly convert 'EA' type as a value to an instance of 'EA' | `typeMismatch` |
-| `main() raises EA`, `main() raises Never` | 'main()' can only raise 'Error'; remove the explicit error type | `badMain` |
+| `raise EA(1)` or a call that raises, with `raises Never`; `raise 3` with `raises Writable` | cannot implicitly convert 'EA' value to 'Never' in raised value | `typeMismatch` |
+| `raise EA` | cannot implicitly convert 'EA' type as a value to an instance of 'EA' | none yet, as wherever a type stands for a value ([names-values](../names-values/README.md)) |
+| `main() raises EA`, `main() raises Never` | 'main()' can only raise 'Error'; remove the explicit error type | `noMain` |
 | `comptime a = ra(1)` | cannot call raising function in comptime initializer | as [comptime](../comptime/README.md) |
 | `raise .bad` where the type is not known | cannot resolve inferred member without a contextual type | as [enums](../enums/README.md) |
 
@@ -184,14 +201,30 @@ without `as`, with a message about `for` loops.
 
 `ty_` which types, `ra_` what is raised, `pr_` passing on and `main`, `lf_`
 lives and moves, `mg_` and `mo_` the common type, `th_` typed handlers, `ud_`
-dead handlers and code, `nv_` `Never`, `pa_` generic, `ft_` function types,
+and `dh_` dead handlers and code, `mv_` moves, `lx_` conversions on the way out,
+`rt_` types after `raises`, `or_` order of the errors of a `try`, `nt_` one `try` in another, `in_` the first
+value of a variable, `nv_` `Never`, `pa_` generic, `ft_` function types,
 `tr_` traits, `me_` methods, `na_` names in `except`, `fl_` flow, bare
 `raise` and `finally`, `bm_` `e` given away before a bare `raise`, `wi_`
 `with`, `li_` the library, `ct_` compile time, `en_` enums, `ch_` order of
-the errors, `random_` generated programs.
+the errors, `un_` errors not used, `random_` and `random2_` generated programs.
 
 ## Status
 
-Steps 1 to 3 of #1918 are done. The model has only `raises` with `Error` and
-one handler. [behind.json](behind.json) lists the probes on which it
-disagrees.
+Done but for the probes of [behind.json](behind.json). The model gives the
+compiler's result on 1,097 of 1,100 random programs of typed errors, and the
+design is in
+[semantics-typed-errors.md](../../../docs/decisions/semantics-typed-errors.md).
+
+Left, by cause:
+
+- errors of the library that have a type of their own (`li_*`): the model
+  raises `Error` for each of them, for `StopIteration` too (`nl_stop*`);
+- a handler that names a generic struct of the program without its parameters,
+  which the model rejects as no type (`ex_gen_struct` of
+  [names](../names/README.md));
+- `-> Never` (`nv_*`, #1906), function types with an error type and type
+  parameters for it (`ft_*`, `pa_*`), an error type that a trait leaves open
+  (`tr_assoc*`), nested functions (`nf_*`), enums (`en_*`);
+- a `raise` in a `comptime if` that is not taken (`ct_raise_in_if`), and code
+  after a loop that never ends in a dead handler (`dh_c8`).

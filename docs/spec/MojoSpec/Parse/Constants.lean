@@ -39,8 +39,14 @@ A string literal alone on the line after a constant of the file, a struct or a
 trait is its docstring.
 :::
 
-```pins
+:::readable MojoGrimoire.Parse.handlerHead
+*Definition: the head of a handler.* After `except` comes a type, a type and
+`as` with a variable, or a variable alone. A single name is a type only if a
+struct has it. A generic type of the library needs no parameters there: no
+error has such a type, so that handler takes none.
+:::
 
+```pins
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
@@ -62,6 +68,8 @@ MojoGrimoire.Parse.constDecl 16717754074863932253
 MojoGrimoire.Parse.ctConstant 11046651858212141394
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
+
+MojoGrimoire.Parse.handlerHead 12141862888134733097
 
 MojoGrimoire.Parse.boundName 2835737795456299521
 ```

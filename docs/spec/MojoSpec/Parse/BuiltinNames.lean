@@ -57,8 +57,8 @@ bound, and those of the statements it holds.
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
-*Definition: binding a program.* Each function's parameter, result and body
-types are bound; the field types of each struct, its initializers, its
+*Definition: binding a program.* Each function's parameter, result, error and
+body types are bound; the field types of each struct, its initializers, its
 destructor's and its methods' types too. A whole program is bound before
 `Self` is resolved.
 :::
@@ -78,7 +78,7 @@ MojoGrimoire.Parse.Stmt.bindBuiltin 7477810457156924894
 
 MojoGrimoire.Parse.Stmt.blockBindBuiltin 4820738976500536047
 
-MojoGrimoire.Parse.FunDecl.bindBuiltin 155804568438100199
+MojoGrimoire.Parse.FunDecl.bindBuiltin 5199339747619138453
 
 MojoGrimoire.Parse.StructDecl.bindBuiltin 2057038629020376703
 

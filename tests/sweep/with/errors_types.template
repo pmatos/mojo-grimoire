@@ -1,0 +1,52 @@
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+@fieldwise_init
+struct EA(Copyable, Writable):
+    var n: Int
+
+
+@fieldwise_init
+struct EB(Copyable, Writable):
+    var s: String
+
+
+struct EI(ImplicitlyCopyable, Writable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    @implicit
+    def __init__(out self, e: EA):
+        print("conv", e.n)
+        self.n = e.n + 1000
+
+
+def ra(n: Int) raises EA -> Int:
+    if n < 0:
+        raise EA(n)
+    return n
+
+
+def rb(n: Int) raises EB -> Int:
+    if n < 0:
+        raise EB("b")
+    return n
+
+
+def rr(n: Int) raises -> Int:
+    if n < 0:
+        raise Error("err")
+    return n
+
+
+def eat(var a: List[Int]):
+    print("eat")
+
+
+#each
+$body
+#end

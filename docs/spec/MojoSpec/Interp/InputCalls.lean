@@ -63,8 +63,7 @@ a call that asks for it is outside the subset.
 :::
 
 ```pins
-
-MojoGrimoire.Interp.onFile 6805004855084368545
+MojoGrimoire.Interp.onFile 14683961012190050664
 
 MojoGrimoire.Interp.lookAt 5934274836044802979
 
@@ -72,11 +71,11 @@ MojoGrimoire.Interp.looking 3870008994306738558
 
 MojoGrimoire.Interp.changing 7761689500286738548
 
-MojoGrimoire.Interp.makeParents 16754642085788508470
+MojoGrimoire.Interp.makeParents 18012692296294764200
 
-MojoGrimoire.Interp.openFile 15950658381594714928
+MojoGrimoire.Interp.openFile 12330366256816406531
 
-MojoGrimoire.Interp.makeAll 17890295062503638682
+MojoGrimoire.Interp.makeAll 5474667912868818747
 
 MojoGrimoire.Interp.removeParents 10247376716745498350
 
@@ -86,9 +85,9 @@ MojoGrimoire.Interp.seekFrom 13532178605413533755
 
 MojoGrimoire.Interp.writeText 8419846020114480410
 
-MojoGrimoire.Interp.inputLine 11711546191636536450
+MojoGrimoire.Interp.inputLine 6845825747945579981
 
-MojoGrimoire.Interp.inputResult 14889524154838052046
+MojoGrimoire.Interp.inputResult 4337709253131511236
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 ```

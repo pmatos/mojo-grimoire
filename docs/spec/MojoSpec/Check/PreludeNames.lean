@@ -63,6 +63,13 @@ and as the element type of a list, which give the error of its kind
 and have no kind here.
 :::
 
+:::readable MojoGrimoire.Check.preludeStructs
+*Definition: the structs of the prelude.* Some types of the prelude are structs of
+their own, such as `String` and `List`. The others are other names for a type:
+`Int` and `Float64` for forms of `SIMD`, `StringSlice` for `StringSpan`. The
+difference shows after `except`, where only a struct's name alone is a type.
+:::
+
 :::readable MojoGrimoire.Check.preludeNames
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the prelude, with no variable in scope of that name,
@@ -128,4 +135,6 @@ MojoGrimoire.Check.preludeOverloaded 15809434592723590194
 MojoGrimoire.Check.preludeDynamic 11727196893481145418
 
 MojoGrimoire.Check.rangeParams 2093361510422822175
+
+MojoGrimoire.Check.preludeStructs 18237303522838464356
 ```

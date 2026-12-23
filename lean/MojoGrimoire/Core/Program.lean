@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Raising
 
 /-!
 The declarations of the core calculus: functions, structs and programs.
@@ -26,20 +27,23 @@ function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
 returns a value. An ordinary instance method takes its receiver as
-its first input. An initializer starts with `out self`. `effect` says whether
-it is declared `raises` or `abi("C")`, which the type of the function used as
-a value records (#418, #1907). -/
+its first input. An initializer starts with `out self`. `raises` says
+whether it is declared `raises`, and with which type of error, or `abi("C")`,
+which the type of the function used as a value records (#418, #1907, #1918). -/
 structure FunDecl where
   name : Name
   params : List Param
   result : Ty
   body : List Stmt
   origin : Option (List Name) := none
-  effect : Effect := .plain
+  raises : Raising := .none
   deriving BEq
 
-/-- Whether the function is declared `raises`. -/
-def FunDecl.raises (fd : FunDecl) : Bool := fd.effect == .mayRaise
+/-- The type of the errors that the function raises, if it raises any. -/
+def FunDecl.error (fd : FunDecl) : Ty := fd.raises.type
+
+/-- What the type of the function used as a value says of its calls. -/
+def FunDecl.effect (fd : FunDecl) : Effect := fd.raises.effect
 
 /-- The `out` parameter that is the function's result, if it has one: the
 parameter of convention `out` other than `self`. A

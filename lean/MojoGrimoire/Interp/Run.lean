@@ -60,7 +60,8 @@ where
     match result with
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output
-    | .error (.raised msg) => .failed (.raised msg) output
+    | .error (.raised (.error msg) _) => .failed (.raised msg) output
+    | .error (.raised ..) => .failed (.stuck "an error of another type leaves main") output
     | .error (.error e) => .failed e output
     | .error (.returned _) => .failed (.stuck "a return outside a call") output
     | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output

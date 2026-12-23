@@ -78,7 +78,7 @@ MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
-MojoGrimoire.Parse.programTuples 3764563751869752364
+MojoGrimoire.Parse.programTuples 12517722153953458190
 
 MojoGrimoire.Parse.declareTuple 8195359064700480084
 

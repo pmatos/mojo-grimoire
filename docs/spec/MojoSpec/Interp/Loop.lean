@@ -80,7 +80,7 @@ value of $`e`; a bare `return` leaves it with no value.
 :::readable MojoGrimoire.Interp.completion MojoGrimoire.Interp.runCleanup MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
 *Handling errors.* A `try` runs its body first. On an error it skips
 the rest of that body and transfers control to `except`, binding the
-error if the clause names it. On normal completion it runs `else`, if
+error if the clause names it, with its type. On normal completion it runs `else`, if
 present. An error in either clause propagates outward. Effects before
 the error, including output, remain visible.
 
@@ -115,13 +115,13 @@ MojoGrimoire.Interp.readCursor 14359296742855638920
 
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Interp.unwindStep 5058331880888974676
+MojoGrimoire.Interp.unwindStep 14384037389091556724
 
 MojoGrimoire.Interp.protectedEnv 13634367684228876818
 
 MojoGrimoire.Interp.runBranches 6459104048609093652
 
-MojoGrimoire.Interp.runHandler 933824760380598681
+MojoGrimoire.Interp.runHandler 12274264589405373511
 
 MojoGrimoire.Interp.iterate 10065702915195399555
 
@@ -147,7 +147,7 @@ MojoGrimoire.Interp.floatRangeHasNext 18107128456720170497
 
 MojoGrimoire.Core.FloatRange.element 3072847740567748215
 
-MojoGrimoire.Interp.Signal.way? 18008736146215496669
+MojoGrimoire.Interp.Signal.way? 15527144293660987763
 
 MojoGrimoire.Interp.holdingResult 11405247087998122624
 

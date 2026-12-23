@@ -88,6 +88,8 @@ def CheckError.className : CheckError → String
   | .notInLoop .. => "notInLoop"
   | .unsupportedBoundMethod .. => "unsupportedBoundMethod"
   | .raisingCall => "raisingCall"
+  | .unhandledError => "unhandledError"
+  | .noCommonError => "noCommonError"
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"

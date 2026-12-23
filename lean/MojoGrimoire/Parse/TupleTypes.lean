@@ -180,7 +180,7 @@ def declareTuple : Nat → Program → Name → Program
 /-- The names of the types of tuples in the declarations and the bodies of
 the program. -/
 def programTuples (prog : Program) : List Name :=
-  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
+  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
   -- A static call `T.m(…)` names the type `T`.

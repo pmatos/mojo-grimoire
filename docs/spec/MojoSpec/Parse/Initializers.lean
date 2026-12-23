@@ -33,18 +33,18 @@ parameter, an `Int` variable selects the synthesized initializer. With a
 the explicit initializer and a transfer selects the synthesized one.
 :::
 
-:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted?
+:::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted? MojoGrimoire.Parse.textArg
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
 parameter of the type `T` itself, and nothing else then. A literal has its
 default type here, so `1` converts through an `Int` and not through a
 `Float64`. The conversion of `e` is the construction `S(e)`, with the default
 values of any other parameter. A transfer `e` that the parameter only borrows
-moves nothing.
+moves nothing. Any value that can be written converts to the library's `Error`,
+which takes its text.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.renameInits 5730559540645086259
 
 MojoGrimoire.Parse.withInits 8509172062395326244
@@ -53,5 +53,7 @@ MojoGrimoire.Parse.initCandidates 3757511054482220317
 
 MojoGrimoire.Parse.implicitInit? 9489190089786814721
 
-MojoGrimoire.Parse.converted? 7692318317070629439
+MojoGrimoire.Parse.converted? 9145318857465794322
+
+MojoGrimoire.Parse.textArg 5409782508753643892
 ```

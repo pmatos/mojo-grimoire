@@ -89,7 +89,7 @@ def ends : Nat → List Stmt → Bool
   | 0, _ => false
   | n + 1, ss => match ss.getLast? with
     | some (.ret _) | some (.loopExit _) => true
-    | some (.expr (.call f _)) => f == "$raise"
+    | some (.expr (.call f _)) => raisingCallee f
     | some (.ifElse (.call f _) a b) =>
       if f == "$finally" then ends n a || ends n b else ends n a && ends n b
     | some (.ifElse (.bool true) a _) => ends n a

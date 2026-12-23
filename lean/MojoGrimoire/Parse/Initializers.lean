@@ -65,10 +65,23 @@ def implicitInit? (prog : Program) (u t : Ty) : Option (Name × Param × List Ex
   pure (c.name, ← c.fd.params.head?,
     defaultValues prog (overloadName (s ++ ".__init__") i) c.fd.params.tail)
 
+/-- The argument of a call of `f`, inferred, where `f` makes an `Error` of it or
+raises one: a struct, or a list of them, is written as `String` writes it
+(#1918). -/
+def textArg (prog : Program) (f : Name) (r : Expr × Option Ty) : Expr :=
+  let written := (r.2.map elemBase).any fun t => t matches .struct _ && t != errorTy prog && printable prog t
+  if (f == "Error" || f == raiseCallee) && written && builtinName prog "String" then
+    .call "String" [borrowedTransfer r.1]
+  else r.1
+
 /-- The inferred value `r` converted to the type `t` by an initializer of
 that type (`implicitInit?`), if one converts it. The initializer borrows a
-transfer that its parameter does not take. -/
+transfer that its parameter does not take. Anything that can be written converts
+to an `Error` with its text (#1918). -/
 def converted? (prog : Program) (t : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  if t == errorTy prog then
+    guard (r.2 != some t && r.2.any (printable prog) && builtinName prog "Error")
+    return (.call "Error" [textArg prog "Error" (borrowedTransfer r.1, r.2)], some t)
   let (name, prm, rest) ← implicitInit? prog (← r.2) t
   let e := (given prm.ty r).1
   let e := if prm.conv == .owned then e else borrowedTransfer e

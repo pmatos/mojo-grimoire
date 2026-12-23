@@ -124,7 +124,6 @@ the main file goes through all of them before the others.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Resolved 1224405307311369609
 
 MojoGrimoire.Check.ResolveM 16382797732743931496
@@ -145,7 +144,7 @@ MojoGrimoire.Check.overloadsOf 14719557661581468782
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 4984051198749397815
+MojoGrimoire.Check.resolveUses 4000161692704219602
 
 MojoGrimoire.Check.resolveTraitsIn 10645429877837963445
 

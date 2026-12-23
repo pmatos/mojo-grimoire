@@ -32,7 +32,14 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
     (check : List Param → CheckM (List (List Place × Nat)))
     (indices : Below Place Unit args) (typeArg expr : Below Expr Ty args) : CheckM Ty :=
   match f, args, err with
-  | "$caught", [], .unknownVariable _ => pure (errorTy prog)
+  | "$caught", ts, .unknownVariable _ => pure ((operandTypes ts).head?.getD (errorTy prog))
+  | "$catch", _, .unknownVariable _ => pure .bool
+  | "$throw", [.transfer (.var x)], .unknownVariable _ | "$throw", [.place (.var x)], .unknownVariable _ => do
+    let t := (← operandTy prog (.place (.var x))).getD .unknown
+    checkThrow prog t x (operation (check [⟨.owned, "error", t⟩]) fun _ => pure ())
+  | "$unhandled", _, .unknownVariable _ => throw .unhandledError
+  | "$noCommon", _, .unknownVariable _ => throw .noCommonError
+  | "$misraised", [.list t [], .list u []], .unknownVariable _ => throw (.typeMismatch u t)
   | "Error", _, .unknownVariable _ | "$raise", _, .unknownVariable _ =>
     checkErrorCall f args (operation printing (finishPrint prog args))
   | "iter", _, .unknownVariable _ | "next", _, .unknownVariable _ =>

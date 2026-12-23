@@ -265,7 +265,7 @@ MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
 MojoGrimoire.Check.checkDeclInput 8399501925616797347
 
-MojoGrimoire.Check.checkDecl 1916243768484243097
+MojoGrimoire.Check.checkDecl 13068782232946987134
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 

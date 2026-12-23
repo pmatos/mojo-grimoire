@@ -259,7 +259,8 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params args
-    let r ← outResult prog fd bound (← releasing (raised args) (runBody prog n fd.origin.isSome bound fd.body))
+    let r ← outResult prog fd bound (← releasing (raised args)
+      (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args
     pure r.narrow
 

@@ -32,10 +32,28 @@ the stack budget that `x` had. -/
 def releasing {α : Type} (release : EvalM Unit) (x : EvalM α) : EvalM α := do
   let depth := (← get).depth
   tryCatch x fun
-    | s@(.raised _) => do
+    | s@(.raised ..) => do
       modify ({ · with depth })
       release
       throw s
+    | s => throw s
+
+/-- Runs the body `x` of the function `fd`. An error of another type than `fd`
+raises leaves as one of that type, which the function of the program for this
+conversion makes of it (`convertName`, #1918). -/
+def leavingAs {α : Type} (prog : Program) (fd : FunDecl) (call : FunDecl → List Arg → EvalM Result)
+    (x : EvalM α) : EvalM α := do
+  let depth := (← get).depth
+  tryCatch x fun
+    | s@(.raised v t) => do
+      let u := Check.raisedTy prog fd
+      let t := if t == builtinErrorType then Check.errorTy prog else t
+      match Check.findFun prog (convertName t u) with
+      | none => throw s
+      | some conversion => do
+        modify ({ · with depth })
+        let r ← call conversion [.value v]
+        throw (.raised r.owned (if u == Check.errorTy prog then builtinErrorType else u))
     | s => throw s
 
 /-- Release search temporaries before propagating a failed lookup or

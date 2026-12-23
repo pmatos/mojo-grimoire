@@ -212,7 +212,7 @@ def Declared.typedOutside (raw prog : Program) (resolved : List Name)
   let fd := FunDecl.mapIn id (explicitCall raw) d.decl
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
-  let (result, _, env) := FunDecl.inferStart resolved fd
+  let (result, _, env) := FunDecl.inferStart prog resolved fd
   let env := { env with invalidRange := some invalidRangeResult }
   match Stmt.blockTypedOutside ⟨prog, result⟩ env 0 fd.body with
   | .error (k, reason) => some (lines.getD k 0, reason)

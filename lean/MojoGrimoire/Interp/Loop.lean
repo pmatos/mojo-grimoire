@@ -141,16 +141,16 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → E
     (s : Stmt) (rest : List Stmt) (step : EvalM Env) : EvalM Env := do
   let d := (← get).depth
   tryCatch step fun
-    | sig@(.raised _) | sig@(.returned _) => do
+    | sig@(.raised ..) | sig@(.returned _) => do
       modify ({ · with depth := d })
       let top := (← get).raisedAt
       modify ({ · with raisedAt := none })
-      if sig matches .raised _ && top.isSome && top == topCall s then
+      if sig matches .raised .. && top.isSome && top == topCall s then
         drop (← ((leadingDrops rest).filter (some · != filled s)).filterM (diesRaised env))
       let (locals, params) := unwindOrder env
       params.reverse.forM fun b => do
         release [b]
-        if sig matches .raised _ then leaveRaised destroy b
+        if sig matches .raised .. then leaveRaised destroy b
       let later := (← get).deferred
       modify ({ · with deferred := [] })
       later.forM destroy
@@ -169,7 +169,7 @@ def returnStmt (refs : Bool) (ref : Expr → EvalM Ref) (ret : Expr → EvalM Re
 
 /-- The way out of a body that the signal `s` takes, if a cleanup runs on it. -/
 def Signal.way? : Signal → Option Way
-  | .raised _ => some .raised
+  | .raised .. => some .raised
   | .returned _ => some .returned
   | .exited k => some (.exit k)
   | _ => none
@@ -213,9 +213,9 @@ entry depth, preserving stores and output. -/
 def runHandler (env : Env) (body : EvalM Env) (handler : Env → EvalM Env)
     (rest : Option Signal → EvalM Unit) : EvalM Unit := do
   match ← completion body with
-  | some (.raised msg) =>
-    let r ← alloc (.error msg)
-    discard (handler (("$exception", ⟨r, false, .struct "Error", false, none⟩) :: env))
+  | some (.raised v t) =>
+    let r ← alloc v
+    discard (handler (("$exception", ⟨r, false, t, false, none⟩) :: env))
   | pending => rest pending
 
 /-- A guarded statement has two scoped blocks just like a conditional.

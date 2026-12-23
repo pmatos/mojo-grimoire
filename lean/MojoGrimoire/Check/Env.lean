@@ -208,6 +208,11 @@ def equatable (prog : Program) : Ty → Bool
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
   | _ => false
 
+/-- The error for a member `m` of the struct type `t`, which declares nothing: an
+`Error` has none of that name (#1918), and any other type is not there. -/
+def missingMember (prog : Program) (t : Ty) (m : Name) : CheckError :=
+  if t == errorTy prog then .unknownAttribute "Error" m else .unknownStruct (typeName t)
+
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
 struct, whose first input takes the receiver. Copyable data types have `copy`
@@ -248,7 +253,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog t m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
@@ -309,7 +314,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog t f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)

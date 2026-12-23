@@ -241,6 +241,6 @@ def stringResult (fuel : Nat) (op : StringOp) (prepare : EvalM (List Pending))
   finish ps (pure (r.toOption.getD .none)) args
   match r with
   | .ok v => viewResult op v
-  | .error msg => throw (.raised msg)
+  | .error msg => throw (raiseText msg)
 
 end MojoGrimoire.Interp

@@ -50,7 +50,10 @@ a stub for its body. -/
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDecl := do
   let sc : Scope := { names, within := { fd with body := [] }, static := true }
   let params ← fd.params.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
-  pure { fd with params, result := ← r.ty sc fd.result, body := stubBody }
+  let raises ← match fd.raises with
+    | .error t => do pure (.error (← r.ty sc t))
+    | raises => pure raises
+  pure { fd with params, result := ← r.ty sc fd.result, raises, body := stubBody }
 
 /-- The names in scope at the top of the body of `fd`: its arguments, then
 `names`. -/

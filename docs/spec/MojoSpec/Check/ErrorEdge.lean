@@ -10,12 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.joinTries MojoGrimoire.Check.joinEdges
+:::readable MojoGrimoire.Check.joinTries MojoGrimoire.Check.joinEdges MojoGrimoire.Check.joinErrors MojoGrimoire.Check.addError
 *Joining the edges of two passes.* Where a loop body is followed twice,
 the edges that each pass sends to the clause of a `try` or a
 `finally` around the point, those of errors and those of returns, join,
 clause by clause, as two branches do: a
-part is uninitialized or moved out when either pass leaves it so.
+part is uninitialized or moved out when either pass leaves it so. The edges of
+errors are kept apart by the type of the error.
 :::
 
 :::readable MojoGrimoire.Check.leaveEdge MojoGrimoire.Check.edgeTo
@@ -57,18 +58,63 @@ variable declared without a value is accepted when the body of its `try`
 only prints.
 :::
 
+:::readable MojoGrimoire.Check.State.taking MojoGrimoire.Check.reachingEdges MojoGrimoire.Check.State.holding
+*Where each handler starts.* A handler for some types of error starts from what
+the edges of these types leave. So a variable that only a call raising `EA`
+leaves without a value can be read in the handler of `EB`. A literal condition
+keeps only the branch for its value.
+:::
+
+:::readable MojoGrimoire.Check.phantomState MojoGrimoire.Check.phantomOf
+*Rule: a handler that no error reaches.* When the body raises errors, but none
+of a type that this handler takes, the handler is examined as if nothing had a
+value in it: not its own error, nor any variable from outside, but for a
+borrowed parameter that is passed by value. A value that it makes itself
+lasts up to the next branch, loop or call that may raise. Each use of anything
+else is `uninitializedUse`:
+
+```
+var y = T(1)
+try:
+    f()  # raises EA
+except EA:
+    pass
+except EB:
+    use(y)  # uninitializedUse
+```
+
+What it leaves adds nothing where the paths join after the `try`. When
+it stands in a `finally`, in a function that raises, with no other handler
+around, an error that it sends out is `uninitializedUse` and a result
+`uninitializedAtExit`.
+:::
+
 ```pins
 MojoGrimoire.Check.onEdge 15746674816358881541
 
-MojoGrimoire.Check.leaveEdge 1479282352705655723
+MojoGrimoire.Check.leaveEdge 1991658255271002044
 
-MojoGrimoire.Check.joinTries 7694183001268806690
+MojoGrimoire.Check.joinTries 2680665653181062618
 
 MojoGrimoire.Check.joinEdges 14487845108343602333
 
 MojoGrimoire.Check.edgeTo 784175056190259416
 
-MojoGrimoire.Check.leaveReturn 11758334574999006601
+MojoGrimoire.Check.leaveReturn 12093955135497843632
 
 MojoGrimoire.Check.returnEdge 10391516065018819100
+
+MojoGrimoire.Check.joinErrors 6469940072587386453
+
+MojoGrimoire.Check.addError 9561229790049905066
+
+MojoGrimoire.Check.State.taking 9154404850736062751
+
+MojoGrimoire.Check.reachingEdges 11200620042101235555
+
+MojoGrimoire.Check.State.holding 2965028403101811669
+
+MojoGrimoire.Check.phantomState 4792513748016956389
+
+MojoGrimoire.Check.phantomOf 4593745829240993798
 ```

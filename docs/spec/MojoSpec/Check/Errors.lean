@@ -32,7 +32,9 @@ of these classes, each with the names or types it concerns:
 
 * a raising call or a `raise` without permission to propagate or a
   handler to catch it, or a bare `raise` without a current error
-  (`raisingCall`),
+  (`raisingCall`), a `try` whose body can raise a type of error that none of its
+  handlers takes (`unhandledError`), and a handler for the rest that errors of
+  types with nothing in common reach (`noCommonError`),
 
 * type parameters: a transfer out of a value of a type parameter whose
   bound does not give `Movable` (`notMovable`), and a value of one whose
@@ -140,7 +142,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 13971711094112962613
+MojoGrimoire.Check.CheckError 18005578798740525710
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

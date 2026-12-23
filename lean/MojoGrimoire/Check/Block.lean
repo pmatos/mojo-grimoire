@@ -96,18 +96,24 @@ handler starts from what the error edges of its body leave, and cannot
 be reached when none does (`onEdge`); an `else` and a handler send their
 own edges to the clause around them (#1593). A handler that is there only if
 an error of the body reaches it, as `optional` says, is not checked
-otherwise: that of a `with` (#1821). -/
+otherwise: that of a `with` (#1821). Where the function raises or a `try` stands
+around the `with`, the other ways out of the body count too (`checkEnds`). -/
 def checkGuarded (c : Expr) (raises optional : Bool) (body clause : CheckM Unit) : CheckM Unit := do
   let s0 ← get
   if c == .call "$try" [] then
-    set { s0 with tries := { depth := s0.vars.length, cleanup := false } :: s0.tries, raises := true }
+    set { s0 with tries := { depth := s0.vars.length, cleanup := false, optional } :: s0.tries, raises := true }
     body
     let s1 ← get
-    let edge := s1.tries.head?.bind (·.raised)
-    restoreKeeping (onEdge { s0 with handling := true } edge)
+    let caught := (s1.tries.head?.map (·.raised)).getD []
+    let inside := { s0 with handling := true, caught := reachingEdges caught }
+    let phantom := s1.tries.head?.any (·.phantom)
+    restoreKeeping (if caught.isEmpty && phantom then phantomOf inside
+      else onEdge inside (joinErrors caught))
     modify fun s => { s with tries := s.tries.drop 1 }
-    if edge.isSome || !optional then clause
-    restoreKeeping { joinStates s1 (← get) with raises := s0.raises, handling := s0.handling }
+    if !caught.isEmpty || phantom || !optional then clause
+    if optional && s0.live && (raises || s0.tries.any fun c => !c.cleanup && !c.optional) then
+      checkEnds s0 (s1.tries.head?.bind (·.ends)) clause
+    restoreKeeping { joinStates s1 (← get) with raises := s0.raises, handling := s0.handling, caught := s0.caught }
   else
     body
     let s1 ← get
@@ -124,6 +130,7 @@ change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/
 def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
   leaveEdge
+  if s matches .whileLoop .. && (← get).phantom then modify phantomOf
   modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do
     let e := if let .temp _ v := e then v else e
@@ -147,7 +154,8 @@ its next test joins those that the end of
 its body and its `continue` statements leave; the state after the loop
 joins the state that its test leaves when it fails, the first time or
 once the body has run, with those that its `break` statements leave
-(#276). The other edges of the body's passes join (`joinTries`). The copy
+(#276). The other edges of the body's passes join (`joinTries`). The `else` of a
+`try` is typed after its handlers. The copy
 of a cleanup for a way out is checked when that way is (`State.path`). A body with no `break` or `continue` of its own
 (`blockOwnExits`) has nothing to join, and its loop is checked without
 them, as it was before #276: the soundness proofs of the fragments, whose
@@ -166,9 +174,11 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         -- The normal continuation of this try inherits the surrounding
         -- permission, which may come from an outer handler.
         let allowed := (← get).raises
-        let outer := if c == .call "$try" [] then { sig with effect := allowed } else sig
-        checkGuarded c sig.raises (leavingBody thenBlock)
-          (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
+        let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
+        let later := c == .call "$success" [] && (← get).phase == .type
+        checkGuarded c sig.raises (leavingBody thenBlock) (checkScope prog outer thenBlock)
+          (unless later do checkScope prog sig elseBlock)
+        if c == .call "$try" [] && (← get).phase == .type then checkElse prog sig thenBlock
     else do
       checkCond prog c
       let s0 ← get
@@ -229,6 +239,17 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         modify fun s => { s with tries := s1.tries }
       modify fun s => { s.taking c false with events := s1.events }
   | s => checkSimple prog sig s
+
+/-- Checks the block of the `else` of a `try`, whose first block is `b` if it
+has one. -/
+def checkElse (prog : Program) (sig : FunDecl) : List Stmt → CheckM Unit
+  | s :: _ => checkElseOf prog sig s
+  | [] => pure ()
+
+@[inherit_doc checkElse]
+def checkElseOf (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
+  | .ifElse c _ more => if c == .call "$success" [] then checkScope prog sig more else pure ()
+  | _ => pure ()
 
 /-- Checks the block `b` as a scope of its own. -/
 def checkScope (prog : Program) (sig : FunDecl) (b : List Stmt) : CheckM Unit := do

@@ -58,16 +58,17 @@ the values last used there. The one that takes a value into a hasher then
 changes the hasher in its place.
 :::
 
-:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
+:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.currentError MojoGrimoire.Interp.errorMessage
 *Error messages.* `Error()` carries the empty message.
 `Error("item ", 3)` joins the text of its arguments in order without
 inserting a separator, giving `item 3`. A handler keeps its error even
 when it binds no name. A nested handler has its own current error, and
-leaving it restores the surrounding one.
+leaving it restores the surrounding one. The current error is a value with its
+type, which the tests that choose a handler read.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 9073612417330776427
 
 MojoGrimoire.Interp.errorMessage 5666844526453403521
 
@@ -81,7 +82,7 @@ MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 1860049873116706182
+MojoGrimoire.Interp.builtinResult 16256292047219133737
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -94,4 +95,6 @@ MojoGrimoire.Interp.computedResult 1067385663069257696
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
 MojoGrimoire.Interp.printLine 1524503029694070141
+
+MojoGrimoire.Interp.currentError 9821998872776261964
 ```

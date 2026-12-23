@@ -11,6 +11,7 @@ import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
 import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -35,6 +36,7 @@ def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
   if first.isEmpty then .whileLoop test body
   else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
+mutual
 /-- Infers inside the statements of a block, in order, each simple one as
 `BodyScope.inferSimple` says, once the calls in it are bound (`bindCalls`,
 #1740). What the condition of an `if` or the iterable
@@ -74,19 +76,47 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
           inferBlock prog result out loop.outer rest)
       | none => plain ()
     | _, _ => plain ()
+  | .ifElse (.call "$try" []) a b :: rest =>
+    let guarded := { env with errors := { env.errors with guarded := true, allowed := true } }
+    let (body, more) := match a with
+      | [.ifElse (.call "$success" []) body more] =>
+        (inferBlock prog result out guarded body, some (inferBlock prog result out env more))
+      | a => (inferBlock prog result out guarded a, none)
+    handledTry prog env body more (inferHandlers prog result out b) ++ inferBlock prog result out env rest
+  | .ifElse (.call "$finally" []) a b :: rest =>
+    finallyTry prog env (inferBlock prog result out env a) (inferBlock prog result out env b) ::
+      inferBlock prog result out env rest
   | .ifElse c a b :: rest =>
     if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else if let .call "$within" [.place m] := c then
-      BodyScope.within ⟨prog, result, out⟩ env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
-    else if c matches .call "$body" _ then .ifElse c (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
+      let inner := { env with errors := { env.errors with exits := (env.errorExitAt? prog m).map exitErrorTy } }
+      BodyScope.within ⟨prog, result, out⟩ env env m (inferBlock prog result out inner a) ++ inferBlock prog result out env rest
+    else if c matches .call "$body" _ then
+      .ifElse c (inferBlock prog result out env.enteringBody a) [] :: inferBlock prog result out env rest
     else
     let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
-    let inner := if c == .call "$try" [] then { env with guarded := true } else env
-    first ++ .ifElse (inferCond prog env c) (inferBlock prog result out inner a)
+    first ++ .ifElse (inferCond prog env c) (inferBlock prog result out env a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
+  | .expr (.call "$raise" args) :: rest =>
+    let (here, env') := (raiseStmts prog env args).foldl (init := ([], env)) fun (here, env) s =>
+      let (more, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env s) rest
+      (here ++ more, env)
+    here ++ misraised prog env here ++ inferBlock prog result out env' rest
   | s :: rest =>
-    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env (env.entering prog s)) rest
-    here ++ inferBlock prog result out env rest
+    let (here, env') := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env (env.entering prog s)) rest
+    here ++ misraised prog env here ++ inferBlock prog result out env' rest
+
+/-- The handlers of a `try` that the parser leaves in its second block, with
+what infers their bodies. -/
+def inferHandlers (prog : Program) (result : Ty) (out : Option Name) : List Stmt → List Handler
+  | [.ifElse (.call "$except" ts) (.decl x _ (some (.call "$caught" [])) :: body) later] =>
+    ⟨(operandTypes ts).head?, some x, (inferBlock prog result out · body)⟩ :: inferHandlers prog result out later
+  | [.ifElse (.call "$except" ts) body later] =>
+    ⟨(operandTypes ts).head?, none, (inferBlock prog result out · body)⟩ :: inferHandlers prog result out later
+  | .decl x _ (some (.call "$caught" [])) :: body => [⟨none, some x, (inferBlock prog result out · body)⟩]
+  | [] => []
+  | body => [⟨none, none, (inferBlock prog result out · body)⟩]
+end
 
 mutual
 /-- The statement `s` of a function that returns a reference, but with each
@@ -111,15 +141,16 @@ any, and the types of the parameters, of which those taken `read` or
 their order, `resolved` (`TyEnv.resolved`). A function that returns a
 reference expects its result type of the value it returns: Mojo checks a
 literal against that type before checking its memory origin (#1016). -/
-def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
+def FunDecl.inferStart (prog : Program) (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => match p.ty with
     | .listIter _ (.view a) => a != .changing
     | _ => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    { vars := fd.params.map fun p => (p.name, p.ty)
+    { errors := { allowed := fd.raises, goal := if fd.raises.type == neverType then some neverType else if fd.raises then some (raisedTy prog fd) else none }
+      vars := fd.params.map fun p => (p.name, p.ty)
       origins := (fd.params.filter (·.conv == .ref)).map fun p => (p.name, .parts [⟨p.name, []⟩], .same [p.name])
-      fixed := fixed.map (·.name), resolved, raises := fd.raises
+      fixed := fixed.map (·.name), resolved
       readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
@@ -129,7 +160,7 @@ passed by register the place itself. The hidden variables of what views
 show are numbered last (`numberedViews`). -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.collectionTypes prog fd
-  let (result, out, env) := FunDecl.inferStart resolved fd
+  let (result, out, env) := FunDecl.inferStart prog resolved fd
   let body := inferBlock prog result out env fd.body
   { fd with body := numberedViews (if fd.origin.isSome then borrowReturnedIn body else body) }
 
@@ -152,13 +183,14 @@ each call of an overloaded name names the declaration it runs. The structs that 
 resolve in their order are found once for the program (#880). A program
 with generic functions has the instances its calls name declared too
 (`inferInstances`, #1333). The transfers that a call borrows become
-borrowed places (`borrowProgram`, #1594). -/
+borrowed places (`borrowProgram`, #1594). The functions that convert the errors that
+leave a function come last (`withConversions`, #1918). -/
 def inferDeclared (prog : Program) : Program :=
   let renamed := supplied prog
   let infer := fun (p : Program) =>
     let resolved := resolvedInOrder p
-    borrowProgram
-      { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }
+    borrowProgram (withConversions
+      { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) })
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what

@@ -83,7 +83,7 @@ MojoGrimoire.Parse.Stmt.mapIn 12535791301773591899
 
 MojoGrimoire.Parse.Stmt.blockMapIn 16177886872692370435
 
-MojoGrimoire.Parse.FunDecl.mapIn 4025169213243476168
+MojoGrimoire.Parse.FunDecl.mapIn 2443045533299949456
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 

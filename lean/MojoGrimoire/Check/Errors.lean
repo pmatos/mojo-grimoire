@@ -55,7 +55,9 @@ callee `p`: the compiler reports both alike (#81). `notAPlace` is an
 expression that the checker cannot locate where a `ref` binding or an
 expression statement needs a location: a subscript read late as an origin
 argument (#378), or a reference returned through one bound to a temporary
-(#379). `notInLoop` is a `break` or a `continue`, written `keyword`, that
+(#379). `unhandledError` is a `try` none of whose handlers
+takes a type of error that its body raises, and `noCommonError` a handler for the
+rest that errors of two types with nothing in common reach (#1918). `notInLoop` is a `break` or a `continue`, written `keyword`, that
 no loop holds: the compiler reports both alike, and the human ruled on
 2026-12-09 that they are one class (#276). `notMovable` is a transfer out of
 a value of the type `ty`, a type parameter whose bound does not give
@@ -129,6 +131,8 @@ inductive CheckError where
   | notInLoop (keyword : Name)
   | unsupportedBoundMethod (name : Name)
   | raisingCall
+  | unhandledError
+  | noCommonError
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)

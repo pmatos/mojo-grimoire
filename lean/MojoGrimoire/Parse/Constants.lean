@@ -151,4 +151,23 @@ def ctAssert (fuel : Nat) : P Stmt := do
   let m ← if ← acceptSym "," then do pure [← expr fuel] else pure []
   return .expr (.call ctAssertCall (c :: m))
 
+/-- Reads what a handler catches, after `except`: a type, if it names one, and
+the name that the error gets, if any. A single name is a type only when it is
+the name of a struct: any other is what the handler calls the error. -/
+def handlerHead (fuel : Nat) : P (Option Ty × Option Name) := do
+  match ← peek, ← peek2 with
+  | some (.sym ":"), _ => return (none, none)
+  | some (.ident "as"), _ => let _ ← next; return (none, some (← declName))
+  | some (.ident x), some (.sym ":") =>
+    if (← get).structs.contains x then
+      -- A generic type of the library stands here without its parameters.
+      if ["Array", "List", "SIMD", "Span", "Tuple"].contains x then return (some (.struct (← declName)), none)
+      return (some (← annotation fuel), none)
+    return (none, some (← declName))
+  | _, _ => pure ()
+  let t ← annotation fuel
+  if ← acceptKw "as" then return (some t, some (← declName))
+  unless ← atSym ":" do fail "expected `:`"
+  return (some t, none)
+
 end MojoGrimoire.Parse

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
@@ -344,6 +345,15 @@ def decls : Nat → Program → P Program
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
 
+/-- The names that a handler takes for a type when they stand alone: those of
+the structs that the tokens `toks` declare, and those of the library, `Set`
+among them when it is one of the `imports`. `StopIteration` is not, since the
+model raises an `Error` in its place. -/
+def structNames (imports : List Name) (toks : List Token) : List Name :=
+  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+    | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
+    | _ => none
+
 /-- Parses the tokens `toks` of a program, before inference, and gives each
 function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
@@ -355,7 +365,7 @@ def parseTokens (toks : List Token) :
   let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
+    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports, structs := structNames imports toks }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

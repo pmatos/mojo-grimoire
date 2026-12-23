@@ -1,0 +1,37 @@
+{
+  "issue": 1918,
+  "title": "the compiler crashes on `except Box:` for a generic struct whose parameter the error could give",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Box[T: Copyable & Deinitable](Copyable):\n    var a: Self.T\n\n    @implicit\n    def __init__(out self, var a: Self.T):\n        self.a = a^\n\ndef main():\n    try:\n        raise 1\n    except Box:\n        pass\n",
+  "compiler": "aborts (exit status 134) with a stack dump that ends at `Crash parsing statement` for the `try`",
+  "fixed": "rejects the handler: `'Box[_]' is not concrete, use '[]' to bind missing parameters`, as it does for `except Box as e:`",
+  "model": "accepts no such handler; the probes leave the case out (tests/sweep/typed-errors/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Compiler crashes on `except Box:` when the generic struct `Box` has an implicit conversion from the error\n\n### Bug description\n\nA handler names a generic struct without its parameters, and the error in the `try` converts to that struct implicitly. `mojo build` aborts instead of reporting an error. `Optional` from the standard library is such a struct, so `except Optional:` crashes too.\n\n### Steps to reproduce\n\n```mojo\nstruct Box[T: Copyable & Deinitable](Copyable):\n    var a: Self.T\n\n    @implicit\n    def __init__(out self, var a: Self.T):\n        self.a = a^\n\ndef main():\n    try:\n        raise 1\n    except Box:\n        pass\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe error that `except Box as e:` gives in the same program:\n\n```\nerror: 'Box[_]' is not concrete, use '[]' to bind missing parameters\n```\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump that names `Crash parsing statement` at the `try`; exit status 134.\n\n- With `Optional` in place of `Box`, and no struct, it crashes too.\n- Without the `@implicit` initializer the compiler reports an error, `unhandled error types in try body`.\n- With a `try` body that raises nothing, and `Optional` in the handler, the program builds.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: two searches of the issues of modular/modular, for typed errors with `except` and for crashes in a `try`, list no report of this."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by probing which names of the library stand for a type after `except` (#1918)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the fixed compiler rejects the program"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the crash, at the default level and with -O0; no newer nightly was run"
+  }
+}

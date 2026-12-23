@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.checkFinally MojoGrimoire.Check.checkWay MojoGrimoire.Check.leaveBy
+:::readable MojoGrimoire.Check.checkFinally MojoGrimoire.Check.goWay MojoGrimoire.Check.checkWay MojoGrimoire.Check.leaveBy
 *Rule: a cleanup on every way.* The cleanup of a `finally` is validated for
 each way that leaves its body, and for the normal end when it is reached. On
 each way it starts from the state that the way leaves, two statements that
@@ -41,7 +41,10 @@ def f(k: Int) -> Int:
 ```
 
 gives `uninitializedUse` for the use of `a` after `return 5`. A type error in
-the cleanup is reported once, since types do not depend on the way.
+the cleanup is reported once, since types do not depend on the way. Errors of
+different types are different ways. Whether a function needs a `return` after
+such a statement is decided before, as if every way went on past the cleanup:
+even a `return` in the cleanup does not count there.
 :::
 
 :::readable MojoGrimoire.Check.checkLeaving MojoGrimoire.Check.passErrors
@@ -51,6 +54,29 @@ body, and before a `return`, a `break` or a `continue` leaves it, each a way
 of its own as above. An error of the body goes to the other `__exit__`. One
 that the plain `__exit__` raises goes past both, to the clause around the
 `with`.
+:::
+
+:::readable MojoGrimoire.Check.checkEnds
+*Rule: the ends of a protected body.* In a function that raises, or in a
+`try`, the body of a `with` whose manager has an `__exit__` for errors also
+counts as one that raises an error at each of its other ends: the normal one, a
+`return`, a `break` and a `continue`. The `__exit__` does not stop that error,
+which goes on to the clause around the `with`. So here the `except` can be
+reached, although the body raises nothing, and the function needs a `return`
+after it:
+
+```
+def f() -> Int:
+    try:
+        with Guard() as g:
+            return 1
+    except:
+        pass
+```
+
+The `except` starts from the values that the body leaves at those ends. A body
+that has none, since it ends in a loop without an end, leaves the `except` as a
+handler that no error reaches while others are raised.
 :::
 
 :::readable MojoGrimoire.Check.resultState
@@ -66,12 +92,11 @@ before the cleanup starts.
 :::
 
 ```pins
+MojoGrimoire.Check.checkFinally 13479909464302062089
 
-MojoGrimoire.Check.checkFinally 3964154133422074267
+MojoGrimoire.Check.checkWay 8996108475272952984
 
-MojoGrimoire.Check.checkWay 17395202094331185666
-
-MojoGrimoire.Check.leaveBy 4547754226541287027
+MojoGrimoire.Check.leaveBy 11370298493935494261
 
 MojoGrimoire.Check.resultState 4833808451592354657
 
@@ -79,7 +104,11 @@ MojoGrimoire.Check.leavesFunction 7724392323364443388
 
 MojoGrimoire.Check.endDying 15272814874607277318
 
-MojoGrimoire.Check.checkLeaving 1824185932846710235
+MojoGrimoire.Check.checkLeaving 16743548810597680491
 
-MojoGrimoire.Check.passErrors 10932450912747106650
+MojoGrimoire.Check.passErrors 6182186945048958786
+
+MojoGrimoire.Check.goWay 5335417964561525484
+
+MojoGrimoire.Check.checkEnds 8899282703090736825
 ```

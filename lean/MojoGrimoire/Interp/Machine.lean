@@ -89,14 +89,17 @@ def Result.narrow : Result → Result
   | .ref r => .ref r
 
 /-- A call catches its return, a loop catches its exits and a handler
-catches a raised error. A machine failure or an operation found outside
+catches a raised error, which carries its type (#1918). A machine failure or an operation found outside
 the subset during evaluation stops the whole run. -/
 inductive Signal where
   | error (e : RunError)
   | outside (what : String)
-  | raised (message : String)
+  | raised (error : Value) (type : Ty)
   | returned (r : Result)
   | exited (k : LoopExit)
+
+/-- The signal of an `Error` of the library with the text `message`. -/
+def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType
 
 /-- The machine: the store, the lines printed so far, and how many more
 levels of the depth of calls are left (`nested`). -/

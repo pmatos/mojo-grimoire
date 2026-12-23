@@ -47,7 +47,9 @@ fits. Every class of the file is reached:
 - the classes of compile-time code and `conflictingSignature` by code of its
   own (`MojoGrimoireGen.Mutations`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`).
+  (`decorated`);
+- `unhandledError` and `noCommonError` by a `try` whose handlers do not fit
+  the errors of its body (`mishandled`).
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -75,15 +77,6 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)
-
-/-- `prog` with the struct `sd` added after its own. -/
-def addStruct (prog : Program) (sd : StructDecl) : Program :=
-  reorder { prog with structs := prog.structs ++ [sd] }
-
-/-- A `@fieldwise_init` struct of the fields `fields`, copied as `c`. -/
-def plainStruct (name : Name) (fields : List (Name × Ty)) (c : Copying := .none) : StructDecl :=
-  { name, fields, copying := c, fieldwiseInit := true, init := none, deinit := none, methods := [],
-    conformances := copyingTraits c }
 
 /-- `prog` with the function `f` changed by `g`. -/
 def changeFun (prog : Program) (f : Name) (g : FunDecl → FunDecl) : Program :=

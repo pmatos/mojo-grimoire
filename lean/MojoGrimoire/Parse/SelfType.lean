@@ -91,7 +91,7 @@ end
 including when another struct's field type uses that method. -/
 def FunDecl.withSelfSignature (s : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := Ty.withSelf s p.ty },
-            result := Ty.withSelf s fd.result }
+            result := Ty.withSelf s fd.result, raises := fd.raises.map (Ty.withSelf s) }
 
 /-- The method `fd` of the struct `s` with `Self` replaced by `s` in its
 parameters, its result and its body. -/

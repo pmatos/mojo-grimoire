@@ -70,6 +70,8 @@ structure PState where
   markers : List (Name × Markers) := []
   /-- The decorators of the declarations read so far, as in the program. -/
   decorators : List (Name × List Decorator) := []
+  /-- The names of the file's structs and of the library's errors. -/
+  structs : List Name := []
   /-- The names that the file imports. -/
   imports : List Name := []
   /-- The parameters in brackets and the claims of the declarations read so

@@ -18,7 +18,7 @@ of the operation. -/
 def onFile {α : Type} (what : String) (act : System → Answer (α × System)) : EvalM α := do
   match ← onSystem act with
   | .ok a => pure a
-  | .error e => throw (.raised (e.text what))
+  | .error e => throw (raiseText (e.text what))
 
 /-- The operation `act` that only looks at what surrounds the run, as one that
 leaves it as it is. -/
@@ -46,13 +46,13 @@ def makeParents (path : String) : EvalM Unit := do
   if parent.isEmpty then return
   match ← lookAt parent with
   | .directory => pure ()
-  | .file _ => throw (.raised (fileInTheWay parent))
+  | .file _ => throw (raiseText (fileInTheWay parent))
   | .missing => onFile s!"mkdir {parent}" (changing (·.makeDirectories parent))
 
 /-- Opens the file `path` in the mode written `mode`, and gives its
 descriptor. -/
 def openFile (path mode : String) : EvalM Nat := do
-  let some access := openMode? mode | throw (.raised (noMode path))
+  let some access := openMode? mode | throw (raiseText (noMode path))
   if access.creates then makeParents path
   onFile s!"open {path}" (·.openFile path access)
 
@@ -66,7 +66,7 @@ def makeAll (path : String) (existing : Bool) : EvalM Unit := do
   if missing && pathName (withoutSlashes path) == "." then return
   match ← onSystem (changing (·.makeDirectory path)) with
   | .ok () => pure ()
-  | .error e => unless existing && (← lookAt path) == .directory do throw (.raised (e.text s!"mkdir {path}"))
+  | .error e => unless existing && (← lookAt path) == .directory do throw (raiseText (e.text s!"mkdir {path}"))
 
 /-- Removes the directories that `path` lies in, the inner ones first, until one
 is not empty. There are no more than `fuel`. -/
@@ -106,7 +106,7 @@ def seekFrom (d : Nat) (offset whence : Int) (s : System) : Answer (Nat × Syste
 /-- Reads a line of standard input, without its line feed. -/
 def inputLine : EvalM String := do
   let bytes ← onFile "read" (·.readLine 0)
-  if bytes.isEmpty then throw (.raised "EOF")
+  if bytes.isEmpty then throw (raiseText "EOF")
   let bytes := if bytes.data.back? == some 10 then bytes.extract 0 (bytes.size - 1) else bytes
   match textOf bytes with
   | .ok line => pure line
@@ -126,7 +126,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$fileRead", [_, _, .string what], [d, size] => do
     match textOf (← readBytes d.toNat size what) with
     | .ok text => pure (.string text)
-    | .error i => throw (.raised s!"{what}: invalid UTF-8 at byte index {i}")
+    | .error i => throw (raiseText s!"{what}: invalid UTF-8 at byte index {i}")
   | "$fileReadBytes", [_, _, .string what], [d, size] => do
     let bytes := (← readBytes d.toNat size what).toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
     pure (.list (.ofList bytes) bytes.length)

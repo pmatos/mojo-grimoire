@@ -263,11 +263,11 @@ raise. The permission ends at the end of that suite. A raising call
 elsewhere fails with `raisingCall`, even if this particular call would
 succeed. Check the effect of the selected overload after its arguments
 match and before converting the result. A call that can raise marks the
-error edge that it leaves by once its moves are done.
+error edge that it leaves by once its moves are done, and the type of its error.
 :::
 
 ```pins
-MojoGrimoire.Check.checkRaises 12218519890150135901
+MojoGrimoire.Check.checkRaises 13548150950006310715
 
 MojoGrimoire.Check.Access 8977502636847598518
 
@@ -291,7 +291,7 @@ MojoGrimoire.Check.Path 3423132348887796262
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
-MojoGrimoire.Check.State 14285394777167759058
+MojoGrimoire.Check.State 5867802739224731610
 
 MojoGrimoire.Check.CheckM 11609401921472024557
 
@@ -361,5 +361,5 @@ MojoGrimoire.Check.withFlag 12006789565860118476
 
 MojoGrimoire.Check.intSingle? 8851036987837617635
 
-MojoGrimoire.Check.Clause 17531590165100990954
+MojoGrimoire.Check.Clause 9186661936764279388
 ```

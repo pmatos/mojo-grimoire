@@ -35,6 +35,19 @@ def takeOrigins (ps : List CtParam) : P (List CtParam) := do
   modify fun s => { s with originParams := ps.filterMap fun p => (bound p).map (p.name, ·) }
   pure (ps.filter fun p => (bound p).isNone)
 
+/-- Reads the effects of a function, `raises` with the type of the errors, when it
+is written, and `abi("…")` (`effects`). -/
+def raising (fuel : Nat) : P Raising := do
+  let (_, effect, error) ← effects false do
+    match ← peek with
+    | some (.sym "->") | some (.sym ":") | some (.sym "{") | some (.ident "where") | some (.ident "raises") | some .newline | none =>
+      pure none
+    | some (.ident "abi") => if (← peek2) == some (.sym "(") then pure none else some <$> annotation fuel
+    | _ => some <$> annotation fuel
+  pure (match effect, error with
+    | .mayRaise, some t => .error t
+    | effect, _ => .ofEffect effect)
+
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
@@ -59,7 +72,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let m := (← get).paramMarkers
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (·.name)
-  let (_, effect) ← effects false
+  let raises ← raising fuel
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
@@ -95,8 +108,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
   let body ← withLocals names (block true fuel)
   writerMisused writers body
-  let fd : FunDecl := ⟨f, ps, result, body, origin, effect⟩
-  let d : Declared := ⟨owner, line, fd, fd.raises, m⟩
+  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
+  let d : Declared := ⟨owner, line, fd, raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }

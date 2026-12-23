@@ -162,7 +162,7 @@ def resolveUses (prog : Program) (signature : Nat → ResolveM Unit) (who : Name
   for u in us do
     match overloadsOf prog u.name with
     | [] =>
-      if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone then
+      if nameKind prog u.name == .unknown && (Ty.struct u.name).hidden.isNone && .struct u.name != builtinErrorType then
         throw ⟨who, .unknownVariable u.name⟩
       resolveTraits prog u.name
       if (if u.inFn then some 1 else least).any (· ≤ u.depth) then resolveContents prog u.name

@@ -47,6 +47,7 @@ import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
+import MojoSpec.Core.Raising
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
@@ -114,6 +115,8 @@ import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.Writers
 import MojoSpec.Parse.Generics
 import MojoSpec.Parse.DefaultValues
+import MojoSpec.Parse.Raised
+import MojoSpec.Parse.Handlers
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.BoundCalls
 import MojoSpec.Parse.Callees
@@ -228,6 +231,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
@@ -350,6 +355,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Handlers "Handlers and raise" MojoSpec.Parse.Handlers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Binding "Binding arguments to parameters" MojoSpec.Check.Binding (level := 1)}
 

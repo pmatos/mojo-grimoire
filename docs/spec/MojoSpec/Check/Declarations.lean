@@ -106,7 +106,7 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 2781114944930507817
+MojoGrimoire.Check.checkSignature 7208708686345162432
 
 MojoGrimoire.Check.checkConformances 9570565090500803075
 

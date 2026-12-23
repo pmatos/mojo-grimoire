@@ -1,0 +1,15 @@
+{"template": "errors_top.template", "cases": [
+{"name": "rt_x4", "statements": ["def f() raises EA:\n    ra(1)\n\n\ndef g() raises Never:\n    _ = ra(1)\n\n\ndef main():\n    print(\"m\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'EA' value to 'Never' in raised value"},
+{"name": "rt_y10", "statements": ["def f() raises Never:\n    var x = [ra(1), ra(2)]\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'EA' value to 'Never' in raised value"},
+{"name": "rt_y11", "statements": ["def f() raises Never:\n    print(nope)\n    _ = ra(1)\n    print(nope)\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
+{"name": "rt_y12", "statements": ["def f() raises Never:\n    raise\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "a bare 'raise' can only re-raise an error in an 'except' block; raise an explicit error value instead"},
+{"name": "rt_y13", "statements": ["def f() raises Nope:\n    raise 3\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Nope'"},
+{"name": "rt_y14", "statements": ["def f() raises Writable:\n    raise nope\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
+{"name": "rt_y3", "statements": ["def f() raises Writable:\n    pass\n\n\ndef main():\n    print(\"m\")"], "outcome": "finished", "stdout": ["m"]},
+{"name": "rt_y4", "statements": ["def f() raises Never:\n    nope()\n    raise EA(1)\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
+{"name": "rt_y5", "statements": ["def f() raises Never:\n    try:\n        raise EA(1)\n    except EA:\n        pass\n\n\ndef main():\n    f()\n    print(\"m\")"], "outcome": "finished", "stdout": ["m"]},
+{"name": "rt_y6", "statements": ["def f() raises Never:\n    raise \"a\"\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"a\"]' value to 'Never' in raised value"},
+{"name": "rt_y7", "statements": ["def f() raises Writable:\n    ra(1)\n\n\ndef main():\n    print(\"m\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'EA' value to 'Writable' in raised value"},
+{"name": "rt_y8", "statements": ["def f() raises Never:\n    try:\n        raise EA(1)\n    finally:\n        pass\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'EA' value to 'Never' in raised value"},
+{"name": "rt_y9", "statements": ["def f() raises Never:\n    _ = rr(1)\n\n\ndef main():\n    f()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Error' value to 'Never' in raised value"}
+]}

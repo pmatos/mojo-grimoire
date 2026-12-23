@@ -153,14 +153,21 @@ invalidated (`State`). -/
 abbrev LoopEdge := List VarState × List Name
 
 /-- What leaves the body of a `try` or a `finally` so far: how many
-variables are in scope outside it, what its error edges leave, joined, and
-what the `return` statements leave that its cleanup runs for, if it is a
-`finally` (`cleanup`, #1460). -/
+variables are in scope outside it, what its error edges leave, joined for each
+type of error (#1918), whether an error leaves it from a handler that none
+reaches (`phantom`), and what the `return` statements leave that its cleanup
+runs for, if it is a `finally` (`cleanup`, #1460). It `raises` when an error of
+the cleanup leaves the function. The body of a `with` is `optional`, and `ends`
+is what its other ways out leave (`checkEnds`). -/
 structure Clause where
   depth : Nat
   cleanup : Bool
-  raised : Option LoopEdge := none
+  raised : List (Ty × LoopEdge) := []
+  phantom : Bool := false
+  raises : Bool := false
   returned : Option LoopEdge := none
+  optional : Bool := false
+  ends : Option LoopEdge := none
   deriving BEq
 
 /-- The checker's state: the variables in scope, innermost first, whether
@@ -185,7 +192,9 @@ holds how many variables are in scope outside it, and `breaks` and
 `continues` what its `break` and `continue` statements leave so far,
 joined (#276). `tries` holds what leaves the body of each `try` and
 `finally` around the point, innermost first (`Clause`), `raising` marks an
-operation whose edge has not left yet (#1593), and `path` is the way for
+operation whose edge has not left yet (#1593), with an error of the type
+`errorKind`, `caught` holds the edges that reach the innermost handler around the
+point (#1918), `phantom` holds in a handler that no error reaches, and `path` is the way for
 which a cleanup is checked, `none` for the normal end (#1460). After a
 `return`, a `break` or a `continue`, the current point cannot be
 reached. -/
@@ -212,6 +221,9 @@ structure State where
   continues : Option LoopEdge := none
   tries : List Clause := []
   raising : Bool := false
+  errorKind : Ty := builtinErrorType
+  caught : List (Ty × LoopEdge) := []
+  phantom : Bool := false
   path : Option Way := none
   deriving BEq
 
@@ -220,10 +232,11 @@ the program. -/
 abbrev CheckM := StateT State (Except CheckError)
 
 /-- A raising operation needs either a handler or a raising caller.
-Check this only after the actual call has resolved (#974). -/
-def checkRaises (raises : Bool) : CheckM Unit := do
+Check this only after the actual call has resolved (#974). The error has the
+type `t`. -/
+def checkRaises (raises : Bool) (t : Ty := builtinErrorType) : CheckM Unit := do
   if raises && !(← get).raises then throw .raisingCall
-  if raises then modify ({ · with raising := true })
+  if raises then modify ({ · with raising := true, errorKind := t })
 
 /-- Whether `e` is a literal of a list or an array, which builds each
 literal among its elements in its turn where it initializes a value

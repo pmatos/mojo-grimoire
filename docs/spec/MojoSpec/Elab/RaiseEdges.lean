@@ -38,7 +38,10 @@ except:
 both $`u` and $`v` hold their first value until `give` is done. If it raises,
 the handler reads both. If it returns, they die before `got` is printed.
 A `raise` already is such a way. The condition of an `if` or of a loop
-has its branch at the start of each block that follows it.
+has its branch at the start of each block that follows it. What a `with` whose
+`__exit__` takes errors does at a normal end of its body has one before its first
+statement: a value that the handler outside the `with` reads lives until right
+before `__exit__`, even if nothing in the body raises.
 :::
 
 :::readable MojoGrimoire.Elab.clearEdge MojoGrimoire.Elab.clearEdges
@@ -68,7 +71,7 @@ MojoGrimoire.Elab.edge 682608328515684236
 
 MojoGrimoire.Elab.edgesOf 16106549652710562989
 
-MojoGrimoire.Elab.edgeStmt 9065445123757315050
+MojoGrimoire.Elab.edgeStmt 12880847896893047284
 
 MojoGrimoire.Elab.edgeBlock 4793911532673405602
 

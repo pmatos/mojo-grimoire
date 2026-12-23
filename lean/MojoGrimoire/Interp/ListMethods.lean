@@ -248,7 +248,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     for i in [start:stop] do
       let some e := es[i]? | break
       if ← found (i, e) then return .value (.int i)
-    throw (.raised "ValueError: Given element is not in list")
+    throw (raiseText "ValueError: Given element is not in list")
   | "count", [_] => do
     let same ← es.toList.zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))

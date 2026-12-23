@@ -149,16 +149,28 @@ exit. The probes kept that and added two things: a manager with no
      the code after the `with` cannot be reached.
    - A default for `e` beside a plain `__exit__` is `ambiguousCall`
      (`x_def_*`). Alone it serves both ways out (`x_def_only`).
-   - Then the error of the body must convert to the parameter's type,
-     `typeMismatch` otherwise: `Error` to `Int`, a struct to `Error`
-     (`x_other_bad`, `x_None_boom`). For a generic one it must meet the
-     bound, `noMatchingMethod` otherwise (`x_g_IC_boom`). A body that cannot raise is taken to
-     raise the parameter's own type, which must be one that the function
-     around can raise, unless the function cannot raise at all
-     (`x_typed_ok`, `ty_fn_raisesO`, `ty_fn_no`, `ty_in_try`). In a function
-     that `raises`, that is any type that converts to `Error`, such as an
-     `Int` or a list (`raises_of_*`). In a `try` it is any type
-     (`try_of_plain`).
+   - Then each error of the body is made in the parameter's type, or converted
+     to it before the call, as a function that raises this type makes them
+     (`ty_a_EI_rI`), and is raised again in it. One that does not convert is
+     `typeMismatch`: `Error` to `Int`, a struct to `Error` (`x_other_bad`,
+     `x_None_boom`, `ty_b_EA_rA`). For a generic one it must meet the bound,
+     `noMatchingMethod` otherwise (`x_g_IC_boom`). The parameter's type must be
+     one that the function around can raise, even if the body cannot raise,
+     unless the function cannot raise at all (`x_typed_ok`, `ty_fn_raisesO`,
+     `ty_fn_no`, `ty_in_try`). In a function that `raises`, that is any type
+     that converts to `Error`, such as an `Int` or a list (`raises_of_*`). In a
+     `try` it is any type (`try_of_plain`).
+   - In a function that raises, or in a `try`, **the body also counts as one
+     that raises at each of its other ends**, whether it can raise or not: the
+     normal one, a `return`, a `break` and a `continue`. That error is only
+     raised again, never stopped. So an `except` around the `with` can be
+     reached and has a value for its error (`en_only_e`), and one for
+     another type has none (`en_both`). A `return` in the body does not
+     save the function from needing one after the `try` (`en_ret`), and what the
+     body has set or moved by then is set or moved in the `except`
+     (`en_set_*`, `en_move_*`). A value that the `except` reads lives until
+     right before the plain `__exit__` then, on each way (`en_live_*`). A body with no such end, a loop without one,
+     counts as a handler that no error reaches (`en_loop`).
 7. **Which error comes first:** the managers with their `__enter__`s, in
    order, then the body, then the `__exit__`s (`order_err*`).
 
@@ -188,6 +200,11 @@ Twenty of the programs are here (`rand_*`).
 - `targets`: `to_*`, targets that are no name.
 - `errors_*` and `exits_*`: `x_FORM_BODY`. A form of the `__exit__` for errors, and a body
   that cannot raise (`ok`), raises an `Error` (`bad`) or a struct (`boom`).
+- `errors_types_*`: `ty_BODY_EXIT_FUNCTION`, what the body raises, the type
+  that `__exit__` takes and the type that the function raises, with `EA`, `EB`
+  and `EI` for structs, `rA` and `rI` for functions that raise them, `rp` for one that
+  cannot raise and `T` for a `try`.
+- `errors_ends`: `en_*`, the ends of a body as errors.
 - `random_*`: the random programs.
 
 `T`, `C`, `O`, `V`, `E` and the like at the top of each template print when
@@ -227,8 +244,6 @@ the handler or the cleanup uses dies at another time, which a plain `try`
 shows too (#1593). The probes still in `behind.json` need something other
 than `with`:
 
-- errors of the program's own types, `raises T` (`*_boom`, `ty_fn_raisesO`,
-  `typed_enter`);
 - an `__exit__` that is generic or takes `Some[…]`, with `Error` as the type
   argument (`x_g_*`, `x_gen*`, `x_some*`, `x_three_*`, `x_oopsgen_*`);
 - static methods (`ent_static`, `x_static_*`) and a trait's method in a generic

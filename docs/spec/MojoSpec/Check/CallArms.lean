@@ -23,7 +23,10 @@ the standard library's, and a method call.
 :::readable MojoGrimoire.Check.builtinCall
 *Rule: a call of an undeclared name.* The error that a handler catches
 has the type `Error`. `Error(e)` and `raise` check their message as `print`
-checks its arguments; a bare `raise` needs a current error.
+checks its arguments; a bare `raise` needs a current error. A type of error
+without a handler is `unhandledError`, two types without a common one are
+`noCommonError`, and an error that does not convert to what the function raises
+is a `typeMismatch`.
 A library call of `range` gives the range type determined by its
 arguments (`checkRange`). The functions `iter` and `next` on a range
 follow the rules of `checkIteration`. A `for` loop copies the range.
@@ -56,5 +59,5 @@ type names (`settledSig`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
-MojoGrimoire.Check.builtinCall 11403103927431196867
+MojoGrimoire.Check.builtinCall 10505588435786815511
 ```

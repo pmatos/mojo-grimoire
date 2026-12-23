@@ -59,7 +59,7 @@ what it names. An explicit `ref` binding records that assignment goes
 through an alias. The variables in scope are listed innermost first.
 :::
 
-:::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal
+:::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal MojoGrimoire.Interp.raiseText
 *Definition: how evaluation stops.* A run stops early when it runs out of
 fuel, exceeds its call-depth budget, indexes a list out of bounds, raises
 an integer to a negative power or
@@ -73,7 +73,8 @@ A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
 the innermost loop, whose body it leaves (`exited`). An error raised by
-the program carries its message to the nearest enclosing handler.
+the program carries its value and its type to the nearest enclosing handler. An
+operation of the library raises an `Error` with a text.
 :::
 
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
@@ -200,7 +201,7 @@ MojoGrimoire.Interp.Result 16336357655891057598
 
 MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
-MojoGrimoire.Interp.Signal 6066199510551655387
+MojoGrimoire.Interp.Signal 7356458663213822517
 
 MojoGrimoire.Interp.Machine 189671320112152337
 
@@ -271,4 +272,6 @@ MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
 MojoGrimoire.Interp.onSystem 12834849791408736274
+
+MojoGrimoire.Interp.raiseText 10636439389747042117
 ```

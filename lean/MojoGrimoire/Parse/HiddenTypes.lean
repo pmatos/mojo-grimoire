@@ -142,7 +142,8 @@ def FunDecl.lookupCollections (lookup : CollectionLookup) (fd : FunDecl) : FunDe
   let (params, env) := fd.params.foldl (init := start) fun (ps, env) p =>
     let t := env.signatureType lookup p.ty
     ({ p with ty := t } :: ps, env.collectionParam p.name p.conv t)
-  { fd with params := params.reverse, result := env.signatureType lookup fd.result }
+  { fd with params := params.reverse, result := env.signatureType lookup fd.result
+            raises := fd.raises.map (env.signatureType lookup) }
 
 /-- In the completed declarations each lookup has the ordinary
 subscript or collection meaning. -/
@@ -209,7 +210,9 @@ end
 
 mutual
 /-- The statement `st` with its types marked, and the variables in scope
-after it. The typed discard `_: T = e` puts no `_` in scope (#401). -/
+after it. The typed discard `_: T = e` puts no `_` in scope (#401).
+A variable whose name a handler gives as its type is no type, and the handler
+names the error so (#1918). -/
 def Stmt.markHidden (vs : List Name) : Stmt → Stmt × List Name
   | .decl x t init =>
     (.decl x (Ty.markHidden vs t) (init.map (Expr.markHidden vs)), if x == "_" then vs else x :: vs)
@@ -218,6 +221,14 @@ def Stmt.markHidden (vs : List Name) : Stmt → Stmt × List Name
   | .expr e => (.expr (Expr.markHidden vs e), vs)
   | .discard e => (.discard (Expr.markHidden vs e), vs)
   | .print args => (.print (Expr.listMarkHidden vs args), vs)
+  | .ifElse (.call "$except" [.list t []]) a b =>
+    let named := a.head?.any (· matches .decl _ _ (some (.call "$caught" [])))
+    let t := Ty.markHidden vs t
+    let a := Stmt.blockMarkHidden vs a
+    let b := Stmt.blockMarkHidden vs b
+    match if named then none else t.hidden with
+    | some x => (.ifElse (.call exceptCall []) (.decl x .unknown (some (.call caughtCall [])) :: a) b, vs)
+    | none => (.ifElse (.call exceptCall [typeOperand t]) a b, vs)
   | .ifElse c a b =>
     (.ifElse (Expr.markHidden vs c) (Stmt.blockMarkHidden vs a) (Stmt.blockMarkHidden vs b), vs)
   | .whileLoop c body => (.whileLoop (Expr.markHidden vs c) (Stmt.blockMarkHidden vs body), vs)
@@ -244,13 +255,13 @@ body marked: every parameter is in scope in its result and its body. -/
 def FunDecl.markHidden (fd : FunDecl) : FunDecl :=
   let vs := fd.params.map (·.name)
   { fd with params := Param.listMarkHidden [] fd.params,
-            result := Ty.markHidden vs fd.result,
+            result := Ty.markHidden vs fd.result, raises := fd.raises.map (Ty.markHidden vs),
             body := Stmt.blockMarkHidden vs fd.body }
 
 /-- All the member types on which another signature can depend.
 Method bodies do not enter into these dependencies. -/
 def StructDecl.signatureTypes (sd : StructDecl) : List Ty :=
-  let types (fd : FunDecl) := fd.result :: fd.params.map (·.ty)
+  let types (fd : FunDecl) := fd.result :: fd.error :: fd.params.map (·.ty)
   sd.fields.map Prod.snd ++ (sd.methods ++ sd.init.toList ++ sd.replacedInits).flatMap types
 
 /-- Fields start with no variables in scope, but their function

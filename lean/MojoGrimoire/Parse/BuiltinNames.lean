@@ -111,7 +111,7 @@ end
 body bound. -/
 def FunDecl.bindBuiltin (prog : Program) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p => { p with ty := Ty.bindBuiltin prog p.ty },
-            result := Ty.bindBuiltin prog fd.result,
+            result := Ty.bindBuiltin prog fd.result, raises := fd.raises.map (Ty.bindBuiltin prog),
             body := Stmt.blockBindBuiltin prog fd.body }
 
 /-- The struct `sd` with the types of its fields, initializers, destructor

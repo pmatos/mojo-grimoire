@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.testedLoop
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferHandlers MojoGrimoire.Parse.testedLoop
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
@@ -48,8 +48,10 @@ the variables of an inner block do not leave it. A statement that holds a
 conditional expression comes after the statements that make its value. Those
 of a loop's condition run before each round: the loop is then one without
 end, whose body starts with them and leaves the loop when the condition does
-not hold. A `with` is replaced by what it stands for once its manager is
-inferred, and its body once the target has its type.
+not hold. The body of a `try` is inferred before its handlers, since the types of
+errors that it raises give each handler's variable its type (`handledTry`). A
+`with` is replaced by what it stands for once its manager is inferred, and its
+body once the target has its type.
 :::
 
 :::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
@@ -98,15 +100,15 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
+MojoGrimoire.Parse.FunDecl.inferStart 13840157502979250910
 
-MojoGrimoire.Parse.inferBlock 889847060136699671
+MojoGrimoire.Parse.inferBlock 9863513077229195387
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
 
-MojoGrimoire.Parse.inferFun 8499057330695752215
+MojoGrimoire.Parse.inferFun 942712822048125985
 
 MojoGrimoire.Parse.inferStruct 1130725438402214616
 
@@ -124,9 +126,11 @@ MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.supplied 13069366332078488350
 
-MojoGrimoire.Parse.inferDeclared 4788995530908262526
+MojoGrimoire.Parse.inferDeclared 14384103182248681081
 
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
+
+MojoGrimoire.Parse.inferHandlers 3847062977018956429
 ```

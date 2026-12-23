@@ -2,6 +2,7 @@ import MojoGrimoire.Interp.Operand
 import MojoGrimoire.Interp.View
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The argument and operand helpers of the evaluator

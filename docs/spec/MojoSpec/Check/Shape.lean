@@ -69,11 +69,12 @@ and takes the other parameters of a free function.
 :::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
 *Rule: destructors.* A destructor, `__deinit__` or its older name
 `__del__`, has one parameter, of the struct's type, passed `deinit` or
-`var`, and no result, not even a reference to $`\mathsf{None}`. Its parameter may be named anything.
+`var`, and no result, not even a reference to $`\mathsf{None}`. It does not
+raise. Its parameter may be named anything.
 The parameter rules above apply before the arity and result checks. A missing
 `self` is `invalidSelf`, as is one of another type or another convention;
-a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
-result). Its decorators come last (`allDecorators`). A struct declares one destructor: a second declaration is
+a second parameter is `arityMismatch`, and a result or `raises` is
+$`\mathtt{invalidReturn}`. Its decorators come last (`allDecorators`). A struct declares one destructor: a second declaration is
 `duplicate`.
 :::
 
@@ -96,7 +97,7 @@ MojoGrimoire.Check.initReceiver 15103821502661715632
 
 MojoGrimoire.Check.checkInitShape 2317310234717007575
 
-MojoGrimoire.Check.checkDeinitShape 335667691198235750
+MojoGrimoire.Check.checkDeinitShape 13392828725526796023
 
 MojoGrimoire.Check.checkDeinitDecls 16763203160419936426
 

@@ -200,7 +200,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
-      checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
+      checkCallee prog ((findStruct prog s).bind (findMethod · m))
     recheckLocs prog (if readAgain reads t m then ([p], k) :: ks else ks)
     recheckLiterals prog args (ks.map (·.2))
     if gettersHaveCleanup prog args then

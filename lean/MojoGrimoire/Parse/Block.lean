@@ -173,13 +173,30 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let start := (← get).lines
       let body ← block false n
       let bodyLines := (← get).lines
-      let caught ← acceptKw "except"
+      let caught ← atKw "except"
       let guarded ← if caught then do
-        let handler ← if (← peek) == some (.sym ":") then block false n else do
-          markStmt
-          let x ← declName
-          let rest ← withLocals [x] (block false n)
-          pure (.decl x .unknown (some (.call "$caught" [])) :: rest)
+        let mut handlers : List (Option (Option Ty) × List Stmt) := []
+        for _ in (← get).toks do
+          unless ← acceptKw "except" do break
+          let handled := (← get).lines
+          let line ← curLine
+          let (type, x) ← handlerHead n
+          if type.isSome then markStmt
+          let body ← match x with
+            | some x => do
+              markStmt
+              let rest ← withLocals [x] (block false n)
+              pure (.decl x .unknown (some (.call caughtCall [])) :: rest)
+            | none => block false n
+          -- A handler for the rest stands under a head of its own before others.
+          let more ← atKw "except"
+          if type.isNone && more then
+            modify fun st => { st with
+              lines := st.lines.take (st.lines.length - handled.length) ++ line :: handled }
+          handlers := (if type.isSome || more then some type else none, body) :: handlers
+        let handler := handlers.foldl (init := []) fun later (head, body) => match head with
+          | some type => [.ifElse (.call exceptCall ((type.map typeOperand).toList)) body later]
+          | none => body
         let success ← if ← acceptKw "else" then do
           -- The normal continuation nests with the protected body, before
           -- the handler in the tree. Keep line metadata in that same order.

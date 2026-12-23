@@ -58,8 +58,9 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
- & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
+ & \mid & \mathsf{try}~\mathit{block}~(\mathit{except}^+~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
  & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
+\mathit{except} & ::= & \mathsf{except}~(\mathit{type}~(\mathsf{as}~x)^? \mid \mathsf{as}~x \mid x)^?~\mathit{block} \\
 \mathit{item} & ::= & e~(\mathsf{as}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{target})^? \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
@@ -119,10 +120,13 @@ type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
 $`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
 After any other place, a `:` is a syntax error.
 
-A `raise` takes an optional expression. A `try` block takes an `except`
-block, a `finally` block or both in that order. The `except` may name
-the error before the colon. Only that block sees the binding. An
-`else` can follow the handler, before any `finally`.
+A `raise` takes an optional expression. A `try` block takes `except`
+blocks, a `finally` block or both in that order. An `except` may name a type of
+error, and the error after `as`. A single name is the type when a struct of the
+file or of the library has it and no variable hides it, and otherwise names the
+error. So `except String:` takes a `String`, but `except Int:` takes every error
+and calls it `Int`, which is only another name for a type. Only that
+block sees the binding. An `else` can follow the handlers, before any `finally`.
 
 A $`\mathit{target}` is a name, names in parentheses, or, with neither
 `var` nor `ref`, an expression that names a place. It has no type: in
@@ -142,17 +146,13 @@ MojoGrimoire.Parse.simpleStmt 14061816462510427165
 
 MojoGrimoire.Parse.exprTail 5547303874886648305
 
+MojoGrimoire.Parse.patternRest 16388169622100272096
+
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 5832710863157795707
-
-
+MojoGrimoire.Parse.stmt 3897197316360414870
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
-
-MojoGrimoire.Parse.stmts 6823830832748999153
-
-MojoGrimoire.Parse.patternRest 16388169622100272096
 
 MojoGrimoire.Parse.withRest 16013317879976728832
 
@@ -161,4 +161,6 @@ MojoGrimoire.Parse.withTarget 14771965273433007421
 MojoGrimoire.Parse.loopElse 9093201280918117381
 
 MojoGrimoire.Parse.storedTarget 8373484910169569045
+
+MojoGrimoire.Parse.stmts 6823830832748999153
 ```

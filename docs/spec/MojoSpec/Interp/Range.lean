@@ -117,8 +117,7 @@ MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
-
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 9073612417330776427
 
 MojoGrimoire.Interp.rangeList 18330911243531873092
 
@@ -130,7 +129,6 @@ MojoGrimoire.Interp.rangeIndex 6667656632736425071
 
 MojoGrimoire.Interp.rangeCall 12946095687513579011
 
-
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
 MojoGrimoire.Core.IntRange.length 8908310461363323702
@@ -138,7 +136,6 @@ MojoGrimoire.Core.IntRange.length 8908310461363323702
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
 MojoGrimoire.Interp.listSource 4284698888772420725
-
 
 MojoGrimoire.Core.IntKind.rangeIndex 10370749487470959199
 
@@ -165,7 +162,6 @@ MojoGrimoire.Interp.asInteger 5806261638006226816
 MojoGrimoire.Interp.asFloat 1135458796927453564
 
 MojoGrimoire.Interp.rangeOf 9090091810722550609
-
 
 MojoGrimoire.Interp.integerValue 11109169796499269420
 

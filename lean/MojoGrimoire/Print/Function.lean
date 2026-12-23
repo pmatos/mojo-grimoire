@@ -131,10 +131,7 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse (.call "$finally" []) a b =>
     line d "try:" ++ blockLines (d + 1) a ++ line d "finally:" ++ blockLines (d + 1) b
   | .ifElse (.call "$try" []) a b =>
-    let handler := match b with
-      | .decl x _ (some (.call "$caught" [])) :: rest =>
-        line d ("except " ++ x ++ ":") ++ blockLines (d + 1) rest
-      | b => line d "except:" ++ blockLines (d + 1) b
+    let handler := handlerLines d b
     match a with
     | [.ifElse (.call "$success" []) body success] =>
       line d "try:" ++ blockLines (d + 1) body ++ handler ++
@@ -176,6 +173,22 @@ def withLines (d : Nat) : List Stmt → List String
     | _ => []) ++ withLines d rest
 termination_by ss => (sizeOf ss, 0)
 
+/-- The lines of the handlers `b` of a `try` at the depth `d`: those that name a type and those that others follow stand
+each in the first branch of its own head. -/
+def handlerLines (d : Nat) (b : List Stmt) : List String :=
+  match b with
+  | [.ifElse (.call "$except" ts) a rest] =>
+    let head := "except" ++ String.join ((operandTypes ts).map fun t => " " ++ tyText t)
+    (match a with
+      | .decl x _ (some (.call "$caught" [])) :: body =>
+        line d (head ++ " as " ++ x ++ ":") ++ blockLines (d + 1) body
+      | a => line d (head ++ ":") ++ blockLines (d + 1) a) ++
+      if rest.isEmpty then [] else handlerLines d rest
+  | .decl x _ (some (.call "$caught" [])) :: body =>
+    line d ("except " ++ x ++ ":") ++ blockLines (d + 1) body
+  | b => line d "except:" ++ blockLines (d + 1) b
+termination_by (sizeOf b, 2)
+
 /-- The lines of the `else` block `b` of an `if` at the depth `d`: none
 when it is empty, and an `elif` when it holds one `if` alone, a `comptime
 if` as the `if` before it when `ct` holds. -/
@@ -215,6 +228,12 @@ stays absent so that it remains an invalid type. -/
 def paramText (p : Param) : String :=
   paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
+/-- What a function says of its calls, with the type of its errors, if it is
+written. -/
+def raisingText : Raising → String
+  | .error t => " raises " ++ tyText t
+  | r => effectText r.effect
+
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
 view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
@@ -247,7 +266,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    effectText fd.effect ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    raisingText fd.raises ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/
