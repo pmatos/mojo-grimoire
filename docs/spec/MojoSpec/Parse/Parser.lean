@@ -58,6 +58,7 @@ $$`\begin{array}{lcl}
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
+ & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
@@ -125,7 +126,8 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 7035408044098126189
+MojoGrimoire.Parse.ty 1441196870439194298
+
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -145,9 +147,10 @@ MojoGrimoire.Parse.fnEffects 8666643670316333642
 
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
-MojoGrimoire.Parse.appliedGenerics 10954868715731082053
 
-MojoGrimoire.Parse.appliesHere 14235626609886490904
+MojoGrimoire.Parse.appliedGenerics 9236024867036075726
+
+MojoGrimoire.Parse.appliesHere 13897219737252547816
 
 MojoGrimoire.Parse.heldType 7259496835595421475
 

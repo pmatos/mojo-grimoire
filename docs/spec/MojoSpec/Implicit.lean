@@ -7,6 +7,8 @@ import MojoSpec.Parse.TupleTypes
 import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
+import MojoSpec.Parse.DictSource
+import MojoSpec.Parse.DictTypes
 import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
@@ -27,6 +29,7 @@ import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
+import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.String
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
@@ -82,6 +85,10 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.DictSource "The methods of dictionaries" MojoSpec.Parse.DictSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries" MojoSpec.Parse.DictTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
@@ -121,6 +128,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IteratorCalls "Calls that make iterators" MojoSpec.Parse.IteratorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary literals" MojoSpec.Parse.DictValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
