@@ -41,25 +41,25 @@ the subset.
 :::
 
 ```pins
-MojoGrimoire.Parse.writerMark 9914280805592708842
+MojoGrimoire.Parse.writerMark 1377789069351078894
 
-MojoGrimoire.Parse.someType 18089263273792634004
+MojoGrimoire.Parse.someType 5886617028066216600
 
-MojoGrimoire.Parse.writerParams 1285858800678228946
+MojoGrimoire.Parse.writerParams 2783982209729260175
 
-MojoGrimoire.Parse.Place.mentions 15031803300846804126
+MojoGrimoire.Parse.Place.mentions 2661424043862683426
 
-MojoGrimoire.Parse.Expr.misuses 9903412433205935543
+MojoGrimoire.Parse.Expr.misuses 6248867600763531004
 
-MojoGrimoire.Parse.Expr.listMisuses 8654289497835861001
+MojoGrimoire.Parse.Expr.listMisuses 18234915874802922355
 
-MojoGrimoire.Parse.Stmt.misuses 15567725623194861443
+MojoGrimoire.Parse.Stmt.misuses 17630791851014138062
 
-MojoGrimoire.Parse.Stmt.blockMisuses 9313338529871839097
+MojoGrimoire.Parse.Stmt.blockMisuses 17670690543218311087
 
-MojoGrimoire.Parse.outsideWriter 13903572570554178970
+MojoGrimoire.Parse.outsideWriter 374488450525215030
 
-MojoGrimoire.Parse.writerMisused 7549643443049071936
+MojoGrimoire.Parse.writerMisused 4281612649031974609
 
-MojoGrimoire.Parse.hasherTy 12564179454943608011
+MojoGrimoire.Parse.hasherTy 2621794881203269419
 ```

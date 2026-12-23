@@ -276,56 +276,57 @@ $`p` itself.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 6985041296482454891
+MojoGrimoire.Check.rangeMethod 15859336576579010222
 
-MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
+MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Check.iterationResult 8210781129244449919
+MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Parse.TyEnv.iterationType 3326835129212818938
+MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
-MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
+MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
+MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
 
-MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
+MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 6116655341365941375
+MojoGrimoire.Parse.inferPlace 2916412971245330720
 
-MojoGrimoire.Parse.inferExpr 11528688358669361952
+MojoGrimoire.Parse.inferExpr 2499268654662785168
 
-MojoGrimoire.Parse.literalResult 10113015534379173140
+MojoGrimoire.Parse.literalResult 18116825370769992715
 
-MojoGrimoire.Parse.inferArgs 17755868355736695218
+MojoGrimoire.Parse.inferArgs 9662830012869568668
 
-MojoGrimoire.Parse.inferArg 7009667671990662305
+MojoGrimoire.Parse.inferArg 1170520916402679668
 
-MojoGrimoire.Parse.inferLenArgs 2370773992476706730
+MojoGrimoire.Parse.inferLenArgs 6584396952503481550
 
-MojoGrimoire.Parse.inferLenLiteral 13100486465787854712
+MojoGrimoire.Parse.inferLenLiteral 1943380828222684140
 
-MojoGrimoire.Parse.inferList 748304814689087742
+MojoGrimoire.Parse.inferList 16089848212949863722
 
-MojoGrimoire.Parse.inferArgsWith 13977963810010337580
+MojoGrimoire.Parse.inferArgsWith 3788003327926189668
 
-MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
+MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
+MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
 
-MojoGrimoire.Parse.TyEnv.mutableAt 3134225698128580495
+MojoGrimoire.Parse.TyEnv.mutableAt 115932303347414866
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
+MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
 
-MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
+MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
+MojoGrimoire.Parse.TyEnv.stringConversion 8373684798440251780
 
-MojoGrimoire.Parse.TyEnv.binary 16089588696063408070
+MojoGrimoire.Parse.TyEnv.binary 14845394232768619625
 
-MojoGrimoire.Parse.stringReceiver 14682996496478040610
+MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.getterSubscript 3598003809824362838
+MojoGrimoire.Parse.getterSubscript 15319410197671245045
 
-MojoGrimoire.Parse.inferOwn 7980798081449802359
+MojoGrimoire.Parse.inferOwn 17972628957602798183
+
 
 ```

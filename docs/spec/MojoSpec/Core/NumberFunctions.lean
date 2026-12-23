@@ -37,15 +37,15 @@ $`b` and $`m` share a divisor greater than 1. Nothing overflows on the way.
 
 ```pins
 
-MojoGrimoire.Core.FloatNumber.nearest 18176663718462672900
+MojoGrimoire.Core.FloatNumber.nearest 8869569504073829116
 
-MojoGrimoire.Core.wholeFunctions 68353923619103463
+MojoGrimoire.Core.wholeFunctions 9249363253327203833
 
-MojoGrimoire.Core.magnitudeDigits 4096335499738342748
+MojoGrimoire.Core.magnitudeDigits 16439460885357606045
 
-MojoGrimoire.Core.ScalarInt.powMod? 5027456776913488973
+MojoGrimoire.Core.ScalarInt.powMod? 2505616781868140001
 
-MojoGrimoire.Core.ScalarInt.powMod?.inverse 16536341272206129184
+MojoGrimoire.Core.ScalarInt.powMod?.inverse 9250773041937817393
 
-MojoGrimoire.Core.ScalarInt.powMod?.bezout 5070210595241197401
+MojoGrimoire.Core.ScalarInt.powMod?.bezout 10567240575705267169
 ```

@@ -67,43 +67,43 @@ and moves them out of an element that the loop owns.
 
 ```pins
 
-MojoGrimoire.Parse.Place.names 13951211454455592525
+MojoGrimoire.Parse.Place.names 10250675709531339377
 
-MojoGrimoire.Parse.Expr.names 18422196150343459881
+MojoGrimoire.Parse.Expr.names 5886309188891625921
 
-MojoGrimoire.Parse.Expr.listNames 8000492915076404846
+MojoGrimoire.Parse.Expr.listNames 14887453692448243964
 
-MojoGrimoire.Parse.Stmt.names 12769492306696566053
+MojoGrimoire.Parse.Stmt.names 8221717148056970821
 
-MojoGrimoire.Parse.Stmt.blockNames 1454310724709650762
+MojoGrimoire.Parse.Stmt.blockNames 2664953716897968439
 
-MojoGrimoire.Parse.readsPlace 18187822268572805636
+MojoGrimoire.Parse.readsPlace 16992686624443690482
 
-MojoGrimoire.Parse.placesOnly 18310350195441208066
+MojoGrimoire.Parse.placesOnly 8304965945159313670
 
-MojoGrimoire.Parse.placeOrPlaces 15143406014579808461
+MojoGrimoire.Parse.placeOrPlaces 17556754393362087290
 
-MojoGrimoire.Parse.takenPart 12749311634726336437
+MojoGrimoire.Parse.takenPart 11291623690626473498
 
-MojoGrimoire.Parse.holdTuple 1177538580853310221
+MojoGrimoire.Parse.holdTuple 1149391947144529003
 
-MojoGrimoire.Parse.unpackStmt 9565588131742035649
+MojoGrimoire.Parse.unpackStmt 11599021128010389567
 
-MojoGrimoire.Parse.inferUnpack 15088745130013105469
+MojoGrimoire.Parse.inferUnpack 4969137229103464582
 
-MojoGrimoire.Parse.targetTy 2412319921592143877
+MojoGrimoire.Parse.targetTy 8063482520964685925
 
-MojoGrimoire.Parse.keptName 16396584142078699758
+MojoGrimoire.Parse.keptName 14042153879580933560
 
-MojoGrimoire.Parse.keptTarget 3184611081526085671
+MojoGrimoire.Parse.keptTarget 10405928655693888597
 
-MojoGrimoire.Parse.keptTargets 6642882339345380342
+MojoGrimoire.Parse.keptTargets 12534694093386959072
 
-MojoGrimoire.Parse.starred 1941067134268477518
+MojoGrimoire.Parse.starred 12326027838716449392
 
-MojoGrimoire.Parse.unpackError 17483549360440344752
+MojoGrimoire.Parse.unpackError 8742041389806357423
 
-MojoGrimoire.Parse.loopMisfit 822862508132006571
+MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
-MojoGrimoire.Parse.TyEnv.loopTuple 12798545808436221571
+MojoGrimoire.Parse.TyEnv.loopTuple 2013390873233272127
 ```

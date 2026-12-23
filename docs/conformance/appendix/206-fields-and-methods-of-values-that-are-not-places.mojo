@@ -1,11 +1,16 @@
 @fieldwise_init
-struct T(Copyable):
+struct T(Movable):
     var n: Int
 
-    def __neg__(self) -> Self:
-        return T(-self.n)
+
+@fieldwise_init
+struct H(Movable):
+    var t: T
+
+
+def mkh(n: Int) -> H:
+    return H(T(n))
 
 
 def main():
-    var t = T(1)
-    print((-t).n)
+    var y = mkh(1).t^

@@ -4,8 +4,8 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- `SIMD` vectors of more than one lane, `DType` as a value, and the
-  functions on numbers, such as `min`, `abs` and `divmod`.
+- `SIMD` vectors of more than one lane and `DType` as a value
+  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - `Set`, the operators `in` and `not in`, and of `Dict` the loops,
   `keys()`, `values()`, `items()`, `take_items()`, `keep_if` and `fromkeys`
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
@@ -13,7 +13,7 @@ be unrecognized.
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop
   over one ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
-- `Span`, pointers and the rest of the
+- Pointers and the rest of the
   standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
@@ -22,23 +22,18 @@ be unrecognized.
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statements `with`, `match`, `del` and `assert`.
-- Static methods, declared with `@staticmethod` and called as `S.m(…)`
-  ([#781](https://github.com/pmatos/mojo-grimoire/issues/781)).
-- Traits as declarations, parametric functions and structs (`[T: Trait]`),
-  compile-time parameters, `comptime` and `@parameter`. A struct's
-  conformances are read for its copying mode and for a name that is not
-  a trait of the prelude.
+- The statements `with`, `match` and `assert`.
 - Closures, nested functions and function types that are not `thin`
   ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
-  overloaded initializers, operators and the other methods that the
+  overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
-- Keyword arguments in square brackets, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, and default values other than literals
+- A member of `s[i, j]`, `s[i, j] op= v` with a call among the indices,
+  and default values other than literals and constants
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
-- Modules and packages. Of `import`, only the lines `from std.hash import …`
-  and `from std.collections import …` for the names that the specification
-  has, among the declarations of the file
+- An `import` from the standard library of a name that the specification
+  does not define, such as `from std.math import sqrt`
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- Chained comparisons, such as `1 < 2 < 3`
+  ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).

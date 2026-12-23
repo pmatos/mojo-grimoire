@@ -58,27 +58,27 @@ as `nan`.
 :::
 
 ```pins
-MojoGrimoire.Core.FloatFormat.printFormat 7126682835864997071
+MojoGrimoire.Core.FloatFormat.printFormat 12651425766241052912
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.shortestDigits 15267362523937003905
+MojoGrimoire.Core.shortestDigits 11083943955999573999
 
-MojoGrimoire.Core.ScalarFloat.shortest 2637046589330469096
+MojoGrimoire.Core.ScalarFloat.shortest 16078390202886315349
 
-MojoGrimoire.Core.nearestEven 7327148449409628832
+MojoGrimoire.Core.nearestEven 548110924277582013
 
-MojoGrimoire.Core.ScalarFloat.scale 1115533253403131680
+MojoGrimoire.Core.ScalarFloat.scale 13052453860219651985
 
-MojoGrimoire.Core.ScalarFloat.significand 992828832297570380
+MojoGrimoire.Core.ScalarFloat.significand 7501511965356117969
 
-MojoGrimoire.Core.scientificDecimal 15697764716614730796
+MojoGrimoire.Core.scientificDecimal 5715971302121652703
 
-MojoGrimoire.Core.plainDecimal 9551181979219873595
+MojoGrimoire.Core.plainDecimal 10983466013315524739
 
-MojoGrimoire.Core.ScalarFloat.render 6707467130514213344
+MojoGrimoire.Core.ScalarFloat.render 14657606400686307450
 
-MojoGrimoire.Core.ScalarFloat.special? 11753297919773330496
+MojoGrimoire.Core.ScalarFloat.special? 8865289094681529727
 ```

@@ -25,13 +25,13 @@ with it.
 
 ```pins
 
-MojoGrimoire.Parse.keyTy 15949980859749871292
+MojoGrimoire.Parse.keyTy 14265593682279689883
 
-MojoGrimoire.Parse.entryDecl 4079699854089181148
+MojoGrimoire.Parse.entryDecl 18277633850210968665
 
-MojoGrimoire.Parse.dictParts 1474783911282895920
+MojoGrimoire.Parse.dictParts 5423014761084662511
 
-MojoGrimoire.Parse.joined 5015978620900082709
+MojoGrimoire.Parse.joined 6447950157798401021
 
-MojoGrimoire.Parse.dictDecl 2592165607346784509
+MojoGrimoire.Parse.dictDecl 3800635107563560477
 ```

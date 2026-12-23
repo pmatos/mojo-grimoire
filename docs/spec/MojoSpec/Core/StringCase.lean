@@ -42,17 +42,17 @@ in lowercase, even though `Σ` ends the word.
 ```pins
 MojoGrimoire.Core.CaseMapping 3865511858981175031
 
-MojoGrimoire.Core.CaseMapping.first 17716908620803475844
+MojoGrimoire.Core.CaseMapping.first 5912841832398918028
 
-MojoGrimoire.Core.CaseMapping.last 4905818665752974541
+MojoGrimoire.Core.CaseMapping.last 3024367433387894818
 
-MojoGrimoire.Core.uppercaseMappings 6205622328047483759
+MojoGrimoire.Core.uppercaseMappings 2114157762031213583
 
-MojoGrimoire.Core.lowercaseMappings 15496745599928865847
+MojoGrimoire.Core.lowercaseMappings 17522886238094519163
 
-MojoGrimoire.Core.convertCase 16334089779366060333
+MojoGrimoire.Core.convertCase 3632722749270306633
 
-MojoGrimoire.Core.stringUpper 12708157678191708262
+MojoGrimoire.Core.stringUpper 13762860404100406425
 
-MojoGrimoire.Core.stringLower 1524135086659761234
+MojoGrimoire.Core.stringLower 12995069881913597477
 ```

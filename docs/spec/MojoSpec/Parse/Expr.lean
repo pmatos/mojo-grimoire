@@ -171,61 +171,62 @@ are known.
 ```pins
 MojoGrimoire.Parse.Term 12320195242334126305
 
-MojoGrimoire.Parse.Term.toExpr 1602069643214963306
+MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
+MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
 
-MojoGrimoire.Parse.startsOperand 14216414723956441523
+MojoGrimoire.Parse.startsOperand 17392467787810408683
 
-MojoGrimoire.Parse.stringRest 10019801285335302835
+MojoGrimoire.Parse.stringRest 2778415669553568769
 
-MojoGrimoire.Parse.expr 8308104295422629246
+MojoGrimoire.Parse.expr 375479374676040240
 
-MojoGrimoire.Parse.orRest 13108786146660171436
+MojoGrimoire.Parse.orRest 7078733576157587827
 
-MojoGrimoire.Parse.andExpr 2884178182915123230
+MojoGrimoire.Parse.andExpr 1623331955423433817
 
-MojoGrimoire.Parse.andRest 16288159519792880672
+MojoGrimoire.Parse.andRest 15482247339797834089
 
-MojoGrimoire.Parse.notExpr 786849442790099079
+MojoGrimoire.Parse.notExpr 14630983720960190131
 
-MojoGrimoire.Parse.unaryExpr 6932237561175747702
+MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
-MojoGrimoire.Parse.chain 9622568664248983754
+MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 3018486611693813392
+MojoGrimoire.Parse.trailers 6324472550562711958
 
-MojoGrimoire.Parse.primary 4099287348608648144
-
-MojoGrimoire.Parse.exprList 8653207499783105768
-
-MojoGrimoire.Parse.sliceBound 6354453140167829346
-
-MojoGrimoire.Parse.Term.asPlace 10520492180480624947
-
-MojoGrimoire.Parse.annotation 9790645418385936934
+MojoGrimoire.Parse.primary 16875974523328818875
 
 
-MojoGrimoire.Parse.atListField 520547771868577349
+MojoGrimoire.Parse.exprList 7146525961933269165
 
-MojoGrimoire.Parse.indexWithSelf 11001649877861588838
+MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.writtenIndex 8760256275202080923
+MojoGrimoire.Parse.Term.asPlace 12257348088646559222
+
+MojoGrimoire.Parse.annotation 3754713262587861387
 
 
-MojoGrimoire.Parse.arith 6809656276786568183
+MojoGrimoire.Parse.atListField 15062524428773369965
 
-MojoGrimoire.Parse.arithRest 12598633898049143815
+MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
-MojoGrimoire.Parse.powRest 16024551625575913438
+MojoGrimoire.Parse.writtenIndex 7442698545506470241
 
-MojoGrimoire.Parse.binaryLevels 5740250444058543272
 
-MojoGrimoire.Parse.argList 2992028964282919891
+MojoGrimoire.Parse.arith 10446449266142932724
 
-MojoGrimoire.Parse.condRest 5483287896634000520
+MojoGrimoire.Parse.arithRest 5212384190474034312
 
-MojoGrimoire.Parse.appliedCallee 15622765133390387381
+MojoGrimoire.Parse.powRest 4297962087386811192
 
-MojoGrimoire.Parse.braces 13123797034770284239
+MojoGrimoire.Parse.binaryLevels 2220298516056654354
+
+MojoGrimoire.Parse.argList 7035561193437032008
+
+MojoGrimoire.Parse.condRest 16221645734247142224
+
+MojoGrimoire.Parse.appliedCallee 3395105416270465912
+
+MojoGrimoire.Parse.braces 380603128862363132
 ```

@@ -69,31 +69,31 @@ The integer exponent `2147483648` instead gives `1.2395499643762953`.
 :::
 
 ```pins
-MojoGrimoire.Core.FloatPower.expLog 11055656953568089087
+MojoGrimoire.Core.FloatPower.expLog 10649493816356628163
 
-MojoGrimoire.Core.FloatPower.logWide 7527822211812093115
+MojoGrimoire.Core.FloatPower.logWide 8009448826791213662
 
-MojoGrimoire.Core.FloatPower.logDouble 9976451866497884519
+MojoGrimoire.Core.FloatPower.logDouble 7385589347159555557
 
-MojoGrimoire.Core.FloatPower.expWide 9665612846501568758
+MojoGrimoire.Core.FloatPower.expWide 5338750887424523519
 
-MojoGrimoire.Core.FloatPowerMode.round 12633514521108091953
+MojoGrimoire.Core.FloatPowerMode.round 18049482347300079931
 
-MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+MojoGrimoire.Core.FloatNumber.mul 15371773127588889796
 
-MojoGrimoire.Core.ScalarFloat.powFloat? 13710591464757365532
+MojoGrimoire.Core.ScalarFloat.powFloat? 15896109055199227159
 
-MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
+MojoGrimoire.Core.FloatNumber.literalPlus 15866990083564114867
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
+MojoGrimoire.Core.ScalarFloat.powInt 11017504854948849051
 
-MojoGrimoire.Core.FloatNumber.truncate? 797184126097541389
+MojoGrimoire.Core.FloatNumber.truncate? 293652479579470427
 
-MojoGrimoire.Core.FloatNumber.isInfinite 17882088501494906726
+MojoGrimoire.Core.FloatNumber.isInfinite 18153986313762861745
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatPower.clampExp 9739604823691729235
+MojoGrimoire.Core.FloatPower.clampExp 14348744904663297725
 ```

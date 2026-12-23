@@ -30,17 +30,17 @@ defined for hash tables in `MojoGrimoire.Core.HashTable`, on the table that the 
 
 ```pins
 
-MojoGrimoire.Interp.encodeTable 937203148514052298
+MojoGrimoire.Interp.encodeTable 12441669878353236635
 
-MojoGrimoire.Interp.decodeSlots 6601673509345407754
+MojoGrimoire.Interp.decodeSlots 6329084886728183914
 
-MojoGrimoire.Interp.decodeTable 3019394652282864065
+MojoGrimoire.Interp.decodeTable 9023797113472771923
 
-MojoGrimoire.Interp.positionOf 5720549311670749384
+MojoGrimoire.Interp.positionOf 483079630753108624
 
-MojoGrimoire.Interp.slotAt 4197272142367165831
+MojoGrimoire.Interp.slotAt 15167727253545818437
 
-MojoGrimoire.Interp.movesOf 11473717650264487174
+MojoGrimoire.Interp.movesOf 3542057661591690779
 
-MojoGrimoire.Interp.tableResult 2731255829194500556
+MojoGrimoire.Interp.tableResult 8954466287276199547
 ```

@@ -51,15 +51,15 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 
 ```pins
 
-MojoGrimoire.Parse.entrySource 10436525979889735610
+MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 1453567522821691321
+MojoGrimoire.Parse.dictSource 1111599406007992088
 
-MojoGrimoire.Parse.lookedUpDictSource 5019701636429195712
+MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 
-MojoGrimoire.Parse.copiedDictSource 4340048467679397616
+MojoGrimoire.Parse.copiedDictSource 6353964714408586549
 
-MojoGrimoire.Parse.equalDictSource 13037959676980389273
+MojoGrimoire.Parse.equalDictSource 14618251551728820555
 
-MojoGrimoire.Parse.writtenDictSource 4558165681539958304
+MojoGrimoire.Parse.writtenDictSource 10328565567012443319
 ```

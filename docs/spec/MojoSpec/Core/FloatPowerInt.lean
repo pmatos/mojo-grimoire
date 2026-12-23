@@ -60,23 +60,23 @@ widened division followed by conversion to signed zero would lose.
 ```pins
 MojoGrimoire.Core.FloatPowerMode 10750157163560175694
 
-MojoGrimoire.Core.FloatPowerMode.round 12633514521108091953
+MojoGrimoire.Core.FloatPowerMode.round 18049482347300079931
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
+MojoGrimoire.Core.ScalarFloat.cast 12081445404907156817
 
-MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 2013227048449548065
+MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 880342472479852467
 
-MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
+MojoGrimoire.Core.ScalarFloat.powInt 11017504854948849051
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
-MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
+MojoGrimoire.Core.FloatNumber.literalPlus 15866990083564114867
 
-MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+MojoGrimoire.Core.FloatNumber.mul 15371773127588889796
 
-MojoGrimoire.Core.FloatNumber.div 1625199520908833931
+MojoGrimoire.Core.FloatNumber.div 9378715322203785574
 ```

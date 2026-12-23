@@ -66,16 +66,16 @@ operand is a list.
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 13963350129683607593
+MojoGrimoire.Parse.unwrapIntLiteral 6582148522568994485
 
-MojoGrimoire.Parse.listSubscript 9107666139197142172
+MojoGrimoire.Parse.listSubscript 14849292484256988013
 
 
-MojoGrimoire.Parse.runtimeIndex 12335611687646492295
+MojoGrimoire.Parse.runtimeIndex 1478008047156207039
 
-MojoGrimoire.Parse.sequenceMethodName 5234093292378185145
+MojoGrimoire.Parse.sequenceMethodName 4837326607410138203
 
-MojoGrimoire.Parse.genericIndexArg 13740909591431573889
+MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
-MojoGrimoire.Parse.intIndex 11266523781810639293
+MojoGrimoire.Parse.intIndex 10743970903141799291
 ```

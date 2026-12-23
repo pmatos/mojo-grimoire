@@ -33,13 +33,13 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.unaryOperandMisfit 12235323002342961899
+MojoGrimoire.Check.unaryOperandMisfit 782024090691299679
 
-MojoGrimoire.Check.methodUnaryTy 7495857156269472057
+MojoGrimoire.Check.methodUnaryTy 10629690792586770659
 
 MojoGrimoire.Check.methodUnaryTy_of_not_invert 14577667459523151608
 
-MojoGrimoire.Check.checkedUnaryTy 14952657648537617992
+MojoGrimoire.Check.checkedUnaryTy 11420012158651307022
 
-MojoGrimoire.Check.unaryConstraint 2405281348952153370
+MojoGrimoire.Check.unaryConstraint 1104090237189391988
 ```

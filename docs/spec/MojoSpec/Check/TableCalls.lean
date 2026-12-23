@@ -19,7 +19,7 @@ the `Int` with its bits, and a pair by its position in the list of pairs.
 
 ```pins
 
-MojoGrimoire.Check.tableCalls 18052196947796821880
+MojoGrimoire.Check.tableCalls 7867957127919492313
 
-MojoGrimoire.Check.tableSig 8378021786038743784
+MojoGrimoire.Check.tableSig 9727464553859702798
 ```

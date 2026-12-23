@@ -35,27 +35,27 @@ what it holds can.
 
 ```pins
 
-MojoGrimoire.Core.optionalName 3459318581656897381
+MojoGrimoire.Core.optionalName 16316088690998782927
 
-MojoGrimoire.Core.isOptionalName 3884483681301797035
+MojoGrimoire.Core.isOptionalName 10186315839834912995
 
-MojoGrimoire.Core.isOptionalTy 14975550652467378426
+MojoGrimoire.Core.isOptionalTy 18016315633174142542
 
-MojoGrimoire.Core.isAppliedName 3575207311228823197
+MojoGrimoire.Core.isAppliedName 12363692027889318110
 
-MojoGrimoire.Core.isAppliedTy 16726820011608510121
+MojoGrimoire.Core.isAppliedTy 16840149429593206823
 
-MojoGrimoire.Core.heldField 14909515703696362797
+MojoGrimoire.Core.heldField 16764732899849390247
 
-MojoGrimoire.Core.heldPlace 14401070319114455739
+MojoGrimoire.Core.heldPlace 16422632311819507757
 
-MojoGrimoire.Core.referent 8538456783033358924
+MojoGrimoire.Core.referent 3874522161965010299
 
-MojoGrimoire.Core.heldBy 2699422396888511088
+MojoGrimoire.Core.heldBy 5148022817135942697
 
-MojoGrimoire.Core.isCall 11477376840384258542
+MojoGrimoire.Core.isCall 4082286309660937074
 
-MojoGrimoire.Core.isNotCall 10704633655720050238
+MojoGrimoire.Core.isNotCall 2684563533547806482
 
-MojoGrimoire.Core.insideHidden 8693816877589420651
+MojoGrimoire.Core.insideHidden 7010653660418664095
 ```

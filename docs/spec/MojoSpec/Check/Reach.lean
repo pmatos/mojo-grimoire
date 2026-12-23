@@ -21,19 +21,19 @@ A literal condition keeps only the edge for its value. No inner test can reopen 
 ```pins
 MojoGrimoire.Check.FlowLiteral 16601176972134882798
 
-MojoGrimoire.Check.FlowLiteral.truth 2489539420729308594
+MojoGrimoire.Check.FlowLiteral.truth 5520459582159077229
 
-MojoGrimoire.Check.FlowLiteral.unary 12949281147467918709
+MojoGrimoire.Check.FlowLiteral.unary 9870913300342118500
 
-MojoGrimoire.Check.FlowLiteral.ordered 14474836102337982540
+MojoGrimoire.Check.FlowLiteral.ordered 14853269369632154268
 
-MojoGrimoire.Check.FlowLiteral.binary 14965046167851695920
+MojoGrimoire.Check.FlowLiteral.binary 7944979259846879009
 
-MojoGrimoire.Check.flowLiteral 15738800490261863229
+MojoGrimoire.Check.flowLiteral 6067727566268822519
 
-MojoGrimoire.Check.canTake 1443787267504349214
+MojoGrimoire.Check.canTake 1204952262743461286
 
-MojoGrimoire.Check.State.taking 15629380531322479015
+MojoGrimoire.Check.State.taking 13401156642865783777
 
-MojoGrimoire.Check.shortCircuit 11028467990831368069
+MojoGrimoire.Check.shortCircuit 18196642858729402467
 ```

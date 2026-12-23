@@ -121,31 +121,31 @@ the declaration, before the struct's other methods and every body.
 :::
 
 ```pins
-MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
+MojoGrimoire.Check.synthesizesFieldwise 12592860181417405521
 
 MojoGrimoire.Check.PendingStruct 6802589160569996315
 
-MojoGrimoire.Check.fieldwiseCycle 9733385760608195603
+MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
 
-MojoGrimoire.Check.resolveStruct 7285996243202930899
+MojoGrimoire.Check.resolveStruct 16026941303051815310
 
-MojoGrimoire.Check.resolveRoot 1518442268437831661
+MojoGrimoire.Check.resolveRoot 15314193178183866241
 
-MojoGrimoire.Check.waitingStruct 9746108384427962622
+MojoGrimoire.Check.waitingStruct 12513234226469487006
 
-MojoGrimoire.Check.checkFieldTypes 2784017034580109809
+MojoGrimoire.Check.checkFieldTypes 9874289879731420329
 
-MojoGrimoire.Check.queueBound 2107343105475545807
+MojoGrimoire.Check.queueBound 12401933414108398766
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 11161485953007195006
+MojoGrimoire.Check.checkTyNames 13180944727831732762
 
-MojoGrimoire.Check.checkParamNames 18284218095339045385
+MojoGrimoire.Check.checkParamNames 11021129898097405024
 
-MojoGrimoire.Check.isIndexInvalid 2146698668021203842
+MojoGrimoire.Check.isIndexInvalid 3097318758897084542
 
-MojoGrimoire.Check.indexInvalidType 2693912164791479362
+MojoGrimoire.Check.indexInvalidType 15096751451405190353
 
-MojoGrimoire.Check.argumentStructs 17205182207591674832
+MojoGrimoire.Check.argumentStructs 12963817651481485673
 ```

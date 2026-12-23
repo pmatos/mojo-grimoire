@@ -34,13 +34,15 @@ initializer's parameters when it is a type of dictionaries.
 
 ```pins
 
-MojoGrimoire.Parse.dictTypes? 11546841181503320135
+MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
-MojoGrimoire.Parse.TyEnv.fitAll 17033312777937266088
+MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
 
-MojoGrimoire.Parse.dictLiteral 7674172079146455008
+MojoGrimoire.Parse.dictLiteral 1434656406706178311
 
-MojoGrimoire.Parse.emptyBraces 6775703623710895579
+MojoGrimoire.Parse.emptyBraces 18069432371450611019
 
-MojoGrimoire.Parse.bracesValue 14122828657068958689
+MojoGrimoire.Parse.bracesValue 7951846887675977231
+
+MojoGrimoire.Parse.appliedCreation 5832479135089395709
 ```

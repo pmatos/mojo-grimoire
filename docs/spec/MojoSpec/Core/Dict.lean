@@ -34,21 +34,21 @@ a comparison of tuples whose elements lack it.
 
 ```pins
 
-MojoGrimoire.Core.isDictTy 13511875051659932201
+MojoGrimoire.Core.isDictTy 17320728090843178203
 
-MojoGrimoire.Core.entriesField 14323983811846389401
+MojoGrimoire.Core.entriesField 13470830320684516676
 
-MojoGrimoire.Core.tableField 12695213650415153508
+MojoGrimoire.Core.tableField 10718768368379415194
 
-MojoGrimoire.Core.entryValue 13309708648136841910
+MojoGrimoire.Core.entryValue 17835574313657743201
 
-MojoGrimoire.Core.dictCall 4274552373811362366
+MojoGrimoire.Core.dictCall 16917814273420483728
 
-MojoGrimoire.Core.literalMethod 5900198621594901999
+MojoGrimoire.Core.literalMethod 8295479410554209327
 
-MojoGrimoire.Core.copyingLookups 16087930300911767212
+MojoGrimoire.Core.copyingLookups 12769608295199296786
 
-MojoGrimoire.Core.constrainedLookup 17296649471486546439
+MojoGrimoire.Core.constrainedLookup 8123758007501323528
 
-MojoGrimoire.Core.constrainedMethod 3285605879850895717
+MojoGrimoire.Core.constrainedMethod 14155896599993483100
 ```

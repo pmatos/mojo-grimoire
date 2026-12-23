@@ -113,55 +113,55 @@ infinity and negating it through the wider format gives `-57344`.
 :::
 
 ```pins
-MojoGrimoire.Core.FloatNumber.zero 6780415051323441937
+MojoGrimoire.Core.FloatNumber.zero 2084810518039453573
 
-MojoGrimoire.Core.FloatNumber.isInfinite 17882088501494906726
+MojoGrimoire.Core.FloatNumber.isInfinite 18153986313762861745
 
-MojoGrimoire.Core.FloatNumber.add 4554293446105836296
+MojoGrimoire.Core.FloatNumber.add 7396613568744252069
 
-MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+MojoGrimoire.Core.FloatNumber.mul 15371773127588889796
 
-MojoGrimoire.Core.FloatNumber.div 1625199520908833931
+MojoGrimoire.Core.FloatNumber.div 9378715322203785574
 
-MojoGrimoire.Core.FloatNumber.negative 2454518145066759341
+MojoGrimoire.Core.FloatNumber.negative 17438740141439647859
 
-MojoGrimoire.Core.FloatNumber.neg 14383977424801570455
+MojoGrimoire.Core.FloatNumber.neg 5981978502572767588
 
-MojoGrimoire.Core.FloatNumber.floor 17253490704078048922
+MojoGrimoire.Core.FloatNumber.floor 4667412861529815935
 
-MojoGrimoire.Core.FloatNumber.trunc 6555843021732424034
+MojoGrimoire.Core.FloatNumber.trunc 2772416430458022421
 
-MojoGrimoire.Core.FloatNumber.truncate? 797184126097541389
+MojoGrimoire.Core.FloatNumber.truncate? 293652479579470427
 
 MojoGrimoire.Core.FloatOp 12557325195525917190
 
-MojoGrimoire.Core.FloatOp.evalLiteral 4908392795877858380
+MojoGrimoire.Core.FloatOp.evalLiteral 7360747101960458692
 
-MojoGrimoire.Core.FloatOp.evalLiteral.quotient 476276666847394847
+MojoGrimoire.Core.FloatOp.evalLiteral.quotient 9089439459402030100
 
-MojoGrimoire.Core.FloatOp.evalRounded 4181267089588374725
+MojoGrimoire.Core.FloatOp.evalRounded 5868649287421332762
 
-MojoGrimoire.Core.FloatOp.evalStored? 6681467819249665240
+MojoGrimoire.Core.FloatOp.evalStored? 5058048602851571342
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.ScalarFloat.ofIntLiteral 12938653265497734222
+MojoGrimoire.Core.ScalarFloat.ofIntLiteral 11539429923564192442
 
-MojoGrimoire.Core.FloatNumber.remainder 5136456682427802647
+MojoGrimoire.Core.FloatNumber.remainder 7620180096057050371
 
-MojoGrimoire.Core.ScalarFloat.fusedMod? 6822698528701704059
+MojoGrimoire.Core.ScalarFloat.fusedMod? 8797050287215519590
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatOp.evalRuntimeBFloat16? 17440157230137278408
+MojoGrimoire.Core.FloatOp.evalRuntimeBFloat16? 3587814093975198040
 
-MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 2013227048449548065
+MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 880342472479852467
 
-MojoGrimoire.Core.ScalarFloat.runtimeByteUnary? 14154370484919845830
+MojoGrimoire.Core.ScalarFloat.runtimeByteUnary? 13415045377646589559
 
-MojoGrimoire.Core.FloatOp.evalRuntimeByte? 13136143188392237323
+MojoGrimoire.Core.FloatOp.evalRuntimeByte? 14137082992329176340
 
-MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
+MojoGrimoire.Core.ScalarFloat.cast 12081445404907156817
 ```
