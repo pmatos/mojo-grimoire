@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
+import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.TextFunctions
@@ -12,8 +13,9 @@ The conversions that a program writes as calls of a type: `T(x)` for a
 number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 
 `T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
-`T()` is zero, and of a literal of a number it is a constant. `Bool` of
-one is a value too, not a test that the compiler knows. A struct that conforms
+and of a literal of a number it is a constant. `T()` is zero, and `NoneType()`
+is `None`. `Bool` of a number is a value too, not a test that the compiler
+knows. A struct that conforms
 to `Intable` is converted by its `__int__`, and to `Bool` by its
 `__bool__` when it conforms to `Boolable`. No other value converts to a
 number type, but the text that `Int` reads. The bounds of a number type,
@@ -69,7 +71,7 @@ hidden by a variable, and a declaration of the program takes precedence.
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
-  if let some r := vectorConversion prog f args then some r else
+  if let some r := vectorConversion prog f args <|> underivedInit? prog f args.get then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
       hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
@@ -82,6 +84,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       else some (env.numberConversion prog t e u)
     | _ => none
   | none =>
+    if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.call noneCall [], some .noneType) else
     if f != "Bool" || !builtinName prog f then none else
     match args.get with
     | [] => some (.bool false, some .bool)
@@ -89,7 +92,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u
+      else structConversion prog "Boolable" "__bool__" e u <|> u.map fun _ => (.call (noMatchName f) [e], none)
     | _ => none
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,

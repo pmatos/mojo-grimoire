@@ -19,12 +19,11 @@ time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there.
 :::
 
-:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
+:::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`. The arguments of an array's type are its elements, unless
-one is given by name.
+`noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen

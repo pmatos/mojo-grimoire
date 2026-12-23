@@ -18,8 +18,8 @@ element, made in order. Its values are copied implicitly when those of
 every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
 tuple can always be moved. `__len__` gives the number of elements. A tuple
-is written, compared for equality, ordered and hashed when all of its elements
-are.
+is written, compared for equality, ordered, hashed and made without arguments when
+all of its elements are.
 :::
 
 :::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
@@ -48,7 +48,7 @@ one of dictionaries. A $`K` that cannot be the type of a key (`keyTy`) is a
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
 *Definition: the types of tuples of a program.* A program declares every
-type of tuples that it writes and that its literals have, the types of the
+type of tuples that it writes, also as a type argument of a call, and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and

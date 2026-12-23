@@ -25,7 +25,7 @@ def widen (a k : Name) : M Unit := do
   let i := st.out.structs.findIdx (·.name == a)
   let some sd := st.out.structs[i]? | return
   let bounds := sd.conformances ++ [k]
-  let wide := { boundedType st.out "" "" bounds with name := a }
+  let wide := { archetype st.out "" "" bounds with name := a }
   let methods := (boundMethods st.out a bounds)
   set { st with
     widened := (a, k) :: st.widened

@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.dictTypes? MojoGrimoire.Parse.TyEnv.fitAll MojoGrimoire.Parse.dictLiteral
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
-expected, the first pair alone gives the types, each as a variable declared
+expected, or a type parameter is, the first pair alone gives the types, each as a variable declared
 with that value has. A key or a value that does not fit, a type that
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`.

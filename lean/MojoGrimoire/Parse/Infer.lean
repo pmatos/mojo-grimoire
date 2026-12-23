@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.PreludeFields
+import MojoGrimoire.Parse.DefaultInits
 import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
@@ -145,7 +146,7 @@ names (`renameOverloads`), then with the methods of traits
 (`supplyTraitMethods`) and each comparison default (`supplyComparisons`)
 supplied, so that each declaration of one name stands alone. -/
 def supplied (prog : Program) : Program :=
-  supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))
+  supplyComparisons (supplyTraitMethods (renameInits (supplyDefaultInits (renameOverloads prog))))
 
 /-- Infers inside every declaration of a program (`supplied`), so that
 each call of an overloaded name names the declaration it runs. The structs that the declarations

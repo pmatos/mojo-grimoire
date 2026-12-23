@@ -66,10 +66,10 @@ def F(value: T) -> T:
     return value
 "
 
-/-- `abs` of a struct. -/
-def structAbsSource : String := "
+/-- `abs` or `round` of a struct, which its method `m` gives. -/
+def structMethodSource (m : Name) : String := "
 def F(value: T) -> T:
-    return value.__abs__()
+    return value." ++ m ++ "()
 "
 
 /-- `round` of a floating-point number, to the nearest whole number or to
@@ -182,8 +182,9 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)
   | "abs", [.num (.int k)] => some (if k.signed then absSource else unsignedAbsSource)
   | "abs", [.num _] => some absSource
-  | "abs", [_] => some structAbsSource
+  | "abs", [_] => some (structMethodSource "__abs__")
   | "round", .num (.int _) :: us => some (roundIntSource (!us.isEmpty))
+  | "round", [.struct _] => some (structMethodSource "__round__")
   | "round", _ :: us => some (roundFloatSource (!us.isEmpty))
   | "divmod", .num (.int _) :: _ => some divmodIntSource
   | "divmod", _ => some divmodFloatSource

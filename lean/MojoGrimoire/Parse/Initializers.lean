@@ -52,6 +52,24 @@ def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
     sd.init.toList.map (written sd.name) ++
     if synthesizesFieldwise sd then [⟨name, ⟨name, ps, .struct sd.name, [], none, false⟩⟩] else []
 
+/-- Whether the struct `sd` takes the initializer without arguments from
+`Defaultable` (#1333): the program declares it, it conforms to that trait and declares none such, nor has
+it by `@fieldwise_init` without fields. -/
+def derivesInit (prog : Program) (sd : StructDecl) : Bool :=
+  !sd.trait && !sd.archetype && !isAppliedName sd.name && conformsTo prog (.struct sd.name) "Defaultable" &&
+    !(sd.earlierInits ++ sd.init.toList).any (·.params.length == 1) &&
+    !(sd.fieldwiseInit && sd.fields.isEmpty)
+
+/-- The construction `S()` of a struct that `Defaultable` can give no
+initializer, since a field's type is not `Defaultable`: a constraint that does
+not hold (`unmetMark`). -/
+def underivedInit? (prog : Program) (f : Name) (args : List (Expr × Option Ty)) :
+    Option (Expr × Option Ty) := do
+  guard args.isEmpty
+  let sd ← prog.structs.find? (·.name == f)
+  guard (derivesInit prog sd && !sd.fields.all (conformsTo prog ·.2 "Defaultable"))
+  return (.call (unmetMark ++ "Defaultable") [], some (.struct f))
+
 /-- The initializer that converts a value of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes
 the value and the default values of the others. -/

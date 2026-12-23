@@ -26,7 +26,8 @@ expects does not count.
 - `min` and `max` take one or more values of a type that is `Comparable`
   and `Copyable`.
 - `abs` takes a number, or a value of a struct that is `Absable`.
-- `round` takes a number, and may take an `Int`, the number of digits.
+- `round` takes a number, and may take an `Int`, the number of digits. It also
+  takes a value of a struct that is `Roundable`.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
   one type. `pow` of two numbers is the operator `**`.
 - `swap` takes two places of one type.

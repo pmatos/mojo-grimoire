@@ -33,6 +33,11 @@ constructor of an array has is `noMatchingInit`, and the names of its other
 constructors are outside the subset.
 :::
 
+:::readable MojoGrimoire.Parse.defaultArray
+*Rule: `Array[T, n]()`.* Each element is what `T()` makes. When `T` is not
+`Defaultable`, no constructor matches, `noMatchingInit`.
+:::
+
 :::readable MojoGrimoire.Parse.bindNewList
 *Definition: which calls these are.* A call of `List`, with its type written
 or not, is one of these unless the program gives the name `List` to

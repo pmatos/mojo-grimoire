@@ -26,23 +26,26 @@ change of the types and of the expressions of a declaration reaches every
 type and expression its body holds, inner ones first.
 :::
 
-:::readable MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.renameCall
+:::readable MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.construct MojoGrimoire.Parse.renameCall
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`, and `g[](x)` is `g(x)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple or the type of
 a static call `T.m(…)`, is
-renamed with the type.
+renamed with the type. The construction `T(…)` of a type parameter means what the
+construction of its type argument written in its place does: `T()` is `0` for
+`Int` and an empty list for a type of lists. The arguments of an array's type are
+its elements, unless one is given by name.
 :::
 
 :::readable MojoGrimoire.Parse.boundMethods MojoGrimoire.Parse.archetype MojoGrimoire.Parse.boundMarkers
 *Rule: what an archetype has.* The archetype of a type parameter has no
-fields and no initializer. It has every method that its bounds require,
+fields, and an initializer only under `Defaultable`, one that takes nothing. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
 archetype, the comparisons that `Equatable` and `Comparable` promise, and the
-`__len__` that `Sized` requires.
+method that a trait of the prelude such as `Sized` or `Boolable` requires.
 Its static methods are its bounds' static methods.
-Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
+Its values are copied implicitly under `ImplicitlyCopyable` or `TrivialRegisterPassable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
 :::
 

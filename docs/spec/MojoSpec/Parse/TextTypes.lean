@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.staticSource MojoGrimoire.Parse.staticDecl
 *Definition: `StaticString`.* A `StaticString` is a value that can be copied without
-being asked for, compared, hashed and written. A write gives its text.
+being asked for, compared, hashed and written, and `StaticString()` is empty. The
+language orders two of them by `<`, but the type is not `Comparable`. A write gives its text.
 :::
 
 ```pins

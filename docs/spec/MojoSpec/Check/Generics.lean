@@ -36,18 +36,23 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.preludeParents MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.conformsTo.meets MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. The
+`Movable` and `Deinitable` always. Of the prelude's traits, `Comparable`
+inherits `Equatable`, `Copyable` inherits `Movable`, and `ImplicitlyCopyable`
+inherits `Copyable`. `KeyElement` is another name for
+`Equatable & Hashable & Movable`, so a type that meets these three meets it. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
-no trait of the program. `NoneType` can be moved, copied, destroyed, written and
-made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
+no trait of the program. A number is `Sized`, with the length 1, and a `String` is
+not. `NoneType` can be moved, copied, destroyed, written and
+made without arguments, and an `Error` all of these but the last. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are. A `String` is not `Sized`.
+its elements are. A list is also `Boolable` and `Defaultable`, whatever it holds,
+and an array `Comparable` or `Defaultable` when its elements are.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound
@@ -58,10 +63,10 @@ inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 A concrete type lacks neither.
 :::
 
-:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
+:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeArgTy.preludeTy
 *Definition: a type argument.* A type argument is a type's name: a number
-type's, `Bool`, `String`, or a struct's or an archetype's, or `List[T]` or
-`Array[T, 2]` with such a name for $`T`. A literal or a trait
+type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or an archetype's, or `List[T]`,
+`Array[T, 2]`, `Optional[T]`, `Dict[K, T]` or `Tuple[K, T]` with such names for $`K` and $`T`. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::

@@ -14,7 +14,8 @@ open MojoGrimoire.Core
 /-- The text of a literal as a value. -/
 def staticSource : String := "
 @fieldwise_init
-struct StaticString(ImplicitlyCopyable, Writable, Hashable, Comparable, Boolable):
+struct StaticString(ImplicitlyCopyable, Writable, Hashable, Equatable, Boolable, Defaultable, IntableRaising,
+        FloatableRaising):
     var _text: String
 
     def write_to(self, mut writer: String):

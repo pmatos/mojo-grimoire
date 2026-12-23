@@ -90,10 +90,20 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     (fd.effect == .abiC) == (req.effect == .abiC) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
-/-- What a prelude trait of one method requires of the type `a`: `Sized` a
-`__len__` that reads the value and gives an `Int`. -/
+/-- What a prelude trait of one method requires of the type `a`, a method that
+reads the value: `Sized` a `__len__` and `Intable` an `__int__` that give an
+`Int`, `Floatable` a `__float__` that gives a `Float64`, `Boolable` a `__bool__` that gives a `Bool`, and `Absable` an `__abs__`
+and `Roundable` a `__round__` that give another value of `a`. `Roundable` also
+requires a `__round__` that takes the number of digits, which is not checked. -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
-  if k == "Sized" then some ⟨"__len__", [⟨.read, "self", .struct a⟩], .int, [], none, false⟩ else none
+  (preludeMethods.lookup k).map fun (m, t) => ⟨m, [⟨.read, "self", .struct a⟩], t.getD (.struct a), [], none, false⟩
+where
+  /-- Each such trait with its method, and what that gives, none for the type itself. -/
+  preludeMethods : List (Name × Name × Option Ty) :=
+    [("Sized", "__len__", some .int), ("Intable", "__int__", some .int),
+     ("Floatable", "__float__", some (.num (.float .float64))), ("Boolable", "__bool__", some .bool),
+     ("Absable", "__abs__", none),
+     ("Roundable", "__round__", none)]
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets

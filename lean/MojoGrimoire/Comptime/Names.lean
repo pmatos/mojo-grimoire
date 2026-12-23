@@ -92,7 +92,7 @@ def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
       return some (.value (← symbolFor (.other key) c.ty) c.ty)
     let b := archetypeName a.name k
     unless st.out.structs.any (·.name == b) do
-      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k [tr]] } }
+      set { st with out := { st.out with structs := st.out.structs ++ [archetype st.out a.name k [tr]] } }
     return some (.type (.struct b))
   | t => return some (.value (← symbolFor (unknownNorm t key) t) t)
 
