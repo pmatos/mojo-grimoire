@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of `List[T](range(…))` with one, two or three `Int` arguments (#121).
@@ -12,13 +11,7 @@ aborts on a range whose start and end lie exactly 2^63 apart, a compiler bug
 namespace MojoGrimoireTest.Parse.ListRange
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- The construct outside the subset of the program whose lines are `ls`,
 which the driver reports with exit 3. -/

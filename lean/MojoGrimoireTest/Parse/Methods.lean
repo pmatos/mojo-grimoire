@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of the two errors found from the types of a call's or an operator's
@@ -12,13 +11,7 @@ that is called (#176). Each verdict is the pinned compiler's for the program.
 namespace MojoGrimoireTest.Parse.Methods
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- A struct `S` that has no methods, then `main`, whose body is `body`. -/
 private def withS (body : List String) : List String :=

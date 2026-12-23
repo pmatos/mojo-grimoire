@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of `Self` in field types (#203), of a struct's body on the line
@@ -19,31 +18,7 @@ first errors are listed in `docs/decisions/conformance-parse-docstrings.md`.
 namespace MojoGrimoireTest.Parse.StructBodies
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- How the driver reads the program whose lines are `ls`. -/
-private def readLines (ls : List String) : Except ReadError Program :=
-  parseSubset ("\n".intercalate ls)
-
-/-- The outcome of a run of the program whose lines are `ls`, once read as
-the driver reads it; `none` when it is not read. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match readLines ls with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
-
-/-- Whether the program whose lines are `ls` is a syntax error at the line
-`n` with the message `m`. -/
-private def syntaxErr (ls : List String) (n : Nat) (m : String) : Bool :=
-  match readLines ls with
-  | .error (.syntax e) => e == ⟨n, m⟩
-  | _ => false
-
-/-- Whether the program whose lines are `ls` is outside the subset as the
-construct `m`, at the line `n`. -/
-private def outside (ls : List String) (n : Nat) (m : String) : Bool :=
-  match readLines ls with
-  | .error e => e == .outside ⟨n, m⟩
-  | .ok _ => false
+open MojoGrimoireTest.SourceLines
 
 /-- A `main` that prints `1`, after the struct whose lines are `ls`. -/
 private def withMain (ls : List String) : List String := ls ++ ["def main():", "    print(1)"]

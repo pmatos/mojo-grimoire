@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of an explicit `xs^.__deinit__()` of a list (#1222): it consumes `xs`
@@ -9,13 +8,7 @@ and destroys its elements, first first, before the next statement.
 namespace MojoGrimoireTest.Parse.ListDeinit
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- A struct that prints its value when it is destroyed, a struct that holds
 a list, and functions that destroy a list through each convention. -/

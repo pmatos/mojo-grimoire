@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of `p.copy()` on a list or an array whose elements cannot be copied
@@ -14,13 +13,7 @@ compiler's for the program.
 namespace MojoGrimoireTest.Parse.SequenceCopy
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- A struct `C` that can be copied, a struct `I` that is implicitly
 copyable, and a struct `M` that cannot be copied, then `main`, whose body

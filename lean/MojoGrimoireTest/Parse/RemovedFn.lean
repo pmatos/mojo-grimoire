@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of `fn`, which the compiler removed (#434). The pinned compiler fails
@@ -13,10 +12,7 @@ the compiler.
 namespace MojoGrimoireTest.Parse.RemovedFn
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- How the driver reads the program whose lines are `ls`. -/
-private def readLines (ls : List String) : Except ReadError Program :=
-  parseSubset ("\n".intercalate ls)
+open MojoGrimoireTest.SourceLines
 
 /-- Whether the program whose lines are `ls` is a syntax error at the line
 `n`, for its `fn`. -/
@@ -24,13 +20,6 @@ private def removedAt (ls : List String) (n : Nat) : Bool :=
   match readLines ls with
   | .error e => e == .syntax ⟨n, "`fn` has been removed; use `def` instead"⟩
   | .ok _ => false
-
-/-- The outcome of a run of the program whose lines are `ls`, once read as
-the driver reads it; `none` when it is not read. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match readLines ls with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
 
 -- A free function, `main` itself, and one declared after `main`.
 #guard removedAt ["fn g(n: Int) -> Int:", "    return n", "def main():", "    print(g(1))"] 1

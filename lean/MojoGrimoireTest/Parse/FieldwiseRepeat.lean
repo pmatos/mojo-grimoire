@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of an explicit `__init__` of a `@fieldwise_init` struct (#449). One that
@@ -19,17 +18,7 @@ pin rejects.
 namespace MojoGrimoireTest.Parse.FieldwiseRepeat
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- How the driver reads the program whose lines are `ls`. -/
-private def readLines (ls : List String) : Except ReadError Program :=
-  parseSubset ("\n".intercalate ls)
-
-/-- The outcome of a run of the program whose lines are `ls`, once read as
-the driver reads it; `none` when it is not read. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match readLines ls with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- Whether the program whose lines are `ls` is read, and its last
 `__init__` is no repeat of the synthesized initializer, nor a replaced one:

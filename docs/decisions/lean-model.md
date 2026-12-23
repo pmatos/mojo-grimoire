@@ -13,7 +13,9 @@ for the generators of programs and the property tests. The model,
 has seven libraries and an executable:
 
 - `MojoGrimoire`, the model;
-- `MojoGrimoireTest`, its tests;
+- `MojoGrimoireTest`, its tests. A test of a program that it writes as a
+  list of lines reads and runs it with `MojoGrimoireTest.SourceLines`, not
+  with a copy of those definitions;
 - `MojoGrimoireCheck`, which runs the axiom check, and
   `MojoGrimoireCheckImports`, the module it imports, which Lake generates;
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from

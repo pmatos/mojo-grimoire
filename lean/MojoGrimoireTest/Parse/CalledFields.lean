@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of a field called as a method, `p.f(…)` (#196). The compiler finds the
@@ -12,13 +11,7 @@ compiler's for the program.
 namespace MojoGrimoireTest.Parse.CalledFields
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- A struct `T` with the field `n` and the members `ms`, a struct `S`
 whose field `x` has the type `ty`, and its field `t` a `T`, then the

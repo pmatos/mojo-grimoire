@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of `break` and `continue` (#276): where they go, the values that die
@@ -11,13 +10,7 @@ programs of `tests/conformance/` named beside it.
 namespace MojoGrimoireTest.Check.LoopExit
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- The outcome of a run of the program whose lines are `ls`; `none` when
-it is not read. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- A struct `D` that prints its value when it dies, then the lines `ls`. -/
 private def withD (ls : List String) : List String :=

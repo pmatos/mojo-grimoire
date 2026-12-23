@@ -1,5 +1,4 @@
-import MojoGrimoire.Parse.Subset
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.SourceLines
 
 /-!
 Tests of `List[T](e)` with one argument that is a list or an array of `T`
@@ -10,13 +9,7 @@ Tests of `List[T](e)` with one argument that is a list or an array of `T`
 namespace MojoGrimoireTest.Parse.ListFromIterable
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
-
-/-- Parses and runs the program whose lines are `ls`, as the driver does; a
-syntax error, or a construct outside the subset, gives `none`. -/
-private def runLines (ls : List String) : Option Outcome :=
-  match parseSubset ("\n".intercalate ls) with
-  | .ok prog => some (run prog 100000)
-  | .error _ => none
+open MojoGrimoireTest.SourceLines
 
 /-- The body of `main` once the program whose lines are `ls` is parsed. -/
 private def mainBody (ls : List String) : Option (List Stmt) :=
