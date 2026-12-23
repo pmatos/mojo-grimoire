@@ -158,7 +158,7 @@ MojoGrimoire.Elab.placeTyOf 17992904262201940390
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
-MojoGrimoire.Elab.locSlots 15057018161554307645
+MojoGrimoire.Elab.locSlots 13070147069435086068
 
 
 MojoGrimoire.Elab.originArgs 14483127094532015941
@@ -169,7 +169,7 @@ MojoGrimoire.Elab.expandPlace 490745897993903942
 
 MojoGrimoire.Elab.isListPlace 1897012950780344559
 
-MojoGrimoire.Elab.refPlaces 1360753415248275700
+MojoGrimoire.Elab.refPlaces 6416445884814175061
 
 
 MojoGrimoire.Elab.originPlaces 9783603065399544989
@@ -190,7 +190,7 @@ MojoGrimoire.Elab.callModes 11805538651410263474
 
 MojoGrimoire.Elab.readsOnce 590306458167656810
 
-MojoGrimoire.Elab.methodModes 2548671712486782757
+MojoGrimoire.Elab.methodModes 1616756978926234599
 
 
 MojoGrimoire.Elab.refTarget 7641839869182420985
