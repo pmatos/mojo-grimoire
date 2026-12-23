@@ -24,8 +24,10 @@ One PR moves the pin. It starts only when
    repository for the old version: `AGENTS.md`, `README.md`,
    [conformance.md](conformance.md#running-the-reference-compiler) and Lean
    comments name it too. Keep it where it records history.
-2. Record the suite again with `scripts/conformance.py record`, then the
-   programs of `tests/gm/` and `tests/sweep/`, which it takes only by name.
+2. Record the suite again with `scripts/conformance.py record --batch`
+   ([programs built together](#programs-built-together)), then the
+   programs of `tests/gm/`, which it takes only by name, and `tests/sweep`,
+   a directory that it takes whole.
    A program that `record` refuses keeps its old result, so compare its list
    of refused programs: each is a compiler bug or a program to change.
 3. Add a pattern for each diagnostic that has no class. A message that fits
@@ -35,7 +37,7 @@ One PR moves the pin. It starts only when
    with `scripts/conformance_statements.py record`, which took 40 minutes for
    this pin. It writes nothing while a diagnostic has no class.
 4. Run the [level sweep](conformance.md#optimization-levels),
-   `scripts/conformance.py levels`.
+   `scripts/conformance.py levels --batch`.
 5. Run `scripts/conformance_rejections.py record`, which builds each program
    of [the parse rejections](#parse-rejections) again and lists each first
    error that changed, and then its `check`. Correct the pages' tables.
@@ -220,7 +222,8 @@ on 2026-12-17 (#1503) where it runs and what it may install.
   each wheel against the sha256 that the index gives and prints it. A move
   of the pin still needs approved hashes.
 - Nine jobs install the pin and the nightly. Eight each build an eighth of
-  the programs on the nightly, at the default level and at `-O0`; the ninth
+  the programs on the nightly, at the default level and at `-O0`, most of
+  them [together](#programs-built-together); the ninth
   builds every compiler bug's reproducer on both compilers, at both levels,
   and writes to its log, for each and each level, whether it changed.
   Each job may only read the repository and holds no secrets. The
@@ -244,3 +247,46 @@ the pin disagree, as D-0029's do, is compared by outcome and class only.
 Nothing the run produces is recorded: a change that matters gets its own
 issue or a probe under `tests/sweep/` (ADR-2026-12-17-0750), and the pin
 moves only as described above.
+
+## Programs built together
+
+On 2026-12-23 the suite and the sweep held 46,619 programs, and five of the
+eight shares of the weekly run did not finish in 150 minutes. Nearly all of the
+time went to about 28,000 programs that finish: each took about 4 seconds of
+processor time at each level, most of it for what every program needs, while a
+rejection takes a fifth of a second. A build of 200 programs takes about as
+long as five builds of one.
+
+So `scripts/conformance_batch.py` answers one question for many programs at
+once: does the new compiler repeat the recorded result? A batch vouches for a
+program in two steps:
+
+1. The compiler accepts it as a module of a package (`mojo precompile`), where
+   it checks every declaration.
+2. In one binary for the whole batch, with each program's text unchanged, its
+   `main`, run in a process of its own, prints the recorded lines, leaves the
+   recorded files and exits with 0. This holds at each level that the command
+   compares.
+
+The first step is needed. A build checks only what `main` needs of a module
+that it imports: of 441 programs that the pinned compiler rejects, 67 built in
+a batch without an error.
+
+A batch never gives a new result. Every program that it does not vouch for is
+built by itself, as before: one that prints other lines, that the compiler
+rejects, or that was in a batch that crashed the compiler and was too small to
+halve again. So are the programs that do not fit: those with a recorded
+rejection or failure, several files, input or flags of their own, and those
+that a ruled compiler bug names.
+
+What is left is a change that shows only when a program is built by itself,
+such as other code from the optimizer. So one in 20 of the programs that the
+batches vouch for is built by itself too, others each week, and the report
+says how many of them changed. If any did, run again with `--batch 0`, which
+builds every program by itself. `record --batch` does the same with one in 20,
+and fails when one of them changed.
+
+Rejected: rejected programs in batches, which would save little, since they are
+fast by themselves, and whose first error could come out in another order. Also
+rejected: all programs of a batch in one process, where a crash hides the rest
+and one program can change the memory that the next one finds.
