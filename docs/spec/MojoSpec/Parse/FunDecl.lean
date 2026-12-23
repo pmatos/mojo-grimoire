@@ -64,6 +64,9 @@ A parameter of type `Some[Writer]`, or of a type parameter bounded by
 Each function is recorded with the lines where the statements of its
 body start, the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for overload resolution and the permission to propagate errors.
+A result that is a view names its origin in its type, as in
+`-> Span[Int, origin_of(xs[0])]`. In `ref [s.origin] T`, `s` is a parameter
+that is a view.
 :::
 
 :::readable MojoGrimoire.Parse.marker
@@ -99,19 +102,22 @@ that a call with one positional argument can run: it has a parameter after
 ```pins
 MojoGrimoire.Parse.conv 4740833896655282638
 
-MojoGrimoire.Parse.params 3084063910386626967
+MojoGrimoire.Parse.params 18151906461572481400
 
-MojoGrimoire.Parse.originNames 17112415663723282953
+
+
+MojoGrimoire.Parse.originNames 14657050793379829614
 
 MojoGrimoire.Parse.bounds 8568786737113364919
 
 MojoGrimoire.Parse.typeParams 18372649594283099984
 
-MojoGrimoire.Parse.funDecl 10436803604447420266
+MojoGrimoire.Parse.funDecl 1223963396239444836
 
 MojoGrimoire.Parse.keywordInit 16924574830394306281
 
-MojoGrimoire.Parse.marker 4518282160915454596
+
+MojoGrimoire.Parse.marker 5872973394124650418
 
 MojoGrimoire.Parse.MethodDecorator 15226193887309229663
 

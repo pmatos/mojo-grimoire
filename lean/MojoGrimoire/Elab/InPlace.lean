@@ -59,7 +59,7 @@ def borrowArgs (ctx : Ctx) : List Expr → List Bool → List (List Place × Boo
 its arguments, the receiver of a method first: those of the places among
 them and of the references they return (`byRefPlaces`). -/
 def byRefPlaces (ctx : Ctx) (sig : Signature) (args : List Expr) : List Place :=
-  ((borrowArgs ctx args (sig.allParams.map (passedByValue ctx.prog))).filter (!·.2)).foldl
+  ((borrowArgs ctx args (sig.allParams.map (readsOnce ctx.prog))).filter (!·.2)).foldl
     (fun acc d => union acc d.1) []
 
 /-- The places that the value `e` of an assignment reads while it builds the

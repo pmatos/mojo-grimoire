@@ -58,6 +58,7 @@ import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.SubsetTyped
+import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
@@ -201,6 +202,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Members and calls that the types find" MojoSpec.Parse.SubsetTyped (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
 

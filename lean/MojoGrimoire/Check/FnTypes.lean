@@ -94,10 +94,19 @@ def fnConverts : Ty → Ty → Bool
   | .fn ps r x, .fn qs u y => paramsRenamed ps qs && r == u && x == y
   | _, _ => false
 
+/-- Whether `actual` and `expected` are views of elements of one type,
+whatever each may do to them (#1225). What the view was taken from decides
+whether it can be passed as one that changes them. -/
+def viewConverts : Ty → Ty → Bool
+  | .listIter t (.view _), .listIter u (.view _) => t == u
+  | _, _ => false
+
 /-- Whether a value of type `actual` converts implicitly to `expected`:
-a function as `fnConverts` says, or a literal to a `String` (#238). -/
+a function as `fnConverts` says, a literal to a `String` (#238), or a view
+as `viewConverts` says. -/
 def converts (actual expected : Ty) : Bool :=
-  fnConverts actual expected || (actual matches .str _) && expected == .string
+  fnConverts actual expected || (actual matches .str _) && expected == .string ||
+    viewConverts actual expected
 
 /-- Whether a value of type `actual` fits `expected`: of that type, a
 function's name that converts to it (`nameConverts`), or a value that

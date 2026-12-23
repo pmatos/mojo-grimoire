@@ -38,6 +38,7 @@ index or slice receives its own diagnostic. A list has `__add__`, `__mul__`, `__
 it declares and those its comparison traits supply. A function value has
 `__call__` only. `None` has none, nor has $`?`. A quoted literal has
 the members of its own type (`literalHasMember`).
+A view has `__eq__`, `__ne__` and `__bool__`.
 :::
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
@@ -91,6 +92,7 @@ literal is tested as the `String` that it becomes when it is chosen
 The truth tests of a number, a String and a list depend on whether
 the number is nonzero, the String contains text or the list contains
 elements.
+A view is tested as a list is.
 :::
 
 :::readable MojoGrimoire.Check.decidingTy MojoGrimoire.Check.binaryTy MojoGrimoire.Check.unaryTy
@@ -209,7 +211,7 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 7609017347981016318
+MojoGrimoire.Check.hasMethod 10180643357037709369
 
 MojoGrimoire.Check.binaryMethod 5500291078455933964
 
@@ -225,7 +227,7 @@ MojoGrimoire.Check.binaryResult 1617513343782405464
 
 MojoGrimoire.Check.testedSame 7349263070335751253
 
-MojoGrimoire.Check.builtinTested 9682530023343788218
+MojoGrimoire.Check.builtinTested 8695270851864399858
 
 MojoGrimoire.Check.testable 12644706905414962643
 

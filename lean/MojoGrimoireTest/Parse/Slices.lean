@@ -4,9 +4,8 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the slices of a `List` (#1225). A strided slice gives a new list, and
-an assignment to any slice is rejected. A contiguous slice whose parts fit is
-outside the subset, as are the slices of other values that the compiler
-accepts or reports with no class. Each verdict is the pinned compiler's for
+an assignment to any slice is rejected. The slices of other values that the
+compiler accepts or reports with no class are outside the subset. Each verdict is the pinned compiler's for
 the program.
 -/
 
@@ -119,14 +118,12 @@ private def roundTrip (body : List String) : Bool :=
 #guard rejects ["xs[True:] = 1"] (.noMatchingMethod "__getitem__")
 #guard rejects ["xs[::True] = 1"] (.noMatchingMethod "__getitem__")
 
--- Outside the subset: a contiguous slice that fits, a slice of another
--- value, a trailer on a slice, and a `ref` bound to a slice.
-#guard outside ["print(xs[0:2])"]
-#guard outside ["print(xs[:])"]
-#guard outside ["print(xs[0:2:])"]
-#guard outside ["print(xs[0:len(xs)])"]
-#guard outside ["print(xs[0:2:nothing()])"] ["def nothing():", "    pass"]
-#guard outside ["var a = [1, 2, 3]", "print(a[0:2])"]
+-- A contiguous slice gives a view (`MojoGrimoireTest.Parse.Views`), also
+-- with a step that is omitted.
+#guard prints ["print(xs[0:2:])", "print(xs[0:len(xs)])"] ["[1, 2]", "[1, 2, 3]"]
+#guard prints ["print(xs[0:2:nothing()])"] ["[1, 2]"] ["def nothing():", "    pass"]
+
+-- Outside the subset: a slice of another value, and a trailer on a slice.
 #guard outside ["var k = 1", "print(k[0:1])"]
 #guard outside ["var k = 1", "print(k[0:1:1])"]
 -- A member of a slice is a place in the temporary that holds it (#1599).

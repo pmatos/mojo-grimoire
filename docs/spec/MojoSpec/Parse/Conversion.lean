@@ -29,13 +29,15 @@ A list literal of one element converts as that element does.
 Any other value has no conversion, and the program is rejected.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.conversion (pin := MojoGrimoire.Parse.numberCallee?)
+:::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
 zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings.
 `Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`).
+`Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
+of them.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
@@ -51,11 +53,14 @@ MojoGrimoire.Parse.TyEnv.numberConversion 3890701871086120715
 
 MojoGrimoire.Core.Number.ofInt 864531371149240249
 
-MojoGrimoire.Parse.TyEnv.conversion 12378915165823873902
+MojoGrimoire.Parse.TyEnv.conversion 8849745840472262444
+
 
 MojoGrimoire.Parse.numberCallee? 17556078145968708453
 
 MojoGrimoire.Parse.TyEnv.typeMember 5697011972897663568
 
 MojoGrimoire.Parse.numberBound 18182399455066696346
+
+MojoGrimoire.Parse.elementsConversion 15377042160810810423
 ```

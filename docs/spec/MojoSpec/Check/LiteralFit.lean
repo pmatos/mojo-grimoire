@@ -141,7 +141,7 @@ MojoGrimoire.Check.literalElem 15799041966533397288
 
 MojoGrimoire.Check.emptyFirst 1672097736247945972
 
-MojoGrimoire.Check.holdsEmpty 14921876067730596288
+MojoGrimoire.Check.holdsEmpty 3745421227713597359
 
 MojoGrimoire.Check.iterableLiteralTy 15562621940457579731
 

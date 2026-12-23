@@ -214,13 +214,29 @@ copy and `M` can only move.
   `l`, an array `a` and a view `s`, each of three elements.
 - `lf_`, `qd_`: lifetimes; `iv_`, `hu_`, `vm_`: invalidation; `ex_`, `al_`,
   `qi_`: aliasing; `mt_`: what can be changed, and views as parameters.
+- `li_`: list literals where a view is expected, with the functions that
+  `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
   `mx_`: mixes; `r_N`: random functions.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 809 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 880 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model does not have `Span` yet: it agrees on 15 of
-them, and the others are in the two folders' `behind.json` under #1225. Step
-4 is the model's change.
+each result. The model has the rule: it agrees on 771 of them. The other 109
+are in the two folders' `behind.json` under #1225. They wait for:
+
+- slices of structs, `Slice` values and `Optional` bounds (`sl_*`), 27, which
+  are the next step;
+- structs with parameters for an origin, `import`, and the name `Span` used
+  as a type of its own, as in `Span([1, 2])`;
+- conditional expressions that give a view, and a view declared with no
+  initial value;
+- slices of literals and of transferred lists, such as `[1, 2][1:]` and
+  `(xs^)[0:]`, and a slice as a statement of its own;
+- a parameter written `ref s: Span[Int, _]`, which takes only a view
+  (`li_ref`, `li_ref_list`): the model converts a list for it;
+- a literal passed as a view, an element of which a later argument changes
+  or moves (`li_late*`);
+- a list or a tuple of views;
+- `reversed`, `enumerate`, `sort`, `swap`, `max` and `repr`.

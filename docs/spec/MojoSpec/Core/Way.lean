@@ -58,7 +58,7 @@ MojoGrimoire.Core.Way.all 8128043428472164981
 
 MojoGrimoire.Core.wayCopies 9728392682931397231
 
-MojoGrimoire.Core.wayCopy 4923717458205018460
+MojoGrimoire.Core.wayCopy 17266382312292512002
 
 MojoGrimoire.Core.Way.name 11837851391655327398
 

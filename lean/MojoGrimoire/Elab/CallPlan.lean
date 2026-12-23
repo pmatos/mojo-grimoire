@@ -60,7 +60,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         if os.contains prm.name then
           union (match (generalizing := false) prm.conv, e with
             | .owned, .transfer q => ctx.sl.of q
-            | .owned, _ => []
+            | .owned, _ => if isView prm.ty then p.slots else []
             | _, _ => p.slots) next
         else next
     direct := fun ms =>

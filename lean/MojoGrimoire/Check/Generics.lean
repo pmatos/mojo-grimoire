@@ -224,13 +224,17 @@ def heldTy? (prog : Program) (t : Ty) : Option Ty :=
 
 /-- The type parameters `arch`, bound as `binds`, with those that the
 parameter type `p` holds and `binds` lacks bound as the type `u` of an
-argument has them: `p` is one itself, or a type of tuples as `u` is, of
-which each element binds, `fuel` levels deep. -/
+argument has them: `p` is one itself, a type of tuples as `u` is, of
+which each element binds, or the type of a view, which binds what the
+elements of `u` are (#1225), `fuel` levels deep. -/
 def bindTypes (prog : Program) (arch : List Name) :
     Nat → List (Name × Ty) → Ty → Ty → List (Name × Ty)
   | 0, binds, _, _ => binds
   | fuel + 1, binds, p, u =>
     match p, tupleTypes? prog p, tupleTypes? prog u with
+    | .listIter p (.view _), _, _ => match u with
+      | .list u | .array u _ | .listIter u (.view _) => bindTypes prog arch fuel binds p u
+      | _ => binds
     | .struct a, none, _ =>
       if arch.contains a && (binds.lookup a).isNone then binds ++ [(a, u)] else binds
     | _, some ps, some us =>
@@ -242,7 +246,7 @@ def bindTypes (prog : Program) (arch : List Name) :
 types `ts` of its arguments, with its parameters (a method's after its
 receiver, `genericParams`) and its result: each type
 parameter takes the type of the first argument whose parameter has its
-type, or holds it as an element of a tuple (`bindTypes`), an integer
+type, or holds it as an element of a tuple or a view (`bindTypes`), an integer
 literal's as an `Int`. When the arguments are as many as
 the parameters and each type parameter is bound to a type that meets its
 bounds, the instance is that of those types; when one is left unbound, it

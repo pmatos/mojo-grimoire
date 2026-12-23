@@ -67,7 +67,7 @@ MojoGrimoire.Parse.InferredPlace.read 16096649800362204500
 
 MojoGrimoire.Parse.TyEnv.indexInfo 16357417819368912908
 
-MojoGrimoire.Check.subscriptType 11575161715870603419
+MojoGrimoire.Check.subscriptType 16676270499933838808
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 

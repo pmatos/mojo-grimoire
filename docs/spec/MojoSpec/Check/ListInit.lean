@@ -71,6 +71,7 @@ when the list element type is `Int`. In particular, a range whose
 arguments resolve to `Bool` is rejected before the numeric constraint
 on the range would be checked. Storage used for the last time to
 construct the range ends once its arguments are read (`wrappedDrops`).
+A view also supplies its elements, which must be copyable.
 :::
 
 ```pins
@@ -80,7 +81,7 @@ MojoGrimoire.Check.readInitReceiver 6760113957842122373
 
 MojoGrimoire.Check.misfitFirstIn 14765599745113789294
 
-MojoGrimoire.Check.checkListSource 7503073297226420153
+MojoGrimoire.Check.checkListSource 9094026626419259176
 
 MojoGrimoire.Check.finishRangeLoads 6313423009241839709
 ```

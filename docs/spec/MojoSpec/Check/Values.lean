@@ -42,6 +42,7 @@ pack unresolved gives `typeMismatch` (`unresolvedPrint`). The arguments'
 own expressions are typed first. For example, `print([], zz)` reports
 an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
+A view that is printed is read where it stands.
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
@@ -72,6 +73,8 @@ of the type reports it. An assignment of either literal
 types its place first.
 In the type phase, which skips that literal's failure, it initializes the
 value with no other check.
+A variable whose value is a view is bound as a reference to the elements
+that the view shows.
 :::
 
 :::readable MojoGrimoire.Check.checkReturnValue
@@ -84,7 +87,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 7065650413709393334
 
-MojoGrimoire.Check.checkPrintArg 7228653134292657979
+MojoGrimoire.Check.checkPrintArg 5109108532731980652
 
 MojoGrimoire.Check.printable 394578785866903474
 
@@ -92,7 +95,7 @@ MojoGrimoire.Check.argOwn 2900397035271679088
 
 MojoGrimoire.Check.valueOwn 8458972431141058320
 
-MojoGrimoire.Check.checkInitValue 8028638308878267032
+MojoGrimoire.Check.checkInitValue 18263216357446792978
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 

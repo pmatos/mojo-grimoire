@@ -74,6 +74,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   let started ← resolveParams prog fd.name [] started fd.params
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
+  if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
   resolveConformances prog (tyStructs fd.result)
   resolveReached prog started (containerStruct fd.result)
 

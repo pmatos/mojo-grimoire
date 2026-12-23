@@ -53,6 +53,9 @@ inductive Value where
   /-- A borrowed traversal retains the source location and its original
   length. A copy shares that location but owns its own snapshot. -/
   | listIter (origin : Ref) (length : Nat) (reverse : Bool)
+  /-- A view of the `length` elements from `start` of the list or array at
+  `origin`, which it does not hold (#1225). -/
+  | view (origin : Ref) (start length : Nat)
   | none
   | uninit
   | fn (name : Name)

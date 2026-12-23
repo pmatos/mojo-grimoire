@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.OutsideKeywords
@@ -31,8 +32,9 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
 - a use of a member of a number that the model has no operation for, such as
   `x.__add__(y)` or `x.reduce_max()`, and a conversion `T(…)` of several
   values (#1331);
-- a slice that the model does not run (#1225): a slice of a list with no
-  step, which gives a `Span`; one of any other value that may have it; and a
+- a slice that the model does not run (#1225): one of a struct that
+  declares a getter, and of any other value that may have it but a list, an
+  array and a view; and a
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
   fit is left to the checker.
 
@@ -124,29 +126,17 @@ def outsideValueLoop := "a `for ref` loop over a member of a call that returns a
 subset. -/
 def outsideValueTransfer := "a transfer out of a member of a call that returns a value"
 
-/-- Whether a part of a slice of type `t` fits one, or has no type. -/
-def sliceBoundFits : Option Ty → Bool
-  | none | some .int | some .noneType | some .unknown => true
-  | _ => false
-
 /-- The construct outside the subset that the slice `m` of the place `p`
-with the parts `args` is (#1225). A contiguous slice of a list whose parts
-fit gives a `Span`, which the model lacks; one whose parts do not fit is
-the checker's error. The slices of an array and of other values, but for
-those that the compiler rejects for their type, are not modelled either. -/
+is (#1225). A slice of a list, an array or a view is the checker's. The
+slices of other values, but for
+those that the compiler rejects for their type, are not modelled. -/
 def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receiver : Option Ty)
-    (m : Name) (args : List Expr) : Option String :=
-  (sliced m).bind fun s =>
+    (m : Name) : Option String :=
+  (sliced m).bind fun _ =>
     let other := some "a slice of a value that is not a `List`"
     match receiver with
-    | some (.list _) =>
-      if (sliceOf m).isSome && !s.strided &&
-          args.all fun a => !(a matches .list ..) &&
-            sliceBoundFits (inferExpr sc.prog env .unknown a).2 then
-        some "a contiguous slice, which gives a `Span`" else none
-    | some (.array ..) => if s.strided then none else other
+    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) | some .bool | some .noneType => none
     | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
-    | some .bool => none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
 
@@ -168,8 +158,15 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     Option String × Option Ty :=
   let (found, t) := receiver
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
-  (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
+  (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
+
+/-- A variable of a view with no first value is outside the subset (#1225):
+nothing tells which elements it may show. -/
+def outsideLateView := "a variable of a view with no initial value"
+
+/-- A conditional expression that gives a view is outside the subset (#1225). -/
+def outsideViewConditional := "a conditional expression with a view as one of its values"
 
 mutual
 /-- The first construct outside the subset and the type of the place.
@@ -209,6 +206,10 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []
     Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
+  | .call "$if" [c, a, b] =>
+    if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
+      some outsideViewConditional
+    else Expr.listTypedOutside sc env [c, a, b] []
   | .call f args =>
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
@@ -227,7 +228,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
   | [] => none
-  | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|>
+  | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|> env.lateLiteral sc.prog e es <|>
       Expr.listTypedOutside sc env es params.tail
 end
 
@@ -262,6 +263,7 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .decl _ (.struct "range") (some e) =>
     if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
     else Expr.typedOutside sc env e
+  | .decl _ (.listIter _ (.view _)) none => some outsideLateView
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: _)) =>
