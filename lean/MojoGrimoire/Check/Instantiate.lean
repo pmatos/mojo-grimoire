@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Program
-import MojoGrimoire.Check.TypePhase
+import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.ReachedBodies
@@ -351,8 +351,7 @@ files, the flow phase leaves out the bodies that the main file does not
 reach (`flowPart`). -/
 def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
     Except Rejection Unit := do
-  let missing ← checkTypes terms strict
-  checkTraitRequirements terms
+  let missing ← checkDecls terms strict
   let (reached, kept) := flowPart terms
   checkFlow reached strict (missing.filter (kept ·.decl))
   checkSplitParts bodies.get

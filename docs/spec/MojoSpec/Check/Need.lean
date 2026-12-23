@@ -1,0 +1,125 @@
+import VersoManual
+import MojoGrimoire.Check.Need
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.Need`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "What a statement needs: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A program with two errors shows only one of them, so it matters which is
+met first. A declaration is looked at where something first needs it, and
+only as far as that use needs it. In the program below the body of `f` holds
+an error, a `Bool` that is 3. Yet the error reported is the unknown type
+`Nope`, because calling `g` needs the signature of `g`, and the call comes
+first.
+
+```
+def f():
+    g(1)
+    var q: Bool = 3
+
+def g(a: Nope):
+    pass
+```
+
+Without the call, the error of `q` would be reported.
+
+:::readable MojoGrimoire.Check.Need
+*Definition: a need.* A use needs one of four things. A name that is no
+variable needs what it declares: all overloads of a function, up to their
+signatures, or the traits of a struct. A written type needs the same of the
+names in it. A value that is made, copied, transferred or converted needs
+what its struct holds: its fields and its initializers. A use of a member
+needs that too, and then the member, with all its overloads. No use needs
+the body of a function.
+:::
+
+:::readable MojoGrimoire.Check.valueTy MojoGrimoire.Check.calledParams
+The needs of a use depend on the type of the value it uses, and on the
+parameters of what it calls.
+:::
+
+:::readable MojoGrimoire.Check.operandNeeds MojoGrimoire.Check.givenNeeds MojoGrimoire.Check.passedNeeds
+*Rule: what values need.* An operator needs its method of the struct on
+either side. `var t = s` needs what the struct of `s` holds when `s` may be
+copied implicitly; when it may not, that is the error. `var t = s^` and
+`var t: S = 1` need it as well. A value that a call returns needs nothing
+more where it is stored, as in `var t = h()`. An argument needs nothing when
+it is only read, or transferred to a parameter of its type. It needs what the
+struct holds when a `var` parameter takes a copy, or when it is converted.
+:::
+
+:::readable MojoGrimoire.Check.soughtName MojoGrimoire.Check.failedCall
+A call that fits none of the overloads, or more than one, needs them all the
+same. It is an error where it stands, so in `f(1, 2) and g(1)`, where `f`
+takes one argument, an error in the signature of `g` comes later.
+:::
+
+:::readable MojoGrimoire.Check.Expr.needs MojoGrimoire.Check.Expr.argNeeds MojoGrimoire.Check.Place.needs
+*Rule: the needs of an expression.* The needs of an expression come in the
+order of the text. A call needs the function before its arguments, so in
+`g(zz)` an error in the signature of `g` comes before the unknown `zz`. An
+operator needs its method after both operands. In `s[i]` the receiver comes
+first, then `__getitem__` and then `i`, and `s[i] = v` needs `__setitem__`
+right after `__getitem__`. A list or a tuple needs what
+its elements' struct holds, whatever the elements are. The length of a list
+and its elements by index need it too.
+:::
+
+:::readable MojoGrimoire.Check.Stmt.needs MojoGrimoire.Check.blockNeeds MojoGrimoire.Check.bodyNeeds
+*Rule: the needs of a statement.* A declaration needs the names in its type,
+then its value. A value that stands alone as a statement needs what its
+struct holds, while `_ = s` and `ref r = s` do not. A condition needs the
+`__bool__` of a struct. `var s: S` alone needs only the traits of `S`. The
+statements of a body have their needs in the order of the text, those of a
+nested block after the condition over it.
+:::
+
+:::readable MojoGrimoire.Check.firstStmts
+The first statements of a body are counted in the same order, those inside a
+statement right after it. The shortest beginning of a body that has an error
+ends in the statement that holds it.
+:::
+
+```pins
+
+MojoGrimoire.Check.Need 7843021524781155607
+
+MojoGrimoire.Check.valueTy 7053433057242072825
+
+MojoGrimoire.Check.calledParams 14806100167513782190
+
+MojoGrimoire.Check.operandNeeds 12214272913061775752
+
+MojoGrimoire.Check.givenNeeds 3664676213309800121
+
+MojoGrimoire.Check.passedNeeds 659221633131222713
+
+MojoGrimoire.Check.soughtName 9265087179436972522
+
+MojoGrimoire.Check.Expr.needs 2984493618936121281
+
+MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
+
+MojoGrimoire.Check.Place.needs 9192623721791890933
+
+MojoGrimoire.Check.Stmt.needs 15964279189533466527
+
+MojoGrimoire.Check.blockNeeds 5824310720797838410
+
+MojoGrimoire.Check.bodyNeeds 1291219079938197503
+
+MojoGrimoire.Check.firstStmts 18172056266792784851
+
+MojoGrimoire.Check.failedCall 16312287522934768971
+```

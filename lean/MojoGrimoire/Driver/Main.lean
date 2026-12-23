@@ -68,7 +68,6 @@ def CheckError.className : CheckError → String
   | .invalidConvention .. => "invalidConvention"
   | .invalidSelf .. => "invalidSelf"
   | .notAMethod .. => "notAMethod"
-  | .noInitializer .. => "noInitializer"
   | .uninitializedUse .. => "uninitializedUse"
   | .implicitCopy .. => "implicitCopy"
   | .notCopyable .. => "notCopyable"
