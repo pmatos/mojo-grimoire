@@ -90,7 +90,26 @@ subscript with a setter is changed in a copy, which is then stored back.
    is then used as in rule 1 (`k_late_n_*`, `k_late_two`, `q_late_*`). A
    method on it is a nested call, which runs in step 1 (`k_late_get*`). A
    part of it cannot be transferred: `transferFromElement`
-   (`k_late_field_T`).
+   (`k_late_field_T`). The type of the index makes no difference. In detail
+   (`g_*`, `n_*`, `x_*` in struct-subscripts):
+   - Step 2 takes the operands from left to right. At its turn, a part of a
+     late subscript calls the getter, a whole one gives its value, a place
+     given to a `var` parameter is copied and a literal is made
+     (`g_copy_before`, `g_n_whole`, `g_lit_copy`). The parts are read once
+     step 2 is over, so a getter that changes a field changes what an earlier
+     operand reads there (`g_mutself*`).
+   - An operation inside another has steps of its own: `k` is called first in
+     `r[i].t.add(k())`, and all of it before the operands on its right
+     (`g_recv`, `g_nested`).
+   - A list literal reads its places and calls the getters of its elements in
+     their order, and then reads the parts (`g_lit*`).
+   - An index is an operand too. In `r[i].xs[k()]` the call of `k` comes before
+     the getter, which is called to find the element, in step 1 and so before
+     the operands on its right (`g_elem_*`). When `r[i]` is itself a struct
+     with a late subscript, so is `r[i][j]`, and both getters wait
+     (`n_*`).
+   - A subscript with a getter only is a call, which runs in step 1
+     (`g_g_*`, `n_23`).
 5. **Changing a part of a late subscript** goes through a copy of the
    whole. With `P` a late subscript and `f` one of its fields, or a late
    subscript of it (`k_late_nested_*`):
@@ -226,13 +245,15 @@ suite's compiler settings, and the rule explains each result.
 Step 4 has modelled rules 1 to 3: a call's value is held in a hidden
 temporary whose members are places, which cannot be changed where it is
 made, which a `var self` or `deinit self` takes with no copy, and which dies
-whole after the last use of any part. The model now agrees with 414 of the
-580 probes here, and with 32 of the 116 in struct-subscripts. The others are
+whole after the last use of any part. It has modelled rule 4 too: a part of
+a late subscript is a part of the temporary that its getter gives, called
+when the operation reads its operands. The model now agrees with 422 of the
+580 probes here, and with 237 of the 291 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over
-one. The rest wait on parts of a late subscript, `P.__init__` and
-`P.copy`, initializers whose `out` parameter is not called `self`, `out`
+one. The rest wait on changing a part of a late subscript (rule 5),
+`P.__init__` and `P.copy`, initializers whose `out` parameter is not called `self`, `out`
 results, static methods called on a value, slices of values other than
 lists, and a few forms of other features.
 

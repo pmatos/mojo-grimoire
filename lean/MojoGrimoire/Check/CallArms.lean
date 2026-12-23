@@ -71,7 +71,7 @@ def checkMethodCall (prog : Program) (asRef : Bool) (p : Place) (m : Name) (args
     unless args.isEmpty do rejectAfter owning (.noMatchingMethod m)
     pure (.list u)
   | none, _ => do
-    let sig ← resolveMethodArgs prog t m args typing
+    let sig ← settledSig prog (← resolveMethodArgs prog t m args typing) p args
     let held ← match p with
       | .deref _ e => do pure !(← refCall prog e)
       | _ => pure false

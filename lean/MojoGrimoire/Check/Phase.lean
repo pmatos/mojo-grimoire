@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Core.Foreign
 
 /-!
 The phases in which the checker goes through a program, which report the
@@ -23,11 +24,13 @@ inductive Phase where
 
 /-- What the instantiation phase records in a body, in order, for the
 order of its callees (`MojoGrimoire.Check.checkInst`): a call of the
-body `callee`, or an error that fails as a call does, a negative constant
-index of a list (#96 part 7). -/
+body `callee`, an error that fails as a call does, a negative constant
+index of a list (#96 part 7), or a call of the C function `name`, which passes
+and takes values of the kinds given (#1907). -/
 inductive InstEvent where
   | call (callee : Name)
   | fail (err : CheckError)
+  | foreign (name : Name) (args result : List ForeignKind)
   deriving BEq
 
 /-- The stages of the flow phase in a function, in the order in which the
