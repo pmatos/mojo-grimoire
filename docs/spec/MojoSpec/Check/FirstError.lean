@@ -131,7 +131,7 @@ MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 17728119851784337296
+MojoGrimoire.Check.typeUses 14244679657434255558
 
 MojoGrimoire.Check.paramUses 6398127456511966792
 
