@@ -61,7 +61,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     | _ => false
   if getters then true else if !hasConversions prog then false else
   match e with
-  | .call f es => f != condCall && f != tupleCall && es.length ≥ 2 &&
+  | .call f es => f != condCall && f != typedRefCall && f != tupleCall && es.length ≥ 2 &&
       late es ((boundName? f).any fun g =>
         let ts := (calleeTurns g).1
         !ts.isEmpty && ts != constantTurns ts es)

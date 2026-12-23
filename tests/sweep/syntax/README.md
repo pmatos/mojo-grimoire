@@ -281,10 +281,10 @@ Steps 1 to 3 of the loop are done, with 840 probes here and 476 in
 - The order of point 12, where a type error can come before a syntax error,
   is last.
 
-The model disagrees with 335 of the probes here, listed in `behind.json`, and
-reports another line for 31 of those in `tests/parse/`, marked `excused`.
-Many need features that are modelled elsewhere, such as decorators and small
-forms (#1819), closures (#937) and patterns (#1810). The model never copies
+The model disagrees with 273 of the probes here, listed in `behind.json`, and
+reports another line for 26 of those in `tests/parse/`, marked `excused`.
+Many need features that are modelled elsewhere, such as closures (#937) and
+patterns (#1810). The model never copies
 point 4's dropped text, which D-0024 rules a compiler bug.
 
 `ternary_getter` (a conditional expression) and `in_list_literal` (`in`)

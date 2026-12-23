@@ -117,7 +117,9 @@ struct with its receiver as an argument (`st_plain_call_type`).
   (`doc_mod_two`, `doc_after_import`, `doc_paren`, `doc_t`). An unknown
   escape in it is an error (`doc_escape`). `__doc__` does not exist
   (`doc_name`).
-- `...` as the body of a function does nothing (`el_fun`).
+- `...` as a statement or as the member of a struct does nothing (`el_*`).
+- In a raw string, `r"…"` or `R"…"`, a backslash and the character after it
+  both stay, a quote included, which then does not end it (`rs_*`).
 - `assert c, m` evaluates `c` and then `m`, also when `c` is true
   (`a_msg_call`), as two borrowed operands of one call (`a_owner`,
   `a_changes_msg`). With the default options it then does nothing, even when
@@ -142,7 +144,10 @@ struct with its receiver as an argument (`st_plain_call_type`).
    `wa_M_take`). For a register-passable type, such as `Int`, it is the value
    that was assigned (`wb_I_then_change`), which cannot be passed `mut` or
    bound by `ref` (`wa_mut`, `wa_ref_bind`).
-4. It happens in the turn of its operand, so `a + (a := e(3))` reads the new
+4. A conditional with an assignment in an arm is a reference to one of two
+   places when both arms are places of one type in memory once it is done
+   (`wc_arm_ref`, `wc_arm_ref_two`), and else a new value (`wc_arm_value`).
+5. It happens in the turn of its operand, so `a + (a := e(3))` reads the new
    `a` (`wa_value_rev`), and where a condition skips it, nothing is assigned
    (`wa_and`, `wb_uninit_branch`).
 
@@ -161,8 +166,10 @@ report (#177).
 `u_*` and `v_*` are types without parameters on variables, where `v_t_*`
 convert to `W` so that the error names the type found, and `p_*` on
 parameters. `i_*`, `z_*` and `dc_*` are decorators, `st_*` static methods, `doc_*`
-docstrings, `a_*` `assert`, `wa_*` and `wb_*` `:=`, and `ra_*` typed `ref`
-bindings.
+docstrings, `rs_*` raw strings, `el_*` `...`, `a_*` `assert`, `wa_*`, `wb_*` and
+`wc_*` `:=`, `ra_*` typed `ref` bindings, and `mx_*` several of these forms in one
+program, with chains, comprehensions and `with`. Eight programs whose docstring is a
+syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`.
 
 ## Rejections with no class
 
@@ -177,24 +184,35 @@ bindings.
 
 `behind.json` lists the probes on which the model is behind. One of them is a
 bug of its own: `List[T](e)` with observable copies (`v_t_ctor_typed_copies`,
-#1829). Step 4, the model, has the decorators; the other forms are next. On these
-decorators it is behind on purpose:
+#1829). The model follows the rules above (step 4), and agreed with the
+compiler on 357 of 360 random programs with `:=`; the other three differ only in
+`take(x, xs[1])`, which moves `x` once more (#1594). What it leaves out:
+
+- a parameter whose type has no parameters, which makes the function generic
+  (`p_*`, `u_param*`), and such a type on a field or a result (`u_field`,
+  `u_ret*`), with some of its parameters (`v_t_simd_part*`, `u_array_n`), or as a
+  constructor (`u_list_ctor_*`);
+- `Dict`, `Set`, `Optional`, `Tuple` and `Span` without parameters, for the most
+  part (`u_dict*`, `v_t_set*`, `v_t_opt_*`, `v_t_tuple_*`, `v_t_span`);
+- the class of the error of a list literal whose elements do not convert
+  (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
+- `(a, b) := …` (`wb_unpack`);
+- a static method called through a value (`st_inst*`, `st_self`) or used as one
+  (`st_value`).
+
+On decorators it is behind on purpose:
 
 - `@always_inline("builtin")`, `@explicit_destroy`, `@unavailable`, `@stable`,
   and nested functions, which are outside it;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,
   or on the line of its `def`, which it reports as a syntax error;
-- a number that is no literal in `@align`, and a raw string;
+- a number that is no literal in `@align`;
 - `False and f(n)`, whose call it counts in rule 5 (`dc_r_and_const`);
 - three orders of errors in rule 4: the second of two methods of one name
   (`dc_o_method_dup`), a struct that a body before it constructs
   (`dc_o_make_before*`), and an unknown origin (`dc_q_fun_conv_known`).
 
-Two programs that the compiler accepts are not recorded, because the model
-reads them but keeps static methods by name, so its printer gives back another
-program and the build fails. Step 4 changes that and records them:
-
-- a struct with a static `f() -> Int` that returns 1 and a method
-  `f(self) -> Int` that returns 2: `print(S1.f(), S1().f())` prints `1 1`;
-- a struct whose `__init__(out self)` is marked `@staticmethod`, which changes
-  nothing.
+One program that the compiler accepts is not recorded, because the model keeps
+static methods by name, so its printer gives back another program and the build
+fails: a struct with a static `f() -> Int` that returns 1 and a method
+`f(self) -> Int` that returns 2, where `print(S1.f(), S1().f())` prints `1 1`.

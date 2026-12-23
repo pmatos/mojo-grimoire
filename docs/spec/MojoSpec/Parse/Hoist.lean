@@ -10,12 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.Lowering MojoGrimoire.Parse.LowerM MojoGrimoire.Parse.BodyScope.emitBefore MojoGrimoire.Parse.BodyScope.emit MojoGrimoire.Parse.asBlock MojoGrimoire.Parse.hiddenName MojoGrimoire.Parse.BodyScope.heldValue
-*Definition: statements before a statement.* A statement may stand for some
-statements that run before it, with hidden variables that hold their values,
-and then for itself, with a hidden variable moved in place of an expression.
-:::
-
 :::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
 *Rule: what comes before an operation.* The operands on the left of a
 conditional run their calls, and find the elements that they name, before
@@ -49,23 +43,33 @@ elements in the same two steps: the places and the getters in their turn, and
 then the fields of what the getters gave.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.twoUses
+*Rule: evaluating a chain of comparisons.* The statement that holds
+`a < b < c < d` compares `a` and `b` first, and each other pair only when the
+comparison before it is true:
+
+```
+var h = a < b
+var m = b
+if h:
+    h = m < c
+    if h:
+        h = c < d
+```
+
+The second operand becomes a value of its own right after the first
+comparison. Each later operand is only borrowed by its two comparisons.
+A getter whose place also has a setter runs for each comparison that reads it,
+with the index that it had.
+
+Every comparison but the last needs a truth value. All of them give one type,
+which is passed by value, and the first may not raise.
+:::
+
 ```pins
 MojoGrimoire.Parse.BodyScope.keepPlace 17463612378068148812
+
 MojoGrimoire.Parse.BodyScope.keepValues 2544770479042245587
-
-MojoGrimoire.Parse.Lowering 3543609504857354990
-
-MojoGrimoire.Parse.LowerM 7275428072462822051
-
-MojoGrimoire.Parse.BodyScope.emitBefore 15015681054241055662
-
-MojoGrimoire.Parse.BodyScope.emit 2252423798304927725
-
-MojoGrimoire.Parse.asBlock 8552253758788383092
-
-MojoGrimoire.Parse.hiddenName 1428133267957771077
-
-MojoGrimoire.Parse.BodyScope.heldValue 7175709301072156641
 
 MojoGrimoire.Parse.BodyScope.hoist 7377906042832601396
 
@@ -86,4 +90,6 @@ MojoGrimoire.Parse.BodyScope.loadFirst 9001396380661687847
 MojoGrimoire.Parse.BodyScope.loadElems 12561140612065135271
 
 MojoGrimoire.Parse.BodyScope.loadLiteral 8705287588797506734
+
+MojoGrimoire.Parse.BodyScope.twoUses 1000000
 ```

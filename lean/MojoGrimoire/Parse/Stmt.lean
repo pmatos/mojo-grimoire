@@ -87,6 +87,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -336,6 +337,10 @@ def decls : Nat → Program → P Program
         decorators := st.decorators
         imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
     | some .newline => let _ ← next; decls n prog
+    | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
+      unless bareLine (← get).toks do fail "expected a struct or a function"
+      modify fun st => { st with toks := st.toks.dropWhile (·.tok != .newline) }
+      decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
 

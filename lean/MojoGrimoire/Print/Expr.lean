@@ -50,7 +50,7 @@ def binOpPrec : BinOp → Nat
 
 /-- The precedences at which the left and the right operands of a binary
 operator are read. Arithmetic, `and` and `or` associate to the left, so
-their right operand binds tighter; a comparison does not chain, so both of
+their right operand binds tighter; a comparison beside another is a chain, so both of
 its operands bind tighter; `**` takes a postfix form and a unary operand. -/
 def operandPrecs (op : BinOp) : Nat × Nat :=
   if op == .pow then (13, 11)
@@ -152,6 +152,8 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
+  | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
     if f == isCall || f == isNotCall then
@@ -201,6 +203,13 @@ def exprText (ctx : Nat) : Expr → String
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
+
+/-- The text of the comparisons `es` of a chain after the first
+(`chainCall`), each without its left operand. -/
+def linksText : List Expr → String
+  | .binary op _ b :: es => " " ++ binOpText op ++ " " ++ exprText (operandPrecs op).2 b ++ linksText es
+  | .call _ [_, b] :: es => " is " ++ exprText (operandPrecs .eq).2 b ++ linksText es
+  | _ => ""
 
 /-- The text of the element of the comprehension whose clauses are `e`, and
 that of its clauses. -/

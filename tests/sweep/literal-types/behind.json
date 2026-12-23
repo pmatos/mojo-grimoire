@@ -6,8 +6,6 @@
     "literal-types/l_lit_in": 1598,
     "literal-types/l_lit_index": 1598,
     "literal-types/m_set_mixed": 1598,
-    "literal-types/o_compare_chain": 1598,
-    "literal-types/o_compare_lit": 1598,
     "literal-types/o_or_bool_of": 1598,
     "literal-types/o_or_typed": 1598,
     "literal-types/w_var_set": 1598

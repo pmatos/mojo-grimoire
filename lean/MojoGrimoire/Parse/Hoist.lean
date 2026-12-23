@@ -1,6 +1,5 @@
-import MojoGrimoire.Parse.BindCalls
+import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.PointerTemps
-import MojoGrimoire.Parse.InferLine
 
 /-!
 The operands of an operation evaluated before it, in hidden variables.
@@ -22,43 +21,6 @@ same way (`keepValues`).
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The types in scope, and the inferred statements made so far, the last
-first. -/
-structure Lowering where
-  env : TyEnv
-  done : List Stmt := []
-
-/-- A step that may add statements before the one that is read. -/
-abbrev LowerM := StateM Lowering
-
-/-- Adds the statement `s`, once inferred, before the statements `rest` of its
-block. -/
-def BodyScope.emitBefore (sc : BodyScope) (s : Stmt) (rest : List Stmt) : LowerM Unit :=
-  modify fun st =>
-    let (ss, env) := sc.inferLine st.env s rest
-    { env, done := ss.reverse ++ st.done }
-
-/-- Adds the statement `s`, once inferred. -/
-def BodyScope.emit (sc : BodyScope) (s : Stmt) : LowerM Unit := sc.emitBefore s []
-
-/-- The statements that `m` adds, as a block of their own. -/
-def asBlock (m : LowerM Unit) : LowerM (List Stmt) := do
-  let outer ← get
-  set { outer with done := [] }
-  m
-  let block := (← get).done.reverse
-  set outer
-  pure block
-
-/-- A name for a hidden variable, which no other in scope has. -/
-def hiddenName : LowerM Name := do pure (condMark ++ toString (← get).env.vars.length)
-
-/-- The value of the hidden variable `h`, moved out of it, or read when its
-type is passed by value. -/
-def BodyScope.heldValue (sc : BodyScope) (h : Name) : LowerM Expr := do
-  let byValue := ((← get).env.lookup h).any (byValueIn sc.prog)
-  pure (if byValue then .place (.transferred (.var h)) else .transfer (.var h))
 
 /-- Evaluates `e` now, into a hidden variable, and gives what stands for it:
 the variable's value moved out, a reference bound to the one that `e`
@@ -231,5 +193,14 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
       else (boundCallee (turnedCallee order g), order.filterMap (es[·]?))
     | none => (f, es)
   pure (.call f (← sc.loadFirst (.call f es) es))
+
+/-- The two uses of the operand `e` that two comparisons of a chain borrow,
+the first and the last, once `e` is evaluated (#1819). A literal has no type
+of its own, and a getter that is read late runs for each. -/
+def BodyScope.twoUses (sc : BodyScope) (e : Expr) : LowerM (Expr × Expr) := do
+  match ← sc.hoist e with
+  | .transfer p => pure (.place p, .transfer p)
+  | .place (.transferred p) => pure (.place p, .place (.transferred p))
+  | e => pure (e, e)
 
 end MojoGrimoire.Parse

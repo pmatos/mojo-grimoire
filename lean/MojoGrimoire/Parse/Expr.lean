@@ -70,23 +70,6 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
-/-- The compiler's keywords that cannot start an expression: those of
-`TokenKinds.def` that `isPrimaryExprStart` (`ParserExprs.cpp`) leaves out.
-Every other name can. -/
-def nonOperandKeywords : List String :=
-  ["and", "as", "assert", "break", "case", "class", "continue", "del", "elif", "else",
-   "except", "finally", "for", "from", "global", "if", "import", "in", "is", "match",
-   "nonlocal", "or", "pass", "raise", "return", "struct", "trait", "try", "while", "with",
-   "yield", "__extension", "__mlir_region", "__match", "__enum"]
-
-/-- Whether the token `t` can start an expression, by the compiler's
-`isPrimaryExprStart`, less `.`. Of its symbols, the lexer reads only these. -/
-def startsOperand : Tok → Bool
-  | .int _ | .float _ | .str _ => true
-  | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
-  | .newline | .indent _ | .dedent => false
-
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
 augmented or not, follows. -/
@@ -100,14 +83,6 @@ def atListField : P Bool := do
         | _ => false
       pure (Check.listImmutableMembers.contains a && assigned)
   | _, _ => pure false
-
-/-- After the first string literal of an expression, join the decoded
-text of every adjacent literal (#1205), from the one on the line `line`,
-and give the line of the last. A docstring must still be a
-single token, so only a primary expression reads a run. -/
-def stringRest (s : String) (line : Nat) : List Token → String × Nat × List Token
-  | ⟨.str t, l⟩ :: rest => stringRest (s ++ t) l rest
-  | toks => (s, line, toks)
 
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
@@ -125,6 +100,20 @@ mutual
 def expr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
+  | n + 1 => do assignRest n (← valueExpr n)
+
+/-- Reads the rest of a chain of `:=`, which binds more loosely than any
+operator, and from the left (#1819). -/
+def assignRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n]) else pure a
+
+/-- Reads an expression without a `:=` of its own. -/
+def valueExpr (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     if ← acceptKw "lambda" then return ← lambdaRest (fun k => expr (min k n)) (fun k => annotation (min k n)) n
     condRest n (← orRest n (← andExpr n))
@@ -138,7 +127,7 @@ def condRest (fuel : Nat) (a : Expr) : P Expr :=
     let c ← orRest n (← andExpr n)
     unless ← acceptKw "else" do
       failMissing "expected 'else' clause in ternary; add 'else' and the false branch"
-    pure (.call condCall [c, a, ← expr n])
+    pure (.call condCall [c, a, ← valueExpr n])
 
 /-- Reads the rest of a chain of `or`. -/
 def orRest (fuel : Nat) (a : Expr) : P Expr :=
@@ -175,13 +164,44 @@ def notExpr (fuel : Nat) : P Expr :=
       let a ← notExpr n
       pure (.unary .not a)
     else
-      let a ← arith n binaryLevels
-      if let some f ← acceptIs then return .call f [a, ← arith n binaryLevels]
-      match ← acceptOp compOps with
-      | some op =>
-        let b ← arith n binaryLevels
-        pure (.binary op a b)
-      | none => pure a
+      compareRest n (← arith n binaryLevels)
+
+/-- Reads an operand of a comparison after its operator. A `not` there takes
+the rest of the comparisons with it: `a == not b < c` is `a == (not b < c)`. -/
+def comparand (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
+
+/-- Reads the comparison whose first operand is `a`, or the chain of them
+(#1819), if a comparison operator is next. -/
+def compareRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    match ← comparisonOp with
+    | none => pure a
+    | some compare =>
+      let first := compare a (← comparand n)
+      match ← chainLinks n with
+      | [] => pure first
+      | links => pure (.call chainCall (first :: links))
+
+/-- Reads the comparisons of a chain after the first, each with
+`chainMiddle` as its left operand. There `is not x` is `is (not x)`. -/
+def chainLinks (fuel : Nat) : P (List Expr) :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    let middle : Expr := .place (.var chainMiddle)
+    if ← acceptKw "is" then
+      let b ← comparand n
+      return .call isCall [middle, b] :: (← chainLinks n)
+    match ← comparisonOp with
+    | none => pure []
+    | some compare =>
+      let b ← comparand n
+      pure (compare middle b :: (← chainLinks n))
 
 /-- Reads an expression of the operators of `levels`, loosest first, or
 that bind tighter. -/
@@ -299,8 +319,8 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     match ← peek with
-    | some (.sym s) => if ends.contains s then pure none else some <$> expr n
-    | _ => some <$> expr n
+    | some (.sym s) => if ends.contains s then pure none else some <$> valueExpr n
+    | _ => some <$> valueExpr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
 expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field

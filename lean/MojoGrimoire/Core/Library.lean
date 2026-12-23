@@ -47,11 +47,15 @@ written `args` (#1824), which no program can write. A text of the library
 declares each one that a program calls. -/
 def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g) args
 
+/-- The function that the statement `assert c, m` calls with its condition and
+its message. No expression can name it, since `assert` is a keyword. -/
+def assertCall : Name := "assert"
+
 /-- The functions of the prelude that a text of the library declares, one
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr"]
+   "repr", "sort", "chr", assertCall]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
