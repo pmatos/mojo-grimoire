@@ -177,7 +177,9 @@ order written, as `def g[T: K & L, U](…)` declares them (#1333). The
 default values of a function's parameters, `defaults`, and the markers `/`
 and `*` among them, `markers`, stand under its name, `S.m` for a method;
 those of the later declarations of an overloaded name under their internal
-names (`overloadName`, #1740). -/
+names (`overloadName`, #1740). In a program of several files, the name of a
+declaration ends in the number of its file, after `mark`, which no name of
+the files holds before a digit (#1817). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -185,7 +187,29 @@ structure Program where
   generics : List (Name × List (Name × List Name)) := []
   defaults : List (Name × List (Name × Expr)) := []
   markers : List (Name × Markers) := []
+  mark : String := ""
   deriving BEq
+
+/-- The name `n` of a declaration as its file writes it, without the number
+of the file after `mark`, inside brackets too. -/
+def writtenName (mark : String) (n : Name) : Name :=
+  if mark.isEmpty then n else String.ofList (go false [] n.toList)
+where
+  /-- Copies the characters, last first, and drops the mark and the digits
+  after it. `skip` holds after a dropped mark. -/
+  go (skip : Bool) (acc : List Char) : List Char → List Char
+    | [] => acc.reverse
+    | c :: cs =>
+      if skip && c.isDigit then go true acc cs
+      else if c.isDigit && mark.toList.reverse.isPrefixOf acc then go true (acc.drop mark.length) cs
+      else go false (c :: acc) cs
+
+/-- Whether the declaration `n` comes from a file other than the main one:
+its number is not zero. -/
+def ofOtherFile (mark n : Name) : Bool :=
+  match n.splitOn mark with
+  | _ :: rest => !mark.isEmpty && (rest.find? fun s => (s.toList.head?.map (·.isDigit)).getD false).any (!·.startsWith "0")
+  | [] => false
 
 /-- The name of the instance of the generic function `g` at the type
 arguments written `args`, as an explicit call writes them:

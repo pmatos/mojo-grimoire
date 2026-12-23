@@ -134,9 +134,7 @@
     "names-values/mod_attr": 1597,
     "names-values/mod_attrto": 1597,
     "names-values/mod_augto": 1597,
-    "names-values/mod_call": 1597,
     "names-values/mod_call0": 1597,
-    "names-values/mod_disc": 1597,
     "names-values/mod_elem": 1597,
     "names-values/mod_elemT": 1597,
     "names-values/mod_eq": 1597,
@@ -153,8 +151,6 @@
     "names-values/mod_stmt": 1597,
     "names-values/mod_sub": 1597,
     "names-values/mod_subto": 1597,
-    "names-values/mod_var": 1597,
-    "names-values/mod_varT": 1597,
-    "names-values/mod_xfer": 1597
+    "names-values/mod_varT": 1597
   }
 }

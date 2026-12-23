@@ -1,0 +1,292 @@
+import Std.Data.HashMap
+import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Parse.ModuleFiles
+import MojoGrimoire.Parse.ModuleItems
+
+/-!
+What a name of a file refers to, in a program of several files (#1817).
+
+The names of a file are those it declares, those it imports by name, those
+of its star imports, and then the prelude's, since every file starts with an
+unseen `from std.prelude import *`. All of them can be reached from outside,
+as `a.n` or with `from a import n`: a file passes on what it imports.
+
+- Star imports are looked at only for a name that the file neither declares
+  nor imports, the last one first. A name with a leading `_` does not come
+  through one.
+- `import p.m` binds `p`, through which `p.m` can be reached too. `p.m` is
+  otherwise not a member of `p`. With `as x` it binds `x` alone, the module
+  `p.m`.
+- `from p import n` takes the name `n` of the package `p`, and otherwise its
+  module `n`.
+- Two `from` imports of one name must give the same declaration.
+
+A file is read when a name is first looked up in it, or on the way to a
+module inside it. Reading it reports, in the order of the text, a line that
+cannot stand at file scope, a name declared twice other than two functions,
+and an unknown module in an `import`. Then the files of its star imports are
+read, the last one first. What a `from` import names is looked up only when
+something needs it.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- What a name refers to: a declaration of a file, by the file's number; a
+module, with the paths of the modules inside it that an `import` made
+reachable through it; a name of the prelude; or a name of the library that
+the prelude lacks. -/
+inductive Entity where
+  | declared (file : Nat) (name : Name)
+  | module (path : List Name) (reachable : List (List Name))
+  | prelude (name : Name)
+  | library (name : Name)
+  deriving DecidableEq, Repr
+
+/-- What is wrong with a program of several files: an error of a class of
+its own, `invalidImport`, a name declared twice, a name that needs itself, a
+module used as a value or called, a syntax error, or a construct that the model lacks. -/
+inductive LinkErrorKind where
+  | invalidImport
+  | duplicate
+  | recursive
+  | moduleValue
+  | moduleCall
+  | syntax
+  | outside
+  deriving DecidableEq, Repr
+
+/-- An error of a program of several files: the file and the line where it
+stands, its kind, and what went wrong. -/
+structure LinkError where
+  file : List Name
+  line : Nat
+  kind : LinkErrorKind
+  message : String
+  deriving DecidableEq, Repr
+
+/-- Why a lookup stops: an error, or the import of a name that leads back to
+itself, with whether a star import does. -/
+inductive Stop where
+  | error (e : LinkError)
+  | cycle (e : LinkError) (star : Bool)
+
+/-- The error that a stopped lookup reports. -/
+def Stop.toError : Stop → LinkError
+  | .error e | .cycle e _ => e
+
+/-- A file that has been read: its number, in the order of reading, the
+module it is, its items, and what comes before the lines of its text in the
+program that joins the files. -/
+structure ReadModule where
+  number : Nat
+  found : FoundModule
+  items : List Item
+  offset : Nat
+
+/-- What the lookup knows so far: the files read, last first, each with the
+error of reading it, if any; the lines they hold; and each `from` import
+followed, by its file, line and name: under way, or its result. -/
+structure LinkState where
+  read : List (ReadModule × Option LinkError) := []
+  lines : Nat := 0
+  followed : Std.HashMap (Nat × Nat × Name) (Option (Except LinkError Entity)) := {}
+
+/-- The monad of the lookup, whose state outlives an error. -/
+abbrev Link := ReaderT ModuleFiles (ExceptT Stop (StateM LinkState))
+
+/-- Fails with an error at a line of a file. -/
+def linkFail {α : Type} (file : List Name) (line : Nat) (message : String)
+    (kind : LinkErrorKind := .invalidImport) : Link α :=
+  throw (.error ⟨file, line, kind, message⟩)
+
+/-- The names of an import of the library: its module's names that the model
+has (`importable`). -/
+def libraryEntity (path : List Name) (n : Name) : Option Entity :=
+  if path == ["std", "prelude"] && Check.preludeNames.contains n then some (.prelude n)
+  else if ((importable.lookup (showPath path)).getD []).contains n then
+    some (if Check.preludeNames.contains n then .prelude n else .library n)
+  else none
+
+/-- What a name declared earlier in a file was declared by. -/
+inductive Binder where
+  | module (renamed : Bool)
+  | name
+  | item (kind : ItemKind)
+  deriving DecidableEq
+
+/-- Whether a name bound by `old` may be bound again by `new` in one scope:
+two functions, two modules without an `as`, or a `from` import after one or
+after a struct, which is ambiguous instead unless both are the same. -/
+def Binder.mayRepeat : Binder → Binder → Bool
+  | .item .function, .item .function | .module false, .module false
+  | .name, .name | .item .struct, .name => true
+  | _, _ => false
+
+/-- The names that an item binds, each with what binds it. -/
+def Item.binds (i : Item) : List (Name × Binder) :=
+  match i.form with
+  | .declares k x => [(x, .item k)]
+  | .imports (.modules ms) => ms.map fun
+    | (_, some x) => (x, .module true)
+    | (m, none) => (m.parts.headD "", .module false)
+  | .imports (.names _ ns) => ns.map fun (n, k) => (k.getD n, .name)
+  | .imports (.star _) => []
+
+mutual
+/-- The module that `m` names in the file `file`, at the line `line`,
+reading the packages on the way to it. -/
+def locate (fuel : Nat) (file : List Name) (line : Nat) (m : ModulePath) : Link FoundModule :=
+  match fuel with
+  | 0 => linkFail file line "imports too deep" .outside
+  | fuel + 1 => do
+    let fs ← read
+    let base ← match relativeBase fs file m.dots with
+      | .ok b => pure b
+      | .error e => linkFail file line e
+    if m.dots == 0 && m.parts.head? == some "std" then
+      return ⟨m.parts, m.parts, "", true⟩
+    if m.parts.isEmpty then
+      let some r := fs.find base | linkFail file line s!"unable to locate module '{showPath base}'"
+      return r
+    let mut path := base
+    let mut last : Option FoundModule := none
+    for x in m.parts do
+      if let some r := last then
+        unless r.package do linkFail file line s!"unable to locate module '{x}'"
+        let _ ← readModule fuel r
+      path := path ++ [x]
+      let some r := fs.find path | linkFail file line s!"unable to locate module '{x}'"
+      let itself := m.dots == 0 && r.file == file && file.length == 1
+      if itself || (m.dots == 0 && file == fs.main && path == file) then
+        linkFail file line s!"module '{x}' cannot import itself"
+      last := some r
+    let some r := last | linkFail file line "expected module name"
+    return r
+
+/-- Reads the file of a module, unless it has been read. -/
+def readModule (fuel : Nat) (found : FoundModule) : Link ReadModule :=
+  match fuel with
+  | 0 => linkFail found.file 0 "imports too deep" .outside
+  | fuel + 1 => do
+    if let some (r, e) := (← get).read.find? (·.1.found.file == found.file) then
+      if let some e := e then throw (.error e)
+      return r
+    let s ← get
+    let text := fileItems found.source
+    let r : ReadModule := ⟨s.read.length, found, text.items, s.lines⟩
+    set { s with read := (r, none) :: s.read, lines := s.lines + (found.source.splitOn "\n").length + 1 }
+    try
+      checkItems fuel r text
+      for i in r.items.reverse do
+        if let .imports (.star m) := i.form then
+          let r' ← locate fuel found.file i.line m
+          unless m.dots == 0 && m.parts.head? == some "std" do let _ ← readModule fuel r'
+      return r
+    catch stop =>
+      let e := stop.toError
+      modify fun s => { s with read := s.read.map fun (q, old) => (q, if q.number == r.number then some e else old) }
+      throw (.error e)
+
+/-- What reading the file `r` reports of its items: an unknown module in an
+`import`, a name bound twice, and the error of its text. -/
+def checkItems (fuel : Nat) (r : ReadModule) (text : FileItems) : Link Unit :=
+  match fuel with
+  | 0 => linkFail r.found.file 0 "imports too deep" .outside
+  | fuel + 1 => do
+    let file := r.found.file
+    let broken (e : SyntaxError) : Link Unit := linkFail file e.line e.message .syntax
+    let mut seen : Std.HashMap Name Binder := {}
+    for i in r.items do
+      if let some e := text.error then if e.line ≤ i.line then broken e
+      if let .imports (.modules ms) := i.form then
+        for (m, _) in ms do let _ ← locate fuel file i.line m
+      for (x, b) in i.binds do
+        if x == "std" && b != .module false then
+          linkFail file i.line "invalid redefinition of 'std'" .duplicate
+        if let some old := seen[x]? then
+          unless old.mayRepeat b do linkFail file i.line s!"invalid redefinition of '{x}'" .duplicate
+        else seen := seen.insert x b
+    if let some e := text.error then broken e
+end
+
+/-- What the name `n` of the module `found` refers to, if it has one. With
+`star`, the lookup comes through a star import. `seen` holds the files whose
+star imports led here. -/
+def lookupName (fuel : Nat) (found : FoundModule) (n : Name) (star : Bool) (seen : List (List Name × Bool)) :
+    Link (Option Entity) :=
+  match fuel with
+  | 0 => linkFail found.file 0 "imports too deep" .outside
+  | fuel + 1 => do
+    if found.path.head? == some "std" && found.file == found.path then
+      if star && n.startsWith "_" then return none
+      return libraryEntity found.path n
+    if seen.contains (found.file, star) then return none
+    let r ← readModule fuel found
+    if star && n.startsWith "_" then return none
+    let file := found.file
+    let mut reachable : Option (List (List Name)) := none
+    let mut got : Option Entity := none
+    for i in r.items do
+      match i.form with
+      | .declares _ x => if x == n then got := some (.declared r.number n)
+      | .imports (.modules ms) =>
+        for (m, k) in ms do
+          if k.getD (m.parts.headD "") == n then
+            if k.isSome then return some (.module (← locate fuel file i.line m).path [])
+            reachable := some (reachable.getD [] ++ [m.parts.drop 1])
+      | .imports (.names m ns) =>
+        for (x, k) in ns do
+          if k.getD x == n then
+            let e ← member fuel r i.line m x star
+            if let some old := got then
+              if old != e then linkFail file i.line s!"import of '{n}' is ambiguous"
+            got := some e
+      | .imports (.star _) => pure ()
+    if let some subs := reachable then return some (.module [n] (subs.filter (!·.isEmpty)))
+    if got.isSome then return got
+    for i in r.items.reverse do
+      if let .imports (.star m) := i.form then
+        let r' ← locate fuel file i.line m
+        if let some e ← lookupName fuel r' n true ((file, star) :: seen) then return some e
+    return if Check.preludeNames.contains n then some (.prelude n) else none
+where
+  /-- What `n` is in a `from m import n` of the file `r`. -/
+  member (fuel : Nat) (r : ReadModule) (line : Nat) (m : ModulePath) (n : Name) (star : Bool) : Link Entity := do
+    let file := r.found.file
+    let key := (r.number, line, n)
+    match (← get).followed[key]? with
+    | some (some (.ok e)) => return e
+    | some (some (.error e)) => throw (.error e)
+    | some none =>
+      throw (.cycle ⟨file, line, .recursive, "attempt to resolve a recursive reference to declaration"⟩ star)
+    | none => pure ()
+    let keep (x : Option (Except LinkError Entity)) : Link Unit :=
+      modify fun s => { s with followed := s.followed.insert key x }
+    keep none
+    try
+      let found ← locate fuel file line m
+      let e ← try lookupName fuel found n false [] catch
+        | .cycle e starred =>
+          if found.package && (starred || file == found.file) then pure none else throw (.error e)
+        | stop => throw stop
+      let e ← match e with
+        | some e => pure e
+        | none => do
+          let kind := if found.package then "package" else "module"
+          let missing := s!"{kind} '{showPath found.path}' does not contain '{n}'"
+          if m.dots == 0 && m.parts.head? == some "std" then
+            linkFail file line s!"an import of `{n}` from `{showPath found.path}`" .outside
+          unless found.package do linkFail file line missing
+          let some sub := (← read).find (found.path ++ [n]) | linkFail file line missing
+          pure (.module sub.path [])
+      keep (some (.ok e))
+      return e
+    catch stop =>
+      match stop with
+      | .error e => keep (some (.error e))
+      | .cycle .. => modify fun s => { s with followed := s.followed.erase key }
+      throw stop
+
+end MojoGrimoire.Parse

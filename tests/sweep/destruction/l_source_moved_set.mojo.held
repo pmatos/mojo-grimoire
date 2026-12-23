@@ -1,0 +1,22 @@
+struct W(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct H(Copyable):
+    var w: W
+
+    def __init__(out self, var w: W):
+        self.w = w^
+
+
+def main():
+    var h = H(W(1))
+    for x in [H(W(2)), h^]:
+        h = H(x.w)
+    print("end")

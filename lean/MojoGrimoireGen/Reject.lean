@@ -58,6 +58,7 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
     | .int => .int 0
     | .num n => .call n.name [.int 0]
     | .bool => .bool false
+    | .string => .call "String" [.str ""]
     | .list u => .list (.list u) []
     | .struct s => match prog.structs.find? (·.name == s) with
       | some sd => .call s (sd.fields.map fun (_, ft) => valueOf prog ft fuel)

@@ -1,10 +1,11 @@
 import MojoGrimoireGen.Full.Numbers
 import MojoGrimoireGen.Full.Tuples
+import MojoGrimoireGen.Full.Strings
 import MojoGrimoireGen.Checksum
 
 /-!
 The expressions of the generator over the whole subset (#501). An
-expression is generated for a type, a number type, `Bool`, a struct, a tuple or a list,
+expression is generated for a type, a number type, `Bool`, `String`, a struct, a tuple or a list,
 where its value is owned: a variable, a field, an element, a call, a
 method, a construction, a copy or a transfer. Each production that reads a
 variable marks it busy, and each that moves it or passes it `mut` locks it
@@ -126,6 +127,7 @@ def defaultValue (env : Env) (t : Ty) : Nat → Expr
     | .int => .int 0
     | .num n => convert n (.int 0)
     | .bool => .bool false
+    | .string => toText (.str "")
     | .list u => .list (.list u) []
     | .struct s => match env.struct? s with
       | some si => .call s (si.fields.map fun (_, ft) => defaultValue env ft fuel)
@@ -155,6 +157,8 @@ def leaf (env : Env) (t : Ty) : Nat → GC Expr
           do pure (some (convert n (← lift (numberLit n))))]
       | .bool => firstOf [readPlace env .bool |>.map (·.map .place), element .bool,
           do pure (some (.bool (← lift (chance 1 2))))]
+      | .string => firstOf [readPlace env t |>.map (·.map .place), element t, transferOf env t,
+          do pure (some (← lift typedText)), do pure (some (toText (← leaf env .int fuel)))]
       | .struct _ => firstOf [transferOf env t, implicitOf env t, copyOf env t,
           do pure (some (← construct env t fuel))]
       | .list _ => firstOf [transferOf env t, copyOf env t]

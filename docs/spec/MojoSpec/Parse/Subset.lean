@@ -125,7 +125,7 @@ the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.firstOutside MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -170,7 +170,9 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 16977868455150548658
+MojoGrimoire.Parse.parseSubset 1004679045154359464
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
+
+MojoGrimoire.Parse.firstOutside 11247177214229678947
 ```

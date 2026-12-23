@@ -251,6 +251,9 @@ that added unpacking made the owner of a copied part die at that copy
 - `u_print_param`: `print(W(1), p)`, where `p` is a `var` parameter. It
   dies before the temporary (rule 3), as in a call of a function; the
   model destroys the temporary first (#1866).
+- `l_source_moved_set.mojo.held`: a loop over a list literal that a variable
+  moved into gives the variable a new value. The program runs right, but
+  its elaboration does not pass its own check (#1866).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 

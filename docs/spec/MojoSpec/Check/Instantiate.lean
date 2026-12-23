@@ -93,7 +93,9 @@ rejected after the type errors of every body and before any flow
 error. The last flow check reads the bodies with their points of
 destruction explicit: a part that dies on its own on one path while
 another assigns whole the field of a variable that holds it is
-`partiallyDestroyed` (`checkSplitParts`).
+`partiallyDestroyed` (`checkSplitParts`). In a program of several files,
+flow errors are looked for only in the bodies that the main file reaches
+(`flowPart`).
 
 A temporary origin argument in a place's index is named and dies when
 the index is read. A program that the tiers accept and that holds a
@@ -155,7 +157,7 @@ MojoGrimoire.Check.checkInstBodies 3478733137240452574
 
 MojoGrimoire.Check.checkInst 16674635119175891693
 
-MojoGrimoire.Check.checkTiers 1468341584202904231
+MojoGrimoire.Check.checkTiers 3770202015242297953
 
 MojoGrimoire.Check.checkProgramAs 7978008614184111697
 

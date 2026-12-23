@@ -80,7 +80,9 @@ The rule that explains every recorded probe:
    as `print` writes them, with `sep` between them (`join_call`,
    `join_int_list_var`, `join_mut_list`); its parameter is a `Span` of
    `Writable & Copyable` elements, so a String gives `typeMismatch`
-   (`join_string_arg_var`). The literal receivers are in
+   (`join_string_arg_var`). It borrows the list mutably when the list may
+   change, so `xs[0].join(xs)` gives `argumentExclusivity` for a variable
+   `xs` (`join_own_element`). The literal receivers are in
    `../string-literals/join_*`.
 9. **Formatting.** `t.format(…)` writes its arguments into the template
    `t`, and raises the template's first error from the left: a caller

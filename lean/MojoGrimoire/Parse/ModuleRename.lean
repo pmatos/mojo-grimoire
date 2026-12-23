@@ -1,0 +1,335 @@
+import MojoGrimoire.Parse.ModuleScopes
+
+/-!
+The statements of a declaration, in a program of several files (#1817):
+which names each one binds, for which block, while `renameUses` renames what
+the rest of it uses. An import in a function becomes `pass`.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The block `b` with the names `xs`, which hide those of the file. -/
+def Block.bind (b : Block) (xs : List Name) : Block :=
+  { b with names := xs.reverse.map (·, .hidden) ++ b.names }
+
+/-- The tokens of `_ = x`, at the line `line`. -/
+def useOf (line : Nat) (x : Name) : List Token :=
+  [.ident "_", .sym "=", .ident x].map (⟨·, line⟩)
+
+/-- The tokens `ts` between the brackets of a list of parameters, renamed,
+and the block `b` with the parameters. Each one is in scope for the types of
+those after it. -/
+def renameParams (bs : List Block) (b : Block) (ts : List Token) : Walk (List Token × Block) := do
+  let mut b := b
+  let mut out : List (List Token) := []
+  for p in splitParts (.sym ",") ts.length ts do
+    let mut start : List Token := []
+    let mut rest := p
+    for _ in p do
+      match rest with
+      | t :: more =>
+        let next := more.head?.map (·.tok)
+        match t.tok, next with
+        | .sym "*", _ | .sym "**", _ | .sym "/", _ => start := start ++ [t]; rest := more
+        | .ident x, some (.ident _) =>
+          if conventionWords.contains x then start := start ++ [t]; rest := more else break
+        | .ident "ref", some (.sym "[") =>
+          let (origin, after) := splitGroup (more.drop 1)
+          start := start ++ [t] ++ more.take 1 ++ (← renameUses (b :: bs) origin) ++ after.take 1
+          rest := after.drop 1
+        | _, _ => break
+      | [] => break
+    match rest with
+    | ⟨.ident x, l⟩ :: more =>
+      out := out ++ [start ++ [⟨.ident x, l⟩] ++ (← renameUses (b :: bs) more)]
+      b := b.bind [x]
+    | _ => out := out ++ [start ++ (← renameUses (b :: bs) rest)]
+  let commas := (splitCommas ts.length ts)
+  return (weave out commas, b)
+where
+  /-- The commas between the parts of `ts`. -/
+  splitCommas : Nat → List Token → List Token
+    | 0, _ => []
+    | n + 1, ts => match (splitOutside (· == .sym ",") 0 [] ts).2 with
+      | c :: rest => c :: splitCommas n rest
+      | [] => []
+  /-- The parts `ps` with the tokens `cs` between them. -/
+  weave : List (List Token) → List Token → List Token
+    | p :: ps, c :: cs => p ++ c :: weave ps cs
+    | ps, _ => ps.flatten
+
+/-- The header of a function or a struct after its name, up to its `:`: its
+lists of parameters, in brackets and for a function in parentheses, and what
+follows them. The parameters go to the block `b` of its body. -/
+def renameHeader (bs : List Block) (b : Block) (function : Bool) (ts : List Token) : Walk (List Token × Block) := do
+  let mut b := b
+  let mut out : List Token := []
+  let mut rest := ts
+  for opening in if function then ["[", "("] else ["["] do
+    if let t :: more := rest then
+      if t.tok == .sym opening then
+        let (group, after) := splitGroup more
+        let (group, b') ← renameParams bs b group
+        b := b'
+        out := out ++ [t] ++ group ++ after.take 1
+        rest := after.drop 1
+  return (out ++ (← renameUses (b :: bs) rest), b)
+
+/-- Whether an import may stand in the block `b`. -/
+def importError (file : List Name) (line : Nat) : LinkError :=
+  ⟨file, line, .invalidImport, "'import' statements must be at module or function scope"⟩
+
+/-- What an import in the innermost of the blocks `bs` becomes, and that
+block with the names it binds. -/
+def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List Token × Block) := do
+  let r ← read
+  let file := r.found.file
+  let line := (ts.head?.map (·.line)).getD 0
+  let instead (e : LinkError) : Walk (List Token) := return useOf line (← reportName e)
+  unless b.imports do
+    let e ← reportName (importError file line)
+    if b.type then
+      let head := [Tok.ident "def", .ident e, .sym "(", .ident "self", .sym ")", .sym ":"].map (⟨·, line⟩)
+      return (head ++ useOf line e, b)
+    return (useOf line e, b)
+  let form ← match readImport ts with
+    | .ok form => pure form
+    | .error e => return (← instead ⟨file, e.line, .syntax, e.message⟩, b)
+  let new : List (Name × LocalBinding) := match form with
+    | .modules ms => ms.map fun (m, k) => (k.getD (m.parts.headD ""), .module m k.isSome line)
+    | .names m ns => ns.map fun (n, k) => (k.getD n, .name m n line)
+    | .star _ => []
+  let mut b := b
+  if let .star m := form then b := { b with stars := (m, line) :: b.stars }
+  let mut out : List Token := [⟨.ident "pass", line⟩]
+  for (x, n) in new do
+    let clash := b.names.any fun (y, old) => y == x && match old, n with
+      | .module _ false _, .module _ false _ | .name .., .name .. => false
+      | _, _ => true
+    if clash then out ← instead ⟨file, line, .duplicate, s!"invalid redefinition of '{x}'"⟩
+    else b := { b with names := (x, n) :: b.names }
+  -- An unknown module is an error even when nothing uses it.
+  if let .modules ms := form then
+    if r.number != 0 then
+      for (m, _) in ms do
+        if let .error e ← attempt (locate linkFuel file line m) then out ← instead e
+  -- The main file's own imports are checked even when nothing uses them.
+  if r.number == 0 then
+    let late (e : LinkError) : Walk Unit := do
+      let _ ← reportName e
+      modify fun s => { s with late := s.late ++ ((s.errors.findIdx? (· == e)).toList) }
+    for (x, _) in new do
+      match ← attempt (lookupLocal r x (b :: bs)) with
+      | .ok (some (some (.declared k n))) => if k != 0 then modify fun s => { s with needed := (k, n) :: s.needed }
+      | .ok _ => pure ()
+      | .error e => late e
+    if let .star m := form then
+      if let .error e ← attempt (locate linkFuel file line m) then late e
+  return (out, b)
+
+/-- The statement `ts` of the innermost of the blocks `b :: bs`, renamed,
+and that block with the names it binds. -/
+def renameSimple (b : Block) (bs : List Block) (ts : List Token) : Walk (List Token × Block) := do
+  let line := (ts.head?.map (·.line)).getD 0
+  match ts with
+  | t :: rest =>
+    if t.tok == .ident "import" || t.tok == .ident "from" then return ← renameImport b bs ts
+    let next := rest.head?.map (·.tok)
+    let binds := match t.tok, next with
+      | .ident "comptime", some (.ident x) => x != "assert"
+      | .ident "var", _ | .ident "ref", _ => true
+      | _, _ => false
+    if !binds then
+      let renamed ← renameUses (b :: bs) ts
+      -- A module may be discarded.
+      if let [⟨.ident "_", _⟩, ⟨.sym "=", _⟩, ⟨.ident x, _⟩] := renamed then
+        let s ← get
+        if s.errors.zipIdx.any fun (e, i) => e.kind == .moduleValue && errorName s.mark i == x then
+          return ([⟨.ident "pass", line⟩], b)
+      return (renamed, b)
+    let ends (t : Tok) := t == .sym ":" || t == .sym "=" || (t == .sym "[")
+    let (target, value) := splitOutside ends 0 [] rest
+    let value ← match value with
+      | ⟨.sym "[", l⟩ :: more => do
+        let (group, after) := splitGroup more
+        let (group, inner) ← renameParams (b :: bs) {} group
+        pure (⟨.sym "[", l⟩ :: group ++ after.take 1 ++ (← renameUses (inner :: b :: bs) (after.drop 1)))
+      | _ => renameUses (b :: bs) value
+    if b.type then return (t :: target ++ value, b)
+    let xs := patternNames target
+    let clash := b.names.find? fun (x, old) => xs.contains x && match old with
+      | .hidden => false
+      | _ => true
+    let before ← match clash with
+      | some (x, _) => do
+        let e ← reportName ⟨(← read).found.file, line, .duplicate, s!"invalid redefinition of '{x}'"⟩
+        pure (useOf line e ++ [⟨.sym ";", line⟩])
+      | none => pure []
+    return (before ++ t :: target ++ value, b.bind xs)
+  | [] => return ([], b)
+
+/-- The words that start a statement with a block, or go on with one. -/
+def blockWords : List Name :=
+  ["def", "struct", "trait", "if", "elif", "else", "while", "for", "try", "except", "finally", "with"]
+
+/-- Whether the name `n` in a handler `except n:` is a type to catch: the
+bare name of a struct. -/
+def catchesType (bs : List Block) (n : Name) : Walk Bool := do
+  match ← resolveName bs n with
+  | .ok (some (.declared k x)) =>
+    let some (r, _) := (← getThe LinkState).read.find? (·.1.number == k) | return false
+    return x == n && r.items.any (·.form == .declares .struct x)
+  | .ok (some (.prelude x)) => return x == "Error"
+  | _ => return false
+
+/-- The header of a statement with a block, up to its `:`, renamed, and the
+block that its body starts with. `head` holds the words before `ts`. -/
+def renameCompound (b : Block) (bs : List Block) (word : Name) (comptimeWord : Bool) (ts : List Token) :
+    Walk (List Token × Block) := do
+  let all := b :: bs
+  match word with
+  | "def" => match ts with
+    | t :: rest => do
+      let (rest, body) ← renameHeader all { imports := true } true rest
+      return (t :: rest, body)
+    | [] => return ([], {})
+  | "struct" | "trait" => match ts with
+    | t :: rest => do
+      let (rest, body) ← renameHeader all { type := true } false rest
+      return (t :: rest, body)
+    | [] => return ([], {})
+  | "for" =>
+    let (target, rest) := splitOutside (· == .ident "in") 0 [] ts
+    return (target ++ (← renameUses all rest), { ({} : Block).bind (patternNames target) with imports := comptimeWord })
+  | "except" => match ts with
+    | [⟨.ident x, l⟩] =>
+      if ← catchesType all x then return (← renameUses all [⟨.ident x, l⟩], {})
+      return (ts, ({} : Block).bind [x])
+    | _ =>
+      let (caught, rest) := splitOutside (· == .ident "as") 0 [] ts
+      return ((← renameUses all caught) ++ rest, ({} : Block).bind (patternNames (rest.drop 1)))
+  | "with" => do
+    let mut out : List Token := []
+    let mut body : Block := {}
+    let mut rest := ts
+    for _ in ts do
+      let (value, more) := splitOutside (· == .ident "as") 0 [] rest
+      let (target, more) := splitOutside (· == .sym ",") 0 [] more
+      out := out ++ (← renameUses (body :: all) value) ++ target ++ more.take 1
+      body := body.bind (patternNames (target.drop 1))
+      rest := more.drop 1
+      if rest.isEmpty then break
+    return (out, body)
+  | _ =>
+    let imports := comptimeWord || (b.comptimeIf && (word == "elif" || word == "else"))
+    return (← renameUses all ts, { imports })
+
+/-- The logical line `ts`, without its end, in the innermost of the blocks
+`b :: bs`, renamed; that block after it; and the block that the lines
+indented under it start with. -/
+def renameLine (b : Block) (bs : List Block) : Nat → List Token → Walk (List Token × Block × Block)
+  | 0, ts => return (ts, b, {})
+  | n + 1, ts => do
+    match ts with
+    | [] => return ([], b, {})
+    | t :: rest =>
+      if t.tok == .sym "@" then return (ts, b, {})
+      if let .lineSemi _ := t.tok then
+        let (rest, b, body) ← renameLine b bs n rest
+        return (t :: rest, b, body)
+      let isBlock (t : Option Tok) := match t with
+        | some (.ident x) => blockWords.contains x
+        | _ => false
+      let prefixed := t.tok == .ident "comptime" || t.tok == .ident "async"
+      let words := if prefixed then 1 else 0
+      let head := ts.drop words
+      if isBlock (head.head?.map (·.tok)) then
+        let word := match head.head?.map (·.tok) with
+          | some (.ident x) => x
+          | _ => ""
+        let (header, tail) := splitOutside (· == .sym ":") 0 [] (head.drop 1)
+        let b := if word == "def" && !b.type && !b.file then b.bind (patternNames (header.take 1)) else b
+        let (header, body) ← renameCompound b bs word (t.tok == .ident "comptime") header
+        let b := { b with comptimeIf := (t.tok == .ident "comptime" && word == "if") ||
+          (b.comptimeIf && word == "elif") }
+        let (inline, _, _) ← renameLineIn body (b :: bs) n (tail.drop 1)
+        return (ts.take (words + 1) ++ header ++ tail.take 1 ++ inline, b, body)
+      else
+        let mut b := b
+        let mut out : List Token := []
+        let mut rest := ts
+        for _ in ts do
+          let (s, more) := splitOutside (· == .sym ";") 0 [] rest
+          let (s, b') ← renameSimple b bs s
+          b := b'
+          out := out ++ s ++ more.take 1
+          rest := more.drop 1
+          if rest.isEmpty then break
+        return (out, { b with comptimeIf := false }, {})
+where
+  /-- The statements on the line of a header, in the block of its body. -/
+  renameLineIn (b : Block) (bs : List Block) : Nat → List Token → Walk (List Token × Block × Block) :=
+    fun n ts => match n with
+    | 0 => return (ts, b, {})
+    | _ + 1 => do
+      let mut b := b
+      let mut out : List Token := []
+      let mut rest := ts
+      for _ in ts do
+        let (s, more) := splitOutside (· == .sym ";") 0 [] rest
+        let (s, b') ← renameSimple b bs s
+        b := b'
+        out := out ++ s ++ more.take 1
+        rest := more.drop 1
+        if rest.isEmpty then break
+      return (out, b, {})
+
+/-- The name of the declaration that the tokens `ts` write, after its
+decorators, replaced by `f` of it. -/
+def renameDeclared (f : Name → Name) : List Token → List Token
+  | ⟨.ident k, l⟩ :: ⟨.ident x, l'⟩ :: rest =>
+    if k == "async" then ⟨.ident k, l⟩ :: renameDeclared f (⟨.ident x, l'⟩ :: rest)
+    else ⟨.ident k, l⟩ :: ⟨.ident (f x), l'⟩ :: rest
+  | ts => ts
+
+/-- The tokens `ts` of whole logical lines in the blocks `blocks`, renamed,
+with the block that the last line opens. The first line declares a name of
+the file if `declared` gives what it becomes. -/
+def renameLines (declared : Option (Name → Name)) (blocks : List Block) (ts : List Token) :
+    Walk (List Token × Block) := do
+  let mut out : Array Token := #[]
+  let mut blocks := blocks
+  let mut under : Block := {}
+  let mut line : List Token := []
+  let mut declared := declared
+  for t in ts do
+    match t.tok with
+    | .newline | .indent _ | .dedent =>
+      unless line.isEmpty do
+        let ts := line.reverse
+        let (ts, b, next) ← renameLine (blocks.headD { file := true }) (blocks.drop 1) (ts.length + 1) ts
+        out := out ++ (match declared with
+          | some f => renameDeclared f ts
+          | none => ts).toArray
+        declared := none
+        unless blocks.isEmpty do blocks := b :: blocks.drop 1
+        under := next
+        line := []
+      out := out.push t
+      match t.tok with
+      | .indent _ => blocks := under :: blocks
+      | .dedent => blocks := blocks.drop 1
+      | _ => pure ()
+    | _ => line := t :: line
+  return (out.toList ++ line.reverse, under)
+
+/-- The item `i` of the file, a declaration, as it stands in the joined
+program: with its own name and those of other declarations renamed. -/
+def renameItem (i : Item) : Walk (List Token) := do
+  let body := afterDecorators i.tokens.length i.tokens
+  let (ts, _) ← renameLines (some (joinedName (← get).mark (← read).number)) [] body
+  return i.tokens.take (i.tokens.length - body.length) ++ ts
+
+end MojoGrimoire.Parse

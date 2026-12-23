@@ -95,7 +95,7 @@ line among the members continues the line before when it stands right of
 the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). Of the others, a dedent to no enclosing indentation and
@@ -106,7 +106,7 @@ in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
 struct with the order of its members. The only decorator is
 `@fieldwise_init`. A function declared with `fn` is a syntax error
-(`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
+(`fnRemoved`), after the decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
@@ -140,23 +140,21 @@ MojoGrimoire.Parse.memberEnd 9651604206980622779
 
 MojoGrimoire.Parse.members 3773915769498844457
 
-
 MojoGrimoire.Parse.structDecl 1729328644251164367
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.fileScopeError 4552036807019263544
+MojoGrimoire.Parse.fileScopeError 1876619016853678309
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.addStruct 3273832633923178339
+MojoGrimoire.Parse.addStruct 11246559542180301043
 
-MojoGrimoire.Parse.addFun 15378918273660118258
+MojoGrimoire.Parse.addFun 5453571703772413870
 
-MojoGrimoire.Parse.decls 13697607377391440598
+MojoGrimoire.Parse.decls 4531872254025574535
 
-MojoGrimoire.Parse.parseLines 4922883215693000625
-
+MojoGrimoire.Parse.parseLines 15830767443724967908
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -170,4 +168,5 @@ MojoGrimoire.Parse.traitDecl 18298849395834434523
 
 MojoGrimoire.Parse.takeMemberGenerics 5342966711868657953
 
+MojoGrimoire.Parse.parseTokens 14635915404430841770
 ```
