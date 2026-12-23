@@ -172,7 +172,7 @@ def BodyScope.lowerPattern (sc : BodyScope) (h : Name) (t : Ty) (e : Expr) (rest
 def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
   if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
-  let s := if Stmt.names listCompCall s then ((Stmt.visit (freshTargets clauseDepth) s).run env.vars.length).1 else s
+  let s := if Stmt.names compCall s then ((Stmt.visit (freshTargets clauseDepth) s).run env.vars.length).1 else s
   let pattern := match s with
     | .decl h t (some e) => if isUnpacked h && (unpackPart? e).isNone then some (h, t, e) else none
     | _ => none
@@ -189,7 +189,7 @@ block evaluates first, with the types in scope after them and what is left
 of `e`. -/
 def BodyScope.lowerHead (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt × TyEnv × Expr :=
   if !Expr.splits sc.prog env e then ([], env, e) else
-  let e := if Expr.names listCompCall e then ((Expr.visit (freshTargets clauseDepth) e).run env.vars.length).1 else e
+  let e := if Expr.names compCall e then ((Expr.visit (freshTargets clauseDepth) e).run env.vars.length).1 else e
   let (e, st) := (sc.lower .unknown e).run { env }
   (st.done.reverse, st.env, e)
 
