@@ -3,13 +3,8 @@
   "behind": {
     "literal-types/i1255": 1598,
     "literal-types/i138": 1598,
-    "literal-types/l_add_lit": 1598,
-    "literal-types/l_float_add_int_lit": 1598,
-    "literal-types/l_iadd_lit": 1598,
-    "literal-types/l_int_add_float_lit": 1598,
     "literal-types/l_lit_in": 1598,
     "literal-types/l_lit_index": 1598,
-    "literal-types/l_typed_add_lit": 1598,
     "literal-types/m_set_mixed": 1598,
     "literal-types/o_compare_chain": 1598,
     "literal-types/o_compare_lit": 1598,

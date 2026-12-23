@@ -263,37 +263,4 @@ theorem binaryTy_scalar {op : BinOp} {ta tb t : Ty} (a : ValueTy ta) (b : ValueT
   rcases a with rfl | rfl | rfl <;> rcases b with rfl | rfl | rfl <;> cases op <;>
     first | (simp; done) | cases checked | simp [binaryTy] at checked
 
-/-- A unary operator gives a scalar. -/
-theorem unaryTy_result {op : UnOp} {ta t : Ty} (checked : unaryTy op ta = .ok t) :
-    t = .int ∨ t = .bool := by
-  cases op <;> cases ta <;> simp [unaryTy] at checked
-  all_goals first
-    | (injection checked with h; subst h; exact Or.inl rfl)
-    | (injection checked with h; subst h; exact Or.inr rfl)
-    | cases checked
-
-/-- A binary operator on scalars gives a scalar. -/
-theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .bool)
-    (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
-  rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> cases checked <;> simp
-
-/-- Every derivation of an expression that is no construction gives a
-value type. -/
-theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t)
-    (notCons : NotConstruct prog e) : ValueTy t := by
-  induction h with
-  | int => exact .inl rfl
-  | bool => exact .inr (.inl rfl)
-  | var _ _ t _ | refVar _ _ t _ | elem _ _ _ t _ _ => rcases t with h | h <;> simp [ValueTy, h]
-  | call _ _ result => exact result
-  | len | lenList => exact .inl rfl
-  | print _ _ _ _ => exact .inr (.inr rfl)
-  | unary arg _ checked ih =>
-    rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
-  | binary left right lc rc checked ha hb =>
-    obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
-    rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
-  | field _ _ _ _ _ scalar => rcases scalar with h | h <;> simp [ValueTy, h]
-  | construct _ cons | initializer _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
-
 end MojoGrimoire.Soundness

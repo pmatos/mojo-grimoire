@@ -1,0 +1,131 @@
+import MojoGrimoireProofs.Soundness.StructWrite
+
+/-!
+Turning one field assignment into a caller-visible effect. The store
+contract quantifies over all typed observations of a part. This includes
+a delayed scalar operand, a forwarded field, and a whole struct enclosing
+the write. None needs the entire cell to be whole.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+variable {prog other : Program} {t u : Ty} {v w : Value}
+
+/-- Every part reached within a whole value follows declared fields. -/
+theorem WholeValue.reached {q : List Step} (whole : WholeValue prog t v) (read : v.get q = some w) :
+    ∃ path : Path, q = path.map Step.field ∧ ∃ u, FieldPath prog t q u ∧ WholeValue prog u w := by
+  induction q generalizing t v with
+  | nil => cases read; exact ⟨[], rfl, t, .nil, whole⟩
+  | cons step q ih =>
+    cases whole with
+    | scalar sc => cases sc <;> cases step <;> cases read
+    | struct found fields =>
+      cases step with
+      | elem => cases read
+      | field f =>
+        obtain ⟨_, look, get⟩ := Option.bind_eq_some_iff.mp read
+        obtain ⟨_, decl, child⟩ := fields.declared look
+        obtain ⟨path, rfl, u, rest, typed⟩ := ih child get
+        exact ⟨f :: path, rfl, u, .field found (fieldTy_some.mpr decl) rest, typed⟩
+
+/-- A typed write preserves the type of every whole observation,
+including those that contain it or lie within it. -/
+theorem WholeValue.afterSet {cell next seen : Value} {p q : List Step}
+    (old : WholeValue prog t v) (new : WholeValue prog t w)
+    (read : cell.get p = some v) (set : cell.set p w = some next)
+    (get : cell.get q = some seen) (typed : WholeValue other u seen)
+    (valid : ∀ s, u = .struct s → checkProgram other = .ok ()) :
+    ∃ result, next.get q = some result ∧ WholeValue other u result := by
+  by_cases inside : p <+: q
+  · obtain ⟨tail, rfl⟩ := inside
+    rw [Value.get_append, read, Option.bind_some] at get
+    obtain ⟨_, _, _, path, before⟩ := old.reached get
+    obtain ⟨result, part, after⟩ := new.get path
+    exact ⟨result, by rw [Value.get_append, get_set _ _ set]; exact part, before.retype after typed⟩
+  by_cases around : q <+: p
+  · obtain ⟨tail, rfl⟩ := around
+    rw [Value.get_append, get, Option.bind_some] at read
+    obtain ⟨path, rfl, ty, declared, observed⟩ := typed.reached read
+    cases typed with
+    | scalar sc =>
+      cases path with
+      | nil => exact absurd (by simp : q ++ [].map Step.field <+: q) inside
+      | cons => cases sc <;> cases read
+    | struct found fields =>
+      obtain ⟨result, changed, full⟩ := (WholeValue.struct found fields).setField
+        (valid _ rfl) declared (old.retype new observed)
+      rw [Value.set_append get changed] at set
+      exact ⟨result, get_set _ _ set, full⟩
+  exact ⟨seen, (get_set_apart w p q ⟨inside, around⟩ set).trans get, typed⟩
+
+/-- Replacing a whole part of a struct cell with another value of
+the same type respects all observations of the caller. The part may
+be the binding itself or a field below it. -/
+theorem WholeValue.overwritePart {r : Ref} {prior : Array Value} {name fs next}
+    {env : Env} {fields : List Ref} (full : WholeValue prog t v) (whole : WholeValue prog t w)
+    (slot : prior[r.loc]? = some (.struct name fs))
+    (read : (Value.struct name fs).get r.path = some v)
+    (update : (Value.struct name fs).set r.path w = some next)
+    (named : ∃ b ∈ env, b.2.ref.loc = r.loc) (allowed : r ∈ fields) :
+    OverwritesAt fields env prior (prior.set! r.loc next) := by
+  refine ⟨by simp, fun i _ => ?_⟩
+  by_cases same : r.loc = i
+  · subst i
+    have now : (prior.set! r.loc next)[r.loc]? = some next := by
+      have lt : r.loc < prior.size := (getElem?_eq_some_iff.mp slot).choose
+      simp [lt]
+    refine .inr ⟨named, .inr ⟨?_, ?_, ?_⟩⟩
+    · rw [now]
+      cases h : r.path with
+      | nil =>
+        rw [h] at read update
+        cases read
+        cases update
+        cases full with
+        | scalar sc => cases sc
+        | struct =>
+          cases whole with
+          | scalar sc => cases sc
+          | struct => exact ⟨name, fs, _, slot, rfl⟩
+      | cons step rest =>
+        rw [h] at update
+        cases step <;> simp only [Value.set, Option.bind_eq_bind, Option.bind_eq_some_iff,
+          Option.pure_def, Option.some.injEq, reduceCtorEq] at update
+        obtain ⟨_, _, _, _, rfl⟩ := update
+        exact ⟨name, fs, _, slot, rfl⟩
+    · intro q away
+      have paths : Diverge r.path q :=
+        ⟨fun le => away r allowed ⟨rfl, .inl le⟩, fun le => away r allowed ⟨rfl, .inr le⟩⟩
+      rw [now, show prior[r.loc]? = _ from slot]
+      exact get_set_apart w _ _ paths update
+    · intro q part
+      rw [now, show prior[r.loc]? = _ from slot]
+      exact fun held _ _ typed valid => full.afterSet whole read update held typed valid
+  · exact .inl (Array.getElem?_setIfInBounds_ne same)
+
+/-- A write through a named borrow, at a permitted absolute reference,
+is an overwrite of the caller's store. This also covers a whole nested
+struct replaced at once. -/
+theorem FieldWrite.overwrites {base : Ref} {s : Name} {path : Path} {prior after : Array Value}
+    {env : Env} {fields : List Ref} (effect : FieldWrite prog s base path w prior after)
+    (root : StructRoot prior base) (held : partAt prior base = some v)
+    (before : WholeValue prog (.struct s) v) (named : ∃ b ∈ env, b.2.ref = base)
+    (allowed : ⟨base.loc, base.path ++ path.map Step.field⟩ ∈ fields) :
+    OverwritesAt fields env prior after := by
+  let r : Ref := ⟨base.loc, base.path ++ path.map Step.field⟩
+  obtain ⟨t, declared, whole⟩ := effect.target
+  obtain ⟨name, fs, slot⟩ := root
+  obtain ⟨old, get, full⟩ := before.get declared
+  have borrow : (Value.struct name fs).get base.path = some v := by
+    simpa only [partAt, slot, Option.bind_some] using held
+  have read : (Value.struct name fs).get r.path = some old := by
+    simp [r, Value.get_append, borrow, get]
+  obtain ⟨next, update⟩ := set_of_get w r.path read (by rintro rfl; cases full.initialized)
+  have run := effect.run #[] 0
+  erw [writeRun (r := r) (m := ⟨prior, #[], 0⟩) slot update] at run
+  cases run
+  obtain ⟨b, mem, eq⟩ := named
+  exact full.overwritePart whole slot read update ⟨b, mem, by rw [eq]⟩ allowed
+
+end MojoGrimoire.Soundness
