@@ -230,8 +230,8 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     writeRef r (.list (.ofList es.toList.reverse) cap)
     pure (.value .none)
   | "$intoIter", [] => do pure (.value (← take r))
-  | "__iter__", [] | "$iterate", [] | "__reversed__", [] => do
-    pure (.ref (← alloc (.listIter r es.length (m == "__reversed__"))))
+  | "__iter__", [] | "$iterate", [] | "__reversed__", [] | "$reverse", [] => do
+    pure (.ref (← alloc (.listIter r es.length (m == "__reversed__" || m == "$reverse"))))
   | "$takeFirst", [] => do
     let some v := es[0]? | fail .indexOutOfBounds
     writeRef r (.list (es.drop 1) cap)
