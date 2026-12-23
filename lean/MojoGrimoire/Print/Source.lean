@@ -1,5 +1,6 @@
 import MojoGrimoire.Print.Function
 import MojoGrimoire.Print.Printable
+import MojoGrimoire.Parse.Generics
 
 /-!
 The printer: from a program of the core calculus, as the parser reads it,
@@ -31,7 +32,7 @@ lie:
 
 The printer puts parentheses only where the grammar needs them, by the
 precedence of `MojoGrimoire.Parse.expr`, loosest first: `or`, `and`, `not`,
-comparisons, which do not chain, `+` and `-`, `*`, `//` and `%`,
+comparisons, two of which in a row are a chain, `+` and `-`, `*`, `//` and `%`,
 unary `-` and `~`, and the postfix forms. An operator’s operand `p^` is
 parenthesized, since `p^` before an operand is XOR. A statement that
 begins with `-` or `not` is parenthesized too, as is a string literal
@@ -125,6 +126,18 @@ def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
   if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
 
+/-- The texts `decls` of the declarations of the program `prog`, after the
+imports of the generic types of the library that they use: apply, or call as
+the callee beside its name. A type that the program declares needs none. -/
+def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let text := "\n".intercalate decls.flatten
+  let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
+    | .call c args => .call (if c == f then "" else c) args
+    | e => e) != prog
+  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
+  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
+
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
 def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List String :=
@@ -152,7 +165,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
       decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
-  let decls := buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
+  let decls := withGenericImports prog <| buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 

@@ -54,7 +54,7 @@ MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
 MojoGrimoire.Parse.bindSort 11739208403584474822
 
-MojoGrimoire.Parse.bracketsOf 9595222516154592173
+MojoGrimoire.Parse.bracketsOf 9724442990000781282
 
 MojoGrimoire.Parse.turnFunction 17238745734769611230
 

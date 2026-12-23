@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.FunDecl
+import MojoGrimoire.Parse.CaseMember
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
 
@@ -33,35 +33,6 @@ structs" (#939).
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- Reads the values of a case up to its `)`: each a type, or a type after the
-name `x:`, which the checker rejects. `i` counts them from 1. -/
-def caseValues : Nat → Nat → P (List Param)
-  | 0, _ => fail "a case too long"
-  | n + 1, i => do
-    if ← acceptSym ")" then return []
-    let named := (← peek) matches some (.ident _) && (← peek2) == some (.sym ":")
-    let x ← if named then do let x ← bindingName; expectSym ":"; pure x else pure (payloadName i)
-    let t ← annotation n
-    if ← acceptSym "," then pure (⟨.owned, x, t⟩ :: (← caseValues n (i + 1)))
-    else
-      expectSym ")"
-      pure [⟨.owned, x, t⟩]
-
-/-- Reads a case of an `enum` or a `union`, from its `case`, as the static
-method that makes a value of it (#1810). -/
-def caseMember (n : Nat) (sd : StructDecl) (ms : List Member) : P (StructDecl × List Member) := do
-  let some t := (← get).caseType | fail "expected a field or a method"
-  let line ← curLine
-  let _ ← next
-  let c ← nonDiscardName
-  let parens ← acceptSym "("
-  let ps ← if parens then caseValues n 1 else pure []
-  let fd : FunDecl := ⟨c, ps, .struct sd.name, makerBody t.cases.length (ps.map (·.name)), none, false⟩
-  modify fun st => { st with
-    caseType := some { t with cases := t.cases ++ [(c, parens)] }
-    declared := ⟨some sd.name, line, fd, false, {}⟩ :: st.declared }
-  pure ({ sd with methods := sd.methods ++ [fd], statics := sd.statics ++ [c] }, ms ++ [.method sd.methods.length])
 
 /-- A nonempty composition of traits joined by `&`. Parentheses group
 another composition. Accumulate names in reverse order, including across
@@ -128,6 +99,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let r ← caseMember n sd ms
     if docs then memberDocstring
     pure r
+  | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -381,6 +353,10 @@ def decls : Nat → Program → P Program
         imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
+    | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
+      unless bareLine (← get).toks do fail "expected a struct or a function"
+      modify fun st => { st with toks := st.toks.dropWhile (·.tok != .newline) }
+      decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
 
@@ -392,6 +368,7 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }

@@ -23,7 +23,7 @@ therefore serves before and after the slots live at each destination
 become known.
 :::
 
-:::readable MojoGrimoire.Elab.loop_live MojoGrimoire.Elab.wayInput_mem MojoGrimoire.Elab.closing_mem MojoGrimoire.Elab.ExitInputs MojoGrimoire.Elab.ExitInputs.weaken MojoGrimoire.Elab.ExitInputs.noArm MojoGrimoire.Elab.ExitInputs.yesArm MojoGrimoire.Elab.treeStmt_inputs MojoGrimoire.Elab.treeBlock_inputs MojoGrimoire.Elab.exitSummaries MojoGrimoire.Elab.exitSummaries_ok
+:::readable MojoGrimoire.Elab.loop_live MojoGrimoire.Elab.closing_mem MojoGrimoire.Elab.treeStmt_inputs MojoGrimoire.Elab.treeBlock_inputs MojoGrimoire.Elab.exitSummaries MojoGrimoire.Elab.exitSummaries_ok
 *Theorem.* Substituting summaries for the destinations gives the slots
 live before the statement or block whenever each destination it uses
 has the right live slots. In particular, both passes through a loop body
@@ -62,15 +62,7 @@ MojoGrimoire.Elab.treeBlock_inputs 13342297832253597239
 
 MojoGrimoire.Elab.treeStmt_inputs 8873915594299357723
 
-MojoGrimoire.Elab.ExitInputs.yesArm 4189686419242687279
-
-MojoGrimoire.Elab.ExitInputs.noArm 17620631728792635581
-
-MojoGrimoire.Elab.ExitInputs.weaken 12915522365487441311
-
-MojoGrimoire.Elab.ExitInputs 18053054609795098009
-
-MojoGrimoire.Elab.loop_live 14363644346154466195
+MojoGrimoire.Elab.loop_live 11977064568596954708
 
 MojoGrimoire.Elab.treeBlock_yesArm 8902890438829064698
 
@@ -87,8 +79,6 @@ MojoGrimoire.Elab.yesArm_exits 15971783770309949482
 MojoGrimoire.Elab.stmtSum_exits 11554951512178602607
 
 MojoGrimoire.Elab.retSum_exits 10835484665026286263
-
-MojoGrimoire.Elab.wayInput_mem 12290238605618770382
 
 MojoGrimoire.Elab.closing_mem 10761989191429861777
 

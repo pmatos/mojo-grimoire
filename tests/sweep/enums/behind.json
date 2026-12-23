@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/enums/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "enums/en_call_case": 1810,
-    "enums/en_comptime": 1810,
     "enums/en_deco_align": 1810,
     "enums/en_deco_case": 1810,
     "enums/en_dict_key": 1810,

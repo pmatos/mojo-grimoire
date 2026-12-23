@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.MatchCase MojoGrimoire.Parse.Subject MojoGrimoire.Parse.matchedInPlace MojoGrimoire.Parse.BodyScope.subject
 *Rule: the subject.* The subject is evaluated once, before any case. A
 variable, or a field of one, is matched where it is. Any other place is held by
-a reference. A new value belongs to the `match`, and so does that of `x^`,
+a reference. A new value, that of a conditional expression among them, belongs to the `match`, and so does that of `x^`,
 which ends `x` only in a case that takes it apart.
 :::
 

@@ -84,6 +84,9 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else if let .call "$within" [.place m] := c then
       BodyScope.within ⟨prog, result, out⟩ env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
+    else if c == .call "$else" [] && a matches [.whileLoop (.call "$ifcase" _) _] then
+      .ifElse caseElse (inferBlock prog result out env a) (inferBlock prog result out env b) ::
+        inferBlock prog result out env rest
     else if c matches .call "$body" _ then .ifElse c (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else
     if let some (here, env) := BodyScope.matchStmt ⟨prog, result, out⟩ env c a rest

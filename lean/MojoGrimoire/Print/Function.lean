@@ -73,6 +73,7 @@ def stmtLines (d : Nat) : Stmt → List String
       line d "try:" ++ blockLines (d + 1) body ++ handler ++
         line d "else:" ++ blockLines (d + 1) success
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
+  | .ifElse (.call "$else" []) a b => stmtsLines d a ++ line d "else:" ++ blockLines (d + 1) b
   | .ifElse (.call "$with" []) held _ => line d ("with " ++ withText held ++ ":") ++ withLines d held
   | .ifElse (.call "$ctif" [c]) a b =>
     line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
@@ -87,6 +88,9 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
     line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
+  | .whileLoop (.call "$for" [source]) (.decl "$target" _ none :: .assign p _ :: body) =>
+    line d ("for " ++ placeText p ++ " in " ++ exprText 0 source ++ ":") ++
+      (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
     match loopBinding? f with
     | some b =>
@@ -116,6 +120,7 @@ if` as the `if` before it when `ct` holds. -/
 def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [] => []
   | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)]
+  | [s@(.ifElse (.call "$else" []) _ _)]
   | [s@(.ifElse (.call "$def" _) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]

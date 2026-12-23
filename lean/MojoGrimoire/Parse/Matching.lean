@@ -56,6 +56,11 @@ def BodyScope.subject (sc : BodyScope) (e : Expr) : LowerM Subject := do
   let t := (materialized e' t).getD .unknown
   let h : Name := "$match" ++ toString env.mark
   match e, e' with
+  | .place (.transferred (.var x)), _ =>
+    -- A hidden variable holds the value of a conditional expression.
+    if x.startsWith condMark then return ⟨.var x, t, true, none⟩
+    sc.emit (.refDecl h e)
+    pure ⟨.var h, t, false, none⟩
   | .place p, .place _ =>
     if matchedInPlace p then return ⟨p, t, false, none⟩
     sc.emit (.refDecl h e)

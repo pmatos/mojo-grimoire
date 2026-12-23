@@ -28,10 +28,12 @@ def simpleText : Stmt → String
     if let some c := constName? x then constText c {} t init else
     let annot := if t == .unknown then "" else ": " ++ tyText t
     "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
+  | .refDecl x (.call "$typed" [.list t _, e]) => "ref " ++ x ++ ": " ++ tyText t ++ " = " ++ exprText 0 e
   | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
   | .assign p e => placeText p ++ " = " ++ exprText 0 e
   | .expr (.call "$raise" []) => "raise"
   | .expr (.call "$ctassert" args) => "comptime assert " ++ argsText args
+  | .expr (.call "assert" args) => "assert " ++ argsText args
   | .expr (.call "$raise" [e]) => "raise " ++ exprText 0 e
   | .expr (.call f [.place p, e]) => match augText f with
     | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e

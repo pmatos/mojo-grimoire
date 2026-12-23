@@ -17,6 +17,14 @@ namespace MojoGrimoire.Core
 `a` and `b`, until the types of its arms say what it is. -/
 def condCall : Name := "$if"
 
+/-- The callee of the assignment `x := e` in an expression, whose arguments are
+`x` and `e` (#1819). Its value is that of `x` after it. -/
+def assignCall : Name := "$assign"
+
+/-- The callee that stands for the type written in `ref x: T = e` (#1819): the
+value of the `ref` is a call of it with an empty list of `T`s and `e`. -/
+def typedRefCall : Name := "$typed"
+
 /-- The start of the names of the hidden variables that hold the values of
 conditionals, and what a statement evaluates before one. -/
 def condMark : Name := "$cond"

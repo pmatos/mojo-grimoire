@@ -7,7 +7,7 @@ be unrecognized.
 - `DType` as a value, and of `SIMD` vectors the types whose element type or
   number of lanes is inferred or computed, the functions of `std.math`, and
   the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
-- `Set`, the operators `in` and `not in`, and of `Dict` the
+- Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
@@ -44,10 +44,14 @@ be unrecognized.
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, names in backticks with other characters than
-  letters, digits and `_`, and default values other than literals and constants
+  with a call among the indices, and names in backticks with other characters than
+  letters, digits and `_`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
+- A default value of a second index, as in `s[1]` for
+  `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
+  function with a default value that is no literal
+  ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).

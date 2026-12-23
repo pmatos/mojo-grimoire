@@ -201,8 +201,9 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 - `ln_*`: cases, guards and their `else` on lines of their own. The layouts that
   are rejected while parsing are in `tests/parse/pattern.cases.json`.
 - `mix_*`: a match beside a `with`, a dictionary, a pointer, a getter, a
-  comprehension, a C function, a vector, a file or a path, or an error that
-  passes them.
+  comprehension, a C function, a vector, a file or a path, a set, a default
+  value, a chained comparison, a loop with an `else`, code of compile time, or an
+  error that passes them.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
   `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.
@@ -213,20 +214,20 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
-folders, 1,505 probes recorded at both of the suite's compiler settings. The
+folders, 1,558 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 68 in the folders' `behind.json`:
+and agrees with all but the 64 in the folders' `behind.json`:
 
 - Forms that other features bring: types with cases that have parameters, and
   `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
-  pattern left of an assignment (`ds_*`), `else` after a loop (`wc_*`), nested
-  functions (`us_closure_*`, `us_nested_fn_case`), `:=`, `Dict`, `Set`, and
-  the type `NoneType` written out (`x_none*`, `y_bnone`), and a tuple that
-  holds a pointer (`mix_ptr_field_union`).
+  pattern left of an assignment (`ds_*`), nested
+  functions (`us_closure_*`, `us_nested_fn_case`), an `enum` as the key of a
+  dictionary (`en_dict_key`), the type `NoneType` written out (`x_none*`,
+  `y_bnone`), a tuple that holds a pointer (`mix_ptr_field_union`), and a set
+  where an optional one is expected, which the model accepts (`mix_set_opt`).
 - A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
   `li_user_lit`).
-- A type or a case used as a value (`sb_type`, `z_alias_enum`, `un_nocall`,
-  `ub_fnvalue`).
+- A type or a case used as a value (`sb_type`, `un_nocall`, `ub_fnvalue`).
 - A field moved out of a variable as the subject (`sb_field_xfer*`).
 - The order of effects and errors: an element of a list type of a program's
   own is taken when its test is reached, and by the model after the tests

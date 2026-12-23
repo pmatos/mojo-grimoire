@@ -343,7 +343,8 @@ def treeStmt (prog : Program) (sl : Slots) (env : TyEnv) : Stmt → LiveTree
   | .whileLoop c body =>
     let tb := treeBlock prog sl env body
     let ws := loopWays tb
-    .node ws (closing ws (loopSum sl (uses sl c) (blockSum tb))) tb []
+    .node ws (closing ws (if canTake c false then loopSum sl (uses sl c) (blockSum tb)
+      else foreverSum (uses sl c) (blockSum tb))) tb []
   | .loopExit k => .step (.out (.exit k)) ⟨fun _ => LiveSum.id⟩
   | .expr e =>
     match raiseCall e, sl.wayOn .raised with
