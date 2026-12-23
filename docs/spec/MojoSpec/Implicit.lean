@@ -50,6 +50,7 @@ import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
+import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.WriteTargets
 
@@ -169,5 +170,7 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferRounds "Declarations that a body needs" MojoSpec.Parse.InferRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewNames "The values that views show" MojoSpec.Parse.ViewNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.With "What a with statement does" MojoSpec.Parse.With (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}
