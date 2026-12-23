@@ -72,7 +72,7 @@ def boundNames (prog : Program) : Nat → List Name → List Name
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
-   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized"]
 
 /-- The traits of the prelude that `Bool` conforms to. -/
 def boolTraits : List Name :=
@@ -98,8 +98,8 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   | .struct s => match findStruct prog s with
     | some sd => !sd.trait &&
       ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
-        (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
-        (!sd.archetype && (k == "Movable" || k == "Deinitable")))
+        ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
+        (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
     | none => false
   | .list u | .array u _ =>
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
@@ -119,7 +119,7 @@ they inherit it, and `Deinitable` only with itself or a trait that
 inherits it. A concrete type is never lacking here (#1333). -/
 def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
   | .struct s => match findStruct prog s with
-    | some sd => sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)
+    | some sd => (sd.archetype || sd.conformances.contains ("not " ++ k)) && !conformsTo prog t k
     | none => false
   | _ => false
 

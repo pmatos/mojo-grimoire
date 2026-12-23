@@ -195,7 +195,7 @@ MojoGrimoire.Parse.parseSubset 12864331451036674750
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 9199576962755612899
+MojoGrimoire.Parse.subsetProgram 15324614066602561541
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
@@ -204,4 +204,6 @@ MojoGrimoire.Parse.comptimeLine 16531436380803911507
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
+
+MojoGrimoire.Parse.expandedProgram 11570362621379952437
 ```

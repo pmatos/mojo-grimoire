@@ -66,4 +66,8 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
 MojoGrimoire.Core.importedFunctions 11404001535482298494
+
+MojoGrimoire.Core.buildFunctions 5713101325181437345
+
+MojoGrimoire.Core.machineFunctions 2698753973557923797
 ```

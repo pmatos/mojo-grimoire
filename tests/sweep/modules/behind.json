@@ -25,7 +25,6 @@
     "modules/star_prelude_struct": 1817,
     "modules/use_import_line_cont": 1817,
     "modules/use_none_star": 1817,
-    "modules/use_raise_x": 1817,
-    "modules/use_trait_same_name": 1817
+    "modules/use_raise_x": 1817
   }
 }

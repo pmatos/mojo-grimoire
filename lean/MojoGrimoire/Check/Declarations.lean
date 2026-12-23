@@ -66,6 +66,8 @@ archetype's conformances: a type there is a value where a trait is
 expected, `valueAsType`. -/
 def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
+    -- `not K`: the struct lacks the trait `K`.
+    if c.startsWith "not " then continue
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)

@@ -377,7 +377,6 @@
     "syntax/sd_fun_ellipsis": 1600,
     "syntax/sd_fun_ellipsis_ret": 1600,
     "syntax/sd_method_ellipsis": 1600,
-    "syntax/sd_not": 1600,
     "syntax/sd_raise": 1600,
     "syntax/sd_trait_ellipsis": 1600,
     "syntax/sl_assign": 1600,

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
+:::readable MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
 *Definition: the order of the errors.* Errors are found in the order of the
 file. Those of a constant, of a parameter and of a claim stand where the
 declaration does.
@@ -24,14 +24,10 @@ name only. Either error is `invalidParameter`. A default value and a claim must 
 parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
 :::
 
-:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
+:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants
 *Rule: constants of a declaration.* The type of every constant is checked,
-used or not. A struct with a trait must have each constant that the trait
-promises without a value, of the type that it promises, or it is
-`traitConformance`. A field whose type is a parameter, or a list or an array of
-it, needs a bound that says how
-to destroy it, such as `Deinitable`. In a program of several files, a use of a
-constant reaches what its value calls, wherever else the constant is used.
+used or not. In a program of several files, a use of a constant reaches what its
+value calls, wherever else the constant is used.
 :::
 
 :::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
@@ -40,6 +36,15 @@ whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
 it calls, so an error in a body is reported once, where it stands, and never for
 a call.
+:::
+
+:::readable MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
+*Rule: the error of a use whose condition fails.* A method, an operator or a
+subscript that a type lacks only because a condition does not hold is
+`violatedConstraint`, or `unprovenConstraint` where the condition is not known.
+So is printing a struct with parameters that is `Writable` and has a field that
+is not. Where a function or a type asks for the trait, the error is that of any
+type without it.
 :::
 
 :::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.usedMark MojoGrimoire.Comptime.expand
@@ -52,8 +57,6 @@ compile-time code.
 :::
 
 ```pins
-MojoGrimoire.Comptime.addError 14881037303580076214
-
 MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
@@ -62,13 +65,11 @@ MojoGrimoire.Comptime.withStrings 14907253813209203538
 
 MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
+MojoGrimoire.Comptime.declaredClaims 4516767676158613950
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
-
-MojoGrimoire.Comptime.Own 13746514105256447661
+MojoGrimoire.Comptime.Own 16539944587856765676
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
@@ -76,15 +77,17 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 11797882677842313811
+MojoGrimoire.Comptime.declared 3004251484256478070
 
-MojoGrimoire.Comptime.checkDeclared 15171409996621764160
+MojoGrimoire.Comptime.checkDeclared 9474886318826921534
 
 MojoGrimoire.Comptime.expand 4095209227502616456
-
-MojoGrimoire.Comptime.destroyed 5496168256922207443
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 
 MojoGrimoire.Comptime.usedMark 12832077460282324239
+
+MojoGrimoire.Comptime.writtenByFields 16398501932247684334
+
+MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

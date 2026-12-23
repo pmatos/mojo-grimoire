@@ -42,7 +42,7 @@ MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
 MojoGrimoire.Comptime.usesComptime 292838884448746713
 
-MojoGrimoire.Comptime.openedParams 6259914376215628821
+MojoGrimoire.Comptime.openedParams 8942662046873452799
 
 MojoGrimoire.Comptime.openedDecls 7991054143555436664
 

@@ -120,9 +120,23 @@ structure State where
   sizes : List (String × Nat) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
-  /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
-  conforms : List (String × Name × Name) := []
-  /-- The traits that a claim gives to the archetype of a type parameter. -/
+  /-- The conformances that are not known: the archetype of a type parameter, or
+  a struct of `out`, the trait, the claim that gives it, and the condition. -/
+  conforms : List (Name × Name × Claim × Expr) := []
+  /-- The methods of structs of `out` that a claim gives, each with it. -/
+  waiting : List (Name × Name × Claim) := []
+  /-- The methods whose `where` is not true: the struct of `out`, the name and
+  the error of a use. -/
+  missing : List (Name × Name × CheckError) := []
+  /-- The names in `out` of the methods with a `where` that is not false, by
+  their structs there and their indices as written. -/
+  kept : List ((Name × Nat) × Name) := []
+  /-- The structs of `out` that have methods which a condition gives them, as
+  the declarations written out. -/
+  decls : List (Name × StructDecl) := []
+  /-- The errors of conformances, which come after those of all types. -/
+  late : List Rejection := []
+  /-- The traits that a claim gives to a struct or to the archetype of a type parameter. -/
   widened : List (Name × Name) := []
   /-- For each `if` of the program that the first pass has read, by its number
   (`numbered`), whether its condition is known there, and what it is. -/

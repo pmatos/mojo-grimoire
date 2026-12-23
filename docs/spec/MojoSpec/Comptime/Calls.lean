@@ -27,21 +27,22 @@ condition that a claim or a `comptime if` may decide.
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration that it runs. The rest of the expression stays as it is.
-`N^`, for a constant or a type `N`, is `transferFromConstant`.
+`N^`, for a constant or a type `N`, is `transferFromConstant`, and
+`conforms_to(T, S)` for a struct `S` is `traitConformance`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 5426593361782556384
+MojoGrimoire.Comptime.staticOpen 12880035640730523666
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 8544244848629399297
+MojoGrimoire.Comptime.methodCall 5948583079627832705
 
 MojoGrimoire.Comptime.methodStep 8442296851327400843
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 10579308021901457169
+MojoGrimoire.Comptime.callStep 17090241418788774821
 
 MojoGrimoire.Comptime.exprStep 14464773263490318022
 ```

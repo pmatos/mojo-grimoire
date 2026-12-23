@@ -17,27 +17,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Lets the archetype `a` of a type parameter be used as one with the trait
-`k` too, which a claim gives it. -/
-def widen (a k : Name) : M Unit := do
-  let st ← get
-  if st.widened.contains (a, k) then return
-  let i := st.out.structs.findIdx (·.name == a)
-  let some sd := st.out.structs[i]? | return
-  let bounds := sd.conformances ++ [k]
-  let wide := { boundedType st.out "" "" bounds with name := a }
-  let methods := (boundMethods st.out a bounds)
-  set { st with
-    widened := (a, k) :: st.widened
-    out := { st.out with structs := st.out.structs.set i { wide with methods, required := methods.map fun (fd : FunDecl) => fd.name } } }
-
-/-- The scope `sc` where the claims `cs` are known too. -/
-def withFacts (sc : Scope) (cs : List Claim) : M Scope := do
-  let facts := knownClaims (sc.facts ++ cs)
-  for (key, a, k) in (← get).conforms do
-    if facts.contains (.fact key) then widen a k
-  pure { sc with facts }
-
 /-- A statement that stands for the error `e`. -/
 def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) []))
 
@@ -72,10 +51,10 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   let static : Scope := { sc with static := true }
   let goOn (out : List Stmt) (facts : List Claim := []) : M (Option Read) := do
     let after := out.foldl Scope.after sc
-    let after ← if facts.isEmpty then pure after else withFacts after facts
+    let after ← if facts.isEmpty then pure after else withFacts r after facts
     pure (some { out, scope := after })
   let branch (facts : List Claim) (around : List Stmt → Stmt) (ss : List Stmt) : M (List Stmt) := do
-    let ss ← r.block (← withFacts (sc.inside around) facts) ss
+    let ss ← r.block (← withFacts r (sc.inside around) facts) ss
     pure (if ss.isEmpty then [.pass] else ss)
   match s with
   | .decl x t init =>

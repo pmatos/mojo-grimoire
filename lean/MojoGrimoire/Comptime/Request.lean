@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Parse.DefaultValues
 
 /-!
@@ -173,11 +173,12 @@ def setStruct (i : Nat) (sd : StructDecl) : M Unit :=
 is into `x`, and gives the task of its body. -/
 def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let some (s, _) := (← get).structs.lookup x | return none
-  let some sd ← sourceStruct? s | return none
+  let some sd ← instanceDecl? x s | return none
   let some fd := sd.methods[k]? | return none
+  let own := ((← get).kept.lookup (x, k)).getD fd.name
   let fd := { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
   let names := [("Self", Meaning.type (.struct x))]
-  let sig ← stub r names fd
+  let sig ← stub r names { fd with name := own }
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | return none
   setStruct i { out with methods := out.methods ++ [sig] }
@@ -216,6 +217,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
+  let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   setStruct i done
@@ -223,8 +225,13 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let replacedInits ← (sd.replacedInits.map self).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
-  let methods := sd.methods.zipIdx.filter fun (fd, k) => plain fd.name ((sd.methods.take k).countP (·.name == fd.name))
-  let (now, later) := methods.partition fun (fd, _) => calledByLanguage fd.name || promised.contains fd.name
+  let st ← get
+  let kept (k : Nat) := (st.kept.lookup (x, k)).isSome
+  let methods := sd.methods.zipIdx.filter fun (fd, k) =>
+    kept k || plain fd.name ((sd.methods.take k).countP (·.name == fd.name))
+  let known (m : Name) := !st.waiting.any fun (y, n, _) => y == x && n == m
+  let (now, later) := methods.partition fun (fd, k) =>
+    (calledByLanguage fd.name || promised.contains fd.name) && (!kept k || known fd.name)
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
   for t in tasks.reverse do
@@ -245,7 +252,8 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
 is, which has the parameters `params` of its own, by its name there. -/
 def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meaning)) : M Name := do
   let some (s, _) := (← get).structs.lookup x | outside "a struct that is not there"
-  let some sd ← sourceStruct? s | outside "a struct that is not there"
+  if let some m := (← get).kept.lookup (x, k) then return m
+  let some sd ← instanceDecl? x s | outside "a struct that is not there"
   let some fd := sd.methods[k]? | outside "a method that is not there"
   let key ← instanceKey s!"{x}.{fd.name}#{k}" params
   if let some m := (← get).instances.lookup key then return m

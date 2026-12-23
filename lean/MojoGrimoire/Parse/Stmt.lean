@@ -49,15 +49,23 @@ def traitComposition : Nat → List Name → P (List Name)
 
 /-- The conformances of a struct after its opening parenthesis. The outer
 list may be empty or have a trailing comma. A comma separates compositions,
-so it cannot stand for a missing operand of `&`. -/
-def conformances : Nat → List Name → P (List Name)
-  | 0, _ => fail "too many conformances"
-  | n + 1, ns => do
-    if ← acceptSym ")" then return ns.reverse
-    let names ← traitComposition n ns
-    if ← acceptSym "," then conformances n names else
+so it cannot stand for a missing operand of `&`. Those before `where c` hold
+under the condition `c`, and `not K` is `K where False` (#1945). -/
+def conformances : Nat → List Name → List (Name × Expr) → P (List Name × List (Name × Expr))
+  | 0, _, _ => fail "too many conformances"
+  | n + 1, ns, cs => do
+    if ← acceptSym ")" then return (ns.reverse, cs)
+    let denied ← acceptKw "not"
+    let names := (← traitComposition n []).reverse
+    let condition ← if denied then pure [.bool false] else ctClaims n
+    if denied then
+      if ← acceptKw "else" then let _ ← expr n
+    let (ns, cs) := match condition with
+      | c :: _ => (ns, cs ++ names.map (·, c))
+      | [] => (names.reverse ++ ns, cs)
+    if ← acceptSym "," then conformances n ns cs else
       expectSym ")"
-      pure names.reverse
+      pure (ns.reverse, cs)
 
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with
@@ -172,8 +180,8 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   let s ← nonDiscardName
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
-  let names ← if ← acceptSym "(" then conformances fuel [] else pure []
-  addSignature s { params, claims := ← ctClaims fuel }
+  let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  addSignature s { params, claims := ← ctClaims fuel, conditions }
   let registerPassable := names.contains "TrivialRegisterPassable"
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
@@ -244,8 +252,13 @@ with a docstring (#1333). -/
 def traitDecl (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let k ← nonDiscardName
   addDecorators k ds
-  let parents ← if ← acceptSym "(" then conformances fuel [] else pure []
+  let (parents, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  unless conditions.isEmpty do fail "expected `)`"
   expectSym ":"
+  if ← acceptKw "pass" then
+    expectNewline
+    return ({ name := k, fields := [], copying := .none, fieldwiseInit := false, init := none,
+              deinit := none, methods := [], conformances := parents, trait := true }, [])
   let empty : StructDecl :=
     { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none,
       deinit := none, methods := [], conformances := parents, trait := true }

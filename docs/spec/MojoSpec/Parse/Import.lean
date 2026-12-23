@@ -62,7 +62,7 @@ MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 9468311192154919687
+MojoGrimoire.Parse.importable 8060781433598442297
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
@@ -73,4 +73,6 @@ MojoGrimoire.Parse.withConstants 13405297056445485011
 MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
+
+MojoGrimoire.Parse.withBuildImports 1735447019280727184
 ```

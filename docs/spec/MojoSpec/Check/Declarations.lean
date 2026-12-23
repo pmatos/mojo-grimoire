@@ -45,7 +45,8 @@ it has in any type place (`nameError`), and a name of nothing is
 declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule, and so
 do the bounds of a type parameter, its archetype's traits, except that a
-type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
+type there is a value where a trait is expected, `valueAsType`. The mark that a struct is not `Movable` or
+not `Deinitable` names no trait. The conformances are checked when the struct is
 resolved, before its fields.
 :::
 
@@ -104,7 +105,7 @@ MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
 MojoGrimoire.Check.checkSignature 9167655101113847734
 
-MojoGrimoire.Check.checkConformances 9570565090500803075
+MojoGrimoire.Check.checkConformances 11486316369227162488
 
 MojoGrimoire.Check.containerStruct 4402289356835674062
 

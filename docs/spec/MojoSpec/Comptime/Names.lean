@@ -60,13 +60,13 @@ MojoGrimoire.Comptime.promised 12231161122837599063
 
 MojoGrimoire.Comptime.force 6957040282646543675
 
-MojoGrimoire.Comptime.memberOf 7209269443240763368
+MojoGrimoire.Comptime.memberOf 7944726113194295784
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
 MojoGrimoire.Comptime.typeOf 13978584208643014656
 
-MojoGrimoire.Comptime.preludeType? 10846281219498512678
+MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 ```

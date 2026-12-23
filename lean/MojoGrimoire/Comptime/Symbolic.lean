@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Program
+import MojoGrimoire.Comptime.Conformance
 
 /-!
 A program with compile-time code as a program without it that is valid, up
@@ -16,9 +16,6 @@ where the body is written, and for no call of it
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- Adds the error `e` to what checks the current declaration. -/
-def addError (e : CheckError) : M Unit := do addExtra (← errorStmt e)
 
 /-- The values that stand for the parameters in brackets `sig` of the
 declaration `key`, where `outer` are the names in scope. The archetypes of
@@ -69,7 +66,7 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
     let c ← r.expr (sc.dynamics (args.map (·.name))) c
     addExtra (.ifElse c [.pass] [])
     conditionClaim c
-  pure (← withFacts sc claims).facts
+  pure (← withFacts r sc claims).facts
 
 /-- Declares a function that holds the statements that check what stands in no
 body, if there are any, next in the order of the program. They are of the
@@ -115,37 +112,6 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
             let t ← if c.ty == .unknown then pure c.ty else r.ty sc c.ty
             let _ ← r.meaning sc t e) addError
       declareChecks (owner.getD c.name)
-
-/-- Whether a value of the type `t` can be destroyed: the elements of a list and of
-an array too, and a value of the type of a parameter when its
-bounds say so. -/
-def destroyed (prog : Program) : Ty → Bool
-  | .struct a => !isArchetype prog a ||
-    conformsTo prog (.struct a) "Deinitable" || conformsTo prog (.struct a) "TrivialRegisterPassable"
-  | .list t | .array t _ => destroyed prog t
-  | _ => true
-
-/-- Checks the struct `sd` against the constants that its traits promise: each
-that has no value there needs one of its type in the struct. Each
-field needs a type whose values can be destroyed. -/
-def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
-  let source := (← get).source
-  let self := Ty.struct sd.name
-  let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
-  for tr in conformedTraits source sd do
-    for c in source.constants do
-      if c.owner == some tr.name && c.value.isNone then
-        let wrong : CheckError := .traitConformance sd.name tr.name
-        match ← memberOf self c.name with
-        | none => addError wrong
-        | some m => caught (do
-            match ← force r sc m with
-            | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
-            | _ => pure ()) fun e => if e == wrong then addError e else pure ()
-  let out := (← get).out
-  let some made := findStruct out sd.name | return
-  if made.fields.any (!destroyed out ·.2) then
-    addError (if made.deinit.isSome then .missingExplicitDestruction "self" else .recursiveStruct sd.name)
 
 /-- A function or a method as written, with what its parameters in brackets
 are in the program that is checked, and its name there. -/
@@ -248,6 +214,10 @@ def declared (r : Reader) : M Program := do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true }
       let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
+      let own := (((← get).structs.lookup sd.name).map (·.2)).getD []
+      let sd ← conditioned r sd.name sd own
+      for (o, k) in ((structs[i]?).getD []).zipIdx do
+        modify fun st => if (st.kept.lookup (sd.name, k)).isNone then st else { st with kept := ((sd.name, k), o.name) :: st.kept }
       setStruct i { sd with
         fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   for (sd, i) in source.structs.zipIdx do
@@ -295,6 +265,7 @@ def declared (r : Reader) : M Program := do
         order := order ++ (← ordered do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
+          declaredConformances r sd
           for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
             if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x (defaultParams source x).1 names true)
         let facts ← declaredClaims r sd.name sig outer [] []
@@ -333,6 +304,28 @@ def withStrings (prog : Program) : Program :=
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
+/-- Whether the struct `x` of the program is `Writable` and has parameters. A
+field of it need not be `Writable` until the struct is written. -/
+def writtenByFields (st : State) (x : Name) : Bool :=
+  match st.structs.lookup x with
+  | some (_, params) => !params.isEmpty && conformsTo st.out (.struct x) "Writable"
+  | none => false
+
+/-- The rejection `r` for a method that is not there, as that for its `where`
+when it has one that does not hold. -/
+def lackingWhere (st : State) (r : Rejection) : Rejection :=
+  let lacks (x : Name) (ms : List Name) : Rejection :=
+    match st.missing.find? fun (y, m, _) => x == y && ms.contains m with
+    | some (_, _, e) => { r with error := e }
+    | none => r
+  match r.error with
+  | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
+  | .notCopyable (.struct x) => lacks x ["copy"]
+  | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
+  | .notPrintable (.struct x) =>
+    if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
+  | _ => r
+
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
 path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
@@ -343,10 +336,12 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   let terms := inferRaw (withStrings prog)
   let checks : Except Rejection Unit := do
     let missing ← checkTypes terms false
-    checkTraitRequirements terms
+    if let some r := st.late.find? (·.error matches .uncopyableField ..) then throw r
+    checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
+    if let some r := st.late.head? then throw r
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
-  checks.mapError fun r => .rejected (unmarked st.marks r)
+  checks.mapError fun r => .rejected (lackingWhere st (unmarked st.marks r))
   pure st
 
 /-- The rejection of the program `prog`, some of whose default values stand for

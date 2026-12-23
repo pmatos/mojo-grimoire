@@ -110,7 +110,8 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let keys := i ++ "."
   if let some m ← constantOf (some s) keys names k then return some m
   let some sd ← sourceStruct? s | pure none
-  for tr in conformedTraits (← get).source sd do
+  let has := ((findStruct (← get).out i).elim [] (·.conformances)).filter (!sd.conformances.contains ·)
+  for tr in conformedTraits (← get).source { sd with conformances := sd.conformances ++ has } do
     if let some m ← constantOf (some tr.name) keys names k then return some m
   pure none
 

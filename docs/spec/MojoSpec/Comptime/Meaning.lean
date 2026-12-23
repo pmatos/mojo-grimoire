@@ -66,9 +66,9 @@ MojoGrimoire.Comptime.functionValue 13921283171638293354
 
 MojoGrimoire.Comptime.sizeOf 5558392393760718409
 
-MojoGrimoire.Comptime.applied 10556872211691134640
+MojoGrimoire.Comptime.applied 8973050329603998557
 
-MojoGrimoire.Comptime.headOf 17682802552757261879
+MojoGrimoire.Comptime.headOf 13899640435432493791
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 

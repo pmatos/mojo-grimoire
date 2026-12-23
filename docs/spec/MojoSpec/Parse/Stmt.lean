@@ -39,7 +39,8 @@ other string literal in a struct's body is a syntax error.
 
 $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
-\mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
+\mathit{traits} & ::= & (\,) \mid (\mathit{conformance}~(,~\mathit{conformance})^*~,^?) \\
+\mathit{conformance} & ::= & \mathsf{not}^?~\mathit{composition}~(\mathsf{where}~e~(\mathsf{else}~e)^?)^? \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
 \mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
@@ -60,7 +61,9 @@ also makes the struct pass by value. Other prelude traits, such as
 `Movable`, leave these properties unchanged. An unknown trait name
 fails resolution. Empty parentheses after
 the name declare no conformances. Each entry in the comma list may join
-names with `&`, and the list may end with a comma. For example,
+names with `&`, and the list may end with a comma. `K & L where c` gives both
+traits the condition `c`, and `not K` stands for `K where False`; the signature
+of the struct records them apart from the other traits. For example,
 `S((Movable & Copyable),)` declares the same traits in the same order as
 `S(Movable, Copyable)`. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
@@ -124,7 +127,8 @@ are recorded with the program once its last declaration is read (`decls`).
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
-its parentheses are the ones it refines, and its body, which may start with
+its parentheses are the ones it refines, without conditions. Its body may be
+`pass` on the line of the `:`. Otherwise the body, which may start with
 a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
@@ -133,7 +137,7 @@ whose body holds `...` is a requirement; the others are default bodies.
 ```pins
 MojoGrimoire.Parse.traitComposition 5902382481808745832
 
-MojoGrimoire.Parse.conformances 18291440700138064277
+MojoGrimoire.Parse.conformances 5043660829022961691
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
@@ -141,7 +145,7 @@ MojoGrimoire.Parse.memberEnd 7473701068562182479
 
 MojoGrimoire.Parse.members 6778107307355755036
 
-MojoGrimoire.Parse.structDecl 16626038278222684400
+MojoGrimoire.Parse.structDecl 6030436014694276285
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -157,7 +161,7 @@ MojoGrimoire.Parse.decls 17645698316676697563
 
 MojoGrimoire.Parse.parseLines 7953842507451957354
 
-MojoGrimoire.Parse.parseTokens 8671610013833621114
+MojoGrimoire.Parse.parseTokens 12470556589523075137
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
@@ -167,7 +171,7 @@ MojoGrimoire.Parse.lineMembers 12774654031615810044
 
 MojoGrimoire.Parse.traitMembers 10809076344631723291
 
-MojoGrimoire.Parse.traitDecl 407500563925978963
+MojoGrimoire.Parse.traitDecl 7564944332070459470
 
 MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 

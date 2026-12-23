@@ -16,8 +16,10 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     return ← use sc "" (← r.meaning { sc with static := true } .unknown e)
   if f == "conforms_to" then
     if let [a, b] := args then
-      if let (.type t, .traits ks) := (← r.meaning sc .unknown a, ← r.meaning sc .unknown b) then
-        return ← conforms t ks
+      match ← r.meaning sc .unknown a, ← r.meaning sc .unknown b with
+      | .type t, .traits ks => return ← conforms t ks
+      | .type _, .type (.struct k) | .type _, .family k => return ← erroneous sc (.traitConformance k k)
+      | _, _ => pure ()
   let args' := args.mapM (r.expr sc)
   if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
     if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
@@ -26,7 +28,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if (sc.names.lookup g).isSome then return none
     let p := (← get).source
     if p.structs.any (·.name == g) then
-      if (signature? p g).isNone then return none
+      if (signature? p g).all (·.params.isEmpty) then return none
       let args ← args'
       return some (← (markIn? args).elim (constructOpen r sc g brackets args) pure)
     let cs ← candidates g
@@ -64,8 +66,9 @@ def staticOpen (r : Reader) (sc : Scope) (s m : Name) (brackets : List BracketAr
       | .ok given => pure given
       | .error why => reject sc (misfit m fd.params.length args.length why)
     let params ← bindParams r sc s sig [] [] fun f => inferFrom sc given f >>= inferDefaults r key fd.params [] args
-    let x ← requestStruct r s params
+    let x ← reachStruct r sc s params
     let m' ← methodOpen r sc x m brackets args
+    if m'.startsWith "$error" then return .call m' []
     callMethod r (some x) m
     pure (.method (.var x) m' args)
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
@@ -80,6 +83,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     (signature? source (sd.name ++ "." ++ m)).isSome || (signature? source (sd.name ++ "." ++ m ++ "#1")).isSome
   let finish (x : Name) (q : Place) (args : List Expr) : M Expr := do
     let m' ← if generic then methodOpen r sc x m brackets args else pure m
+    if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
     pure (.method q m' args)
   match ← r.known sc p with

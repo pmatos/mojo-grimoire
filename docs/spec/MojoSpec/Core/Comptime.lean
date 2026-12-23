@@ -20,7 +20,8 @@ by position or by name (`either`), by name only when it stands after `*`
 before `//` (`inferred`), or it takes all the arguments that are left,
 `*ns: Int` (`variadic`). A claim after `where` must hold for the arguments
 given. For example, `def f[n: Int, *, b: Bool = True](x: Int) where n > 0`
-declares one function for each value of `n` above zero and of `b`.
+declares one function for each value of `n` above zero and of `b`. A struct may
+also have traits under a condition, `struct B[n: Int](K where n > 0)`.
 :::
 
 :::readable MojoGrimoire.Core.CtConst MojoGrimoire.Core.constName?
@@ -54,7 +55,7 @@ MojoGrimoire.Core.CtKind 882598854894915292
 
 MojoGrimoire.Core.CtParam 16437357331047311460
 
-MojoGrimoire.Core.CtSig 10059015664538324208
+MojoGrimoire.Core.CtSig 13527693597155086180
 
 MojoGrimoire.Core.CtConst 13866652816613986319
 

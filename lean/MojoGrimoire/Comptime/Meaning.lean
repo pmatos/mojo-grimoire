@@ -168,7 +168,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   let p := (← get).source
   if p.structs.any (·.name == g) then
     let params ← bindParams r sc g ((signature? p g).getD {}) [] args
-    return .type (.struct (← requestStruct r g params))
+    return .type (.struct (← reachStruct r sc g params))
   match p.constants.find? fun c => c.owner.elim c.name (· ++ "." ++ c.name) == g with
   | some c =>
     let some e := c.value | outside "a constant with no value"
@@ -188,8 +188,8 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
     if sd.trait then return some (.traits [x])
-    if (signature? p x).isSome then return some (.family x)
-    return some (.type (.struct (← requestStruct r x [])))
+    if (signature? p x).any (!·.params.isEmpty) then return some (.family x)
+    return some (.type (.struct (← reachStruct r sc x [])))
   let cs ← candidates x
   if cs.isEmpty then return none
   if cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)

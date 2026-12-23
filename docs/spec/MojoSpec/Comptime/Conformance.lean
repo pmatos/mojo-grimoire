@@ -1,0 +1,59 @@
+import VersoManual
+import MojoGrimoire.Comptime.Conformance
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "What a struct owes its traits: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises
+*Rule: constants and fields.* A struct has a constant of the right type for each
+one that its traits promise without a value, or it is `traitConformance`. A field
+whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
+writes a destructor, `missingExplicitDestruction`. In a struct that is
+`Deinitable` under a condition, the fields need to be so only where that holds.
+:::
+
+:::readable MojoGrimoire.Comptime.hasConditions MojoGrimoire.Comptime.unconditional MojoGrimoire.Comptime.headAgrees
+*Rule: the head of a struct.* A trait that stands twice in the head has one
+condition. The condition of a trait must prove that of each trait it inherits
+that the head names as well. A trait that two others of the head inherit under
+different conditions must be named itself. Anything else is `traitConformance`.
+:::
+
+:::readable MojoGrimoire.Comptime.addLate MojoGrimoire.Comptime.declaredConformances
+*Rule: requirements where the condition holds.* A struct is checked once against
+each of its traits, with the condition of the trait known, whether or not the
+program uses it. Of its methods with the signature of a requirement, those whose
+`where` is false there do not count. One must be left, whose `where` is proved.
+If none is left the trait must give the method, and no other trait of the struct
+may give the same one where both conditions can hold. Otherwise the struct is
+`traitConformance`. If the struct writes no copy of its own, each field must be
+copyable where the condition of `Copyable` holds, or it is `uncopyableField`.
+These errors come after those of the types in all bodies.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.addError 14881037303580076214
+
+MojoGrimoire.Comptime.conditionHolds 3483252373244794127
+
+MojoGrimoire.Comptime.destroyed 8263084626781099956
+
+MojoGrimoire.Comptime.declaredPromises 12626938572358697119
+
+MojoGrimoire.Comptime.hasConditions 16948041332083700681
+
+MojoGrimoire.Comptime.unconditional 5453257299723322062
+
+MojoGrimoire.Comptime.headAgrees 1862478446932262253
+
+MojoGrimoire.Comptime.addLate 16408523626414732111
+
+MojoGrimoire.Comptime.declaredConformances 15673993728685128164
+```

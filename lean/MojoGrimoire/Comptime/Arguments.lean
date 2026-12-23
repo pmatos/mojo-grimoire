@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Comptime.Grant
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
 
@@ -132,8 +132,8 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
   let st ← get
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
-    | .struct a => !st.widened.contains (a, k) ||
-      proved? sc.facts (.fact s!"conforms_to({Print.tyText t}, {k})") == some true
+    | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
+      proved? sc.facts claim == some true
     | _ => true
   if let some k := bounds.find? fun k => !(conformsTo st.out t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)

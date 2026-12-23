@@ -84,9 +84,13 @@ def plainTypeParams? (ps : List CtParam) : Option (List (Name × List Name)) :=
     some (ps.map fun p => (p.name, p.bounds))
   else none
 
-/-- Reads the claims after `where`, if it is next. -/
+/-- Reads the claims after `where`, if it is next. A text after `else` is for
+the message of an error. -/
 def ctClaims (fuel : Nat) : P (List Expr) := do
-  if ← acceptKw "where" then return [← expr fuel] else return []
+  unless ← acceptKw "where" do return []
+  let c ← expr fuel
+  if ← acceptKw "else" then let _ ← expr fuel
+  return [c]
 
 /-- Records the signature `sig` of the declaration `key`, if it has one. -/
 def addSignature (key : Name) (sig : CtSig) : P Unit := do

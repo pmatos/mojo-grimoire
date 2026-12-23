@@ -22,7 +22,8 @@ call's arguments, and those after `*`, or after a parameter `*ns`, only by
 name. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
-parameters with the claim after its `where`.
+parameters with the claim after its `where`. A text after the claim,
+`where c else "…"`, is for the message of an error alone.
 :::
 
 :::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
@@ -48,7 +49,7 @@ MojoGrimoire.Parse.markInferred 2004524524627171262
 
 MojoGrimoire.Parse.plainTypeParams? 12091027679321870816
 
-MojoGrimoire.Parse.ctClaims 5346781156468907562
+MojoGrimoire.Parse.ctClaims 17166152635217171283
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 

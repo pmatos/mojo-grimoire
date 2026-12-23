@@ -19,6 +19,7 @@ subset](semantics-subset.md), [error order](semantics-error-order.md),
 [keyword arguments](semantics-keyword-arguments.md),
 [compile-time code](semantics-compile-time.md),
 [questions about the build](semantics-build.md),
+[methods and conformances with a condition](semantics-conditional-conformance.md),
 [what a program finds around it](semantics-input.md),
 [memory with addresses](semantics-memory.md) and
 [soundness](semantics-soundness.md).

@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.widen MojoGrimoire.Comptime.withFacts MojoGrimoire.Comptime.conditionClaim
+:::readable MojoGrimoire.Comptime.conditionClaim
 *Rule: claims in branches.* In the branch that `comptime if c` chooses, `c`
 is known to hold, and in the other its opposite. After `comptime assert c`, `c`
-is known. Where `conforms_to(T, K)` is known, `T` has what `K` promises.
+is known.
 :::
 
 :::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.inOtherFile MojoGrimoire.Comptime.visitedType MojoGrimoire.Comptime.declaredStep MojoGrimoire.Comptime.declaredBlock
@@ -28,17 +28,13 @@ the main one imports it is checked only where something uses it.
 
 ```pins
 
-MojoGrimoire.Comptime.widen 8705453441604879001
-
-MojoGrimoire.Comptime.withFacts 16323363837926962858
-
 MojoGrimoire.Comptime.conditionClaim 428247077656817201
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 10680884531203741620
+MojoGrimoire.Comptime.declaredStep 18179674486731695795
 
 MojoGrimoire.Comptime.declaredBlock 3236336531403964958
 

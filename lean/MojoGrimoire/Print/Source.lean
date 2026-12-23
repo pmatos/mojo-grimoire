@@ -52,10 +52,12 @@ def copyingText : Copying → String
   | .implicit => "(ImplicitlyCopyable)"
 
 /-- The conformances of the struct `sd`: the traits it declares, in their
-order, or, for a struct that records none, the one its copying and
+order, and then those that hold under a condition, `conditions`; or, for a
+struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
-def conformanceText (sd : StructDecl) : String :=
-  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
+  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The default values and the markers of the parameters of the declaration
@@ -114,7 +116,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
     [(if sd.trait then "trait " else "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
-       else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
+       else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)

@@ -23,7 +23,8 @@ made. A variable of the running program has no value there.
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`.
+`noMatchingInit`. An initializer whose condition does not hold fits nothing, and
+without brackets neither does a struct whose claim does not hold.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
@@ -36,7 +37,10 @@ that has no value, and before a claim that does not hold.
 
 :::readable MojoGrimoire.Comptime.methodOpen
 *Rule: methods with parameters.* A method may have parameters of its own, after
-those of its struct: `p.m[3](x)`.
+those of its struct: `p.m[3](x)`. It may have a condition after `where`, which is
+looked at after the arguments. Of methods that differ in their conditions alone,
+the one whose condition holds is called. Two that hold are `ambiguousCall`, even
+if one condition says more than the other, and none is `noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
@@ -46,11 +50,13 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms
+:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.heldGiving MojoGrimoire.Comptime.elementGiving MojoGrimoire.Comptime.conforms
 *Rule: the traits of a type.* `conforms_to(T, K & L)` holds when the type
 `T` has the traits `K` and `L`. For a type parameter this is known only when its
 bounds give the trait. Otherwise the answer is a condition that a claim or a
-`comptime if` may decide.
+`comptime if` may decide. For a struct with a condition the answer is the
+condition, and for a list, an array or an `Optional` it may be that of its
+elements.
 :::
 
 ```pins
@@ -64,7 +70,7 @@ MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 11051368017949026983
+MojoGrimoire.Comptime.constructOpen 11282416216689656830
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
@@ -72,7 +78,7 @@ MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
 MojoGrimoire.Comptime.callOpen 13817384036960096221
 
-MojoGrimoire.Comptime.methodOpen 6422860911638667383
+MojoGrimoire.Comptime.methodOpen 17887653882664136806
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
@@ -82,5 +88,9 @@ MojoGrimoire.Comptime.placeStep 17655003789651360770
 
 MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
 
-MojoGrimoire.Comptime.conforms 5787384768636017551
+MojoGrimoire.Comptime.conforms 18151073697984435510
+
+MojoGrimoire.Comptime.heldGiving 15847166289269495778
+
+MojoGrimoire.Comptime.elementGiving 5084727949711048136
 ```

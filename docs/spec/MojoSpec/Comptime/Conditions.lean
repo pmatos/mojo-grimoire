@@ -1,0 +1,68 @@
+import VersoManual
+import MojoGrimoire.Comptime.Conditions
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Traits and methods with a condition: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.told MojoGrimoire.Comptime.traitAndParents MojoGrimoire.Comptime.withParents MojoGrimoire.Comptime.conditionsOf MojoGrimoire.Comptime.whereOf
+*Definition: the condition of a conformance.* `struct B[X](K where c)` conforms
+to `K` when `c` holds, and `not K` is `K where False`. The condition is written
+with the parameters by their plain names. That of a trait is also the condition
+of the traits that it inherits, but for those that the head names itself. A type
+that has a trait has what it inherits too.
+:::
+
+:::readable MojoGrimoire.Comptime.denied MojoGrimoire.Comptime.withTraits MojoGrimoire.Comptime.givenBy MojoGrimoire.Comptime.conditioned MojoGrimoire.Comptime.instanceDecl?
+*Rule: a struct has what its conditions give it.* For each set of values of its
+parameters, `B[…]` is the struct written out for them. It has the traits whose
+condition is true, and the methods whose `where` is not false:
+
+```
+@fieldwise_init
+struct Box[X: Movable & Deinitable](Copyable where conforms_to(X, Copyable)):
+    var value: Self.X
+
+    def show(self) where conforms_to(Self.X, Writable):
+        print(self.value)
+
+def main():
+    var a = Box(3)
+    var b = a.copy()
+    b.show()
+```
+
+A `Box` of a type that cannot be copied has no `copy`, and using one there is
+`violatedConstraint`. Where a condition is neither true nor false for all values
+of the parameters, the use is `unprovenConstraint`, unless a claim that is known
+there proves it. A struct whose condition for `Movable` or `Deinitable` is false
+cannot be moved or destroyed.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.told 12747290990223114380
+
+MojoGrimoire.Comptime.traitAndParents 5677796814093050955
+
+MojoGrimoire.Comptime.withParents 5831457467394403626
+
+MojoGrimoire.Comptime.conditionsOf 635390337596702966
+
+MojoGrimoire.Comptime.whereOf 403976056066465140
+
+MojoGrimoire.Comptime.denied 7578387002256996994
+
+MojoGrimoire.Comptime.withTraits 4618913693220398973
+
+MojoGrimoire.Comptime.givenBy 8959870104373260851
+
+MojoGrimoire.Comptime.conditioned 1084915766951801317
+
+MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
+```

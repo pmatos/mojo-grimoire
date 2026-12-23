@@ -10,9 +10,6 @@
     "comptime-params/prove_chain": 1814,
     "comptime-params/prove_chain_r": 1814,
     "comptime-params/type_array_len_call": 1814,
-    "comptime-params/type_tuple_idx_ctfor_het": 1814,
-    "comptime-params/where_call_msg": 1814,
-    "comptime-params/where_cond_conf": 1814,
-    "comptime-params/where_cond_conf_bad": 1814
+    "comptime-params/type_tuple_idx_ctfor_het": 1814
   }
 }

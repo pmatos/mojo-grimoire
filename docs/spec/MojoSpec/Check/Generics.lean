@@ -40,10 +40,10 @@ inferred. An argument can hold brackets and commas of its own, as in
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. The
+`Movable` and `Deinitable` unless it is marked as not so. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
-`Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
+`Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
 no trait of the program. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
 its elements are.
@@ -117,13 +117,13 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.intTraits 9714002451989986552
+MojoGrimoire.Check.intTraits 13516554495937027151
 
 MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 9683189277420796250
 
-MojoGrimoire.Check.conformsTo 17232870227862170908
+MojoGrimoire.Check.conformsTo 13468197060281105282
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -143,7 +143,7 @@ MojoGrimoire.Check.genericCall 14647564600415114800
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 9795321030270075125
+MojoGrimoire.Check.lacksBound 3161233737662082530
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 

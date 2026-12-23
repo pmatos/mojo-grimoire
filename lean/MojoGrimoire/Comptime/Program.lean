@@ -56,7 +56,7 @@ of each argument. -/
 def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
   let step := fun ((ps, qs) : List Param × List CtParam) ((a, k) : Param × Nat) =>
     match a.ty with
-    | .struct s => match p.structs.any (·.name == s), signature? p s with
+    | .struct s => match p.structs.any (·.name == s), (signature? p s).filter (!·.params.isEmpty) with
       | true, some own =>
         let name (x : Name) := s!"_{k}_{x}"
         let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }

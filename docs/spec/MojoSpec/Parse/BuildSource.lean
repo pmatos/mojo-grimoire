@@ -77,4 +77,22 @@ functions for each number of arguments that the file calls it with.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.withBuildSources 17516401600510024967
+
+MojoGrimoire.Parse.buildSource 14697081717340380030
+
+MojoGrimoire.Parse.standingFlags 15195141770038442285
+
+MojoGrimoire.Parse.isOneOf 1268511990097457953
+
+MojoGrimoire.Parse.targetSource 10618701759351634679
+
+MojoGrimoire.Parse.processorFeatures 1722448506145279184
+
+MojoGrimoire.Parse.machineSource 16458982344007670980
+
+MojoGrimoire.Parse.callCounts 10753585658833228658
+
+MojoGrimoire.Parse.argumentCount 9258381618653035863
 ```

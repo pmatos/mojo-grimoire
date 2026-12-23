@@ -82,8 +82,18 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketA
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
-    pure (.call (← requestStruct r s params) args)
-  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+    let x ← reachStruct r sc s params
+    -- An initializer whose `where` does not hold is none.
+    let earlier := ((initParams sd).filter (!·.1.isEmpty)).findIdx (·.1 == init.1)
+    let own := if init.1.isEmpty then none else signature? source (signatureKey (some s) "__init__" earlier)
+    if let some c := own.bind (·.claims.head?) then
+      let (b, _) ← told r { names := [("Self", .type (.struct x))], within := declScope x, facts := sc.facts } c
+      unless b == some true do reject sc (.noMatchingInit (.struct s))
+    pure (.call x args)
+  let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+  -- Without brackets, a `where` that does not hold leaves no initializer.
+  if !brackets.isEmpty then return ← made
+  caught made fun e => reject sc (if e matches .violatedConstraint .. then .noMatchingInit (.struct s) else e)
 
 /-- The functions of the program named `g`, each with its index and its
 signature in brackets. -/
@@ -132,28 +142,50 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     erroneous sc e
 
 /-- The method `m` of the struct `x` of the program that has parameters of its
-own, called with `args` and `brackets` in brackets, by its name there; `m`
-itself when it has none. -/
+own or a `where`, called with `args` and `brackets` in brackets, by its name
+there; `m` itself when it has none. Of several that differ in their `where`
+alone, the one whose condition holds is called. An error is marked by the
+name (`marked`). -/
 def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketArg) (args : List Expr) :
     M Name := do
   let some (s, _) := (← get).structs.lookup x | pure m
-  let some sd ← sourceStruct? s | pure m
+  let some sd ← instanceDecl? x s | pure m
   let p := (← get).source
   let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
   let names := [("Self", Meaning.type (.struct x))]
+  let filled (i : Nat) (fd : FunDecl) : Except Misbinding (List (Ty × Expr)) :=
+    let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
+    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
+    -- The receiver of `S.m(…)` is an argument like any other.
+    match filledBy p key ps args, filledBy p key fd.params args with
+    | .error _, .ok given | .ok given, _ => .ok given
+    | .error why, _ => .error why
   let one (c : Nat × FunDecl × CtSig) : M Name := do
     let (i, fd, sig) := c
     let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
     let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
-    -- The receiver of `S.m(…)` is an argument like any other.
-    let given ← match filledBy p key ps args with
+    let given ← match filled i fd with
       | .ok given => pure given
-      | .error why => match filledBy p key fd.params args with
-        | .ok given => pure given
-        | .error _ => reject sc (misfit m ps.length args.length why)
+      | .error why => reject sc (misfit m ps.length args.length why)
+    if sig == {} && brackets.isEmpty then return m
     requestMethod r x i (← bindParams r sc m sig names brackets fun f => inferFrom sc given f >>= inferDefaults r key ps names args)
+  if all.any fun (_, _, sig) => sig.params.isEmpty && !sig.claims.isEmpty then
+    let st ← get
+    let fits := all.filter fun c => ((one c).run st) matches .ok _
+    let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.length)
+    match fits, all with
+    | c :: cs, _ => if cs.any (types · == types c) then reject sc (.ambiguousCall m)
+    | [], [c@(i, fd, _)] =>
+      -- An argument that does not fit comes before a `where` that does not hold.
+      return ← caught (one c) fun e => do
+        if let .ok given := filled i fd then
+          for (t, a) in given do
+            addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
+            modify fun st => { st with fresh := st.fresh + 1 }
+        marked e
+    | [], _ => if all.any fun (i, fd, _) => (filled i fd) matches .ok _ then reject sc (.noMatchingMethod m)
   firstOf (pure m) one all
 
 /-- The place that holds the value `e` of a constant while an operation uses
@@ -214,18 +246,37 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
   | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
   | _ => pure none
 
+/-- The type whose conformance to `k` is that of `t`, if `t` is a type of optional
+values: that of the values. -/
+def heldGiving (k : Name) (t : Ty) : Ty :=
+  let ks := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Equatable", "Writable", "Hashable"]
+  match writtenTy t with
+  | .fn ps r _ => match appliedGeneric? r == some "Optional" && ks.contains k, ps.toList with
+    | true, [(_, _, u)] => u
+    | _, _ => t
+  | _ => t
+
+/-- The type whose conformance to `k` is that of `t`: that of its elements for
+a list, an array or an optional value and a trait that they give it. -/
+def elementGiving (k : Name) : Ty → Ty
+  | .list t => if ["Copyable", "Equatable", "Writable", "Hashable"].contains k then elementGiving k t else .list t
+  | .array t n => if ["Copyable", "Equatable", "Writable", "Hashable"].contains k then elementGiving k t else .array t n
+  | t => heldGiving k t
+
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/
 def conforms (t : Ty) (ks : List Name) : M Expr := do
   let parts ← ks.mapM fun k => do
     let st ← get
-    let a := match t with
-      | .struct a => if isArchetype st.out a then a else ""
-      | _ => ""
-    if a.isEmpty || (conformsTo st.out t k && !st.widened.contains (a, k)) then return .bool (conformsTo st.out t k)
+    let (t, a) := match elementGiving k t with
+      | .struct a => (Ty.struct a, a)
+      | t => (t, "")
+    if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
+    if !isArchetype st.out a || conformsTo st.out t k then return .bool (conformsTo st.out t k)
     let key := s!"conforms_to({a}, {k})"
-    unless st.conforms.any (·.1 == key) do set { st with conforms := (key, a, k) :: st.conforms }
-    symbolFor (.other key) .bool
+    let e ← symbolFor (.other key) .bool
+    modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }
+    pure e
   match parts with
   | [] => pure (.bool true)
   | p :: ps => pure (ps.foldl (.binary .and) p)

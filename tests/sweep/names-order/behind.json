@@ -76,8 +76,6 @@
     "names-order/ge_loc_fnty_ftype": 1597,
     "names-order/ge_loc_lst2_ftype": 1597,
     "names-order/ge_loc_span_ftype": 1597,
-    "names-order/gt_l_cond_copy_ftype": 1597,
-    "names-order/gt_l_cond_mov_ftype": 1597,
     "names-order/gt_l_optlist_ftype": 1597,
     "names-order/gt_l_ptrs_ftype": 1597,
     "names-order/gt_l_tuplist_ftype": 1597,
