@@ -216,6 +216,7 @@ The element type of a list, an array or a tuple is a type argument
 and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .struct s => nameError prog param s
+  | .listIter (.struct "$text") _ => none
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
   | .fn ps r raises =>
     if let some g := appliedGeneric? r then

@@ -139,7 +139,7 @@ MojoGrimoire.Check.queueBound 12401933414108398766
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 13180944727831732762
+MojoGrimoire.Check.checkTyNames 13777510757268516957
 
 MojoGrimoire.Check.checkParamNames 1638585044704636649
 
