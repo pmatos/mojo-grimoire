@@ -1,0 +1,8 @@
+@fieldwise_init
+struct N(Copyable):
+    var n: Int
+
+
+#each
+$body
+#end

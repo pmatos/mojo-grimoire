@@ -1,0 +1,4 @@
+{"template": "plain_main.template", "cases": [
+{"name": "hc_int_types", "statements": ["print(hash(Int8(3)) == hash(3), hash(UInt64(3)) == hash(3), hash(Int8(-1)) == hash(-1), hash(True) == hash(1), hash(1.0) == hash(1))"], "outcome": "finished", "stdout": ["True True False True False"]},
+{"name": "ky_list_key", "statements": ["var d = Dict[List[Int], Int]()\nd[[1, 2]] = 3\nprint([1, 2] in d, len(d))"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'List[Int]' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}
