@@ -88,8 +88,9 @@ of these classes, each with the names or types it concerns:
   declares, such as a `TrivialRegisterPassable` one with a field that is
   not register-passable or with a destructor, a `Comparable` struct
   without strict order, or a struct whose field prevents derivation of
-  equality (`traitConformance`), an
-  `__init__` that declares a result
+  equality (`traitConformance`), a `with` on a value of a type whose
+  `__enter__` consumes it although its `__exit__` needs it
+  (`consumingManager`), an `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
@@ -136,7 +137,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 9446761171583738885
+MojoGrimoire.Check.CheckError 9143979742365280561
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```
