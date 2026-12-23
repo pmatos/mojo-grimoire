@@ -167,7 +167,8 @@ report (#177).
 convert to `W` so that the error names the type found, and `p_*` on
 parameters. `i_*`, `z_*` and `dc_*` are decorators, `st_*` static methods, `doc_*`
 docstrings, `rs_*` raw strings, `el_*` `...`, `a_*` `assert`, `wa_*`, `wb_*` and
-`wc_*` `:=`, and `ra_*` typed `ref` bindings. Eight programs whose docstring is a
+`wc_*` `:=`, `ra_*` typed `ref` bindings, and `mx_*` several of these forms in one
+program, with chains, comprehensions and `with`. Eight programs whose docstring is a
 syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`.
 
 ## Rejections with no class

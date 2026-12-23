@@ -84,18 +84,28 @@ def leaves : Stmt → Bool
   | .ret _ | .loopExit _ | .expr (.call "$raise" _) => true
   | _ => false
 
-/-- The statements `setup`, then the loop on `c` with the body `body`, and its
-`else` block `e`. The variables of `setup` get names of their own with the
-number `n`: those of a loop in `e` have the same ones otherwise. -/
-def joinElse (n : Nat) (setup : List Stmt) (c : Expr) (body e : List Stmt) : List Stmt :=
-  let own := setup.filterMap fun
+/-- The statements `ss` with a name of its own for each variable that they
+declare, but for those of the blocks in them: one with the number `n`. -/
+def ownNames (n : Nat) (ss : List Stmt) : List Stmt :=
+  let own := ss.filterMap fun
     | .decl x _ _ | .refDecl x _ => some (x, x ++ "$else" ++ toString n)
     | _ => none
-  let whole := (Stmt.blockUnshadow [own] 0 (setup ++ [.whileLoop c body])).1
+  (Stmt.blockUnshadow [own] 0 ss).1
+
+/-- The statements `setup`, then the loop on `c` with the body `body`, and its
+`else` block `e`. The variables of `setup` and those that the condition needs
+get names of their own with the number `n`: those of `e` have the same ones
+otherwise. -/
+def joinElse (n : Nat) (setup : List Stmt) (c : Expr) (body e : List Stmt) : List Stmt :=
+  let whole := ownNames n (setup ++ [.whileLoop c body])
   let (setup, c, body) := match whole.getLast? with
     | some (.whileLoop c body) => (whole.dropLast, c, body)
     | _ => (setup, c, body)
   let (first, test, rest) := loopParts c body
+  let head := ownNames n (first ++ [.ifElse test rest []])
+  let (first, test, rest) := match head.getLast? with
+    | some (.ifElse test rest _) => (head.dropLast, test, rest)
+    | _ => (first, test, rest)
   let jumps := blockOwnExits e
   if jumps && !blockOwnBreak rest then setup ++ [.whileLoop c body, .ifElse (.bool true) e []] else
   let j := "$jump" ++ toString n

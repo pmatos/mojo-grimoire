@@ -18,7 +18,7 @@ statement. It is recorded in a hidden variable, which holds 1 for a `break`
 and 2 for a `continue`, and a `break` stands in its place.
 :::
 
-:::readable MojoGrimoire.Parse.loopParts MojoGrimoire.Parse.leaves MojoGrimoire.Parse.joinElse
+:::readable MojoGrimoire.Parse.loopParts MojoGrimoire.Parse.leaves MojoGrimoire.Parse.ownNames MojoGrimoire.Parse.joinElse
 *Rule: the `else` of a loop.* The block after `else` runs once, when the
 condition of a `while` is false or the iterator of a `for` has nothing left,
 and not after a `break`. So
@@ -53,8 +53,9 @@ its own, every end of the loop leads to `e`, which stands after the loop, and
 its jumps are those of the loop around.
 
 The statements that a `for` needs before its first value, such as the one
-that makes its iterator, stand before the loop. Their variables get names of
-their own, since a loop in `e` makes its iterator too.
+that makes its iterator, stand before the loop, and those that the condition of
+a `while` needs stand in it. Their variables get names of their own, since
+what `e` needs may have the same ones.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.joinElses MojoGrimoire.Parse.blockJoinElses MojoGrimoire.Parse.joinLoopElses
