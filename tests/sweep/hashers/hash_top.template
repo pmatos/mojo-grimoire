@@ -1,0 +1,28 @@
+from std.hash import Hasher, hash
+
+
+struct Hs(Defaultable, Hasher):
+    var s: String
+
+    def __init__(out self):
+        self.s = ""
+
+    def update(mut self, value: ImmSpan[Byte, _]):
+        self.s += "b" + String(len(value)) + ","
+
+    def _update_with_simd(mut self, value: SIMD[_, _]):
+        self.s += "s" + String(value) + ","
+
+    def finish(self) -> UInt64:
+        return UInt64(self.s.byte_length())
+
+
+@fieldwise_init
+struct HA(Copyable, Hashable):
+    var a: Int
+    var b: String
+
+
+#each
+$body
+#end

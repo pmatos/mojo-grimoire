@@ -1,0 +1,3 @@
+{"template": "plain_top.template", "cases": [
+{"name": "xa_writable_writer", "statements": ["struct B2(Writer, Writable):\n    var s: String\n    def __init__(out self): self.s = \"\"\n    def write_string(mut self, string: StringSpan): self.s += string\n    def write_to(self, mut w: Some[Writer]): w.write(\"{\", self.s, \"}\")\n\n\ndef main():\n    var b = B2()\n    b.write(\"a\", 1)\n    print(b)\n    var c = B2()\n    c.write(b, b)\n    print(c)"], "outcome": "finished", "stdout": ["{a1}", "{{a1}{a1}}"]}
+]}
