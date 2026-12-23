@@ -42,7 +42,7 @@ def nameParts (s : Name) : Option (Name × List Suffix) := do
   let read : P (Name × List Suffix) := do
     let x ← word
     return (x, ← suffixes (10 * toks.length + 100))
-  let (r, _) ← (read.run { toks, lines := [], bodies := [] }).toOption
+  let (r, _) ← (read.run (textState s toks)).toOption
   return r
 
 /-- Whether the argument leaves its parameter open. -/

@@ -89,4 +89,10 @@ private def rejected (text : String) : Option CheckError :=
 #guard joinChains (.call chainCall [.binary .lt (.int 1) (.int 2), .binary .lt (.place (.var chainMiddle)) (.int 3)]) ==
   .binary .and (.binary .lt (.int 1) (.int 2)) (.binary .lt (.int 2) (.int 3))
 
+-- `in` stands in a chain, but `not in` only as its first comparison
+-- (`tests/sweep/in-operator/links.cases.json`).
+#guard runMain ["print(1 < 2 in [2, 3], 3 < 2 in [2, 3])", "print(1 not in [1, 2] == [1, 2])"] ==
+  runMain ["print(True, False)", "print(False)"]
+#guard runMain ["print(1 < 3 not in [1, 2])"] == none
+
 end MojoGrimoireTest.Parse.Chains

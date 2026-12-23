@@ -71,7 +71,7 @@ def writtenTy (t : Ty) : Ty :=
   | .struct s =>
     if !isAppliedName s then t else
     let toks := (lex s).toOption.getD []
-    match (annotation (10 * toks.length + 100)).run { toks, lines := [], bodies := [] } with
+    match (annotation (10 * toks.length + 100)).run (textState s toks) with
     | .ok (t, _) => t
     | .error _ => t
   | t => t

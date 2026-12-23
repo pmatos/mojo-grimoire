@@ -352,6 +352,7 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }

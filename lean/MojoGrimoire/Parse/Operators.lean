@@ -48,6 +48,15 @@ parser reads it, for inference to replace. -/
 def augCallee (op : BinOp) : Name :=
   ((augOps.find? (·.2 == op)).map (·.1)).getD "+="
 
+/-- The callee of `in` or `not in`, read if the operator is there. -/
+def acceptIn : P (Option Name) := do
+  if ← acceptKw "in" then return some inCall
+  if (← peek) == some (.ident "not") && (← peek2) == some (.ident "in") then
+    let _ ← next
+    let _ ← next
+    return some notInCall
+  return none
+
 /-- The operator among `ops` that the next token is, read if it is there. -/
 def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
   match ← peek with
@@ -75,7 +84,8 @@ def startsOperand : Tok → Bool
 
 /-- The callee of `is` or `is not`, read if the operator is there. -/
 def acceptIs : P (Option Name) := do
-  unless ← acceptKw "is" do return none
+  -- `in` and `not in` stand where `is` does.
+  unless ← acceptKw "is" do return ← acceptIn
   if ← acceptKw "not" then pure (some isNotCall) else pure (some isCall)
 
 /-- Reads a comparison operator, if one is next, as what compares two

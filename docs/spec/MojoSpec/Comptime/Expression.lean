@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 13817384036960096221
+MojoGrimoire.Comptime.callOpen 12548378752918171388
 
 MojoGrimoire.Comptime.methodOpen 6422860911638667383
 

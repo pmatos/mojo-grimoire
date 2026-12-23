@@ -13,7 +13,7 @@ open MojoSpecSite
 The binary operators by their precedence, and the spelling of the types that
 name one lane of a `SIMD` vector.
 
-:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.OpLevel MojoGrimoire.Parse.binaryLevels MojoGrimoire.Parse.powOps MojoGrimoire.Parse.acceptOp MojoGrimoire.Parse.acceptIs MojoGrimoire.Parse.comparisonOp
+:::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.OpLevel MojoGrimoire.Parse.binaryLevels MojoGrimoire.Parse.powOps MojoGrimoire.Parse.acceptOp MojoGrimoire.Parse.acceptIs MojoGrimoire.Parse.acceptIn MojoGrimoire.Parse.comparisonOp
 *Definition: operators.* The comparisons `<`, `<=`, `>`, `>=`, `==` and
 `!=` take operands of the levels below them. From the loosest to the
 tightest these are `|`; `^`; `&`; `<<` and `>>`; `+` and `-`; and `*`, `//`,
@@ -21,7 +21,7 @@ tightest these are `|`; `^`; `&`; `<<` and `>>`; `+` and `-`; and `*`, `//`,
 tighter still: it is tighter than a unary operator on its left and looser
 than one on its right, and it associates to the right. So `-3 ** 2` is
 $`-9`, `2 ** 3 ** 2` is $`512`, and `x ** -y` negates `y` alone.
-`is` and `is not` stand where a comparison does.
+`is`, `is not`, `in` and `not in` stand where a comparison does.
 :::
 
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
@@ -102,7 +102,7 @@ MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
 MojoGrimoire.Parse.floatLiteral 12756067411065991763
 
-MojoGrimoire.Parse.acceptIs 11372085219221123604
+MojoGrimoire.Parse.acceptIs 17350832077210084679
 
 MojoGrimoire.Parse.dtypeArgument 17766985102182681661
 
@@ -111,4 +111,6 @@ MojoGrimoire.Parse.lengthArgument 3055400183178211811
 MojoGrimoire.Parse.acceptParameter 7635200485671039586
 
 MojoGrimoire.Parse.comparisonOp 7685702759104220011
+
+MojoGrimoire.Parse.acceptIn 3345120166162909781
 ```

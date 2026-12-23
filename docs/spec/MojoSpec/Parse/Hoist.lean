@@ -71,7 +71,7 @@ MojoGrimoire.Parse.BodyScope.keepPlace 17463612378068148812
 
 MojoGrimoire.Parse.BodyScope.keepValues 2544770479042245587
 
-MojoGrimoire.Parse.BodyScope.hoist 7377906042832601396
+MojoGrimoire.Parse.BodyScope.hoist 15811520475303499223
 
 MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
@@ -81,7 +81,7 @@ MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
 
-MojoGrimoire.Parse.BodyScope.lowerCall 18316465588083882639
+MojoGrimoire.Parse.BodyScope.lowerCall 9319156474156490491
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
@@ -91,5 +91,5 @@ MojoGrimoire.Parse.BodyScope.loadElems 12561140612065135271
 
 MojoGrimoire.Parse.BodyScope.loadLiteral 8705287588797506734
 
-MojoGrimoire.Parse.BodyScope.twoUses 1000000
+MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
 ```

@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/chains/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "chains/ct_default": 1819,
-    "chains/ct_default_mid": 1819,
     "chains/d_in": 1819,
     "chains/d_in_first": 1819,
     "chains/d_notin": 1819,
@@ -11,8 +9,6 @@
     "chains/g_listlit_mid2": 1819,
     "chains/g_varother": 1819,
     "chains/g_varother_moves": 1819,
-    "chains/g_vec": 1819,
-    "chains/g_vec_lt": 1819,
     "chains/h_mid_changes_place": 1819,
     "chains/n_notin_first": 1819,
     "chains/n_notin_second": 1819,

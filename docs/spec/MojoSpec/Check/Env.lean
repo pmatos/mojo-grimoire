@@ -66,7 +66,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
+elements give no type. An `in` whose right operand cannot be searched is `missingMethod`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
@@ -263,7 +264,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 9159356689574571464
+MojoGrimoire.Check.callSig 12040314703672788342
 
 MojoGrimoire.Check.methodSig 13364380705120332208
 

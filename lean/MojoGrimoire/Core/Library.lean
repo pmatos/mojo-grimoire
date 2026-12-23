@@ -20,9 +20,9 @@ def appliedName (g : Name) (args : List String) : Name := g ++ "[" ++ ", ".inter
 def genericOf? (s : Name) : Option Name :=
   if s.endsWith "]" then some (s.takeWhile (· != '[')).toString else none
 
-/-- The generic types that hold a hash table, the pairs of one and the hash of
-a value, with the number of their arguments. -/
-def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Hasher", 1)]
+/-- The generic types that hold a hash table, the pairs of one, the hash of a
+value and the search for a value in another, with the number of their arguments. -/
+def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -30,7 +30,9 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
-  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[") &&
+    s.endsWith "]"
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
