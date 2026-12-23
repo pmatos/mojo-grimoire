@@ -36,6 +36,12 @@ A pointer names its index `unsafe_offset`.
 number or a `range` they are an error of the arguments.
 :::
 
+:::readable MojoGrimoire.Parse.textSubscript
+*Rule: the subscripts of a text.* `t[byte=i]`, `t[codepoint=i]` and `t[grapheme=i]` give a view
+of one codepoint or cluster, and with a slice in place of `i` a view of a part of the
+text. A step is not allowed. A slice counted in clusters exists only on a view.
+:::
+
 :::readable MojoGrimoire.Parse.misfit?
 *Rule: the first error.* Of an assignment `s[i] = v`, plain or augmented, the
 error reported is that `s` has no getter; else that the getter does not take the
@@ -63,9 +69,10 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 14100021877966766741
 
-MojoGrimoire.Parse.bindIndices 10061646518012613571
+MojoGrimoire.Parse.bindIndices 2164606594453840937
 
-MojoGrimoire.Parse.readIndices 9339643362044069839
+
+MojoGrimoire.Parse.readIndices 5614187636247793129
 
 MojoGrimoire.Parse.storeIndices 14837547020053549971
 
@@ -76,4 +83,6 @@ MojoGrimoire.Parse.libraryIndex 4482454889393829620
 MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
+
+MojoGrimoire.Parse.textSubscript 4051639145674701341
 ```

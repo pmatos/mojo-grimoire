@@ -139,8 +139,9 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   match m with
   | "count" | "__contains__" => [required ["substr"]]
   | "find" | "rfind" => [required ["substr"] ++ [optional "start"]]
-  | "startswith" => [required ["prefix"] ++ [optional "start"]]
-  | "endswith" => [required ["suffix"]]
+  | "startswith" => [required ["prefix"] ++ [optional "start", optional "end"]]
+  | "endswith" => [required ["suffix"] ++ [optional "start", optional "end"]]
+  | "strip" | "lstrip" | "rstrip" => [[], required ["chars"]]
   | "replace" => [required ["old", "new"]]
   | "join" => [required ["elems"]]
   | "ascii_rjust" | "ascii_ljust" | "ascii_center" => [required ["width"] ++ [optional "fillchar"]]
@@ -161,8 +162,9 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
   match t with
   | .list _ => listParameters m
   | .array .. => arrayParameters m
+  | .listIter (.struct "$text") _ => textParameters false m
   | .listIter _ (.view _) => viewParameters m
-  | .string => textParameters false m
+  | .string | .struct "StaticString[]" => textParameters false m
   | .str _ => textParameters true m
   | _ => []
 
@@ -170,9 +172,9 @@ def libraryMethod (t : Ty) (m : Name) : List (List Formal) :=
 the standard library, each by its parameters; none for any other type. -/
 def libraryGetter (t : Ty) : List (List Formal) :=
   match t with
+  | .string | .str _ | .struct "StaticString[]" | .listIter (.struct "$text") _ => [required ["byte"], unnamed ["slice"]]
   | .list _ | .array .. | .listIter _ (.view _) => libraryMethod t "__getitem__"
   | .num _ => [required ["idx"]]
-  | .string | .str _ => [required ["byte"], unnamed ["slice"]]
   | t => if (rangeType? t).isSome then [required ["idx"]] else []
 
 /-- Whether the type `t` of the standard library is known to have no member

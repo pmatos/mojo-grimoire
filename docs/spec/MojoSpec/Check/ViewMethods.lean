@@ -57,5 +57,5 @@ MojoGrimoire.Check.changesView 9447403350436129210
 
 MojoGrimoire.Check.searchesView 4261180911739914284
 
-MojoGrimoire.Check.viewMethod 15870711986245769538
+MojoGrimoire.Check.viewMethod 4960388639008213637
 ```

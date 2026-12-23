@@ -62,7 +62,7 @@ MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
 MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Check.printableIn 13599276857303354501
+MojoGrimoire.Check.printableIn 8139945198123066026
 
 MojoGrimoire.Check.writesItself 11631596084231196530
 

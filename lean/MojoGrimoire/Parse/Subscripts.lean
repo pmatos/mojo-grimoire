@@ -62,11 +62,38 @@ def libraryIndex (t : Ty) (args : List Expr) : Option (Except Name Expr) :=
     | some (f, _) => some (.error f)
     | none => none
 
+/-- The place that the subscript of the text `q` by a unit is, whose one index
+`args` gives by keyword (#1820): what the method that gives the view of that
+part gives. No getter takes a step, and that of a `String` no
+slice of graphemes. -/
+def textSubscript (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Option Place := do
+  let [arg] := args | none
+  let (some x, i) := splitKeyword arg | none
+  let unit ← TextUnit.ofName x
+  let t := (inferPlace prog env q).ty
+  guard (textTy t || viewsText t)
+  let part (m : Name) (vs : List Expr) := Place.deref "$refPart" (.method q m vs)
+  let item := part (textItemMethod unit) [intIndex .int (i, (inferExpr prog env .unknown i).2)]
+  let .call f vs := i | return item
+  let some s := sliceOf f | return item
+  let ts := vs.map fun v => (inferExpr prog env .unknown v).2
+  let bound : SlicePart → Option Ty → TextBound
+    | .absent, _ => .absent
+    | _, some .noneType => .none
+    | _, some (.struct "Optional[Int]") => .optional
+    | _, some .int | _, none => .given
+    | _, _ => .unfit
+  let first := bound s.start (ts.headD none)
+  let last := bound s.stop ((if s.start == .absent then ts else ts.drop 1).headD none)
+  if s.step != .absent || unit == .grapheme && textTy t then return part (noMatchName "__getitem__") vs
+  return part (textSliceMethod unit first last) vs
+
 /-- The place that the subscript of `q` with the indices `args` is, whose
 own calls are bound: of the one index `args` gives, when the getter or the
 standard library takes one, or nothing takes any; and otherwise of all of
 them (`indices`). An index that does not bind names the reason. -/
 def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : Place :=
+  if let some p := textSubscript prog env q args then p else
   let (names, values) := (args.map splitKeyword).unzip
   let kept := Place.index q (indices args)
   match (inferPlace prog env q).ty, values with
@@ -104,6 +131,7 @@ by position. It is read as any other subscript is, late when the struct has
 a setter. -/
 def readIndices (prog : Program) (env : TyEnv) (p : Place) : Expr :=
   match p with
+  | .deref "$refPart" e => e
   | .index q (.call f vs) =>
     if isNoMatchName f && markedBaseName f == "__getitem__" then misfitIndices q f vs else
     match indices? (.call f vs), (inferPlace prog env q).ty with

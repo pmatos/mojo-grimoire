@@ -262,7 +262,7 @@ MojoGrimoire.Check.seqMisfit 3188310630961921415
 
 MojoGrimoire.Check.seqCallMisfit 13900005669693859232
 
-MojoGrimoire.Check.lenMisfit 12546174551641488367
+MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 

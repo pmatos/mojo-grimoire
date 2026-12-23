@@ -97,7 +97,8 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
-  unless storage == invalidRangeResult || env.walkable sc.prog source storage do throw .loopHeader
+  unless storage == invalidRangeResult || env.walkable sc.prog source storage && !isTextSpan storage do
+    throw .loopHeader
   unless env.bindable sc.prog b source storage do throw (.expression outsideBinding)
   (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
   if let .place p := source then

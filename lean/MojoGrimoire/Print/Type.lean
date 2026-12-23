@@ -79,7 +79,10 @@ def tyText : Ty → String
   | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
+  | .struct "StaticString[]" => "StaticString"
+  | .struct "StringSlice[]" => "StringSlice"
   | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
+  | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"

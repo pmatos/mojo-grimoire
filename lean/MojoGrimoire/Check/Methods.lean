@@ -123,7 +123,7 @@ or a literal requires a choice of length unit. Leave an unknown type to
 checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
-  | .string | .str _ => some .ambiguousStringLength
+  | .string | .str _ | .struct "StaticString[]" | .listIter (.struct "$text") _ => some .ambiguousStringLength
   | .list _ | .array .. | .num _ | .unknown => none
   | .listIter _ (.view _) => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)

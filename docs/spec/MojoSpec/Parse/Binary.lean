@@ -63,6 +63,12 @@ The operators of a pointer are those that the section on inference for pointers
 gives.
 :::
 
+:::readable MojoGrimoire.Parse.textBinary
+*Rule: operators on views of a text.* When an operand of `+`, `*` or a comparison is a view
+of a text or a `StaticString`, the operator is the one of texts and the other operand may be any
+text. A sum is a new `String`.
+:::
+
 :::readable MojoGrimoire.Parse.unaryCall
 *Definition: unary operators.* `-x`, `+x` and `~x` on a struct that declares
 the method of the operator are calls of that method. `not x` inverts what
@@ -71,7 +77,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 8890045155828469175
+MojoGrimoire.Parse.TyEnv.binary 13458710617675267602
 
 
 
@@ -79,7 +85,7 @@ MojoGrimoire.Parse.chooseBinary 8542944342238075348
 
 MojoGrimoire.Check.testedSame 17294357736398182864
 
-MojoGrimoire.Parse.stringCall 11784626081893857590
+MojoGrimoire.Parse.stringCall 1997994303100815553
 
 MojoGrimoire.Parse.TyEnv.heldCopy 8111955898045883761
 
@@ -90,4 +96,6 @@ MojoGrimoire.Parse.TyEnv.compared 9335837640776738797
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
 MojoGrimoire.Parse.unaryCall 15148192443577576843
+
+MojoGrimoire.Parse.textBinary 5786332389054308693
 ```
