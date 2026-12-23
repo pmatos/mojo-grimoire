@@ -26,7 +26,8 @@ These constructs are outside the subset today.
 - reversal or a private count of a range, an annotation naming the
   overloaded `range` on a range initializer or parameter, a call of
   `bounds` or a bare method name used as a value on a range.
-- a `for` over anything other than a range, a list, an array or a list iterator.
+- a `for` over anything other than a range, a list, an array, a view or a
+  list iterator.
 - some uses of a function of the program as a value: its name with `^`,
   a subscript, a field or a method, and the value of a function that has
   an overload, a `ref` parameter or a reference result (`thinValue`). Its
@@ -34,7 +35,7 @@ These constructs are outside the subset today.
   is an immutable place;
 - the overloads of a name that the subset does not resolve: of `print`,
   `len` or `range`, of a method that the language calls by an operator, a
-  subscript, a test, a call of a value, a construction or a copy;
+  subscript, a test, a call of a value or a copy;
 - a `List[…]` or an `Array[…]` whose name a struct of the program takes,
   since the struct takes no type arguments;
 - a compile-time member of a value of a library type, such as the element
