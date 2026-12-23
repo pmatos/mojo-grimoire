@@ -150,7 +150,8 @@ it: destroying an outer value destroys its parts already.
 *Definition: values that are dropped.* A number, a $`\mathsf{Bool}`, a
 $`\mathsf{String}`, a function and a list end where a struct value does.
 Their end prints nothing, but it ends what their memory holds: a pointer
-that is still kept to the place then points to nothing. Struct values
+that is still kept to the place then points to nothing. A list of pointers
+keeps what they point to alive instead. Struct values
 other than ranges are dropped too, and arrays whose elements are. A
 consuming list iterator drops the remaining elements. A borrowed one owns none.
 A range has only scalar fields, and a program cannot see its end.
