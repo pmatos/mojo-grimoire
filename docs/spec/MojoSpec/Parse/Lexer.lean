@@ -152,6 +152,23 @@ number of leading spaces. Outside a string, a line that is empty, or
 holds only blanks and a comment, is blank and holds no token.
 :::
 
+:::readable MojoGrimoire.Parse.settleBreaks MojoGrimoire.Parse.wordsBeforeOperand MojoGrimoire.Parse.endsOperand MojoGrimoire.Parse.carriesOn
+*Rule: a line break in brackets.* Such a break does not end the line, with
+one exception. A line is *flush* when it is no deeper than its statement. In
+the brackets of a group, a tuple, a list, `type_of(…)` or `comptime(…)`, a
+flush line may give what is still needed: an operand, a comma or the closing
+bracket. It may not carry on an expression that is complete, nor give an
+element after a comma. So
+
+```
+var a = (1
++ 2)
+```
+
+is a syntax error at the `+`. When a call, a subscript or a signature is open
+anywhere around the break, a flush line may do both.
+:::
+
 :::readable MojoGrimoire.Parse.Lexed MojoGrimoire.Parse.closeFile MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lexAll MojoGrimoire.Parse.lex
 *Definition: layout.* The layout of the text is a stack of the
 indentations of the enclosing blocks, starting with $`[0]`. A line deeper than the top of the
@@ -160,7 +177,7 @@ every deeper indentation, with one $`\mathsf{dedent}` each, and must land on
 one that is on the stack. A dedent to no indentation on the stack is a
 syntax error, "a dedent to no enclosing indentation". A logical line ends with $`\mathsf{newline}`,
 unless a bracket is still open: then the next line continues it, whatever
-its indentation. A line that starts with a `;` changes no indentation:
+its indentation, but for the rule above. A line that starts with a `;` changes no indentation:
 it starts with $`\mathsf{lineSemi}~c`, where $`c` is its indentation. A
 line that continues an open string is part of that logical line, whatever
 it holds. At the end of the file every open block closes and a last
@@ -211,9 +228,9 @@ MojoGrimoire.Parse.Lexed 13129974476422489918
 
 MojoGrimoire.Parse.closeFile 307283186169179849
 
-MojoGrimoire.Parse.lexLines 9613310235313495392
+MojoGrimoire.Parse.lexLines 13311147304219050072
 
-MojoGrimoire.Parse.lexAll 6744218720785272609
+MojoGrimoire.Parse.lexAll 1657793893206661231
 
 MojoGrimoire.Parse.lex 17285273820386171393
 
@@ -228,4 +245,12 @@ MojoGrimoire.Parse.scanString 16169967603171062924
 MojoGrimoire.Parse.scanNumber 14604629342050246850
 
 MojoGrimoire.Parse.scanDecimal 6082420071762650238
+
+MojoGrimoire.Parse.settleBreaks 9544690385969431304
+
+MojoGrimoire.Parse.wordsBeforeOperand 2206591142468918296
+
+MojoGrimoire.Parse.endsOperand 2956710905764862596
+
+MojoGrimoire.Parse.carriesOn 9459052221551571273
 ```

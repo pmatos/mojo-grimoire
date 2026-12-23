@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.pickDecl? MojoGrimoire.Parse.declarePick
+:::readable MojoGrimoire.Parse.pickDecl? MojoGrimoire.Parse.functionDecl? MojoGrimoire.Parse.declarePick
 *Definition: the choice between two places of a type.* For each type `T` of
 the arms of a conditional that is a reference, a program declares
 
@@ -23,7 +23,8 @@ def $pick[T](c: Bool, ref a: T, ref b: T) -> ref [a, b] T:
 ```
 
 The parameters of `$view[T]` are `read` ones instead, so what it returns
-cannot change.
+cannot change. A function of the prelude is declared in the same way, for the
+types of the arguments of each call.
 :::
 
 :::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.roundLimit
@@ -39,9 +40,11 @@ outside this definition.
 
 MojoGrimoire.Parse.pickDecl? 3282122261680140395
 
-MojoGrimoire.Parse.declarePick 12012525101262549824
+MojoGrimoire.Parse.declarePick 17597068226516618356
 
 MojoGrimoire.Parse.inferRounds 13222999660738620418
 
 MojoGrimoire.Parse.roundLimit 343848799940353595
+
+MojoGrimoire.Parse.functionDecl? 17373786619858261082
 ```

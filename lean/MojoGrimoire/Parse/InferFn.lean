@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.FnTypes
 
 /-!
@@ -35,7 +35,8 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) : Expr × Option Ty :=
 /-- The call of the value `c`, of type `t`, with the arguments that
 `infer` infers for the parameters it is given: a value of a function type
 is called with the parameters of its type, and gives its result; a struct
-that declares `__call__` calls it, with `c` as its receiver; the call of
+that declares `__call__` calls it, with `c` as its receiver; `max[T]` is a
+function of the prelude (`explicitFunction`); the call of
 any other value has no type, and the checker rejects it. -/
 def valueCall (prog : Program) (infer : List Param → List Expr) (c : Expr) (t : Option Ty) :
     Expr × Option Ty :=
@@ -43,7 +44,7 @@ def valueCall (prog : Program) (infer : List Param → List Expr) (c : Expr) (t 
   | some t@(.fn ps r _) => (.callValue t c (infer (fnParamList ps)), some r)
   | _ => match declaredMethod prog t "__call__" with
     | some (s, fd) => (.call (methodCallee s "__call__") (c :: infer fd.params.tail), some fd.result)
-    | none => (.callValue (t.getD .unknown) c (infer []), none)
+    | none => (explicitFunction prog c infer).getD (.callValue (t.getD .unknown) c (infer []), none)
 
 /-- The call of the value `c`, of type `t`, as `valueCall` makes it, when
 `t` is a function type or a struct that declares `__call__`, and else
