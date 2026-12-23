@@ -126,8 +126,8 @@ private def res : List String := [
   "    print(b.id)"]) == .ok (.rejected ⟨"main", .implicitCopy (.struct "Res")⟩)
 
 -- Syntax errors name their line.
-#guard runLines ["def main():", "    print(1 +)"] == .error 2 "expected a name"
+#guard runLines ["def main():", "    print(1 +)"] == .error 2 "expected an expression"
 #guard runLines ["def main():", "  print(1)", " print(2)"] ==
-  .error 3 "a dedent to no enclosing indentation"
+  .error 3 "a line at the column of no statement"
 
 end MojoGrimoireTest.Parse

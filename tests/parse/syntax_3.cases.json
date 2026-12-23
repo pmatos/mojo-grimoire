@@ -1,10 +1,10 @@
 {"template": "program.template", "page": "conformance-parse-order.md", "rows": {
 
 }, "cases": [
-{"name": "syntax_prose_oc_ds_0", "statements": ["def g(a: Int) -> Int:\n    if a == 1: return 1 +\\\n1; return 7\n+ 2\n    return 3\ndef main():\n    print(g(1), g(2))"], "excused": "#1600", "line": 4, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
+{"name": "syntax_prose_oc_ds_0", "statements": ["def g(a: Int) -> Int:\n    if a == 1: return 1 +\\\n1; return 7\n+ 2\n    return 3\ndef main():\n    print(g(1), g(2))"], "line": 4, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
 {"name": "syntax_prose_oc_def_1", "statements": ["def g() -> Int: return 1\n + 2\ndef main():\n    print(g())"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_oc_st_1", "statements": ["struct S: comptime N = 1\n + 2\ndef main():\n    print(S.N)"], "excused": "#1600", "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
-{"name": "syntax_prose_oc_ds_1", "statements": ["def g(a: Int) -> Int:\n    if a == 1: return 1 +\\\n1; return 7\n + 2\n    return 3\ndef main():\n    print(g(1), g(2))"], "excused": "#1600", "line": 4, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
+{"name": "syntax_prose_oc_ds_1", "statements": ["def g(a: Int) -> Int:\n    if a == 1: return 1 +\\\n1; return 7\n + 2\n    return 3\ndef main():\n    print(g(1), g(2))"], "line": 4, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
 {"name": "syntax_prose_oc_def_4", "statements": ["def g() -> Int: return 1\n    + 2\ndef main():\n    print(g())"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_oc_st_4", "statements": ["struct S: comptime N = 1\n    + 2\ndef main():\n    print(S.N)"], "excused": "#1600", "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_oc_def_16", "statements": ["def g() -> Int: return 1\n                + 2\ndef main():\n    print(g())"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},
@@ -28,7 +28,7 @@
 {"name": "syntax_prose_sl_struct", "statements": ["struct S: comptime N = 1 2\ndef main():\n    print(S.N)"], "line": 1, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_sl_main", "statements": ["def main(): print(1) print(2)"], "line": 1, "diagnostic": "unknown tokens at the end of a declaration"},
 {"name": "syntax_prose_as_comma_less", "statements": ["def main():\n    if True:\n        assert True\n    , \"x\"\n    print(1)"], "line": 4, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_fi_name_next", "statements": ["@fieldwise_init\nstruct S:\n    var\n    x: Int\ndef main():\n    print(S(1).x)"], "excused": "#1600", "line": 4, "diagnostic": "identifier may not appear at the start of the line"},
+{"name": "syntax_prose_fi_name_next", "statements": ["@fieldwise_init\nstruct S:\n    var\n    x: Int\ndef main():\n    print(S(1).x)"], "line": 4, "diagnostic": "identifier may not appear at the start of the line"},
 {"name": "syntax_prose_st_annot_noexpr", "statements": ["def main():\n    var x = 1\n    x: = 5\n    print(x)"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_st_annot_var_each", "statements": ["def main():\n    var x: Int, y: Int = 5, 6\n    print(x, y)"], "line": 2, "diagnostic": "statements must start at the beginning of a line"},
 {"name": "syntax_prose_st_chain_paren", "statements": ["def main():\n    var a = 1\n    var b = (a = 3)\n    print(a, b)"], "line": 3, "diagnostic": "expected ')' in parenthesized expression"},

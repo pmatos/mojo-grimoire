@@ -125,6 +125,20 @@ def F(base: T, exp: T, mod: T) -> T:
     return PowMod(base, exp, mod)
 "
 
+/-- What the names in the text of `chr` stand for: the functions of the number
+of a codepoint. -/
+def codepointNames : Ty → List (Name × Ty)
+  | .num t => [("Chr", .struct (numberCallee "chr" t)), ("HasChr", .struct (numberCallee "haschr" t))]
+  | _ => []
+
+/-- `chr` of the number of a codepoint. A number of none ends the program. -/
+def chrSource : String := "
+def F(c: T) -> String:
+    if not HasChr(c):
+        return String(T(2) ** -1)
+    return Chr(c)
+"
+
 /-- `swap` of two places. -/
 def swapSource : String := "
 def F(mut lhs: T, mut rhs: T):
@@ -178,6 +192,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "divmod", _ => some divmodFloatSource
   | "pow", _ => some powModSource
   | "swap", _ => some swapSource
+  | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
@@ -204,7 +219,7 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
 prelude for arguments of the types `ts`. -/
 def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
-  let prog ← libraryText (("F", .struct f) :: ("T", t) :: functionNames ts) (← functionSource g ts)
+  let prog ← libraryText (("F", .struct f) :: ("T", t) :: codepointNames t ++ functionNames ts) (← functionSource g ts)
   prog.funs.head?
 
 end MojoGrimoire.Parse

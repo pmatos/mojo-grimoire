@@ -26,6 +26,12 @@ message and note, including the period. The element implements its
 declared traits, but the operation needs an additional constraint.
 The rejected alternative was a class specific to this iteration error.
 
+A list of traits may give each a condition, `K where c` (#1945). A list
+whose conditions do not agree, as when a trait's condition does not imply
+that of its parent, breaks a rule of a declared trait too, so its three
+messages have the class `traitConformance`
+([the rule](../../tests/sweep/conditional-conformance/README.md#rule)).
+
 `TrivialRegisterPassable` sets two rules on a declaration, which the pin
 reports where it resolves the struct, as errors of its parse phase:
 

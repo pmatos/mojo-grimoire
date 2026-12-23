@@ -97,13 +97,16 @@ def lateSave (prog : Program) (env : TyEnv) (e : Expr) : LateSave :=
     else if env.refResult prog e' then .byRef else .byValue (t.getD .int)
 
 /-- Whether `p[i]` is a place that the getter of the struct `p` returns by
-reference. A struct that has a setter too is left to the read and the write
-(#1577). -/
+reference. An assignment of `p[i]` itself calls the setter where there is
+one (`setsSubscript`), but a part of it is reached through the getter. -/
 def getsReference (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  match env.placeTy prog p with
-  | some t => (declaredMethod prog t "__setitem__").isNone &&
-      env.refResult prog (.method p "__getitem__" [i])
-  | none => false
+  (env.placeTy prog p).isSome && env.refResult prog (.method p "__getitem__" [i])
+
+/-- Whether the place `p` is a subscript of a struct with a setter, which an
+assignment of `p` calls. -/
+def setsSubscript (prog : Program) (env : TyEnv) : Place → Bool
+  | .index q _ => (declaredMethod prog (inferExpr prog env .unknown (.place q)).2 "__setitem__").isSome
+  | _ => false
 
 /-- Whether a subscript in the place `p`, outside its indices, has a getter
 that returns a reference and no setter (`getsReference`), under a field or
@@ -133,6 +136,21 @@ def getterCallsIn (prog : Program) (env : TyEnv) (key : Name) : Expr → Expr
   | .list .unknown [e] => .list .unknown [getterCallsIn prog env key e]
   | e => e
 end
+
+/-- What `refSubscript` and `getterCalls` say of a place `p` that is written:
+its last subscript is left to the setter where there is one. -/
+def writtenCalls (prog : Program) (env : TyEnv) (key : Name) (p : Place) : Place :=
+  match p with
+  | .index q i => if setsSubscript prog env p then .index (getterCalls prog env (key ++ "$") q) i
+      else getterCalls prog env key p
+  | p => getterCalls prog env key p
+
+/-- Whether a subscript in the written place `p` is a call of a getter
+(`writtenCalls`). -/
+def writesThrough (prog : Program) (env : TyEnv) (p : Place) : Bool :=
+  match p with
+  | .index q _ => refSubscript prog env (if setsSubscript prog env p then q else p)
+  | p => refSubscript prog env p
 
 /-- Whether the place `p` has an index that is not a constant. -/
 def variableIndex : Place → Bool
@@ -266,8 +284,8 @@ in a block are the same. With them comes what the inferred store then needs:
 `inPlaceThrough` into one that changes in place (`inPlaceStruct`). -/
 def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt × (Stmt → Stmt))
   | .assign p rhs => do
-    let p := if refSubscript prog env p
-      then getterCalls prog env (toString env.vars.length) p else p
+    let p := if writesThrough prog env p
+      then writtenCalls prog env (toString env.vars.length) p else p
     let (x, e) ← targetCall p
     guard (e matches .call "$if" _ || env.refResult prog e)
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
@@ -280,6 +298,8 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       else if let some (s, t) := through
       then (fun q => .assign q (.binary op (.place q) rhs), inPlaceThrough prog env s t op rhs)
       else (fun q => .expr (.call f [.place q, rhs]), id)
+    let p := if through.isNone && writesThrough prog env p
+      then writtenCalls prog env (toString env.vars.length) p else p
     if (p.refCalls []).head?.any fun (_, e) => !(e matches .call "$if" _) && !env.refResult prog e then none
     let key := match (p.refCalls []).head? with
       | some (x, _) => some x
@@ -289,7 +309,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
       let (bindings, q, _) := saveDestination key generic (inElement prog env)
-        (indexStays prog env) (lateBase prog env) (lateSave prog env) (getterCalls prog env key p)
+        (indexStays prog env) (lateBase prog env) (lateSave prog env) (writtenCalls prog env key p)
       pure (bindings, store q, after)
   | _ => none
 

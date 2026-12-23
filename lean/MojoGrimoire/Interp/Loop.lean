@@ -136,16 +136,20 @@ def holdingResult (env : Env) (r : Result) (cleanup : Env → EvalM Env) : EvalM
     discard (cleanup ((resultName, ⟨cell, true, .noneType, false⟩) :: env))
     pure (.value (← inspectRef cell))
 
-/-- Run cleanup once on either normal or abrupt completion: the copy that
-`cleanup` holds for the way that `body` took (`wayCopy`). A
-signal from cleanup supersedes the pending one. Machine failures and
-operations outside the subset end execution without entering cleanup. -/
-def runFinally (env : Env) (body : EvalM Env) (run : Env → List Stmt → EvalM Env)
-    (cleanup : List Stmt) : EvalM Unit := do
+/-- How `body` ends: at its normal end, or with a signal, the depth of the
+entry restored. Machine failures and operations outside the subset end
+execution. -/
+def completion (body : EvalM Env) : EvalM (Option Signal) := do
   let d := (← get).depth
-  let pending ← tryCatch (do discard body; pure none) fun
+  tryCatch (do discard body; pure none) fun
     | s@(.error _) | s@(.outside _) => throw s
     | s => do modify ({ · with depth := d }); pure (some s)
+
+/-- Run cleanup once after a body that ended as `pending` says: the copy that
+`cleanup` holds for the way that it took (`wayCopy`). A
+signal from cleanup supersedes the pending one. -/
+def runCleanup (env : Env) (pending : Option Signal) (run : Env → List Stmt → EvalM Env)
+    (cleanup : List Stmt) : EvalM Unit := do
   let copy := wayCopy (pending.bind Signal.way?) cleanup
   match pending with
   | some (.returned r) => throw (.returned (← holdingResult env r (run · copy)))
@@ -153,31 +157,33 @@ def runFinally (env : Env) (body : EvalM Env) (run : Env → List Stmt → EvalM
   | none => discard (run env copy)
 
 /-- Only exceptions from the protected body go to the handler. Neither
-a handler nor an `else` suite catches its own errors. Resume at the
+a handler nor what follows the body on another way catches its own errors:
+`rest`, which takes how the body ended, runs an `else` suite, or the cleanup
+of a body that a `with` protects (`$leaving`, #1821). Resume at the
 entry depth, preserving stores and output. -/
 def runHandler (env : Env) (body : EvalM Env) (handler : Env → EvalM Env)
-    (success : EvalM Env) : EvalM Unit := do
-  let d := (← get).depth
-  let err ← tryCatch (do discard body; pure none) fun
-    | .raised msg => do modify ({ · with depth := d }); pure (some msg)
-    | s => throw s
-  match err with
-  | some msg =>
+    (rest : Option Signal → EvalM Unit) : EvalM Unit := do
+  match ← completion body with
+  | some (.raised msg) =>
     let r ← alloc (.error msg)
     discard (handler (("$exception", ⟨r, false, .struct "Error", false⟩) :: env))
-  | none => discard success
+  | pending => rest pending
 
 /-- A guarded statement has two scoped blocks just like a conditional.
 The private head identifies how control passes between them. -/
 def runBranches (env : Env) (test : Expr → EvalM Value)
     (run : Env → List Stmt → EvalM Env) (c : Expr) (a b : List Stmt) : EvalM Env := do
   match c with
-  | .call "$finally" [] => runFinally env (run (protectedEnv env) a) run b
+  | .call "$finally" [] => do runCleanup env (← completion (run (protectedEnv env) a)) run b
   | .call "$try" [] =>
-    let (body, success) := match a with
-      | [.ifElse (.call "$success" []) body success] => (body, success)
-      | _ => (a, [])
-    runHandler env (run (protectedEnv env) body) (fun inner => run inner b) (run env success)
+    let completed (success : List Stmt) : Option Signal → EvalM Unit
+      | some s => throw s
+      | none => discard (run env success)
+    let (body, rest) := match a with
+      | [.ifElse (.call "$success" []) body success] => (body, completed success)
+      | [.ifElse (.call "$leaving" []) body cleanup] => (body, fun pending => runCleanup env pending run cleanup)
+      | _ => (a, completed [])
+    runHandler env (run (protectedEnv env) body) (fun inner => run inner b) rest
   | _ =>
     let blk := if ← asBool (← test c) then a else b
     discard (nested 1 (run env blk))

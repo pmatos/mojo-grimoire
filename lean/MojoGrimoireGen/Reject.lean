@@ -3,6 +3,7 @@ import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Comptime.Program
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.WithForm
 
 /-!
 Rejected programs (#503): for each class of rejection that
@@ -44,6 +45,7 @@ fits. Every class of the file is reached:
 - `notMovable` and `missingExplicitDestruction` by a generic function
   whose type parameter's bound is only `Writable`, that returns its `var`
   parameter with `^` or leaves it;
+- `consumingManager` by a `with` on a struct of its own;
 - `unprovenConstraint`, `notMaterializable`, `failedEvaluation`,
   `transferFromConstant` and `invalidParameter` by compile-time code of its
   own (`comptimeCode`);
@@ -55,7 +57,7 @@ The names a mutation adds start with `m`, which no generated name does.
 
 namespace MojoGrimoireGen.Reject
 
-open MojoGrimoire MojoGrimoire.Core
+open MojoGrimoire MojoGrimoire.Core MojoGrimoire.Parse
 
 /-- A value of the type `t`: a literal, an empty list or `Optional`, or a
 construction or a tuple of such values, `fuel` types deep. -/
@@ -203,6 +205,12 @@ def bodies : List (String × (Program → Program)) := [
       methods := [⟨"mm", [⟨.read, "a", .int⟩], .noneType, [.pass], none, false⟩] }),
   ("invalidReturn", fun p => addFun p ⟨"mf", [⟨.out, "r", .int⟩], .noneType,
     [.ret (some (.place (.var "r")))], none, false⟩),
+  ("consumingManager", fun p =>
+    atEnd (addStruct p { plainStruct "M1" [("a", .int)] with
+      methods := [⟨"__enter__", [⟨.owned, "self", .struct "M1"⟩], .int, [.ret (some (.int 1))], none, false⟩,
+        ⟨"__exit__", [⟨.read, "self", .struct "M1"⟩], .noneType, [.pass], none, false⟩] })
+      (let held := heldManager (.call "M1" [.int 0])
+      [withForm held (bindEntered none (enterCall held.2)) [.pass]])),
   ("missingReturn", fun p => match (funsOf p).find? (·.result != .noneType) with
     | some fd => changeFun p fd.name dropReturn
     | none => addFun p ⟨"mf", [], .int, [.pass], none, false⟩),

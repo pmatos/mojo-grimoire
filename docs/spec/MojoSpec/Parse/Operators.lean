@@ -24,6 +24,17 @@ $`-9`, `2 ** 3 ** 2` is $`512`, and `x ** -y` negates `y` alone.
 `is` and `is not` stand where a comparison does.
 :::
 
+:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
+*Definition: tokens that start an operand.* A token can start an
+expression when it is a number or a string literal, one of the symbols
+`+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
+keywords `and`, `as`, `assert`, `break`, `case`, `class`,
+`continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
+`global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
+`raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
+`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
+:::
+
 :::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee
 *Definition: augmented assignment.* Every binary operator but the
 comparisons, `and` and `or` has an augmented assignment, written with a `=`
@@ -47,6 +58,10 @@ outside the subset.
 :::
 
 ```pins
+MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
+
+MojoGrimoire.Parse.startsOperand 13913076104536322388
+
 MojoGrimoire.Parse.compOps 10783235882272801618
 
 MojoGrimoire.Parse.addOps 2834232228348425493

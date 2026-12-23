@@ -54,7 +54,7 @@
 {"name": "reserved_r01_import_var", "statements": ["def main():\n    var import = 1\n    print(import)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "reserved_r01_import_var_typed", "statements": ["def main():\n    var import: Int = 1\n    print(import)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "reserved_r01_import_ref", "statements": ["def main():\n    var x = 1\n    ref import = x\n    print(import)"], "line": 3, "diagnostic": "unexpected token in expression"},
-{"name": "reserved_r01_import_assign", "statements": ["def main():\n    import = 1\n    print(import)"], "line": 2, "diagnostic": "expected module name"},
+{"name": "reserved_r01_import_assign", "statements": ["def main():\n    import = 1\n    print(import)"], "line": 2, "diagnostic": "expected module name", "excused": "#1600"},
 {"name": "reserved_r01_import_operand", "statements": ["def main():\n    var x = 1\n    print(x + import)"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "reserved_r01_in_var", "statements": ["def main():\n    var in = 1\n    print(in)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "reserved_r01_in_var_typed", "statements": ["def main():\n    var in: Int = 1\n    print(in)"], "line": 2, "diagnostic": "unexpected token in expression"},

@@ -65,6 +65,8 @@ bound does not give `Deinitable`, left where it would be destroyed: the
 human ruled on 2026-12-16 that both are classes of their own (#1333).
 `unexpectedKeyword` is an argument given by the keyword `name` that fills
 no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
+`consumingManager` is a `with` on a value of the type `struct`, whose
+`__enter__` consumes it although an `__exit__` waits for it (#1821).
 The next five are errors that only compile-time code has (#1814).
 `unprovenConstraint` is a `where` clause of `callee` that nothing at the call
 shows to hold, while one that is known not to hold is `violatedConstraint`, and so is a
@@ -129,6 +131,7 @@ inductive CheckError where
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
+  | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)
   | notMaterializable (ty : Ty)
   | failedEvaluation

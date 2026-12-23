@@ -8,9 +8,10 @@ import MojoGrimoire.Driver.Main
 /-!
 The property tests of the rejected programs (#503): every mutation of the
 programs of fixed seeds of the whole subset reads back from its printed
-text and is rejected with the class it is for. That every class of
-`tests/conformance/diagnostics.json` has a mutation is checked by
-`scripts/test_conformance.py`, which runs when the file changes.
+text and is rejected with the class it is for, and every class of
+`tests/conformance/diagnostics.json` has a mutation. A build does not see
+that this file changed, so `scripts/test_conformance_patterns.py` compares
+the classes too.
 -/
 
 namespace MojoGrimoireTest.Gen.Reject
@@ -39,9 +40,30 @@ open Lean Elab Command in
     throwError m!"{failures.length} mutations are not rejected with their class:\n" ++
       "\n".intercalate failures
 
--- Every mutation is for a different class, and there are 52 of them, as
--- in `tests/conformance/diagnostics.json`.
-#guard (Reject.mutations.map (·.1)).eraseDups.length == 52
-#guard Reject.mutations.length == 52
+-- Every mutation is for a different class.
+#guard (Reject.mutations.map (·.1)).eraseDups.length == Reject.mutations.length
+
+/-- The classes that the patterns of `file` name, such as those of
+`tests/conformance/diagnostics.json`. -/
+def patternClasses (file : System.FilePath) : IO (Array String) := do
+  let data ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile file))
+  let patterns ← IO.ofExcept (data.getObjVal? "patterns" >>= (·.getArr?))
+  patterns.mapM fun pattern => IO.ofExcept (pattern.getObjValAs? String "class")
+
+-- The mutations are for the classes of the patterns, no more and no fewer.
+-- Their number is not written here: two pull requests that each add a class
+-- would both change it.
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  let some folder := (System.FilePath.mk (← getFileName)).parent | throwError "this file has no folder"
+  let suite := folder / ".." / ".." / ".." / "tests" / "conformance"
+  let files := (← suite.readDir).filter fun file =>
+    file.fileName.startsWith "diagnostics" && file.fileName.endsWith ".json"
+  let classes := (← files.flatMapM (patternClasses ·.path)).toList.eraseDups
+  let mutated := Reject.mutations.map (·.1)
+  let missing := classes.filter (!mutated.contains ·)
+  let extra := mutated.filter (!classes.contains ·)
+  unless missing.isEmpty && extra.isEmpty do
+    throwError m!"classes of the patterns with no mutation: {missing}; mutations for no pattern: {extra}"
 
 end MojoGrimoireTest.Gen.Reject

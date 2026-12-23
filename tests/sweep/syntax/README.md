@@ -210,6 +210,12 @@ own; only their words are reserved here.
     is (`br_open_list`). An empty body is reported at its header, or its
     docstring.
 
+    A name that stands on the line after its `def`, `struct`, `trait`,
+    `comptime` or a field's `var` is reported where it stands. A keyword there
+    is no name after `struct`, `trait` and `var`, so the name is missing on
+    the line before (`ly_struct_nl_var` against `ly_struct_nl_self`). After
+    `def` any word counts as the name (`ly_def_nl_var`).
+
 The model differs in point 12: it reports any syntax error before any type
 error.
 
@@ -265,14 +271,21 @@ types, the program stays here with no class.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 847 probes here and 425 in
-`tests/parse/`, all recorded. The model disagrees with 423 of the first,
-listed in this folder's `behind.json` and, one of them, in the shared one,
-and reports another line for 104 of the second. Many of those that disagree
-need features that are being modelled elsewhere: keyword arguments of
-`print` (#1740) and `in` (#1770). Step 4 is
-the model's change. It must not copy point 4's dropped text, which D-0024
-rules a compiler bug.
+Steps 1 to 3 of the loop are done, with 840 probes here and 476 in
+`tests/parse/`, all recorded. Step 4, the model, comes in three parts:
+
+- Lines and blocks (points 1 to 6 and 13, `Parse/Layout.lean`, and the first
+  part of point 12, `Parse/FileScope.lean`) are done.
+- Chains of assignments, types on assignments and the other forms of points
+  7 to 11 are next.
+- The order of point 12, where a type error can come before a syntax error,
+  is last.
+
+The model disagrees with 335 of the probes here, listed in `behind.json`, and
+reports another line for 31 of those in `tests/parse/`, marked `excused`.
+Many need features that are modelled elsewhere, such as decorators and small
+forms (#1819), closures (#937) and patterns (#1810). The model never copies
+point 4's dropped text, which D-0024 rules a compiler bug.
 
 `ternary_getter` (a conditional expression) and `in_list_literal` (`in`)
 were found in the review of #1582.

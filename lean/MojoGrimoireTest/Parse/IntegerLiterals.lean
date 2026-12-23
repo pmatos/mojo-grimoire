@@ -13,8 +13,8 @@ open MojoGrimoire.Core MojoGrimoire.Parse
 
 /-- All the tokens on a single complete line. -/
 private def tokens (text : String) (expected : List Tok) : Bool :=
-  match lexLine 1 text.toList 0 none with
-  | .ok (ts, 0, none) => ts.map (·.tok) == expected
+  match lexLines text with
+  | { tokens := ⟨.indent 0, 1⟩ :: ts, fileError := none } => ts.map (·.tok) == expected ++ [.newline]
   | _ => false
 
 private def mainWith (arg : String) : String := "def main():\n    print(" ++ arg ++ ")\n"
@@ -99,7 +99,7 @@ private def decimal (coefficient : Nat) (exponent : Int) : Tok :=
 -- Consume each complete ellipsis before deciding whether the next
 -- digit is part of a fraction or starts an integer.
 #guard tokens "...0xff ....01"
-  [.sym ".", .sym ".", .sym ".", .int 255, .sym ".", .sym ".", .sym ".", decimal 1 (-2)]
+  [.sym "...", .int 255, .sym "...", decimal 1 (-2)]
 #guard ["...01", "...0x", "...0b2", "......01", "1....01", "0xff...0x"].all
   fun s => syntaxAt (earlier ++ mainWith s) 5
 #guard ["..01", "....01", "1...01", "0xff....0x"].all

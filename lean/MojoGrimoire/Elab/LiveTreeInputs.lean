@@ -34,7 +34,9 @@ theorem yesArm_exits (sl : Slots) (c : Expr) (x y : Exits) :
       {sl.yesArm c {} with exits := (({sl with exits := x} : Slots).yesArm c y).exits} := by
   unfold Slots.yesArm; split
   · rfl
-  · split <;> rfl
+  · split
+    · rfl
+    · split <;> rfl
 
 theorem noArm_exits (sl : Slots) (x : Exits) (c : Expr) :
     ({sl with exits := x} : Slots).noArm c = {sl.noArm c with exits := x} := by
@@ -135,24 +137,39 @@ theorem ExitInputs.yesArm {sl : Slots} {c : Expr} {f g : Way → Bool} {i : Inpu
     simp only [Slots.yesArm, Slots.armExits, hf, ↓reduceIte]
     rcases w with ⟨_ | _⟩ | _ | _ <;> exact through
   · simp only [Bool.not_eq_true] at hf
+    by_cases hl : (c == .call "$leaving" []) = true
+    · have ht : (c == .call "$try" []) = false := by rw [(Expr.beq_iff _ _).mp hl]; decide
+      by_cases hr : w = .raised
+      · subst hr
+        have := h .raised (le _ hw (by simp [wayPasses, hf, ht]))
+        simp only [Slots.yesArm, Slots.armExits, hf, hl, Bool.false_eq_true, ↓reduceIte] at hj ⊢
+        simp only [armInputs, hf, ht, Bool.false_or, Bool.false_and, bne_self_eq_false, Bool.and_false,
+          Bool.false_eq_true, ↓reduceIte]
+        exact this hj d
+      · have hr' : (w != Way.raised) = true := by simpa using hr
+        have through := hb _ _ (wayInput_mem hx w fun hs => h w (le w hw (by simp [wayPasses, hl, hr', hs])) hs) d
+        simp only [armInputs, armSums, hl, hr', Bool.and_self, Bool.or_true, Bool.true_or, ↓reduceIte, WaySums.of_at]
+        simp only [Slots.yesArm, Slots.armExits, hf, hl, Bool.false_eq_true, ↓reduceIte]
+        rcases w with ⟨_ | _⟩ | _ | _ <;> first | exact absurd rfl hr | exact through
+    simp only [Bool.not_eq_true] at hl
     by_cases ht : (c == .call "$try" []) = true
     · by_cases hr : w = .raised
       · subst hr
         have hn : before (i .next) i = i := by funext t; cases t <;> rfl
         have hd := hb X _ hx d
         rw [hn] at hd
-        simp only [armInputs, armSums, hf, ht, WaySums.of_at, Slots.yesArm, Slots.armExits, Exits.at,
-          Bool.false_eq_true, ↓reduceIte, beq_self_eq_true, Bool.and_self, Bool.or_true, Bool.true_or]
+        simp only [armInputs, armSums, hf, hl, ht, WaySums.of_at, Slots.yesArm, Slots.armExits, Exits.at,
+          Bool.false_eq_true, ↓reduceIte, beq_self_eq_true, Bool.and_self, Bool.or_true, Bool.true_or, Bool.or_self]
         rw [contains_union, orSum_mem, hd, hx]
       · have hr' : (w == Way.raised) = false := by simpa using hr
-        simp only [Slots.yesArm, hf, ht, Bool.false_eq_true, ↓reduceIte] at hj ⊢
-        simp only [armInputs, hf, hr', Bool.and_false, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-        have := h w (le w hw (by simp [wayPasses, hf, hr']))
+        simp only [Slots.yesArm, hf, hl, ht, Bool.false_eq_true, ↓reduceIte] at hj ⊢
+        simp only [armInputs, hf, hl, hr', Bool.and_false, Bool.or_false]
+        have := h w (le w hw (by simp [wayPasses, hf, hl, hr']))
         rcases w with ⟨_ | _⟩ | _ | _ <;> first | exact absurd rfl hr | exact this hj d
     · simp only [Bool.not_eq_true] at ht
-      simp only [Slots.yesArm, hf, ht, Bool.false_eq_true, ↓reduceIte] at hj ⊢
-      simp only [armInputs, hf, ht, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
-      exact h w (le w hw (by simp [wayPasses, hf, ht])) hj d
+      simp only [Slots.yesArm, hf, hl, ht, Bool.false_eq_true, ↓reduceIte] at hj ⊢
+      simp only [armInputs, hf, hl, ht, Bool.false_and, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
+      exact h w (le w hw (by simp [wayPasses, hf, hl, ht])) hj d
 
 /-- Closing a summary that reads no way out keeps what it finds. -/
 theorem closing_mem {ws : List Way} {f : Inputs → LiveSum} {i : Inputs} {A X L : List Place} {q : Place}

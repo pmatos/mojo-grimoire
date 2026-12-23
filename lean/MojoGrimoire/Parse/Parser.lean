@@ -24,20 +24,6 @@ open MojoGrimoire.Core
 reads as the statement `loopExit` (#276). -/
 def loopExits : List String := Core.Name.loopExits
 
-/-- The words that Mojo reserves beyond `Core.Name.keywords`: those of
-other statements and expressions, and those it keeps for later. None of
-them can name a variable, a parameter, a field, a function or a struct,
-or stand where a type or a name is read (#929). `alias` is not among
-them. -/
-def reservedWords : List String :=
-  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
-   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
-   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
-   "__mlir_region"]
-
-/-- The keywords, which are not names. -/
-def keywords : List String := Core.Name.keywords ++ reservedWords
-
 /-- The keywords that start an expression or a pattern of their own,
 outside the subset, where a name or a type is read: a syntax error at the
 token after the keyword, which may stand on a later line, inside
@@ -52,7 +38,7 @@ def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"
 it with `allowKeyword`: a method's name in a struct, and the name of a field
 or a method after `.` (#268, #278). -/
 def memberName : P Name := do
-  let some (.ident x) ← peek | fail "expected a name"
+  let some (.ident x) ← peek | failMissing "expected a name"
   let _ ← next
   pure x
 
@@ -64,14 +50,15 @@ def name : P Name := do
       let _ ← next
       fail s!"`{x}` is a keyword"
     if keywords.contains x then fail s!"`{x}` is a keyword"
+  else fail "expected a name"
   memberName
 
 /-- Reads the name that a declaration binds: of a variable, a parameter,
 a field, a function or a struct, or fails at the line of a keyword. -/
 def bindingName : P Name := do
   if let some (.ident x) ← peek then
-    if unbindableNames.contains x then fail s!"`{x}` cannot be the name of a declaration"
-    if keywords.contains x then fail s!"`{x}` is a keyword"
+    if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
+    if keywords.contains x then failMissing s!"`{x}` is a keyword"
   memberName
 
 /-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
@@ -138,12 +125,14 @@ def fnEffects : P Bool := do
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional"]
+def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
 
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
-  pure (appliedGenerics.contains s || ((← get).library && libraryGenerics.contains s))
+  let st ← get
+  pure (appliedGenerics.contains s || (importedGenerics.contains s && st.imports.contains s) ||
+    (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -220,7 +209,7 @@ def writtenParams : P Bool := do
   let next5 : List Tok := ((← get).toks.take 5).map (·.tok)
   match next5 with
   | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip 3
-  | [.sym "[", .sym ".", .sym ".", .sym ".", .sym "]"] => skip 5
+  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip 3
   | .sym "[" :: _ => let _ ← next; pure true
   | _ => pure false
 where
@@ -303,7 +292,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
       if (← atSym "[") || (← atSym ".") then
-        return .struct (s ++ (← typeSuffix value (ty value argument fuel) fuel))
+        return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and

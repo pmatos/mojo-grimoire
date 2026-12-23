@@ -56,18 +56,6 @@ after an operator expression in parentheses. Any other value has none,
 and the program is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
-*Definition: tokens that start an operand.* A token can start an
-expression when it is a number or a string literal, one of the symbols
-`+`, `-`, `~`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
-keywords `and`, `as`, `assert`, `break`, `case`, `class`,
-`continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
-`global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
-`raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a logical line, a change of indentation and a
-`;` that starts a line start no expression.
-:::
-
 :::readable MojoGrimoire.Parse.atListField
 *Definition: a field of `List`.* After the prelude name `List`, a field is next when
 `.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
@@ -78,7 +66,8 @@ is a member of `List` that `=` or an augmented assignment follows.
 *Definition: adjacent string literals.* In an expression, a run of string
 literal tokens forms one string. Join their decoded text in order with
 no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses.
+comment and a line break between the literals inside the parentheses. An
+error after the run is on the line of its last literal.
 A comma separates arguments, so `print("a", "b")` prints `a b`. A
 docstring must be a single token.
 :::
@@ -95,7 +84,7 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -112,6 +101,7 @@ e & ::= & p \mathrel{:=} e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
+ & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
@@ -162,7 +152,8 @@ With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
-just `7`, and `()` is the empty tuple. A comma may follow the last element.
+just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary.
+A comma may follow the last element or pair.
 `Span(e)` makes a view of the list, the array or the view $`e`.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
@@ -177,11 +168,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
-
-MojoGrimoire.Parse.startsOperand 6076358665725278710
-
-MojoGrimoire.Parse.stringRest 2778415669553568769
+MojoGrimoire.Parse.stringRest 18255458067004723072
 
 MojoGrimoire.Parse.expr 2395104475267093591
 
@@ -199,10 +186,10 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 6324472550562711958
 
-MojoGrimoire.Parse.primary 10903080237933644952
+MojoGrimoire.Parse.primary 8727765709891755811
 
 
-MojoGrimoire.Parse.exprList 7146525961933269165
+MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 11639812638988729287
 
@@ -228,17 +215,9 @@ MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
 MojoGrimoire.Parse.argList 7035561193437032008
 
-MojoGrimoire.Parse.condRest 363179228820259498
+MojoGrimoire.Parse.condRest 18419277342589371968
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
-MojoGrimoire.Parse.assignRest 11619950056637455950
-
-MojoGrimoire.Parse.valueExpr 13561527008748332595
-
-MojoGrimoire.Parse.comparand 5296520794195784176
-
-MojoGrimoire.Parse.compareRest 1853366384269718739
-
-MojoGrimoire.Parse.chainLinks 14706334559303598642
+MojoGrimoire.Parse.braces 380603128862363132
 ```
