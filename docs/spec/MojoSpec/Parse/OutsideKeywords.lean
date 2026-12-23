@@ -20,8 +20,9 @@ when the Lean changes under it.
 Some uses of keywords and markers are not specified yet.
 
 :::readable MojoGrimoire.Parse.outsideKeyword
-*Rule: the standard library.* An argument given by keyword to a function or a
-method of the standard library is outside the subset.
+*Rule: the standard library.* An argument given to a function or a method of
+the standard library by a keyword that the subset does not bind to one of its
+parameters is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.functionValueOutside MojoGrimoire.Parse.turnsOutside

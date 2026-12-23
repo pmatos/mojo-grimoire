@@ -92,8 +92,7 @@ a call or a method call that returns a reference. That copy comes before its tes
 when both operands have the same struct type and their struct's
 `__bool__` borrows `self` (`copiedLate`), or are both lists, whose
 `__bool__` does (`checkBinary`): then it comes once the right
-operand is checked, so the right operand's own errors come first, as the
-pin reports them. A `var` or `deinit` `self` takes a copy as the left
+operand is checked, so the right operand's own errors come first. A `var` or `deinit` `self` takes a copy as the left
 operand is tested, which comes first. On a same-type test, an `out`
 `self` is rejected only once the right operand is checked
 (`leftConvention`), so that the right operand's errors come first; the

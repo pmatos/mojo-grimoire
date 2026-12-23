@@ -45,8 +45,7 @@ outermost first, each replaced by its value, as Mojo does before
 it evaluates the value. Once each index is evaluated, the element
 it names is located, so that an index out of bounds stops the run where
 Mojo's does, before any later index is evaluated. The element
-is located again once the value is evaluated, in the list as the value
-left it (Appendix A). A value that builds its result there destroys the old
+is located again once the value is evaluated. A value that builds its result there destroys the old
 element between the two, at the place the evaluated indices name
 (`locatedDrops`). The evaluator passes its own functions for locating a
 place, evaluating and reading an operand, evaluating the value, calling

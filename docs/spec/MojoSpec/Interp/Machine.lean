@@ -41,16 +41,13 @@ value taken out of a place leaves its blank there, and a variable declared
 without a value starts as the blank of its type. A String has no destructor with an observable effect. Writing a
 borrowed value as text leaves it in place.
 
-Calls nest no deeper than the run allows. Execution runs a
-Mojo call on the native stack of its own executable, and so would a
-recursion deep enough overflow that stack and crash the executable: the
-human ruled on 2026-11-30 to cap the depth of calls below that limit, so
-that such a run stops with `outOfFuel`, a defined result. Each step of
-evaluation that holds the native stack while the steps inside it run, a
+Calls nest no deeper than the run allows. A recursion too deep stops the
+run with `outOfFuel`, a defined result. Each step of
+evaluation that lasts while the steps inside it run, a
 function body, a statement, an expression, the arguments of a call or a
-value being destroyed, takes levels for as long as it runs, more for a
-step that holds more stack, so that the levels taken are those of the
-steps under way, as the native stack holds frames for each. The machine
+value being destroyed, takes levels for as long as it runs, some steps
+more than others, so that the levels taken are those of the
+steps under way. The machine
 holds the levels left (`nested`), and a run that would need more stops.
 
 :::readable MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env
@@ -98,19 +95,16 @@ a wholly empty slot. An attempt to destroy a partly built struct is stuck.
 :::
 
 :::readable MojoGrimoire.Interp.nested
-*Definition: the depth of calls.* Execution runs a call on the
-native stack of its executable, which holds a frame for each step of
-evaluation under way. Each step that holds the stack while the steps
-inside it run, a function body, a statement, an expression, the arguments
+*Definition: the depth of calls.* Each step of evaluation that lasts while
+the steps inside it run, a function body, a statement, an expression, the arguments
 of a call, a place being located or a value being destroyed, takes
 levels of the depth of calls when it begins and gives them back when it
-ends: one, or more for a step that holds more stack. A `while` takes its
+ends: one, or more for some steps. A `while` takes its
 levels once, however many times it iterates, and a block takes none for
-running its statements in turn, as neither holds the stack for them. A `return` gives back the levels of
+running its statements in turn. A `return` gives back the levels of
 the steps it leaves where its body catches it. The machine holds the
 levels left, and taking more than are left stops the run with
-`outOfFuel`, so that a recursion too deep for the native stack ends with a
-defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
+`outOfFuel`, so that a recursion too deep ends with a defined result.
 :::
 
 :::readable MojoGrimoire.Interp.missingPart MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit

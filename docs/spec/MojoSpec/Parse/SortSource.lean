@@ -23,7 +23,7 @@ afterwards, and shows what is in that place then.
 to $`i`, and the first one to $`j`. When $`i = j` nothing moves.
 :::
 
-:::readable MojoGrimoire.Parse.sortPartSource
+:::readable MojoGrimoire.Parse.sortPartSource MojoGrimoire.Parse.sortInsertSource
 *Rule: the order of the comparisons and moves.* Both can be seen, when `<` or
 a move initializer prints, and so can the order of equal elements.
 
@@ -48,8 +48,17 @@ There is no limit on the depth, so some lists take a time that grows with
 the square of their length.
 :::
 
+:::readable MojoGrimoire.Parse.sortStableSource MojoGrimoire.Parse.sortMergeSource
+*Rule: `sort[stable=True]`.* Equal elements keep their order. Runs of 32 elements
+are sorted by insertion; the last one may be shorter. Neighbours are then
+merged, for widths of 32, 64 and so on, and a run with no neighbour stays. A
+merge moves out the smaller of the two first elements, the left one unless
+`less(right, left)`, until one run is empty, then what is left of the other.
+Then every element moves back, in order.
+:::
+
 :::readable MojoGrimoire.Parse.sortFunction?
-*Definition: the functions that sort.* `sort` calls three others, which no
+*Definition: the functions that sort.* `sort` calls others, which no
 program can name.
 :::
 
@@ -61,7 +70,13 @@ MojoGrimoire.Parse.sortLessSource 9940959246622922695
 
 MojoGrimoire.Parse.sortSwapSource 4740109862677995220
 
-MojoGrimoire.Parse.sortPartSource 17043539295959592769
+MojoGrimoire.Parse.sortPartSource 1312130586347482242
 
-MojoGrimoire.Parse.sortFunction? 7628441330511112533
+MojoGrimoire.Parse.sortFunction? 4941135737948098132
+
+MojoGrimoire.Parse.sortInsertSource 14394984164118899827
+
+MojoGrimoire.Parse.sortStableSource 15519700993923664272
+
+MojoGrimoire.Parse.sortMergeSource 2044254070576156523
 ```
