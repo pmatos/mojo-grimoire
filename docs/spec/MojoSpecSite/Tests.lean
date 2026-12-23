@@ -5,7 +5,7 @@ import MojoSpecSite.Pins
 import MojoSpecSite.Appendix
 
 /-!
-Tests of the fingerprints, of the pins blocks, of the module checks, of
+Tests of the pins blocks, of the module checks, of
 where a readable section hides each item's Lean, and of the order and
 shape of the entry files of Appendix A. They run when the
 `MojoSpecSite` library builds, so `scripts/build-spec.sh` runs them.
@@ -20,19 +20,6 @@ private instance [BEq ε] [BEq α] : BEq (Except ε α) where
     | .ok a, .ok b => a == b
     | .error a, .error b => a == b
     | _, _ => false
-
-/-! The fingerprint of a module's code does not depend on the order of its declarations. -/
-
-open Lean in
-#eval show CoreM Unit from do
-  let env ← getEnv
-  let print := moduleFingerprint env
-  unless print #[``Nat.add, ``Nat.succ] == print #[``Nat.succ, ``Nat.add] do
-    throwError "the order of the declarations changes a module's fingerprint"
-  if print #[``Nat.add, ``Nat.succ] == print #[``Nat.add] then
-    throwError "a module's fingerprint misses a declaration"
-  unless print #[`Nat.noSuchDeclaration] == .error `Nat.noSuchDeclaration do
-    throwError "a module's fingerprint accepts a name that is no declaration"
 
 /-! Every module under `lean/MojoGrimoire` is included in the document. -/
 

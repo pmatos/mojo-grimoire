@@ -28,21 +28,21 @@ arguments too.
 
 ```pins
 
-MojoGrimoire.Comptime.MadeArg 12113219625438502719
+MojoGrimoire.Comptime.MadeArg 10453310917051860268
 
-MojoGrimoire.Comptime.mayAct 3732913482344342415
+MojoGrimoire.Comptime.mayAct 2717326071128157434
 
-MojoGrimoire.Comptime.movesConstants 10259678736263937228
+MojoGrimoire.Comptime.movesConstants 8269343512475015075
 
-MojoGrimoire.Comptime.makesConstant 10831587855322488519
+MojoGrimoire.Comptime.makesConstant 15209220351425027100
 
-MojoGrimoire.Comptime.constantsLast 4206454372239195185
+MojoGrimoire.Comptime.constantsLast 18074620053662624383
 
-MojoGrimoire.Comptime.onlyCallee 15390979061935317654
+MojoGrimoire.Comptime.onlyCallee 12078890775877751607
 
-MojoGrimoire.Comptime.onlyMethod 15978969259990024332
+MojoGrimoire.Comptime.onlyMethod 1507217059881899198
 
-MojoGrimoire.Comptime.receiverArg 512292397849129504
+MojoGrimoire.Comptime.receiverArg 11710411077846345830
 
-MojoGrimoire.Comptime.madeLast 8568524442073808641
+MojoGrimoire.Comptime.madeLast 1815928786875456697
 ```

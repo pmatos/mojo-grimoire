@@ -58,17 +58,17 @@ only prints.
 :::
 
 ```pins
-MojoGrimoire.Check.onEdge 12770136445476658657
+MojoGrimoire.Check.onEdge 15746674816358881541
 
-MojoGrimoire.Check.leaveEdge 16772056578964294013
+MojoGrimoire.Check.leaveEdge 1479282352705655723
 
-MojoGrimoire.Check.joinTries 16290688080906069709
+MojoGrimoire.Check.joinTries 7694183001268806690
 
-MojoGrimoire.Check.joinEdges 2474715523234378712
+MojoGrimoire.Check.joinEdges 14487845108343602333
 
-MojoGrimoire.Check.edgeTo 17474475033858442370
+MojoGrimoire.Check.edgeTo 784175056190259416
 
-MojoGrimoire.Check.leaveReturn 15839724927968756359
+MojoGrimoire.Check.leaveReturn 11758334574999006601
 
-MojoGrimoire.Check.returnEdge 2647826160898911935
+MojoGrimoire.Check.returnEdge 10391516065018819100
 ```

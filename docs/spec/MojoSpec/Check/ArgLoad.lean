@@ -28,13 +28,13 @@ the argument larger, so the check of an argument ends.
 :::
 
 ```pins
-MojoGrimoire.Check.literalArg 738875224666807188
+MojoGrimoire.Check.literalArg 1066381450948370679
 
 MojoGrimoire.Check.literalArg_other 4139703810824957820
 
 MojoGrimoire.Check.sizeOf_literalArg_le 9056138002528945693
 
-MojoGrimoire.Check.argChecked 11164106242054620853
+MojoGrimoire.Check.argChecked 4389576102147144336
 
 MojoGrimoire.Check.argChecked_place 9422944053843134848
 
@@ -42,15 +42,15 @@ MojoGrimoire.Check.argChecked_other 14039173900352866912
 
 MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
 
-MojoGrimoire.Check.argLoadOf 6129919774934818117
+MojoGrimoire.Check.argLoadOf 10227373453692557546
 
-MojoGrimoire.Check.literalStands 13867636975201896988
+MojoGrimoire.Check.literalStands 3549052730861168752
 
-MojoGrimoire.Check.elemArg 15802542192733144147
+MojoGrimoire.Check.elemArg 16259158457494300781
 
 MojoGrimoire.Check.sizeOf_elemArg_le 6928046913348047869
 
-MojoGrimoire.Check.passedArg 1996442290571591158
+MojoGrimoire.Check.passedArg 7553147677385529855
 
 MojoGrimoire.Check.sizeOf_passedArg_le 8333780943234820879
 

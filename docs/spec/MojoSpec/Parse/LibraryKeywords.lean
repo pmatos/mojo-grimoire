@@ -34,9 +34,9 @@ no form of `String` matches it.
 
 ```pins
 
-MojoGrimoire.Parse.leading 8732444492119568462
+MojoGrimoire.Parse.leading 1168414775373922641
 
-MojoGrimoire.Parse.bindLibrary 16256791097465596756
+MojoGrimoire.Parse.bindLibrary 10879837228314828613
 
-MojoGrimoire.Parse.bindText 3706135512620923670
+MojoGrimoire.Parse.bindText 7658451260808143610
 ```

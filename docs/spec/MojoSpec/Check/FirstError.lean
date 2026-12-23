@@ -119,65 +119,65 @@ the main file goes through all of them before the others.
 
 MojoGrimoire.Check.Resolved 1224405307311369609
 
-MojoGrimoire.Check.ResolveM 15981956442578833872
+MojoGrimoire.Check.ResolveM 16382797732743931496
 
-MojoGrimoire.Check.checkAt 16809776007841066921
+MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 2405174785411734443
+MojoGrimoire.Check.typeUses 1256186727868712250
 
-MojoGrimoire.Check.paramUses 2523706815380014341
+MojoGrimoire.Check.paramUses 9287402989927886070
 
-MojoGrimoire.Check.openUses 13105083517929368195
+MojoGrimoire.Check.openUses 6885997468918972977
 
-MojoGrimoire.Check.usesIn 16233324682842042719
+MojoGrimoire.Check.usesIn 8189287978427916521
 
-MojoGrimoire.Check.overloadsOf 12069578259516330993
+MojoGrimoire.Check.overloadsOf 14719557661581468782
 
-MojoGrimoire.Check.leastDepth 2756390234100689860
+MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 2862462128080370748
+MojoGrimoire.Check.resolveUses 4984051198749397815
 
-MojoGrimoire.Check.resolveTraitsIn 8822794890414471391
+MojoGrimoire.Check.resolveTraitsIn 10645429877837963445
 
-MojoGrimoire.Check.resolveTraits 7499178968250850115
+MojoGrimoire.Check.resolveTraits 8560682157295934898
 
-MojoGrimoire.Check.resolveContentsIn 3651492735462114588
+MojoGrimoire.Check.resolveContentsIn 2311069890993536901
 
-MojoGrimoire.Check.resolveContents 155930413799086831
+MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 16492913182721318602
+MojoGrimoire.Check.resolveFun 8007135695679946931
 
-MojoGrimoire.Check.resolveUsed 421975580817845217
+MojoGrimoire.Check.resolveUsed 17820666499320447801
 
-MojoGrimoire.Check.resolveName 7568498085903201506
+MojoGrimoire.Check.resolveName 628210225629094747
 
-MojoGrimoire.Check.resolveMethod 10127254569105531592
+MojoGrimoire.Check.resolveMethod 16867439501499473108
 
-MojoGrimoire.Check.resolveMember 1184062473872209477
+MojoGrimoire.Check.resolveMember 17904526667768853372
 
-MojoGrimoire.Check.resolveHeld 16741594984396042547
+MojoGrimoire.Check.resolveHeld 12543036806642651907
 
-MojoGrimoire.Check.resolveNeed 14414097955271338923
+MojoGrimoire.Check.resolveNeed 10486281322257017565
 
-MojoGrimoire.Check.leastFailing 8156380381598112483
+MojoGrimoire.Check.leastFailing 17900616034301726914
 
-MojoGrimoire.Check.resolveBody 13013327479651631844
+MojoGrimoire.Check.resolveBody 8228723811013517268
 
-MojoGrimoire.Check.membersByName 17073044896958535902
+MojoGrimoire.Check.membersByName 5635153218850128038
 
-MojoGrimoire.Check.memberBody 2072484991491030483
+MojoGrimoire.Check.memberBody 6523088169581147198
 
-MojoGrimoire.Check.withMemberBody 9714967731269118705
+MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 261583940515902952
+MojoGrimoire.Check.firstRound 18019636088502954256
 
-MojoGrimoire.Check.secondRound 6546119387932996964
+MojoGrimoire.Check.secondRound 9468279069268831620
 
-MojoGrimoire.Check.lastRound 3626581433270667792
+MojoGrimoire.Check.lastRound 13360612795018755042
 
-MojoGrimoire.Check.resolveProgram 14370869855978058148
+MojoGrimoire.Check.resolveProgram 9803533604041189242
 
-MojoGrimoire.Check.checkDecls 6316401599242924425
+MojoGrimoire.Check.checkDecls 12070051390537531068
 ```

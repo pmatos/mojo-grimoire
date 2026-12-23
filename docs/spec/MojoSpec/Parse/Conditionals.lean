@@ -68,47 +68,47 @@ once into the value of the conditional.
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
-MojoGrimoire.Parse.LowerM 5560227691987731777
+MojoGrimoire.Parse.LowerM 7275428072462822051
 
-MojoGrimoire.Parse.BodyScope.emit 3580732752006001601
+MojoGrimoire.Parse.BodyScope.emit 6647463511108656892
 
-MojoGrimoire.Parse.asBlock 13642643992473714485
+MojoGrimoire.Parse.asBlock 8552253758788383092
 
-MojoGrimoire.Parse.hiddenName 18297437146804181376
+MojoGrimoire.Parse.hiddenName 1428133267957771077
 
-MojoGrimoire.Parse.BodyScope.heldValue 9231015500939758342
+MojoGrimoire.Parse.BodyScope.heldValue 7175709301072156641
 
-MojoGrimoire.Parse.BodyScope.typeOf 14370748153185049030
+MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
-MojoGrimoire.Parse.Place.splits 2965314387727660375
+MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 5028335161249672367
+MojoGrimoire.Parse.Expr.splits 196372484923829360
 
-MojoGrimoire.Parse.Expr.listSplits 8410044191830310450
+MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 705911233327135487
+MojoGrimoire.Parse.BodyScope.lower 11383947336878284017
 
-MojoGrimoire.Parse.BodyScope.lowerAll 15495700667113812473
+MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
-MojoGrimoire.Parse.BodyScope.lowerPlace 16078778916090895311
+MojoGrimoire.Parse.BodyScope.lowerPlace 10040607415574876062
 
-MojoGrimoire.Parse.elementsOf 18421200779665375937
+MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.hoist 6468757263653554638
+MojoGrimoire.Parse.BodyScope.hoist 624809244110088739
 
-MojoGrimoire.Parse.BodyScope.hoistAll 7932756636395517359
+MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
-MojoGrimoire.Parse.BodyScope.hoistPlace 15663321673387221941
+MojoGrimoire.Parse.BodyScope.hoistPlace 8699567560298681672
 
-MojoGrimoire.Parse.BodyScope.save 18077911169279587948
+MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
-MojoGrimoire.Parse.BodyScope.choose 12431289161264847014
+MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
-MojoGrimoire.Parse.BodyScope.giveArm 7461425448927772504
+MojoGrimoire.Parse.BodyScope.giveArm 15209844368666801602
 
-MojoGrimoire.Parse.madeByCall 10553371875574522610
+MojoGrimoire.Parse.madeByCall 6748596588528376571
 
-MojoGrimoire.Parse.BodyScope.beforeConversions 3707964554064580653
+MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
-MojoGrimoire.Parse.BodyScope.lowerCall 12221181611562895207
+MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
 ```

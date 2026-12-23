@@ -279,52 +279,51 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 1809338336874740612
+MojoGrimoire.Check.lenMisfit 12546174551641488367
 
-MojoGrimoire.Check.lenCall 11642759631787255279
+MojoGrimoire.Check.lenCall 2621609005749407395
 
-MojoGrimoire.Check.printArg 15717708290536063683
+MojoGrimoire.Check.printArg 10150647998398576404
 
-MojoGrimoire.Check.printArgs 14091589680888122151
+MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 16587869964472313102
+MojoGrimoire.Check.checkExprAs 14637341973449380227
 
+MojoGrimoire.Check.typeArg 8029482709257073688
 
-MojoGrimoire.Check.typeArg 440303685365625897
+MojoGrimoire.Check.typeArgs 16147768432778857190
 
-MojoGrimoire.Check.typeArgs 4008285502710225545
+MojoGrimoire.Check.ownArgs 16941233141581306220
 
-MojoGrimoire.Check.ownArgs 7771487286558012408
+MojoGrimoire.Check.literalElems 16158283624695979215
 
-MojoGrimoire.Check.literalElems 11539485927993404308
+MojoGrimoire.Check.lenLiteral 13089798179362633447
 
-MojoGrimoire.Check.lenLiteral 9344605944212560060
+MojoGrimoire.Check.lenFirst 14104811645905632594
 
-MojoGrimoire.Check.lenFirst 3184043151273120837
+MojoGrimoire.Check.checkArgs 11395804432002306688
 
-MojoGrimoire.Check.checkArgs 17823675694454849313
+MojoGrimoire.Check.checkArg 4156847069775887424
 
-MojoGrimoire.Check.checkArg 9032409079059431217
+MojoGrimoire.Check.checkIndices 5897444827527414124
 
-MojoGrimoire.Check.checkIndices 16093215046157547062
+MojoGrimoire.Check.indicesOf 12695506644301456731
 
-MojoGrimoire.Check.indicesOf 6446195948598007780
+MojoGrimoire.Check.checkIndex 11433511301009588367
 
-MojoGrimoire.Check.checkIndex 13784261418091577928
+MojoGrimoire.Check.requireOwnOrigin 2059210366371830444
 
-MojoGrimoire.Check.requireOwnOrigin 2103366807724619719
+MojoGrimoire.Check.typePlace 11503107500201156798
 
-MojoGrimoire.Check.typePlace 16579293624792521951
+MojoGrimoire.Check.checkConstantIndex 12079480273064853266
 
-MojoGrimoire.Check.checkConstantIndex 8365610650179989172
+MojoGrimoire.Check.passIntElem 10712395266683458033
 
-MojoGrimoire.Check.passIntElem 14818249571147026229
+MojoGrimoire.Check.subscript 7881735359008697743
 
-MojoGrimoire.Check.subscript 2603744989080683653
+MojoGrimoire.Check.listIndexOrder 9184315583228339266
 
-MojoGrimoire.Check.listIndexOrder 9321236622033717286
+MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.rejectHiddenIndex 11366079808930132937
-
-MojoGrimoire.Check.checkDeref 17405119785079521541
+MojoGrimoire.Check.checkDeref 13638136295321800970
 ```

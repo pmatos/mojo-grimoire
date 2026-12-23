@@ -168,6 +168,17 @@ The rest of the folded examples (`i857`, `i922`, `i933`, `i1123`,
 are not about names of the wrong kind; whether the same rule explains
 them is the next set of probes.
 
+## Found in the review of the spec
+
+`appendix.cases.json` holds disagreements that a review of the
+specification's Appendix A found on 2026-12-23. Lists and arrays of a struct
+without equality, compared with `==`, are `violatedConstraint` in the
+compiler; the model reports `implicitCopy`, or `typeMismatch` beside an empty
+literal (`eq_*`). A conformance to `List` is `invalidType`, and one of a
+struct to itself `recursiveStruct` (`conforms_*`). A generic function that
+leaves its `out` result unset is `uninitializedAtExit`
+(`out_generic_unset`).
+
 ## Folded issues
 
 - #186, Report a struct or list operand that fits no operator as typeMismatch, not implicitCopy: no whole program; its examples are still to be written as probes

@@ -66,37 +66,37 @@ Positive infinity gives positive infinity.
 :::
 
 ```pins
-MojoGrimoire.Core.FloatPower.working 7762737465204120347
+MojoGrimoire.Core.FloatPower.working 17281508347234868158
 
-MojoGrimoire.Core.FloatPower.rounded 991789462976034651
+MojoGrimoire.Core.FloatPower.rounded 11530749558347445859
 
-MojoGrimoire.Core.FloatPower.fused 2438314649404995040
+MojoGrimoire.Core.FloatPower.fused 10165746925892842076
 
-MojoGrimoire.Core.FloatPower.coefficients 5818186718176088644
+MojoGrimoire.Core.FloatPower.coefficients 4268198080249786213
 
-MojoGrimoire.Core.FloatPower.polynomial 8752222368943743764
+MojoGrimoire.Core.FloatPower.polynomial 7687825571255947209
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+MojoGrimoire.Core.FloatNumber.mul 15371773127588889796
 
-MojoGrimoire.Core.FloatNumber.add 4554293446105836296
+MojoGrimoire.Core.FloatNumber.add 7396613568744252069
 
-MojoGrimoire.Core.FloatPower.logTwoHigh 13195576626765617688
+MojoGrimoire.Core.FloatPower.logTwoHigh 3438132901248350429
 
-MojoGrimoire.Core.FloatPower.logTwoLow 8786871573303845854
+MojoGrimoire.Core.FloatPower.logTwoLow 16238268866801184971
 
-MojoGrimoire.Core.FloatPower.reduceLog 16816496807711804046
+MojoGrimoire.Core.FloatPower.reduceLog 13859530782667034774
 
-MojoGrimoire.Core.ScalarFloat.significand 992828832297570380
+MojoGrimoire.Core.ScalarFloat.significand 7501511965356117969
 
-MojoGrimoire.Core.ScalarFloat.scale 1115533253403131680
+MojoGrimoire.Core.ScalarFloat.scale 13052453860219651985
 
-MojoGrimoire.Core.FloatPower.logSingle 16726848511283191337
+MojoGrimoire.Core.FloatPower.logSingle 12727930940971781314
 
-MojoGrimoire.Core.FloatPower.logDouble 9976451866497884519
+MojoGrimoire.Core.FloatPower.logDouble 7385589347159555557
 
-MojoGrimoire.Core.FloatPower.logWide 7527822211812093115
+MojoGrimoire.Core.FloatPower.logWide 8009448826791213662
 
-MojoGrimoire.Core.ScalarFloat.special? 11753297919773330496
+MojoGrimoire.Core.ScalarFloat.special? 8865289094681529727
 ```

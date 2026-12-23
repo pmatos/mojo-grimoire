@@ -44,23 +44,22 @@ free function looks up its first declaration.
 :::
 
 ```pins
-MojoGrimoire.Check.funGroup 6413838543321243025
+MojoGrimoire.Check.funGroup 663211718976592117
 
-MojoGrimoire.Check.groupFuns 1782900219969960985
+MojoGrimoire.Check.groupFuns 2089545702543640226
 
-MojoGrimoire.Check.typeOrder 2874795987014019865
+MojoGrimoire.Check.typeOrder 14579711577204870464
 
 MojoGrimoire.Check.typeOrder_perm 11616017274113464017
 
-MojoGrimoire.Check.declFun 3212195480692558160
+MojoGrimoire.Check.declFun 9390782835222894308
 
-MojoGrimoire.Check.storedOrder 2882200781318839204
+MojoGrimoire.Check.storedOrder 9398282115563228246
 
-MojoGrimoire.Check.matchingFuns 9797556852439575535
+MojoGrimoire.Check.matchingFuns 17408498475462709413
 
-MojoGrimoire.Check.namedFuns 8333665947778464732
+MojoGrimoire.Check.namedFuns 11903765801474996702
+MojoGrimoire.Check.overloadsTogether 15053569582728283521
 
-MojoGrimoire.Check.overloadsTogether 259691013281863546
-
-MojoGrimoire.Check.turnOrder 6981690749605540971
+MojoGrimoire.Check.turnOrder 2731017384249798898
 ```

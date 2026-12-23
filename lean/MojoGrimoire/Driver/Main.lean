@@ -151,19 +151,19 @@ gives the exit code of an error of the checker that stands for one of
 another kind (`reportLinkError`). -/
 def runProgram (prog : Program) (fuel : Nat) (linked : CheckError → Option (IO UInt32) := fun _ => none) :
     IO UInt32 := do
-  match run prog fuel with
+  match runText prog fuel with
   | .rejected r =>
     if let some report := linked r.error then return ← report
     reportRejected prog.mark r
   | .finished out =>
-    out.forM IO.println
+    out.forM IO.print
     pure 0
   | .outside what out =>
-    out.forM IO.println
+    out.forM IO.print
     IO.eprintln s!"outside the subset: {what}"
     pure 3
   | .failed e out =>
-    out.forM IO.println
+    out.forM IO.print
     IO.eprintln s!"run-time error: {RunError.name e}"
     pure 2
 

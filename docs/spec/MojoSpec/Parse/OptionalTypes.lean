@@ -46,23 +46,23 @@ $`T` can.
 
 ```pins
 
-MojoGrimoire.Parse.heldIn 12358325743903004808
+MojoGrimoire.Parse.heldIn 18026713840100645213
 
-MojoGrimoire.Parse.heldValue 15674001956744169645
+MojoGrimoire.Parse.heldValue 8964499353364526440
 
-MojoGrimoire.Parse.holding 6852550914599125820
+MojoGrimoire.Parse.holding 899458257376117839
 
-MojoGrimoire.Parse.holds 1728823263477230817
+MojoGrimoire.Parse.holds 17412311238671048270
 
-MojoGrimoire.Parse.wrapped 4705937259339108605
+MojoGrimoire.Parse.wrapped 14216154185851983544
 
-MojoGrimoire.Parse.optionalMembers 8411831531958290339
+MojoGrimoire.Parse.optionalMembers 8828208388529743808
 
-MojoGrimoire.Parse.errorTyText 5542231367550992117
+MojoGrimoire.Parse.errorTyText 9179980977213364800
 
-MojoGrimoire.Parse.optionalEquality 17118032346863541165
+MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
-MojoGrimoire.Parse.optionalWriter 2476046069441984565
+MojoGrimoire.Parse.optionalWriter 972482578432782705
 
-MojoGrimoire.Parse.optionalDecl 11875246261754514699
+MojoGrimoire.Parse.optionalDecl 7832638205236578347
 ```

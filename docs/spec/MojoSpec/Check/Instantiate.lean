@@ -119,61 +119,61 @@ Acceptance gives the same explicit program used for instantiation. Ownership bec
 :::
 
 ```pins
-MojoGrimoire.Check.stmtDrops 12323041074265458108
+MojoGrimoire.Check.stmtDrops 8098375499638887040
 
-MojoGrimoire.Check.keptDrops 11857560971814078660
+MojoGrimoire.Check.keptDrops 2120073856334405599
 
-MojoGrimoire.Check.withDropStmt 13837916016911508050
+MojoGrimoire.Check.withDropStmt 14786722513204169041
 
 MojoGrimoire.Check.InstExits 9510275328540663986
 
-MojoGrimoire.Check.instCond 7988724150259226191
+MojoGrimoire.Check.instCond 14078951056876512430
 
-MojoGrimoire.Check.instBlock 14110905710407031663
+MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 9808689669827064743
+MojoGrimoire.Check.instStmt 10643018077668337452
 
-MojoGrimoire.Check.instBody 545104853343151439
+MojoGrimoire.Check.instBody 6715870963410230867
 
-MojoGrimoire.Check.instReturnDrops 14744008215413898597
+MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
-MojoGrimoire.Check.instTemporary 16549901509428421507
+MojoGrimoire.Check.instTemporary 4894044266756937562
 
-MojoGrimoire.Check.instBorrowed 17287802326384926188
+MojoGrimoire.Check.instBorrowed 16741735388862614485
 
-MojoGrimoire.Check.instExprTemps 18354146499765177588
+MojoGrimoire.Check.instExprTemps 4911300335375667325
 
-MojoGrimoire.Check.instArgTemps 3891288388878876306
+MojoGrimoire.Check.instArgTemps 2377073295192140632
 
-MojoGrimoire.Check.instPlaceTemps 15201516957077955877
+MojoGrimoire.Check.instPlaceTemps 11041083754047100470
 
-MojoGrimoire.Check.instStmtTemps 3946878016992228263
+MojoGrimoire.Check.instStmtTemps 8852060856737418769
 
-MojoGrimoire.Check.synthesizedDestructors 17211254959922013331
+MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
-MojoGrimoire.Check.instantiate 187131584886369015
+MojoGrimoire.Check.instantiate 8137230615195428413
 
-MojoGrimoire.Check.checkInstBodies 3478733137240452574
+MojoGrimoire.Check.checkInstBodies 10647324765750911393
 
-MojoGrimoire.Check.checkInst 16674635119175891693
+MojoGrimoire.Check.checkInst 958236323809724191
 
-MojoGrimoire.Check.checkTiers 16508323594704093502
+MojoGrimoire.Check.checkTiers 16066552619662772628
 
-MojoGrimoire.Check.checkProgramAs 7978008614184111697
+MojoGrimoire.Check.checkProgramAs 15640291473189876333
 
-MojoGrimoire.Check.checkWithBodies 8996443094858859960
+MojoGrimoire.Check.checkWithBodies 3809086419078931040
 
-MojoGrimoire.Check.checkProgram 6497014305638464191
+MojoGrimoire.Check.checkProgram 6147689488679271285
 
-MojoGrimoire.Check.sourceBodies 12898095536917594853
+MojoGrimoire.Check.sourceBodies 15351563697874847144
 
-MojoGrimoire.Check.checkFolded 4653971306729170441
+MojoGrimoire.Check.checkFolded 10209733799211596866
 
-MojoGrimoire.Check.checkedElaboration 11912764759510715729
+MojoGrimoire.Check.checkedElaboration 6287164787967278119
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
-MojoGrimoire.Check.instConversion 4867352853113861853
+MojoGrimoire.Check.instConversion 12071888790840635210
 
-MojoGrimoire.Check.checkSplitParts 14106560088251269071
+MojoGrimoire.Check.checkSplitParts 15990684382128823207
 ```

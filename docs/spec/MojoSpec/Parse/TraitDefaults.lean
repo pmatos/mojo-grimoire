@@ -50,23 +50,23 @@ then has its writers (`withWriters`), and each that declares `Hashable` its
 :::
 
 ```pins
-MojoGrimoire.Parse.Place.renameStruct 15138590601652891157
+MojoGrimoire.Parse.Place.renameStruct 17956734412541438709
 
-MojoGrimoire.Parse.Expr.renameStruct 1599527209467743537
+MojoGrimoire.Parse.Expr.renameStruct 3493309043216575295
 
-MojoGrimoire.Parse.Expr.listRenameStruct 14519489697112020310
+MojoGrimoire.Parse.Expr.listRenameStruct 11346344322861951489
 
-MojoGrimoire.Parse.Stmt.renameStruct 7901131779322179207
+MojoGrimoire.Parse.Stmt.renameStruct 8069337004947798853
 
-MojoGrimoire.Parse.Stmt.blockRenameStruct 14391922091505853910
+MojoGrimoire.Parse.Stmt.blockRenameStruct 6510505268625417058
 
-MojoGrimoire.Parse.FunDecl.renameStruct 8278050197169891820
+MojoGrimoire.Parse.FunDecl.renameStruct 1716799462858481879
 
-MojoGrimoire.Parse.takenMethods 9216102122841732032
+MojoGrimoire.Parse.takenMethods 3403037869373391869
 
-MojoGrimoire.Parse.inheritedCopying 15017684713270693338
+MojoGrimoire.Parse.inheritedCopying 12491247853581480453
 
-MojoGrimoire.Parse.StructDecl.withTraitMethods 14431721787205125479
+MojoGrimoire.Parse.StructDecl.withTraitMethods 12254823465665833465
 
-MojoGrimoire.Parse.supplyTraitMethods 9986831684647026954
+MojoGrimoire.Parse.supplyTraitMethods 11054048374269302346
 ```

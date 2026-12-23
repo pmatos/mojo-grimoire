@@ -52,9 +52,7 @@ which no reference gives, is held for the method's `self` (`methodCall`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkMethodCall 1995512406096264002
+MojoGrimoire.Check.checkMethodCall 6708590449810783953
 
-MojoGrimoire.Check.builtinCall 8182550167610812255
-
-
+MojoGrimoire.Check.builtinCall 11403103927431196867
 ```

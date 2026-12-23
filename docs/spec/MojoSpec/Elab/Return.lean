@@ -106,27 +106,27 @@ a variable that such a `return` names must still be implicitly copyable.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabPrintOps 4925315395995956462
+MojoGrimoire.Elab.elabPrintOps 1823492790335072107
 
-MojoGrimoire.Elab.elabPrintArgs 3940887599292272087
+MojoGrimoire.Elab.elabPrintArgs 15955850829101804831
 
-MojoGrimoire.Elab.refOperands 155224387874630755
+MojoGrimoire.Elab.refOperands 4963611756762969320
 
-MojoGrimoire.Elab.elabReturn 7593303944810106172
+MojoGrimoire.Elab.elabReturn 15832421714038587351
 
-MojoGrimoire.Elab.bitCopied 9943374721878541174
+MojoGrimoire.Elab.bitCopied 17208664444227872007
 
-MojoGrimoire.Elab.copiedVar 2661512619046509212
+MojoGrimoire.Elab.copiedVar 13900068677846393746
 
-MojoGrimoire.Elab.bitCopyType 10586258523891779985
+MojoGrimoire.Elab.bitCopyType 5359255004501245550
 
-MojoGrimoire.Elab.bitCopyStructs 2375621292941670422
+MojoGrimoire.Elab.bitCopyStructs 1994276349281940360
 
-MojoGrimoire.Elab.copiesFrom 16341777469537587153
+MojoGrimoire.Elab.copiesFrom 16080782393005570077
 
-MojoGrimoire.Elab.resultUnread 17140600491953299079
+MojoGrimoire.Elab.resultUnread 17921839544706773126
 
-MojoGrimoire.Elab.copyUnread 14170939252902265847
+MojoGrimoire.Elab.copyUnread 17200625963209784350
 
-MojoGrimoire.Elab.dyingLast 14385210271224308565
+MojoGrimoire.Elab.dyingLast 1645208324149406385
 ```

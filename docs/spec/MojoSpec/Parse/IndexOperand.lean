@@ -67,59 +67,59 @@ With `mut t: T`, the negation succeeds and the result is dynamic.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
+MojoGrimoire.Parse.TyEnv.sourceVar 12846938516006676828
 
-MojoGrimoire.Check.bindsSourceName 13531871300622531402
+MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
-MojoGrimoire.Parse.declaredMethod 16462348029933545871
+MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.IndexOperand 17369199180871963182
 
-MojoGrimoire.Parse.IndexOperand.receiverTy 11077922165867668564
+MojoGrimoire.Parse.IndexOperand.receiverTy 3560463977004271957
 
-MojoGrimoire.Parse.namedType 11020201862319995994
+MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.Ty.bindBuiltin 17214075020988527458
+MojoGrimoire.Parse.Ty.bindBuiltin 4744330658908223015
 
-MojoGrimoire.Check.typeNameError 17412471109579406270
+MojoGrimoire.Check.typeNameError 12858279880125092598
 
-MojoGrimoire.Check.hasMethod 10180643357037709369
+MojoGrimoire.Check.hasMethod 13613835429060303015
 
-MojoGrimoire.Check.methodUnaryTy 7495857156269472057
+MojoGrimoire.Check.methodUnaryTy 10629690792586770659
 
-MojoGrimoire.Check.methodBinaryTy 10037846033912567083
+MojoGrimoire.Check.methodBinaryTy 9596270992017489625
 
-MojoGrimoire.Parse.IndexOperand.computed 10767491335448842767
+MojoGrimoire.Parse.IndexOperand.computed 12956459388644167300
 
-MojoGrimoire.Parse.TyEnv.indexOperand 17347215470606084642
+MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
 
-MojoGrimoire.Parse.TyEnv.indexBinary 14513134355655486451
+MojoGrimoire.Parse.TyEnv.indexBinary 6812928927969450435
 
-MojoGrimoire.Parse.chooseBinary 8502822333000006616
+MojoGrimoire.Parse.chooseBinary 8542944342238075348
 
-MojoGrimoire.Parse.TyEnv.canPass 1343145914710584574
+MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 
-MojoGrimoire.Check.nameConverts 13321803173816771379
+MojoGrimoire.Check.nameConverts 8032218730512518889
 
-MojoGrimoire.Check.rightParam 13346750587532084257
+MojoGrimoire.Check.rightParam 17570368184070072286
 
-MojoGrimoire.Check.Fit.misfit 14426494859986109186
+MojoGrimoire.Check.Fit.misfit 6631206886960503701
 
-MojoGrimoire.Check.funSig 5461361956484039449
+MojoGrimoire.Check.funSig 1549491303206443590
 
-MojoGrimoire.Parse.TyEnv.indexArgument 14237965954656450847
+MojoGrimoire.Parse.TyEnv.indexArgument 11443001129473708666
 
-MojoGrimoire.Parse.TyEnv.indexMethod 14036241374357389954
+MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 
-MojoGrimoire.Check.methodResolution 4610985746920235862
+MojoGrimoire.Check.methodResolution 8386552603133521402
 
-MojoGrimoire.Check.operatorMisfit 17224459516002925283
+MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.arityMisfit 10957337802406929653
+MojoGrimoire.Check.arityMisfit 183623437602831817
 
-MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
+MojoGrimoire.Check.temporaryPassedMut 9174433659149170705
 
-MojoGrimoire.Check.fnConverts 2289109489082673979
+MojoGrimoire.Check.fnConverts 5380705042433383725
 
-MojoGrimoire.Check.sameShape 11174358405749541086
+MojoGrimoire.Check.sameShape 7075873788415259058
 ```

@@ -14,9 +14,11 @@ Usage:
       differ, or that gives no result. A program that a ruled compiler bug
       names is also built with PIN, the pinned compiler, at -O0, and its
       two -O0 results are compared in place of its levels.
-  scripts/conformance_nightly.py bugs --mojo WRAPPER --pin PIN --out FILE
+  scripts/conformance_nightly.py bugs --mojo WRAPPER --pin PIN [--jobs J]
+      --out FILE
       Builds the reproducer of each compiler bug with WRAPPER and with PIN,
-      at the default level and at -O0, and writes to FILE those whose
+      at the default level and at -O0, J bugs at a time, 4 unless --jobs
+      says. It prints whether each changed, and writes to FILE those whose
       results differ.
   scripts/conformance_nightly.py report --shards N [--link URL] [FILE...]
       --out REPORT
@@ -136,8 +138,8 @@ def recorded_with_diagnostic(program: Path) -> Result | None:
 def run_program(
     program: Path, mojo: str, pin: str, patterns, ruled: dict
 ) -> dict | None:
-    """compare's entry; a build that raises, such as one that prints text
-    that is not UTF-8, gives no result rather than losing the share."""
+    """compare's entry; a build that raises gives no result rather than
+    losing the share."""
     name = label(program)
     try:
         new = build_at(program, mojo, patterns, ())
@@ -275,16 +277,26 @@ def run(args: list[str]) -> int:
 
 
 def bugs(args: list[str]) -> int:
-    opts = options(args, ("--mojo", "--pin", "--out"), (), __doc__ or "")
+    opts = options(args, ("--mojo", "--pin", "--out"), ("--jobs",), __doc__ or "")
     if opts is None or not compilers(opts):
         return 2
+    mojo, pin = opts["--mojo"], opts["--pin"]
     patterns = load_patterns()
+    entries = bug_entries()
     found = []
-    with tempfile.TemporaryDirectory() as scratch:
-        for name, source in bug_entries():
-            found += run_bug(
-                name, source, opts["--mojo"], opts["--pin"], patterns, Path(scratch)
-            )
+    with (
+        tempfile.TemporaryDirectory() as scratch,
+        ThreadPoolExecutor(int(opts.get("--jobs", "4"))) as pool,
+    ):
+        results = pool.map(
+            lambda e: run_bug(*e, mojo, pin, patterns, Path(scratch)), entries
+        )
+        for (name, _), changes in zip(entries, results, strict=True):
+            changed = {c["detail"] for c in changes}
+            for level, _ in BUG_LEVELS:
+                state = "changed" if f"at {level}" in changed else "same"
+                print(f"{name} at {level}: {state}", flush=True)
+            found += changes
     write(opts, "bugs", 0, [], found)
     print(f"{len(found)} reproducers changed")
     return 0

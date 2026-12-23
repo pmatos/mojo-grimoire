@@ -52,35 +52,35 @@ line that holds both.
 ```pins
 MojoGrimoire.Parse.Outside 11459961351761570382
 
-MojoGrimoire.Parse.outsideListMember 736028153322259318
+MojoGrimoire.Parse.outsideListMember 5954994708783797562
 
-MojoGrimoire.Parse.outsideArrayMember 16165854554840627418
+MojoGrimoire.Parse.outsideArrayMember 15594161646418006343
 
 MojoGrimoire.Parse.ReadError 1850427191055935617
 
-MojoGrimoire.Parse.outsideOutSelf 6757449440262919945
+MojoGrimoire.Parse.outsideOutSelf 704553898655704254
 
-MojoGrimoire.Parse.outsideRange 2935899728583993096
+MojoGrimoire.Parse.outsideRange 4030166704925271180
 
-MojoGrimoire.Parse.outsideShadow 13463108893414005259
+MojoGrimoire.Parse.outsideShadow 16110696893179396695
 
-MojoGrimoire.Parse.outsideFunValue 12335089312055578591
+MojoGrimoire.Parse.outsideFunValue 17424807065251365185
 
-MojoGrimoire.Parse.outsideOverload 5011035032053785565
+MojoGrimoire.Parse.outsideOverload 17630947386767281919
 
-MojoGrimoire.Parse.shadowApplication 788308793370046729
+MojoGrimoire.Parse.shadowApplication 14171795658580987421
 
-MojoGrimoire.Parse.Outside.first 17615288020677969667
+MojoGrimoire.Parse.Outside.first 7009154487788037521
 
-MojoGrimoire.Parse.outsideFnListInit 17419434637530095998
+MojoGrimoire.Parse.outsideFnListInit 5312157785749361821
 
-MojoGrimoire.Parse.outsideFor 5691656119093828489
+MojoGrimoire.Parse.outsideFor 13923718055725877888
 
-MojoGrimoire.Parse.outsideStringMember 9920917354204897769
+MojoGrimoire.Parse.outsideStringMember 3993939839470259694
 
-MojoGrimoire.Parse.outsideLiteralMember 17920949533077242946
+MojoGrimoire.Parse.outsideLiteralMember 6861595464121548945
 
-MojoGrimoire.Parse.outsideBinding 10287621868363390100
+MojoGrimoire.Parse.outsideBinding 14969819853443873045
 
-MojoGrimoire.Parse.outsideValueCall 14395500483395590212
+MojoGrimoire.Parse.outsideValueCall 8401396810017132692
 ```

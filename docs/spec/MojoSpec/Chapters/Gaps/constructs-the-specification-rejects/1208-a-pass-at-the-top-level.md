@@ -8,6 +8,6 @@ def main():
 ```
 
 The compiler accepts a line of `pass` or `...` at the top level of a file,
-and prints `1`. The specification reads only structs and functions there,
-and rejects the program
+and prints `1`. The specification reads neither there, and rejects
+the program
 ([#1208](https://github.com/pmatos/mojo-grimoire/issues/1208)).

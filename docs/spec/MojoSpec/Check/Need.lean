@@ -92,29 +92,29 @@ ends in the statement that holds it.
 
 MojoGrimoire.Check.Need 2172523382145298734
 
-MojoGrimoire.Check.valueTy 9975848473869208491
+MojoGrimoire.Check.valueTy 7053433057242072825
 
-MojoGrimoire.Check.calledParams 11168574649434443353
+MojoGrimoire.Check.calledParams 14806100167513782190
 
-MojoGrimoire.Check.operandNeeds 1104375289438507683
+MojoGrimoire.Check.operandNeeds 12214272913061775752
 
-MojoGrimoire.Check.givenNeeds 5017813632160508488
+MojoGrimoire.Check.givenNeeds 3664676213309800121
 
-MojoGrimoire.Check.passedNeeds 18030563248802421250
+MojoGrimoire.Check.passedNeeds 659221633131222713
 
-MojoGrimoire.Check.soughtName 3535187903088708600
+MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 16213992224066774703
+MojoGrimoire.Check.Expr.needs 14044449405351518507
 
-MojoGrimoire.Check.Expr.argNeeds 8465403044021801064
+MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 
-MojoGrimoire.Check.Place.needs 12336549112896720778
+MojoGrimoire.Check.Place.needs 9192623721791890933
 
-MojoGrimoire.Check.Stmt.needs 13942273276852614785
+MojoGrimoire.Check.Stmt.needs 15964279189533466527
 
-MojoGrimoire.Check.blockNeeds 14473113466094714752
+MojoGrimoire.Check.blockNeeds 5824310720797838410
 
-MojoGrimoire.Check.bodyNeeds 2996060766377113198
+MojoGrimoire.Check.bodyNeeds 1291219079938197503
 
-MojoGrimoire.Check.firstStmts 15795835113440645830
+MojoGrimoire.Check.firstStmts 18172056266792784851
 ```
