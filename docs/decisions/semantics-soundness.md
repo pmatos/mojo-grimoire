@@ -12,10 +12,19 @@ when the proofs last held together, at bff26822.
 
 The agreed Phase 2 theorem concerns the actual checker and interpreter.
 For every accepted program in the stated fragment and every amount of
-fuel, running its elaboration at the default depth must finish or report
-fuel exhaustion or an out-of-bounds index. An ownership or type error
-gives `stuck` and is forbidden. The statement also applies to the checked
-driver by unfolding its successful-check branch (ADR-2026-12-03-1316).
+fuel, running its elaboration at the default depth must finish, propagate
+an unhandled error, or report fuel exhaustion, an out-of-bounds index, a
+negative exponent or an operation `outside` the subset, such as the least
+`Int` `// -1`, for which the model gives no result. An ownership or type
+error gives `stuck` and is forbidden. The statement also applies to the
+checked driver by unfolding its successful-check branch
+(ADR-2026-12-03-1316).
+
+The human ruled on 2026-12-23 that `outside` is permitted: the theorem
+says that no accepted program gets stuck, and nothing of a run after it
+leaves the subset. Rejected: leaving those operations out of the
+fragments, since they would then lose every program that divides two
+`Int`s.
 
 The [elaborator and interpreter](semantics-interpreter.md#the-interpreter)
 model ownership at run time. Reading or printing a moved or uninitialized

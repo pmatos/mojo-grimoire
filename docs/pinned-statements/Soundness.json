@@ -2,10 +2,6 @@
   "pinned": {
     "MojoGrimoire.Soundness.Allowed": [
       {
-        "fingerprint": "12609119912739764596",
-        "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish or encounter a resource or bounds error. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True\n  | .rejected _ | .failed (.stuck _) _ => False"
-      },
-      {
         "fingerprint": "7863501302970401963",
         "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish, propagate an unhandled error, encounter a resource or bounds\nerror or a negative exponent, or stop at an operation outside the subset,\nfor which the model gives no result. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .outside .. | .failed (.raised _) _ | .failed .outOfFuel _\n  | .failed .indexOutOfBounds _ | .failed .negativePower _ => True\n  | .rejected _ | .failed (.stuck _) _ => False"
       }
