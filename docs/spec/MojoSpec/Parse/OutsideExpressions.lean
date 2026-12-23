@@ -114,7 +114,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 8334072010343926445
 
-MojoGrimoire.Parse.primary 6639278487920205108
+MojoGrimoire.Parse.primary 16531644191530075634
 
 
 MojoGrimoire.Parse.TyEnv.collectionUse 4580267709530305863
@@ -145,7 +145,7 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 5975426706390845861
+MojoGrimoire.Parse.inferSimpleStmt 834758389810933186
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 

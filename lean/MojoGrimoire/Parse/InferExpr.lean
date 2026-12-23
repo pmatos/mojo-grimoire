@@ -16,16 +16,14 @@ struct, and the signature of each call and method call; a call of an
 overloaded name names the declaration that fits its arguments best
 (`TyEnv.overloadCall`, #417). A variable takes the
 type of its initial value, `None` for a call that returns nothing (#131),
-unless it declares one. A literal takes the type expected where it
-stands: the declared type of its variable, the type of the place it is
+unless it declares one. A literal takes the type expected there: the declared type of its variable, the type of the place it is
 assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
 A literal `[e]` of one `Int` element where an `Int` is expected is an `Int`,
 the value of `e` (#103), read as the operand `e` is: a place in it once every
 operand of the operation is evaluated. So inference puts `e` in its stead,
 unless `e` is made only of literals and operators: that literal stays, typed
-`Int`, since Mojo does not compute an index that holds it when it compiles the
-program. Passed `mut` or `ref`, the literal is a temporary and stays too
+`Int`, since Mojo does not compute an index that holds it at compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
 (`inferArg`), and a function that returns a reference expects no `Int` of what
 it returns, which must be a place. A literal of any other length where an
 `Int` is expected is typed `Int` too, and so is each of its elements; the
@@ -37,18 +35,17 @@ implicitly copyable and an element that does not fit `Int`: it keeps its own
 type, so its copies come first (#338, #763). A literal compared with an array
 or a list takes that operand's type when it fits (`Compared`). Where none is
 expected, it is an `Array[t, n]` of its `n` elements, with the type `t` of the
-first: inference gives that type to what holds the literal, and leaves the
+first: inference gives it to what holds the literal, and leaves the
 literal's own type `unknown`, which tells it from a literal that initializes
-an expected type (#46). Passed to the built-in `len`, it is expected to have
-the type `Array[t, n]` of its first element's type `t`, which this rule gives
+an expected type (#46). Passed to the built-in `len`, it is expected to have the
+type `Array[t, n]` of its first element's type, which this rule gives
 when that element is such a literal; an empty literal, or one whose first
 element is, has none (#341). What inference cannot find stays `unknown`, which
 the checker rejects (#123). Nothing is expected of the arguments of
 `List[u](e₁, …, eₙ)`. A single one is taken by `ref`, which borrows `p^`
 (#103). A call of a name that a variable in scope hides follows no signature
 and has no type: the checker rejects it, once it has typed the arguments
-(#176), unless the variable has function type or its struct declares
-`__call__`. So does a method call `p.m(…)` of a field `m`, when the receiver's
+(#176), unless the variable's type is a function's or declares `__call__`. So does a method call `p.m(…)` of a field `m`, when the receiver's
 struct has no method `m`: a field whose struct declares `__call__` calls it,
 on the place `p.m` (#196), and a field of function type calls its value, also
 one named `copy`. A method call whose receiver is no variable in scope but
@@ -57,14 +54,13 @@ with the receiver as the first argument (#387); `Self` in a struct's own
 methods is its name (`resolveSelf`).
 
 An operator, a subscript, an in-place operator and a call whose operand is a
-struct that declares the method become calls of the method, as
-`MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is inferred as
+struct that declares the method become calls of the method, as `Dispatch`
+decides (#191); a literal operand is inferred as
 an argument of the method's other parameter (`inferArg`, `literalArg`), so
-that one passed `mut` or `ref` stays a temporary. Inference knows which
-variables may not change, so no method is chosen whose `mut` parameter an
-operand cannot be passed to: a `ref` binding may change what it points to when
-its target, once inferred, may. The value of an assignment through a setter is
-read as it is evaluated (`eagerValue`). A user-defined subscript passed `mut`
+that one passed `mut` or `ref` stays a temporary. No method is chosen whose
+`mut` parameter an operand cannot be passed to: a `ref` binding may change what
+it points to when its target may. The value of an assignment through a setter
+is read when evaluated (`eagerValue`). A user-defined subscript passed `mut`
 or `ref`, bound with `ref` or returned by reference stays a place without
 calling the getter (#198). A field, an element or a method of such a subscript
 is one of what the getter gives, held in a temporary or referred to
@@ -85,11 +81,13 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     | .place p => ⟨p, t, false⟩
     | _ => ⟨.deref x a, t, false⟩
   | .field p f =>
+    have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
-    let ⟨p', t, _⟩ := inferPlace prog env p
+    let ⟨p', t, _⟩ := inferBase prog env p
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
-    let ⟨p', t, _⟩ := inferPlace prog env p
+    have := sizeOf_expr_pos i
+    let ⟨p', t, _⟩ := inferBase prog env p
     if let some (e, t) := env.listSlice prog p' t i fun _ => inferExpr prog env .unknown i then ⟨.deref "$refSlice" e, t, false⟩ else
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
@@ -98,10 +96,21 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
+/-- Infers inside the place `p` that a member is taken from: a subscript that
+a getter reads is a reference to what the call gives. -/
+def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
+  if getterSubscript prog env p then
+    let (e, t) := inferExpr prog env .unknown (.place p)
+    ⟨.deref "$refItem" e, t, false⟩
+  else inferPlace prog env p
+  termination_by (1 + sizeOf p, 2)
+
 /-- Whether the place `p` is a subscript of a struct that declares
 `__getitem__`. -/
 def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q _ => (declaredMethod prog (inferPlace prog env q).ty "__getitem__").isSome
+  | .index q i =>
+    have := sizeOf_expr_pos i
+    (declaredMethod prog (inferBase prog env q).ty "__getitem__").isSome
   | _ => false
   termination_by p => (sizeOf p, 2)
 
@@ -119,7 +128,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .bool b => (.bool b, some .bool)
   | .str s => (.str s, some (.str s))
   | .place (.index q i) =>
-    let ⟨q', qt, _⟩ := inferPlace prog env q
+    let ⟨q', qt, _⟩ := inferBase prog env q
     if textTy qt || viewsText qt then
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
@@ -209,7 +218,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         | none => none
       | _ => none
     if let some r := element then r else
-    let ⟨p', pt, _⟩ := inferPlace prog env p
+    let ⟨p', pt, _⟩ := inferBase prog env p
     if let some r := env.structSlice prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
