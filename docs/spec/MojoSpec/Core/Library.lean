@@ -30,6 +30,12 @@ no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them.
 :::
 
+:::readable MojoGrimoire.Core.hiddenFileTypes
+*Definition: the hidden types of files.* A program that uses `open` but does
+not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
+is read with the library's type under a name that no program can write.
+:::
+
 :::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.importedFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math` and `std.testing` are declared by a text in the
@@ -64,4 +70,6 @@ MojoGrimoire.Core.assertFunctions 11500708095502669173
 MojoGrimoire.Core.importedFunctions 11404001535482298494
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
+
+MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
 ```

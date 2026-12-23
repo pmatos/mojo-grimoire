@@ -57,7 +57,8 @@ the statement made for an operation that never ran, and then the
 locals, the newest first by where they are declared, whatever the order in
 which they were given their values. When the error comes from the callee
 of the call at the top of the statement, the values that die right after
-that statement die first, as the call's normal end would destroy them.
+that statement die first, as the call's normal end would destroy them. The
+variable that the statement declares has no value then, and does not die.
 :::
 
 :::readable MojoGrimoire.Interp.returnStmt
@@ -90,7 +91,7 @@ outside the subset bypasses these clauses.
 ```pins
 MojoGrimoire.Interp.returnStmt 9961088903266673563
 
-MojoGrimoire.Interp.leadingDrops 16519393379777648078
+MojoGrimoire.Interp.leadingDrops 1564577955899365846
 
 MojoGrimoire.Interp.topCall 7544131187031860338
 
@@ -105,7 +106,7 @@ MojoGrimoire.Interp.readCursor 14359296742855638920
 
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Interp.unwindStep 14479326577753235382
+MojoGrimoire.Interp.unwindStep 5305212139295116737
 
 MojoGrimoire.Interp.protectedEnv 7953862066187985462
 

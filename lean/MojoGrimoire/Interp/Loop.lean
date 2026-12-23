@@ -77,9 +77,13 @@ def topCall : Stmt → Option Expr
     | e => some e
   | _ => none
 
-/-- The places that the statements at the start of `rest` destroy. -/
-def leadingDrops : List Stmt → List Place
-  | .drop p :: rest => p :: leadingDrops rest
+/-- The places that the statements at the start of `rest`, which follow the
+statement `s`, destroy: not the variable that `s` declares, which has no value
+if `s` fails. -/
+def leadingDrops (s : Stmt) : List Stmt → List Place
+  | .drop p :: rest => match s with
+    | .decl x .. => if p.heldIn x then leadingDrops s rest else p :: leadingDrops s rest
+    | _ => p :: leadingDrops s rest
   | _ => []
 
 /-- An exception skips the remaining statements, including any scheduled
@@ -99,7 +103,7 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → E
       modify ({ · with depth := d })
       let top := (← get).raisedAt
       modify ({ · with raisedAt := none })
-      if sig matches .raised _ && top.isSome && top == topCall s then drop (leadingDrops rest)
+      if sig matches .raised _ && top.isSome && top == topCall s then drop (leadingDrops s rest)
       let (locals, params) := unwindOrder env
       release params
       let later := (← get).deferred

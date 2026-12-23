@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 
 /-!
@@ -216,6 +217,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
         if plain then .call f args else
+        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
             (.call f args) fun (g, vs) => .call g vs)
       else if plain && !marked cs then .call f args else
@@ -253,6 +255,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     let (recv, t) := inferExpr prog env .unknown (.place p)
     match t with
     | some (.struct s) =>
+      if let some e := writeText? prog env s p m names values then e else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else

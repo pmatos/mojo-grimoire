@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.With
@@ -172,6 +173,6 @@ def inferRaw (raw : Program) : Program :=
 as `inferRaw` gives it. It does not check the constructs outside the
 subset, which `MojoGrimoire.Parse.parseSubset` does. -/
 def parse (source : String) : Except SyntaxError Program := do
-  pure (inferRaw (← parseRaw source))
+  pure (inferRaw (withInput (← lex source) (← parseRaw source) []).1)
 
 end MojoGrimoire.Parse

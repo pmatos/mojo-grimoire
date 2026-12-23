@@ -6,6 +6,7 @@ import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Check.TableCalls
 
 /-!
@@ -125,7 +126,7 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else

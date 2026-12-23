@@ -78,8 +78,9 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, those on a table the ones of `tableSig`, and the
-hidden functions of numbers those of `numberSig`. A call that does not fit a
+the signatures of `hashSig`, those on a table the ones of `tableSig`, the
+hidden functions of numbers those of `numberSig`, and those on files, input and
+arguments those of `inputSig`. A call that does not fit a
 function of the prelude with one declaration has the signature of `unfitSig`.
 The step that names an element which a loop made itself takes the value and
 gives it back.
@@ -256,7 +257,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 8087976346760031582
+MojoGrimoire.Check.callSig 14071998980038928355
 
 MojoGrimoire.Check.methodSig 8712328319192390508
 

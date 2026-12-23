@@ -255,7 +255,7 @@ MojoGrimoire.Interp.advanceRange 3441793750697807845
 
 MojoGrimoire.Interp.rangeCall 12946095687513579011
 
-MojoGrimoire.Interp.builtinResult 14337559591982439657
+MojoGrimoire.Interp.builtinResult 11623414115374600489
 
 MojoGrimoire.Interp.destroy 13971163623419584233
 
@@ -317,7 +317,7 @@ MojoGrimoire.Interp.discardDeclWith 6243142015456426031
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.writingResult 11519594899530389852
+MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.stringResult 12582258141987134503
 

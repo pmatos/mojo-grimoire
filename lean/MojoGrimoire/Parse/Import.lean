@@ -28,7 +28,12 @@ def importable : List (String × List Name) :=
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
-   ("std.testing", assertFunctions)]
+   ("std.testing", assertFunctions),
+   ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
+   ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
+   ("std.pathlib", ["Path"]),
+   ("std.sys", ["argv", "stderr", "stdout"]),
+   ("std.sys.arg", ["argv"])]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String

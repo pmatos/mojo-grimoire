@@ -23,6 +23,8 @@ inductive FileError where
   | notADirectory
   | isADirectory
   | invalidArgument
+  | alreadyThere
+  | notEmpty
   deriving DecidableEq, Repr
 
 /-- The number that the system gives the error, which C calls `errno`. -/
@@ -32,6 +34,8 @@ def FileError.number : FileError → Nat
   | .notADirectory => 20
   | .isADirectory => 21
   | .invalidArgument => 22
+  | .alreadyThere => 17
+  | .notEmpty => 39
 
 /-- What an operation gives: a result, an error, or nothing where the answer
 depends on what the model does not know. -/
@@ -73,13 +77,16 @@ structure OpenFile where
   deriving DecidableEq, Repr
 
 /-- What surrounds a run. A directory is listed only if it is not the one where
-the program runs. -/
+the program runs. A file with no names is one that was removed: only the open
+files that stand for it still reach it. -/
 structure System where
   arguments : List String := ["program"]
   environment : List (String × String) := []
   files : Array (FilePlace × ByteArray) := #[]
   directories : List FilePlace := []
   input : ByteArray := .empty
+  /-- The texts written to the standard error output. -/
+  errorOutput : Array String := #[]
   /-- The open files, each by its descriptor. The two descriptors for output
   are never here. -/
   opened : List (Nat × OpenFile) := [(0, { target := .input, access := { reads := true } })]

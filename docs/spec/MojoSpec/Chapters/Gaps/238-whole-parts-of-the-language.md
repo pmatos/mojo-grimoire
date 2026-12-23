@@ -28,6 +28,12 @@ be unrecognized.
   `__exit__` for errors that is generic or takes an error of the program's
   own type in a function declared `raises T`, a static `__enter__` or
   `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
+- Of files and input
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type
+  `IOError` of the error that opening a file raises, the order of the names in
+  a directory that holds more than one, the size of a directory, a file's
+  times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
+  the directory of the run.
 - Closures, nested functions and function types that are not `thin`
   ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
   overloaded operators and the other overloaded methods that the
