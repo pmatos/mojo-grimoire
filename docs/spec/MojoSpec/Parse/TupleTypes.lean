@@ -70,13 +70,13 @@ MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
 
 MojoGrimoire.Parse.FunDecl.withTuples 11801892300891834010
 
-MojoGrimoire.Parse.namesTuples 6760579718710755398
+MojoGrimoire.Parse.namesTuples 10117218902676404404
 
-MojoGrimoire.Parse.appliedArguments 2602695860791424638
+MojoGrimoire.Parse.appliedArguments 14777235078058635779
 
 MojoGrimoire.Parse.programTuples 3260158167624253786
 
-MojoGrimoire.Parse.declareTuple 12603230152690164235
+MojoGrimoire.Parse.declareTuple 12637761018879139270
 
 MojoGrimoire.Parse.writtenTuples 11715758475339219366
 

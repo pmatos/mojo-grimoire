@@ -68,5 +68,5 @@ MojoGrimoire.Parse.inheritedCopying 15017684713270693338
 
 MojoGrimoire.Parse.StructDecl.withTraitMethods 14431721787205125479
 
-MojoGrimoire.Parse.supplyTraitMethods 4646226854358577433
+MojoGrimoire.Parse.supplyTraitMethods 5848881941553306012
 ```

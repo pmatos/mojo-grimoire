@@ -226,7 +226,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 6966457580782904242
+MojoGrimoire.Core.Program 6823739918364611560
 
 MojoGrimoire.Core.StructDecl.defaultMembers 3386280997823914518
 

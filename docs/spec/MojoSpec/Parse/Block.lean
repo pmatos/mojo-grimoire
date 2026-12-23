@@ -132,45 +132,20 @@ name declares a constant, which is described with the constants of a file.
 :::
 
 ```pins
-MojoGrimoire.Parse.simpleStmt 1431842318238866914
+MojoGrimoire.Parse.block 4870425134688588055
+
+MojoGrimoire.Parse.simpleStmt 7984725703176332307
 
 MojoGrimoire.Parse.exprTail 1224171663452724239
 
-MojoGrimoire.Parse.simpleStmts 10648570935883419256
+MojoGrimoire.Parse.simpleStmts 6792241244092512033
 
-MojoGrimoire.Parse.stmt 10737489340737623209
+MojoGrimoire.Parse.stmt 17348381558052783688
 
 MojoGrimoire.Parse.ifRest 998711355166700752
-
-MojoGrimoire.Parse.block 13443375119131341886
-
-MojoGrimoire.Parse.emptyBody 14400839984932252793
-
-MojoGrimoire.Parse.docstringOnly 6797765923486382213
-
-MojoGrimoire.Parse.simpleStmt 6948416545298835133
-
-MojoGrimoire.Parse.exprTail 14763429171068283712
-
-MojoGrimoire.Parse.simpleStmts 14005958596328735596
-
-MojoGrimoire.Parse.stmt 17593098120193154988
-
-MojoGrimoire.Parse.ifRest 4805102785211023483
 
 MojoGrimoire.Parse.stmts 13889872791721044704
 
 MojoGrimoire.Parse.patternRest 11474770327826337812
 
-MojoGrimoire.Parse.exprsRest 13638237243718600602
-
-MojoGrimoire.Parse.namePattern 13487763638094009021
-
-MojoGrimoire.Parse.namedParts 15311292998264952708
-
-MojoGrimoire.Parse.patternRest 1637500465296198728
-
-MojoGrimoire.Parse.markParts 8953342539493833031
-
-MojoGrimoire.Parse.boundIn 6405979686010381129
 ```
