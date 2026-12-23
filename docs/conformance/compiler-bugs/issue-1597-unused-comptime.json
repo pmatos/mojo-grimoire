@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] An unused `comptime` inside an `if`, loop or `try` block is never checked\n\n### Bug description\n\nA `comptime` declaration that nothing uses is checked when it stands directly in a function's body, but not when it stands in a nested block. There an unknown name or a type mismatch in it gives no error.\n\n### Steps to reproduce\n\n```mojo\ndef f(c: Bool):\n    if c:\n        comptime A = nope\n        comptime B: Bool = 3\n        print(\"then\")\n\n\ndef main():\n    f(True)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\n`error: use of unknown declaration 'nope'`, which the compiler gives for the same line directly in the body of `f`, used or not.\n\n### Actual behavior\n\nNo error, at `-O0` and `-O3`; the program prints `then`. The same holds in the body of a `for`, a `while`, a `try` and a `comptime if True`. Once something in the block uses `A`, the error is reported.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] An unused `comptime` inside an `if`, loop or `try` block is never checked\n\n### Bug description\n\nA `comptime` declaration that nothing uses is checked when it stands directly in a function's body, but not when it stands in a nested block. There an unknown name or a type mismatch in it gives no error.\n\n### Steps to reproduce\n\n```mojo\ndef f(c: Bool):\n    if c:\n        comptime A = nope\n        comptime B: Bool = 3\n        print(\"then\")\n\n\ndef main():\n    f(True)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\n`error: use of unknown declaration 'nope'`, which the compiler gives for the same line directly in the body of `f`, used or not.\n\n### Actual behavior\n\nNo error, at `-O0` and `-O3`; the program prints `then`. The same holds in the body of a `for`, a `while`, a `try` and a `comptime if True`. Once something in the block uses `A`, the error is reported.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -29,9 +29,9 @@
     "notes": "no ruling on the semantics is needed unless Modular means unused declarations to stay unchecked"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "builds; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: builds"
   }
 }

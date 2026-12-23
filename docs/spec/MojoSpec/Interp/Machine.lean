@@ -84,7 +84,14 @@ need no destruction on first use. Evaluation updates the machine and may
 stop with a signal; the machine is kept when it does, so a failed run
 still shows what it printed. While an error unwinds, it also records
 the call whose callee raised it, and the values made for an operation
-that never ran, which die once the parameters have died.
+that never ran, which die once the parameters have died. It holds what
+surrounds the run, or nothing for code that runs at compile time.
+:::
+
+:::readable MojoGrimoire.Interp.onSystem
+*Definition: using the surroundings.* An operation on the surroundings updates
+them and gives its result, or an error that the evaluation goes on with. At
+compile time there are none, and the operation is outside the subset.
 :::
 
 :::readable MojoGrimoire.Interp.take MojoGrimoire.Interp.destroyRef
@@ -195,7 +202,7 @@ MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
 MojoGrimoire.Interp.Signal 6066199510551655387
 
-MojoGrimoire.Interp.Machine 7978621886431644445
+MojoGrimoire.Interp.Machine 189671320112152337
 
 MojoGrimoire.Interp.EvalM 16457598684850865872
 
@@ -216,7 +223,6 @@ MojoGrimoire.Interp.inspectRef 15657005674361574663
 MojoGrimoire.Interp.readValue 7098949112041349641
 
 MojoGrimoire.Interp.readRef 14539357525652201071
-
 
 MojoGrimoire.Interp.writeRef 16318355598751963693
 
@@ -263,4 +269,6 @@ MojoGrimoire.Core.IntBounds.fits 15832075025491128436
 MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
 MojoGrimoire.Interp.integerValue 11109169796499269420
+
+MojoGrimoire.Interp.onSystem 12834849791408736274
 ```

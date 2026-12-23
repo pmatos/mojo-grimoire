@@ -1,0 +1,8 @@
+{"template": "owners_top.template", "cases": [
+{"name": "ty_fn_other", "statements": ["def e2(n: Int) -> Int: return n + 1\n\n\ndef main():\n    var y: type_of(e) = e2\n    print(y(3))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def e2(n: Int) thin -> Int' value to 'def e(n: Int) thin -> Int' in 'var' initializer"},
+{"name": "ty_ref_result", "statements": ["def rr(ref t: T) -> ref[t] T: return t\n\n\ndef main():\n    var t = T(1)\n    var y: type_of(rr(t)) = T(2)\n    print(y.n)"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "2", "del 2"]},
+{"name": "use_conf", "statements": ["def f(x: Some[AnyType]):\n    comptime if conforms_to(type_of(x), Writable):\n        print(\"w\", x)\n    else:\n        print(\"no\")\n\n\ndef main():\n    f(3)\n    f(U(1))"], "outcome": "finished", "stdout": ["w 3", "no"]},
+{"name": "use_conf_assert_bad", "statements": ["def f(x: Some[AnyType]):\n    comptime assert conforms_to(type_of(x), Writable)\n    print(\"w\", x)\n\n\ndef main(): f(U(1))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed:"},
+{"name": "use_conf_where_bad", "statements": ["def f(x: Some[AnyType]) where conforms_to(type_of(x), Writable):\n    print(\"w\", x)\n\n\ndef main(): f(U(1))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'f': violated constraint"},
+{"name": "use_err_noncopy2", "statements": ["def tk(var m: M) -> Int: return 1\n\n\ndef main():\n    var m = M(1)\n    var y: type_of(tk(m)) = 3\n    print(y)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'M' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}

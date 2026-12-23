@@ -115,7 +115,7 @@ MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
 
-MojoGrimoire.Parse.Declared.typedOutside 5275405181285642903
+MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
 
 MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
 ```
