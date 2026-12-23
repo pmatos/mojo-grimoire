@@ -76,6 +76,14 @@ private def main (body : List String) : List String := "def main():" :: body.map
 #guard runFiles [("main", ["from a import *", "from b import *"] ++ main ["print(f())"]), ("a", []),
     ("b", f 1 ++ ["def print(n: Int):", "    pass"])] == .prints []
 
+-- `List` is a name of the prelude too, in every file and through a star
+-- import, until a file declares its own (`reach_local_type`, `star_prelude`,
+-- `cyc_struct_list`).
+#guard runFiles [("main", ["from a import g"] ++ main ["var xs = List[Int]()", "xs.append(1)", "print(g(xs))"]),
+    ("a", ["def g(p: List[Int]) -> Int:", "    var n = List[Int]()", "    return len(p) + len(n)"])] == .prints ["1"]
+#guard runFiles [("main", ["from a import *"] ++ main ["print(len([1]))"]),
+    ("a", ["def len(x: List[Int]) -> Int:", "    return 7"])] == .prints ["7"]
+
 -- An import in a function hides the file's name until the function ends
 -- (`local_shadow`).
 #guard runFiles [("main", ["from a import f"] ++ main ["print(f())", "from b import f", "print(f())"]),
