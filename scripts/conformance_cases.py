@@ -17,6 +17,9 @@ object from the path of each file to its text, and needs no template. The
 compiler and the model are given its `main.mojo`, or the file that `entry`
 names. `at` is the place of the compiler's first error, `FILE:LINE`.
 
+`input` is what a program finds when it runs, and `wrote` what it left
+(`conformance_input.py`).
+
 `expand` writes the programs, each with its result beside it as for any
 other program, to a temporary directory that lasts as long as the process. A
 program of several files has a directory of its own there, so that it finds
@@ -37,9 +40,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+import check_hidden_chars
+import conformance_input
+
 SUFFIX = ".cases.json"
 EMPTY = {"stdout": [], "class": None, "diagnostic": None}
-SOURCE = ("name", "statements", "files", "entry")
+SOURCE = ("name", "statements", "files", "entry", "input")
 
 _scratch = tempfile.TemporaryDirectory(prefix="conformance-cases-")
 EXPANDED = Path(_scratch.name).resolve()
@@ -134,6 +140,8 @@ def _expand(cases: Path, root: Path) -> list[Path]:
         else:
             program = named
             _write(program, assemble(template, case["statements"]))
+        if "input" in case:
+            _write(conformance_input.input_file(program), json.dumps(case["input"]))
         if "outcome" in case:
             result = {k: v for k, v in case.items() if k not in SOURCE}
             _write(program.with_suffix(".json"), json.dumps(EMPTY | result))
@@ -143,6 +151,8 @@ def _expand(cases: Path, root: Path) -> list[Path]:
 
 def _validate(case: dict, template: str | None) -> None:
     """ValueError unless the case holds the text of one program."""
+    if "input" in case:
+        conformance_input.Input.from_json(case["input"])
     if "files" not in case:
         texts = case["statements"]
         if not texts or not all(isinstance(s, str) for s in texts):
@@ -200,9 +210,14 @@ def store(program: Path, result: dict) -> bool:
     return True
 
 
+# A text file of the repository holds these characters only as escapes.
+ESCAPES = {cp: f"\\u{cp:04x}" for cp in check_hidden_chars.HIDDEN}
+
+
 def dumps(data: dict) -> str:
     """A cases file, one program to a line."""
     rows = ",\n".join(json.dumps(c, ensure_ascii=False) for c in data["cases"])
+    rows = rows.translate(ESCAPES)
     template = data.get("template")
     head = "" if template is None else f'"template": {json.dumps(template)}, '
     return f'{{{head}"cases": [\n{rows}\n]}}\n'
