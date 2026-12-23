@@ -85,6 +85,10 @@ def constructs : List (String × String) := [
   ("a loop over a literal", " in ["), ("a loop that owns its variable", "for var "),
   ("a loop over references", "for ref "), ("a break", "break\n"), ("a continue", "continue\n"),
   ("a list of structs", "List[S"), ("a list of tuples", "List[Tuple["),
+  ("a string", ": String = "), ("a string made of a value", "String("), ("an upper or lower case", "er()"),
+  ("a replaced text", ".replace("), ("a padded text", ".ascii_"), ("a joined text", ".join("),
+  ("a formatted text", ".format("), ("a test of a text's end", "with("), ("a count in a text", ".count("),
+  ("a string changed in place", " += "), ("a list of strings", "List[String]"),
   ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
