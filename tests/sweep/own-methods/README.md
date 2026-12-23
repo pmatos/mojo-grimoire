@@ -159,8 +159,8 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 117 of the 237 probes and [behind.json](behind.json)
-lists the other 120: `__getattr__` and `__setattr__`, several versions of
+The model agrees with 118 of the 237 probes and [behind.json](behind.json)
+lists the other 119: `__getattr__` and `__setattr__`, several versions of
 `__call__` and of the subscript methods, slices beside other indices, late
 subscripts of several indices, a condition whose result is no `Bool`, and the
 traits of point 7 but `Sized`.

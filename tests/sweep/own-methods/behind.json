@@ -58,7 +58,6 @@
     "own-methods/gi_generic": 2047,
     "own-methods/gi_getter_param_infer": 2047,
     "own-methods/gi_kw": 2047,
-    "own-methods/gi_nested": 2047,
     "own-methods/gi_ov": 2047,
     "own-methods/gi_param_set": 2047,
     "own-methods/gi_set_only_var": 2047,
