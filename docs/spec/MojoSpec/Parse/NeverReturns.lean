@@ -47,6 +47,8 @@ test, and one that a literal condition rules out is on no path. The body of a
 loop starts after the test, from what comes before the loop, from its own end
 and from each `continue`. A handler starts at each statement of the protected
 body that may raise, and a `finally` at every way out of what it guards. The
+cases of a `match` after the first start where the case before them failed: at a
+test that does not hold, or at its `if` clause. The
 variables of a block are in scope up to its end. `return e`, where `e` never
 returns and the function is itself declared `-> Never`, is the call `e`.
 :::
@@ -86,9 +88,9 @@ MojoGrimoire.Parse.neverAt 15566855018073860461
 
 MojoGrimoire.Parse.Gone.join 17075151986814841883
 
-MojoGrimoire.Parse.Flow 1247184018408779702
+MojoGrimoire.Parse.Flow 502296509281041441
 
-MojoGrimoire.Parse.Flow.leaves 14617850502495320315
+MojoGrimoire.Parse.Flow.leaves 17855189030482146127
 
 MojoGrimoire.Parse.filledPlace 4011394577692875737
 
@@ -98,11 +100,11 @@ MojoGrimoire.Parse.movedInAll 5661988998686885771
 
 MojoGrimoire.Parse.movedAt 14159412722609870854
 
-MojoGrimoire.Parse.neverStmt 8085438347429993811
+MojoGrimoire.Parse.neverStmt 3097106198883959704
 
-MojoGrimoire.Parse.neverBlock 10932505088114004702
+MojoGrimoire.Parse.neverBlock 7469383418646062474
 
-MojoGrimoire.Parse.simpleNever 13881939433651069950
+MojoGrimoire.Parse.simpleNever 5734612573313467320
 
 MojoGrimoire.Parse.Owners 6031484824866323763
 

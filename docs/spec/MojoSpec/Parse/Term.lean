@@ -52,7 +52,7 @@ stand first, `.m(…)`, which calls that operation.
 :::
 
 ```pins
-MojoGrimoire.Parse.appliedCall 1000000
+MojoGrimoire.Parse.appliedCall 12297960180743916145
 
 MojoGrimoire.Parse.Term 12320195242334126305
 
