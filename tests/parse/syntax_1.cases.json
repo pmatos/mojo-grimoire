@@ -26,7 +26,7 @@
 {"name": "syntax_prose_in_mix_same", "statements": ["def main():\n\tprint(1)\n print(2)"], "line": 3, "diagnostic": "indentation must not mix tabs and spaces; select one style"},
 {"name": "syntax_prose_in_mix_same2", "statements": ["def main():\n print(1)\n\tprint(2)"], "line": 3, "diagnostic": "indentation must not mix tabs and spaces; select one style"},
 {"name": "syntax_prose_in_mix_nested2", "statements": ["def main():\n\tif True:\n    \tprint(1)\n\tprint(2)"], "line": 3, "diagnostic": "indentation must not mix tabs and spaces; select one style"},
-{"name": "syntax_prose_in_first_line_pass", "statements": ["  pass\ndef main():\n    print(1)"], "excused": "#1600", "line": 2, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
+{"name": "syntax_prose_in_first_line_pass", "statements": ["  pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
 {"name": "syntax_prose_in_second_def", "statements": ["def f():\n    pass\n  def main():\n    print(1)"], "line": 3, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
 {"name": "syntax_prose_in_dedent_bad", "statements": ["def main():\n    if True:\n        print(1)\n      print(2)"], "line": 4, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
 {"name": "syntax_prose_in_nbsp", "statements": ["def main():\n    print(1, 2)"], "line": 2, "diagnostic": "unexpected character"},

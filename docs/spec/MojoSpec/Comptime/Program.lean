@@ -19,8 +19,9 @@ of this chapter.
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type parameter of a static method, an
-argument declared `Some[K]`, or a statement of compile time, or when it imports
-a question about the build. Any other program stays as it is.
+argument declared `Some[K]`, a statement of compile time, or a default value
+that is computed (`computedDefault`), or when it imports a question about the
+build. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -37,18 +38,23 @@ and the instances that are reached from those. A struct has the methods that its
 give it, besides its own.
 :::
 
-```pins
-MojoGrimoire.Comptime.requestExported 3283160401857178151
+:::readable MojoGrimoire.Comptime.usedMark
+*Rule: errors of a default value at a call.* Some errors of a default value are
+errors only of a call that uses it, such as a value that does not have the type
+that the call gives its parameter (`defaultValue`). The function that holds the
+first such call has the error.
+:::
 
+```pins
 MojoGrimoire.Comptime.reader 7597429976786301951
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
+MojoGrimoire.Comptime.usesComptime 11244067947982502124
+
 MojoGrimoire.Comptime.takesSome 9081133294777348782
 
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
-
-MojoGrimoire.Comptime.usesComptime 14576884289343984345
 
 MojoGrimoire.Comptime.openedParams 16511776607644890313
 
@@ -58,7 +64,11 @@ MojoGrimoire.Comptime.withOpened 7705889926425360763
 
 MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
-MojoGrimoire.Comptime.withDefaults 10610853811171309571
+MojoGrimoire.Comptime.withDefaults 13093609428976260506
 
 MojoGrimoire.Comptime.reached 3683011106456992640
+
+MojoGrimoire.Comptime.requestExported 3283160401857178151
+
+MojoGrimoire.Comptime.usedMark 12832077460282324239
 ```

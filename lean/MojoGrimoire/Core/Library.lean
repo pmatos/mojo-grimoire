@@ -33,11 +33,11 @@ def allocationOwner : Name := "Allocation"
 def layoutOwner : Name := "Layout"
 
 /-- The generic types that hold a hash table, the pairs of one, the hash of
-a value, a shared owner and what such owners share, memory and a request for
-it, with the number of their arguments. -/
+a value, the search for a value in another, a shared owner and what such owners
+share, memory and a request for it, with the number of their arguments. -/
 def libraryGenerics : List (Name × Nat) :=
-  [("Dict", 2), ("DictEntry", 2), ("Hasher", 1), (sharedOwner, 1), (sharedCell, 1),
-   (allocationOwner, 1), (layoutOwner, 1)]
+  [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1),
+   (sharedOwner, 1), (sharedCell, 1), (allocationOwner, 1), (layoutOwner, 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -45,7 +45,8 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
-  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[" ||
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" ||
     s.startsWith "Layout[") && s.endsWith "]"
 
@@ -83,11 +84,15 @@ written `args` (#1824), which no program can write. A text of the library
 declares each one that a program calls. -/
 def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g) args
 
+/-- The function that the statement `assert c, m` calls with its condition and
+its message. No expression can name it, since `assert` is a keyword. -/
+def assertCall : Name := "assert"
+
 /-- The functions of the prelude that a text of the library declares, one
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr"]
+   "repr", "sort", "chr", assertCall]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/

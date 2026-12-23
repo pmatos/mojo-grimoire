@@ -45,7 +45,8 @@ value of the slot it replaces, the parts that old value holds are live
 before the assignment, even where the new value is live after it.
 A `return` and a `raise` take as the slots live after them those live where
 they go. At a branch or a loop the separate continuations determine
-which slots die on each path.
+which slots die on each path. A loop whose test is never false has no path
+from the test to what follows it.
 :::
 
 :::readable MojoGrimoire.Elab.liveHeld_eq MojoGrimoire.Elab.blockHeld_eq MojoGrimoire.Elab.liveStmt_eq_liveHeld MojoGrimoire.Elab.liveBlock_eq_blockHeld
@@ -65,7 +66,7 @@ MojoGrimoire.Elab.heldFrom_eq 12131898734103128371
 
 MojoGrimoire.Elab.union_group_places 1261173079470099709
 
-MojoGrimoire.Elab.liveHeld 16866808287021091179
+MojoGrimoire.Elab.liveHeld 17172901375150432337
 
 MojoGrimoire.Elab.blockHeld 4894623323133988017
 

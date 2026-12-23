@@ -55,6 +55,13 @@ def Decorator.level? (d : Decorator) : Option InlineLevel :=
   | "inline", some [.level x] => InlineLevel.ofName? x
   | _, _ => none
 
+/-- The alignment that the decorators `ds` ask for: that of the first `@align`,
+a power of two. -/
+def alignmentOf (ds : List Decorator) : Nat :=
+  (ds.findSome? fun
+    | ⟨"align", some [.number n]⟩ => some n.toNat
+    | _ => none).getD 1
+
 /-- Whether the decorators `ds` have their function always inlined. -/
 def alwaysInlined (ds : List Decorator) : Bool :=
   ds.any fun d => d.level? == some .always || d.level? == some .nodebug

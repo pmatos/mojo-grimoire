@@ -23,7 +23,7 @@ def a : VarState := ⟨"a", .int, .readOnly, [], [], [[]], [], []⟩
 def b : VarState := ⟨"b", .int, .readOnly, [], [], [[]], [], []⟩
 
 def env : Env :=
-  [("r", ⟨⟨0, []⟩, false, .int, true⟩), ("x", varBinding 0 x), ("a", varBinding 1 a), ("b", varBinding 1 b)]
+  [("r", ⟨⟨0, []⟩, false, .int, true, none⟩), ("x", varBinding 0 x), ("a", varBinding 1 a), ("b", varBinding 1 b)]
 
 theorem intCell (v : VarState) (n : Int) (access : ScalarAccess v.access) (ty : v.ty = .int)
     (held : v.held = [[]]) : ScalarCell v (.int n) where
@@ -102,8 +102,8 @@ private def field : Value := .struct "Inner" [("count", .int 3)]
 private def record : Value := .struct "Outer" [("inner", field)]
 private def wholeRef : Ref := ⟨0, []⟩
 private def fieldRef : Ref := ⟨0, [.field "inner"]⟩
-private def wholeArg : Name × Binding := ("o", ⟨wholeRef, false, .struct "Outer", false⟩)
-private def fieldArg : Name × Binding := ("p", ⟨fieldRef, false, .struct "Inner", false⟩)
+private def wholeArg : Name × Binding := ("o", ⟨wholeRef, false, .struct "Outer", false, none⟩)
+private def fieldArg : Name × Binding := ("p", ⟨fieldRef, false, .struct "Inner", false, none⟩)
 
 /-- A mutable borrow of the enclosing struct would overlap the field. -/
 theorem mutableOverlap :

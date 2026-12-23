@@ -29,6 +29,8 @@ address.
 - `p.unsafe_take_pointee()` moves the value out and leaves none. A type with a
   move initializer runs it each time.
   `p.unsafe_deinit_pointee()` destroys it. `p.unsafe_load()` reads a number.
+- With a width, `unsafe_load` and `unsafe_store` read and write that many
+  numbers from the target on, each at its own address.
 - `Span(unsafe_ptr=p, length=n)` is a view of $`n` elements from the target
   of `p` on. With $`n = 0` it needs no memory.
 - A cast of a pointer leaves its address as it is.
@@ -41,7 +43,7 @@ MojoGrimoire.Interp.freeMemory 591925673500383179
 
 MojoGrimoire.Interp.ValueSteps 2763794302852336570
 
-MojoGrimoire.Interp.pointerRun 4726494247685229092
+MojoGrimoire.Interp.pointerRun 9158534276961404869
 
 MojoGrimoire.Interp.pointerCall 17055418269512199376
 ```

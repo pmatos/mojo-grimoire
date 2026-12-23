@@ -43,18 +43,19 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.loopElse MojoGrimoire.Parse.storedTarget MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
 s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
- & \mid & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~\mathit{pattern} = e \mid \_ : \mathit{type}~(= e)^? \\
+ & \mid & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~\mathit{pattern}~(:\mathit{type})^? = e \mid \_ : \mathit{type}~(= e)^? \\
  & \mid & p = e \mid p, \ldots, p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
- & \mid & \mathsf{raise}~e^? \\
+ & \mid & \mathsf{raise}~e^? \mid \mathsf{assert}~e~(,~e)^? \mid \mathsf{...} \\
  & \mid & \mathsf{comptime}~x~(:\mathit{type})^? = e \mid \mathsf{comptime~assert}~e~(,~e)^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
- & \mid & \mathsf{while}~e~\mathit{block} \mid \mathit{nested} \\
- & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
+ & \mid & \mathsf{while}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \mid \mathit{nested} \\
+ & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
+ & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
@@ -87,9 +88,10 @@ line continues it. A function's docstring, a string literal alone at the
 start of its body, is no statement, and no `;` on the next line continues it. On
 the line of the `:` it is a statement of its own. A body
 that holds only the docstring, where it is no syntax error
-(`docstringOnly`), is read as $`\mathsf{pass}`.
-In the body of a trait's method, the statement `...` is read as
-$`\mathsf{pass}` and marks the method as a requirement. A
+(`docstringOnly`), is read as $`\mathsf{pass}`. The
+statement `...` is read as $`\mathsf{pass}`, and in the body of a trait's
+method it marks the method as a requirement. Only a single name bound by `ref`
+may have a type. A
 statement that starts with unary `-`, `+`, `~` or `not` is an expression statement
 read by the full expression grammar. Otherwise, a statement that starts
 with a postfix chain is an assignment when the chain is a place followed
@@ -105,7 +107,11 @@ at its position in the expression, including in the condition of an
 `if` or a `while`. In `for x in e:`, the loop head holds
 `e` and the body begins with the implicit declaration of `x` on the
 header line. Thus `e` sees the enclosing scope and the body sees
-the counter unless `x` is the discard pattern `_`.
+the counter unless `x` is the discard pattern `_`. In `for p in e:`, where `p`
+is a field or an element, each round first assigns the next value to that
+place, which keeps the last one after the loop. A place that a call finds is
+outside this definition there. An `else` after the body of a loop is a block of
+the loop's own, which sees none of the names of the body.
 A declaration $`\mathsf{var}~\_ = e`, with no type,
 declares nothing: it is the discard statement $`\_ = e`, and so is
 $`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
@@ -132,13 +138,13 @@ name declares a constant, which is described with the constants of a file.
 ```pins
 MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 13079389419498801551
+MojoGrimoire.Parse.simpleStmt 14061816462510427165
 
-MojoGrimoire.Parse.exprTail 12483881985887383024
+MojoGrimoire.Parse.exprTail 5547303874886648305
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 6327395817461710028
+MojoGrimoire.Parse.stmt 5832710863157795707
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 
@@ -149,4 +155,8 @@ MojoGrimoire.Parse.patternRest 16388169622100272096
 MojoGrimoire.Parse.withRest 16013317879976728832
 
 MojoGrimoire.Parse.withTarget 14771965273433007421
+
+MojoGrimoire.Parse.loopElse 9093201280918117381
+
+MojoGrimoire.Parse.storedTarget 8373484910169569045
 ```

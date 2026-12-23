@@ -26,6 +26,9 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
   | some "Allocation", [t] => allocationDecl prog t
+  | some "Set", [t] => setDecl prog s t
+  | some "Contains", [row, t] => containsDecl prog s row t
+  | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Hasher", [] => hasherDecl
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
@@ -39,7 +42,9 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "Dict", [k, v] => dictParts k v
   | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [appliedName layoutOwner [Print.tyText t]]
-  | some "Hasher", [_] => [hasherName]
+  | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
+  | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
+  | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

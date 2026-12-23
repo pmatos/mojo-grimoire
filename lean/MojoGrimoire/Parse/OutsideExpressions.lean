@@ -94,6 +94,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
           (MojoGrimoire.Check.pointeeMethod m || MojoGrimoire.Check.changesTarget m || m == "unsafe_load") then
       some outsideForeignText
     else none
+  | .struct "StaticString[]" =>
+    if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then

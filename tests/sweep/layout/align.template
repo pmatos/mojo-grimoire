@@ -1,0 +1,75 @@
+from std.memory import Layout, alloc, dealloc
+from std.sys import align_of, size_of
+
+
+@align(1)
+@fieldwise_init
+struct One(Copyable, Movable):
+    var x: Int32
+
+
+@align(8)
+@fieldwise_init
+struct Eight(Copyable, Movable):
+    var x: Int32
+    var y: Int8
+
+
+@align(64)
+@fieldwise_init
+struct Line(Copyable, Movable):
+    var x: Int
+
+
+@align(128)
+@fieldwise_init
+struct Wide(Copyable, Movable):
+    var x: Int32
+
+
+@align(16)
+@align(8)
+@fieldwise_init
+struct HighFirst(Copyable, Movable):
+    var x: Int32
+
+
+@align(2)
+@align(32)
+@fieldwise_init
+struct LowFirst(Copyable, Movable):
+    var x: Int32
+
+
+@align(32)
+@fieldwise_init
+struct Of[T: Copyable & Deinitable](Copyable, Movable):
+    var x: Self.T
+
+
+@align(2)
+@fieldwise_init
+struct Holds(Copyable, Movable):
+    var a: Int8
+    var e: Eight
+    var b: Int8
+
+
+@align(16)
+@fieldwise_init
+struct Empty(Copyable, Movable):
+    pass
+
+
+def size[T: AnyType]():
+    print(size_of[T](), align_of[T]())
+
+
+def at[T: AnyType](ref x: T) -> Int:
+    return Int(Pointer(to=x))
+
+
+def main():
+#each
+    $body
+#end

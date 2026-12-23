@@ -31,10 +31,15 @@ def paramLocated (p : Param) : Located :=
     | .ref => .same [p.name]
     | _ => .changing⟩
 
+/-- Whether the function `fd` has a pointer in the type of a parameter or of its
+result, so that its signature may name origins. -/
+def FunDecl.namesPointer (fd : FunDecl) : Bool :=
+  holdsPointer fd.result || fd.params.any (holdsPointer ·.ty)
+
 /-- The function `fd` with the origins in the types of its parameters and of
 its result resolved, each by the parameters before it. -/
 def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=
-  if !(holdsPointer fd.result || fd.params.any (holdsPointer ·.ty)) then fd else
+  if !FunDecl.namesPointer fd then fd else
   let env (ps : List Param) : OriginEnv := fun x => (ps.find? (·.name == x)).map paramLocated
   let params := fd.params.foldl (init := []) fun ps p =>
     ps ++ [{ p with ty := openOrigins p.name (resolveOrigins prog (env ps) p.ty) }]

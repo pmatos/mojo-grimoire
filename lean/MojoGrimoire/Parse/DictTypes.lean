@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.DictSource
+import MojoGrimoire.Parse.SetSource
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.OptionalTypes
 
@@ -16,7 +17,8 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the type `t` can be that of the keys of a dictionary. -/
+/-- Whether the type `t` can be that of the keys of a dictionary or of the
+elements of a set. -/
 def keyTy (prog : Program) (t : Ty) : Bool := hashable prog t && equatable prog t
 
 /-- The struct of the pairs of a key of the type `k` and a value of the
@@ -50,5 +52,39 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
     copying := if copies then .explicit else .none
     conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
+
+/-- The struct of the sets of elements of the type `t`, named `s`. -/
+def setDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
+  let σ := [("K", t), ("Elements", Ty.struct s), ("Maybe", .struct (optionalName (Print.tyText t))),
+    ("Hasher", .struct hasherName)]
+  let read := fromSource σ [("KEY", errorTyText t)]
+  let copies := copyingOf prog t != .none
+  let writes := printable prog t
+  let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++
+    (if writes then (read writtenSetSource).toList else []))
+  pure { sd with
+    copying := if copies then .explicit else .none
+    conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
+      (if copies then ["Equatable", "Hashable"] else []) ++ if writes then ["Writable"] else [] }
+
+/-- The struct, named `s`, whose static method looks for a value of the type
+`t` in the elements of a `row`: those of a list or an array, or those of a
+tuple that have that type. -/
+def containsDecl (prog : Program) (s : Name) (row t : Ty) : Option StructDecl :=
+  let test (i : String) := s!"            if row[{i}] == value:\n                return True\n"
+  let body := match row with
+    | .struct tuple =>
+      let fields := ((findStruct prog tuple).map (·.fields)).getD []
+      "        if True:\n            pass\n" ++ String.join ((fields.filter (·.2 == t)).map fun (k, _) => test k)
+    | _ => "        for i in range(len(row)):\n" ++ test "i"
+  fromSource [("K", t), ("Row", row), ("Lookup", .struct s)] [("BODY", body)] containsSource
+
+/-- The struct, named `s`, whose static method makes the set of `n` elements
+of the type `t`, which it copies. -/
+def setLiteralDecl (s : Name) (t : Ty) (n : Nat) : Option StructDecl :=
+  let names := (List.range n).map fun k => s!"e{k}"
+  fromSource [("K", t), ("Elements", .struct (appliedName "Set" [Print.tyText t])), ("Literal", .struct s)]
+    [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
+     ("BODY", String.join (names.map fun x => s!"        result.add({x}.copy())\n"))] setLiteralSource
 
 end MojoGrimoire.Parse

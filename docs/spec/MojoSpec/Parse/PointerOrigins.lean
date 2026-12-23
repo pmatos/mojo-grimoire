@@ -19,10 +19,11 @@ origin of its own, whatever pointer the caller passes. Without a word on it, the
 pointer can change its target when the caller's can.
 :::
 
-:::readable MojoGrimoire.Parse.paramLocated MojoGrimoire.Parse.FunDecl.origins MojoGrimoire.Parse.declaredOrigins
+:::readable MojoGrimoire.Parse.paramLocated MojoGrimoire.Parse.FunDecl.namesPointer MojoGrimoire.Parse.FunDecl.origins MojoGrimoire.Parse.declaredOrigins
 *Rule: the parameters as places.* In a signature, a pointer to a `mut` or `var`
 parameter can change it, and a pointer to a `read` parameter cannot. A pointer
-to a `ref` parameter can when the caller's place can change.
+to a `ref` parameter can when the caller's place can change. A signature that
+names no pointer has no origins to find (`namesPointer`).
 :::
 
 ```pins
@@ -30,7 +31,9 @@ MojoGrimoire.Parse.openOrigins 15524240340080369870
 
 MojoGrimoire.Parse.paramLocated 7626915950940145768
 
-MojoGrimoire.Parse.FunDecl.origins 11485530094279484561
+MojoGrimoire.Parse.FunDecl.namesPointer 10518332509717274127
+
+MojoGrimoire.Parse.FunDecl.origins 11008882474883344846
 
 MojoGrimoire.Parse.declaredOrigins 5310568283354459746
 ```

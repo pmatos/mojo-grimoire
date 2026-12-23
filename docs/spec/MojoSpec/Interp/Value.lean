@@ -109,7 +109,7 @@ UTF-8, and a zero byte follows the last one.
 *Definition: parts read as another type.* The last step of a path may read bytes
 at another type (`MojoGrimoire.Interp.Window`). The value is made of the bits of
 the numbers that the bytes belong to. A write changes only the bytes that it
-covers, in one number or in several. A byte that is neither 0 nor 1 is no
+covers, in one number or in several. Taking such a value away changes no byte. A byte that is neither 0 nor 1 is no
 `Bool`. Bytes that belong to no number can be written, with no effect, but not
 read.
 :::
@@ -178,7 +178,7 @@ MojoGrimoire.Interp.Step 17601242321481856434
 
 MojoGrimoire.Interp.Value.get 10296065116233538385
 
-MojoGrimoire.Interp.Value.set 10101985973260451715
+MojoGrimoire.Interp.Value.set 3099323820951346197
 
 MojoGrimoire.Interp.Value.blank 480287294311579533
 

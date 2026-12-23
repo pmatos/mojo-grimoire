@@ -34,6 +34,7 @@ expects does not count.
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1. `chr` takes an `Int`.
+- `assert` takes a `Bool`, and a message that can be printed.
 - `repr` takes a value that `print` can write.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
@@ -75,7 +76,6 @@ memory. Anything but a type in the brackets is
 :::
 
 ```pins
-
 MojoGrimoire.Parse.argumentFor 5366040928508031086
 
 MojoGrimoire.Parse.callFor 5274875007899077902
@@ -90,9 +90,9 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 17816475428019286939
+MojoGrimoire.Parse.TyEnv.fittingCall 782685690899477866
 
-MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
+MojoGrimoire.Parse.TyEnv.functionCall 17202825472195122131
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 

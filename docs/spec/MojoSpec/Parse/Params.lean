@@ -26,8 +26,8 @@ mutable parameter `mut`. A parameter cannot be named `_`. The name
 type even when a result comes first. The same holds for `out self` in
 an initializer. Omitting the type of a later method input gives
 `invalidType`, even when that input is named `self`.
-A parameter passed `imm` or `var` may have a default value
-$`= e`, and every parameter after one that has a default value has one
+A parameter may have a default value
+$`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
 too; the program records the values with the function. The parameters of a
 `lambda` may leave out their types.
 :::
@@ -40,10 +40,9 @@ or end with `*`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.conv 12668797923672966700
 
-MojoGrimoire.Parse.params 4653109947532968040
+MojoGrimoire.Parse.params 4851785710594943518
 
 MojoGrimoire.Parse.originNames 13566624076364807269
 

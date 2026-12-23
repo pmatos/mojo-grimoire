@@ -14,7 +14,7 @@ open MojoGrimoire.Soundness
 
 private def covered (p : Program) : Bool :=
   decide (OpFunctions p) && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
-    (checkProgram p matches .ok ()) && elabProgram p == p
+    (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
 
 private def mixed : String :=
   "def main():\n    print(\"a\", 1)\n    print(\"b\")\n    print(True, \"c\")\n"

@@ -254,6 +254,18 @@ theorem elabBlock_struct {L R : List Name} {P : List (Name × Ty)} (ctx : Ctx) (
 termination_by structural body
 end
 
+/-- Scalar parameters and `read` struct parameters own no slot that a drop
+destroys: a struct parameter is not `var`. -/
+theorem ownedParams_struct {prog : Program} {params : List Param}
+    (each : ∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true) :
+    ownedParams params = [] := by
+  simp only [ownedParams, paramSlots, List.map_eq_nil_iff, List.filter_eq_nil_iff]
+  intro prm mem
+  rcases each prm mem with h | h
+  · rcases (scalarParam_parts h).2 with t | t <;> simp [t, needsDrop]
+  · simp only [structParam, Bool.and_eq_true, beq_iff_eq] at h
+    simp [h.1]
+
 /-- In a program of the fragment, a function with scalar and struct
 parameters and a body of the fragment, with no destructor-owned slots,
 elaborates to itself, whatever its name, result and origin. Locals parsed

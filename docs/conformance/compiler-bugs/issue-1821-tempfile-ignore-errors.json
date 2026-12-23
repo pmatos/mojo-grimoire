@@ -1,0 +1,39 @@
+{
+  "issue": 1821,
+  "title": "`TemporaryDirectory(ignore_cleanup_errors=True)` still raises when its directory is already gone",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.os import rmdir\nfrom std.tempfile import TemporaryDirectory\n\n\ndef main():\n    try:\n        with TemporaryDirectory(ignore_cleanup_errors=True) as path:\n            rmdir(path)\n        print(\"cleanup failure suppressed\")\n    except e:\n        print(\"raises:\", e)\n\n    try:\n        with TemporaryDirectory(ignore_cleanup_errors=True):\n            raise Error(\"mine\")\n        print(\"error discarded\")\n    except e:\n        print(\"raises:\", e)\n",
+  "compiler": "prints `raises: opendir /tmp/tmpkbxygmj9: No such file or directory (os error 2)`, then `error discarded`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: prints `cleanup failure suppressed` and `error discarded`",
+  "model": "rejects the import of `std.tempfile` as outside the subset (#1821), so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `TemporaryDirectory(ignore_cleanup_errors=True)` raises when the directory was removed inside\n\n### Bug description\n\nThe documentation of `TemporaryDirectory` says: \"Set `ignore_cleanup_errors=True` to suppress cleanup failures; errors raised inside the context are then discarded even when the directory can't be fully removed.\" If the directory no longer exists when the context ends, the cleanup error is raised all the same.\n\n### Steps to reproduce\n\n```mojo\nfrom std.os import rmdir\nfrom std.tempfile import TemporaryDirectory\n\n\ndef main():\n    try:\n        with TemporaryDirectory(ignore_cleanup_errors=True) as path:\n            rmdir(path)\n        print(\"cleanup failure suppressed\")\n    except e:\n        print(\"raises:\", e)\n\n    try:\n        with TemporaryDirectory(ignore_cleanup_errors=True):\n            raise Error(\"mine\")\n        print(\"error discarded\")\n    except e:\n        print(\"raises:\", e)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\ncleanup failure suppressed\nerror discarded\n```\n\n### Actual behavior\n\n```\nraises: opendir /tmp/tmpkbxygmj9: No such file or directory (os error 2)\nerror discarded\n```\n\nAn error raised inside after the directory was removed isn't discarded either; it leaves the `with`, against the second half of the sentence.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/8028"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#8028, closed on 2026-12-15, asks that errors raised inside the context leave it, which may change the second half of the documented sentence; it does not mention `ignore_cleanup_errors`."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing `std.tempfile` with Python's `tempfile`, where `ignore_cleanup_errors=True` suppresses this failure."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

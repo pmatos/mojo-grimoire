@@ -3,13 +3,11 @@ import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
-import MojoGrimoire.Check.PreludeAttributes
-import MojoGrimoire.Parse.RefCalls
+import MojoGrimoire.Parse.Term
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
 import MojoGrimoire.Parse.Comprehension
-import MojoGrimoire.Parse.Term
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
@@ -53,6 +51,20 @@ mutual
 def expr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
+  | n + 1 => do assignRest n (← valueExpr n)
+
+/-- Reads the rest of a chain of `:=`, which binds more loosely than any
+operator, and from the left (#1819). -/
+def assignRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    if ← acceptSym ":=" then assignRest n (.call assignCall [a, ← valueExpr n]) else pure a
+
+/-- Reads an expression without a `:=` of its own. -/
+def valueExpr (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     if ← acceptKw "lambda" then return ← lambdaRest (fun k => expr (min k n)) (fun k => annotation (min k n)) n
     condRest n (← orRest n (← andExpr n))
@@ -66,7 +78,7 @@ def condRest (fuel : Nat) (a : Expr) : P Expr :=
     let c ← orRest n (← andExpr n)
     unless ← acceptKw "else" do
       failMissing "expected 'else' clause in ternary; add 'else' and the false branch"
-    pure (.call condCall [c, a, ← expr n])
+    pure (.call condCall [c, a, ← valueExpr n])
 
 /-- Reads the rest of a chain of `or`. -/
 def orRest (fuel : Nat) (a : Expr) : P Expr :=
@@ -103,13 +115,46 @@ def notExpr (fuel : Nat) : P Expr :=
       let a ← notExpr n
       pure (.unary .not a)
     else
-      let a ← arith n binaryLevels
-      if let some f ← acceptIs then return .call f [a, ← arith n binaryLevels]
-      match ← acceptOp compOps with
-      | some op =>
-        let b ← arith n binaryLevels
-        pure (.binary op a b)
-      | none => pure a
+      compareRest n (← arith n binaryLevels)
+
+/-- Reads an operand of a comparison after its operator. A `not` there takes
+the rest of the comparisons with it: `a == not b < c` is `a == (not b < c)`. -/
+def comparand (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do if ← atKw "not" then notExpr n else arith n binaryLevels
+
+/-- Reads the comparison whose first operand is `a`, or the chain of them
+(#1819), if a comparison operator is next. -/
+def compareRest (fuel : Nat) (a : Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    match ← comparisonOp with
+    | none => pure a
+    | some compare =>
+      let first := compare a (← comparand n)
+      match ← chainLinks n with
+      | [] => pure first
+      | links => pure (.call chainCall (first :: links))
+
+/-- Reads the comparisons of a chain after the first, each with
+`chainMiddle` as its left operand. There `is not x` is `is (not x)`, and
+`not in` is no operator. -/
+def chainLinks (fuel : Nat) : P (List Expr) :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    let middle : Expr := .place (.var chainMiddle)
+    if ← acceptKw "is" then
+      let b ← comparand n
+      return .call isCall [middle, b] :: (← chainLinks n)
+    if ← atKw "not" then fail "unexpected token in expression"
+    match ← comparisonOp with
+    | none => pure []
+    | some compare =>
+      let b ← comparand n
+      pure (compare middle b :: (← chainLinks n))
 
 /-- Reads an expression of the operators of `levels`, loosest first, or
 that bind tighter. -/
@@ -222,7 +267,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if isVectorMethod m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if takesLanes m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -233,8 +278,8 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     match ← peek with
-    | some (.sym s) => if ends.contains s then pure none else some <$> expr n
-    | _ => some <$> expr n
+    | some (.sym s) => if ends.contains s then pure none else some <$> valueExpr n
+    | _ => some <$> valueExpr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
 expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
@@ -352,23 +397,24 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
       expectSym close
       pure [e]
 
-/-- Reads what follows the keys `ks` and the values `vs` of a dictionary
-literal, up to its `}`. -/
+/-- Reads what follows the keys `ks` and the values `vs` in braces, up to
+the `}`. -/
 def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   match fuel with
-  | 0 => fail "a dictionary literal too long"
+  | 0 => fail "braces too long"
   | n + 1 => do
-    if ← acceptSym "}" then return .call dictCall (ks ++ vs)
+    if ← acceptSym "}" then return bracesCall ks vs
     if ks.isEmpty && (← peek2) == some (.sym "=") then
       let args ← argList n [] "}"
       if (layoutLength? args).isSome then return .call layoutCall args
       fail "outside the subset: braces with names other than those of a `Layout`"
-    let k ← expr n
-    unless ← acceptSym ":" do fail "outside the subset: a set literal"
-    let (ks, vs) := (ks ++ [k], vs ++ [← expr n])
+    let ks := ks ++ [← expr n]
+    let vs ← if ks.length == vs.length + 1 && (ks.length == 1 || !vs.isEmpty) && (← acceptSym ":")
+      then pure (vs ++ [← expr n]) else pure vs
+    unless vs.isEmpty || vs.length == ks.length do fail "expected ':' in a dictionary literal"
     if ← acceptSym "," then braces n ks vs else
       expectSym "}"
-      return .call dictCall (ks ++ vs)
+      return bracesCall ks vs
 
 /-- Reads expressions separated by commas, up to the closing symbol
 `close`. -/
@@ -407,16 +453,6 @@ def annotation (fuel : Nat) : P Ty :=
     if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
     ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
-
-/-- Keep the enclosing type of a `Self` operand separate from the
-source spelling. Replacing it by a bare name would let a local hide
-that type. The separator cannot occur in a source name or index, and
-prevents tagging the same expression twice. -/
-def indexWithSelf (owner s : Name) : Name :=
-  if s.contains 'S' && indexSpelling s &&
-      (lex s).toOption.any (fun ts => ts.any (·.tok == .ident "Self")) then
-    s ++ "$" ++ owner
-  else s
 
 /-- Read the saved subscript and recover the type denoted by `Self`
 if present. A bare `List` or `Array` in a scalar expression can only
