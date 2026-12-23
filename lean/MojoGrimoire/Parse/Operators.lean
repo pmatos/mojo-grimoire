@@ -55,6 +55,23 @@ def acceptOp (ops : List (String × BinOp)) : P (Option BinOp) := do
     | none => pure none
   | _ => pure none
 
+/-- The compiler's keywords that cannot start an expression: those of
+`TokenKinds.def` that `isPrimaryExprStart` (`ParserExprs.cpp`) leaves out.
+Every other name can. -/
+def nonOperandKeywords : List String :=
+  ["and", "as", "assert", "break", "case", "class", "continue", "del", "elif", "else",
+   "except", "finally", "for", "from", "global", "if", "import", "in", "is", "match",
+   "nonlocal", "or", "pass", "raise", "return", "struct", "trait", "try", "while", "with",
+   "yield", "__extension", "__mlir_region", "__match", "__enum"]
+
+/-- Whether the token `t` can start an expression, by the compiler's
+`isPrimaryExprStart`, less `.`. Of its symbols, the lexer reads only these. -/
+def startsOperand : Tok → Bool
+  | .int _ | .float _ | .str _ => true
+  | .ident x => !nonOperandKeywords.contains x
+  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
+  | .newline | .indent _ | .dedent => false
+
 /-- The callee of `is` or `is not`, read if the operator is there. -/
 def acceptIs : P (Option Name) := do
   unless ← acceptKw "is" do return none

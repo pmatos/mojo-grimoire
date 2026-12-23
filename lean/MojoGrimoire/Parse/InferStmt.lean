@@ -109,7 +109,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | some (raw, e, _) =>
       if borrowedIterator t' then
         let e := iteratorOrigin false e
-        let e := if t matches .listIter _ (.view .reading) then readingView e else e
+        let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
         (.refDecl x e, { env.push x t' with fixed })
       else (.decl x t' (some (standing prog t raw e)), env.push x t')
@@ -179,8 +179,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | some (_, op) =>
       let ⟨p', t, _⟩ := inferPlace prog env p
       if t == some .string && op == .add then
-        let rhs := (inferExpr prog env .string e).1
-        (.expr (stringCall "+=" (stringReceiver p') [rhs]).1, env)
+        let (rhs, u) := inferExpr prog env .string e
+        (.expr (receiverCall t "+=" (stringReceiver p') [rhs] (ts := [u])).1, env)
       else if op == .mul && textTy t then
         let callee := textMulInPlace (t matches some (.str _))
         (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)

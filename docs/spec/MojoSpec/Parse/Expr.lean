@@ -56,17 +56,6 @@ after an operator expression in parentheses. Any other value has none,
 and the program is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
-*Definition: tokens that start an operand.* A token can start an
-expression when it is a number or a string literal, one of the symbols
-`+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
-keywords `and`, `as`, `assert`, `break`, `case`, `class`,
-`continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
-`global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
-`raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
-:::
-
 :::readable MojoGrimoire.Parse.atListField
 *Definition: a field of `List`.* After the prelude name `List`, a field is next when
 `.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
@@ -95,8 +84,9 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
-*Definition: expressions.*
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces MojoGrimoire.Parse.keywordIndex
+*Definition: expressions.* An index that has a name may be a slice, as in
+`s[byte=1:3]`.
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
@@ -178,10 +168,6 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
-
-MojoGrimoire.Parse.startsOperand 13913076104536322388
-
 MojoGrimoire.Parse.stringRest 18255458067004723072
 
 MojoGrimoire.Parse.expr 15177541071817879316
@@ -198,7 +184,7 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 6324472550562711958
+MojoGrimoire.Parse.trailers 7735619118563540633
 
 MojoGrimoire.Parse.primary 6639278487920205108
 
@@ -209,7 +195,7 @@ MojoGrimoire.Parse.sliceBound 12524558909309915137
 
 MojoGrimoire.Parse.Term.asPlace 16264334522822221062
 
-MojoGrimoire.Parse.annotation 3754713262587861387
+MojoGrimoire.Parse.annotation 1230914507192336700
 
 
 MojoGrimoire.Parse.atListField 15062524428773369965
@@ -227,7 +213,7 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 7035561193437032008
+MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 18419277342589371968
 
@@ -240,4 +226,6 @@ MojoGrimoire.Parse.comparand 5296520794195784176
 MojoGrimoire.Parse.compareRest 1853366384269718739
 
 MojoGrimoire.Parse.chainLinks 14706334559303598642
+
+MojoGrimoire.Parse.keywordIndex 16745557508899711649
 ```

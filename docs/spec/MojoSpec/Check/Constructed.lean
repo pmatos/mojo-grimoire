@@ -87,8 +87,30 @@ reached through a reference. Moving a field into a sibling field
 leaves the two places disjoint.
 :::
 
+:::readable MojoGrimoire.Check.givesView MojoGrimoire.Check.writtenArgs MojoGrimoire.Check.operandShapes
+*Rule: a view as an operand.* A view that is passed borrows what it shows, although it is
+itself passed by value. So `s = String(s.strip())` fails with `argumentExclusivity`: the call
+builds the new text in `s` while it reads the old one. The same holds for a view of a list,
+as in `xs = List(xs[1:])`. A view in a call inside an argument is no operand of the outer
+call: `s = String(String(s.strip()))` is accepted.
+:::
+
+:::readable MojoGrimoire.Check.wholeArgs MojoGrimoire.Check.callCanRaise
+*Exceptions.* The result is built elsewhere, and then moved to `p`, in two cases. In one, the
+call can raise, since `p` keeps its value when it does. In the other, `p` as a whole, or what
+holds it, is an argument to read, as in `s = f(s, s.strip())`. An operation on a text takes
+only its first operand so and the others as views: `s = s + s.strip()` is accepted and
+`s = s.strip() + s` is not.
+:::
+
+:::readable MojoGrimoire.Check.textOperands
+*Operands that are views.* An operation on a text takes each text after the first
+as a view, so `t = s.replace(" ", t)` fails: the result is built in `t` while the
+operation reads it. `ascii` takes only a view, and `format` its arguments as they are.
+:::
+
 ```pins
-MojoGrimoire.Check.checkStringDestination 16262838159814107882
+MojoGrimoire.Check.checkStringDestination 18066512653907774625
 
 MojoGrimoire.Check.placeShapes 5416031631883292534
 
@@ -96,9 +118,9 @@ MojoGrimoire.Check.refShapes 289506485003089563
 
 MojoGrimoire.Check.shapesOverlap 7776769054144881637
 
-MojoGrimoire.Check.checkConstructed 1456227588129336084
+MojoGrimoire.Check.checkConstructed 1205951835317680777
 
-MojoGrimoire.Check.borrowingArgs 14443885784011770647
+MojoGrimoire.Check.borrowingArgs 3749414395298291138
 
 MojoGrimoire.Check.changedArgs 15824785929801419051
 
@@ -107,4 +129,16 @@ MojoGrimoire.Check.consumedArgs 8755673300956428532
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
 MojoGrimoire.Check.wholeOrigin 2433083551232660984
+
+MojoGrimoire.Check.givesView 53784125127073007
+
+MojoGrimoire.Check.writtenArgs 6514691763773392319
+
+MojoGrimoire.Check.operandShapes 1583414333155282070
+
+MojoGrimoire.Check.wholeArgs 1771511371809708570
+
+MojoGrimoire.Check.callCanRaise 6611878528913031261
+
+MojoGrimoire.Check.textOperands 16261168224041108233
 ```

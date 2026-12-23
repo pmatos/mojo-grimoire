@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Core.TextView
 
 /-!
 The methods of a view (#1225), Mojo's `Span`: a small value that names
@@ -65,6 +66,7 @@ it `read`, as they change no part of the view itself. -/
 def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
   let self := Ty.listIter t k
   let read : Param := ⟨.read, "self", self⟩
+  if isTextSpan self && !["__iter__", "$moveIterator", "copy", "$reading"].contains m then none else
   match k, m with
   | .view _, "__iter__" | .view _, "$moveIterator" | .view _, "copy" =>
     some ⟨some { read with conv := .ref }, [], self, some ["self"], false⟩
