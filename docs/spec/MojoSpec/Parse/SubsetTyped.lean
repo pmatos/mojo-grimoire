@@ -78,7 +78,7 @@ MojoGrimoire.Parse.inOperatorResult 2366035771868669338
 
 MojoGrimoire.Parse.writeOutside 13351571066761788245
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 16564207071388422532
+MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 

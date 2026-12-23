@@ -108,7 +108,7 @@ MojoGrimoire.Comptime.conforms 5787384768636017551
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 10579308021901457169
+MojoGrimoire.Comptime.callStep 7511750859014942162
 
-MojoGrimoire.Comptime.exprStep 14464773263490318022
+MojoGrimoire.Comptime.exprStep 1048610292676664919
 ```

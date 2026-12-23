@@ -30,9 +30,9 @@ that its call gives it.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 385531501193931029
+MojoGrimoire.Check.funRefTy 9411484412922031197
 
-MojoGrimoire.Check.valueAt 1430209596189013309
+MojoGrimoire.Check.valueAt 16010846027042022602
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 

@@ -78,7 +78,7 @@ function type does.
 :::
 
 ```pins
-MojoGrimoire.Check.funTy 17661297558085355100
+MojoGrimoire.Check.funTy 4271682319351791231
 
 MojoGrimoire.Check.fnParamList 88369794800702570
 
@@ -94,7 +94,7 @@ MojoGrimoire.Check.fnParamsConvert 16336728071945060020
 
 MojoGrimoire.Check.fnConverts 5380705042433383725
 
-MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
+MojoGrimoire.Check.fnConverts_of_notFn 13373561965027001978
 
 MojoGrimoire.Check.fnConverts_int 8995305413423217931
 
@@ -104,7 +104,7 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 8032218730512518889
+MojoGrimoire.Check.nameConverts 2555537093984420396
 
 MojoGrimoire.Check.paramsRenamed 2224136646645580364
 

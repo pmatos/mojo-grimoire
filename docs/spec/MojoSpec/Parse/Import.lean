@@ -60,11 +60,11 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 
 MojoGrimoire.Parse.moduleName 545347457191048276
 
-MojoGrimoire.Parse.importedNames 2211857713731931880
+MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 10293987953995952293
+MojoGrimoire.Parse.importable 14387297357916932501
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

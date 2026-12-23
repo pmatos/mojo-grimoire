@@ -84,7 +84,7 @@ MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
 MojoGrimoire.Check.checkConventions 6960344558851238152
 
-MojoGrimoire.Check.checkParamOrder 5509541749011865124
+MojoGrimoire.Check.checkParamOrder 9849725628267514875
 
 MojoGrimoire.Check.memberParam 11740767501413871920
 

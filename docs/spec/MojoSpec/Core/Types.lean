@@ -289,7 +289,7 @@ MojoGrimoire.Core.Name.keywords 16705694696628628281
 
 MojoGrimoire.Core.Name.isStructName 333205970629894182
 
-MojoGrimoire.Core.Ty 7738483193480295133
+MojoGrimoire.Core.Ty 16796035219467713232
 
 MojoGrimoire.Core.hiddenTy 14935599371562778402
 
@@ -329,7 +329,7 @@ MojoGrimoire.Core.FnParams.hidden 7514722358400523366
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 11775761013603454821
+MojoGrimoire.Core.Ty.reprTerm 14597848096336620258
 
 MojoGrimoire.Core.FnParams.reprTerm 16595888365388929767
 
@@ -343,9 +343,9 @@ MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
 MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 
-MojoGrimoire.Core.Ty.ind 9624575082441912359
+MojoGrimoire.Core.Ty.ind 17689221694077236596
 
-MojoGrimoire.Core.FnParams.ind 6400761189152211569
+MojoGrimoire.Core.FnParams.ind 11724309391233600871
 
 MojoGrimoire.Core.literalTy 14173418266466173109
 

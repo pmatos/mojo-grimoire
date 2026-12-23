@@ -143,7 +143,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 4035400018741268256
+MojoGrimoire.Parse.ty 8950155094358124284
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -158,8 +158,6 @@ MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 MojoGrimoire.Parse.fnParams 1373579008691090495
 
 MojoGrimoire.Parse.fnConv 5507441143185307144
-
-MojoGrimoire.Parse.fnEffects 15504852647934442225
 
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
@@ -183,7 +181,7 @@ MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.word 14161192423671903780
 
-MojoGrimoire.Parse.functionTrait 503136391294379316
+MojoGrimoire.Parse.functionTrait 3401585425185642271
 
 MojoGrimoire.Parse.textView 15546385681446800892
 

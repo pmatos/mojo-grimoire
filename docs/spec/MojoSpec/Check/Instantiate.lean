@@ -158,9 +158,9 @@ MojoGrimoire.Check.instStmtTemps 8852060856737418769
 
 MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
-MojoGrimoire.Check.instantiate 8137230615195428413
+MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 17556229752099709625
+MojoGrimoire.Check.checkInstBodies 11831296173471069116
 
 MojoGrimoire.Check.checkInst 958236323809724191
 

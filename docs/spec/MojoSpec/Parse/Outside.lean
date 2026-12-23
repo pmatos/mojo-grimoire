@@ -95,7 +95,7 @@ MojoGrimoire.Parse.outsideValueCall 8401396810017132692
 
 MojoGrimoire.Parse.outsideNested 15902236428740649290
 
-MojoGrimoire.Parse.isThin 6825994032613853426
+MojoGrimoire.Parse.isThin 12527225895785108232
 
 MojoGrimoire.Parse.nestedLine 1021986079433953231
 ```

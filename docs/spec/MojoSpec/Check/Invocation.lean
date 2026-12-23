@@ -103,7 +103,7 @@ MojoGrimoire.Check.callOrder 8785426352198096248
 
 MojoGrimoire.Check.writableArg 5339077418382903413
 
-MojoGrimoire.Check.checkWriting 153363755070388714
+MojoGrimoire.Check.checkWriting 7656806633224357636
 
 MojoGrimoire.Check.printable 16385775086804750166
 

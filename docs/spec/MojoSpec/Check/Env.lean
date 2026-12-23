@@ -277,7 +277,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 7971973577768511705
+MojoGrimoire.Check.validTy 11495101596347875093
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 

@@ -82,7 +82,7 @@ MojoGrimoire.Parse.walksTruths 1219734880488384945
 
 MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
 
-MojoGrimoire.Parse.ordersValues 13944155853866541104
+MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 

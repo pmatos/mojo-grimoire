@@ -156,7 +156,7 @@ MojoGrimoire.Check.arityMisfit 183623437602831817
 
 MojoGrimoire.Check.Fit 11003472406119733517
 
-MojoGrimoire.Check.extendShape 7846671643651418520
+MojoGrimoire.Check.extendShape 16716996214855975815
 
 MojoGrimoire.Check.extendParams 11275979340126317544
 

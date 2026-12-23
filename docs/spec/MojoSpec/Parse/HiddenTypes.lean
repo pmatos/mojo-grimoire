@@ -132,7 +132,7 @@ checks the type of an index.
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.markHidden 13024391561668376588
+MojoGrimoire.Parse.Ty.markHidden 9573775382989761409
 
 MojoGrimoire.Parse.Place.markHidden 5735979941035704234
 
@@ -164,13 +164,13 @@ MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
-MojoGrimoire.Check.checkValueCall 9861602198069956126
+MojoGrimoire.Check.checkValueCall 17851200460654927912
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
 MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
-MojoGrimoire.Parse.TyEnv.collectionUse 4580267709530305863
+MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
 MojoGrimoire.Parse.collectionApplication 8334072010343926445
 
@@ -202,7 +202,7 @@ MojoGrimoire.Parse.resolveCollections 15544632888403801724
 
 MojoGrimoire.Parse.FunDecl.withSelfSignature 7106216764225556981
 
-MojoGrimoire.Check.badParamOrder 5527174363296499037
+MojoGrimoire.Check.badParamOrder 5353927709105295613
 
-MojoGrimoire.Parse.Ty.withSelf 4454362375872075634
+MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
 ```
