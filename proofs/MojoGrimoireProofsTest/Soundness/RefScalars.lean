@@ -18,10 +18,10 @@ namespace MojoGrimoireTest.Soundness.RefScalars
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse MojoGrimoire.Soundness
 
 /-- The variable `x`, an `Int` that the function owns, in the cell `0`. -/
-private def plain : Binding := ⟨⟨0, []⟩, true, .int, false⟩
+private def plain : Binding := ⟨⟨0, []⟩, true, .int, false, none⟩
 
 /-- The variables after `ref r = x`, as running it gives them. -/
-private def withRef : Env := ("r", ⟨plain.ref, false, plain.ty, true⟩) :: [("x", plain)]
+private def withRef : Env := ("r", ⟨plain.ref, false, plain.ty, true, none⟩) :: [("x", plain)]
 
 /-- Running `ref r = x` gives `withRef`. -/
 example (prog : Program) (fuel : Nat) (m : Machine) :

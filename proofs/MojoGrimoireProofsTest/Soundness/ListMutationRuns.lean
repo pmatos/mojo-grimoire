@@ -18,7 +18,7 @@ private def listMutations : String :=
   "    var middle = 0\n    middle = xs.pop(1)\n    xs.pop()\n    print(xs[0], cursor, tail, middle)\n"
 
 #guard (parse listMutations).toOption.any fun p =>
-  p.funs.all FunDecl.sourceSyntax && p.funs.all (opFun p) && elabProgram p == p &&
+  p.funs.all FunDecl.sourceSyntax && p.funs.all (opFun p) && stripProgram (elabProgram p) == p &&
     MojoGrimoire.Interp.run p 1000 == .finished ["101 2 44 20"]
 
 end MojoGrimoireTest.Soundness.ListMutationRuns

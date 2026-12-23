@@ -56,7 +56,7 @@ private def lenOfLiteral : String :=
 #guard anyStmt binary fun | .print [.withDrops (.binary .add ..) [.var "p", .var "q"] [] []] => true | _ => false
 #guard rechecks binary
 #guard anyStmt shortCircuit fun
-  | .ifElse (.withDrops (.binary .and _ (.withDrops (.binary ..) [.var "p"] [] [])) [] [] [.var "p"]) .. => true
+  | .ifElse (.withDrops (.binary .and _ (.withDrops (.binary ..) [.var "p"] [] [])) [.var "b"] [] [.var "p"]) .. => true
   | _ => false
 #guard rechecks shortCircuit
 #guard rechecks lenOfLiteral

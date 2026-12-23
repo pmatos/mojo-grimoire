@@ -75,7 +75,7 @@ MojoGrimoire.Comptime.unknownIn 4915507254868261332
 
 MojoGrimoire.Comptime.notType 4832535411254205808
 
-MojoGrimoire.Comptime.typeOf 13978584208643014656
+MojoGrimoire.Comptime.typeOf 12589794044818846812
 
 MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
