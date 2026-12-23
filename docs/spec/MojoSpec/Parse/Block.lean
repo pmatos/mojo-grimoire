@@ -63,8 +63,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
 \end{array}`
 
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
-statement of a block on its own lines, $`\mathit{stmt}`, is an
-`if`, `while`, `for` or $`\mathit{line}`. The value after `return` or
+statement of a block on its own lines, $`\mathit{stmt}`, is one of the
+forms from $`\mathsf{if}` on or a $`\mathit{line}`. The value after `return` or
 `=` may be a tuple without parentheses, $`e, e` or $`e,` (`exprs`). The place $`p` written may be
 a call, `f(x) = e` or `s.m() += e`, which writes through the reference
 the call returns. A block follows

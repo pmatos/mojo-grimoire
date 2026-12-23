@@ -327,9 +327,11 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
+      let imported := importedFunctions.filter fun f =>
+        st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, decorators := st.decorators }
+        constants := st.constants, decorators := st.decorators, imported }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
@@ -342,8 +344,9 @@ holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := afterModuleDocstring toks, lines := [], bodies := [], imports := importsOf toks }
+    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

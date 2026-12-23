@@ -45,6 +45,23 @@ def splitKeyword : Expr → Option Name × Expr
     | none => (none, .call f [e])
   | e => (none, e)
 
+/-- The start of the name of a callee that `givenCallee` makes. -/
+def givenPrefix : String := "$given "
+
+/-- The callee of a call of the library's function `f` whose last arguments
+fill the parameters `xs`, those that only a keyword reaches. The parameters
+that the call leaves out are then known. -/
+def givenCallee (xs : List Name) (f : Name) : Name :=
+  if xs.isEmpty then f else givenPrefix ++ ",".intercalate xs ++ " " ++ f
+
+/-- The parameters that the last arguments of a call of `f` fill, and the
+function that it calls (`givenCallee`). -/
+def givenNames (f : Name) : List Name × Name :=
+  if !f.startsWith givenPrefix then ([], f) else
+  match (f.drop givenPrefix.length).toString.splitOn " " with
+  | [xs, g] => (xs.splitOn ",", g)
+  | _ => ([], f)
+
 /-- The callee that stands for the indices of a subscript, when they are
 several or one is given by keyword. -/
 def indicesCall : Name := "$indices"
