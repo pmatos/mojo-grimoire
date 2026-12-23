@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.PreludeNames
 
 /-!
 Reading a place as a value, and transferring the value out of it, Mojo's
@@ -72,11 +73,14 @@ def noOwnOrigin (p : Place) : CheckM Bool := do
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
-the struct is no list (`notAList`). -/
+the struct is no list (`notAList`). The name of a type is no variable, but
+stands for what is known at compile time (`transferFromConstant`, #1814). -/
 def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
   | .notAList (.struct s) =>
     if p matches .index .. && hasMethod prog (.struct s) "__getitem__" then .transferFromElement p
     else .notAList (.struct s)
+  | .unknownVariable x =>
+    if p == .var x && ((findStruct prog x).isSome || preludeTypes.contains x) then .transferFromConstant p else .unknownVariable x
   | e => e
 
 /-- Rejects `p^` inside a place whose own value is not moved, when the value

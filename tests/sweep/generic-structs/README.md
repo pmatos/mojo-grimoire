@@ -67,17 +67,6 @@ points below are what the written-out form does not show.
 `Pair[T, U]`, generic functions over them, and constants of a struct type.
 The others are named for what they show.
 
-## Errors with no class yet
-
-`diagnostics.json` has no class for these messages, so the probes record
-none. The model's change needs a class, or a ruling, for each
-([the classes](../../../docs/decisions/conformance-classes.md)).
-
-| Message | Probes |
-|---|---|
-| function instantiation failed: constraint failed: M | `ct_member_assert_bad` |
-| '…' has no free parameters; remove the extra binding | `plain_subscript` |
-
 ## Status
 
 As in [comptime](../comptime/README.md#status). This folder holds 112 probes.

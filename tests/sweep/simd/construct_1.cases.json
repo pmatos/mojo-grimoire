@@ -35,9 +35,9 @@
 {"name": "c_ctor_vecw", "statements": ["var v = SIMD[DType.int16, 4](1, 2, 3, -4)\nprint(SIMD[DType.int16, 8](v))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
 {"name": "c_ctor_vecn", "statements": ["var v = SIMD[DType.int16, 4](1, 2, 3, -4)\nprint(SIMD[DType.int16, 2](v))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in initialization"},
 {"name": "c_bool", "statements": ["print(SIMD[DType.bool, 2](True, False))"], "outcome": "finished", "stdout": ["[True, False]"]},
-{"name": "c_bool_splat", "statements": ["print(SIMD[DType.bool, 4](True))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: must be a scalar; use the `fill` keyword instead for explicit splatting"},
+{"name": "c_bool_splat", "statements": ["print(SIMD[DType.bool, 4](True))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: must be a scalar; use the `fill` keyword instead for explicit splatting"},
 {"name": "c_bool_fill", "statements": ["print(SIMD[DType.bool, 4](fill=True))"], "outcome": "finished", "stdout": ["[True, True, True, True]"]},
-{"name": "c_bool_ann", "statements": ["var x: SIMD[DType.bool, 4] = True\nprint(x)"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: must be a scalar; use the `fill` keyword instead for explicit splatting"},
+{"name": "c_bool_ann", "statements": ["var x: SIMD[DType.bool, 4] = True\nprint(x)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: must be a scalar; use the `fill` keyword instead for explicit splatting"},
 {"name": "c_bool_var", "statements": ["var b = True\nprint(SIMD[DType.bool, 4](fill=b))"], "outcome": "finished", "stdout": ["[True, True, True, True]"]},
 {"name": "c_bool_int", "statements": ["print(SIMD[DType.bool, 4](1, 0, 1, 2))"], "outcome": "finished", "stdout": ["[True, False, True, True]"]}
 ]}

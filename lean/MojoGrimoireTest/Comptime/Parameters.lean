@@ -102,7 +102,7 @@ def f[n: Int]():
 def main():
     f[1]()
 "
-  "unclassed" "f"
+  "unprovenConstraint" "f"
 
 -- A value that is no constant.
 #guard rejected "def f[n: Int]():
