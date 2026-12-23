@@ -47,5 +47,5 @@ MojoGrimoire.Parse.fromNames 16134141448555369316
 
 MojoGrimoire.Parse.importForm 8165718243545457770
 
-MojoGrimoire.Parse.readImport 14017603720034441469
+MojoGrimoire.Parse.readImport 9867161492861528882
 ```

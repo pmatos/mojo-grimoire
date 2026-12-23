@@ -46,7 +46,7 @@ MojoGrimoire.Parse.indexSpelling 8265396238364557984
 
 MojoGrimoire.Parse.scalarIndex 11567165398637759224
 
-MojoGrimoire.Parse.collectionArgument 12701246642429822215
+MojoGrimoire.Parse.collectionArgument 12654000235639664486
 
 MojoGrimoire.Parse.collectionApplication 7835032355407247651
 ```

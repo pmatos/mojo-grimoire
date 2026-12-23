@@ -27,7 +27,7 @@ path.
 
 ```pins
 
-MojoGrimoire.Comptime.widen 5593120534017002893
+MojoGrimoire.Comptime.widen 4024873194003047581
 
 MojoGrimoire.Comptime.withFacts 10297001986633744579
 

@@ -72,4 +72,34 @@ program or of the prelude has it.
 :::
 
 ```pins
+
+MojoGrimoire.Check.Decorated 2365297727210946960
+
+MojoGrimoire.Check.argCount 2224788494273263853
+
+MojoGrimoire.Check.knownDecorators 3126493026946179126
+
+MojoGrimoire.Check.checkDeprecated 16280501460266211945
+
+MojoGrimoire.Check.checkLevel 7303114855053248715
+
+MojoGrimoire.Check.checkFunctionDecorator 423909741928015367
+
+MojoGrimoire.Check.checkStructDecorator 5186541910525488645
+
+MojoGrimoire.Check.checkDecorators 10146840579295992688
+
+MojoGrimoire.Check.checkUnknownDecorators 16952986043242883481
+
+MojoGrimoire.Check.dropBrackets 15940569977535327236
+
+MojoGrimoire.Check.decoratorsOf 10275260859648602075
+
+MojoGrimoire.Check.declaresName 9008938865896289670
+
+MojoGrimoire.Check.decoratorErrors 974637944321371535
+
+MojoGrimoire.Check.unknownDecorators 3961390231843368628
+
+MojoGrimoire.Check.allDecorators 11751883159134575558
 ```

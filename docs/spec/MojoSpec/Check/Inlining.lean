@@ -42,4 +42,16 @@ none but $`\mathsf{main}` has the symbol `main`.
 :::
 
 ```pins
+
+MojoGrimoire.Check.InstBodies 2602509785113115280
+
+MojoGrimoire.Check.placeDecorators 1162571065985749483
+
+MojoGrimoire.Check.circling 17434199536261731459
+
+MojoGrimoire.Check.checkInlining 2181908405454535120
+
+MojoGrimoire.Check.exports 12743639109741597466
+
+MojoGrimoire.Check.checkExports 18193952513345054104
 ```

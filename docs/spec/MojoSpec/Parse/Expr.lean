@@ -193,7 +193,7 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 3018486611693813392
 
-MojoGrimoire.Parse.primary 5842738856503990214
+MojoGrimoire.Parse.primary 2692727239671571334
 
 
 MojoGrimoire.Parse.exprList 8653207499783105768
@@ -209,7 +209,7 @@ MojoGrimoire.Parse.atListField 520547771868577349
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 8760256275202080923
+MojoGrimoire.Parse.writtenIndex 3721376964809909758
 
 
 MojoGrimoire.Parse.arith 6809656276786568183

@@ -45,4 +45,20 @@ any order.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.decoratorArg 4111192909708218605
+
+MojoGrimoire.Parse.decoratorArgs 10555934297435664734
+
+MojoGrimoire.Parse.outsideDecorators 13243760370168114256
+
+MojoGrimoire.Parse.decorators 3561689214621769052
+
+MojoGrimoire.Parse.takeDecorator 4600200474579561497
+
+MojoGrimoire.Parse.MethodDecorators 238466206595499071
+
+MojoGrimoire.Parse.methodDecorators 3985004509786611844
+
+MojoGrimoire.Parse.valueDecorators 12400285646941629476
 ```

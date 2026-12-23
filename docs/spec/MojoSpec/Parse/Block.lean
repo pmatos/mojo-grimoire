@@ -132,15 +132,15 @@ name declares a constant, which is described with the constants of a file.
 :::
 
 ```pins
-MojoGrimoire.Parse.block 4712237246061670077
+MojoGrimoire.Parse.block 11102632079585298964
 
-MojoGrimoire.Parse.simpleStmt 777399310269037770
+MojoGrimoire.Parse.simpleStmt 6800237473431549830
 
 MojoGrimoire.Parse.exprTail 1224171663452724239
 
-MojoGrimoire.Parse.simpleStmts 16238871425168647177
+MojoGrimoire.Parse.simpleStmts 14603046752047802763
 
-MojoGrimoire.Parse.stmt 16141909149386758844
+MojoGrimoire.Parse.stmt 11809456703860587810
 
 MojoGrimoire.Parse.ifRest 998711355166700752
 

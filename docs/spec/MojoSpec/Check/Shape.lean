@@ -95,7 +95,7 @@ MojoGrimoire.Check.initReceiver 8338206482109659804
 
 MojoGrimoire.Check.checkInitShape 13108319361582453343
 
-MojoGrimoire.Check.checkDeinitShape 14657231759581957107
+MojoGrimoire.Check.checkDeinitShape 4881328751053443617
 
 MojoGrimoire.Check.checkDeinitDecls 17110267475815157502
 

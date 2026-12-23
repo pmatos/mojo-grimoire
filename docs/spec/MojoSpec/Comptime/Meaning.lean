@@ -54,7 +54,7 @@ MojoGrimoire.Comptime.madeMark 9645416637153815469
 
 MojoGrimoire.Comptime.madeInit 17735497745718063843
 
-MojoGrimoire.Comptime.makeStruct 9051710835638652297
+MojoGrimoire.Comptime.makeStruct 4354722790205154399
 
 MojoGrimoire.Comptime.shownField? 13151123624387481665
 

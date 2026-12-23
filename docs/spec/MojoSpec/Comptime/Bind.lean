@@ -35,7 +35,7 @@ MojoGrimoire.Comptime.Suffix 1107022202462447702
 
 MojoGrimoire.Comptime.suffixes 11953044838979467221
 
-MojoGrimoire.Comptime.nameParts 18200656224511378878
+MojoGrimoire.Comptime.nameParts 9667304188318320558
 
 MojoGrimoire.Comptime.BracketArg.isOpen 4110545501225550809
 
