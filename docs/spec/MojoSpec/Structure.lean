@@ -31,6 +31,7 @@ import MojoSpec.Core.StringCase
 import MojoSpec.Core.StringAffix
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
+import MojoSpec.Core.Foreign
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
@@ -173,6 +174,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.StringFormat "String templates" MojoSpec.Core.StringFormat (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 

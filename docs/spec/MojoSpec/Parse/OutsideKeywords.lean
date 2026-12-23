@@ -17,7 +17,8 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-Some uses of keywords and markers are not specified yet.
+Some uses of keywords and markers, and some calls of C functions, are not
+specified yet.
 
 :::readable MojoGrimoire.Parse.outsideKeyword
 *Rule: the standard library.* An argument given to a function or a method of
@@ -30,6 +31,13 @@ parameters is outside the subset.
 parameters used as a value is outside the subset, and so is a call of a
 function value whose arguments have effects and stand in another order than
 that of the parameters.
+:::
+
+:::readable MojoGrimoire.Parse.foreignOutside MojoGrimoire.Parse.resultUnused
+*Limit: calls of C functions.* A call of a C function is outside the subset
+when it passes or takes a value whose kinds are not specified. So is a use of a
+result of the type `NoneType`. A statement that calls the function for nothing
+is no use of it.
 :::
 
 :::readable MojoGrimoire.Parse.indicesOutside

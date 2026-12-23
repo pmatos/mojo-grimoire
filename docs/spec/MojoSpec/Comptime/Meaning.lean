@@ -15,11 +15,10 @@ open MojoSpecSite
 of its fields. To make it, no initializer of the program runs.
 :::
 
-:::readable MojoGrimoire.Comptime.literalText? MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
+:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
-variable is. A string literal, or several joined with `+`, is a value of
-`StaticString`, and no computed string is one. Where the values of parameters
+variable is. Where the values of parameters
 are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::

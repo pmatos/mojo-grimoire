@@ -9,6 +9,7 @@ import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
 import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
+import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
 import MojoSpec.Interp.NumberCalls
@@ -62,6 +63,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Range "Range values" MojoSpec.Interp.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Thunk "Running a call of a value" MojoSpec.Interp.Thunk (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
 
