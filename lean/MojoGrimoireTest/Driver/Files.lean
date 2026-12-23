@@ -33,13 +33,16 @@ private def runFiles (fs : List (String × List String)) : Result :=
   let nodes := fs.map (fun (p, ls) => (path p, FileNode.file ("\n".intercalate ls))) ++ dirs.eraseDups.map (·, .directory)
   match joinFiles ⟨nodes, path (fs.head?.map (·.1) |>.getD "")⟩ with
   | .error e => ofLink e
-  | .ok j => match j.parse with
+  | .ok j =>
+    let rejected (r : Rejection) : Result := match (unknownName r.error).bind j.errorOf with
+      | some e => ofLink e
+      | none => .rejected (CheckError.className r.error)
+    match j.parse with
+    | .error (.rejected r) => rejected r
     | .error _ => .other
     | .ok prog => match run prog 100000 with
       | .finished out => .prints out
-      | .rejected r => match (unknownName r.error).bind j.errorOf with
-        | some e => ofLink e
-        | none => .rejected (CheckError.className r.error)
+      | .rejected r => rejected r
       | _ => .other
 
 private def f (n : Nat) : List String := ["def f() -> Int:", s!"    return {n}"]
@@ -83,6 +86,44 @@ private def main (body : List String) : List String := "def main():" :: body.map
     ("a", ["def g(p: List[Int]) -> Int:", "    var n = List[Int]()", "    return len(p) + len(n)"])] == .prints ["1"]
 #guard runFiles [("main", ["from a import *"] ++ main ["print(len([1]))"]),
     ("a", ["def len(x: List[Int]) -> Int:", "    return 7"])] == .prints ["7"]
+#guard runFiles [("main", ["from a import g"] ++ main ["print(g(), len(List[Int]()))"]),
+    ("a", ["@fieldwise_init", "struct List:", "    var n: Int", "def g() -> Int:", "    return List(4).n"])] ==
+  .prints ["4 0"]
+
+-- What a name imported by the main file says of itself is checked at the
+-- import, before the bodies that follow it, and its body after them
+-- (`imported_turn_*`).
+private def wrongType : List String := main ["var s: Int = \"a\""]
+#guard runFiles [("main", "from a import g" :: wrongType), ("a", ["def g(x: Zz) -> Int:", "    return 1"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", "from a import g" :: wrongType), ("a", ["def g(x: Int) -> Int:", "    return zz"])] ==
+  .rejected "typeMismatch"
+#guard runFiles [("main", "from a import S" :: wrongType), ("a", ["struct S(Zz):", "    var n: Int"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", "from a import N" :: main ["print(zz)"]), ("a", ["comptime N: Int = \"a\""])] ==
+  .rejected "typeMismatch"
+
+-- A wrong `from` import in a `comptime if` is no error until its name is
+-- used, and a wrong `import` is (`imported_comptime_*`).
+#guard runFiles [("main", main ["comptime if True:", "    from nope import f", "print(1)"])] == .prints ["1"]
+#guard runFiles [("main", main ["comptime if False:", "    import nope", "print(1)"])] ==
+  .linkError .invalidImport "main.mojo" 3
+
+-- An unused constant of an imported function is not checked, and what a
+-- constant calls is reached only through a use of it (`imported_const_*`).
+#guard runFiles [("main", "from a import g" :: main ["g()"]),
+    ("a", ["def g():", "    comptime N = zz", "    print(1)"])] == .prints ["1"]
+private def noValue : List String := ["def g() -> Int:", "    var x: Int", "    return x", "comptime N = g()"]
+#guard runFiles [("main", "from a import N" :: main ["print(1)"]), ("a", noValue)] == .prints ["1"]
+#guard runFiles [("main", "from a import N" :: main ["comptime K = N", "print(1)"]), ("a", noValue)] ==
+  .rejected "uninitializedUse"
+
+-- A branch that a `comptime if` does not choose reaches what it calls, and
+-- one that an `if` never takes does not (`reach_comptime_if`, `reach_const_if`).
+#guard runFiles [("main", "from a import g" :: main ["comptime if False:", "    print(g())"]), ("a", noValue)] ==
+  .rejected "uninitializedUse"
+#guard runFiles [("main", "from a import g, M" :: main ["if M == 1:", "    print(g())"]),
+    ("a", noValue ++ ["comptime M = 2"])] == .prints []
 
 -- An import in a function hides the file's name until the function ends
 -- (`local_shadow`).

@@ -58,9 +58,41 @@ abbrev Join := StateT WalkState Link
 /-- Runs the renaming `w` in the file `r`. -/
 def inFile {α : Type} (r : ReadModule) (w : Walk α) : Join α := w.run r
 
-/-- The tokens of the main file `r`: each declaration, and for a `from`
-import whose name is wrong the error at its place, then those of its local
-imports. -/
+/-- What a `from` import of the main file checks at its place of the
+declaration `i` of the file that is read: the value of a constant, the
+signature of a function, or the traits of a struct. Each stands as a
+declaration of its own, the `n`th (`importedCheck`): a constant at the line
+`line` of the import, and any other at its own line. -/
+def importTurn (line n : Nat) (i : Item) : Walk (List Token) := do
+  let .declares kind x := i.form | return []
+  let mark := (← get).mark
+  let r ← read
+  let full := joinedName mark r.number x
+  let name := importedCheck mark full n
+  let at_ (ts : List Tok) : List Token := ts.map (⟨·, line⟩)
+  let body := at_ [.ident "while", .ident "True", .sym ":", .ident "pass", .newline, .dedent]
+  let function (header : List Token) : List Token :=
+    (header ++ at_ [.sym ":", .newline, .indent 4] ++ body).map (⟨·.tok, r.offset + i.line⟩)
+  match kind, (afterDecorators i.tokens.length i.tokens).drop 1 with
+  | _, [] => return []
+  | .constant, _ :: rest =>
+    if rest.head?.map (·.tok) == some (.sym "[") then return []
+    return at_ [.ident "comptime", .ident name, .sym "=", .ident full, .newline]
+  | .function, ⟨.ident y, _⟩ :: rest =>
+    if x != y then return []
+    let header := at_ [.ident "def", .ident x] ++ (splitOutside (· == .sym ":") 0 [] rest).1
+    return function (← renameLines (some fun _ => name) [] (header ++ at_ [.newline])).1.dropLast
+  | .struct, _ :: ⟨.sym "(", _⟩ :: rest =>
+    let traits := (splitGroup rest).1.map fun t => if t.tok == .sym "," then { t with tok := .sym "&" } else t
+    let bounds ← renameUses [] traits
+    if bounds.isEmpty then return []
+    return function (at_ [.ident "def", .ident name, .sym "[", .ident "T", .sym ":"] ++ bounds ++
+      at_ [.sym "]", .sym "(", .sym ")"])
+  | _, _ => return []
+
+/-- The tokens of the main file `r`: each declaration; for each name of a
+`from` import what is checked there (`importTurn`), or the error at its place
+when the name is wrong; then the errors of its local imports. -/
 def joinMain (r : ReadModule) : Join (List Token) := do
   let mut out : Array Token := #[]
   for i in r.items do
@@ -69,7 +101,13 @@ def joinMain (r : ReadModule) : Join (List Token) := do
     | .imports (.names _ ns) =>
       for (n, k) in ns do
         match ← inFile r (attempt (lookupName linkFuel r.found (k.getD n) false [])) with
-        | .ok (some (.declared f x)) => modify fun s => { s with needed := (f, x) :: s.needed }
+        | .ok (some (.declared f x)) =>
+          modify fun s => { s with needed := (f, x) :: s.needed }
+          if let some (file, _) := (← getThe LinkState).read.find? (·.1.number == f) then
+            if f != 0 then
+              for d in file.items do
+                if let .declares _ y := d.form then
+                  if y == x then out := out ++ (← inFile file (importTurn i.line out.size d)).toArray
         | .ok _ => pure ()
         | .error e => out := out ++ (errorItem i.line (← inFile r (reportName e))).toArray
     | .imports _ => pure ()
