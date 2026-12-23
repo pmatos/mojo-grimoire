@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.numbered 13496917894778768211
 
 MojoGrimoire.Comptime.numberOf 15337222439964970910
 
-MojoGrimoire.Comptime.decide_ 15072930485875890363
+MojoGrimoire.Comptime.decide_ 2937523628910855081
 
 MojoGrimoire.Comptime.decided? 13000536208980074599
 

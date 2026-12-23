@@ -22,7 +22,9 @@ the end of the block, and they hide those of the file. Before it, the name
 still has its other meaning. A name that the block already binds is a
 `duplicate`, with the exceptions for imports at file scope. An import in a
 struct, a loop or an `if` is an `invalidImport`. An unknown module in an
-`import` is an error even when nothing uses it.
+`import` is an error even when nothing uses it. So is a wrong name of a `from`
+import in a function of the main file, but not one in a `comptime if` or
+`for`, whichever branch is chosen.
 :::
 
 :::readable MojoGrimoire.Parse.renameSimple
@@ -46,7 +48,7 @@ declaration of a file declares gets its own name (`joinedName`).
 
 ```pins
 
-MojoGrimoire.Parse.Block.bind 12507068485009338711
+MojoGrimoire.Parse.Block.bind 5387583389305351445
 
 MojoGrimoire.Parse.useOf 14785403994232472506
 
@@ -60,23 +62,23 @@ MojoGrimoire.Parse.renameHeader 10763616171826709605
 
 MojoGrimoire.Parse.importError 823433491185979580
 
-MojoGrimoire.Parse.renameImport 7891073770304943494
+MojoGrimoire.Parse.renameImport 12356348057810327112
 
-MojoGrimoire.Parse.renameSimple 4337344534911804268
+MojoGrimoire.Parse.renameSimple 9557226867745427363
 
 MojoGrimoire.Parse.blockWords 1592025435017594753
 
 MojoGrimoire.Parse.catchesType 4071637526107882783
 
-MojoGrimoire.Parse.renameCompound 7721947151975507147
+MojoGrimoire.Parse.renameCompound 6968275902241808740
 
-MojoGrimoire.Parse.renameLine 8113470628905564819
+MojoGrimoire.Parse.renameLine 16350231009933740736
 
-MojoGrimoire.Parse.renameLine.renameLineIn 17138893232748806153
+MojoGrimoire.Parse.renameLine.renameLineIn 3809015625858306308
 
 MojoGrimoire.Parse.renameDeclared 10543558639864034125
 
-MojoGrimoire.Parse.renameLines 17100866705912544535
+MojoGrimoire.Parse.renameLines 3390752401749814508
 
 MojoGrimoire.Parse.renameItem 7249994788089919191
 ```

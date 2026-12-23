@@ -18,11 +18,14 @@ already writes such a name (`freshMark`). Each line keeps its file and its
 place there.
 :::
 
-:::readable MojoGrimoire.Parse.Join MojoGrimoire.Parse.inFile MojoGrimoire.Parse.errorItem MojoGrimoire.Parse.joinMain
+:::readable MojoGrimoire.Parse.Join MojoGrimoire.Parse.inFile MojoGrimoire.Parse.errorItem MojoGrimoire.Parse.importTurn MojoGrimoire.Parse.joinMain
 *Rule: what the main file needs.* Every declaration of the main file belongs
 to the program. So does each declaration that a `from` import of the main file
 names, even when nothing uses it. A `from` import whose name is not found is
-an error at its place among the declarations.
+an error at its place among the declarations. The value of a constant that is
+imported by name, the signature of a function and the traits of a struct are
+checked at that place too, before what follows the import. Its body and its
+fields come later, with those of its file.
 :::
 
 :::readable MojoGrimoire.Parse.OtherFiles MojoGrimoire.Parse.joinOthers
@@ -55,15 +58,17 @@ MojoGrimoire.Parse.inFile 9826109273696018777
 
 MojoGrimoire.Parse.errorItem 5105117736279210786
 
-MojoGrimoire.Parse.joinMain 11207675226446055125
+MojoGrimoire.Parse.joinMain 1787725243833637861
 
 MojoGrimoire.Parse.OtherFiles 4851218308505766848
 
-MojoGrimoire.Parse.joinOthers 9535970519973233157
+MojoGrimoire.Parse.joinOthers 16219358877659493425
 
-MojoGrimoire.Parse.joinFiles 13978216170647626214
+MojoGrimoire.Parse.joinFiles 17348329259078453346
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 13619394548009555998
 
-MojoGrimoire.Parse.JoinedFiles.parse 9924036323113209566
+MojoGrimoire.Parse.JoinedFiles.parse 3452175673345683660
+
+MojoGrimoire.Parse.importTurn 10001877063544003104
 ```

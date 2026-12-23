@@ -45,6 +45,12 @@ def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) 
 code any more, makes. -/
 def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table c)
 
+/-- Whether the body being read is of a file that the main one imports. There,
+a constant of a function is checked only when something uses it. -/
+def inOtherFile : M Bool := do
+  let st ← get
+  pure ((st.reading.head?.bind (·.owner st.out)).any (ofOtherFile st.source.mark))
+
 /-- What a `comptime for` over `e` gives its variable at each round, and what
 checks `e`. -/
 def visitedType (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
@@ -77,7 +83,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
       let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
-      let ms ← ms.mapM fun (x, m) => do
+      let ms ← if ← inOtherFile then pure ms else ms.mapM fun (x, m) => do
         let m ← caught (force r sc m) fun e => do
           let mark ← marked e
           addExtra (.expr (.call mark []))
@@ -105,6 +111,10 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     let head : Expr := known.elim c .bool
     let a ← branch [claim] (fun rest => .ifElse head rest []) a
     let b ← if b.isEmpty then pure [] else branch [claim.otherwise] (fun rest => .ifElse head [.pass] rest) b
+    if let some k := known then
+      let st ← get
+      let place := (st.reading.head?.map (·.place st.out)).getD ""
+      set { st with unchosen := (place, if k then b else a) :: st.unchosen }
     goOn [.ifElse head a b]
   | .ifElse c a b => do
     let (n, c) := numberOf c

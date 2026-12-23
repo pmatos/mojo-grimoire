@@ -25,11 +25,13 @@ hold there, and whether it is itself computed at compile time. If it is, it may
 use no variable of the running program.
 :::
 
-:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody MojoGrimoire.Comptime.setBody
+:::readable MojoGrimoire.Comptime.Slot MojoGrimoire.Comptime.Task MojoGrimoire.Comptime.State MojoGrimoire.Comptime.M MojoGrimoire.Comptime.stubBody MojoGrimoire.Comptime.Slot.owner MojoGrimoire.Comptime.Slot.place MojoGrimoire.Comptime.setBody
 *Definition: the state of the expansion.* Expansion turns a program with
 compile-time code into one without. It keeps the program as written, the
 program that it becomes, the bodies that are still to be read, and what each
 constant was found to be. A body that is not read yet is one that never ends.
+The branches that a `comptime if` does not choose are kept too, since what they
+call counts as reached (`flowPart`).
 :::
 
 :::readable MojoGrimoire.Comptime.Stop MojoGrimoire.Comptime.reject MojoGrimoire.Comptime.outside MojoGrimoire.Comptime.freshName
@@ -72,13 +74,13 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 7205779355409968795
+MojoGrimoire.Comptime.State 17596703267758579573
 
 MojoGrimoire.Comptime.M 9513608282716759592
 
 MojoGrimoire.Comptime.stubBody 4254461102475744144
 
-MojoGrimoire.Comptime.setBody 16331812756107658216
+MojoGrimoire.Comptime.setBody 14309267178727226098
 
 MojoGrimoire.Comptime.Stop 6645912755175789973
 
@@ -86,11 +88,11 @@ MojoGrimoire.Comptime.reject 18143280037392461828
 
 MojoGrimoire.Comptime.outside 5191441769006389971
 
-MojoGrimoire.Comptime.freshName 15233594057726908119
+MojoGrimoire.Comptime.freshName 257437446550062344
 
-MojoGrimoire.Comptime.erroneous 5154780522620383687
+MojoGrimoire.Comptime.erroneous 2603871643101276340
 
-MojoGrimoire.Comptime.marked 13196957659309651966
+MojoGrimoire.Comptime.marked 10787658482837385138
 
 MojoGrimoire.Comptime.caught 10168225496088054660
 
@@ -102,13 +104,17 @@ MojoGrimoire.Comptime.State.table 16260329715704256519
 
 MojoGrimoire.Comptime.unknownNorm 3457076346250687119
 
-MojoGrimoire.Comptime.symbolFor 15590868313392802077
+MojoGrimoire.Comptime.symbolFor 10666021117320820273
 
 MojoGrimoire.Comptime.staticString 7413883479863408363
 
 MojoGrimoire.Comptime.boundedType 10411134203420991496
 
-MojoGrimoire.Comptime.addExtra 10272360814691728658
+MojoGrimoire.Comptime.addExtra 8917798077555372556
 
-MojoGrimoire.Comptime.takeExtra 5559538028392419205
+MojoGrimoire.Comptime.takeExtra 18009784999788751278
+
+MojoGrimoire.Comptime.Slot.owner 8472253645658382896
+
+MojoGrimoire.Comptime.Slot.place 15757940357710533830
 ```

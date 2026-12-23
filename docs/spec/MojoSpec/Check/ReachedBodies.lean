@@ -15,13 +15,15 @@ open MojoSpecSite
 initializers that it calls, the methods of each name that it calls, and the
 structs whose values it holds. An operand or a branch that a constant test
 rules out reaches nothing. A call after a `return` counts, and so does one in
-a loop that never starts.
+a loop that never starts. So does a call in a branch that a `comptime if` does
+not choose.
 :::
 
 :::readable MojoGrimoire.Check.Reached.bodies MojoGrimoire.Check.reachedFrom
 A function that is reached leads on to what its own body reaches. A value of a
 struct leads to its destructor, to how it is copied and moved, to its fields,
-and to the methods that its traits require.
+and to the methods that its traits require. It leads to any other method once
+something that is reached calls a method of that name.
 :::
 
 :::readable MojoGrimoire.Check.flowPart
@@ -36,7 +38,7 @@ them reported, whether it is reached or not.
 
 MojoGrimoire.Check.Reached 9887727669686310161
 
-MojoGrimoire.Check.Ty.reaches 6107264103862229381
+MojoGrimoire.Check.Ty.reaches 16833708855740579351
 
 MojoGrimoire.Check.Expr.reaches 13053104727242067748
 
@@ -50,9 +52,9 @@ MojoGrimoire.Check.Stmt.listReaches 6579867025900145787
 
 MojoGrimoire.Check.FunDecl.reaches 8348246869586777524
 
-MojoGrimoire.Check.Reached.bodies 1514194640212295806
+MojoGrimoire.Check.Reached.bodies 8262608217714032639
 
-MojoGrimoire.Check.reachedFrom 17666447556761858645
+MojoGrimoire.Check.reachedFrom 2843848249046945054
 
-MojoGrimoire.Check.flowPart 200921436387452035
+MojoGrimoire.Check.flowPart 16665874659617784429
 ```

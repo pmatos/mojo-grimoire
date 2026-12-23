@@ -207,25 +207,26 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 944 probes of the three folders, 454
+Steps 1 to 4 of the loop are done: all 972 probes of the three folders, 454
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 868 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 903 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 76:
+`behind.json` list the other 69:
 
-- A constant that is only imported is checked in full, and so is a local
-  `comptime` that nothing uses, in every file (`turns_flow_ct_named`,
-  `need_ct_local_unused`).
-- Most others hold a syntax error, which the model rejects without a class of
+- Most hold a syntax error, which the model rejects without a class of
   its own, or need something the model lacks in one file too: nested
   functions (#937), generic structs, other default values, or names of the
   library.
 - `load_main_struct_order` and `star_prelude_struct` differ in one file too.
   In `mod_print` a module that is printed is `notPrintable`.
 
-On 9,200 random programs of up to six files, from the generator that found
-the rule, the model differs from the rule's predictor on 4. In each, an
-imported struct and a function that is needed only later both have an error,
-and the model reports the other one first.
+One difference has no probe. The model takes a call `x.m()` to reach the
+method `m` of every struct that has values in what is reached, not only that
+of the type of `x`. So it may report a variable without a value in a method of
+an imported struct that the compiler does not look at.
+
+On 17,500 random programs of up to six files, from the generator that found
+the rule, the model differs from the rule's predictor on 10. In each, two
+imported declarations have an error, and the model reports the other one first.

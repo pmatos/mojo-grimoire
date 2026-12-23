@@ -14,6 +14,7 @@ import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.ListMethods
+import MojoSpec.Interp.ListMoves
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.View
 import MojoSpec.Interp.ViewMethods
@@ -67,6 +68,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Unwind "Reading operands when a getter raises" MojoSpec.Interp.Unwind (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ListMoves "The moves inside a list" MojoSpec.Interp.ListMoves (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ListMethods "The methods of a list" MojoSpec.Interp.ListMethods (level := 1)}
 

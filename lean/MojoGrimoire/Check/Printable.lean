@@ -14,11 +14,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether the struct `sd` declares a `write_to` that fits `Writable`'s,
+/-- Whether the struct `sd` declares a method `m` that fits `Writable`'s,
 `def write_to(self, mut w: Some[Writer])`, whose `Writer` is a `String`:
-it neither raises nor gives a value. -/
-def writesItself (sd : StructDecl) : Bool :=
-  sd.methods.any fun fd => fd.name == "write_to" && !fd.raises && fd.result == .noneType &&
+it neither raises nor gives a value. The other such method is
+`write_repr_to`, for `repr`. -/
+def writesItself (sd : StructDecl) (m : Name := "write_to") : Bool :=
+  sd.methods.any fun fd => fd.name == m && !fd.raises && fd.result == .noneType &&
     match fd.params with
     | [⟨.read, "self", _⟩, ⟨.mutable, _, .string⟩] => true
     | _ => false

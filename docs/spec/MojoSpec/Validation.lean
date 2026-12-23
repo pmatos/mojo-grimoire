@@ -1,6 +1,7 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
+import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.String
@@ -112,7 +113,9 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.MethodSignature "Signatures and the methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
+{includeReadable "." MojoGrimoire.Check.SignatureForm "Signatures" MojoSpec.Check.SignatureForm (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MethodSignature "The methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
