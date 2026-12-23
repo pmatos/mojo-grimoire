@@ -194,8 +194,7 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 - `Dict`, `Set`, `Optional`, `Tuple` and `Span` without parameters, for the most
   part (`u_dict*`, `v_t_set*`, `v_t_opt_*`, `v_t_tuple_*`, `v_t_span`);
 - the class of the error of a list literal whose elements do not convert
-  (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`), and of an `assert`
-  of a type that cannot be moved (`a_nobool`, `a_msg_type`);
+  (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
 - `(a, b) := …` (`wb_unpack`);
 - a static method called through a value (`st_inst*`, `st_self`) or used as one
   (`st_value`);

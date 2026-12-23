@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/small-forms/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "small-forms/a_msg_type": 1819,
-    "small-forms/a_nobool": 1819,
     "small-forms/dc_b_and": 1819,
     "small-forms/dc_b_arith": 1819,
     "small-forms/dc_b_bitand": 1819,
