@@ -175,7 +175,10 @@ and 2.
 
 ## Errors with no class yet
 
-The model step needs a class, or a ruling, for each of these.
+The model gives a module as a value the class `missingMethod`, the class of
+any other value without the member that is asked for, and all the others one
+class of their own, `invalidImport`. That name is a proposal, not a ruling:
+the recordings have no class for these errors yet.
 
 | Error | The compiler's message | Probe |
 | --- | --- | --- |
@@ -204,11 +207,22 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: all 944 probes of the three folders, 454
+Steps 1 to 4 of the loop are done: all 944 probes of the three folders, 454
 of them here, are recorded, at both of the suite's compiler settings, and the
-rule explains each result. The model reads one file and the imports of the
-library's names that it has, so it is behind on every probe here. The three
-`behind.json` list 942.
+rule explains each result. The model joins the declarations that a program
+needs, from all its files, into one program
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 789 probes. The
+three `behind.json` list the other 155:
 
-Step 4 is the model's change. It needs a class, or a ruling, for each error
-of the table above.
+- 87 use compile-time code (#1814), `docs_lojok` among them.
+- Most others hold a syntax error, which the model rejects without a class of
+  its own, or need something the model lacks in one file too: nested
+  functions (#937), generic structs, other default values, or names of the
+  library.
+- `load_main_struct_order` and `star_prelude_struct` differ in one file too.
+  In `mod_print` a module that is printed is `notPrintable`.
+
+On 7,100 random programs of up to six files, from the generator that found
+the rule, the model differs from the rule's predictor on 3. In each, an
+imported struct and a function that is needed only later both have an error,
+and the model reports the other one first.
