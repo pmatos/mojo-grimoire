@@ -35,7 +35,9 @@ loop (#1866); in half of the programs, one or two types `Optional[T]`
 (#1866), of a scalar, a tuple or a struct, held by variables, fields, tuples
 and lists, with `Optional[T](e)`, a bare value, `None`, tests of all
 spellings, `value()` read, assigned and passed as fields are, `take`,
-`or_else`, `o[]` where it may raise, and comparisons; one or two tuple types of one to three elements, numbers and `Bool`s or structs of the
+`or_else`, `o[]` where it may raise, and comparisons; conditional
+expressions `a if c else b` in half of the programs (#1866), of every type,
+also as a place that a call borrows or changes or that a `ref` binds; one or two tuple types of one to three elements, numbers and `Bool`s or structs of the
 program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
 and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
@@ -117,6 +119,10 @@ defined:
   it; a loop never empties an `Optional` from outside it that held one; and
   `o[]` stands for a type that the error of an empty one names as the model
   does (`c_empty_names` in `tests/sweep/optional/`);
+- the test of a conditional expression reads a variable; an arm `x^` stands
+  beside no place, where the compiler moves nothing
+  ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and
+  an arm is `None` only where the type is written;
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
   checksum, and printing it, and prints the strings and floating-point
