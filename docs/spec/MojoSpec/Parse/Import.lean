@@ -24,16 +24,16 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.collections`, and `DictEntry` of `std.collections.dict`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. It may also name the functions of `std.math`, `std.testing` and `std.bit`
-that the section on types of the library lists, the constants `pi`, `tau` and `e` of
-`std.math`, and the questions about the build of `std.sys`, which the chapter on
-compile-time code describes. Those stand in inner modules of `std.sys` too. For
-files and input it may name `Path` of `std.pathlib`, `stdout`, `stderr` and
-`argv` of `std.sys`, `argv` of `std.sys.arg`, the functions of `std.os` and
-`std.os.path` that the section on changing files lists, and `SEEK_SET`,
-`SEEK_CUR` and `SEEK_END` of `std.os`. A program with any other import is one of
-several files, whose
-imports have more forms and rules of their own.
+for them. It may also name the functions of `std.math`, `std.testing` and
+`std.bit` that the section on types of the library lists, the constants `pi`,
+`tau` and `e` of `std.math`, and the questions about the build of `std.sys`,
+which the chapter on compile-time code describes. Those stand in inner modules
+of `std.sys` too. For files and input it may name `Path` of `std.pathlib`,
+`stdout`, `stderr` and `argv` of `std.sys`, `argv` of `std.sys.arg`, the
+functions of `std.os` and `std.os.path` that the section on changing files
+lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A program with any
+other import is one of several files, whose imports have more forms and rules of
+their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf
@@ -69,7 +69,7 @@ MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 10448514617304640593
+MojoGrimoire.Parse.importable 10293987953995952293
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

@@ -319,7 +319,7 @@ def declared (r : Reader) : M Program := do
 /-- The program with `String` for the type of a string literal that is known at
 compile time. -/
 def withStrings (prog : Program) : Program :=
-  let ty := Ty.substStructs [("StaticString", .string)]
+  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 

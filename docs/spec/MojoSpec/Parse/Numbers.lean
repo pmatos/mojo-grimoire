@@ -89,7 +89,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 5128869759475380658
+MojoGrimoire.Parse.given 12389048298886589113
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 

@@ -123,7 +123,10 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     have slice : ("$" ++ x == sliceTyName) = false := by
       refine beq_false_of_ne fun h => ?_
       simpa [sliceTyName] using congrArg String.toList h
-    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, String.startsWith_string_iff, slice]
+    have static : ("$" ++ x == staticName) = false := by
+      refine beq_false_of_ne fun h => ?_
+      simpa [staticName] using congrArg String.toList h
+    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, String.startsWith_string_iff, slice, static]
   have file : "$" ++ x ∉ hiddenFileTypes := by
     simp only [hiddenFileTypes, appliedName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, not_or]
     refine ⟨?_, ?_, ?_⟩ <;> intro h <;> simpa using congrArg String.toList h

@@ -57,10 +57,15 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
 arguments `values` are given by the names `names`: the arguments in the order
 of the text, after the layout that says which are `sep` and `end`. A
 literal `flush` changes nothing that a program sees, and any other is
-outside the subset, which none stands for. -/
+outside the subset, which none stands for. `String(unsafe_from_utf8=b)` is a
+conversion of the bytes `b` (#1820). -/
 def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     Option (Name × List Expr) := do
   guard (f == "print" || f == "String")
+  if let ("String", [some x], [e]) := (f, names, values) then
+    if decodeKeywords.contains x || x == "from_utf8_lossy" then
+      guard (x != "from_utf8_lossy" && !(e matches .list ..))
+      return (stringCallee (textFunctionName x), values)
   let known := if f == "print" then ["sep", "end", "flush"] else ["sep", "end"]
   if let some x := names.findSome? fun n => n.filter (!known.contains ·) then
     return (if f == "print" then misboundCallee (.unexpected x) else noMatchName f, values)
