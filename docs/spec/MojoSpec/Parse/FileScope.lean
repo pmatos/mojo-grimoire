@@ -83,16 +83,12 @@ line. It comes before every other syntax error.
 ```pins
 MojoGrimoire.Parse.bareLine 5251127680549919812
 
-MojoGrimoire.Parse.indentedNext 3027263676565553087
-
 MojoGrimoire.Parse.nameError 15110617977066714030
 
 
 MojoGrimoire.Parse.fileLineError 17767286902884490779
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
-
-MojoGrimoire.Parse.fileScopeError.go 5278932546724883900
 
 MojoGrimoire.Parse.firstFileError 6242480043695171674
 

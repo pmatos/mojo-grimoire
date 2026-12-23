@@ -190,41 +190,19 @@ MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
 MojoGrimoire.Parse.lexChars 10882997776433717533
 
-MojoGrimoire.Parse.lexLine 6243607870575604677
-
-MojoGrimoire.Parse.indentation 8696353157246760584
-
-MojoGrimoire.Parse.isBlank 16271072398623971701
-
 MojoGrimoire.Parse.Lexed 10729615270817283507
 
-MojoGrimoire.Parse.closeFile 9546945418583474089
-
 MojoGrimoire.Parse.lexLines 11473473855733654681
-
-MojoGrimoire.Parse.lexAll 3106722450968265066
-
-MojoGrimoire.Parse.lex 8808642419622684669
 
 MojoGrimoire.Parse.escapeDigits 3508280918784367033
 
 MojoGrimoire.Parse.stringEscape 15739558306238146455
-
-MojoGrimoire.Parse.OpenString 806312218978061194
 
 MojoGrimoire.Parse.scanString 455243694483483322
 
 MojoGrimoire.Parse.scanNumber 17549419955886447730
 
 MojoGrimoire.Parse.scanDecimal 15819445901222245666
-
-MojoGrimoire.Parse.settleBreaks 1045549357731943160
-
-MojoGrimoire.Parse.wordsBeforeOperand 9372677984829865501
-
-MojoGrimoire.Parse.endsOperand 6690134386346052512
-
-MojoGrimoire.Parse.carriesOn 7577624829691208511
 
 MojoGrimoire.Parse.reservedWords 3559082485805314603
 
