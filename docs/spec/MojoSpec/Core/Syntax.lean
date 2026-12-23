@@ -197,19 +197,6 @@ So does a call on the whole value of another call, held in the temporary
 $`x` (`Place.heldIn`).
 :::
 
-:::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.unreadOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
-*Definition: a copy that is not made.* A declaration or an assignment that
-copies a value into a variable that dies at once is written `unmadeOf y e`.
-What $`e` reads to find the value still runs, and the variable $`y` is left
-with no value. So is a `return` whose value no caller reads, since a cleanup
-on its way always leaves another way.
-
-*Definition: a result that is not read.* A declaration whose call gives its
-result to a variable that dies at once is written `unreadOf y e`. The call
-runs as a statement of its own, which destroys its result as it ends, and
-$`y` is left with no value.
-:::
-
 :::readable MojoGrimoire.Core.resultName
 The value of a `return` waits in a hidden variable, `$result`, while the
 cleanups on its way out of the function run.
@@ -281,8 +268,6 @@ have their own lists. Listing a call does not evaluate it.
 :::
 
 ```pins
-MojoGrimoire.Core.unreadOf 15363150987015618820
-
 MojoGrimoire.Core.Place.heldIn 15813650761545884037
 
 MojoGrimoire.Core.Place 3049627717320149117
@@ -350,12 +335,6 @@ MojoGrimoire.Core.LoopBinding.keyword 1353674779386939106
 MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
 
 MojoGrimoire.Core.inPlaceOperator 189283520860108739
-
-MojoGrimoire.Core.unmadeOf 3331402479040854487
-
-MojoGrimoire.Core.Expr.unmade? 3387164226220976371
-
-MojoGrimoire.Core.Stmt.unmade? 8122224204665548306
 
 MojoGrimoire.Core.dyingAfter 13671543161485451750
 
