@@ -47,10 +47,10 @@ argument that it needs is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.vectorFunction
-*Rule: functions of the prelude on vectors.* `len` gives the number of lanes. `min`, `max`, `abs`, `round`,
-`divmod`, `pow`, `any` and `all` take a vector as their first argument. The
-second argument of `min` and `max` becomes a vector of the type of the first,
-or the call is `noMatchingInit`.
+*Rule: functions of the prelude on vectors.* `len` gives the number of lanes.
+`min`, `max`, `abs`, `round`, `divmod`, `pow`, `any` and `all` take a vector as
+their first argument. The other arguments of `min` and `max` become vectors of the
+type of the first, or the call is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.bitsFunction
@@ -106,7 +106,7 @@ MojoGrimoire.Parse.vectorMethod.call? 13902214866998527792
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
-MojoGrimoire.Parse.vectorFunction 9175099474357543605
+MojoGrimoire.Parse.vectorFunction 2128529101058690866
 
 MojoGrimoire.Parse.bitsFunction 3060602259539412351
 

@@ -37,10 +37,13 @@ def filled? (v : VectorTy) (r : Expr × Option Ty) : Option (Expr × Option Ty) 
   | _ => none
 
 /-- The vector of the type `v` with the lanes `es`, or the construction of it
-that fits none, where their number or a type is wrong. -/
+that fits none, where a type is wrong. A wrong number of them is an error
+only of a program that uses the function (`vectorFault`). -/
 def vectorOfLanes (v : VectorTy) (es : List (Expr × Option Ty)) : Expr × Option Ty :=
-  if es.length == v.length && es.all (·.2 == some (.num v.lane)) then
-    vectorCall { fn := "lanes", self := v } (es.map (·.1))
+  if es.all (·.2 == some (.num v.lane)) then
+    let c : VectorCall := if es.length == v.length then { fn := "lanes", self := v }
+      else { fn := "list", args := [es.length], self := v }
+    vectorCall c (es.map (·.1))
   else (.call (noMatchName (methodCallee v.name "__init__")) (es.map (·.1)), some v.ty)
 
 /-- Whether an argument of the type `t`, a literal of an integer when

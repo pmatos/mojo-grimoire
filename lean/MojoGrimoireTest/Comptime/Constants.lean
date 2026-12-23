@@ -79,7 +79,7 @@ def main():
     var a = XS
     print(len(a))
 "
-  "unclassed" "main"
+  "notMaterializable" "main"
 
 -- A constant with parameters, and a constant that is a type.
 #guard prints "comptime Twice[n: Int] = n * 2

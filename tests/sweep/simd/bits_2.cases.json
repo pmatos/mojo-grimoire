@@ -10,6 +10,6 @@
 {"name": "bc_e4m3", "statements": ["print(bitcast[DType.float8_e4m3fn](UInt8(1)))"], "outcome": "finished", "stdout": ["0.001953125"]},
 {"name": "bc_bfloat", "statements": ["print(bitcast[DType.bfloat16](UInt16(16256)))"], "outcome": "finished", "stdout": ["1.0"]},
 {"name": "bc_to_bfloat", "statements": ["print(bitcast[DType.uint16](BFloat16(1.0)))"], "outcome": "finished", "stdout": ["16256"]},
-{"name": "bc_wrong_two", "statements": ["print(bitcast[DType.uint16, 4](UInt32(1)))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: the source and destination types must have the same bitwidth"},
+{"name": "bc_wrong_two", "statements": ["print(bitcast[DType.uint16, 4](UInt32(1)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: the source and destination types must have the same bitwidth"},
 {"name": "bc_width3", "statements": ["print(bitcast[DType.uint8, 3](UInt32(1)))"], "outcome": "rejected", "diagnostic": "SIMD vector length must be a power of two between 1 and 2^15, found '!kgen.simd<3, ui8>'"}
 ]}

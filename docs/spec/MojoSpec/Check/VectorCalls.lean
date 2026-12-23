@@ -49,6 +49,9 @@ does not hold, found at instantiation, after every error in the types.
   scalars, `is_power_of_two` integers, and `fma` and `divmod` no boolean
   scalars.
 - `<`, `<=`, `>` and `>=` compare numbers alone, not vectors of several lanes.
+  `min` and `max` of any other number of vectors than two compare so.
+- A list literal has as many elements as the vector has lanes. When it does not,
+  the error is `noMatchingInit`.
 - The exponent of `**` is a vector of the type of the base, or one integer.
 - The lanes convert to the type that `cast` or a construction gives them.
 - A $`\mathsf{Bool}` does not become every lane of a vector, unless the
@@ -75,13 +78,13 @@ MojoGrimoire.Check.maskMethods 1760574319312090387
 
 MojoGrimoire.Check.reductions 14272022073462347570
 
-MojoGrimoire.Core.VectorCall.types 13665409079843747338
+MojoGrimoire.Core.VectorCall.types 6424946766424475710
 
 MojoGrimoire.Check.pairTy 18338645395995530328
 
 MojoGrimoire.Check.vectorSig 7936694817901754369
 
-MojoGrimoire.Core.VectorCall.holds 6479826513582056142
+MojoGrimoire.Core.VectorCall.holds 7231543688919870852
 
-MojoGrimoire.Check.vectorFault 7752270303700346699
+MojoGrimoire.Check.vectorFault 17133706054405775917
 ```

@@ -1,0 +1,14 @@
+{"template": "elements.template", "cases": [
+{"name": "el_integers", "statements": ["var a: List[UInt8] = [1, 2, 3]\nvar b: List[Int16] = [1, 2, 3]\nvar c: List[UInt32] = [1, 2, 3]\nvar d: List[Int64] = [1, 2, 3]\nprint(a.byte_length(), b.byte_length(), c.byte_length(), d.byte_length())"], "outcome": "finished", "stdout": ["3 6 12 24"]},
+{"name": "el_wide", "statements": ["var a: List[UInt128] = [1, 2]\nvar b: List[Int256] = [1, 2]\nprint(a.byte_length(), b.byte_length())"], "outcome": "finished", "stdout": ["32 64"]},
+{"name": "el_floats", "statements": ["var a: List[Float16] = [1, 2]\nvar b: List[Float32] = [1, 2]\nvar c: List[Float64] = [1, 2]\nprint(a.byte_length(), b.byte_length(), c.byte_length())"], "outcome": "finished", "stdout": ["4 8 16"]},
+{"name": "el_small", "statements": ["var a: List[Small] = [Small(1, 2), Small(3, 4)]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["16"]},
+{"name": "el_optional_int", "statements": ["var a: List[Optional[Int]] = [Optional[Int](1), Optional[Int](2)]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["32"]},
+{"name": "el_optional_byte", "statements": ["var a: List[Optional[UInt8]] = [Optional[UInt8](1), Optional[UInt8](2)]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["4"]},
+{"name": "el_optional_text", "statements": ["var a: List[Optional[String]] = [Optional[String](\"a\"), Optional[String](\"b\")]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["48"]},
+{"name": "el_optional_small", "statements": ["var a: List[Optional[Small]] = [Optional[Small](Small(1, 2))]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["12"]},
+{"name": "el_optional_twice", "statements": ["var a: List[Optional[Optional[Int]]] = [Optional[Optional[Int]](Optional[Int](1))]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["24"]},
+{"name": "el_holder", "statements": ["var a: List[Holder] = [Holder(), Holder()]\nprint(a.byte_length())"], "outcome": "finished", "stdout": ["16"]},
+{"name": "el_tuple", "statements": ["var a: List[Tuple[UInt8, UInt32, UInt8]] = [(UInt8(1), UInt32(2), UInt8(3))]\nvar b: List[Tuple[Int, String]] = [(1, String(\"a\"))]\nprint(a.byte_length(), b.byte_length())"], "outcome": "finished", "stdout": ["12 32"]},
+{"name": "el_optional_tuple", "statements": ["var a: List[Optional[Tuple[Int, String]]] = [Optional[Tuple[Int, String]]((1, String(\"a\")))]\nvar b: List[Optional[Tuple[Bool, Int]]] = [Optional[Tuple[Bool, Int]]((True, 1))]\nprint(a.byte_length(), b.byte_length())"], "outcome": "finished", "stdout": ["32 24"]}
+]}

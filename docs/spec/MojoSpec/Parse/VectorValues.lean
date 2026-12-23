@@ -22,7 +22,8 @@ for integer lanes and a $`\mathsf{Bool}` for boolean ones are
 :::readable MojoGrimoire.Parse.vectorOfLanes
 *Rule: a list literal for a vector.* A list literal becomes a vector when it
 has an element for each lane, each of which converts to the type of the lanes.
-Otherwise it is `noMatchingInit`.
+Otherwise it is `noMatchingInit`, found at instantiation when only the number of
+elements is wrong.
 :::
 
 ```pins
@@ -35,5 +36,5 @@ MojoGrimoire.Parse.fillsVector 15102228367826705098
 
 MojoGrimoire.Parse.vectorCall 1096233082557542855
 
-MojoGrimoire.Parse.vectorOfLanes 16768373903285897700
+MojoGrimoire.Parse.vectorOfLanes 12827132459228253427
 ```

@@ -36,9 +36,9 @@ MojoGrimoire.Comptime.conditionClaim 428247077656817201
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
-MojoGrimoire.Comptime.visitedType 5605010329208094349
+MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 6000597568204687499
+MojoGrimoire.Comptime.declaredStep 10680884531203741620
 
 MojoGrimoire.Comptime.declaredBlock 3236336531403964958
 

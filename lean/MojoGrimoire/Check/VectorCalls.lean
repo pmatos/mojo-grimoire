@@ -58,6 +58,7 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "fill" | "cast" | "scalar" | "reduce_max" | "reduce_min" | "slice" | "bitcast" | "pack_bits" | "to_bits" =>
     some ([v], to)
   | "lanes" => some (List.replicate n t, v)
+  | "list" => some (List.replicate (c.args.headD 0).toNat t, v)
   | "__bool__" | "any" | "all" => some ([v], .bool)
   | "__contains__" => some ([v, t], .bool)
   | "text" | "repr" => some ([v], .string)
@@ -69,7 +70,8 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "divmod" => some ([v, v], pairTy c.self)
   | "rotate_left" | "rotate_right" | "shift_left" | "shift_right" | "shuffle" | "reversed" | "__abs__" | "__round__"
   | "__floor__" | "__ceil__" | "__trunc__" => some ([v], v)
-  | "shuffle2" | "min" | "max" => some ([v, v], v)
+  | "shuffle2" => some ([v, v], v)
+  | "min" | "max" => some (List.replicate (c.args.headD 2).toNat v, v)
   | "clamp" | "fma" => some ([v, v, v], v)
   | "is_power_of_two" => some ([v], c.self.mask.ty)
   | _ => none
@@ -86,7 +88,9 @@ def _root_.MojoGrimoire.Core.VectorCall.holds (c : VectorCall) : Bool :=
   else if let some op := reductions.lookup c.fn then
     (if op.isBitwise then whole else hasOperator op t t) && c.to.length ≤ n
   else match c.fn with
-  | "splat" | "scalar" | "inexact" => false
+  | "splat" | "scalar" | "inexact" | "list" => false
+  -- Of any other number of values they compare with `<` or `>`.
+  | "min" | "max" => c.args.isEmpty
   | "fill" | "cast" => t == c.to.lane || hasConversion c.to.lane (.num t)
   | "reduce_max" | "reduce_min" => c.to.length ≤ n
   | "reduce_bit_count" => whole
@@ -111,10 +115,12 @@ def vectorSig (f : Name) : Option Signature := do
   pure (readingSig ts r)
 
 /-- The error of the operation on vectors that `f` names when its types or
-its numbers break a condition, on the number of lanes first. -/
+its numbers break a condition, on the number of lanes first. A list literal
+with another number of elements than lanes is one too. -/
 def vectorFault (f : Name) : Option CheckError := do
   let c ← VectorCall.ofName? f
   if let some v := [c.self, c.to].find? (!·.wellFormed) then return .violatedConstraint v.ty "SIMD"
+  if c.fn == "list" then return .noMatchingInit c.self.ty
   if c.holds then none else some (.violatedConstraint c.self.ty c.fn)
 
 end MojoGrimoire.Check

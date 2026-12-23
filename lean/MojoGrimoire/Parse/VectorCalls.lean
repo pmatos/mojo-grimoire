@@ -205,15 +205,16 @@ where
       | _ => none
 
 /-- The call of the function `f` of the prelude or of `std.math` on the
-inferred arguments `rs`, the first of them a vector. The second argument of
-`min` and `max` becomes a vector of the first one's type. The model has none of
+inferred arguments `rs`, the first of them a vector. The arguments of
+`min` and `max` become vectors of the first one's type. The model has none of
 those of `std.math` on vectors. -/
 def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
   let v ← lanesOf (← rs.head?)
   let es := rs.map (asVector v)
   match f, rs.length with
-  | "min", 2 | "max", 2 =>
-    if (rs.drop 1).all (fun r => (given v.ty r).2 == some v.ty) then vectorCall { fn := f, self := v } es
+  | "min", k | "max", k =>
+    if (rs.drop 1).all (fun r => (given v.ty r).2 == some v.ty) then
+      vectorCall { fn := f, args := if k == 2 then [] else [k], self := v } es
     else pure (.call (noMatchName f) es, some v.ty)
   | "divmod", 2 => vectorCall { fn := f, self := v } es
   | "len", 1 => vectorCall { fn := "__len__", self := v } es
