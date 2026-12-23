@@ -98,6 +98,7 @@ the place where it was built.
 scripts/conformance.py check            # the model against the recorded results
 scripts/conformance.py record --mojo "$(scripts/install-mojo.sh ../mojo-reference)" [PROGRAM...]
 scripts/conformance.py levels --mojo WRAPPER [--jobs N] [PROGRAM...]   # whenever the pin moves
+scripts/conformance.py record --mojo WRAPPER --batch [PROGRAM...]      # whenever the pin moves
 ```
 
 `record` needs the compiler: the pinned nightly wheel, installed outside this
