@@ -33,6 +33,11 @@ theorem wayOf_elabExpr (ctx : Ctx) (c : Expr) (after : List Place) :
     wayOf (elabExpr ctx true c after).out = wayOf c := by
   cases c with
   | withDrops w => simp only [elabExpr]; exact wayOf_elabWrapped ..
+  | binary op a b =>
+    cases h : shortCircuit op a
+    · simp only [elabExpr, h, Bool.false_eq_true, ↓reduceIte, Elaborated.op, Elaborated.opAt, withDropsOf] <;>
+        (repeat' split) <;> rfl
+    · simp only [elabExpr, h, ↓reduceIte]
   | _ => simp only [elabExpr, Elaborated.op, Elaborated.opAt, withDropsOf] <;> (repeat' split) <;> rfl
 
 end MojoGrimoire.Elab

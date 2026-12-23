@@ -280,13 +280,6 @@ theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List P
   split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_buildInPlace,
     stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]
 
-/-- Destroying a handler's values early in a `try` body only inserts
-drops. -/
-theorem stripBlock_tryEarly (prog : Program) (owned keep : List Place) (b : List Stmt) :
-    stripBlock (tryEarly prog owned keep b).1 = stripBlock b := by
-  simp only [tryEarly, stripBlock_append, stripBlock_drops, List.append_nil]
-  rw [← stripBlock_append, List.take_append_drop]
-
 /-- What `takeWhile` keeps satisfies its test. -/
 theorem takeWhile_holds {α : Type} (p : α → Bool) (x : α) : ∀ l : List α, x ∈ l.takeWhile p → p x = true
   | [], h => by simp at h
@@ -348,19 +341,18 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
   | .ifElse c a b =>
     simp only [elabStmt, elabStmtLive, elabIfWith]
     split
-    · have copies {ways exits live next} : stripBlock (elabCleanup ctx ways exits live next
-          (elabBlockLive { ctx with sl := ctx.sl.noArm c } b next)
+    · have copies {ways exits live after} : stripBlock (elabCleanup ctx ways exits live
+          (elabBlockLive { ctx with sl := ctx.sl.noArm c } b after)
           (elabBlockLive { ctx with sl := ctx.sl.noArm c } b)) = stripBlock b := by
         refine stripBlock_wayCopies _ (by simp [stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]) ?_
         intro p hp
         obtain ⟨w, _, rfl⟩ := List.mem_map.mp hp
-        rcases w with _ | _ | _ <;>
+        rcases w with _ | _ | _ | _ <;>
           simp [atWay, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
       simp [stripBlock, stripStmt, wayOf_elabExpr, copies,
         stripBlock_elabBlockLive, stripExpr_elabExpr, stripBlock_map_spareFor]
     · split <;> rename_i hg <;> simp [firstArm, hg, stripBlock, stripStmt, wayOf_elabExpr, stripBlock_append, stripBlock_drops,
-        stripBlock_elabBlockLive, stripExpr_elabExpr, apply_ite (fun x : List Stmt × List Place => stripBlock x.1),
-        stripBlock_tryEarly]
+        stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .whileLoop c body =>
     simp [elabStmt, elabStmtLive, elabLoopWith, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]

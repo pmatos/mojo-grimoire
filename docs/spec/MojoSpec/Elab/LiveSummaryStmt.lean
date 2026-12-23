@@ -79,7 +79,7 @@ MojoGrimoire.Elab.LiveSum.mem_strictPrefixes 7995315941163646932
 
 MojoGrimoire.Elab.LiveSum.belowPlace_iff 2102193450919626885
 
-MojoGrimoire.Elab.LiveSum.aboveOutside 3730186565312005866
+MojoGrimoire.Elab.LiveSum.aboveOutside 6738864005379827838
 
 MojoGrimoire.Elab.LiveSum.aboveOutside_eval 821750495693795620
 
