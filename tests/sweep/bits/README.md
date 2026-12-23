@@ -25,8 +25,9 @@ with a negative number (point 3).
      so is a `Scalar[DType.bool]` (`scalarbool`).
      Another type, `Bool` included, is `typeMismatch` (`bool`, `str`,
      `list`, `struct`, `opterr`). A wrong number of arguments or another
-     keyword than `val` is `arityMismatch` (`none`, `two`, `kwbad`, `kw`), and
-     is found before the type (`twoerr`). So is a parameter (`param`).
+     keyword than `val`, which is `x` for the two rotations, is
+     `arityMismatch` (`none`, `two`, `kwbad`, `kw`), and is found before the
+     type (`twoerr`). So is a parameter (`param`).
    - A vector gives the vector of the results of its lanes (`vec`).
    - A call can stand where a constant must (`ct`, `ctuse`, `ctif`).
 3. **Values.** Let `w` be the width of the type, and `u` the bits of `x` read
