@@ -36,7 +36,8 @@ behaved alike. The `random_*` probes of `comptime-if/` and
 ### Constants
 
 1. **What may be one.** `comptime N = e` and `comptime N: T = e` declare the
-   value of `e`, at the top level, in a struct, a trait or a block.
+   value of `e`, at the top level, in a struct, a trait or a block. A string
+   alone on the next line is its docstring (`const_docstring`).
    - `e` may be a value of any type, a struct that cannot be copied or moved
      included (`use_nonmov*`), and also a type, a function, a function type,
      a trait or a combination of traits (`const_type*`, `decl_alias_*`).
@@ -217,8 +218,11 @@ none. The model's change needs a class, or a ruling, for each
 
 ## Status
 
-Steps 1 to 3 of the loop are done: the four folders hold 1268 probes,
-386 of them here, and the rule explains the result of each. All are
+The four folders hold 1307 probes, 388 of them here, and the rule explains the
+result of each. All are
 recorded at both of the suite's optimization levels, but for the six above.
-The model reads no `comptime` yet, so nearly all are in the folders'
-`behind.json` under #1814. Step 4 is the model's change.
+The model agrees on all but those in the folders' `behind.json`, nearly all of
+which use a feature that it lacks
+([decisions](../../../docs/decisions/semantics-compile-time.md)). On 750 fresh
+random programs it differs from the compiler in nothing about compile-time
+code.

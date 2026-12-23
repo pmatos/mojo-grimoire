@@ -211,10 +211,13 @@ Steps 1 to 4 of the loop are done: all 944 probes of the three folders, 454
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 789 probes. The
-three `behind.json` list the other 155:
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 863 probes, those with
+compile-time code (#1814) such as `docs_lojok` included. The three
+`behind.json` list the other 81:
 
-- 87 use compile-time code (#1814), `docs_lojok` among them.
+- A constant that is only imported is checked in full, and so is a local
+  `comptime` that nothing uses, in every file (`turns_flow_ct_named`,
+  `need_ct_local_unused`).
 - Most others hold a syntax error, which the model rejects without a class of
   its own, or need something the model lacks in one file too: nested
   functions (#937), generic structs, other default values, or names of the
