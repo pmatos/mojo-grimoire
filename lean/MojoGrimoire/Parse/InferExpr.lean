@@ -289,7 +289,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .callValue _ c args =>
     let (c', t) := inferExpr prog env .unknown c
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t
-    (e, if t == env.invalidRange then t else u)
+    (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
 /-- Infers inside the arguments `args` of a call, passed to the parameters

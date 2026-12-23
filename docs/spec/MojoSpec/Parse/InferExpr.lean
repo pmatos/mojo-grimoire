@@ -326,5 +326,6 @@ MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
 MojoGrimoire.Parse.getterSubscript 15319410197671245045
 
-MojoGrimoire.Parse.inferOwn 6635996064008338359
+MojoGrimoire.Parse.inferOwn 2946297685653321342
+
 ```

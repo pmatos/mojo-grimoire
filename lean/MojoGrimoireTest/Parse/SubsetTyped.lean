@@ -135,7 +135,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 -- The first in the file wins, over a reversed range on a later line too.
 #guard outside (withList ["print(xs._storage)", "var s = reversed(range(1))"]) 3
   (outsideListMember "_storage")
-#guard outside (withList ["var s = reversed(range(1))", "print(xs._storage)"]) 3 outsideRange
+#guard outside (withList ["var s = reversed(range(1))", "print(xs._storage)"]) 3 outsideIterator
 -- In a function never called, and inside a struct's method.
 #guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.try_index(1)",
   "def main():", "    pass"] 2 (outsideListMember "try_index")
