@@ -37,6 +37,7 @@ def genFeatures : G Features := do
   pure { structs := ← chance 3 4, deinits := ← chance 3 4, methods := ← chance 3 4,
          lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
          transfers := ← chance 3 4, loops := ← chance 3 4,
+         fors := ← chance 3 4, exits := ← chance 3 4, owners := ← chance 1 2,
          numbers := ← if ← chance 1 2 then genNumbers else pure [],
          tuples := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
 
@@ -121,15 +122,21 @@ def paramVar (p : Param) : Var :=
   | _ => { name := p.name, ty := p.ty }
 
 /-- The folds into the checksum that end a function: of every number and
-`Bool` that a variable holds, itself or in its fields. -/
+`Bool` that a variable holds, itself or in its fields, and half of the time
+those in the elements of a list, in a loop. -/
 def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
   newStatement
   let c ← get
-  pure (c.vars.reverse.flatMap fun v =>
-    if readable c v then
-      (paths env v).flatMap fun (p, t) =>
-        if isScalar t then fold sh.verbose (.place p) t else []
-    else [])
+  let folds (v : Var) := (paths env v).flatMap fun (p, t) =>
+    if isScalar t then fold sh.verbose (.place p) t else []
+  let each ← (c.vars.reverse.filter (readable c)).mapM fun v => do
+    let .list u := v.ty | pure (folds v)
+    if !env.features.fors || env.copying v.ty == .none || (← lift (chance 1 2)) then return folds v
+    let x ← lift (fresh "x")
+    let body := folds { name := x, ty := u }
+    let head : Head := { binding := .plain, source := .place (.var v.name), bound := [{ name := x, ty := u }] }
+    pure (if body.isEmpty then [] else [head.loop body])
+  pure each.flatten
 
 /-- The function `f{i}` of the shape `sh`, which may call the functions of
 `env`. -/
@@ -149,10 +156,10 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
     | some _ => pure refTy
-    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter hasParts) .noneType
+    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter (!isScalar ·)) .noneType
   let raises ← if env.features.raising then chance 1 2 else pure false
   let ctx : Ctx := { vars := own.reverse.map fun p => { paramVar p with
-      kept := env.isArchetype p.ty || raises && p.conv == .mutable && hasParts p.ty }, raises }
+      kept := env.isArchetype p.ty || raises && p.conv == .mutable && showsEnd p.ty }, raises }
   let name := s!"f{i}"
   let body : GC (List Stmt × Ty) := do
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
@@ -193,6 +200,10 @@ def genProgram (sh : Shape := {}) : G Program := do
     let owned := env.structs.map (.struct ·.name)
     let t ← genTupleTy (env.scalars ++ owned ++ owned)
     env := { env with tuples := (env.tuples ++ [t]).eraseDups }
+  if features.owners && features.lists then
+    let ts := env.structs.map (.struct ·.name) ++ env.tuples
+    if !ts.isEmpty then
+      env := { env with elems := (← (List.range 2).mapM fun _ => pick ts .int).eraseDups }
   let nf ← if features.calls then between 1 4 else pure 0
   let mut funs : List FunDecl := []
   for i in List.range nf do
