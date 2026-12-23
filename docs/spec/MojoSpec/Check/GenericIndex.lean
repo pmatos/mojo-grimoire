@@ -40,11 +40,11 @@ the locations its parameters pass, with a generic element's.
 :::
 
 ```pins
-MojoGrimoire.Check.genericIndex 8006124903437758470
+MojoGrimoire.Check.genericIndex 14887411999609777888
 
-MojoGrimoire.Check.indexParams 14057763200363777259
+MojoGrimoire.Check.indexParams 5021154948995018135
 
-MojoGrimoire.Check.methodArgLocs 11840860748504600632
+MojoGrimoire.Check.methodArgLocs 12467151213746992533
 
 MojoGrimoire.Check.methodArgLocs_plain 828776113979445167
 ```

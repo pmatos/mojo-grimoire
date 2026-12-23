@@ -155,29 +155,29 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabExpr 7664585417759304502
+MojoGrimoire.Elab.elabExpr 4833674463342088380
 
-MojoGrimoire.Elab.elabOps 15872396432417946721
+MojoGrimoire.Elab.elabOps 15102019133508521102
 
-MojoGrimoire.Elab.elabLate 16360709671639422054
+MojoGrimoire.Elab.elabLate 12235196318672787112
 
-MojoGrimoire.Elab.elabPlace 14691967027537707034
+MojoGrimoire.Elab.elabPlace 15757607715676115227
 
-MojoGrimoire.Elab.isPlace 16449282236717330358
+MojoGrimoire.Elab.isPlace 5352709649778755077
 
 MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 
-MojoGrimoire.Elab.indexEarly 18213260886500103533
+MojoGrimoire.Elab.indexEarly 1630570200553447304
 
-MojoGrimoire.Elab.indexExpr 6330028929961676612
+MojoGrimoire.Elab.indexExpr 2554315478989737301
 
-MojoGrimoire.Elab.elabPlaceSum 2865864245171395820
+MojoGrimoire.Elab.elabPlaceSum 227397214793098847
 
 MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
 
-MojoGrimoire.Elab.indexEarlyOf 5284925824436395104
+MojoGrimoire.Elab.indexEarlyOf 17170696776920046844
 
-MojoGrimoire.Elab.indexWrap 7034058589115719779
+MojoGrimoire.Elab.indexWrap 16098982410874755775
 
-MojoGrimoire.Elab.elabWrapped 9504588850563568144
+MojoGrimoire.Elab.elabWrapped 9054336235500722955
 ```

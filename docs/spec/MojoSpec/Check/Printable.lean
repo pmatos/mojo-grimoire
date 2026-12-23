@@ -58,17 +58,17 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.unresolvedPrint 1252348766712596914
+MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
-MojoGrimoire.Check.printable 394578785866903474
+MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Check.printableIn 8742388957512743531
+MojoGrimoire.Check.printableIn 13599276857303354501
 
-MojoGrimoire.Check.writesItself 11979881594850009073
+MojoGrimoire.Check.writesItself 11631596084231196530
 
-MojoGrimoire.Check.writeMethod 18141559949618696389
+MojoGrimoire.Check.writeMethod 6687767035384021591
 
-MojoGrimoire.Check.writtenStructs 11814588649554893877
+MojoGrimoire.Check.writtenStructs 14487148817243995742
 
-MojoGrimoire.Check.writesUncopyable 13154048133965913787
+MojoGrimoire.Check.writesUncopyable 12494931878482322875
 ```

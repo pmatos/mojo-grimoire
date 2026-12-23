@@ -69,22 +69,22 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 16089588696063408070
+MojoGrimoire.Parse.TyEnv.binary 14845394232768619625
 
 
-MojoGrimoire.Parse.chooseBinary 8502822333000006616
+MojoGrimoire.Parse.chooseBinary 8542944342238075348
 
-MojoGrimoire.Check.testedSame 7349263070335751253
+MojoGrimoire.Check.testedSame 17294357736398182864
 
-MojoGrimoire.Parse.stringCall 9404992460719185973
+MojoGrimoire.Parse.stringCall 8379215349826320268
 
-MojoGrimoire.Parse.TyEnv.heldCopy 9974051659467655572
+MojoGrimoire.Parse.TyEnv.heldCopy 8111955898045883761
 
-MojoGrimoire.Parse.converts 522835092726115506
+MojoGrimoire.Parse.converts 9795549199572113253
 
-MojoGrimoire.Parse.TyEnv.compared 8205881311342388912
+MojoGrimoire.Parse.TyEnv.compared 9335837640776738797
 
-MojoGrimoire.Parse.borrowedOperand 15592028213812557815
+MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
-MojoGrimoire.Parse.unaryCall 6886653940652242602
+MojoGrimoire.Parse.unaryCall 15148192443577576843
 ```

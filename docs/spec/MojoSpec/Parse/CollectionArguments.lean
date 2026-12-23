@@ -38,15 +38,15 @@ still applies to the result of that subscript.
 
 ```pins
 
-MojoGrimoire.Parse.indexWord 10260464015846497986
+MojoGrimoire.Parse.indexWord 11446047007549826838
 
-MojoGrimoire.Parse.indexPrefix 17518326589711628852
+MojoGrimoire.Parse.indexPrefix 8278747558146254767
 
-MojoGrimoire.Parse.indexSpelling 8265396238364557984
+MojoGrimoire.Parse.indexSpelling 6720754202125658247
 
-MojoGrimoire.Parse.scalarIndex 11567165398637759224
+MojoGrimoire.Parse.scalarIndex 2170213821397074153
 
-MojoGrimoire.Parse.collectionArgument 12701246642429822215
+MojoGrimoire.Parse.collectionArgument 9109800686545111925
 
-MojoGrimoire.Parse.collectionApplication 7835032355407247651
+MojoGrimoire.Parse.collectionApplication 8334072010343926445
 ```

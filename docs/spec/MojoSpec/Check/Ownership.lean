@@ -59,37 +59,37 @@ A call loads its arguments, performs its pre-call destruction, and still needs t
 :::
 
 ```pins
-MojoGrimoire.Check.checkArgLiteralDrops 4866334486305514160
+MojoGrimoire.Check.checkArgLiteralDrops 14291315677262866503
 
 MojoGrimoire.Check.checkArgLiteralDrops_other 14081309004567021064
 
 MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
-MojoGrimoire.Check.checkGetterLoad 7736020973672795376
+MojoGrimoire.Check.checkGetterLoad 12374421078721843977
 
-MojoGrimoire.Check.checkGetterLoads 1748839063086650306
+MojoGrimoire.Check.checkGetterLoads 11026810775649490352
 
-MojoGrimoire.Check.finishGetterLoads 12905018576028303015
+MojoGrimoire.Check.finishGetterLoads 5354079752838919753
 
-MojoGrimoire.Check.loadLiteral 16765531391820185605
+MojoGrimoire.Check.loadLiteral 2415552755082342207
 
-MojoGrimoire.Check.finishCallWith 8005649624971358734
+MojoGrimoire.Check.finishCallWith 11608012522026618242
 
-MojoGrimoire.Check.finishCall 1802330982146611825
+MojoGrimoire.Check.finishCall 16589337394106669992
 
-MojoGrimoire.Check.cannotEndPart 10894261187720646252
+MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
-MojoGrimoire.Check.checkPartEnd 6222026380344664767
+MojoGrimoire.Check.checkPartEnd 14370700314392928892
 
-MojoGrimoire.Check.checkReplaced 6416651818247735344
+MojoGrimoire.Check.checkReplaced 2122142527212561029
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 6770256985165253858
+MojoGrimoire.Check.checkDrop 11215100653634317530
 
 MojoGrimoire.Check.checkDrop_steps 6473483208290778579
 
-MojoGrimoire.Check.locateReads 4202617650208894435
+MojoGrimoire.Check.locateReads 10121853138258278728
 
 MojoGrimoire.Check.locateReads_var 8966227787395263606
 
@@ -99,25 +99,25 @@ MojoGrimoire.Check.locateReads_index 13053958189326241922
 
 MojoGrimoire.Check.locateReads_transferred 1106711062294287566
 
-MojoGrimoire.Check.getterHasCleanup 17056300001181601894
+MojoGrimoire.Check.getterHasCleanup 13805769611002795943
 
-MojoGrimoire.Check.gettersHaveCleanup 16143990253727495160
+MojoGrimoire.Check.gettersHaveCleanup 2726171609443579450
 
-MojoGrimoire.Check.wrappedDrops 9057145407019464545
+MojoGrimoire.Check.wrappedDrops 6983683500665668248
 
-MojoGrimoire.Check.endDrops 388654497087149935
+MojoGrimoire.Check.endDrops 15623256809939756673
 
-MojoGrimoire.Check.readCaptured 17047328109427235802
+MojoGrimoire.Check.readCaptured 6595166674905433734
 
-MojoGrimoire.Check.readBorrowingArgs 17994483608074293056
+MojoGrimoire.Check.readBorrowingArgs 15349646783812476718
 
-MojoGrimoire.Check.checkPreCall 17835627798606845536
+MojoGrimoire.Check.checkPreCall 2296720043455556488
 
-MojoGrimoire.Check.checkCleanup 16878133017964369870
+MojoGrimoire.Check.checkCleanup 8103110576015559921
 
-MojoGrimoire.Check.buildArg 14074350909889408712
+MojoGrimoire.Check.buildArg 14188451260468337648
 
-MojoGrimoire.Check.argLocs 6288981258248988682
+MojoGrimoire.Check.argLocs 8351744309741074531
 
-MojoGrimoire.Check.backDrops 9012880217936661257
+MojoGrimoire.Check.backDrops 8455324671365781826
 ```

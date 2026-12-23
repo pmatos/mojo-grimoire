@@ -34,9 +34,9 @@ written as if it had none.
 ```pins
 
 
-MojoGrimoire.Parse.defaultParts 10108761254881943679
+MojoGrimoire.Parse.defaultParts 1972731073360111774
 
-MojoGrimoire.Parse.writerDecl 17171362384854658747
+MojoGrimoire.Parse.writerDecl 381195626526046367
 
-MojoGrimoire.Parse.withWriters 17124905530294075360
+MojoGrimoire.Parse.withWriters 16321588992311581021
 ```

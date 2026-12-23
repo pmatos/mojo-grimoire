@@ -36,17 +36,17 @@ arguments, with `None` for each part that is not written.
 
 ```pins
 
-MojoGrimoire.Parse.slicePartTy 16939081668682113384
+MojoGrimoire.Parse.slicePartTy 16651815833245194820
 
-MojoGrimoire.Parse.sliceTy 10856528572392809058
+MojoGrimoire.Parse.sliceTy 15190849881361980038
 
-MojoGrimoire.Parse.sliceDecl 16500280227673038768
+MojoGrimoire.Parse.sliceDecl 17374310605048603292
 
-MojoGrimoire.Parse.sliceMaker 14989813534150531040
+MojoGrimoire.Parse.sliceMaker 11860638024592574707
 
-MojoGrimoire.Parse.sliceParts 15284848650023063764
+MojoGrimoire.Parse.sliceParts 14825638239055125557
 
-MojoGrimoire.Parse.sliceCreation 11412818348911576635
+MojoGrimoire.Parse.sliceCreation 11338798028105434635
 
-MojoGrimoire.Parse.sliceArgs 9035555148078074914
+MojoGrimoire.Parse.sliceArgs 13008420351651665071
 ```

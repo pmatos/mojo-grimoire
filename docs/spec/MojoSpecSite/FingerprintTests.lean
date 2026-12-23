@@ -13,13 +13,13 @@ namespace MojoSpecSite.FingerprintTests
 
 /-- The fingerprint of the declaration `n`, in the current namespace, once the command `src` is elaborated. -/
 def hashAfter (src : String) (n : Name) : CommandElabM UInt64 :=
-  withoutModifyingEnv do
+  withoutModifyingEnv <| withReader ({ · with fileMap := src.toFileMap }) do
     let n := (← getCurrNamespace) ++ n
     let stx ← match Parser.runParserCategory (← getEnv) `command src with
       | .ok stx => pure stx
       | .error e => throwError "cannot parse {src}: {e}"
     elabCommand stx
-    let some h := declHash (← getEnv) n | throwError "{src} does not declare {n}"
+    let some h ← liftCoreM (declHash n) | throwError "{src} does not declare {n}"
     return h
 
 /-- Fails unless the two versions `old` and `new` of `n` have different fingerprints. -/
@@ -32,25 +32,59 @@ def expectSame (what : String) (n : Name) (old new : String) : CommandElabM Unit
   unless (← hashAfter old n) == (← hashAfter new n) do
     throwError "the fingerprint of {n} changes with {what}"
 
-/-! The body of a structurally recursive definition, which Lean keeps in `f._f`. -/
+/-! The code of a definition counts, whatever Lean compiles it to. -/
 
 #eval show CommandElabM Unit from
-  expectChange "a change to its structurally recursive body" `fpSum
+  expectChange "a change to its recursive body" `fpSum
     "def fpSum : List Nat → Nat | [] => 0 | x :: xs => x + fpSum xs"
     "def fpSum : List Nat → Nat | [] => 0 | x :: xs => x * fpSum xs"
 
-/-! The body of a definition of a mutual block, and not the bodies of the others. -/
+#eval show CommandElabM Unit from
+  expectChange "a change to its patterns" `fpPick
+    "def fpPick : Nat → Nat | 0 => 1 | _ => 2"
+    "def fpPick : Nat → Nat | 1 => 1 | _ => 2"
 
 #eval show CommandElabM Unit from
-  expectChange "a change to its body in a mutual block" `fpOdd
-    "mutual
-     def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
-     def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
-     end"
-    "mutual
-     def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
-     def fpOdd : Nat → Bool | 0 => true | n + 1 => fpEven n
-     end"
+  expectChange "a comment sign inside a string" `fpDash
+    "def fpDash : String := \"a -- b\""
+    "def fpDash : String := \"a -- c\""
+
+#eval show CommandElabM Unit from
+  expectChange "code after a string that holds an escaped quote" `fpQuote
+    "def fpQuote : String := \"\\\" -- \" ++ \"b\""
+    "def fpQuote : String := \"\\\" -- \" ++ \"c\""
+
+#eval show CommandElabM Unit from
+  expectChange "code after the character of a quote" `fpChar
+    "def fpChar : List Char := ['\"', 'a'] -- \""
+    "def fpChar : List Char := ['\"', 'b'] -- \""
+
+/-! So does its type, with what a `variable` line adds to it. -/
+
+#eval show CommandElabM Unit from do
+  let withVariable (type : String) : CommandElabM UInt64 := withScope id do
+    let .ok v := Parser.runParserCategory (← getEnv) `command s!"variable (fpArg : {type})"
+      | throwError "cannot parse the variable line"
+    elabCommand v
+    hashAfter "def fpUse := fpArg" `fpUse
+  if (← withVariable "Nat") == (← withVariable "Int") then
+    throwError "the fingerprint of fpUse misses the type of a section variable"
+
+/-! Comments, blank lines and blanks at the end of a line do not count. -/
+
+#eval show CommandElabM Unit from
+  expectSame "its comments and blank lines" `fpSum
+    "def fpSum : List Nat → Nat
+       | [] => 0
+       | x :: xs => x + fpSum xs"
+    "/-- The sum, with a nested /- comment -/ here. -/
+     def fpSum : List Nat → Nat
+
+       | [] => 0 -- nothing to add
+       -- the rest
+       | x :: xs => x + fpSum xs  "
+
+/-! Nor does another definition of its mutual block. -/
 
 #eval show CommandElabM Unit from
   expectSame "a change to the body of another definition of its mutual block" `fpEven
@@ -63,97 +97,43 @@ def expectSame (what : String) (n : Name) (old new : String) : CommandElabM Unit
      def fpOdd : Nat → Bool | 0 => true | n + 1 => fpEven n
      end"
 
-/-! Nor the name of a pattern matcher it shares with another definition of its block. -/
+/-! Nor what its text leaves to a type that it uses, which counts by its name (ADR-2026-11-15-2030). -/
+
+/-- The fingerprint of `n` once the commands `srcs` are elaborated in turn. -/
+def hashAfterAll (srcs : List String) (n : Name) : CommandElabM UInt64 :=
+  withoutModifyingEnv do
+    for src in srcs.dropLast do
+      let .ok stx := Parser.runParserCategory (← getEnv) `command src | throwError "cannot parse {src}"
+      elabCommand stx
+    hashAfter (srcs.getLastD "") n
+
+#eval show CommandElabM Unit from do
+  let use := "def fpIsA : FpKind → Bool | .a => true | _ => false"
+  unless (← hashAfterAll ["inductive FpKind | a | b", use] `fpIsA)
+      == (← hashAfterAll ["inductive FpKind | a | b | c", use] `fpIsA) do
+    throwError "a constructor that a `_` arm covers changes the fingerprint of a match"
+
+#eval show CommandElabM Unit from do
+  let use := "def fpReset (s : FpState) : FpState := { s with x := 0 }"
+  unless (← hashAfterAll ["structure FpState where (x y : Nat)", use] `fpReset)
+      == (← hashAfterAll ["structure FpState where (x y z : Nat)", use] `fpReset) do
+    throwError "a field that an update leaves alone changes its fingerprint"
+
+/-! The type itself does change, and so does a statement, but not with its proof. -/
 
 #eval show CommandElabM Unit from
-  expectSame "a change to the patterns of the definition whose matcher it shared" `fpOdd
-    "mutual
-     def fpEven : Nat → Bool | 0 => true | n + 1 => fpOdd n
-     def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
-     end"
-    "mutual
-     def fpEven : Nat → Bool | 0 => true | 1 => false | n + 2 => fpOdd n
-     def fpOdd : Nat → Bool | 0 => false | n + 1 => fpEven n
-     end"
-
-/-! The body of a well-founded definition of several arguments, which Lean keeps in `f._unary`. -/
+  expectChange "a new constructor" `FpKind
+    "inductive FpKind | a | b"
+    "inductive FpKind | a | b | c"
 
 #eval show CommandElabM Unit from
-  expectChange "a change to its well-founded body" `fpHalve
-    "def fpHalve (m n : Nat) : Nat := if m ≤ 1 then n else fpHalve (m / 2) (n + 1)
-     termination_by m
-     decreasing_by omega"
-    "def fpHalve (m n : Nat) : Nat := if m ≤ 1 then n else fpHalve (m / 2) (n + 2)
-     termination_by m
-     decreasing_by omega"
-
-/-! The same for mutually well-founded definitions, which Lean compiles into `f._mutual`. -/
+  expectChange "a change to its statement" `fpFact
+    "theorem fpFact : 1 + 1 = 2 := rfl"
+    "theorem fpFact : 1 + 2 = 3 := rfl"
 
 #eval show CommandElabM Unit from
-  expectChange "a change to its body in a well-founded mutual block" `fpUp
-    "mutual
-     def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
-     termination_by n
-     decreasing_by omega
-     def fpUp (n : Nat) : Nat := if n ≤ 1 then 1 else fpDown (n / 2) + 1
-     termination_by n
-     decreasing_by omega
-     end"
-    "mutual
-     def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
-     termination_by n
-     decreasing_by omega
-     def fpUp (n : Nat) : Nat := if n ≤ 1 then 1 else fpDown (n / 2) + 2
-     termination_by n
-     decreasing_by omega
-     end"
-
-#eval show CommandElabM Unit from
-  expectSame "a change to the body of another definition of its well-founded mutual block" `fpDown
-    "mutual
-     def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
-     termination_by n
-     decreasing_by omega
-     def fpUp (n : Nat) : Nat := if n ≤ 1 then 1 else fpDown (n / 2) + 1
-     termination_by n
-     decreasing_by omega
-     end"
-    "mutual
-     def fpDown (n : Nat) : Nat := if n ≤ 1 then 0 else fpUp (n / 2)
-     termination_by n
-     decreasing_by omega
-     def fpUp (n : Nat) : Nat := if n ≤ 1 then 1 else fpDown (n / 2) + 2
-     termination_by n
-     decreasing_by omega
-     end"
-
-/-! The patterns of a definition that is not recursive, which Lean keeps in `f.match_N`. -/
-
-#eval show CommandElabM Unit from
-  expectChange "a change to its patterns" `fpPick
-    "def fpPick : Nat → Nat | 0 => 1 | _ => 2"
-    "def fpPick : Nat → Nat | 1 => 1 | _ => 2"
-
-/-! The names of bound variables and the layout do not count. -/
-
-#eval show CommandElabM Unit from
-  expectSame "the names of its bound variables" `fpSum
-    "def fpSum : List Nat → Nat | [] => 0 | x :: xs => x + fpSum xs"
-    "def fpSum : List Nat → Nat
-       | [] => 0
-       | y :: ys => y + fpSum ys"
-
-/-! A definition that the declaration only refers to still counts by its name. -/
-
-#eval show CommandElabM Unit from
-  expectSame "the body of a definition it refers to" `fpTotal
-    "mutual
-     def fpTotal : Nat := fpCount 3
-     def fpCount (n : Nat) : Nat := n + 1
-     end"
-    "mutual
-     def fpTotal : Nat := fpCount 3
-     def fpCount (n : Nat) : Nat := n + 2
-     end"
+  expectSame "its proof" `fpFact
+    "theorem fpFact : 1 + 1 = 2 := rfl"
+    "theorem fpFact : 1 + 1 = 2 := by decide"
 
 end MojoSpecSite.FingerprintTests

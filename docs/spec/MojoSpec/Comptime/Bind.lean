@@ -33,15 +33,15 @@ of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
 
 MojoGrimoire.Comptime.Suffix 1107022202462447702
 
-MojoGrimoire.Comptime.suffixes 11953044838979467221
+MojoGrimoire.Comptime.suffixes 5713529761497055282
 
-MojoGrimoire.Comptime.nameParts 18200656224511378878
+MojoGrimoire.Comptime.nameParts 14666599762133143597
 
-MojoGrimoire.Comptime.BracketArg.isOpen 4110545501225550809
+MojoGrimoire.Comptime.BracketArg.isOpen 13585262082921022524
 
-MojoGrimoire.Comptime.assignArgs 5237683836352701938
+MojoGrimoire.Comptime.assignArgs 12022702801801561827
 
-MojoGrimoire.Comptime.meaningText 9409402468307116489
+MojoGrimoire.Comptime.meaningText 4031298599893971348
 
-MojoGrimoire.Comptime.settledTy 8379256043737842544
+MojoGrimoire.Comptime.settledTy 216217444116525697
 ```

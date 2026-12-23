@@ -80,43 +80,43 @@ types of the arguments choose the text.
 
 ```pins
 
-MojoGrimoire.Parse.chosenSource 739328995697151343
+MojoGrimoire.Parse.chosenSource 9553497476654679987
 
-MojoGrimoire.Parse.chosenBoolSource 7633366897335010590
+MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
 
-MojoGrimoire.Parse.sameParams 13070997867400382061
+MojoGrimoire.Parse.sameParams 6969197858973122232
 
-MojoGrimoire.Parse.scanSource 3672886465590826148
+MojoGrimoire.Parse.scanSource 4690197610915948976
 
-MojoGrimoire.Parse.absSource 575369141849088449
+MojoGrimoire.Parse.absSource 12588228214878088044
 
-MojoGrimoire.Parse.unsignedAbsSource 14509911019654257145
+MojoGrimoire.Parse.unsignedAbsSource 7173576492774116978
 
-MojoGrimoire.Parse.structAbsSource 17233507916644609885
+MojoGrimoire.Parse.structAbsSource 6379063845004184094
 
-MojoGrimoire.Parse.roundFloatSource 7343783056562794974
+MojoGrimoire.Parse.roundFloatSource 12007556319110194457
 
-MojoGrimoire.Parse.roundIntSource 9501461926108725999
+MojoGrimoire.Parse.roundIntSource 17806125571543206945
 
-MojoGrimoire.Parse.divmodIntSource 13243729801340960088
+MojoGrimoire.Parse.divmodIntSource 11603997244745596893
 
-MojoGrimoire.Parse.divmodFloatSource 1279342043085882922
+MojoGrimoire.Parse.divmodFloatSource 1031877933550215171
 
-MojoGrimoire.Parse.powModSource 8522002385169847501
+MojoGrimoire.Parse.powModSource 4376991621382053510
 
-MojoGrimoire.Parse.swapSource 11359032394921074526
+MojoGrimoire.Parse.swapSource 6767576738345501328
 
-MojoGrimoire.Parse.anySource 5473450427559128033
+MojoGrimoire.Parse.anySource 15795286091395902293
 
-MojoGrimoire.Parse.anyNumberSource 9619694645650749108
+MojoGrimoire.Parse.anyNumberSource 17434456286027298698
 
-MojoGrimoire.Parse.digitBase? 6212516099162417371
+MojoGrimoire.Parse.digitBase? 13796706923503780223
 
-MojoGrimoire.Parse.digitsSource 7464612149643390419
+MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 14584425315101613327
+MojoGrimoire.Parse.functionSource 10178768960137579371
 
-MojoGrimoire.Parse.functionNames 14162581988745926104
+MojoGrimoire.Parse.functionNames 13916951008444872501
 
-MojoGrimoire.Parse.functionDecl 15515440660592499575
+MojoGrimoire.Parse.functionDecl 5094027741929361107
 ```

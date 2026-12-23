@@ -36,25 +36,25 @@ pattern around it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
 
 ```pins
 
-MojoGrimoire.Parse.unpackPart 348402403012116638
+MojoGrimoire.Parse.unpackPart 6233885443087014337
 
-MojoGrimoire.Parse.unpackPart? 12365685152128548000
+MojoGrimoire.Parse.unpackPart? 12578709570838182157
 
-MojoGrimoire.Parse.stmtPart? 16008985395910167922
+MojoGrimoire.Parse.stmtPart? 3139491156050859055
 
-MojoGrimoire.Parse.partsOf 13648387943634801819
+MojoGrimoire.Parse.partsOf 17866528824818765070
 
-MojoGrimoire.Parse.patternSplit 16231495624518330629
+MojoGrimoire.Parse.patternSplit 11509554235293618802
 
 MojoGrimoire.Parse.PatternKind 15555986247475973936
 
-MojoGrimoire.Parse.PatternKind.bind 6020743681864461884
+MojoGrimoire.Parse.PatternKind.bind 16710540365558773094
 
-MojoGrimoire.Parse.assigns 2172309774217132749
+MojoGrimoire.Parse.assigns 7140273803455567890
 
-MojoGrimoire.Parse.unpackInto 13622745543941428391
+MojoGrimoire.Parse.unpackInto 9044970384161147789
 
-MojoGrimoire.Parse.unpackDepth 343848799940353595
+MojoGrimoire.Parse.unpackDepth 14593545953743574491
 
-MojoGrimoire.Parse.unpackStmts 15198152028259835778
+MojoGrimoire.Parse.unpackStmts 4918982978715944948
 ```

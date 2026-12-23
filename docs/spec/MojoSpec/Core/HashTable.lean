@@ -81,47 +81,47 @@ their slots.
 
 MojoGrimoire.Core.HashSlot 17786408970018154323
 
-MojoGrimoire.Core.HashSlot.isFree 1029315975651295420
+MojoGrimoire.Core.HashSlot.isFree 5280408655804312786
 
-MojoGrimoire.Core.HashSlot.entry? 13553826202254344702
+MojoGrimoire.Core.HashSlot.entry? 8602886899447767378
 
-MojoGrimoire.Core.HashSlot.map 13668624692958173781
+MojoGrimoire.Core.HashSlot.map 14507542722615733360
 
 MojoGrimoire.Core.HashTable 17986179610605970332
 
-MojoGrimoire.Core.HashTable.size 2811250560113220551
+MojoGrimoire.Core.HashTable.size 15748211869068394282
 
-MojoGrimoire.Core.HashTable.length 16116751193156804219
+MojoGrimoire.Core.HashTable.length 3724488330891915207
 
-MojoGrimoire.Core.HashTable.entry? 13556339015159558247
+MojoGrimoire.Core.HashTable.entry? 10641680601824594763
 
-MojoGrimoire.Core.HashTable.entries 12160042231773035948
+MojoGrimoire.Core.HashTable.entries 15775269717186659941
 
-MojoGrimoire.Core.HashTable.bySlot 6878067864146026013
+MojoGrimoire.Core.HashTable.bySlot 16978266553530156301
 
-MojoGrimoire.Core.HashTable.slotsFor 5461774272884658027
+MojoGrimoire.Core.HashTable.slotsFor 14829601908584599838
 
 MojoGrimoire.Core.HashTable.slotsFor_room 14565745771202485124
 
-MojoGrimoire.Core.HashTable.ofSize 895837311242566850
+MojoGrimoire.Core.HashTable.ofSize 409212953760435564
 
-MojoGrimoire.Core.HashTable.empty 14928609198788842077
+MojoGrimoire.Core.HashTable.empty 6202451344584304301
 
-MojoGrimoire.Core.HashTable.probe 12161852197066001876
+MojoGrimoire.Core.HashTable.probe 8647338514141299428
 
-MojoGrimoire.Core.HashTable.candidates 12532016136280815730
+MojoGrimoire.Core.HashTable.candidates 7198535816770859605
 
-MojoGrimoire.Core.HashTable.add 10583548445562516266
+MojoGrimoire.Core.HashTable.add 3009123384422618347
 
-MojoGrimoire.Core.HashTable.replace 851951562536008009
+MojoGrimoire.Core.HashTable.replace 8838130428297641724
 
-MojoGrimoire.Core.HashTable.remove 17428041946697393004
+MojoGrimoire.Core.HashTable.remove 2389547255479771285
 
-MojoGrimoire.Core.HashTable.cleared 6590128181935394620
+MojoGrimoire.Core.HashTable.cleared 5495070256075265231
 
-MojoGrimoire.Core.HashTable.withRoom 12806943802258961908
+MojoGrimoire.Core.HashTable.withRoom 13353674736322381569
 
-MojoGrimoire.Core.HashTable.rebuilt 7300551245702033950
+MojoGrimoire.Core.HashTable.rebuilt 13074395082024074144
 
-MojoGrimoire.Core.HashTable.mapSlots 2105071802994655443
+MojoGrimoire.Core.HashTable.mapSlots 11436333648502092177
 ```
