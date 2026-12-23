@@ -103,8 +103,8 @@ that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
 or `ref` ones passed what may change. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
-A subscript of a struct with a setter is let through, for validation to
-reject, since its write-back is not yet specified.
+So may a subscript of a struct with a setter, which stores the changed
+value back.
 The target of a pointer may change when the pointer may change it.
 :::
 

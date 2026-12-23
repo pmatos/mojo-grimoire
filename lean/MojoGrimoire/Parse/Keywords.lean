@@ -187,7 +187,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
     | none =>
       let cs := funCallees prog f
       if cs.isEmpty then
-        if !builtinName prog f then .call f values else
+        if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
         if plain then .call f args else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
             (.call f args) fun (g, vs) => .call g vs)

@@ -1,4 +1,5 @@
 import MojoGrimoire.Print.Comptime
+import MojoGrimoire.Print.Printable
 import MojoGrimoire.Parse.Unpacking
 
 /-!
@@ -279,15 +280,18 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The import that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher. -/
+/-- The imports that the program `prog` needs: that of `Hasher`, when one of
+its functions or methods takes a hasher, and those of the functions that it
+imports. -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
-  if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []
+  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
+    [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
+      let used := prog.imported.filter xs.contains
+      if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
 
-/-- The text of a program: its import, if it needs one, and its declarations
-in the order of `Program.declOrder`, a blank line between two, and a line break at the
-end. A constant stands where the program records it. -/
+/-- The text of a program: its imports, and its declarations in the order of
+`Program.declOrder`, a blank line between two, and a line break at the end. A constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let prog := withOriginParams prog
   let text : Decl → List String
@@ -299,64 +303,6 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
-
-mutual
-/-- Whether a place holds no construct that only elaboration inserts. -/
-def placePrintable : Place → Bool
-  | .var _ => true
-  | .field p _ | .transferred p => placePrintable p
-  | .index p i => placePrintable p && exprPrintable i
-  | .deref _ e => exprPrintable e
-
-/-- Whether an expression holds no construct that only elaboration
-inserts, `withDrops` or `temp`. -/
-def exprPrintable : Expr → Bool
-  | .int _ | .num _ | .bool _ | .str _ => true
-  | .place p | .transfer p | .copy p => placePrintable p
-  | .call _ args | .list _ args | .listInit _ args => argsPrintable args
-  | .method p _ args => placePrintable p && argsPrintable args
-  | .unary _ a => exprPrintable a
-  | .binary _ a b => exprPrintable a && exprPrintable b
-  | .funRef _ => true
-  | .callValue _ c args => exprPrintable c && argsPrintable args
-  | .withDrops .. | .temp .. => false
-
-/-- Whether expressions hold no construct that only elaboration inserts. -/
-def argsPrintable : List Expr → Bool
-  | [] => true
-  | e :: es => exprPrintable e && argsPrintable es
-end
-
-mutual
-/-- Whether a statement holds no construct that only elaboration inserts,
-`drop` or `dropIfPresent`. -/
-def stmtPrintable : Stmt → Bool
-  | .pass => true
-  | .decl _ _ init => init.all exprPrintable
-  | .refDecl _ e | .expr e | .discard e | .ret (some e) => exprPrintable e
-  | .assign p e => placePrintable p && exprPrintable e
-  | .print args => argsPrintable args
-  | .ifElse c a b => exprPrintable c && blockPrintable a && blockPrintable b
-  | .whileLoop c body => exprPrintable c && blockPrintable body
-  | .ret none | .loopExit _ => true
-  | .drop _ | .dropIfPresent _ => false
-
-/-- Whether statements hold no construct that only elaboration inserts. -/
-def blockPrintable : List Stmt → Bool
-  | [] => true
-  | s :: rest => stmtPrintable s && blockPrintable rest
-end
-
-/-- Whether a function holds no construct that only elaboration inserts. -/
-def FunDecl.printable (fd : FunDecl) : Bool := blockPrintable fd.body
-
-/-- Whether a program holds no construct that only elaboration inserts:
-the precondition of the printer, with the others its doc lists. -/
-def _root_.MojoGrimoire.Core.Program.printable (prog : Program) : Bool :=
-  prog.funs.all FunDecl.printable &&
-  prog.structs.all fun sd =>
-    (sd.init.toList ++ sd.replacedInits ++ sd.methods).all FunDecl.printable &&
-    sd.deinit.all blockPrintable
 
 /-- A struct with a destructor body and no recorded declaration gets the
 canonical one, `__deinit__(deinit self)`, which is the text its printer

@@ -30,7 +30,8 @@ The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
 value, then a loop that tests the cursor for another element. Each
 iteration first takes that element into a fresh binding of `x`, or
-discards it for `_`. The element type determines the counter's type. It is `Int` for every loop that runs.
+discards it for `_`. The element type determines the counter's type, which in a loop that runs
+is an integer or a floating-point type.
 A Boolean bound gives `Bool` while the body is typed, before the
 numeric constraint applies. A direct reference to the binding may change its
 value without affecting the cursor. The cursor name includes the number

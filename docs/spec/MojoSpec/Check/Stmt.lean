@@ -243,7 +243,7 @@ be destroyed (`checkAbandoned`).
   moved (`checkDrop`). A strict drop through a reference bound with
   `ref` records the destructor call for an assignment in place.
   Before replacement or destruction, `checkPartEnd` checks whether a
-  struct would end partly built (D-0003).
+  struct would end partly built.
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 A standalone call that returns a reference through a `var` origin

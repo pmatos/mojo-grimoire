@@ -26,7 +26,8 @@ supplies the base of a destination, save the returned location once
 before the write, in the same block. So is the place that a conditional
 chooses: `(x if c else y) += g()` evaluates `c` once, before `g`. A call that returns a value gives a
 temporary that cannot be changed, and is left in the destination, which
-the write then rejects: `mk(1).n = 5` is `immutablePlace`. Thus `f(p).a += g()` runs `f` just once, even though the
+the write then rejects: `mk(1).n = 5` is `immutablePlace`. When `f`
+returns a reference, `f(p).a += g()` runs `f` just once, even though the
 operation both reads and writes the field. In `xs[f()] += g()`, `f` runs
 once, before `g`, and the read and the write use the same index. So `f`
 may change what it reads: with `c = range(2)`, `xs[next(c)] += 1` takes one

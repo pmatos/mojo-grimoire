@@ -64,6 +64,7 @@ of `x`, and `S(move=x^)` its move, of a value of the struct `S`.
 ```pins
 
 MojoGrimoire.Parse.valueFormals 12179069953101318853
+
 MojoGrimoire.Parse.Bound 16240598620702269294
 
 MojoGrimoire.Parse.bindTo 14563464516150579431
@@ -82,7 +83,8 @@ MojoGrimoire.Parse.boundTo 12097554588435838672
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 13007242316487079636
+MojoGrimoire.Parse.bindCall 7400466806126121037
+
 
 MojoGrimoire.Parse.TyEnv.library? 4997594882805801113
 

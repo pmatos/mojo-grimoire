@@ -111,8 +111,6 @@
     "names-order/order_struct_comptime_member": 1597,
     "names-order/p0_main_dup": 1597,
     "names-order/p1_from_as_used_first": 1597,
-    "names-order/p1_from_other_used_first": 1597,
-    "names-order/p1_from_other_used_first2": 1597,
     "names-order/p1_from_place": 1597,
     "names-order/p1_from_used_first": 1597,
     "names-order/p1_member_used": 1597,

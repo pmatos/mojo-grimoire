@@ -24,8 +24,7 @@ Where a variable ends, at the end of its block or when the function
 returns, the parts it still holds are destroyed. Mojo destroys a
 struct whole, so a variable may not end with a field moved out and not
 assigned again while it still holds a part, nor partly built on some path,
-with a field never assigned while it holds another, as the human ruled
-(R, D-0003). A variable that holds nothing may end, unless a field was
+with a field never assigned while it holds another. A variable that holds nothing may end, unless a field was
 moved out of a part held whole. The `self` of `__deinit__` is the
 exception: its own fields may stay moved out, since it is being destroyed
 field by field. When a function returns, its `mut` parameters and the

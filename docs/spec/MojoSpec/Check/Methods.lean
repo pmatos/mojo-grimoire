@@ -41,7 +41,8 @@ validation as any other call, a method that a struct lacks only for
 An integer literal, and an expression made only of them and of
 arithmetic (`intLiteral`), has the type `IntLiteral`, whose operators have
 several overloads: a right operand that is no `Int` fits none, and Mojo reports only that, `noMatchingMethod`. So does an index of a
-list or an array that is no `Int`, and any misfit of a list's `pop`,
+list or an array that is no number, while a number that is no integer
+violates a constraint (`violatedConstraint`), and any misfit of a list's `pop`,
 whose overloads also differ. An index of an `Int` has one overload, and
 its misfit stays a type mismatch.
 

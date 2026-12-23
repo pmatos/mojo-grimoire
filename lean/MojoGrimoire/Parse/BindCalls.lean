@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Subscripts
+import MojoGrimoire.Parse.Expr
 
 /-!
 The binding of the arguments of every call in a statement (#1740), inner
@@ -26,6 +27,40 @@ def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :
 of a getter with it: some function has a default value or a marker. -/
 def bindsIndex (prog : Program) : Bool := !prog.markers.isEmpty || !prog.defaults.isEmpty
 
+/-- The arguments in the brackets of the callee `f`, if it is `sort[…]`, read
+from the text of its name as from a program's. -/
+def sortBrackets (f : Name) : Option (List BracketArg) := do
+  guard (f.startsWith "sort[")
+  let toks ← (lex f).toOption
+  let n := 10 * toks.length + 100
+  let read : P (List BracketArg) := do
+    let _ ← next
+    expectSym "["
+    bracketArgs (expr n) (annotation n) n
+  (read.run { toks, lines := [], bodies := [] }).toOption.map (·.1)
+
+/-- The call `sort[brackets](args)`, whose own calls are bound: the brackets give
+`stable`, whether equal elements keep their order, and `T`, the type of the
+elements, each by keyword. -/
+def bindSort (prog : Program) (env : TyEnv) (brackets : List BracketArg) (args : List Expr) : Expr :=
+  let elements := do
+    let span ← (args.map splitKeyword).find? (·.1 == some "span") <|> args.head?.map splitKeyword
+    match (inferExpr prog env .unknown span.2).2 with
+    | some (.list t) | some (.array t _) => some t
+    | _ => none
+  let fits := brackets.all fun
+    | (some "stable", .bool _) => true
+    | (some "T", .call "$type" [.list t []]) => elements == some t
+    | (some "T", t) => elements.any fun u => (typeArgTy prog (typeArgText t)).toOption == some u
+    | _ => false
+  match bindCall prog env "sort" args with
+  | .call "sort" vs =>
+    if !fits then .call (noMatchName "sort") vs
+    else if brackets.any fun g => g.1 == some "stable" && g.2 matches .bool true then
+      .call (givenCallee ["stable"] "sort") (vs ++ [.bool true])
+    else .call "sort" vs
+  | e => e
+
 mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
@@ -47,7 +82,12 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .place p => readIndices prog env (bindPlace prog env p)
   | .transfer p => .transfer (bindPlace prog env p)
   | .copy p => .copy (bindPlace prog env p)
-  | .call f args => bindCall prog env f (bindList prog env args)
+  | .call f args =>
+    let args := bindList prog env args
+    match sortBrackets f with
+    | some given =>
+      if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
+    | none => bindCall prog env f args
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)

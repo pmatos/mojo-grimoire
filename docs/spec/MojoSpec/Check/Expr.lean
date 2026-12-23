@@ -32,7 +32,7 @@ release hidden variables.
 type:
 
 * a literal has its type, a constant of a number type that type, a quoted literal the literal type of its text,
-  and an untyped list literal of quoted literals is a list of `String`;
+  and an untyped list literal of quoted literals is an array of `String`s;
 * a call of a raising declaration requires permission to raise after
   its arguments have matched. A raising function and the protected
   body of a handler grant that permission. The bare `raise` also

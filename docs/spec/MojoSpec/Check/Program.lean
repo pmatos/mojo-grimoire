@@ -103,7 +103,7 @@ bounds, which its type arguments meet.
 :::
 
 :::readable MojoGrimoire.Check.memberCheck MojoGrimoire.Check.checkStruct MojoGrimoire.Check.memberName MojoGrimoire.Check.addGroup MojoGrimoire.Check.orderedMembers MojoGrimoire.Check.repeatedBefore
-*Rule: structs.* A struct's methods have distinct names: Mojo checks a
+*Rule: structs.* A struct's methods have distinct names or are overloads: Mojo checks a
 name's declarations together, in their order, and the names in the order
 they first appear, so a method that redefines an earlier one of its name
 is rejected there, after that earlier declaration's body and before the
