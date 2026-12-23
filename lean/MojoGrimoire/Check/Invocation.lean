@@ -172,12 +172,13 @@ def rejectStringMethod (prog : Program) (f : Name) (args : List Expr)
     throw (← stringIndexError prog i)
   if let some slice := sliced m then
     if slice.strided then throw (.noMatchingMethod (getterName m))
-    if let some bad ← sliceMisfit (operandTy.argumentTy prog) m actual then
+    if let some bad ← sliceMisfit .string (operandTy.argumentTy prog) m actual then
       if bad matches .noMatchingInit _ then throw .ambiguousStringSlice
       throw bad
     let parts := actual.take slice.written.length
     if !(← parts.allM fun e => do
-        pure ((← operandTy.argumentTy prog e) matches some .int | some .noneType)) then
+        pure ((← operandTy.argumentTy prog e) matches
+          some .int | some .noneType | some (.struct "Optional[Int]"))) then
       throw (.noMatchingMethod (getterName m))
     throw .ambiguousStringSlice
   throw (.unknownAttribute "String" m)

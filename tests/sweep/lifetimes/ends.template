@@ -1,0 +1,53 @@
+from std.sys import exit
+
+comptime O = MutUntrackedOrigin
+
+
+@fieldwise_init
+struct M(Copyable, Movable):
+    var n: Int
+    var m: Int
+
+
+def at[X: AnyType](ref x: X) -> Pointer[X, O]:
+    return Pointer[X, O](unsafe_from_address=Int(Pointer(to=x)))
+
+
+def mk(n: Int) -> String:
+    var s = String()
+    for _ in range(30):
+        s += "x"
+    return s + String(n)
+
+
+def may(c: Int) raises:
+    if c == 1:
+        raise Error("e")
+
+
+def quit() -> Never:
+    print("quit")
+    exit(3)
+
+
+def tell(what: StaticString, t: Int):
+    print(what, t)
+
+
+def tell(what: StaticString, t: M):
+    print(what, t.m)
+
+
+def tell(what: StaticString, t: List[Int]):
+    print(what, t[2])
+
+
+def tell(what: StaticString, t: String):
+    print(what, t[byte=30 : t.byte_length()])
+
+
+#each
+$body
+
+
+#end

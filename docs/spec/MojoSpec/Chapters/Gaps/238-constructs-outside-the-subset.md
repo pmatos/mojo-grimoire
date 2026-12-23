@@ -7,7 +7,7 @@ rejected program. Some limits depend on the values reached during a run.
 def main():
     var r = range(3)
     var it = reversed(r)    # a reversed iterator
-    var n = "hello".find("l")   # a member of a literal not yet defined
+    var n = "a b".split()   # a member of a literal not yet defined
 ```
 
 - A `for` loop over anything other than a range value

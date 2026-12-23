@@ -34,13 +34,13 @@ bounds and this step, in order.
 
 :::readable MojoGrimoire.Interp.sliceValues
 *Definition: the values of the parts.* A part that is not written, or
-whose value is `None`, is omitted. Every other part is an
-$`\mathsf{Int}`.
+whose value is `None` or an empty optional value, is omitted. Every other
+part is an $`\mathsf{Int}`, or an optional value that holds one.
 :::
 
 :::readable MojoGrimoire.Interp.stridedSlice
 *Definition: a strided slice.* The slice reads the length of the list
-after its parts are evaluated. It gives the list of copies of the elements
+after its parts are evaluated. An omitted step is $`1`. It gives the list of copies of the elements
 at the positions of the slice, made in that order.
 :::
 
@@ -49,8 +49,8 @@ MojoGrimoire.Interp.sliceBound 10584101692930911734
 
 MojoGrimoire.Interp.slicePositions 15848334749541458622
 
-MojoGrimoire.Interp.sliceValues 12493097458654039999
+MojoGrimoire.Interp.sliceValues 15901167416857305836
 
+MojoGrimoire.Interp.stridedSlice 494926704642228548
 
-MojoGrimoire.Interp.stridedSlice 5484158013193429457
 ```
