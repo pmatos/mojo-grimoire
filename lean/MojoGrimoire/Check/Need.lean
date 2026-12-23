@@ -109,11 +109,11 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
       failedCall prog env f args
     match calleeMethod (soughtName f) with
     | some (s, m, _) =>
-      if m == "__getitem__" || m == "__setitem__" then
+      if let some getter := (getterFor (baseName m)) <|> (setterFor (baseName m)).map fun _ => baseName m then
         -- A subscript has its receiver first, and an assigned one its getter too.
         match args with
         | [] => []
-        | r :: rest => Expr.needs prog env r ++ [.member (.struct s) "__getitem__", .member (.struct s) m] ++
+        | r :: rest => Expr.needs prog env r ++ [.member (.struct s) getter, .member (.struct s) m] ++
           Expr.argNeeds prog env rest ++ passed
       else if resolvedEarly f then .member (.struct s) m :: given ++ passed
       else given ++ .member (.struct s) m :: passed
@@ -158,7 +158,7 @@ def Place.needs (prog : Program) (env : TyEnv) : Place → List Need
       | _, some t => [.member t f]
       | _, none => []
   | .index p i =>
-    Place.needs prog env p ++ Expr.needs prog env i ++ ((placeTyOf prog env p).map (Need.member · "__getitem__")).toList
+    Place.needs prog env p ++ Expr.needs prog env i ++ ((placeTyOf prog env p).map (Need.member · (getterOf i))).toList
   | .deref _ e => Expr.needs prog env e
 end
 

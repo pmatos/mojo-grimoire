@@ -27,7 +27,6 @@
     "view-types/op_to_array": 1225,
     "view-types/op_tuple": 1225,
     "view-types/sl_C_i": 1225,
-    "view-types/sl_IS": 1225,
     "view-types/sl_SCT_i": 1225,
     "view-types/sl_SC_i": 1225,
     "view-types/sl_T_contig_i": 1225,

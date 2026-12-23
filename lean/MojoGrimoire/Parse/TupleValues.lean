@@ -28,7 +28,7 @@ the getters of the subscripts read late in `i` (#191): such a subscript is
 a call of its getter as a method, made as `e` is evaluated. -/
 def eagerValue (prog : Program) : Expr → Expr
   | .call g (.place r :: args) =>
-    if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
+    if lateGetter prog g then .method r (((calleeMethod g).map (·.2.1)).getD "__getitem__") args else .call g (.place r :: args)
   | e => e
 
 /-- Whether an element of a tuple literal names a type of the program or the
@@ -84,8 +84,8 @@ def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × O
   (.call (typeName t) es, some t)
 
 /-- The calls of the prelude that tuples have: `len(x)` is the method
-`__len__` of a tuple, and of a value of a struct that conforms to `Sized`,
-and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
+`__len__` of a tuple, and of a value of a struct that conforms to `Sized`
+or `SizedRaising`, and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
 arguments have on their own. `args` holds the inferred arguments. -/
 def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) :=
@@ -93,7 +93,8 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   else if f == "len" then
     match args.get with
     | [(e, some t)] =>
-      if (isAppliedTy t || conformsTo prog t "Sized") && (declaredMethod prog (some t) "__len__").isSome
+      if (isAppliedTy t || conformsTo prog t "Sized" || conformsTo prog t "SizedRaising") &&
+        (declaredMethod prog (some t) "__len__").isSome
       then some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int) else none
     | _ => none
   else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)

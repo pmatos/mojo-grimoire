@@ -57,17 +57,16 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` or an index (#238, #1813). Any other value
+operator or of a value called is such a value only before a `member` or an index (#238, #1813). Any other value
 is `message`. A call `f[a](…)` is one of a value only when `f` is no
 function with parameters in brackets, and is then outside the subset
 (`outsideValueCall`). -/
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.unary ..) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
   | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
-  | .expr e@(.binary ..) => if member then callPlace e else fail message
+  | .expr e@(.unary ..) | .expr e@(.binary ..) | .expr e@(.callValue ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
 /-- The compiler's keywords that cannot start an expression: those of

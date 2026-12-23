@@ -71,7 +71,7 @@ MojoGrimoire.Parse.BodyScope.hoist 7377906042832601396
 
 MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
-MojoGrimoire.Parse.BodyScope.hoistPlace 16938651019793302734
+MojoGrimoire.Parse.BodyScope.hoistPlace 11396264325398189585
 
 MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 

@@ -41,7 +41,7 @@ MojoGrimoire.Parse.valueConditional? 4661564389708029647
 
 MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
 
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.storesDirectly 273079188907167338
 
 MojoGrimoire.Parse.BodyScope.lowerStmt 10254401628859689589
 

@@ -55,7 +55,7 @@ element's type has no default.
 
 :::readable MojoGrimoire.Parse.tupleConversion
 *Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
-the type of $`t`. For a value $`x` of a struct that conforms to `Sized`,
+the type of $`t`. For a value $`x` of a struct that conforms to `Sized` or `SizedRaising`,
 `len(x)` is `x.__len__()`, and so it is for a dictionary. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
 no type is expected.
 :::
@@ -73,7 +73,7 @@ MojoGrimoire.Parse.tupleLiteral 14525739816826110317
 
 MojoGrimoire.Parse.fitsElement 15196590554618663583
 
-MojoGrimoire.Parse.eagerValue 8617971449128941122
+MojoGrimoire.Parse.eagerValue 1572428613051718611
 
 MojoGrimoire.Parse.argumentTy 17964808644854526583
 
@@ -83,7 +83,7 @@ MojoGrimoire.Parse.tupleCreation 14971219229356479984
 
 MojoGrimoire.Parse.defaultElement 12078129609326136751
 
-MojoGrimoire.Parse.tupleConversion 10457411582770139881
+MojoGrimoire.Parse.tupleConversion 4648050387035123712
 
 MojoGrimoire.Parse.tupleElement 2319694049411305526
 ```

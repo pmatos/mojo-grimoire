@@ -112,14 +112,15 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
 /-- Whether the model resolves the calls of the overloaded name `f` in the
 scope `owner`: a free function's, but `print`, `len` and `range`, which
 name the standard library's too, and a method's, but one that the
-language calls by a subscript, a test, a call of a value, a
-construction or a copy, whose name is a special name `__m__` or `copy`. The
-`__enter__` and `__exit__` that a `with` calls are resolved (#1821), and so
-are the methods of the binary operators (#2047). -/
+language calls by a test, a conversion or a copy, whose name is a special name
+`__m__` or `copy`. The `__enter__` and `__exit__` that a `with` calls are
+resolved (#1821), and so are the methods of the binary operators, of a call of
+a value, of a subscript and of an attribute (#2047). -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
   | none => !["print", "len", "range"].contains f
-  | some _ => ["__init__", "__enter__", "__exit__", "__pow__", "__ipow__", "__is__", "__isnot__"].contains f ||
+  | some _ => ["__init__", "__enter__", "__exit__", "__pow__", "__ipow__", "__is__", "__isnot__",
+      "__call__", "__getitem__", "__setitem__", "__getattr__", "__setattr__"].contains f ||
     inferredOperatorArity f == some 2 || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
@@ -247,8 +248,7 @@ which the setter stores back (#1582). -/
 def TyEnv.setterSubscript (prog : Program) (env : TyEnv) : Expr → Option Place
   | .call f [.place p, _] => match env.placeTy prog p with
     | some (.struct s) =>
-      if f == methodCallee s "__getitem__" &&
-        (declaredMethod prog (some (.struct s)) "__setitem__").isSome then some p else none
+      if (calleeMethod f).any (·.1 == s) && lateGetter prog f then some p else none
     | _ => none
   | _ => none
 

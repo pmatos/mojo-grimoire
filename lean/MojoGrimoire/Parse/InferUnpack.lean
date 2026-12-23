@@ -127,8 +127,8 @@ such values (`placesOnly`). -/
 def readsPlace (prog : Program) (env : TyEnv) : Expr → Bool
   | .place (.var x) => (env.lookup x).isSome
   | .place (.index q i) =>
-    match declaredMethod prog (env.placeTy prog q) "__getitem__" with
-    | some _ => (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome || getsReference prog env q i
+    match declaredMethod prog (env.placeTy prog q) (getterOf i) with
+    | some _ => (declaredMethod prog (env.placeTy prog q) (setterOf i)).isSome || getsReference prog env q i
     | none => true
   | .place _ => true
   | _ => false
@@ -170,8 +170,8 @@ def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) :
   let kept := keptName h k
   match p with
   | .index q i =>
-    if (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome then
-      if i matches .int _ then none
+    if (declaredMethod prog (env.placeTy prog q) (setterOf i)).isSome then
+      if i matches .int _ || (attribute? i).isSome then none
       else some (.decl kept .unknown (some i), .index q (.place (.var kept)))
     else if (env.placeTy prog q).any isTupleTy then none
     else some (.refDecl kept (.place p), .var kept)

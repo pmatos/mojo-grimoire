@@ -66,7 +66,6 @@
     "operand-order/r_set_conv_ref_mut_int": 1582,
     "operand-order/r_set_conv_store_readonly_ref": 1582,
     "operand-order/r_set_mi_getter": 1582,
-    "order11/decl_review_r02": 1595,
     "syntax/in_list_literal": 1600,
     "transfers/cf_field_last": 1594,
     "transfers/cf_field_last_n": 1594,

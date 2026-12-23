@@ -41,7 +41,8 @@ destructions, and the getter's load is checked once the value is.
 :::readable MojoGrimoire.Check.valueSubscript
 *Definition: a subscript read through its getter.* A subscript `q[i]` of
 a struct that declares `__getitem__` but not `__setitem__` is what its
-getter gives: the call `S.__getitem__(q, i)`.
+getter gives: the call `S.__getitem__(q, i)`. An attribute that `__getattr__`
+answers without a `__setattr__` is read so too.
 :::
 
 :::readable MojoGrimoire.Check.rejectSetterOnly
@@ -108,13 +109,13 @@ conversion is done.
 :::
 
 ```pins
-MojoGrimoire.Check.valueSubscript 10709681820027856584
+MojoGrimoire.Check.valueSubscript 3703237762334717543
 
 MojoGrimoire.Check.rejectSetterOnly 18166295489041405226
 
 MojoGrimoire.Check.assignGetter 11050173636222575050
 
-MojoGrimoire.Check.checkSetter 9739065882708087154
+MojoGrimoire.Check.checkSetter 5850792708992243892
 
 MojoGrimoire.Check.setterLiteral 8274946458311854711
 

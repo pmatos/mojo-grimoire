@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
-import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Getters
 
 /-!
 The declarations of the core calculus: functions, structs and programs.

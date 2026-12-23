@@ -1,0 +1,79 @@
+import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.Implicit
+import MojoGrimoire.Parse.PointerInfer
+
+/-!
+The calls of the getter and of the setter of a struct's place, a subscript
+`q[i]` or an attribute `q.x` that a method answers (#2047), which of several
+declarations each call runs, and which attributes a method answers.
+
+`q[i]` reads with `__getitem__` and `q[i] = e` writes with `__setitem__`, and
+`q.x` and `q.x = e` with `__getattr__` and `__setattr__`, to which the name of
+the attribute is a string literal.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether the attribute `x` of a value of the type `t` is what a method of
+its struct answers: the struct has `__getattr__` or `__setattr__`, and no
+member `x` of its own, which always comes first. -/
+def answersName (prog : Program) (t : Option Ty) (x : Name) : Bool :=
+  match t with
+  | some (.struct s) => (findStruct prog s).any fun sd =>
+      (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
+        (fieldTy sd x).isNone && !sd.methods.any (baseName ·.name == x)
+  | _ => false
+
+/-- Whether the index `i` of a place is known before the program runs: a
+constant, or the name of an attribute. -/
+def fixedIndex (i : Expr) : Bool := (constInt i).isSome || (attribute? i).isSome
+
+/-- What the index `i` is as an argument, which `infer` infers for an expected
+type. -/
+def TyEnv.getterArgument (prog : Program) (env : TyEnv) (i : Expr) (infer : Ty → Expr × Option Ty)
+    (exp : Ty) : Expr × Option Ty :=
+  match attribute? i with
+  | some x => env.givenAs prog exp (inferConverted prog exp fun _ => (.str x, some (.str x)))
+  | none => infer exp
+
+/-- The call of the getter that reads the place of the struct `t`'s value `q` at
+the index `i`, with its result and its declaration: the overload that fits
+best, the instance of a generic one, or the one declaration. `infer` infers the
+index for an expected type. None when the struct has no getter. -/
+def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
+    (infer : Ty → Expr × Option Ty) : Option (Expr × Option Ty × FunDecl) := do
+  let m := getterOf i
+  let (s, fd) ← declaredMethod prog t m
+  let arg := fun (prm : Option Param) =>
+    indexArg prm i (env.getterArgument prog i infer ((prm.map (·.ty)).getD .unknown)).1
+  -- A value that no variable holds moves into a getter that takes its own.
+  let self := match q, fd.params with
+    | .deref _ e, { conv := .owned, .. } :: _ => if env.refResult prog e then .place q else e
+    | _, _ => .place q
+  let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (self :: as)
+  let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
+  match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
+  | some (g, ps, r) => return (build g [arg ps.head?], some r, { fd with name := g, result := r })
+  | none =>
+  match env.overloadCall prog (methodCandidates prog (.struct s) m) m
+      (Thunk.mk fun _ => [(.place q, t), typed.get]) true (fun ps => [arg ps.head?]) build with
+  | some (e, r) => return (e, r, { fd with result := r.getD .unknown })
+  | none => return (build m (arg (otherParam fd) :: defaultArgs prog (methodCallee s m) 2), some fd.result, fd)
+
+/-- The call of the setter that writes `e` to the place of the struct `t`'s
+value `q` at the index `i`, among several (`TyEnv.getterCall`), given the
+arguments as inferred with nothing expected, and by `infer` for the parameters
+of a declaration. None when the struct has one setter. -/
+def TyEnv.setterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr)
+    (typed : Thunk (List (Expr × Option Ty))) (infer : List Param → List Expr) : Option Expr := do
+  let m := setterOf i
+  let (s, _) ← declaredMethod prog t m
+  let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (.place q :: as)
+  match (genericMethod prog t m).bind fun g => genericCall prog g (typed.get.map (·.2)) with
+  | some (g, ps, _) => return build g (infer ps)
+  | none => (env.overloadCall prog (methodCandidates prog (.struct s) m) m
+      (Thunk.mk fun _ => (.place q, t) :: typed.get) true infer build).map (·.1)
+
+end MojoGrimoire.Parse

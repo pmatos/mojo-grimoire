@@ -24,10 +24,11 @@ assigned value. An index of that last parameter's name is an unexpected
 keyword.
 :::
 
-:::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices
+:::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices MojoGrimoire.Parse.readAttribute
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does.
-A pointer names its index `unsafe_offset`.
+A pointer names its index `unsafe_offset`. An attribute that a method answers is
+read in the same way, with its name as the one index.
 :::
 
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
@@ -69,14 +70,16 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 14100021877966766741
 
-MojoGrimoire.Parse.bindIndices 13296072928017139637
+MojoGrimoire.Parse.bindIndices 544344009950218261
 
 
-MojoGrimoire.Parse.readIndices 5614187636247793129
+MojoGrimoire.Parse.readIndices 5151226171418170008
 
-MojoGrimoire.Parse.storeIndices 14837547020053549971
+MojoGrimoire.Parse.readAttribute 1809149760689276699
 
-MojoGrimoire.Parse.augmentIndices 3439116922936934783
+MojoGrimoire.Parse.storeIndices 13991424330557672777
+
+MojoGrimoire.Parse.augmentIndices 14245541744746837484
 
 MojoGrimoire.Parse.libraryIndex 4482454889393829620
 
@@ -84,5 +87,5 @@ MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 4051639145674701341
+MojoGrimoire.Parse.textSubscript 10889922308319501249
 ```

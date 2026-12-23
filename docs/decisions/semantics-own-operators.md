@@ -5,6 +5,8 @@ the calls that an operator makes and the order of their errors. The rule here
 is the one that the probes of
 [own-operators](../../tests/sweep/own-operators/README.md) gave (#2047), and
 that page has the evidence.
+[semantics-own-methods.md](semantics-own-methods.md) has calls, subscripts,
+attributes and conversions.
 
 - **Every operator works alike.** `@` has `__matmul__`, `__rmatmul__` and
   `__imatmul__`, and no built-in type has it. `**` takes a third parameter

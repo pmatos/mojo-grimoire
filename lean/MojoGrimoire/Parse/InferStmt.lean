@@ -122,9 +122,11 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
     -- A subscript of a struct whose getter returns a reference, and that
-    -- has no setter, binds the getter's reference (#1594).
+    -- has no setter, binds the getter's reference (#1594), and one whose
+    -- getter gives a value binds that (#2047).
     let e := match e with
-      | .place (.index q i) => if getsReference prog env q i then .method q "__getitem__" [i] else e
+      | .place (.index q i) => if getsReference prog env q i || getsValue prog env q i then
+          .method q (getterOf i) [indexValue i] else e
       | e => e
     let (e', t) := inferTarget prog env .unknown e
     -- A literal binds a String temporary, and its explicit copy a
@@ -164,12 +166,17 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
-    match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
+    let given := ((indices? i).getD [indexValue i]) ++ [e]
+    let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
+      env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)
+    if let some call := several then (.expr call, env) else
+    match declaredMethod prog qt (getterOf i), declaredMethod prog qt (setterOf i) with
     | some (_, gd), some (s, fd) =>
+      let i := indexValue i
       let args := match inferArgs prog env fd.params.tail [i, e] with
         | [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | args => args
-      (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
+      (.expr (.call (methodCallee s fd.name) (.place q' :: args)), env)
     | _, _ =>
       let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1

@@ -60,10 +60,11 @@ that of a method of a struct declared twice.
 *Definition: the overloads the subset keeps.* The subset keeps the
 overloads of a free function, but `print`, `len` and `range`, whose
 names are the standard library's too, and of a method, but one that the
-language calls by a unary operator, a subscript, a test, a call of a value or a
+language calls by a unary operator, a test, a conversion or a
 copy. These methods have a special name `__m__` or `copy`. The initializers
 of a struct are in the subset, and so are the methods `__enter__` and
-`__exit__`, which a `with` calls.
+`__exit__`, which a `with` calls, and those of a call of a value, of a
+subscript and of an attribute.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -162,7 +163,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 2021851934737093357
+MojoGrimoire.Parse.resolvedName 1491330270804457323
 
 MojoGrimoire.Parse.supportedOverloads 12204191816112982094
 
@@ -196,7 +197,7 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
 MojoGrimoire.Parse.TyEnv.overloadCall 8951425927711003362
 
-MojoGrimoire.Parse.TyEnv.setterSubscript 3704770248087719016
+MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 
 MojoGrimoire.Parse.elementMethod 15040961937332812256
 

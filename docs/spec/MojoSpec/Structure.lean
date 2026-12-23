@@ -48,6 +48,7 @@ import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
+import MojoSpec.Core.Getters
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
@@ -228,6 +229,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Getters "Methods that read and write a part of a value" MojoSpec.Core.Getters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 

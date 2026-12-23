@@ -26,7 +26,8 @@ including the receiver of a method that declares its `self` `out` outside
 *Rule: blocks.* A statement that holds no block, including a standalone
 expression, is checked by the rule of statements. A condition needs a
 $`\mathsf{Bool}`. A condition whose type lacks `__bool__` gives
-`missingMethod` (`MojoGrimoire.Parse.inferCond`). The test
+`missingMethod` (`MojoGrimoire.Parse.inferCond`), and so does one whose
+`__bool__` gives another type than $`\mathsf{Bool}`. The test
 $`\mathsf{truth}\ c` of an $`\mathsf{Int}` or a list gives `typeMismatch`
 in a program that holds a constant test that makes code dead
 (`rejectFolded`).
@@ -111,7 +112,7 @@ MojoGrimoire.Check.checkGuarded 10582379116367721114
 
 MojoGrimoire.Check.guardedHead 2088635954109061725
 
-MojoGrimoire.Check.checkCond 7909191457462506766
+MojoGrimoire.Check.checkCond 6712567559464555965
 
 MojoGrimoire.Check.checkStmt 13149571370269837133
 

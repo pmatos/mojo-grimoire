@@ -128,15 +128,30 @@ def isStaticMethod (p : Program) (key : Name) : Bool :=
   | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
   | _ => false
 
+/-- Whether a call of the program gives a method its type parameters in brackets,
+as in `a.m[T](x)`, or in `a[T](x)`, which calls `__call__` (#2047): some method
+has type parameters, and the program has a call of something at an index that is
+no function. -/
+def givesMethodTypes (p : Program) : Bool :=
+  let mark : Expr → Expr
+    | .callValue t (.place (.index (.var f) i)) args =>
+      if (findFun p f).isSome then .callValue t (.place (.index (.var f) i)) args else .int 0
+    | .callValue _ (.place (.index ..)) _ => .int 0
+    | e => e
+  let marked (fd : FunDecl) : Bool := FunDecl.mapIn id mark fd != fd
+  p.generics.any (·.1.contains '.') &&
+    (p.funs.any marked || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any marked)
+
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, an argument of the type
 `Some[K]`, or a static method with type parameters, whose calls name no
-receiver that says which struct's it is. -/
+receiver that says which struct's it is, or gives type parameters to a method
+(`givesMethodTypes`). -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.generics.any fun (key, tps) =>
+  !p.constants.isEmpty || takesSome p || givesMethodTypes p || !p.signatures.isEmpty || p.generics.any fun (key, tps) =>
     isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
 
 end MojoGrimoire.Comptime

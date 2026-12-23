@@ -15,12 +15,13 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.givesMethodTypes MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type parameter of a static method, an
-argument declared `Some[K]`, or a statement of compile time, or when it imports
-a question about the build. Any other program stays as it is.
+argument declared `Some[K]`, or a statement of compile time, when a call gives
+a method its type parameters in brackets, as in `a.m[Int](x)`, or when it
+imports a question about the build. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -47,7 +48,9 @@ MojoGrimoire.Comptime.takesSome 9081133294777348782
 
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
-MojoGrimoire.Comptime.usesComptime 14576884289343984345
+MojoGrimoire.Comptime.givesMethodTypes 10336943343630372795
+
+MojoGrimoire.Comptime.usesComptime 12956083446049863941
 
 MojoGrimoire.Comptime.openedParams 16511776607644890313
 

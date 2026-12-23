@@ -351,7 +351,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
     CheckM Unit := do
   let s0 ← get
   if inPlaceCall f then inTypePhase recv
-  else if let (some (_, "__getitem__", false), .ok sig) := (calleeMethod f, callSig prog f) then
+  else if let (some _, .ok sig) := (pairedCallee setterFor f, callSig prog f) then
     try inTypePhase do
       for (prm, a, t) in sig.params.drop 1 |>.zip rest do
         let ty ← tryCatch t fun err => do

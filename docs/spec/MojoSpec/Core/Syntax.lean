@@ -244,7 +244,7 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.dotParts MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.dotParts MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -320,8 +320,6 @@ MojoGrimoire.Core.refCallsIn 15596610118247619146
 MojoGrimoire.Core.Stmt.refCalls 16973743379636357744
 
 MojoGrimoire.Core.rootTemps 13947122692679895703
-
-MojoGrimoire.Core.setterCallee 12877042547002268821
 
 MojoGrimoire.Core.reflectedCallee 15181925190670606095
 

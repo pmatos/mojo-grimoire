@@ -369,13 +369,6 @@ def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
   | [s, t, m] => if s == t then some (s, t ++ "." ++ m, reflected) else none
   | _ => none
 
-/-- Whether the callee `f` is the setter that `q[i] = e` calls. A call of it
-that a program writes stays a method call, and so does one whose arguments
-have turns. A name that does not end so is told apart without splitting it. -/
-def setterCallee (f : Name) : Bool :=
-  f.endsWith ".__setitem__" && (calleeTurns f).1.isEmpty &&
-    (calleeMethod f).any fun (_, m, reflected) => m == "__setitem__" && !reflected
-
 /-- Whether the callee `f` is the reflected method that an operator calls on
 its right operand. -/
 def reflectedCallee (f : Name) : Bool :=

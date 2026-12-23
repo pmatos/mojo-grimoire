@@ -108,7 +108,7 @@ MojoGrimoire.Parse.Stmt.names 8221717148056970821
 
 MojoGrimoire.Parse.Stmt.blockNames 2664953716897968439
 
-MojoGrimoire.Parse.readsPlace 16992686624443690482
+MojoGrimoire.Parse.readsPlace 12376217048565975174
 
 MojoGrimoire.Parse.placesOnly 8304965945159313670
 
@@ -126,7 +126,7 @@ MojoGrimoire.Parse.targetTy 8063482520964685925
 
 MojoGrimoire.Parse.keptName 14042153879580933560
 
-MojoGrimoire.Parse.keptTarget 10405928655693888597
+MojoGrimoire.Parse.keptTarget 10310757751959051465
 
 MojoGrimoire.Parse.keptTargets 12534694093386959072
 

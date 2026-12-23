@@ -159,8 +159,19 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 117 of the 237 probes and [behind.json](behind.json)
-lists the other 120: `__getattr__` and `__setattr__`, several versions of
-`__call__` and of the subscript methods, slices beside other indices, late
-subscripts of several indices, a condition whose result is no `Bool`, and the
-traits of point 7 but `Sized`.
+The model agrees with 194 of the 237 probes and [behind.json](behind.json)
+lists the other 43:
+
+- a slice beside another index, `ContiguousSlice` and `StridedSlice`
+  (`gi_slice_*`), several indices of an attribute's value as a place
+  (`random_11`, `random_23`), and `a[] = v` by a setter (`la_empty_set`);
+- `op=` through several setters (`gi_set_ov`);
+- a static special method called on a value (`ca_static`, `ga_static`), `*` in
+  its parameters (`ca_var`, `gi_variadic`, `la_var_getset`), and a `ref self`
+  that the result refers to (`ca_ref`, `ga_ref`, `gi_empty_ref`);
+- `__getattr_param__`, `__getitem_param__` and a `StringLiteral` parameter
+  (`ga_param`, `gi_param_set`, `ga_literal_type`);
+- `Indexer` (`ix_*`, `gi_generic`), and the traits of `std.math` (`dv_*`,
+  `mt_round`);
+- the class of some errors (`ga_type`, `ga_dunder`, `gi_static_type`, `ln_mut`),
+  and what has no class yet, listed above.

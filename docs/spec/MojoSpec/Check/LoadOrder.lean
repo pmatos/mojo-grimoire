@@ -118,7 +118,7 @@ MojoGrimoire.Check.takenInTurn 17265321296838090608
 
 MojoGrimoire.Check.withTurn 4209935399474129208
 
-MojoGrimoire.Check.getterParam 27924819749910204
+MojoGrimoire.Check.getterParam 14336680260725663281
 
 MojoGrimoire.Check.argCore 9164368880582826426
 
@@ -132,7 +132,7 @@ MojoGrimoire.Check.argTurns 9921102600947642716
 
 MojoGrimoire.Check.calledArgs 13525463665051891013
 
-MojoGrimoire.Check.setterParams? 3890258182771752663
+MojoGrimoire.Check.setterParams? 8288949114964619254
 
 MojoGrimoire.Check.refGetter 5487071826335855812
 

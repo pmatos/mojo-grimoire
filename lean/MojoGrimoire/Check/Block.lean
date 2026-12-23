@@ -78,6 +78,9 @@ constant test makes code dead (`rejectFolded`, #346). -/
 def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   let t ← checkExpr prog c
   if c matches .unary .truth _ then rejectFolded
+  -- What a method answers to the test is no test itself (#2047).
+  if let .call f _ := c then
+    if t != .bool && (calleeMethod f).any (·.2.1 == "__bool__") then throw (.missingMethod t "__bool__")
   expect .bool t
 
 /-- The private heads for protected code, normal completion, cleanup, cleanup

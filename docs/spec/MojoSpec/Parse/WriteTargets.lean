@@ -69,7 +69,7 @@ call is, and nothing else: `b` has no reflected form of it, and `a = a op b`
 does not stand in for it.
 :::
 
-:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough
+:::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough MojoGrimoire.Parse.partGetter
 *Rule: an in-place operator through a getter.* `s[i] op= e`, where the
 struct of `s` declares `__getitem__` and `__setitem__` but the element is
 not one that `lateElement` takes, or declares a getter alone that returns
@@ -85,7 +85,7 @@ value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
 two calls.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getsValue MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -96,7 +96,8 @@ even if `f` changes $`i`.
 Two kinds of index are never saved (`indexStays`). A constant such as `1` or
 `2 - 1` keeps the check of its value before the program runs. A subscript is
 read late when its base is a number, or a struct that declares both
-`__getitem__` and `__setitem__` (`lateBase`): its index is an argument of the
+`__getitem__` and `__setitem__` (`lateBase`), and so is an attribute that
+`__getattr__` and `__setattr__` answer, whose name is a constant: its index is an argument of the
 getter that reads the element and of the setter that writes it, which read
 it after the value. A place there, such as `i` in
 `k[i] += f()`, stays. So when $`i` is a reference, the program is rejected if
@@ -142,7 +143,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 ```pins
 MojoGrimoire.Parse.targetCall 13850750754608630769
 
-MojoGrimoire.Parse.bindTarget 9577950271520718226
+MojoGrimoire.Parse.bindTarget 15399599383570605640
 
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
@@ -150,7 +151,7 @@ MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
 MojoGrimoire.Parse.savesIndices 12069769460793380870
 
-MojoGrimoire.Parse.intIndices 13606429134506947076
+MojoGrimoire.Parse.intIndices 1702634434930503054
 
 MojoGrimoire.Parse.placeRunsCall 4220768538867406399
 
@@ -158,25 +159,29 @@ MojoGrimoire.Parse.exprRunsCall 10413759150024202468
 
 MojoGrimoire.Parse.anyRunsCall 3700036221347523856
 
-MojoGrimoire.Parse.inElement 16128143565911293704
+MojoGrimoire.Parse.inElement 7022638683009848505
 
-MojoGrimoire.Parse.indexStays 667485472506156489
+MojoGrimoire.Parse.indexStays 8178924538101223360
 
-MojoGrimoire.Parse.getsReference 17662692129691384165
+MojoGrimoire.Parse.getsReference 12869216921092435
 
-MojoGrimoire.Parse.variableIndex 2785626162850255632
+MojoGrimoire.Parse.variableIndex 12887260644426164317
 
-MojoGrimoire.Parse.getterCalls 14693188222822317750
+MojoGrimoire.Parse.getterCalls 16625552720365277755
 
 MojoGrimoire.Parse.getterCallsIn 5344286816384398807
 
-MojoGrimoire.Parse.lateElement 5205248974833856642
+MojoGrimoire.Parse.lateElement 15573989557775841636
 
 MojoGrimoire.Parse.elementAfterValue 14475466468648047812
 
 MojoGrimoire.Parse.lateStore 10931179568155429279
 
-MojoGrimoire.Parse.lateBase 197960716116769543
+MojoGrimoire.Parse.lateBase 8640365661363875703
+
+MojoGrimoire.Parse.getsValue 12947478325274895734
+
+MojoGrimoire.Parse.partGetter 5336134482175344878
 
 MojoGrimoire.Parse.lateSave 18320752891006296665
 
@@ -186,17 +191,17 @@ MojoGrimoire.Parse.movedArgs 5162879761378436921
 
 MojoGrimoire.Parse.movedPlace 6898935761014254275
 
-MojoGrimoire.Parse.inPlaceStruct 16685082875728419362
+MojoGrimoire.Parse.inPlaceStruct 1886211704370168373
 
 MojoGrimoire.Parse.inPlaceCall 16727435712853772403
 
-MojoGrimoire.Parse.inPlaceThrough 10962410264365802298
+MojoGrimoire.Parse.inPlaceThrough 8776643297263122207
 
 MojoGrimoire.Parse.refSubscript 10470820088658562183
 
 MojoGrimoire.Parse.savedValue 15580445187226304469
 
-MojoGrimoire.Parse.setsSubscript 17403089798196950656
+MojoGrimoire.Parse.setsSubscript 7732204628765424564
 
 MojoGrimoire.Parse.writtenCalls 7268876816577556602
 

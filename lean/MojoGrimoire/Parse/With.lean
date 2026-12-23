@@ -123,7 +123,7 @@ def TyEnv.entering (prog : Program) (env : TyEnv) (s : Stmt) : Stmt :=
         | _ => true) then .pass else entered (fun e =>
     let place := x.startsWith managerName && match e with
       | .place (.index q i) =>
-        (declaredMethod prog (env.placeTy prog q) "__getitem__").isNone || getsReference prog env q i
+        (declaredMethod prog (env.placeTy prog q) (getterOf i)).isNone || getsReference prog env q i
       | .place _ => true
       | _ => false
     if place || (x.startsWith managerName || x.startsWith enteredName) && env.refResult prog e then .refDecl x e

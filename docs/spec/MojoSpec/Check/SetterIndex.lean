@@ -49,7 +49,7 @@ MojoGrimoire.Check.requireMutableIndex 11460929273380058049
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
-MojoGrimoire.Check.setterParams? 3890258182771752663
+MojoGrimoire.Check.setterParams? 8288949114964619254
 
 MojoGrimoire.Check.locOf 18007300832153335549
 

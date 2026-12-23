@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Foreign
+import MojoGrimoire.Comptime.Called
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -320,13 +320,6 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
   | some (m, brackets) => methodCall r sc p m brackets args
   | none => methodCall r sc p m [] args
 
-/-- Whether some method of the program named `m` has parameters in brackets.
--/
-def isOpenMethod (m : Name) : M Bool := do
-  let p := (← get).source
-  let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
-  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
-
 /-- `t == u` for two types, or `t != u` when `equal` does not hold. For a type
 parameter it is not known, unless both are the same. -/
 def sameType (t u : Ty) (equal : Bool) : M Expr := do
@@ -339,6 +332,8 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
 
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
+  if let some (p, brackets, args) ← calledValue? r sc e then
+    return ← methodCall r sc p "__call__" brackets args
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>

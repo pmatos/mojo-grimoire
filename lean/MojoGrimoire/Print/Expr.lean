@@ -201,6 +201,8 @@ def exprText (ctx : Nat) : Expr → String
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
+  -- `p.f(x)` is a method call, so the call of the value `p.f` has parentheses.
+  | .callValue _ (.place (.field p f)) args => "(" ++ exprText 0 (.place (.field p f)) ++ ")(" ++ argsText args ++ ")"
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
 
 /-- The text of the element of the comprehension whose clauses are `e`, and

@@ -119,8 +119,8 @@ fresh variable, even for a range in an array. A direct binding of
 or `r.__next__()` also gets its own mutable storage in a `ref`
 binding. A `ref` bound to a subscript of a struct whose getter returns
 a reference, and that has no setter, binds the reference the getter
-returns. Any other value, such as an explicit copy or the result of a
-call, gets its own storage as the section on references bound to values
+returns. Any other value, such as an explicit copy, the result of a
+call or the value that a getter gives, gets its own storage as the section on references bound to values
 says (`valueTemporary`). A reference binding
 hides an outer name even if it has no inferred type. In an annotation
 that name still denotes a local reference when its binding gives fresh
@@ -147,7 +147,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 17346773918051239275
+MojoGrimoire.Parse.inferSimpleStmt 16417179407904980748
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

@@ -226,7 +226,7 @@ def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
 def subscriptCallee (f : Name) : Bool :=
   match calleeMethod f with
-  | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
+  | some (_, m, _) => (setterFor (baseName m)).isSome || (getterFor (baseName m)).isSome
   | none => false
 
 /-- The operator methods that a call by name looks up before it types the

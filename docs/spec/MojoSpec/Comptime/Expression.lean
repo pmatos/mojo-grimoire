@@ -35,7 +35,7 @@ parameters do. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
-:::readable MojoGrimoire.Comptime.methodOpen MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
+:::readable MojoGrimoire.Comptime.methodOpen MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
 *Rule: calling a method.* A method may have parameters of its own, after
 those of its struct: `p.m[3](x)`. In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
@@ -92,8 +92,6 @@ MojoGrimoire.Comptime.methodOpen 4394400355711834669
 
 MojoGrimoire.Comptime.staticOpen 17806986518922509293
 
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
-
 MojoGrimoire.Comptime.methodCall 13583674787683609565
 
 MojoGrimoire.Comptime.methodStep 8442296851327400843
@@ -110,5 +108,5 @@ MojoGrimoire.Comptime.sameType 11876443661277083607
 
 MojoGrimoire.Comptime.callStep 17145392320050179470
 
-MojoGrimoire.Comptime.exprStep 1048610292676664919
+MojoGrimoire.Comptime.exprStep 2146104458859336178
 ```

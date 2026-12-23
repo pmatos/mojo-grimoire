@@ -275,9 +275,8 @@ whose getter is `f`, passed `mut` (`Pending.mutLate`, #1582): none when the
 getter returns a reference through a `mut` or `ref` `self`, which may change
 and is passed as it is. -/
 def lateSetter (prog : Program) (f : Name) : Option FunDecl := do
-  let (s, _, _) ← calleeMethod f
   if refElement prog f then none
-  findCallee prog (methodCallee s "__setitem__")
+  findCallee prog (← pairedMethod prog setterFor f)
 
 /-- The base, the index and the drops of the operand `e` when it is an
 element of an `Int`, `q[i]`, that elaboration marks as read late, with what

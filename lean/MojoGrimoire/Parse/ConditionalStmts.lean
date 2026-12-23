@@ -37,8 +37,8 @@ one that no setter writes, whose index runs no call. -/
 def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
   | .var _ => true
   | .field p _ => storesDirectly prog env p
-  | .index p i => storesDirectly prog env p && !lateBase prog env p &&
-      (declaredMethod prog (env.placeTy prog p) "__getitem__").isNone &&
+  | .index p i => storesDirectly prog env p && !lateBase prog env p (getterOf i) &&
+      (declaredMethod prog (env.placeTy prog p) (getterOf i)).isNone &&
       !exprRunsCall (inferExpr prog env .unknown i).1
   | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
   | _ => false

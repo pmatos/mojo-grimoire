@@ -24,9 +24,9 @@ postfix. Preserve its getter as the operand, with the same timing
 as a subscript in the argument list. -/
 def TyEnv.stringGetter (prog : Program) (env : TyEnv) : Place → Option Expr
   | .index p i => do
-    let (s, fd) ← declaredMethod prog (env.placeTy prog p) "__getitem__"
+    let (s, fd) ← declaredMethod prog (env.placeTy prog p) (getterOf i)
     guard (fd.result == .string)
-    return .call (methodCallee s "__getitem__") [.place p, i]
+    return .call (methodCallee s (getterOf i)) [.place p, indexValue i]
   | _ => none
 
 /-- Supply the byte bounds left implicit in an affix test. Retain the

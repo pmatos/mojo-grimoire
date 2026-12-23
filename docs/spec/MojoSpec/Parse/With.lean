@@ -97,7 +97,7 @@ MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
 
 MojoGrimoire.Parse.failing 15595395581184601151
 
-MojoGrimoire.Parse.TyEnv.entering 1820076797104982076
+MojoGrimoire.Parse.TyEnv.entering 4069412629534967746
 
 MojoGrimoire.Parse.TyEnv.entersInRegisters 17166591056399310258
 

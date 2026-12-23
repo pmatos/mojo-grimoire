@@ -83,13 +83,34 @@ def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List E
   | .call g vs => if g == f then .call (givenCallee ["shift"] f) (vs ++ [k]) else .call g vs
   | e => e
 
+/-- The call of the value `c`, whose own calls are bound, as are those of its
+arguments `args`: of the method `__call__` when its struct has several, one with
+parameters in brackets, or one that may be left an argument (#2047), and else of
+the value (`bindValueCall`, `bindCall`). -/
+def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
+  let t := (inferExpr prog env .unknown c).2
+  let cs := match t with
+    | some (.struct s) => methodCallees prog s "__call__"
+    | _ => []
+  if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (·.params.any (·.2.default.isSome)) then
+    let p := match c with
+      | .place p => p
+      | c => .deref "$called" c
+    bindMethod prog env p "__call__" args
+  else match c with
+    | .place (.var f) => bindCall prog env f args
+    | c => bindValueCall prog env c args
+
 mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
-  | .field p f => .field (bindPlace prog env p) f
+  | .field p f =>
+    let p := bindPlace prog env p
+    if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (bindPlace prog env p, bindList prog env args)
+    if f == attributeCall then .index p (.call f args) else
     if f == indicesCall then bindIndices prog env p args else
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
@@ -111,8 +132,15 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
     | none => match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
-      | none => bindNewList prog env f none args (bindCall prog env f)
-  | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
+      | none => match env.lookup f with
+        | some (.struct _) => bindCalled prog env (.place (.var f)) args
+        | _ => bindNewList prog env f none args (bindCall prog env f)
+  | .method p m args =>
+    let (p, args) := (bindPlace prog env p, bindList prog env args)
+    -- With no method `m`, what its struct answers to the name is called.
+    if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
+      bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
+    else bindMethod prog env p m args
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>
@@ -122,7 +150,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       | _ => none
     match turn with
     | some (f, k) => bindTurn prog env f k args
-    | none => bindValueCall prog env (bindExpr prog env c) args
+    | none => bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => .list t (bindList prog env es)
   | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
