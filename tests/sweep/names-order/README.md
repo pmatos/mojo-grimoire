@@ -96,6 +96,23 @@ needed it.
    that is the size of an array in a struct whose method it calls
    (`constant_held_cycle`).
 
+5. **A name declared twice** is found at one of these moments, wherever the
+   text has the second declaration (`twice_*`):
+   - *in a file*, before all else, for a struct, a trait or a constant, and
+     for any declaration named `std`; a repeated function at the turn of the
+     first one;
+   - *in a struct*, where what it holds is needed, after the types of its
+     fields. A field, a method, a constant and a parameter in brackets are
+     alike in this, so a constant declared twice is an error before its
+     value;
+   - *in a trait*, when a constant is one of the two, at the turn of the
+     trait or of a struct that has it, and not where a signature names it.
+     Two methods of one name wait for round 2;
+   - *in a body*, at the second one. The value of a repeated variable comes
+     before that and the value of a repeated constant does not. A parameter
+     counts as declared in the outermost block of the body only
+     (`twice_body_*`).
+
 `random_*` are ninety programs from a generator of declarations with one to four
 errors, each about a name of its own. The predictor of these points gives
 the name that the compiler reports in each, and gave it for 400 more,
@@ -135,6 +152,5 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,069 probes here the model agrees with 909. The others are in this
-folder's `behind.json`: most need default values other than literals, or
-functions as values.
+Of the 1,317 probes here the model agrees with 1,207. The others are in this
+folder's `behind.json`: most need default values other than literals.

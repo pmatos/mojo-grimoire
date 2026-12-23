@@ -2,6 +2,7 @@ import Std.Data.HashMap
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Parse.ModuleFiles
 import MojoGrimoire.Parse.ModuleItems
+import MojoGrimoire.Parse.LibraryNames
 
 /-!
 What a name of a file refers to, in a program of several files (#1817).
@@ -35,13 +36,14 @@ open MojoGrimoire.Core
 
 /-- What a name refers to: a declaration of a file, by the file's number; a
 module, with the paths of the modules inside it that an `import` made
-reachable through it; a name of the prelude; or a name of the library that
-the prelude lacks. -/
+reachable through it; a name of the prelude; a name of the library that
+the prelude lacks; or one that the model lacks too. -/
 inductive Entity where
   | declared (file : Nat) (name : Name)
   | module (path : List Name) (reachable : List (List Name))
   | prelude (name : Name)
   | library (name : Name)
+  | unread (name : Name)
   deriving DecidableEq, Repr
 
 /-- What is wrong with a program of several files: an error of a class of
@@ -90,7 +92,7 @@ followed, by its file, line and name: under way, or its result. -/
 structure LinkState where
   read : List (ReadModule × Option LinkError) := []
   lines : Nat := 0
-  followed : Std.HashMap (Nat × Nat × Name) (Option (Except LinkError Entity)) := {}
+  followed : Std.HashMap (Nat × Nat × Name) (Option (Except LinkError (Entity × Bool))) := {}
 
 /-- The monad of the lookup, whose state outlives an error. -/
 abbrev Link := ReaderT ModuleFiles (ExceptT Stop (StateM LinkState))
@@ -105,13 +107,26 @@ def linkFail {α : Type} (file : List Name) (line : Nat) (message : String)
 it as a type and not as a name. -/
 def inPrelude (n : Name) : Bool := n == "List" || Check.preludeNames.contains n
 
-/-- The names of an import of the library: its module's names that the model
-has (`importable`). -/
+/-- What the name `n` of the module of the library at `path` is, if it is known
+to have one: a name of the prelude, unless the package has another declaration
+of that name (`packageOwn`), one that the model has (`importable`), a module,
+or one that the model lacks. -/
 def libraryEntity (path : List Name) (n : Name) : Option Entity :=
   if path == ["std", "prelude"] && inPrelude n then some (.prelude n)
   else if ((importable.lookup (showPath path)).getD []).contains n then
     some (if inPrelude n then .prelude n else .library n)
-  else none
+  else if libraryHas path n != some true then none
+  else if inPrelude n && n != "std" && !((packageRow packageOwn path).getD []).contains n then some (.prelude n)
+  else if path == ["std", "os"] && n == "path" then some (.module (path ++ [n]) [])
+  else some (.unread n)
+
+/-- Fails for the name `n`, which the module of the library at `path` is not
+known to have, used in `message`: with an error of the program when the names of
+the module are listed (`packageNames`), and otherwise outside the subset. -/
+def lacksName {α : Type} (file : List Name) (line : Nat) (path : List Name) (n : Name) (message : String) :
+    Link α :=
+  if (libraryHas path n).isSome then linkFail file line message
+  else linkFail file line s!"the name `{n}` of `{showPath path}`" .outside
 
 /-- What a name declared earlier in a file was declared by. -/
 inductive Binder where
@@ -150,6 +165,9 @@ def locate (fuel : Nat) (file : List Name) (line : Nat) (m : ModulePath) : Link 
       | .ok b => pure b
       | .error e => linkFail file line e
     if m.dots == 0 && m.parts.head? == some "std" then
+      for k in List.range m.parts.length do
+        unless isLibraryModule (m.parts.take (k + 1)) do
+          linkFail file line s!"unable to locate module '{m.parts.getD k ""}'"
       return ⟨m.parts, m.parts, "", true⟩
     if m.parts.isEmpty then
       let some r := fs.find base | linkFail file line s!"unable to locate module '{showPath base}'"
@@ -215,6 +233,31 @@ def checkItems (fuel : Nat) (r : ReadModule) (text : FileItems) : Link Unit :=
     if let some e := text.error then broken e
 end
 
+/-- What the imports of one scope have given a name so far: the first thing,
+with whether it is a module found inside a package that has no such name; and
+the first module so found after a first thing that is none. -/
+structure Imported where
+  first : Option (Entity × Bool) := none
+  inside : Option Entity := none
+
+/-- What the name refers to: such a module goes before what was there. -/
+def Imported.entity (i : Imported) : Option Entity := i.inside <|> i.first.map (·.1)
+
+/-- The name with one more thing `e` that a `from` import gives it in the file
+number `k`, which `inside` tells to be a module found inside a package; or
+`none` when the name is ambiguous. Such a module never makes it so, and
+changes nothing where the name is a struct of the file or already such a
+module. -/
+def Imported.add (i : Imported) (k : Nat) (e : Entity) (inside : Bool) : Option Imported :=
+  match i.first with
+  | none => some { first := some (e, inside) }
+  | some (old, oldInside) =>
+    let kept := oldInside || match old with
+      | .declared f _ => f == k
+      | _ => false
+    if inside then some (if kept || i.inside.isSome then i else { i with inside := some e })
+    else if oldInside || old != e then none else some i
+
 /-- What the name `n` of the module `found` refers to, if it has one. With
 `star`, the lookup comes through a star import. `seen` holds the files whose
 star imports led here. -/
@@ -231,10 +274,10 @@ def lookupName (fuel : Nat) (found : FoundModule) (n : Name) (star : Bool) (seen
     if star && n.startsWith "_" then return none
     let file := found.file
     let mut reachable : Option (List (List Name)) := none
-    let mut got : Option Entity := none
+    let mut got : Imported := {}
     for i in r.items do
       match i.form with
-      | .declares _ x => if x == n then got := some (.declared r.number n)
+      | .declares _ x => if x == n then got := { first := some (.declared r.number n, false) }
       | .imports (.modules ms) =>
         for (m, k) in ms do
           if k.getD (m.parts.headD "") == n then
@@ -243,21 +286,23 @@ def lookupName (fuel : Nat) (found : FoundModule) (n : Name) (star : Bool) (seen
       | .imports (.names m ns) =>
         for (x, k) in ns do
           if k.getD x == n then
-            let e ← member fuel r i.line m x star
-            if let some old := got then
-              if old != e then linkFail file i.line s!"import of '{n}' is ambiguous"
-            got := some e
+            let (e, inside) ← member fuel r i.line m x star
+            match got.add r.number e inside with
+            | some i => got := i
+            | none => linkFail file i.line s!"import of '{n}' is ambiguous"
       | .imports (.star _) => pure ()
     if let some subs := reachable then return some (.module [n] (subs.filter (!·.isEmpty)))
-    if got.isSome then return got
+    if let some e := got.entity then return some e
     for i in r.items.reverse do
       if let .imports (.star m) := i.form then
         let r' ← locate fuel file i.line m
         if let some e ← lookupName fuel r' n true ((file, star) :: seen) then return some e
-    return if inPrelude n then some (.prelude n) else none
+    return if n == "std" then some (.module ["std"] []) else if inPrelude n then some (.prelude n) else none
 where
-  /-- What `n` is in a `from m import n` of the file `r`. -/
-  member (fuel : Nat) (r : ReadModule) (line : Nat) (m : ModulePath) (n : Name) (star : Bool) : Link Entity := do
+  /-- What `n` is in a `from m import n` of the file `r`, and whether it is a
+  module found inside a package that has no such name. -/
+  member (fuel : Nat) (r : ReadModule) (line : Nat) (m : ModulePath) (n : Name) (star : Bool) :
+      Link (Entity × Bool) := do
     let file := r.found.file
     let key := (r.number, line, n)
     match (← get).followed[key]? with
@@ -266,7 +311,7 @@ where
     | some none =>
       throw (.cycle ⟨file, line, .recursive, "attempt to resolve a recursive reference to declaration"⟩ star)
     | none => pure ()
-    let keep (x : Option (Except LinkError Entity)) : Link Unit :=
+    let keep (x : Option (Except LinkError (Entity × Bool))) : Link Unit :=
       modify fun s => { s with followed := s.followed.insert key x }
     keep none
     try
@@ -276,15 +321,16 @@ where
           if found.package && (starred || file == found.file) then pure none else throw (.error e)
         | stop => throw stop
       let e ← match e with
-        | some e => pure e
+        | some e => pure (e, false)
         | none => do
           let kind := if found.package then "package" else "module"
           let missing := s!"{kind} '{showPath found.path}' does not contain '{n}'"
-          if m.dots == 0 && m.parts.head? == some "std" then
-            linkFail file line s!"an import of `{n}` from `{showPath found.path}`" .outside
+          let library := m.dots == 0 && m.parts.head? == some "std"
+          if library && isLibraryModule (found.path ++ [n]) then pure (.module (found.path ++ [n]) [], true) else
+          if library then lacksName file line found.path n missing
           unless found.package do linkFail file line missing
           let some sub := (← read).find (found.path ++ [n]) | linkFail file line missing
-          pure (.module sub.path [])
+          pure (.module sub.path [], true)
       keep (some (.ok e))
       return e
     catch stop =>

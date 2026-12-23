@@ -23,10 +23,13 @@ a use needs what that function checks, beyond its signature.
 One of the file has its turn where it stands among the declarations (`file`).
 One of the struct or trait `s` comes after `before` of its members (`member`),
 and a constant of the body at `who` that nothing uses comes after all bodies
-of its kind (`unused`). `repeated` holds a name declared twice in the file,
+of its kind (`unused`). `repeated` holds a name declared twice in the file, and
+`twice` one that the trait `s`, or one of the struct `s`, declares twice, at
+least once for a constant;
 `promised` what the traits of the struct `s` promise, and `used` has no turn. -/
 inductive Turn where
   | repeated
+  | twice (s : Name)
   | file
   | member (s : Name) (before : Nat)
   | unused (who : Name)

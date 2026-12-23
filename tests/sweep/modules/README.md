@@ -118,6 +118,12 @@ to 3 of the loop). The hypothesis was Python's rule. Most of it held; points
      Otherwise the name is ambiguous, reported at the second one, used or not
      and even for two overloads or two equal constants (`two_from*`,
      `use_from_ct_*`, `use_from_as_clash`).
+   - A module that `from p import m` finds inside the package `p`, whose file
+     has no `m`, is an exception when it comes second. It takes the name from
+     an imported function, type or constant, and from a module that a file
+     imported, and leaves it to another module so found and to a struct of
+     the file; nothing is an error (`taken_*`). A later import of the name is
+     compared with the first one again (`taken_three_fn`).
    - `import a` may be repeated, and `import p.m` beside it; with an `as` it
      may not, even for the same module (`mod_twice`, `use_import_*`).
    - Every other pair is a redefinition, reported at the second: an import
@@ -207,13 +213,13 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 972 probes of the three folders, 454
+Steps 1 to 4 of the loop are done: all 998 probes of the three folders, 480
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 903 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 939 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 69:
+`behind.json` list the other 59:
 
 - Most hold a syntax error, which the model rejects without a class of
   its own, or need something the model lacks in one file too: nested

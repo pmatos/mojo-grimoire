@@ -25,7 +25,7 @@ def reader : Nat → Reader
       meaning := fun sc t e => meaningStep (reader n) sc t e
       known := fun sc p => knownStep (reader n) sc p
       block := fun sc ss => do
-        if (← get).checking then do declaredBlock (reader n) sc (← withRepeats [] ss) else blockStep (reader n) sc ss }
+        if (← get).checking then do declaredBlock (reader n) sc (← withRepeats (← blockNames sc) ss) else blockStep (reader n) sc ss }
 
 /-- The levels of the pass. -/
 def readerFuel : Nat := 20000
@@ -44,7 +44,7 @@ def plainTrait (tr : StructDecl) : StructDecl :=
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark } }
+    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark, imported := source.imported } }
   requestPlain r "main"
   drain r 1000000
   pure (← get).out

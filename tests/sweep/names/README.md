@@ -86,10 +86,24 @@ only: inside a function the order of the text decides.
    - `from m import *` gives way to the file's declarations and to named
      imports (`star_struct`, `star_comptime`, `star_as_conflict*`,
      `imp_star_def`).
+   - A **module found inside a package** (`from std import bit`) is an
+     exception: as the second import of a name it is never ambiguous. The
+     name then means the module, and no longer the function, type or
+     constant imported before. It keeps its meaning if that is another such
+     module or a struct of the file. In the other order the name is
+     ambiguous (`lib_taken_*`, `lib_name_*`, `taken_*` in
+     [modules](../modules/README.md)).
    - `import std.math` makes `std.math` usable, and nothing else: without
      it `std.math.pi` is an error, and `import std.math as m` binds `m`
      alone (`imp_module*`, `imp_std_sub_other`). What a module lacks is an
      error with no class.
+   - **What a package of the library has** is a fixed list: the names of its
+     own file, and its modules (`lib_has_*`, `lib_lacks_*`, `lib_member_*`).
+     The list was read from the completions of the language server and then
+     checked with the compiler, each of 2,700 names in each of the 40
+     packages, for `from p import n` and for `p.n`. A name of the prelude in
+     a package is the same declaration, with a few exceptions such as `map`
+     in `std.algorithm`.
 6. **The prelude's names are ordinary.** Each of the 169 names tried can be
    declared again as a function, struct, trait, constant, variable,
    parameter, loop variable, field or method (`prelude_*`; each numbered
@@ -149,6 +163,9 @@ only: inside a function the order of the text decides.
 `random_*` are ninety programs from a generator of scopes, written after
 the rule: a small predictor of these points gives the recorded result of
 each, and gave the line and class of 500 more that are not recorded.
+
+A constant may be called like any value: `comptime g = 5` and then `g(1)` is
+`missingMethod`, after the errors of the arguments (`call_const_*`).
 
 ## Folded issues
 
@@ -212,11 +229,12 @@ The messages of names used as values are in
 
 ## Status
 
-Steps 1 to 3 of the loop are done; the model step is not started. Of the
-667 probes here the model agrees with 569. The others are in this folder's
-`behind.json`, but for `i1514`, which is in
-[the sweep's](../behind.json). Most of them stop at a form that the model
-does not read yet, such as a trait with a member or an
-import. The 39 that it reads and gets
-wrong are mostly a program's own `Int`, `std` or `Movable`, traits that
-need themselves, generic parameters of a function, and typed `except`.
+Steps 1 to 5 of the loop are done
+([design](../../../docs/decisions/semantics-names.md)). Of the 990 probes here
+the model agrees with 909. The others are in this folder's `behind.json`, but for
+`i1514`, which is in [the sweep's](../behind.json). Most of them use a form or
+a function of the library that the model lacks, such as `x := 1`, a
+comprehension in a body or `pop_count`, or a default value other than a
+literal. On 1,400 random programs with imports (`lib_random_*` are 60 of the
+kind) the model gives the compiler's output, or its first error at the same
+line, in each of the 1,140 that it reads.

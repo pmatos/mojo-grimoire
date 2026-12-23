@@ -1,0 +1,31 @@
+{
+  "issue": 1597,
+  "title": "`from package import module as f` silently replaces an earlier import of `f`, which is ambiguous in the other order",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.bit import pop_count as f\nfrom std import math as f\ndef main():\n    print(f(4))\n",
+  "compiler": "rejects the call: ''f' does not implement the '__call__' method'; `f.sqrt(4.0)` in its place compiles and prints 2.0, at -O0 and -O3",
+  "fixed": "rejects the second import: 'import of 'f' is ambiguous', as it does when the two are swapped",
+  "model": "does as the compiler does; the probes are `lib_taken_*` and `lib_name_*` of tests/sweep/names and `taken_*` of tests/sweep/modules",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `from package import module as f` silently replaces an earlier import of `f`\n\n### Bug description\n\nTwo `from` imports that give one name to different things are an error, `import of 'f' is ambiguous`. When the second one names a module inside a package, there is no error: the name means the module from then on, and the first import is lost. In the other order the program is rejected.\n\n### Steps to reproduce\n\n```mojo\nfrom std.bit import pop_count as f\nfrom std import math as f\n\ndef main():\n    print(f(4))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\n`error: import of 'f' is ambiguous` at the second line, as when the two imports are swapped.\n\n### Actual behavior\n\n`error: 'f' does not implement the '__call__' method` at the call. With `print(f.sqrt(4.0))` in place of the call, the program compiles and prints `2.0`.\n\n- The same happens when the first import is a type or a constant, with a package of one's own, and for imports inside a function.\n- Two modules (`from std import math as f`, then `from std import bit as f`) give no error either, and there the first one stays.\n- After `struct f`, an import of a module as `f` gives no error, and the struct stays.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. A web search for the message found no report; the issues of modular/modular were not searched."
+  },
+  "notes": [
+    "2026-12-23: likely a bug, not certain: the order-dependent result has no stated reason. Found by random programs with imports, in the model step of #1597."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the model follows the compiler until the bug is confirmed"
+  }
+}

@@ -20,9 +20,11 @@ The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
 conformances, fields and initializers.
 
-:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFieldNames
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFileNames MojoGrimoire.Check.checkFieldNames
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats: a struct's fields have distinct names, and no method of a struct
+repeats. In a file no struct has the name of another struct or of a function,
+and no declaration is named `std`, the name that every file has for the
+standard library (`checkFileNames`). A struct's fields have distinct names, and no method of a struct
 has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
@@ -129,4 +131,6 @@ MojoGrimoire.Check.checkDelCount 830814645139354052
 MojoGrimoire.Check.checkFieldDecls 9864320033050152003
 
 MojoGrimoire.Check.checkCopyField 290818496782107430
+
+MojoGrimoire.Check.checkFileNames 9724492457314177438
 ```

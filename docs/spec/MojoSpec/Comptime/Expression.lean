@@ -10,17 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
-*Rule: using a constant in the running program.* A use of a constant makes a
-fresh value of it where it stands. Only a value of a type that is copied
-implicitly is made so. For any other type, such as a list, the use is
-`notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
-time, `comptime (len(N))`. In compile-time code a constant is used without being
-made. A variable of the running program has no value there. A constant that
-holds a type gives the running program the value that the name of the type is.
-:::
-
-:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
+:::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
@@ -68,12 +58,6 @@ declaration that it runs. The rest of the expression stays as it is.
 
 ```pins
 
-MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
-
-MojoGrimoire.Comptime.use 7470185403791182908
-
-MojoGrimoire.Comptime.construct 17510433594016720117
-
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
@@ -92,7 +76,7 @@ MojoGrimoire.Comptime.staticOpen 17806986518922509293
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 13583674787683609565
+MojoGrimoire.Comptime.methodCall 4539734943917089724
 
 MojoGrimoire.Comptime.methodStep 8442296851327400843
 
@@ -108,7 +92,7 @@ MojoGrimoire.Comptime.conforms 5787384768636017551
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 10579308021901457169
+MojoGrimoire.Comptime.callStep 13614722845405245442
 
-MojoGrimoire.Comptime.exprStep 14464773263490318022
+MojoGrimoire.Comptime.exprStep 7611480477143828203
 ```

@@ -51,6 +51,24 @@ program has no value at compile time, so using one there is `valueAsType`, or
 the error of its type.
 :::
 
+:::readable MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
+*Rule: using a constant in the running program.* A use of a constant makes a
+fresh value of it where it stands. Only a value of a type that is copied
+implicitly is made so. For any other type, such as a list, the use is
+`notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
+time, `comptime (len(N))`. In compile-time code a constant is used without being
+made. A variable of the running program has no value there. A constant that
+holds a type gives the running program the value that the name of the type is.
+:::
+
+:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.callOf
+*Rule: calling a constant.* A constant that holds a type creates a value where
+it is called, and one that holds a function calls it. Any other value is
+called as a value of the running program is: a type with no `__call__` is
+`missingMethod`, after the errors of the arguments. Such a value is not made for
+the call, so a list is no `notMaterializable` here.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.Reader 5288690669486932734
@@ -84,4 +102,12 @@ MojoGrimoire.Comptime.compute 8870412986271929346
 MojoGrimoire.Comptime.checkerOf 9340969247253369246
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
+
+MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
+
+MojoGrimoire.Comptime.use 7470185403791182908
+
+MojoGrimoire.Comptime.construct 17510433594016720117
+
+MojoGrimoire.Comptime.callOf 15738011124465206802
 ```

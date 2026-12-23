@@ -36,7 +36,7 @@ give it, besides its own.
 
 ```pins
 
-MojoGrimoire.Comptime.reader 10102663097889923425
+MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
@@ -52,5 +52,5 @@ MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
 MojoGrimoire.Comptime.withDefaults 10610853811171309571
 
-MojoGrimoire.Comptime.reached 7859787114199271807
+MojoGrimoire.Comptime.reached 15275798869872028150
 ```

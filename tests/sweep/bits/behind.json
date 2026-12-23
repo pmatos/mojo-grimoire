@@ -85,7 +85,6 @@
     "bits/twoerr": 1906,
     "bits/uninit": 1906,
     "bits/unk": 1906,
-    "bits/unused": 1906,
     "bits/vec": 1906,
     "bits/vtype": 1906,
     "bits/wild": 1906

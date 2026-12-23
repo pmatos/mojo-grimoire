@@ -41,7 +41,9 @@ own place.
 *Rule: the first round.* What no use has brought forward is looked at in
 rounds, each in the order of the text. In the first, a function has its
 signature looked at, then its decorators that mean nothing, and then its body,
-one overload after the other, and a struct its traits and what it holds.
+one overload after the other, and a struct its traits and what it holds. Then
+comes a constant that a trait declares twice, or beside a method of its name:
+for the trait itself, and for each struct that has it.
 :::
 
 :::readable MojoGrimoire.Check.secondRound
@@ -70,7 +72,7 @@ the main file goes through all of them before the others.
 
 MojoGrimoire.Check.leastFailing 17900616034301726914
 
-MojoGrimoire.Check.resolveBody 18348172694325200538
+MojoGrimoire.Check.resolveBody 15021766403159881581
 
 MojoGrimoire.Check.membersByName 3172472220519442196
 
@@ -78,13 +80,13 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 15730376085808805711
+MojoGrimoire.Check.firstRound 18437593325646211162
 
 MojoGrimoire.Check.secondRound 13398047935592738781
 
 MojoGrimoire.Check.lastRound 8232518313197780029
 
-MojoGrimoire.Check.resolveProgram 1873863772465868636
+MojoGrimoire.Check.resolveProgram 11388474778575999764
 
 MojoGrimoire.Check.checkDecls 13034461834087815029
 

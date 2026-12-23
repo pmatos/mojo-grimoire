@@ -35,7 +35,8 @@ its file gives it.
 *Rule: the lookup of a name in a body.* A name is looked up in the innermost
 block first, then in each block around it, and last in the file. Only what
 stands before the use in the text counts inside a function. In each block, a
-name that is bound there comes before the star imports of the block. The
+name that is bound there comes before the star imports of the block, and
+several imports of one name count as they do in a file. The
 star imports of a block come before the names of the blocks around it.
 :::
 
@@ -73,11 +74,11 @@ MojoGrimoire.Parse.errorName 5370439902389345429
 
 MojoGrimoire.Parse.joinedName 2515066296555654671
 
-MojoGrimoire.Parse.lookupLocal 2463380482175613928
+MojoGrimoire.Parse.lookupLocal 17907629219253104894
 
-MojoGrimoire.Parse.moduleMember 5438743728292925589
+MojoGrimoire.Parse.moduleMember 2781193746587040888
 
-MojoGrimoire.Parse.followPath 14597739108887722164
+MojoGrimoire.Parse.followPath 4621300740185191964
 
 MojoGrimoire.Parse.resolveName 109421155925359792
 

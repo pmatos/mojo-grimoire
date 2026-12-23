@@ -12,8 +12,9 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.Entity
 *Definition: what a name refers to.* A name of a file refers to a declaration
-of some file, to a module, to a name of the prelude, or to a name of the
-library that the prelude lacks. A module comes with the modules inside it
+of some file, to a module, to a name of the prelude, to a name of the
+library that the prelude lacks, or to one that this specification does not
+cover. A module comes with the modules inside it
 that an `import` made reachable through this name.
 :::
 
@@ -34,9 +35,10 @@ they are first read, the main file with 0. What a `from` import leads to is
 looked up at most once, too.
 :::
 
-:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity
-The modules of the library hold the names of the subset that they declare,
-and `std.prelude` every name of the prelude, `List` included.
+:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity MojoGrimoire.Parse.lacksName
+*Rule: names of a module of the library.* `std.prelude` has every name of the
+prelude, `List` included. Any other package has the names listed for it and the
+modules inside it, and a name that it lacks is an error.
 :::
 
 :::readable MojoGrimoire.Parse.Binder MojoGrimoire.Parse.Binder.mayRepeat MojoGrimoire.Parse.Item.binds
@@ -61,13 +63,26 @@ last one first. What is wrong with a `from` import is found only when its
 name is needed.
 :::
 
+:::readable MojoGrimoire.Parse.Imported MojoGrimoire.Parse.Imported.entity MojoGrimoire.Parse.Imported.add
+*Rule: one name from several imports.* A second `from` import may give a name
+only the declaration that it has already. Otherwise the name is ambiguous, an
+error at the second import, used or not.
+
+A module found inside a package (`from p import m`, where the file of `p` has
+no `m`) is an exception: as the second one it is never an error. The name then
+means this module, and no longer the function, type or constant that the first
+import gave it. It keeps its meaning if that is another module so found, or a
+struct of the file. The order matters: after `from p import m as f`, the line
+`from a import g as f` is an error.
+:::
+
 :::readable MojoGrimoire.Parse.lookupName MojoGrimoire.Parse.lookupName.member
 *Rule: the lookup of a name in a file.* The first of these that has the name
 gives its meaning:
 
 1. the declarations of the file, and its imports of the name;
 2. its star imports, the last one first;
-3. the prelude.
+3. the prelude, and `std` for the package `std`, of which it reaches no module.
 
 A star import leaves out names that start with `_`. It passes on everything
 else that the other file can use, the names of the prelude included. After
@@ -81,7 +96,7 @@ is nothing but an import of itself is an error.
 
 ```pins
 
-MojoGrimoire.Parse.Entity 276497082174154348
+MojoGrimoire.Parse.Entity 759021075290926928
 
 MojoGrimoire.Parse.LinkErrorKind 4343040288836646570
 
@@ -95,11 +110,11 @@ MojoGrimoire.Parse.linkFail 12823209259407324597
 
 MojoGrimoire.Parse.ReadModule 13931004010387906754
 
-MojoGrimoire.Parse.LinkState 9931038891878447616
+MojoGrimoire.Parse.LinkState 10560628681841376083
 
 MojoGrimoire.Parse.Link 4550637128121864289
 
-MojoGrimoire.Parse.libraryEntity 18293454943132174271
+MojoGrimoire.Parse.libraryEntity 12718234406127291471
 
 MojoGrimoire.Parse.Binder 6900596100615135427
 
@@ -107,15 +122,23 @@ MojoGrimoire.Parse.Binder.mayRepeat 3668853800168496836
 
 MojoGrimoire.Parse.Item.binds 12811700516411026977
 
-MojoGrimoire.Parse.locate 5995403078978537036
+MojoGrimoire.Parse.locate 12046492098779920113
 
 MojoGrimoire.Parse.readModule 3120183441051028457
 
 MojoGrimoire.Parse.checkItems 7457406971865318173
 
-MojoGrimoire.Parse.lookupName 13725947935491900110
+MojoGrimoire.Parse.lookupName 5325247396161687939
 
-MojoGrimoire.Parse.lookupName.member 6698549901444034936
+MojoGrimoire.Parse.lookupName.member 12834896897771163864
 
 MojoGrimoire.Parse.inPrelude 9951891132746803521
+
+MojoGrimoire.Parse.lacksName 12509207533570589666
+
+MojoGrimoire.Parse.Imported 12301157864108362490
+
+MojoGrimoire.Parse.Imported.entity 7050243840430767979
+
+MojoGrimoire.Parse.Imported.add 16713922001346071441
 ```

@@ -14,47 +14,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Whether a value of the type `t` is made from a constant wherever the
-constant is used. -/
-def madeImplicitly (prog : Program) : Ty → Bool
-  | .list _ | .array .. | .listIter .. => false
-  | .struct s => match findStruct prog s with
-    | some sd => sd.copying == .implicit
-    | none => match writtenTy (.struct s) with
-      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
-      | _ => true
-  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
-    | .list _ | .array .. => false
-    | .struct s => (findStruct prog s).all (·.copying == .implicit)
-    | _ => true
-  | _ => true
-
-/-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
-constant that holds a type or a trait stands for its name. -/
-def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
-  let named (n : Name) : M Expr :=
-    if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
-  match m with
-  | .value e t =>
-    if sc.static || madeImplicitly (← get).out t then pure e
-    else erroneous sc (.notMaterializable t)
-  | .type t => named (Print.tyText t)
-  | .traits _ => named x
-  | .family g => erroneous sc (.arityMismatch g 0 0)
-  | .later k .. => outside s!"the constant `{k}`"
-  | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
-
-/-- The callee that makes a value of the type `t`, with its arguments. -/
-def construct (t : Ty) (args : List Expr) : Expr :=
-  match t with
-  | .struct s => .call s args
-  | .list u => if args.isEmpty then .list t [] else .listInit u args
-  | .bool => .call "Bool" args
-  | .string => .call "String" args
-  | .num .bool => .call NumTy.bool.name args
-  | .num k => .call k.name args
-  | t => .list t args
-
 /-- The initializers of the struct `s` as written, by their names in
 `Program.defaults` with their parameters: its fields for the one that
 `@fieldwise_init` gives. -/
@@ -270,12 +229,10 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       return ← erroneous sc (.arityMismatch g 0 brackets.length)
   | none => if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
-  | some (.type t) => pure (construct t (← args'))
   | some (.value (.place (.var g)) _) => do
     requestPlain r g
     pure (.call g (← args'))
-  | some (.value e (.fn ..)) => pure (.callValue .unknown e (← args'))
-  | some m => do let _ ← args'; use sc f m
+  | some m => callOf sc f m (← args')
   | none => pure (.call f (← args'))
 
 /-- Calls the static method `m` of the struct `s`, whose own parameters the
@@ -313,10 +270,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   | some (.family s) => staticOpen r sc s m brackets args
   | some (.type t) =>
     match (← memberOf t m), t with
-    | some k, _ => match ← force r sc k with
-      | .type u => pure (construct u args)
-      | .value (.place (.var g)) _ => pure (.call g args)
-      | k => use sc m k
+    | some k, _ => callOf sc m (← force r sc k) args
     | none, .struct x => finish x (.var x)
     | none, t => pure (.method (.var (Print.tyText t)) m args)
   | _ =>
@@ -396,9 +350,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
             let args ← args.mapM (r.expr sc)
             return ← (markIn? args).elim (callOpen r sc g brackets args) pure
       match ← r.known sc p with
-      | some (.type t) => return construct t (← args.mapM (r.expr sc))
-      | some (.value (.place (.var g)) _) => return .call g (← args.mapM (r.expr sc))
-      | _ => pure ()
+      | none | some .dynamic => pure ()
+      | some m => return ← callOf sc "" m (← args.mapM (r.expr sc))
     pure (.callValue (← r.ty sc t) (← r.expr sc c) (← args.mapM (r.expr sc)))
   | .withDrops .. | .temp .. => pure e
 

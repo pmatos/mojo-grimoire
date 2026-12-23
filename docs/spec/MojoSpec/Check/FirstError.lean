@@ -24,8 +24,10 @@ depend on it.
 *Definition: the checks of compile-time code.* The check of a constant, of a
 claim or of a default value is a function of its own that nothing in the text
 of the program calls. A use of the constant calls it. A check that no use has
-brought forward has a turn: before all else, for a name that is declared twice;
-in the first round, at its place in the file; with the members of its struct;
+brought forward has a turn: before all else, for a name that the file declares
+twice; in the first round, with its trait or a struct that has the trait, for a
+name that a trait declares twice, at least once for a constant, and at its
+place in the file for the rest; with the members of its struct;
 after the bodies, for an unused constant of a function; or when the
 struct's traits are looked at.
 :::
@@ -145,7 +147,7 @@ MojoGrimoire.Check.resolveHeld 12543036806642651907
 
 MojoGrimoire.Check.resolveNeed 11309307169452428682
 
-MojoGrimoire.Check.Turn 8681825372790955739
+MojoGrimoire.Check.Turn 9796744951750374366
 
 MojoGrimoire.Check.Checks 686763451326476099
 

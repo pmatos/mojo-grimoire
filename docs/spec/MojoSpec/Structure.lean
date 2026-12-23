@@ -74,6 +74,7 @@ import MojoSpec.Parse.Import
 import MojoSpec.Parse.ImportForms
 import MojoSpec.Parse.ModuleFiles
 import MojoSpec.Parse.ModuleItems
+import MojoSpec.Parse.LibraryNames
 import MojoSpec.Parse.ModuleNames
 import MojoSpec.Parse.ModuleScopes
 import MojoSpec.Parse.ModuleRename
@@ -323,6 +324,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.ModuleFiles "The files of a program" MojoSpec.Parse.ModuleFiles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleItems "The declarations of a file" MojoSpec.Parse.ModuleItems (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LibraryNames "The names of the library" MojoSpec.Parse.LibraryNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ModuleNames "The names of a module" MojoSpec.Parse.ModuleNames (level := 1)}
 

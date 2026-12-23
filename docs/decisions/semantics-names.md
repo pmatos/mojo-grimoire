@@ -87,7 +87,34 @@ The name of several functions becomes the one whose type fits the function type
 expected, in inference. When none is chosen it keeps a mark
 (`ambiguousName`), and the use decides which of the two classes the error has.
 
+## The names of the library
+
+An import of a name that a package lacks is an error, while an import of one
+that the model lacks is outside the subset. To tell the two apart the model
+lists the names and the modules of every package
+(`MojoGrimoire.Parse.LibraryNames`), about 1,000 words. They come from the
+completions of the language server, and each was checked with the compiler, as
+were the names of all other packages ([names](../../tests/sweep/names/README.md),
+point 5). A move of the reference version needs the list made again.
+
+Rejected: listing the names of the modules inside the packages too, such as
+`std.math.math`. The server gives them with what each module imports, private
+names included, and few programs name such a module. So a name taken from one is
+outside the subset.
+
+## Names declared twice
+
+A constant or a parameter in brackets that repeats a member of its struct is
+found where a repeated field is. So the pass over compile-time code writes the
+repeated name into the struct as two fields, and the check of fields finds it
+at its moment. In a trait, which has no such moment, it is a check with a turn of
+its own (`Turn.twice`).
+
 ## Known differences
+
+- A constant that is a field declared twice, `comptime C = S.x`, or a use of a
+  struct with parameters in brackets one of which repeats a member, reports the
+  later error first (`twice_ct_use_*`, `twice_use_val_before_p*`).
 
 - Two overloads that differ only in the size of an array, where a constant
   gives the size, are one declaration too many (`duplicate`).

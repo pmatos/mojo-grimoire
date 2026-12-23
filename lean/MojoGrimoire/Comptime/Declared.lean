@@ -138,25 +138,51 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   | _ => pure none
 
 /-- The statements `ss` of a block, where one that declares again a constant
-of the names `seen` stands for that error. -/
-def withRepeats (seen : List Name) : List Stmt → M (List Stmt)
+of `seen`, or a constant with the name of a variable of `seen`, stands for that
+error, after the value of a variable. Each name of `seen` tells whether it is a
+constant. -/
+def withRepeats (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
   | [] => pure []
   | s :: ss => do
-    let c := match s with
-      | .decl x .. => (constName? x).map fun (c : Name) => c.splitOn ", "
-      | _ => none
-    let s ← match (c.getD []).find? seen.contains with
-      | some x => errorStmt (.duplicate x)
-      | none => pure s
-    pure (s :: (← withRepeats (c.getD [] ++ seen) ss))
+    let names : List (Name × Bool) := match s with
+      | .decl x .. => match constName? x with
+        | some c => (c.splitOn ", ").map (·, true)
+        | none => [(x, false)]
+      | .refDecl x _ => [(x, false)]
+      | _ => []
+    let own : List Stmt := match s with
+      | .decl x _ (some e) => if (constName? x).isSome then [] else [.discard e]
+      | .refDecl _ e => [.discard e]
+      | _ => []
+    let read ← match names.find? fun (x, c) => seen.any fun (y, d) => x == y && (c || d) with
+      | some (x, _) => pure (own ++ [← errorStmt (.duplicate x)])
+      | none => pure [s]
+    pure (read ++ (← withRepeats (names ++ seen) ss))
+
+/-- The names that the block of the scope `sc` has before its first statement,
+none of them a constant: the parameters, those in brackets too, where the block
+is the body of a function. -/
+def blockNames (sc : Scope) : M (List (Name × Bool)) := do
+  let own := (← get).own
+  let names := if sc.wrap [.pass] matches [.pass] then sc.within.params.map (·.name) ++ own else []
+  pure (names.map (·, false))
+
+/-- A name that the struct `sd` of `source` declares twice, where one of the two
+is a constant or one of its parameters in brackets `params`. -/
+def repeatedMember (source : Program) (sd : StructDecl) (params : List Name) : Option Name :=
+  let constants := source.constants.flatMap fun c => if c.owner == some sd.name then c.name.splitOn ", " else []
+  let others := sd.fields.map (·.1) ++ sd.methods.map (·.name)
+  params.find? (constants ++ others).contains <|>
+    constants.find? fun x => others.contains x || constants.count x > 1
 
 /-- Declares the check that no constant of the file has the name of an earlier
-declaration, nor an earlier constant that of a declaration. -/
+declaration, nor an earlier constant that of a declaration, and that none is
+named `std`. -/
 def repeatedConstants : M Unit := do
   let source := (← get).source
   let constants := source.constants.filter (·.owner.isNone)
   let named (n : Nat) : List Name := constants.flatMap fun c => if c.before == n then c.name.splitOn ", " else []
-  let mut seen : List (Name × Bool) := []
+  let mut seen : List (Name × Bool) := [("std", false)]
   for (d, n) in (source.order.map some ++ [none]).zipIdx do
     let decl := match d with
       | some (.func i) => source.funs[i]?.map FunDecl.name

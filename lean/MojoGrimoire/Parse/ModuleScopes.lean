@@ -98,7 +98,7 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
   | b :: bs => do
     let bound := (b.names.filter (·.1 == n)).map (·.2)
     let mut reachable : Option (List (List Name)) := none
-    let mut got : Option Entity := none
+    let mut got : Imported := {}
     for x in bound.reverse do
       match x with
       | .hidden => return some none
@@ -107,12 +107,12 @@ def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Optio
         if renamed then return some (some (.module found.path []))
         reachable := some (reachable.getD [] ++ [m.parts.drop 1])
       | .name m k line =>
-        let e ← lookupName.member linkFuel r line m k false
-        if let some old := got then
-          if old != e then linkFail r.found.file line s!"import of '{n}' is ambiguous"
-        got := some e
+        let (e, inside) ← lookupName.member linkFuel r line m k false
+        match got.add r.number e inside with
+        | some i => got := i
+        | none => linkFail r.found.file line s!"import of '{n}' is ambiguous"
     if let some subs := reachable then return some (some (.module [n] (subs.filter (!·.isEmpty))))
-    if got.isSome then return some got
+    if let some e := got.entity then return some (some e)
     for (m, line) in b.stars do
       let found ← locate linkFuel r.found.file line m
       if let some e ← lookupName linkFuel found n true [] then return some (some e)
@@ -127,7 +127,7 @@ def moduleMember (file : List Name) (line : Nat) (path : List Name) (reachable :
   unless inside.isEmpty do return .module (path ++ [n]) ((inside.map (·.drop 1)).filter (!·.isEmpty))
   if path.head? == some "std" then
     let some e := libraryEntity path n
-      | linkFail file line s!"the name `{n}` of `{showPath path}`" .outside
+      | lacksName file line path n s!"package '{showPath path}' has no declaration '{n}'"
     return e
   let some found := (← read).find path | linkFail file line s!"unable to locate module '{showPath path}'"
   let some e ← lookupName linkFuel found n false []
@@ -204,6 +204,7 @@ def followPath (line : Nat) : Nat → Entity → List Token → Walk (Name × Li
     | .library n =>
       set { s with library := n :: s.library }
       return (n, rest)
+    | .unread n => return (← reportName ⟨r.found.file, line, .outside, s!"the name `{n}` of the library"⟩, rest)
     | .module path reachable =>
       match rest with
       | ⟨.sym ".", _⟩ :: ⟨.ident n, l⟩ :: rest' =>

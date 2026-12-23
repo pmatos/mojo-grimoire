@@ -41,7 +41,7 @@ def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
   match check fd with
   | .ok _ => for ns in needs do ns.forM (resolveNeed prog who)
   | .error e =>
-    if let .unknownVariable x := e then if builtinName prog x then return
+    if let .unknownVariable x := e then if x != "std" && builtinName prog x then return
     let fails (n : Nat) : Bool := !(check { fd with body := (firstStmts n fd.body).1 }).isOk
     let n := leastFailing fails (needs.length + 1) 0 needs.length
     for ns in needs.take (n - 1) do ns.forM (resolveNeed prog who)
@@ -118,7 +118,9 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
       ((overloadsOf prog fd.name)[1]?).forM (resolveFun prog false (prog.funs.length + 1))
     laterDecls prog (← get).structs fd.name
   | .struct i _ => match prog.structs[i]? with
-    | some sd => resolveContents prog sd.name
+    | some sd => do
+      resolveContents prog sd.name
+      runTurns (· == .twice sd.name)
     | none => pure ()
 
 /-- The turn of a declaration in the second round: the members of a struct
@@ -169,10 +171,7 @@ def lastRound (prog : Program) : Decl → ResolveM Unit
 error. The main file of a program of several comes first, whole (#1817). -/
 def resolveProgram (prog : Program) : ResolveM Unit := do
   runTurns (· == .repeated)
-  let structs := prog.structs.map (·.name)
-  checkAt "" (checkDistinct structs)
-  if let some s := structs.find? fun s => (findFun prog s).isSome then
-    throw ⟨"", .duplicate s⟩
+  checkAt "" (checkFileNames prog)
   let resolved := resolvedInOrder prog
   let inMain (d : Decl) : Bool := !(match d with
     | .func i => prog.funs[i]?.map FunDecl.name

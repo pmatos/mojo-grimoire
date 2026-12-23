@@ -186,7 +186,7 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark } }
+  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
@@ -197,8 +197,6 @@ def declared (r : Reader) : M Program := do
       modify fun st => { st with structs := (sd.name, sd.name, params) :: st.structs }
       let key ← instanceKey sd.name params
       modify fun st => { st with instances := (key, sd.name) :: st.instances }
-      if let some x := (sd.fields.map (·.1) ++ sd.methods.map (·.name)).find? (params.lookup · |>.isSome) then
-        addError (.duplicate x)
       declareChecks
     before := before ++ [first]
   let mut structs : List (List Own) := []
@@ -251,8 +249,10 @@ def declared (r : Reader) : M Program := do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let sc : Scope := { names, within := declScope sd.name, static := true }
       let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← noting (.fields sd.name) f (r.ty sc t))
+      let outer := (((← get).structs.lookup sd.name).map (·.2)).getD []
+      let twice := (repeatedMember source sd (outer.map (·.1))).toList.flatMap fun x => [(x, .int), (x, .int)]
       setStruct i { sd with
-        fields, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
+        fields := fields ++ twice, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
       let names := [("Self", Meaning.type (.struct sd.name))]
@@ -267,6 +267,10 @@ def declared (r : Reader) : M Program := do
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants
+  for sd in source.structs do
+    for tr in if sd.trait then [sd] else conformedTraits source sd do
+      if let some x := repeatedMember source tr [] then
+        let _ ← declareCheck tr.name (.twice sd.name) [← errorStmt (.duplicate x)]
   for tr in source.structs do
     if tr.trait then
       for c in source.constants do

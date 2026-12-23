@@ -137,5 +137,21 @@ private def declares (ls : List String) : String := "\n".intercalate (ls ++ ["de
 -- A trait that inherits from itself is a cycle.
 #guard rejected (declares ["comptime N = 1", "trait Q(P):", "    pass", "trait P(Q):", "    pass"])
   "recursiveStruct" "Q"
+-- In a struct and in a trait too, where what they hold is needed, and before
+-- the value (`twice_after_fn_cc`, `twice_trait_e`, `twice_before_fn_cc`).
+#guard rejected (declares ["struct S:", "    comptime x = yy", "    var x: Int", "def f():", "    zz()"])
+  "duplicate" "S"
+#guard rejected (declares ["struct S(T):", "    pass", "def f():", "    zz()", "trait T:", "    comptime x: Int",
+    "    comptime x: Int"]) "duplicate" "T"
+#guard rejected (declares ["def f():", "    zz()", "struct S:", "    comptime x = 1", "    comptime x = 2"])
+  "unknownVariable" "f"
+-- A constant cannot repeat a parameter in the outermost block, and a repeated
+-- variable has its value looked at first (`twice_body_*`).
+#guard rejected (declares ["def f(b: Int):", "    comptime b = zz"]) "duplicate" "f"
+#guard rejected (declares ["def f():", "    comptime b = 1", "    var b = zz"]) "unknownVariable" "f"
+#guard rejected (declares ["def f():", "    zz()", "comptime std = 1"]) "duplicate" "std"
+-- A constant is called like any value (`call_const_*`).
+#guard rejected (declares ["comptime N = 1", "def f():", "    _ = N(2)"]) "missingMethod" "f"
+#guard rejected (declares ["comptime N = 1", "def f():", "    _ = N(zz)"]) "unknownVariable" "f"
 
 end MojoGrimoireTest.Comptime.Constants
