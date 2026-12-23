@@ -66,7 +66,7 @@ where
 /-- Whether `f` has the type of a function that says whether one value of the
 type `u` goes before another: it reads both, and does not raise. -/
 def ordersValues (u : Ty) : Ty → Bool
-  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool false => a == u && b == u
+  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool .plain => a == u && b == u
   | _ => false
 
 /-- The call of `sort` on the inferred arguments `rs`, the first of the type

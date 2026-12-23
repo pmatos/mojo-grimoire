@@ -70,6 +70,12 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 `typeMismatch`.
 :::
 
+:::readable MojoGrimoire.Check.abiError
+*Definition: conventions that do not exist.* The text of an `abi` is converted
+to `CallingConvention`. One that names no conventions does not convert, which
+is `typeMismatch`.
+:::
+
 :::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays, whose element types are type
@@ -77,6 +83,8 @@ arguments. Each function type introduces its own
 parameter names. Resolve each parameter's type before checking its name
 for repetition, then resolve the result. An earlier unknown type or
 duplicate takes precedence over a later use of a value as a type.
+An `abi` that names no conventions comes before every name of its function
+type.
 An argument of `Tuple` that is `None`, a literal or a trait is
 `typeArgumentMismatch`. A tuple of types `(A, B)` is `valueAsType` where a
 type is expected, and `noMatchingInit` as a type argument.

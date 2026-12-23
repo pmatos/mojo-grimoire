@@ -189,7 +189,7 @@ def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
   | .list t => .list (Ty.substStructs σ t)
   | .listIter t k => .listIter (Ty.substStructs σ t) k
   | .array t n => .array (Ty.substStructs σ t) n
-  | .fn ps r raises => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) raises
+  | .fn ps r effect => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with the structs `σ` replaced. -/

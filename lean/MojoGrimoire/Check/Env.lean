@@ -307,13 +307,13 @@ which no value converts to, and which is no type argument and no field's
 type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
-one or `None` (#418). -/
+one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
-  | .fn ps r _ =>
-    !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+  | .fn ps r effect =>
+    !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && (r == .noneType || validTy prog r)
   | .noneType | .unknown => false
 

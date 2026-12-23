@@ -282,9 +282,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   | .list u => .list <$> r.ty sc u
   | .array u n => (.array · n) <$> r.ty sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
-  | .fn ps u raises => do
+  | .fn ps u effect => do
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ← r.ty sc t)
-    pure (.fn (.ofList ps) (← r.ty sc u) raises)
+    pure (.fn (.ofList ps) (← r.ty sc u) effect)
   | t => pure t
 
 end MojoGrimoire.Comptime

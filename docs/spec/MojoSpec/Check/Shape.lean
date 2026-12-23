@@ -33,8 +33,9 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 :::
 
 :::readable MojoGrimoire.Check.checkParamOrder
-*Rule: parameter order in signatures.* Before resolving the names of
-any input or result, check the order of parameters in every function type
+*Rule: what comes before the names of a signature.* An `abi` whose text
+names no conventions is the first error of a signature (`abiError`). Then,
+before resolving the names of any input or result, check the order of parameters in every function type
 in the signature. This includes initializer and destructor signatures.
 An unnamed parameter after a named one gives `invalidType`.
 :::

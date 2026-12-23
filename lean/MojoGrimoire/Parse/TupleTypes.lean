@@ -45,13 +45,13 @@ def Ty.withTuples (prog : Program) : Ty → Ty
   | .array t n => .array (Ty.withTuples prog t) n
   | .listIter t k => .listIter (Ty.withTuples prog t) k
   | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
-  | .fn ps r raises =>
+  | .fn ps r effect =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
-    else .fn ps (Ty.withTuples prog r) raises
+    else .fn ps (Ty.withTuples prog r) effect
   | t => t
 
 /-- The parameters `ps` with their types as `Ty.withTuples` gives them. -/

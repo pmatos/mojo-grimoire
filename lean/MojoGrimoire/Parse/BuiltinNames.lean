@@ -40,7 +40,7 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .struct "Byte" => if declaresStruct prog "Byte" then .struct "Byte" else .num (.int .uint8)
   | .list t => .list (Ty.bindBuiltin prog t)
   | .array t n => .array (Ty.bindBuiltin prog t) n
-  | .fn ps r raises => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) raises
+  | .fn ps r effect => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with the types in them bound. -/

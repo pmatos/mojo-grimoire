@@ -78,10 +78,10 @@ of lookup, without splicing its parameter list into the caller's.
 The private parameter name cannot occur in source, and its type is
 itself invalid. The result holds the original error payload. -/
 def indexInvalidType (t : Ty) : Ty :=
-  .fn (.cons (some "$index") .read (hiddenTy "$invalid") .nil) t false
+  .fn (.cons (some "$index") .read (hiddenTy "$invalid") .nil) t .plain
 
-def isIndexInvalid (ps : FnParams) (raises : Bool) : Bool :=
-  Ty.fn ps .unknown raises == indexInvalidType .unknown
+def isIndexInvalid (ps : FnParams) (effect : Effect) : Bool :=
+  Ty.fn ps .unknown effect == indexInvalidType .unknown
 
 /-- Carry an index error to the position of its enclosing type.
 Keep an unknown name so ordinary name resolution reports it there. -/
@@ -205,22 +205,29 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .dynamic => some (.valueAsType s)
     | .unknown => some (.unknownVariable s)
 
+/-- The error of `abi(text)` whose text names no conventions: it converts to no
+value of Mojo's `CallingConvention` (#1907). -/
+def abiError (text : String) : CheckError :=
+  .typeMismatch (.struct "CallingConvention") (.str text)
+
 mutual
 /-- Resolve names in source order. A later hidden name must not take
 precedence over an earlier unknown type or duplicate parameter (#1410).
 The element type of a list, an array or a tuple is a type argument
-(`param`). The tuple of types `(A, B)` is a value where a type is expected,
+(`param`). An `abi` that names no conventions comes before the names of its
+function type (#1907). The tuple of types `(A, B)` is a value where a type is expected,
 and fits no initializer of the argument's type (#1332). -/
 def annotationErrorIn (prog : Program) (param : Bool) : Ty → Option CheckError
   | .struct s => nameError prog param s
   | .list u | .listIter u _ | .array u _ => annotationErrorIn prog true u
-  | .fn ps r raises =>
+  | .fn _ _ (.abi text) => some (abiError text)
+  | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then some (if param then .noMatchingInit .unknown else .valueAsType g)
       else if g == "Span" then some (.arityMismatch g 2 ps.types.length)
       else if g == "Optional" && ps.types.length != 1 then some (.arityMismatch g 1 ps.types.length)
       else argumentError prog ps
-    else if isIndexInvalid ps raises then some (.invalidType r)
+    else if isIndexInvalid ps effect then some (.invalidType r)
     else paramNameError prog [] ps <|> annotationErrorIn prog false r
   | _ => none
 
@@ -252,8 +259,8 @@ mutual
 after a named one. This is decided before resolving names (#1409). -/
 def badParamOrder : Ty → Bool
   | .list u | .listIter u _ | .array u _ => badParamOrder u
-  | .fn ps r raises =>
-    !isIndexInvalid ps raises && (badOrderInParams false ps || badParamOrder r)
+  | .fn ps r effect =>
+    !isIndexInvalid ps effect && (badOrderInParams false ps || badParamOrder r)
   | _ => false
 
 /-- Each nested function type starts with its own parameter list. -/

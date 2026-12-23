@@ -118,22 +118,42 @@ def fnConv : P (Option Conv) := do
     else pure none
   | _ => pure none
 
-/-- Reads the effects of a function type after its `)`, `thin` and
-`raises` in either order, each at most once, and gives whether it raises.
-A function type that is not `thin` is a closure's trait, which the model
-does not read (#418). -/
-def fnEffects : P Bool := do
+/-- Reads `abi("…")` if it is next, and gives its text (#1907). The text may be
+any constant, but the model reads a literal alone. -/
+def abiEffect : P (Option String) := do
+  unless ← acceptKw "abi" do return none
+  unless ← acceptSym "(" do fail "expected '(' after 'abi'"
+  let some (.str text) ← peek | fail "an `abi` whose text is not a literal"
+  let _ ← next
+  expectSym ")"
+  pure (some text)
+
+/-- Reads the effects of a function after its parameters, or with `thin` those
+of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
+type, in any order, each at most once. What has the conventions of C cannot be
+marked `raises` (#1907). A function type that is not `thin` is a closure's
+trait, which the model does not read (#418). -/
+def effects (type : Bool) : P Effect := do
   let mut thin := false
   let mut raises := false
-  for _ in [0, 1] do
-    if ← acceptKw "thin" then
+  let mut abi := none
+  for _ in [0, 1, 2] do
+    if type && (← acceptKw "thin") then
       if thin then fail "function effect 'thin' was already specified"
       thin := true
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
-  unless thin do fail "a function type that is not `thin`"
-  pure raises
+    else if let some text ← abiEffect then
+      if abi.isSome then fail "'abi()' effect was already specified"
+      abi := some text
+  if type && !thin then fail "a function type that is not `thin`"
+  match abi with
+  | none | some "Mojo" | some "mojo" => pure raises
+  | some "C" | some "c" =>
+    if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
+    pure .abiC
+  | some text => pure (.abi text)
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
@@ -231,11 +251,11 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let ps ← fnParams value argument fuel
-      let raises ← fnEffects
+      let effect ← effects true
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (·.1)) (ty value argument fuel)
         else pure .noneType
-      return .fn ps r raises
+      return .fn ps r effect
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n

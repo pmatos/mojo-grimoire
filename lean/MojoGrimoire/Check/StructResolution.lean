@@ -42,8 +42,8 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
     | _, some err => throw ⟨sd.name, err⟩
     | none, none => throw ⟨sd.name, typeError prog t⟩
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
-  | .fn ps r raises => do
-    if isIndexInvalid ps raises then throw ⟨sd.name, .invalidType r⟩
+  | .fn ps r effect => do
+    if isIndexInvalid ps effect then throw ⟨sd.name, .invalidType r⟩
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t false r
   | .num _ | .bool | .str _ | .string | .noneType | .unknown => pure ()

@@ -39,11 +39,18 @@ def stringText (s : String) : String :=
       else acc.push c) "\""
   body.push '"'
 
+/-- An effect as Mojo writes it, after a space. -/
+def effectText : Effect → String
+  | .plain => ""
+  | .mayRaise => " raises"
+  | .abiC => " abi(\"C\")"
+  | .abi text => " abi(" ++ stringText text ++ ")"
+
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
 parser reads `None` so (`typeArgument`). A function type is written
-`def(…) thin -> T`, with `raises` when it may raise, and an applied type
+`def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
 (`hasherName`) the parameter's type `Some[Hasher]`. -/
@@ -62,10 +69,10 @@ def tyText : Ty → String
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
-  | .fn ps r raises =>
+  | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then "(" ++ fnParamsText ps ++ ")" else g ++ "[" ++ fnParamsText ps ++ "]" else
-    "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
+    "def(" ++ fnParamsText ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change
