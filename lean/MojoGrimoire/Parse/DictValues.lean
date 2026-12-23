@@ -97,10 +97,13 @@ def mixedNumbers (es : List (Expr × Option Ty)) : Bool :=
   ts.any (some · != ts.head?)
 
 /-- The parameters of the initializer of the struct `t` that the program
-declares. -/
+declares: none for one without an initializer, whose creation is the error
+that the call gives. -/
 def initParams? (prog : Program) (t : Ty) : Option (List Param) := do
   let .struct s := t | none
   guard (!isAppliedName s)
+  let sd ← findStruct prog s
+  if sd.init.isNone && !sd.fieldwiseInit then return []
   pure (← (callSig prog s).toOption).params
 
 /-- The set literal of the `n` elements that `elements` gives, where the

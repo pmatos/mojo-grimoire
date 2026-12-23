@@ -25,7 +25,7 @@ def spellToken : Tok → String
   | .float d => s!"{d.coefficient}e{d.exponent}"
   | .str s => Print.stringText s
   | .sym s => s
-  | .lineSemi _ | .newline | .indent _ | .dedent => ""
+  | .newline | .indent _ | .dedent => ""
 
 /-- Whether a value may end with the token `t`, so that `-`, `*` or `[`
 after it goes on with that value. -/

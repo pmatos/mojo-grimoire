@@ -60,7 +60,7 @@ MojoGrimoire.Core.constrainedLookup 2917328499212536434
 
 MojoGrimoire.Core.constrainedMethod 14155896599993483100
 
-MojoGrimoire.Core.setCall 13863472947219101728
+MojoGrimoire.Core.setCall 6002696378027110187
 
 MojoGrimoire.Core.bracesCall 7538800058063889152
 

@@ -102,7 +102,7 @@ structure FileItems where
 def fileItems (source : String) : FileItems := Id.run do
   let lexed := lexAll source
   let mut items : List Item := []
-  let mut error := firstFileError lexed <|> lexed.layoutError
+  let mut error := firstFileError lexed
   for piece in joinDecorators (fileScopePieces 0 [] lexed.tokens) do
     match itemsOf piece with
     | .ok is => items := is.reverse ++ items

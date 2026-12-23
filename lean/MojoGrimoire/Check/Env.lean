@@ -133,6 +133,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if let some why := misbinding? f then throw why.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
+  if let some (unproven, m) := unmetMethod? f then
+    throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
@@ -140,7 +142,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
-      else throw (.noInitializer f)
+      -- Only the initializers that move and copy a value are left.
+      else if sd.copying == .none then throw (.arityMismatch f 1 0)
+      else throw (.noMatchingInit (.struct f))
   | none, some fd => match calleeMethod f with
     | some (s, m, _) =>
       if (findStruct prog s).any (·.trait) then throw (.unknownAttribute s m) else pure (funSig fd false)

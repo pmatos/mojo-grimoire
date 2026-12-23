@@ -39,17 +39,17 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 MojoGrimoire.Parse.valueConditional? 4661564389708029647
 
-MojoGrimoire.Parse.BodyScope.madeInPlace? 12159598689758918501
+MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
 
 MojoGrimoire.Parse.storesDirectly 2565414235657849039
 
 MojoGrimoire.Parse.BodyScope.lowerStmt 4741826240230243631
 
-MojoGrimoire.Parse.BodyScope.inferSimple 17869748753695688466
+MojoGrimoire.Parse.BodyScope.inferSimple 4087639145102156636
 
 MojoGrimoire.Parse.Stmt.splits 7736539138577550603
 
-MojoGrimoire.Parse.BodyScope.lowerHead 17212898490480435240
+MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
 ```

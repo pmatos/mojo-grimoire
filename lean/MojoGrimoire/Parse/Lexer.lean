@@ -4,31 +4,22 @@ import MojoGrimoire.Parse.Decimal
 /-!
 The lexer: from the text of a `.mojo` file to a list of tokens.
 
-Mojo, like Python, marks blocks by indentation. The lexer turns the start of
-each logical line into `newline`, and a change of indentation into `indent`
-or `dedent`, so that the parser sees blocks as brackets. A line that is
-empty or holds only a comment does not count. Inside parentheses or square
-brackets, a line break does not end the line, unless the next line is no
-deeper than the statement and carries on what is complete
-(`settleBreaks`, #1600), and neither does one inside
-a triple-quoted or continued string (#939, #1009). A comment runs from `#` to
-the end of the line. A line whose first character is `;` changes no
-indentation: its `;` is `lineSemi`, with the line's indentation, which the
-parser takes as the end of the simple statement on the line before, or
-rejects, as the compiler does (#906).
+Mojo, like Python, marks blocks by indentation. The lexer gives the column
+at which each line starts, as an `indent` before its first token, and the end
+of the line, as a `newline`. `MojoGrimoire.Parse.layout` reads these to find
+the statements and the blocks. A line that is empty or holds only a comment
+does not count. A comment runs from `#` to the end of the line. A `\` at the
+end of a line joins the next one to it, and so does a string that is open
+there, which three quotes or a `\` allow (#939, #1009).
 
-The compiler reports an error in the text of a file before an earlier
-error of a declaration, but a dedent to no enclosing indentation in the
-order of the file (#1035). So `Lexed` keeps the two apart: the first stops
-the tokens, and the second lets them go on, with the line indented as it
-is.
+An error in the text of a file, such as a string with no closing quote,
+comes before an earlier error of a declaration (#1035). It stops the tokens.
 -/
 
 namespace MojoGrimoire.Parse
 
 /-- A token: a name or keyword, an integer literal, a float literal, a
-string literal, a symbol, a `;` that starts a line with its indentation,
-the end of a logical line, or a change of indentation, an `indent` with
+string literal, a symbol, the end of a logical line, or a change of indentation, an `indent` with
 the new indentation. -/
 inductive Tok where
   | ident (name : String)
@@ -36,7 +27,6 @@ inductive Tok where
   | float (value : Decimal)
   | str (value : String)
   | sym (s : String)
-  | lineSemi (col : Nat)
   | newline
   | indent (col : Nat)
   | dedent
@@ -48,6 +38,31 @@ structure Token where
   line : Nat
   deriving DecidableEq, Repr
 
+/-- The words that Mojo reserves beyond `Core.Name.keywords`: those of
+other statements and expressions, and those it keeps for later. None of
+them can name a variable, a parameter, a field, a function or a struct,
+or stand where a type or a name is read (#929). `alias` is not among
+them. -/
+def reservedWords : List String :=
+  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
+   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
+   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
+   "__mlir_region"]
+
+/-- The keywords, which are not names. -/
+def keywords : List String := Core.Name.keywords ++ reservedWords
+
+/-- The words that are a name only between backticks. The other words with a
+meaning, such as `mut` and `raises`, have it by their place, and backticks
+do not change it. -/
+def reservedNames : List String :=
+  keywords ++ ["None", "Self", "_", "guard", "enum", "union", "type_of", "origin_of", "conforms_to"]
+
+/-- The name written `w` between backticks: `w` itself, or, when `w` alone
+is no name, `w` with its backticks. -/
+def quotedName (w : String) : Core.Name :=
+  if Core.Name.isIdentifier w && !reservedNames.contains w then w else "`" ++ w ++ "`"
+
 /-- An error in the text of a program, found by the lexer or the parser: its
 line and what went wrong. -/
 structure SyntaxError where
@@ -55,18 +70,16 @@ structure SyntaxError where
   message : String
   deriving DecidableEq, Repr
 
-/-- What the lexer reads of a file: its tokens; the error that stopped
-them, if any, such as a string with no closing quote; and the first dedent
-to no enclosing indentation, if any. -/
+/-- What the lexer reads of a file: its tokens, and the error that stopped
+them, if any. -/
 structure Lexed where
   tokens : List Token
   fileError : Option SyntaxError := none
-  layoutError : Option SyntaxError := none
 
 /-- The symbols, longest first, so that `->` is read before `-`. -/
 def symbols : List String :=
-  ["**=", "//=", "<<=", ">>=", "->", "**", "//", "<<", ">>", "==", "!=", "<=", ">=", "+=", "-=",
-   "*=", "/=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "=", "+", "-", "~",
+  ["**=", "//=", "<<=", ">>=", "...", "->", "**", "//", "<<", ">>", "==", "!=", "<=", ">=", "+=", "-=",
+   "*=", "/=", "%=", "&=", "|=", "^=", ":=", "(", ")", "[", "]", "{", "}", ",", ":", ";", ".", "=", "+", "-", "~",
    "*", "/", "%", "<", ">", "^", "@", "&", "|"]
 
 /-- Whether `c` may start a name. -/
@@ -174,198 +187,124 @@ def stringEscape (opened line : Nat) (c : Char) (cs : List Char) :
       return (Char.ofNat n, rest)
     throw ⟨line, "invalid escape sequence"⟩
 
-/-- A string in progress. Its opening line and delimiter stay fixed.
-The text so far includes any physical line breaks that belong to it.
-The last bad escape is reported only if the string closes. -/
-structure OpenString where
-  opened : Nat
-  quote : Char
-  triple : Bool
-  text : String := ""
-  invalid : Option SyntaxError := none
-
-/-- Read up to the matching unescaped delimiter. At a physical line
-break a triple-quoted string gains a newline. A backslash at the break
-continues either kind of string without adding the break. -/
-def scanString (line : Nat) (s : OpenString) :
-    Nat → List Char → Except SyntaxError (Sum OpenString (String × List Char))
-  | _, [] =>
-    if s.triple then pure (.inl { s with text := s.text.push '\n' })
-    else throw ⟨s.opened, "unterminated string"⟩
-  | 0, _ :: _ => throw ⟨line, "a line too long to read"⟩
-  | _ + 1, ['\\'] | _ + 1, ['\\', '\r'] => pure (.inl s)
-  | fuel + 1, '\\' :: c :: cs =>
-    match stringEscape s.opened line c cs with
-    | .ok (d, rest) => scanString line { s with text := s.text.push d } fuel rest
-    | .error e => scanString line { s with invalid := some e } fuel cs
-  | fuel + 1, c :: cs =>
-    if c == s.quote && (!s.triple || cs.take 2 == [c, c]) then
-      match s.invalid with
+/-- Reads a string after its opening `quote`, which is three of them when
+`triple` holds and stands on the line `opened`: its text, the characters
+after it, and the line on which it ends. A triple-quoted string holds the
+line feeds in it. A backslash at the end of a line continues either kind of
+string without its line feed. In a `raw` one, a backslash and the character
+after it stand for themselves. The last bad escape is reported only if the
+string closes. -/
+def scanString (opened : Nat) (quote : Char) (triple raw : Bool) :
+    Nat → Nat → List Char → String → Option SyntaxError → Except SyntaxError (String × List Char × Nat)
+  | 0, _, _, _, _ | _, _, [], _, _ => throw ⟨opened, "unterminated string"⟩
+  | fuel + 1, line, '\\' :: '\r' :: '\n' :: cs, text, bad | fuel + 1, line, '\\' :: '\n' :: cs, text, bad =>
+    scanString opened quote triple raw fuel (line + 1) cs (if raw then text ++ "\\\n" else text) bad
+  | fuel + 1, line, '\\' :: c :: cs, text, bad =>
+    if raw then scanString opened quote triple raw fuel line cs ((text.push '\\').push c) bad else
+    match stringEscape opened line c cs with
+    | .ok (d, rest) => scanString opened quote triple raw fuel line rest (text.push d) bad
+    | .error e => scanString opened quote triple raw fuel line cs text (some e)
+  | fuel + 1, line, c :: cs, text, bad =>
+    if c == quote && (!triple || cs.take 2 == [c, c]) then
+      match bad with
       | some e => throw e
-      | none => pure (.inr (s.text, if s.triple then cs.drop 2 else cs))
-    else if !s.triple && c == '\r' then throw ⟨s.opened, "unterminated string"⟩
-    else scanString line { s with text := s.text.push c } fuel cs
+      | none => pure (text, if triple then cs.drop 2 else cs, line)
+    else if !triple && (c == '\r' || c == '\n') then throw ⟨opened, "unterminated string"⟩
+    else scanString opened quote triple raw fuel (if c == '\n' then line + 1 else line) cs (text.push c) bad
 
-/-- The tokens completed on one physical line, the resulting bracket
-depth and any string still open. A string token keeps its opening line.
-Each step consumes characters or finishes the line. -/
-def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
-    Except SyntaxError (List Token × Nat × Option OpenString)
-  | _, [], depth, none => pure ([], depth, none)
-  | 0, _, _, _ => throw ⟨line, "a line too long to read"⟩
-  | fuel + 1, cs, depth, some s => do
-    match ← scanString line s fuel cs with
-    | .inl pending => pure ([], depth, some pending)
-    | .inr (text, rest) =>
-      let (toks, d, pending) ← lexChars line fuel rest depth none
-      pure (⟨.str text, s.opened⟩ :: toks, d, pending)
-  | fuel + 1, '.' :: '.' :: '.' :: rest, depth, none => do
-    -- Keep the three symbols used by bareLine. The last dot of an
-    -- ellipsis cannot start a fraction with the next digit.
-    let (toks, d, pending) ← lexChars line fuel rest depth none
-    let dot : Token := ⟨.sym ".", line⟩
-    pure (dot :: dot :: dot :: toks, d, pending)
-  | fuel + 1, c :: cs, depth, none =>
-    let next (t : Tok) (rest : List Char) (depth' : Nat) := do
-      let (toks, d, pending) ← lexChars line fuel rest depth' none
-      pure (⟨t, line⟩ :: toks, d, pending)
-    if c == ' ' || c == '\t' || c == '\r' then lexChars line fuel cs depth none
-    else if c == '#' then pure ([], depth, none)
-    else if c.isDigit || c == '.' && cs.head?.any Char.isDigit then do
-      let (t, rest) ← scanNumber line c cs
-      next t rest depth
-    else if isNameStart c then
-      let name := (c :: cs).takeWhile isNameChar
-      next (.ident (String.ofList name)) ((c :: cs).dropWhile isNameChar) depth
-    else if c == '"' || c == '\'' then
-      let triple := cs.take 2 == [c, c]
-      lexChars line fuel (if triple then cs.drop 2 else cs) depth
-        (some { opened := line, quote := c, triple })
+/-- Where the lexer is in the text: the line; the blanks read so far of a
+line that has no token yet, the last first, or none after its first token;
+the blanks before the last line that has a token; the line on which the last
+token ends; and the tokens, the last first. -/
+structure Spot where
+  line : Nat := 1
+  margin : Option (List Char) := some []
+  before : List Char := []
+  ended : Nat := 1
+  tokens : List Token := []
+
+/-- The spot after the token `t`, which ends on the line `ended`. The first
+of a line has the end of the line before in front of it, and its column. -/
+def Spot.push (p : Spot) (t : Tok) (ended : Nat := p.line) : Spot :=
+  let tokens := match p.margin with
+    | none => p.tokens
+    | some blanks =>
+      ⟨.indent blanks.length, p.line⟩ :: (if p.tokens.isEmpty then [] else ⟨.newline, p.ended⟩ :: p.tokens)
+  { line := ended, margin := none, before := p.margin.getD p.before, ended, tokens := ⟨t, p.line⟩ :: tokens }
+
+/-- The error of the blanks before the first token of a line: they mix tabs
+and spaces when neither these nor those of the line before start the
+other. A NUL is no blank. -/
+def Spot.mixes (p : Spot) : Bool :=
+  p.margin.any fun blanks =>
+    let (a, b) := (blanks.filter (· != '\x00'), p.before.filter (· != '\x00'))
+    !(a.isSuffixOf b || b.isSuffixOf a)
+
+/-- The text after a `\` that ends its line, which blanks may follow. -/
+def joinedLine (cs : List Char) : Option (List Char) :=
+  match cs.dropWhile fun c => c == ' ' || c == '\t' || c == '\r' with
+  | '\n' :: rest => some rest
+  | _ => none
+
+/-- The tokens of the text `cs` from the spot `p`, and the first error in
+it, which ends them. A line that has a token starts with its column, an
+`indent`, and ends with a `newline`; a `\` at its end joins the next line,
+which then has neither. A form feed and a vertical tab start a line too, and
+so does a carriage return. -/
+def lexChars : Nat → List Char → Spot → Lexed
+  | 0, _, p | _, [], p =>
+    { tokens := (if p.tokens.isEmpty then [] else ⟨.newline, p.ended⟩ :: p.tokens).reverse }
+  | fuel + 1, c :: cs, p =>
+    let stop (e : SyntaxError) : Lexed := { lexChars 0 [] p with fileError := some e }
+    let blank := { p with margin := p.margin.map (c :: ·) }
+    if c == '\n' then lexChars fuel cs { p with line := p.line + 1, margin := some [] }
+    else if c == '\r' then
+      if cs.head? == some '\n' then lexChars fuel cs p
+      else lexChars fuel cs { p with line := p.line + 1, margin := some [] }
+    else if c == '\x0b' || c == '\x0c' then lexChars fuel cs { p with margin := some [] }
+    else if c == ' ' || c == '\t' || c == '\x00' then lexChars fuel cs blank
+    else if c == '#' then lexChars fuel (cs.dropWhile (· != '\n')) p
+    else if c == '\\' then
+      match joinedLine cs with
+      | some rest => lexChars fuel rest { p with line := p.line + 1, margin := none }
+      | none => stop ⟨p.line, "unexpected character \\"⟩
+    else if p.mixes then stop ⟨p.line, "indentation must not mix tabs and spaces"⟩
     else
-      match symbols.find? fun s => (c :: cs).take s.length == s.toList with
-      | some s =>
-        let depth' :=
-          if ["(", "[", "{"].contains s then depth + 1
-          else if [")", "]", "}"].contains s then depth - 1
-          else depth
-        next (.sym s) ((c :: cs).drop s.length) depth'
-      | none => throw ⟨line, s!"unexpected character {c}"⟩
+      let openString (quote : Char) (cs : List Char) (raw : Bool) : Lexed :=
+        let triple := cs.take 2 == [quote, quote]
+        let body := if triple then cs.drop 2 else cs
+        match scanString p.line quote triple raw (body.length + 1) p.line body "" none with
+        | .ok (text, rest, ended) => lexChars fuel rest (p.push (.str text) ended)
+        | .error e => stop e
+      if c.isDigit || c == '.' && cs.head?.any Char.isDigit then
+        match scanNumber p.line c cs with
+        | .ok (t, rest) => lexChars fuel rest (p.push t)
+        | .error e => stop e
+      else if isNameStart c then
+        let name := (c :: cs).takeWhile isNameChar
+        let rest := (c :: cs).dropWhile isNameChar
+        match name, rest with
+        | ['r'], q :: qs | ['R'], q :: qs =>
+          if q == '"' || q == '\'' then openString q qs true else lexChars fuel rest (p.push (.ident (String.ofList name)))
+        | _, _ => lexChars fuel rest (p.push (.ident (String.ofList name)))
+      else if c == '`' then
+        let name := cs.takeWhile fun d => d != '`' && d != '\n' && d != '\r'
+        match cs.drop name.length with
+        | '`' :: rest =>
+          if name.isEmpty then stop ⟨p.line, "backtick identifier must not be empty"⟩
+          else if name.all isNameChar then lexChars fuel rest (p.push (.ident (quotedName (String.ofList name))))
+          else stop ⟨p.line, "a name in backticks with other characters than letters, digits and `_`"⟩
+        | _ => stop ⟨p.line, "unterminated backtick identifier"⟩
+      else if c == '"' || c == '\'' then openString c cs false
+      else
+        match symbols.find? fun s => (c :: cs).take s.length == s.toList with
+        | some s => lexChars fuel ((c :: cs).drop s.length) (p.push (.sym s))
+        | none => stop ⟨p.line, s!"unexpected character {c}"⟩
 
-/-- The words after which an expression is still to come, so that a `(` or a
-`[` after one opens a group or a list. `type_of` and `comptime` read what is
-in their parentheses as a group. -/
-def wordsBeforeOperand : List String :=
-  ["in", "not", "and", "or", "is", "if", "elif", "else", "while", "for", "return", "raise", "assert", "with",
-   "var", "ref", "comptime", "type_of"]
-
-/-- Whether an expression can end in the token `t`. -/
-def endsOperand : Tok → Bool
-  | .ident x => !wordsBeforeOperand.contains x
-  | .int _ | .float _ | .str _ => true
-  | .sym s => [")", "]", "^"].contains s
-  | _ => false
-
-/-- Whether the token `t` can carry on an expression that is complete
-without it, as an infix operator does, or a string after a string. -/
-def carriesOn : Tok → Bool
-  | .ident x => ["if", "and", "or", "in", "is", "not"].contains x
-  | .sym s => !([")", "]", ",", ":", ";", "->", "~"].contains s)
-  | .str _ => true
-  | _ => false
-
-/-- The tokens `ts` without the line breaks in brackets that end nothing.
-Such a break is a `newline` that stands before a line in brackets that is no
-deeper than its statement. It stays, and is an error, where the line carries
-on an expression that is complete, or gives an element after a comma, in
-the brackets of groups and lists alone. `groups` says of each open bracket,
-from the innermost, whether it is one of these, and `last` is the token
-before. -/
-def settleBreaks (groups : List Bool) (last : Tok) : List Token → List Token
-  | [] => []
-  | t :: rest =>
-    match t.tok with
-    | .sym s =>
-      let groups := if ["(", "[", "{"].contains s then (s != "{" && !endsOperand last) :: groups
-        else if [")", "]", "}"].contains s then groups.drop 1 else groups
-      t :: settleBreaks groups t.tok rest
-    | .newline =>
-      let next := (rest.head?.map (·.tok)).getD .newline
-      let stops := groups.all id &&
-        (endsOperand last && carriesOn next || last == .sym "," && next != .sym ")" && next != .sym "]")
-      if groups.isEmpty || rest.isEmpty || stops then t :: settleBreaks groups t.tok rest else settleBreaks groups last rest
-    | u => t :: settleBreaks groups u rest
-
-/-- One step per character, plus one to handle an open string even
-when no characters remain. -/
-def lexLine (line : Nat) (cs : List Char) (depth : Nat) (pending : Option OpenString) :
-    Except SyntaxError (List Token × Nat × Option OpenString) :=
-  lexChars line (cs.length + 1) cs depth pending
-
-/-- The indentation of a line: its leading spaces. -/
-def indentation (cs : List Char) : Nat := (cs.takeWhile (· == ' ')).length
-
-/-- Whether a line is blank or holds only a comment. -/
-def isBlank (cs : List Char) : Bool :=
-  match cs.dropWhile (fun c => c == ' ' || c == '\t' || c == '\r') with
-  | [] => true
-  | c :: _ => c == '#'
-
-/-- The tokens that end a file at the line `n`, given the stack of
-enclosing indentations. -/
-def closeFile (n : Nat) (stack : List Nat) : List Token :=
-  (stack.dropLast.map fun _ => ⟨.dedent, n⟩) ++ [⟨.newline, n⟩]
-
-/-- Keep the layout and tokens of lines joined by an open string until it
-closes. A text error discards that group. A bad dedent records a layout
-error and opens a block at the new indentation so scanning can continue. -/
-def lexLines : List String → Nat → List Nat → Nat →
-    Option (OpenString × List Token × List Nat × Option SyntaxError) → Lexed
-  | [], n, stack, _, pending =>
-    { tokens := closeFile n stack
-      fileError := pending.map fun p => ⟨p.1.opened, "unterminated string"⟩ }
-  | l :: ls, n, stack, depth, pending =>
-    let cs := l.toList
-    if pending.isNone && isBlank cs then lexLines ls (n + 1) stack depth none else
-    let (held, chars, stack', misindent) : List Token × List Char × List Nat × Option SyntaxError :=
-      match pending with
-      | some (_, held, nextStack, err) => (held, cs, nextStack, err)
-      | none =>
-        let col := indentation cs
-        if depth > 0 then (if col ≤ stack.headD 0 then [⟨.newline, n⟩] else [], cs, stack, none) else
-        match cs.drop col with
-        | ';' :: rest => ([⟨.lineSemi col, n⟩], rest, stack, none)
-        | _ =>
-          let top := stack.headD 0
-          if col > top then ([⟨.indent col, n⟩], cs, col :: stack, none)
-          else if col == top then ([], cs, stack, none)
-          else
-            let dedents : List Token := (stack.takeWhile (· > col)).map fun _ => ⟨.dedent, n⟩
-            let rest := stack.dropWhile (· > col)
-            if rest.headD 0 == col then (dedents, cs, rest, none)
-            else (dedents ++ [⟨.indent col, n⟩], cs, col :: rest,
-              some ⟨n, "a dedent to no enclosing indentation"⟩)
-    match lexLine n chars depth (pending.map Prod.fst) with
-    | .error e => { tokens := closeFile n stack, fileError := some e }
-    | .ok (toks, d, some s) =>
-      lexLines ls (n + 1) stack d (some (s, held ++ toks, stack', misindent))
-    | .ok (toks, d, none) =>
-      let nl : List Token := if d > 0 then [] else [⟨.newline, n⟩]
-      let after := lexLines ls (n + 1) stack' d none
-      { after with
-        tokens := held ++ toks ++ nl ++ after.tokens
-        layoutError := misindent <|> after.layoutError }
-
-/-- The tokens of a `.mojo` file, with its errors. -/
-def lexAll (source : String) : Lexed :=
-  let lexed := lexLines (source.splitOn "\n") 1 [0] 0 none
-  { lexed with tokens := settleBreaks [] .newline lexed.tokens }
-
-/-- The tokens of a `.mojo` file that has no error in its text or its
-layout. -/
-def lex (source : String) : Except SyntaxError (List Token) :=
-  let lexed := lexAll source
-  match lexed.fileError <|> lexed.layoutError with
-  | some e => throw e
-  | none => pure lexed.tokens
+/-- The tokens of the lines of a file, each between its column and its end,
+with the first error in the text. -/
+def lexLines (source : String) : Lexed :=
+  let cs := source.toList
+  lexChars (cs.length + 1) cs {}
 
 end MojoGrimoire.Parse

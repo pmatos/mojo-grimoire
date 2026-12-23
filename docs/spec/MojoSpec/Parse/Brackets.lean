@@ -56,7 +56,7 @@ MojoGrimoire.Parse.bracketArg 6113737772778120069
 
 MojoGrimoire.Parse.bracketArgs 9645783215740791762
 
-MojoGrimoire.Parse.spellToken 15979801965086886131
+MojoGrimoire.Parse.spellToken 13374410079166916822
 
 MojoGrimoire.Parse.endsValue 14181395419073543198
 

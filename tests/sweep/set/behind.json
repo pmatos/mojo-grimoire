@@ -7,10 +7,6 @@
     "set/ow_listctor_set": 1770,
     "set/ow_setctor_range": 1770,
     "set/sy_set_bare": 1770,
-    "set/sy_set_two": 1770,
-    "set/t_strs": 1770,
-    "set/wt_direct_empty": 1770,
-    "set/wt_direct_set": 1770,
-    "set/wt_strlit": 1770
+    "set/sy_set_two": 1770
   }
 }

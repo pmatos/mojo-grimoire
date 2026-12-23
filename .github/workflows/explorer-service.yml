@@ -25,6 +25,11 @@ on:
       - "tests/conformance/**"
   workflow_dispatch:
 
+# As in pages.yml: a newer push waits, and replaces any that waited before it.
+concurrency:
+  group: explorer-service-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
@@ -33,10 +38,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 60
-    # A newer push cancels a build still running; the deploy is never cut.
-    concurrency:
-      group: explorer-service-build
-      cancel-in-progress: true
     permissions:
       contents: read
     steps:
@@ -92,9 +93,6 @@ jobs:
     needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    concurrency:
-      group: explorer-service-deploy
-      cancel-in-progress: false
     permissions:
       id-token: write # prove to Google that this run is the deployer
     env:

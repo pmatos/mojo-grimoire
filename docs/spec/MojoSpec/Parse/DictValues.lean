@@ -74,7 +74,7 @@ MojoGrimoire.Parse.setOf? 9889155470005826579
 
 MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 
-MojoGrimoire.Parse.initParams? 15148503645060944369
+MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 11038208396328345573
 

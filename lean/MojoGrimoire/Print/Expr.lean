@@ -1,3 +1,4 @@
+import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
@@ -154,6 +155,7 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
     if f == isCall || f == isNotCall || f == inCall then
       let (l, r) := operandPrecs .eq
@@ -166,7 +168,16 @@ def exprText (ctx : Nat) : Expr → String
     else (if f == setTypeCall then "Set" else f) ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
+  | .call "$listcomp" [e] =>
+    let (element, clauses) := compText e
+    "[" ++ element ++ clauses ++ "]"
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
+  | .call "$param" [.int c, .str x, t, d] => headParamText c x (exprText 0 t) (some (exprText 0 d))
+  | .call "$param" [.int c, .str x, t] => headParamText c x (if t matches .call _ [.list .unknown _] then "" else exprText 0 t) none
+  | .call "$lambda" [body, _, _, _, .call _ ps, slash, star, .bool raises, .call _ cs, .bool closed, .call _ os, .bool byRef, t] =>
+    let result := if t matches .call _ [.list .unknown _] then "" else headResultText os byRef (exprText 0 t)
+    parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
+      capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
@@ -194,6 +205,19 @@ def exprText (ctx : Nat) : Expr → String
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
+
+/-- The text of the element of the comprehension whose clauses are `e`, and
+that of its clauses. -/
+def compText : Expr → String × String
+  | .call "$each" [e] => (exprText 0 e, "")
+  | .call "$when" [c, e] =>
+    let (element, clauses) := compText e
+    (element, " if " ++ exprText 1 c ++ clauses)
+  | .call f [x, source, e] =>
+    let (element, clauses) := compText e
+    let binding := ((loopBinding? f).map (·.keyword)).getD ""
+    (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)
+  | _ => ("", "")
 
 /-- The texts of expressions separated by commas, each at any precedence. -/
 def argsText : List Expr → String

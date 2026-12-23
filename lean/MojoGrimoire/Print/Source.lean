@@ -108,6 +108,23 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
+/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+def buildImports (prog : Program) : List (List String) :=
+  let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
+  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+
+/-- The texts `decls` of the declarations of the program `prog`, after the
+imports of the generic types of the library that they use: apply, or call as
+the callee beside its name. A type that the program declares needs none. -/
+def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let text := "\n".intercalate decls.flatten
+  let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
+    | .call c args => .call (if c == f then "" else c) args
+    | e => e) != prog
+  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
+  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
+
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
 def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List String :=
@@ -122,23 +139,12 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- Whether the text `text` of the program `prog` uses the generic type `g` of
-the library, which it applies or calls as the callee `f`. -/
-def usesGeneric (prog : Program) (text : String) (g f : Name) : Bool :=
-  let calls := mapFuns prog (FunDecl.mapIn id fun
-    | .call c args => .call (if c == f then "" else c) args
-    | e => e)
-  !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls != prog)
-
-/-- The imports that the program `prog` with the text `text` needs: that of
-`Hasher`, when one of its functions or methods takes a hasher, those of `Set`
-and `DictEntry` where it uses them, and those of the functions that it
+/-- The imports that the program `prog` needs: that of `Hasher`, when one of
+its functions or methods takes a hasher, and those of the functions that it
 imports. -/
-def importLines (prog : Program) (text : String) : List String :=
+def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    (if usesGeneric prog text "Set" setTypeCall then ["from std.collections import Set"] else []) ++
-    (if usesGeneric prog text "DictEntry" "$DictEntry" then ["from std.collections.dict import DictEntry"] else []) ++
     [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
       let used := prog.imported.filter xs.contains
       if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
@@ -152,10 +158,9 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
       decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
-  let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
+  let decls := withGenericImports prog <| buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
-  let decls := decls.map ("\n".intercalate ·)
-  "\n\n".intercalate (importLines prog ("\n".intercalate decls) ++ decls) ++ "\n"
+  "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 /-- A struct with a destructor body and no recorded declaration gets the
 canonical one, `__deinit__(deinit self)`, which is the text its printer

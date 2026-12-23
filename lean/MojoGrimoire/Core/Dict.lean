@@ -23,7 +23,7 @@ def dictCall : Name := "$dict"
 
 /-- The callee of `{e₁, …, eₙ}`, a set literal or, with no elements or where
 another type is expected, a construction of that type. -/
-def setCall : Name := "$set"
+def setCall : Name := "$setOf"
 
 /-- The callee of `Set(…)` in a file that imports `Set`, until its arguments
 give the type of the set. -/

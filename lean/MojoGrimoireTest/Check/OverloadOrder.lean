@@ -40,13 +40,13 @@ private def call (args : String) := "def main():\n    print(f(" ++ args ++ "))\n
 
 -- Even the signature of an overload that cannot fit is resolved before
 -- the arguments, but the body of a called function waits for its turn.
-#guard rejection [call "", f, good, lists, x] == some ("main", .unknownVariable "Nope")
-#guard rejection [call "1", f, good, lists, x] == some ("main", .unknownVariable "Nope")
-#guard rejection [call "1, 1", f, good, lists, x] == some ("main", .unknownVariable "Nope")
-#guard rejection [call "zz", f, good, lists, x] == some ("main", .unknownVariable "Nope")
+#guard rejection [call "", f, good, lists, x] == some ("X", .unknownVariable "Nope")
+#guard rejection [call "1", f, good, lists, x] == some ("X", .unknownVariable "Nope")
+#guard rejection [call "1, 1", f, good, lists, x] == some ("X", .unknownVariable "Nope")
+#guard rejection [call "zz", f, good, lists, x] == some ("X", .unknownVariable "Nope")
 #guard rejection ["def main():\n    var a = 1\n    print(f(a + 1))",
     good, "def f(var j: Int) -> Int:\n    return 0", lists, x] ==
-  some ("main", .unknownVariable "Nope")
+  some ("X", .unknownVariable "Nope")
 #guard rejection [call "", f, bad] == some ("main", .typeMismatch .bool .int)
 
 -- An origin is resolved at the overload's turn, before a signature
@@ -59,7 +59,7 @@ private def other := "def g(x: Nope):\n    pass"
 #guard rejection [other, f, origin, main0] == some ("g", .unknownVariable "Nope")
 #guard rejection ["def f() -> Int:\n    return zz", other, origin, main0] ==
   some ("f", .unknownVariable "zz")
-#guard rejection [call "zz", f, other, origin] == some ("main", .escapingReference "f$1")
+#guard rejection [call "zz", f, other, origin] == some ("f$1", .escapingReference "f$1")
 
 -- Flow still visits g before the second f, even though its missing
 -- return was collected after that of the second f.

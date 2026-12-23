@@ -82,15 +82,6 @@ theorem Preserves.typedFirst {α view : Type} {observe : State → view} (typing
     {act : CheckM α} (check : Preserves observe act) : Preserves observe (typedFirst typing act) :=
   fun s out a ok => check s out a (typed_first_ok typing act s out a ok)
 
-theorem Preserves.copyLast {α view : Type} {observe : State → view} {act : CheckM α}
-    (check : Preserves observe act) : Preserves observe (copyLast act) :=
-  fun s out a ok => check s out a (copy_last_ok act s out a ok)
-
-theorem Preserves.callOrder {α view : Type} {observe : State → view} (typing : CheckM Unit)
-    (arity : Option CheckError) (locs : List PassedLoc) {act : CheckM α}
-    (check : Preserves observe act) : Preserves observe (callOrder typing arity locs act) :=
-  fun s out a ok => check s out a (order_ok typing arity locs act s out a ok)
-
 /-- A check that succeeds exactly where one that keeps an observation does
 keeps it too. -/
 theorem Preserves.agrees {α view : Type} {observe : State → view} {act act' : CheckM α}
@@ -106,11 +97,6 @@ theorem Preserves.deferMatch? {α view : Type} {observe : State → view}
     (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) {act : CheckM α}
     (check : Preserves observe act) : Preserves observe (deferMatch? rest typing act) :=
   Preserves.agrees check (deferMatch?_agrees rest typing act)
-
-theorem Preserves.deferList? {α view : Type} {observe : State → view} (retry : Bool)
-    (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) {act : CheckM α}
-    (check : Preserves observe act) : Preserves observe (deferList? retry rest typing act) :=
-  Preserves.agrees check (deferList?_agrees retry rest typing act)
 
 theorem Preserves.rejectMisfit {view : Type} {observe : State → view} (misfit : Option CheckError)
     (typing : CheckM Unit) : Preserves observe (rejectMisfit misfit typing) := by

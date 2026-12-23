@@ -38,7 +38,7 @@ MojoGrimoire.Parse.bindBinary 16431434603628863863
 
 MojoGrimoire.Parse.bindPlace 2504218784981348193
 
-MojoGrimoire.Parse.bindExpr 18017895733985395770
+MojoGrimoire.Parse.bindExpr 9830717993113872369
 
 MojoGrimoire.Parse.bindList 106387392243689538
 

@@ -41,7 +41,7 @@ where
     | [] => []
     | t :: ts =>
       let next := match t.tok with
-        | .newline | .indent _ | .dedent | .lineSemi _ | .sym ";" | .sym ":" => true
+        | .newline | .indent _ | .dedent | .sym ";" | .sym ":" => true
         | _ => false
       if start && (t.tok == .ident "import" || t.tok == .ident "from") then
         match (importForm 1000).run { toks := t :: ts, lines := [], bodies := [] } with

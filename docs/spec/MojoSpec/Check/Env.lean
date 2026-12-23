@@ -113,6 +113,8 @@ function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
+A list operation whose elements lack what it needs is `violatedConstraint`,
+or `unprovenConstraint` when they are of a type parameter.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
 `missingMethod`.
@@ -256,10 +258,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 17558482514075773613
+MojoGrimoire.Check.callSig 13935229339288882229
 
 MojoGrimoire.Check.methodSig 8712328319192390508
-
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -293,7 +294,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 10819400340295131488
+MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```
