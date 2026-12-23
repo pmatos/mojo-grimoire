@@ -66,7 +66,7 @@ MojoGrimoire.Elab.heldFrom_eq 12131898734103128371
 
 MojoGrimoire.Elab.union_group_places 1261173079470099709
 
-MojoGrimoire.Elab.liveHeld 7611508926035783097
+MojoGrimoire.Elab.liveHeld 823164757420188892
 
 MojoGrimoire.Elab.blockHeld 4894623323133988017
 

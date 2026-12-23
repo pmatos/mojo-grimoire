@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.raiseCall MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
+:::readable MojoGrimoire.Elab.edgeOf MojoGrimoire.Elab.Slots.armParts MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.raiseCall MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -35,8 +35,8 @@ uses it before defining it again. Liveness runs backwards:
   locates it, and a place reached through `p^.f` reads `p`;
 - before an `if`, the slots its test uses and those live at the start of
   either branch that can run (`armsRun`) are live: a literal condition
-  rules one branch out, and a handler that no error of its body reaches
-  never runs;
+  rules one branch out, and a handler starts from the statements of the body
+  that raise, each of which needs what it needs;
 - before a `while`, the slots its test uses, those live after it, and those
   live at the start of its body when those two are live at its end; when the
   test is a literal that is never false, only a `break` leaves the loop, so
@@ -53,10 +53,9 @@ uses it before defining it again. Liveness runs backwards:
 - before a `raise`, the slots its value uses and those live where its
   error goes (`Slots.raiseDest`): out of the function, the kept slots but
   the value an initializer would have returned; in the protected body of
-  a `try`, those live at the start of the handler and those live after the
-  statement; in that of a `finally`, those live at the start of the
+  a `try`, those live at the start of the handler; in that of a `finally`, those live at the start of the
   cleanup when the error goes on after it; in an `else` clause, those live
-  after the `raise`, as for an ordinary statement.
+  where an error of the whole `try` goes.
 
 A slot destroys the assigned parts it still holds when it dies. So where a
 slot dies, at a simple statement, at a `return`, at the start of a branch
@@ -66,6 +65,10 @@ that leaves a part's old value in its variable until the variable dies
 keeps that value until then, and it dies with the variable. An
 assignment to a slot whose value reads the slot's old value destroys that
 value at the store, so the parts below the slot are live before it too.
+The head of a `try` or of a `finally` holds no part for its handler or
+cleanup, since those start from inside the body, and an error that leaves an
+initializer ends the fields of `self` one by one, so it holds none of
+them either (`Slots.armParts`).
 To find these parts at a simple statement, first take the slots it uses,
 including uses through references, and the slots it carries through from
 those live after it. Of these, only the slots it uses can die there.
@@ -86,7 +89,7 @@ body adds the same slots whatever is live at its end and at its
 ```pins
 MojoGrimoire.Elab.liveBlock 6647219039567389958
 
-MojoGrimoire.Elab.liveStmt 6818910542600332208
+MojoGrimoire.Elab.liveStmt 12760572343998521190
 
 MojoGrimoire.Elab.raiseCall 9778155944016005866
 
@@ -94,4 +97,7 @@ MojoGrimoire.Elab.withHeld 2521518291255979050
 
 MojoGrimoire.Elab.heldBy 12886121084249346934
 
+MojoGrimoire.Elab.edgeOf 17984563545541838439
+
+MojoGrimoire.Elab.Slots.armParts 17626291964317164398
 ```

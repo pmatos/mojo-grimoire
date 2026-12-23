@@ -25,8 +25,8 @@ theorem elabBlockTree_must (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (aft
     simp only [elabBlockTree]
     rcases hs : scopeAfter ctx.prog ctx.sl ctx.env s with ⟨sl', env'⟩
     rw [hs] at step
-    have ih := elabBlockTree_must { ctx with sl := sl', env := env' } rest ts.tail after
-    show mustStep ctx.sl s rest (elabBlockTree { ctx with sl := sl', env := env' } rest ts.tail after).2.2.get
+    have ih := elabBlockTree_must { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest ts.tail after
+    show mustStep ctx.sl s rest (elabBlockTree { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest ts.tail after).2.2.get
       ctx.mustWrite = _
     rw [ih]
     exact step
@@ -78,14 +78,14 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : Exits) (he : SameExits ct
       body ((ctx.withExits x).sl.atLoop A' prev).exits (he.atLoop h hh) hh
     rw [withExits_atLoop, treeBlock_atLoop] at hl hl2
     have expr := elabExpr_congr ctx false c
-      (SameMembers.union (SameMembers.refl (locSlots ctx.prog ctx.sl ctx.env c)) (SameMembers.union hl h))
+      (SameMembers.union (SameMembers.refl (locSlots ctx.prog ctx.sl ctx.env c)) (edgesLive_same ctx.sl hl h))
     simp only [elabStmtTree, elabStmtLive, elabLoopWith]
     have kids : (treeStmt ctx.prog ctx.sl ctx.env (.whileLoop c body)).kids.1 =
       treeBlock ctx.prog ctx.sl ctx.env body := by simp only [treeStmt, LiveTree.kids]
     rw [kids]
     simp only [head, prev, entry, old] at hl hl2 expr hentry hh
     simp only [withExits_sl, withExits_prog, withExits_env, elabExpr_exits, consumedIn_exits, moves_exits,
-      locSlots_exits] at hl hl2 expr hentry hh ⊢
+      locSlots_exits, edgesLive_exits] at hl hl2 expr hentry hh ⊢
     rw [hl2, expr]
     exact ⟨hentry, loop_out_congr _ _ _ (by same_members) (by same_members)⟩
   | .loopExit _ | .ret _ | .pass | .drop _ | .dropIfPresent _ | .decl .. | .refDecl .. | .assign ..
@@ -112,7 +112,7 @@ theorem elabBlockTree_exits (ctx : Ctx) (b : List Stmt) (x : Exits) (he : SameEx
     rw [hs] at hsx
     have he' : SameExits sl' x := by unfold SameExits; rw [show sl'.exits = _ from hsx]; exact he
     simp only [List.tail_cons, List.headD_cons]
-    obtain ⟨ht, ht2⟩ := elabBlockTree_exits { ctx with sl := sl', env := env' } rest x he' h
+    obtain ⟨ht, ht2⟩ := elabBlockTree_exits { ctx with sl := sl', env := env', owned := ctx.ownedAfter s } rest x he' h
     rw [elabBlockTree_must, mustWriteBlock_exits sl' x]
     obtain ⟨hs1, hs2⟩ := elabStmtTree_exits { ctx with mustWrite := mustWriteBlock sl' rest ctx.mustWrite } s x he ht
     refine ⟨hs1, ?_⟩
@@ -144,7 +144,7 @@ theorem elabBody_live (prog : Program) (sl : Slots) (env : TyEnv) (params : List
         !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
       let owned := sl.result ++ orphans ++ owned
       let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-      let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩ body sl.kept
+      let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body⟩ body sl.kept
       drops owned (diff (params ++ entry) block.1) ++ block.2 := by
   simp only [elabBody]
   have h := fun ctx => elabBlockTree_live (A := sl.kept) (A' := sl.kept) ctx body (SameMembers.refl _)

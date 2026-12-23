@@ -84,7 +84,7 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
       if used.contains p then addParts live (heldBy sl [p] []) else live
     else heldFrom sl (union used (union (sl.of p) (indexUses sl p))) after after []
   | .expr e =>
-    if raiseCall e then heldFrom sl (usesStmt sl s) (sl.raiseDest after) (sl.raiseDest after) []
+    if raiseCall e then heldFrom sl (usesStmt sl s) sl.raiseDest sl.raiseDest []
     else heldFrom sl (usesStmt sl s) after after []
   | .refDecl .. | .discard .. | .print .. =>
     heldFrom sl (usesStmt sl s) after after []
@@ -92,10 +92,10 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
   | .ifElse c a b =>
     let no := blockHeld prog (sl.noArm c) env b after
     let exits := sl.armExits c (blockHeld prog (sl.noArm c) env b) after
-    let yes := blockHeld prog (sl.yesArm c exits) env a after
-    let arms := runArms (armsRun prog c a) yes no
+    let yes := blockHeld prog (sl.yesArm c exits) env a (blockEnd c no after)
+    let arms := runArms (armsRun c) yes no
     let live := union (uses sl c) (union arms.1 arms.2)
-    union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) [])
+    union live (heldBy (sl.armParts c) (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
     if !canTake c false then
       union (uses sl c) (blockHeld prog (sl.atLoop after (uses sl c)) env body (uses sl c))
