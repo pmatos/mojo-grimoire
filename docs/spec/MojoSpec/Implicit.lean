@@ -18,7 +18,9 @@ import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
+import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.FunctionSource
+import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.Representation
 import MojoSpec.Parse.Functions
@@ -100,6 +102,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MathSource "The functions of std.math" MojoSpec.Parse.MathSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AssertSource "The asserts of std.testing" MojoSpec.Parse.AssertSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 

@@ -114,9 +114,9 @@ MojoGrimoire.Parse.digitBase? 6212516099162417371
 
 MojoGrimoire.Parse.digitsSource 7464612149643390419
 
-MojoGrimoire.Parse.functionSource 14584425315101613327
+MojoGrimoire.Parse.functionSource 6633251727090979595
 
-MojoGrimoire.Parse.functionNames 14162581988745926104
+MojoGrimoire.Parse.functionNames 7908052257520596334
 
 MojoGrimoire.Parse.functionDecl 15515440660592499575
 ```

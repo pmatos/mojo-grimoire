@@ -24,11 +24,19 @@ last point says what no rule covers yet.
    - `exp`, `log`, `sin` and the like take floats alone; an integer, a
      literal too, is `noMatchingInit` (`ma_exp_int`, `ma_exp_intv`).
    - A wrong number of arguments or keyword is `arityMismatch`
-     (`ma_two`, `ma_none`, `ma_kw`).
+     (`ma_two`, `ma_none`, `ma_kw`, `ms_z2`).
+   - An argument that is no number, or a later one that does not convert to
+     the type of the first, is `typeMismatch` (`ms_cs6`, `ms_y0`). For
+     `ceildiv`, `gcd` and `lcm`, which have several declarations, it is
+     `noMatchingInit` (`ms_y8`, `ms_z8`).
+   - `remainder`, `frexp` and `ldexp` need floats, and `align_up` and
+     `align_down` integers. Numbers of the other kind are
+     `violatedConstraint` (`ms_rm0`, `ms_al0`, `ms_ld2`).
 3. **Exact functions of floats.** `sqrt` and `fma` are rounded once
    (`ma_sqrt`, `ma_fma`); `floor`, `ceil`, `trunc`, `copysign` and
    `remainder` are exact (`ma_floor`, `ma_copysign`, `ma_rem`), the last
    with the nearest whole quotient, the even one from the middle.
+   `copysign` takes integers too, among which 0 is positive (`ms_cs*`).
    `ceildiv(x, y)` is `ceil(x / y)` (`ma_ceildiv`).
 4. **`clamp(v, lo, hi)`** is `max(min(v, hi), lo)`, for integers and
    floats, so `lo` wins when the bounds are the wrong way round, and a NaN
@@ -38,14 +46,16 @@ last point says what no rule covers yet.
    and `rtol` 1e-5 unless given (`ma_isclose`).
 6. **Integers.** All of them wrap.
    - `sqrt` is the whole root, rounded down, and 0 for a negative number
-     (`ma_sqrt_int`, `ma_sqrt_int_neg`).
+     (`ma_sqrt_int`, `ma_sqrt_int_neg`). The number is read as an `Int`, so
+     the root of the largest `UInt64` is 0 (`mf_sq`).
    - `ceildiv(x, y)` is `-(x // -y)`, and 0 for `y == 0` (`cd`,
      `ma_ceildiv_v`).
    - `gcd` of two or more numbers is not negative, and `gcd(0, 0)` is 0
      (`ma_gcd`). It takes one number, which it gives back even if negative
      (`ma_gcd_many`, reported as `modular/modular#8148`), several, or a
      list, but no list literal (`ma_gcd_list`, `ma_gcd_arr`). `lcm` takes
-     the same (`ma_lcm`).
+     the same (`ma_lcm`). Without an argument, `gcd()` is 0 and `lcm()` is 1
+     (`me_gcdn`, `ms_z0`).
    - `factorial(n)` is right from 0 to 20 (`ma_fact`). `comb(n, k)` and
      `perm(n, k)` count the choices without and with order, `perm(n)` is
      `n!`, and both are 0 for `k > n` (`ma_comb`, `ma_perm2`, `ma_comb_neg`,
@@ -76,6 +86,14 @@ last point says what no rule covers yet.
    The model step has to choose: leave these outside the model, or accept
    any result within a bound.
 
+## In the model
+
+The model follows points 1 to 7. It does not have the functions of point 8,
+`inf` and `nan`, arguments by keyword (`rtol=`, `atol=`), a function of
+`std.math` used as a value, `import std.math`, or a struct with a `floor` of its
+own. Where a result is not recorded because it is not predictable, such as
+`factorial(21)`, the model ends the program. The list is in `behind.json`.
+
 ## Predictions
 
 1,200 random floats for each function of one argument in point 3, and 900
@@ -88,6 +106,8 @@ rule was checked on integers and on the floats of `ma_clampf`.
 
 - `factorial` below 0 or above 20 gives whatever lies beside its table
   (`modular/modular#6837`).
+- `clamp(-0.0, 0.0, 1.0)`: the sign of the zero depends on the optimization
+  level.
 - `perm` of negative numbers, whose result depends on the optimization
   level.
 - `gcd(2, y)` for a large odd `y`, whose time grows with `y`: a likely bug,

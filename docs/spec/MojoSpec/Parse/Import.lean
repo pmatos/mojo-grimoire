@@ -23,14 +23,24 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `Hashable` and `hash` of the module `std.hash`, and `List` and `Optional` of
 `std.collections`. `std.hash.hash`, `std.hash.hasher` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. A program with any other import is one of several files, whose
+for them. It may also name the functions of `std.math` and `std.testing` that the
+section on types of the library lists, and the constants `pi`, `tau` and `e` of
+`std.math`. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher` is known only in a file that imports it.
-The other names above are known in every file.
+file, also before the line that imports it. `Hasher` and the names of
+`std.math` and `std.testing` are known only in a file that imports them. The
+other names above are known in every file.
+:::
+
+:::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
+*Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
+literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
+place asks for. A file that also gives such a name to a variable, a parameter
+or a field reads it as that name.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -46,9 +56,15 @@ MojoGrimoire.Parse.importedNames 6366692924322694098
 
 MojoGrimoire.Parse.importLine 5688877583974848938
 
-MojoGrimoire.Parse.importable 7612928408955667494
+MojoGrimoire.Parse.importable 15745354538827808235
 
 MojoGrimoire.Parse.importsOf 16672813011601266822
+
+MojoGrimoire.Parse.mathConstants 13460768063859774133
+
+MojoGrimoire.Parse.withConstants 2845559484730956082
+
+MojoGrimoire.Parse.bindsName 4952904133844957132
 
 MojoGrimoire.Parse.importedTwice 3267224467164629181
 ```

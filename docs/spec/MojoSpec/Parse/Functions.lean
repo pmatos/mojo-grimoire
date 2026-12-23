@@ -40,10 +40,26 @@ expects does not count.
   of them by `read`, gives a `Bool` and does not raise.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.functionCall
+:::readable MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
+*Rule: the types that the imported functions take.* Here too the first
+argument gives the type, and the later ones convert to it.
+
+- `sqrt`, `floor`, `ceil`, `trunc`, `modf`, `isnan`, `isinf` and `isfinite`
+  take one number, `copysign` and `ceildiv` two, and `fma` and `clamp` three.
+- `remainder`, `isclose`, `frexp` and `ldexp` take floating-point numbers, and
+  `align_up` and `align_down` integers.
+- `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
+- `assert_equal` and `assert_not_equal` take two values of a type that is
+  `Equatable` and that `print` can write. `assert_true` and `assert_false` take
+  one that can be tested for truth, and `assert_almost_equal` two
+  floating-point numbers. A message may follow, which is a `String`.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.functionCall MojoGrimoire.Parse.libraryNames MojoGrimoire.Parse.unmet
 *Rule: a call that no declaration takes.* It is `noMatchingInit`, except for
 a function with one declaration, whose error names the argument
-that does not fit. A function that the program declares hides the prelude's
+that does not fit, or is a `violatedConstraint` for numbers of the wrong
+kind. A function that the program declares hides the prelude's
 function of its name.
 :::
 
@@ -58,7 +74,7 @@ which convert to it. Anything but a type in the brackets is
 
 MojoGrimoire.Parse.TypedArg 15283891667462560220
 
-MojoGrimoire.Parse.argumentFor 16241877354949730584
+MojoGrimoire.Parse.argumentFor 15741939589961096871
 
 MojoGrimoire.Parse.callFor 13830911149749921173
 
@@ -72,9 +88,19 @@ MojoGrimoire.Parse.ordersValues 4245216171446252594
 
 MojoGrimoire.Parse.TyEnv.sortCall 44528573717903064
 
-MojoGrimoire.Parse.TyEnv.fittingCall 16355249448224599217
+MojoGrimoire.Parse.TyEnv.fittingCall 6924577321024620019
 
-MojoGrimoire.Parse.TyEnv.functionCall 4023101286866692016
+MojoGrimoire.Parse.TyEnv.functionCall 8197056159950447467
+
+MojoGrimoire.Parse.libraryNames 11093561164539990057
+
+MojoGrimoire.Parse.unmet 12243255756088035652
+
+MojoGrimoire.Parse.TyEnv.mathCall 13015584696458004274
+
+MojoGrimoire.Parse.divisorOfNone 4698910689823570937
+
+MojoGrimoire.Parse.TyEnv.assertCall 17981741291799713298
 
 MojoGrimoire.Parse.typedFunctions 4584343389527028184
 
