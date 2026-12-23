@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 of the same initializer with the receiver supplied separately. -/
 theorem checkedInitializerRecur {prog : Program} {s : Check.State} {name : Name} {ps : List Param}
     {v : VarState} {sd : StructDecl} {fd : FunDecl} {args : List Expr}
-    (found : findStruct prog name = some sd) (init : sd.init = some fd)
+    (found : Check.Declares prog name sd) (init : sd.init = some fd)
     (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
     (fragment : OpFunctions prog) (frame : ReceiverFrame name ps s v)
     (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)

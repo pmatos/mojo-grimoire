@@ -17,6 +17,14 @@ def InitializerPost (prog : Program) (name : Name) (paths : List Path)
   env = receiverEnv name loc rest ∧ ∃ w, ReceiverPathReady prog (.struct name) paths w ∧
     Overwrites rest (old.setIfInBounds loc w) store
 
+/-- After cleanup the receiver has no pending paths. Remaining changes
+are confined to parameter cells and fresh cells, and borrowed parameters
+still hold whole values. -/
+def InitializerExit (prog : Program) (name : Name) (rest : Env) (loc : Nat)
+    (old : Array Value) (store : Array Value) : Prop :=
+  ∃ w, ReceiverPathReady prog (.struct name) [] w ∧
+    Confined rest rest (old.setIfInBounds loc w) store ∧ Borrowed prog rest store
+
 /-- Even at a join with pending paths, permission to end the receiver
 means it is either entirely empty or a whole value. -/
 def ReceiverSafe (prog : Program) (name : Name) (v : VarState) (w : Value) : Prop :=
@@ -29,9 +37,58 @@ def InitializerReady (prog : Program) (name : Name) (v : VarState)
   InitializerPost prog name v.uninit rest loc old env store ∧
     ∀ w, store[loc]? = some w → ReceiverSafe prog name v w
 
+/-- At each call the ordinary functions and this same initializer
+are available at strictly smaller fuel. -/
+structure InitializerCalls (prog : Program) (name : Name) (fuel : Nat) : Prop where
+  ordinary : OpFunctions prog → SafeCalls prog fuel
+  recur : ∀ ⦃sd : StructDecl⦄ ⦃fd : FunDecl⦄, Check.Declares prog name sd →
+    sd.init = some fd → SafeInitializerBody prog sd fd fuel
+
+/-- Descending into a statement or expression preserves both allowances. -/
+theorem InitializerCalls.mono {prog : Program} {name : Name} {fuel k : Nat}
+    (calls : InitializerCalls prog name fuel) (le : k ≤ fuel) : InitializerCalls prog name k :=
+  ⟨fun fragment => (calls.ordinary fragment).mono le, fun _ _ found init n lt =>
+    calls.recur found init n (Nat.lt_of_lt_of_le lt le)⟩
+
+/-- A block runs from any compatible store, at any fuel at which
+ordinary functions and recursive constructions are safe with less fuel. -/
+def InitializerRuns (prog : Program) (name : Name) (ps : List Param) (fresh : Bool)
+    (before after : VarState) (live : Bool) (body : List Stmt) : Prop :=
+  ∀ (fuel : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
+    InitializerCalls prog name fuel →
+    InitializerInput prog name ps fresh before.uninit rest loc val m.store →
+    ReceiverSafe prog name before val →
+    Executes (execBlock prog fuel refs (receiverEnv name loc rest) body) m
+      (fun env store => live = true ∧ InitializerReady prog name after rest loc m.store env store)
+      (fun _ => InitializerExit prog name rest loc m.store)
+
 variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool}
   {before after target : List Path} {rest env : Env} {loc : Nat} {val : Value}
   {old mid store : Array Value} {c : Expr} {yes no body : List Stmt} {live : Bool}
+
+/-- Only ordinary scalar parameters may have changed. -/
+theorem InitializerInput.overwrite (input : InitializerInput prog name ps fresh before rest loc val old)
+    (grown : Overwrites rest old store) : InitializerInput prog name ps fresh before rest loc val store :=
+  ⟨input.cells.overwrite grown, input.away,
+    (grown.outside (getElem?_eq_some_iff.mp input.slot).choose input.away).trans input.slot,
+    input.ready, input.empty⟩
+
+theorem InitializerInput.post (input : InitializerInput prog name ps fresh before rest loc val old)
+    (grown : Overwrites rest old store) :
+    InitializerPost prog name before rest loc old (receiverEnv name loc rest) store := by
+  obtain ⟨lt, eq⟩ := getElem?_eq_some_iff.mp input.slot
+  exact ⟨rfl, val, input.ready, by simpa [Array.setIfInBounds, lt, ← eq] using grown⟩
+
+/-- A block that may have written the receiver supplies an input for
+the next block, which need no longer have an empty receiver. -/
+theorem InitializerPost.next (done : InitializerPost prog name after rest loc old env store)
+    (input : InitializerInput prog name ps fresh before rest loc val old) :
+    ∃ w, InitializerInput prog name ps false after rest loc w store := by
+  obtain ⟨_, w, ready, grown⟩ := done
+  have lt := (getElem?_eq_some_iff.mp input.slot).choose
+  exact ⟨w, (input.cells.setReceiver input.away w).overwrite grown, input.away,
+    (grown.outside (by simpa using lt) input.away).trans (Array.getElem?_setIfInBounds_self_of_lt lt),
+    ready, by simp⟩
 
 theorem InitializerPost.trans {env' : Env} (first : InitializerPost prog name after rest loc old env mid)
     (second : InitializerPost prog name target rest loc mid env' store) :
@@ -42,6 +99,85 @@ theorem InitializerPost.trans {env' : Env} (first : InitializerPost prog name af
   rw [Array.setIfInBounds_setIfInBounds] at prior
   exact ⟨same, w, ready, prior.trans later⟩
 
+/-- Writes before an early return may change the same parameters and
+receiver as the return itself. The final receiver supersedes the prior one. -/
+theorem InitializerPost.exit (first : InitializerPost prog name after rest loc old env mid)
+    (second : InitializerExit prog name rest loc mid store) :
+    InitializerExit prog name rest loc old store := by
+  obtain ⟨_, _, _, earlier⟩ := first
+  obtain ⟨w, ready, later, borrowed⟩ := second
+  have prior := earlier.setReceiver loc w
+  rw [Array.setIfInBounds_setIfInBounds] at prior
+  exact ⟨w, ready, (Confined.ofOverwrites prior).trans later, borrowed⟩
+
 variable {v w z : VarState}
+
+/-- Effects on ordinary parameters preserve the receiver lifetime. -/
+theorem InitializerInput.preserve (input : InitializerInput prog name ps fresh v.uninit rest loc val old)
+    (safe : ReceiverSafe prog name v val) (grown : Overwrites rest old store) :
+    InitializerReady prog name v rest loc old (receiverEnv name loc rest) store := by
+  refine ⟨input.post grown, ?_⟩
+  intro u slot
+  cases Option.some.inj (slot.symm.trans (input.overwrite grown).slot)
+  exact safe
+
+/-- A loop may start each iteration with the joined record. -/
+theorem InitializerRuns.start (run : InitializerRuns prog name ps fresh v w live body)
+    (same : z.uninit = v.uninit) (allow : ReceiverMayEnd prog v → ReceiverMayEnd prog z) :
+    InitializerRuns prog name ps fresh z w live body := by
+  intro n refs m rest loc val calls input safe
+  rw [same] at input
+  exact run n refs calls input (fun h => safe (allow h))
+
+/-- A block can promise less precise outgoing initialization. Permission
+to end the new record must imply permission to end the old one. -/
+theorem InitializerRuns.weaken (run : InitializerRuns prog name ps fresh v w live body)
+    (weaker : ∀ u, ReceiverPathReady prog (.struct name) w.uninit u →
+      ReceiverPathReady prog (.struct name) z.uninit u)
+    (allow : ReceiverMayEnd prog z → ReceiverMayEnd prog w) :
+    InitializerRuns prog name ps fresh v z live body := by
+  intro n refs m rest loc val calls input safe
+  apply (run n refs calls input safe).weaken
+  rintro _ _ ⟨alive, ⟨same, u, ready, held⟩, prior⟩
+  exact ⟨alive, ⟨same, u, weaker u ready, held⟩, fun x slot h => prior x slot (allow h)⟩
+
+/-- A returning arm has no fallthrough obligations at the join. -/
+theorem InitializerRuns.dead (run : InitializerRuns prog name ps fresh v w false body) :
+    InitializerRuns prog name ps fresh v z live body := by
+  intro n refs m rest loc val calls input safe
+  exact (run n refs calls input safe).weaken fun _ _ h => by cases h.1
+
+/-- A loop test may change ordinary parameters even on its final,
+false evaluation. Each completed iteration restores readiness at entry. -/
+theorem execInitializerWhile
+    (test : InitializerValueRuns prog name ps false v.uninit c .bool)
+    (step : InitializerRuns prog name ps false v v live body)
+    (n : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄
+    (calls : InitializerCalls prog name n)
+    (input : InitializerInput prog name ps false v.uninit rest loc val m.store)
+    (safe : ReceiverSafe prog name v val) :
+    Executes (execWhile prog n refs (receiverEnv name loc rest) c body) m
+      (InitializerReady prog name v rest loc m.store)
+      (fun _ => InitializerExit prog name rest loc m.store) := by
+  induction n generalizing m val with
+  | zero => exact Executes.out _ _
+  | succ n ih =>
+    have smaller := calls.mono (Nat.le_succ n)
+    rw [execWhile]
+    unfold loopTest
+    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.bind
+    rintro u state ⟨whole, grown⟩
+    have post := input.post grown
+    cases whole.toScalar (.inr rfl) with
+    | bool b =>
+      cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
+      · exact Executes.pure (input.preserve safe grown)
+      · have ran := (step n refs smaller (input.overwrite grown) safe).iterate
+        apply (ran.mono (fun _ _ h => h) (fun _ _ => post.exit)).bind
+        rintro _ later ⟨rfl, _, _, done, prior⟩
+        simp only [ite_true]
+        have result := post.trans done
+        obtain ⟨w, next⟩ := result.next input
+        exact (ih smaller next (prior w next.slot)).mono (fun _ _ h => ⟨result.trans h.1, h.2⟩) (fun _ _ => result.exit)
 
 end MojoGrimoire.Soundness

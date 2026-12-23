@@ -51,4 +51,24 @@ def CheckedFieldArg (prog : Program) (vars : List VarState) (a : Expr) (prm : Pa
 variable {prog : Program} {s : Check.State} {env : Env} {m : Machine} {building : Bool}
     {a : Expr} {prm : Param}
 
+/-- A direct argument starts from a complete borrowed part. The
+part lies in a struct cell or is itself a scalar cell. -/
+theorem fieldBase {vars} {v : VarState} {store}
+    (frame : ScalarFrameAt true prog store vars env building)
+    (found : vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
+    (source : (∃ S, v.ty = .struct S) ∨ v.access ≠ .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
+    ∃ base w, env.lookup v.name = some (partBinding base v) ∧ partAt store base = some w ∧
+      v.access ≠ .owned ∧ WholeValue prog v.ty w ∧
+      (StructRoot store base ∨ base.path = [] ∧ ScalarValue v.ty w) := by
+  obtain ⟨base, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
+  refine ⟨base, w, lookup, held, ?_⟩
+  rcases cell with ⟨atRoot, scalar⟩ | ⟨cell, root⟩
+  · rcases source with ⟨S, ty⟩ | ⟨borrowed, ty⟩
+    · have localTy := scalar.ty
+      rw [ty] at localTy
+      rcases localTy with (h | h) | ⟨_, h, _⟩ <;> cases h
+    have value := ((scalar.borrowed borrowed).param prog).toScalar ty
+    exact ⟨borrowed, .scalar value, .inr ⟨atRoot, value⟩⟩
+  · exact ⟨cell.free, cell.whole, .inl root⟩
+
 end MojoGrimoire.Soundness

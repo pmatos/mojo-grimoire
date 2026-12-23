@@ -17,7 +17,7 @@ open MojoGrimoire.Core CallInput TypeCleanup RootCleanup
 It is passed by location to a mutable parameter. -/
 theorem locationArgs_mutListElement {prog : Program} {s : State} {x : Name} {v : VarState} {u : Ty}
     (i : Expr) (n : Name) (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp) :
+    (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp) :
     let p : Place := .index (.var x) i
     (locationArgs prog [⟨.mutable, n, u⟩] [.place p]).run s =
       .ok ([{ conv := .mutable, place := p, places := [p], shapes := [some (x, [.listElem])] }], s) := by
@@ -86,10 +86,10 @@ theorem listArgumentsApart {prog : Program} {s mid checked out : State} {ps : Li
     (args.zip ps).Pairwise fun a b => ∀ x, ListBorrow s.vars x a → ListBorrow s.vars x b →
       a.2.conv = .read ∧ b.2.conv = .read := by
   apply List.pairwise_of_forall_sublist
-  intro a b sub x first second
+  intro a b ss x first second
   obtain ⟨p, path, -, shape, mode, left⟩ := first.location prog
   obtain ⟨q, path', -, shape', mode', right⟩ := second.location prog
-  refine directArguments_read located ok sub mode mode' left right ?_
+  refine directArguments_read located ok ss mode mode' left right ?_
   rcases shape with rfl | rfl <;> rcases shape' with rfl | rfl <;> decide
 
 /-- A successful call with a resolved signature checks its arguments

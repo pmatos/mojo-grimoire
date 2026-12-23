@@ -98,8 +98,8 @@ theorem checkConstructed_listMethodRoot {prog : Program} {s : State} {x recv nam
     {old receiver : VarState} {u : Ty} {args : List Expr} {sig : Signature}
     (target : s.vars.find? (·.name == x) = some old)
     (source : s.vars.find? (·.name == recv) = some receiver) (list : receiver.ty = .list u)
-    (targetDirect : ∀ os m sub tmp, old.access ≠ .alias os m sub tmp)
-    (receiverDirect : ∀ os m sub tmp, receiver.access ≠ .alias os m sub tmp)
+    (targetDirect : ∀ os ss m tmp, old.access ≠ .alias os ss m tmp)
+    (receiverDirect : ∀ os ss m tmp, receiver.access ≠ .alias os ss m tmp)
     (known : methodSig prog (.list u) name args.length = .ok sig)
     (changed : changedArgs prog sig.allParams (.place (.var recv) :: args) = pure [.var recv])
     (borrowed : borrowingArgs prog sig.allParams (.place (.var recv) :: args) = [.place (.var recv)]) :

@@ -12,7 +12,8 @@ def main():
 
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
-  a list, an array, a view or a list iterator, such as an optional value
+  a list, an array, a view, a dictionary or a list iterator, such as an
+  optional value
   ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
 - An evaluated `len(r)` or `r.__len__()` for a range with more
   than `Int.MAX` elements remaining

@@ -6,8 +6,9 @@ be unrecognized.
 
 - `SIMD` vectors of more than one lane and `DType` as a value
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
-- `Set`, the operators `in` and `not in`, and of `Dict` the loops,
-  `keys()`, `values()`, `items()`, `take_items()`, `keep_if` and `fromkeys`
+- `Set`, the operators `in` and `not in`, and of `Dict` the
+  methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
+  `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).

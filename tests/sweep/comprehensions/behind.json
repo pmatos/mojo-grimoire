@@ -25,7 +25,6 @@
     "comprehensions/cm_dictT": 1826,
     "comprehensions/cm_dict_dup": 1826,
     "comprehensions/cm_dict_if": 1826,
-    "comprehensions/cm_dict_it": 1826,
     "comprehensions/cm_err_iter_type": 1826,
     "comprehensions/cm_in": 1826,
     "comprehensions/cm_init_in": 1826,

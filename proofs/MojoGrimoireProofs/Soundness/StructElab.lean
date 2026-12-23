@@ -38,6 +38,13 @@ theorem lateGetter_constructs {prog : Program} {f : Name} (h : constructs prog f
     Check.lateGetter prog f = false := by
   exact Check.lateGetter_of_none prog (calleeMethod_constructs h)
 
+/-- A call of the fragment is no subscript read late. -/
+theorem lateGetter_field {prog : Program} {f : Name} (h : structFree prog f = true ∨ constructs prog f = true) :
+    Check.lateGetter prog f = false := by
+  rcases h with h | h
+  · exact lateGetter_free h
+  · exact lateGetter_constructs h
+
 /-- An argument of the fragment that is a call calls a function or
 constructs a struct. -/
 theorem opArg_call {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}

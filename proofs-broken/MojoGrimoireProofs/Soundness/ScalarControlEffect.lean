@@ -13,14 +13,6 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 variable {prog : Program}
 
-/-- A nested block can discharge any weaker description of its outer cells. -/
-theorem RunsScope.weaken {prog res before after target live body}
-    (run : RunsScope prog res before after live body)
-    (less : ScalarWeaker after target) : RunsScope prog res before target live body := by
-  intro fuel env m calls frame
-  exact (run fuel env m calls frame).weaken
-    (fun _ _ result => ⟨result.1, result.2.1.weaken less, result.2.2⟩)
-
 /-- The selected branch ends in the concrete joined frame, given the
 assignment effects of both bodies. -/
 theorem scalarBranchEffects {prog res before left right c yes no f g}
