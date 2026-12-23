@@ -178,7 +178,7 @@ MojoGrimoire.Parse.Declared.typedOutside 9351190888652866307
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 9041826919692432196
 
-MojoGrimoire.Parse.Stmt.typedOutside 16574035665801100496
+MojoGrimoire.Parse.Stmt.typedOutside 9490811688170886419
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
@@ -190,7 +190,7 @@ MojoGrimoire.Parse.Expr.typedOutside 4959893887356961632
 
 MojoGrimoire.Parse.Place.typedOutside 5891792217736778597
 
-MojoGrimoire.Parse.TypedScope.memberOutside 8970389689298960530
+MojoGrimoire.Parse.TypedScope.memberOutside 10312993494177185080
 
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
@@ -200,20 +200,17 @@ MojoGrimoire.Parse.TypedScope.sliceOutside 14686893066782511832
 
 MojoGrimoire.Parse.refBindingOutside 11047147489091247033
 
-
 MojoGrimoire.Parse.TypedScope.boundValue 16816727510331361418
 
-MojoGrimoire.Check.resolveMethodArgs 6118713600593402581
+MojoGrimoire.Check.resolveMethodArgs 15608647215805370715
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
-
 
 MojoGrimoire.Parse.TypedScope.methodOutside 6833120308174806254
 
 MojoGrimoire.Parse.collectionApplication 7835032355407247651
 
 MojoGrimoire.Parse.primary 5842738856503990214
-
 
 MojoGrimoire.Parse.TyEnv.collectionUse 8255113053562884967
 
@@ -222,7 +219,6 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 MojoGrimoire.Parse.inferExpr 11528688358669361952
 
 MojoGrimoire.Parse.inferSimpleStmt 7975002785058741337
-
 
 MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
 

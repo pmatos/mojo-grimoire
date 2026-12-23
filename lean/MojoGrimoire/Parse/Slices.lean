@@ -4,10 +4,9 @@ import MojoGrimoire.Core.Slice
 The reading of a slice `p[a:b:c]` as the call of `p`'s getter
 (`MojoGrimoire.Core.Slice`, #1225). The parser records which parts are
 written, a literal `None` counting as none, and which bounds are list
-literals, and inference records which parts have the type `None`, which chooses the getter. A slice assigned or
-augmented, `p[a:b] = e`, becomes a call that the checker only rejects
-(`sliceStore`), with the parts and without `e`, which the compiler does not
-look at.
+literals, and inference records which parts have the type `None`, which chooses the getter. A write to a slice, `p[a:b] = e`, is one to
+the place that the call gives, until inference finds what it writes
+(`MojoGrimoire.Parse.sliceWrite`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -24,7 +23,7 @@ recorded as one, so that inference keeps it, where it would take `[k]` for
 `k`. -/
 def boundMark : Option Expr → SlicePart
   | none => .absent
-  | some (.list .unknown _) => .literal
+  | some (.list .unknown _) => .unfit
   | some _ => .given
 
 /-- The call that the slice of `p` with the parts `start`, `stop` and `step`
@@ -37,12 +36,20 @@ def sliceCall (p : Place) (start stop step : Option Expr) : Expr :=
     ([start, stop, step].filterMap id)
 
 /-- The marks of the parts `ps` once the written ones have the types `ts`,
-in order. -/
+in order. A step is an `Int` and an `Optional[Int]` does not fit it, and no
+number of another type fits a start or an end. -/
 def retypeParts : List SlicePart → List (Option Ty) → List SlicePart
   | [], _ => []
   | .absent :: ps, ts => .absent :: retypeParts ps ts
-  | .literal :: ps, _ :: ts => .literal :: retypeParts ps ts
-  | _ :: ps, t :: ts => (if t == some .noneType then .noneTyped else .given) :: retypeParts ps ts
+  | .unfit :: ps, _ :: ts => .unfit :: retypeParts ps ts
+  | .optional :: ps, _ :: ts => .optional :: retypeParts ps ts
+  | _ :: ps, t :: ts =>
+    let part := match t with
+      | some .noneType => .noneTyped
+      | some (.struct "Optional[Int]") => if ps.isEmpty then .unfit else .optional
+      | some (.num k) => if ps.isEmpty || k == .int .int then .given else .unfit
+      | _ => .given
+    part :: retypeParts ps ts
   | p :: ps, [] => p :: retypeParts ps []
 
 /-- The slice `s` once its written parts have the types `ts`. -/
@@ -58,11 +65,5 @@ def sliceName (m : Name) (ts : Thunk (List (Option Ty))) : Name :=
   | some s, _ => (retype s ts.get).name
   | _, some s => (retype s ts.get).storeName
   | _, _ => m
-
-/-- The call that stands for an assignment to the slice `e`, plain or
-augmented. -/
-def sliceStore : Expr → Option Expr
-  | .method p m args => (sliceOf m).map fun s => .method p s.storeName args
-  | _ => none
 
 end MojoGrimoire.Parse

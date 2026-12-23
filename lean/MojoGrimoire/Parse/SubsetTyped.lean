@@ -85,6 +85,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
   | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else none
   | _ => none
@@ -311,7 +312,9 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
-    let (st', env') := inferSimpleStmt sc.prog sc.result env (bindCalls sc.prog env st)
+    let st := bindCalls sc.prog env st
+    let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
+    let (st', env') := inferSimpleStmt sc.prog sc.result env st
     foundTyped k (Stmt.ownTypedOutside sc env st')
     pure (k + 1, env')
 

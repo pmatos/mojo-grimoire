@@ -77,7 +77,7 @@ def seqElem : Ty → Bool
 
 /-- The signature of the slice `s` of a value of type `self` that holds
 elements of type `t` (#1225): it takes each written part as an `Int`, or as
-`None` when it has that type; a list literal bound has no type to fit, so
+`None` or an `Optional[Int]` when it has that type; a list literal bound has no type to fit, so
 that inference keeps it for `sliceMisfit`. A strided slice takes its value
 `read` and gives a new list. A contiguous one takes it by `ref` and gives a
 view into it. An assignment to a slice has the
@@ -86,7 +86,8 @@ same parts and no result: the checker rejects it once they fit
 def sliceOn (self t : Ty) (s : Slice) : Signature :=
   let parts : List Param := s.written.map fun (n, p) => ⟨.read, n, match p with
     | .noneTyped => .noneType
-    | .literal => .unknown
+    | .optional => .struct "Optional[Int]"
+    | .unfit => .unknown
     | _ => .int⟩
   if s.strided then ⟨some ⟨.read, "self", self⟩, parts, .list t, none, false⟩
   else ⟨some ⟨.ref, "self", self⟩, parts, .listIter t (.view .inferred), some ["self"], false⟩

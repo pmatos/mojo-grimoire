@@ -52,8 +52,8 @@ specified.
 :::readable MojoGrimoire.Check.sliceSig MojoGrimoire.Check.sliceMethod MojoGrimoire.Check.sliceOn MojoGrimoire.Check.contiguousMethod
 *Definition: the signature of a slice.* A slice of a list of $`t` takes
 the list `read`, and each written part as a `read` argument: an
-$`\mathsf{Int}`, or `None` when it has that type. A list literal has no
-type that fits it. A strided slice gives a list of $`t`, and a
+$`\mathsf{Int}`, or `None` or an optional $`\mathsf{Int}` when it has that
+type. A part that no getter takes has no type that fits it. A strided slice gives a list of $`t`, and a
 contiguous slice a view of the elements, whose origin is the list. An assignment to a slice has the
 same parameters and gives $`\mathsf{None}`.
 :::
@@ -250,7 +250,7 @@ MojoGrimoire.Check.isView 10567771383569045321
 
 MojoGrimoire.Check.originParam 15356353706413404549
 
-MojoGrimoire.Check.sliceOn 17719354008391895254
+MojoGrimoire.Check.sliceOn 14371443195622588370
 
 MojoGrimoire.Check.contiguousMethod 10666664097067779963
 
