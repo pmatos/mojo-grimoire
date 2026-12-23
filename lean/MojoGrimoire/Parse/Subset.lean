@@ -146,7 +146,9 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b
   | .list _ es => Expr.listOutside prog vs es
-  | .listInit (.fn ..) (_ :: _) => some outsideFnListInit
+  | .listInit (.fn _ r _) (e :: es) =>
+    if (appliedGeneric? r).isNone then some outsideFnListInit
+    else Expr.outside prog vs e <|> Expr.listOutside prog vs es
   | .listInit _ es => Expr.listOutside prog vs es
   | .withDrops e _ _ _ | .temp _ e => Expr.outside prog vs e
   | .funRef _ => none
