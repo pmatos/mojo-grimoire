@@ -165,7 +165,7 @@ private def method (w : String) : List String :=
   runLines (method w) == some (.finished ["1", "2"])
 #guard unbindableNames.all fun w =>
   runLines ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
-    "    var s = S(1)", s!"    print(s.{w})"] == some (.rejected ⟨"main", .unknownAttribute "S" w⟩)
+    "    var s = S(1)", s!"    print(s.{w})"] == some (.rejected ⟨"main", .unknownAttribute "S" (quotedName w)⟩)
 
 -- `alias`, and names that hold a reserved word or `None`, are names in
 -- every position where a declaration binds one, as in the compiler.

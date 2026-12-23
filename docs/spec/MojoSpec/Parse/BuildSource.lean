@@ -1,0 +1,98 @@
+import VersoManual
+import MojoGrimoire.Parse.BuildSource
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Questions about the build" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.withBuildSources MojoGrimoire.Parse.buildSource MojoGrimoire.Parse.standingFlags MojoGrimoire.Parse.isOneOf
+*Rule: a question about the build is a call.* The names that a file imports from
+`std.sys` are declared as functions of the program are. Each gives an answer
+that is fixed for the build, so it may be called while the program is compiled
+or while it runs:
+
+```
+from std.sys import is_defined
+
+def main():
+    comptime if is_defined["LOG"]():
+        print("log")
+    else:
+        print("quiet")
+```
+
+The build of this semantics has no flags, so this program prints `quiet`.
+`is_defined[A]()` holds only for the two flags that every build has.
+`get_defined_int[A, d]()` and `get_defined_bool[A, d]()` give the default `d`,
+which is `False` for a `Bool` when it is left out. A call of `get_defined_int`
+without a default is an error where the program reaches it, as an assertion
+that does not hold is. There is no GPU, so each question about one gives
+`False`.
+
+*Note.* The answer is a constant, but nothing is known of it where the
+declarations are checked, as of the result of any function. So it proves no
+claim after `where`, and a variable that only a branch for Linux gives a value
+may have none after it.
+:::
+
+:::readable MojoGrimoire.Parse.targetSource MojoGrimoire.Parse.processorFeatures
+*Rule: `CompilationTarget`.* The program is built for Linux on a plain x86-64
+processor. `is_linux()` and `is_x86()` hold, and the questions about other
+systems and processors do not. The processor can do what every x86-64
+processor can, and no more: `has_avx2()` and its like give `False`, and
+`_has_feature[f]()` holds for the features in the list above. A name that is
+no feature gives `False` too.
+:::
+
+:::readable MojoGrimoire.Parse.machineSource
+*Rule: instructions of the machine.* `inlined_assembly[t, R, constraints=c](…)`
+and `llvm_intrinsic[t, R](…)` take any number of arguments of any types and give
+an `R`, which must be a type that is passed in registers and copied bit by bit.
+A call is checked for its names and types like any other, wherever it stands,
+but nothing is said of the texts `t` and `c`:
+
+```
+from std.sys import CompilationTarget, inlined_assembly
+
+def twice(a: Int) -> Int:
+    comptime if CompilationTarget.is_arm():
+        return inlined_assembly["add x0, x0, x0", Int, constraints="=r,0"](a)
+    else:
+        return a + a
+```
+
+What such a call does is outside this semantics. A program that holds one in a
+branch that is not chosen, or in a function that is never called, has a
+meaning; one that reaches it has none here.
+:::
+
+:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.argumentCount
+*Definition: the calls of a file.* There is one declaration of these two
+functions for each number of arguments that the file calls it with.
+:::
+
+```pins
+
+MojoGrimoire.Parse.withBuildSources 17516401600510024967
+
+MojoGrimoire.Parse.buildSource 14697081717340380030
+
+MojoGrimoire.Parse.standingFlags 15195141770038442285
+
+MojoGrimoire.Parse.isOneOf 1268511990097457953
+
+MojoGrimoire.Parse.targetSource 10618701759351634679
+
+MojoGrimoire.Parse.processorFeatures 1722448506145279184
+
+MojoGrimoire.Parse.machineSource 16458982344007670980
+
+MojoGrimoire.Parse.callCounts 10753585658833228658
+
+MojoGrimoire.Parse.argumentCount 9258381618653035863
+```

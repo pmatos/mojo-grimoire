@@ -100,6 +100,8 @@ def withDefaults (source : Program) : Program :=
 /-- Whether the program declares a constant, or a parameter in brackets that
 is no plain type parameter bounded by traits. -/
 def usesComptime (p : Program) : Bool :=
+  -- A question about the build has an answer at compile time (#1947).
+  if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || !p.signatures.isEmpty || p.generics.any fun (_, tps) => tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
 

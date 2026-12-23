@@ -13,7 +13,7 @@ open MojoSpecSite
 A conditional that is no reference to one of two places makes a new value.
 What it does is written here with the statement `if`.
 
-:::readable MojoGrimoire.Parse.Lowering MojoGrimoire.Parse.LowerM MojoGrimoire.Parse.BodyScope.emit MojoGrimoire.Parse.asBlock MojoGrimoire.Parse.hiddenName MojoGrimoire.Parse.BodyScope.heldValue MojoGrimoire.Parse.BodyScope.typeOf
+:::readable MojoGrimoire.Parse.Lowering MojoGrimoire.Parse.LowerM MojoGrimoire.Parse.BodyScope.emitBefore MojoGrimoire.Parse.BodyScope.emit MojoGrimoire.Parse.asBlock MojoGrimoire.Parse.hiddenName MojoGrimoire.Parse.BodyScope.heldValue MojoGrimoire.Parse.BodyScope.typeOf
 *Definition: statements before a statement.* A statement may stand for some
 statements that run before it, with hidden variables that hold their values,
 and then for itself, with a hidden variable moved in place of an expression.
@@ -25,7 +25,7 @@ conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.elementsOf
+:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.elementsOf
 *Rule: evaluating a conditional.* The statement that holds `a if c else b`
 runs the condition first and then only the arm that it chooses, which gives
 its value to a hidden variable:
@@ -42,7 +42,8 @@ The statement then takes the value out of the variable, as it takes the
 result of a call. In the right operand of `and` and `or`, the conditional is
 evaluated only when the left operand does not decide the result. When the
 arms have no type in common, an error inside one of the three parts comes
-before their `typeMismatch`.
+before their `typeMismatch`. The clauses of a comprehension are evaluated in
+the same way, as the loops and tests that they stand for.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
@@ -64,13 +65,34 @@ that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
 :::
 
+:::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
+*Rule: evaluating a comprehension.* `[e for x in xs if c]` is a hidden variable
+and the statements that the comprehension abbreviates, which run before the
+statement that holds it:
+
+```
+var h = X()
+for x in xs:
+    if c:
+        h.append(e)
+```
+
+The clauses nest in the order of the text. `X` is the type expected of the
+comprehension, if there is one: any type that makes a value without an
+argument and has the method `append`. A type without the method is
+`missingMethod`. An element `[]` is `invalidType`, whatever is expected.
+With no type expected, `X` is `List[T]`, where `T` is the
+type that `var y = e` gives `y`. The parameter of a call, an operand, an
+arm of a conditional and the element of another comprehension expect no type.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
 MojoGrimoire.Parse.LowerM 7275428072462822051
 
-MojoGrimoire.Parse.BodyScope.emit 6647463511108656892
+MojoGrimoire.Parse.BodyScope.emit 2252423798304927725
 
 MojoGrimoire.Parse.asBlock 8552253758788383092
 
@@ -82,11 +104,11 @@ MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 196372484923829360
+MojoGrimoire.Parse.Expr.splits 14068586400917325465
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 11383947336878284017
+MojoGrimoire.Parse.BodyScope.lower 8528748077467437701
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
@@ -111,4 +133,14 @@ MojoGrimoire.Parse.madeByCall 6748596588528376571
 MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
 MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
+
+MojoGrimoire.Parse.BodyScope.emitBefore 15015681054241055662
+
+MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
+
+MojoGrimoire.Parse.emptyValue 5802110229557791313
+
+MojoGrimoire.Parse.appends 8056997196147903162
+
+MojoGrimoire.Parse.dryRun 4306499214311671483
 ```
