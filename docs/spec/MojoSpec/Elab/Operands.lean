@@ -28,11 +28,13 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.lateArgs MojoGrimoire.Elab.lateArgs_eq MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.ownedAfter MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
-parameters, with their assigned parts. An operation uses
+parameters, with their assigned parts. Where a name is declared more than
+once, the slots it stands for take the place of the declaration in scope in that
+order (`Ctx.ownedAfter`). An operation uses
 directly the slots of the places among its operands, and, by reference,
 the slots that a call returning a reference passed by reference points
 into, so that they outlive it: `len(first(xs))` destroys `xs` once `len`
@@ -78,7 +80,9 @@ in the order they are read; those it uses by reference and nowhere later
 die once it is done, in the order of the owned slots: the parameters
 among them, with their assigned parts, before the temporaries that a call
 borrows, and the local variables after them (`splitPost`). Its operands are
-evaluated with those slots, and the ones it reads, live after them. An
+evaluated with those slots, and the ones it reads, live after them, and the
+assigned parts of a slot that dies at the operation, which must be whole to
+die. An
 operation that destroys nothing is left unwrapped. An operand read once
 it is done keeps alive what a call's reference points into, and for a
 subscript read late only that. The slots that a list
@@ -133,7 +137,7 @@ MojoGrimoire.Elab.Elaborated.op 7459052283942305576
 
 MojoGrimoire.Elab.Elaborated.opAt 11598038062512251332
 
-MojoGrimoire.Elab.Ctx 1540719505571266329
+MojoGrimoire.Elab.Ctx 8349267625574189816
 
 MojoGrimoire.Elab.locOperand 2673416528267241083
 
@@ -155,7 +159,7 @@ MojoGrimoire.Elab.directArgs 18047677680319064307
 
 MojoGrimoire.Elab.placeUses 13219253727295464376
 
-MojoGrimoire.Elab.opDrops 5712334764012694864
+MojoGrimoire.Elab.opDrops 13881170282988581862
 
 MojoGrimoire.Elab.splitPost 10399659458098377259
 
@@ -165,7 +169,7 @@ MojoGrimoire.Elab.consumedSlot 16193983608653654606
 
 MojoGrimoire.Elab.transferredArgs 13384658286415073616
 
-MojoGrimoire.Elab.consumedIn 6770435171434858387
+MojoGrimoire.Elab.consumedIn 16021758888814689176
 
 MojoGrimoire.Elab.consumedList 16821857769401799096
 
@@ -199,9 +203,7 @@ MojoGrimoire.Elab.Ctx.plain_eq 3365517562938236911
 
 MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
 
-MojoGrimoire.Elab.lateArgs 4344673242812914178
-
-MojoGrimoire.Elab.lateArgs_eq 14811178706238861071
-
 MojoGrimoire.Elab.literalMoved 6428830715317314853
+
+MojoGrimoire.Elab.Ctx.ownedAfter 8975250214680570052
 ```

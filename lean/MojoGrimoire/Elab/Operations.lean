@@ -120,7 +120,9 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       (diff pre copies.flatten) (diff d.2.1 gone) (q.dropped ++ r.dropped)
       (union gone (union q.transferred r.transferred))
   | .binary op a b =>
-    if op == .and || op == .or then
+    -- An operand that never runs destroys nothing and keeps nothing alive.
+    if shortCircuit op a then ⟨.binary op a b, [], droppedIn (.binary op a b), []⟩
+    else if op == .and || op == .or then
       let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
       let rb := elabExpr ctx false b (union (union after (opKeep ctx b)) (literalReads ctx a))
       let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
@@ -157,9 +159,10 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
     let d := opDrops ctx.owned (directArgs ctx (literalOrder ctx.prog (es.filter (!ctx.inTurn ·))) (es.map fun _ => true)) after
-    let pre := diff d.1 (literalMoved ctx t es)
+    let gone := literalMoved ctx t es
+    let pre := diff d.1 gone
     let elems := elementDrops ctx es pre
-    let r := elabOps ctx es d.2.2 [] elems
+    let r := elabOps ctx es (union d.2.2 gone) [] elems
     .opAt ctx top e (.list t r.out) r.uses (diff pre elems.flatten) d.2.1 r.dropped r.transferred
   | .listInit u es =>
     let d := opDrops ctx.owned (directArgs ctx es []) after
@@ -267,9 +270,10 @@ def elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place 
     let live := diff after (due.filter reads.contains)
     let d := opDrops ctx.owned direct live
     let inner := beforeFirst ctx.prog es early
-    let kept := diff d.1 (literalMoved ctx t es)
+    let gone := literalMoved ctx t es
+    let kept := diff d.1 gone
     let elems := elementDrops ctx es kept
-    let r := elabOps ctx es d.2.2 held (mergeDrops inner elems)
+    let r := elabOps ctx es (union d.2.2 gone) held (mergeDrops inner elems)
     let own := diff kept elems.flatten
     let pre := if inner.isEmpty then early ++ own else own
     .opAt ctx false e (.list t r.out) r.uses pre d.2.1 r.dropped r.transferred

@@ -322,10 +322,12 @@ end
 operation is evaluated: Mojo builds a literal operand only then (#282), so
 what each element reads once it is built (`elemLocs`) is read then, a
 literal nested in an element with them and not after its own later
-siblings (#308). An operand that is no literal reads none so. -/
+siblings (#308), but nothing in what dies once it is built. An operand that
+is no literal reads none so. -/
 def literalLocs (prog : Program) : Expr → CheckM (List Place)
   | .list _ es => do pure (← es.mapM (elemLocs prog)).flatten
-  | .withDrops (.list _ es) _ _ _ => do pure (← es.mapM (elemLocs prog)).flatten
+  | e@(.withDrops (.list _ es) _ _ _) => do
+    pure ((← es.mapM (elemLocs prog)).flatten.filter (!dropCovered e ·))
   | _ => pure []
 
 mutual
