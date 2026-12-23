@@ -1,0 +1,163 @@
+import MojoGrimoire.Core.Library
+import MojoGrimoire.Parse.Lexer
+
+/-!
+The small functions and constants of the library (#2079), as declarations in
+the language itself.
+
+Each has an ordinary declaration that does what the compiler was seen to do
+(`tests/sweep/library-names/README.md`). Some calls become other expressions
+before the program is parsed (`smallCalls`); what is left of them has the
+error that the compiler gives, which their declaration here holds.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- `debug_assert` with `n` messages. It is off in an ordinary build; one that is
+on and fails stops the program with a text that names the file. -/
+def debugAssertSource (n : Nat) : String :=
+  let name (k : Nat) := if k == 0 then "message" else s!"message{k}"
+  let types := String.join ((List.range n).map fun k => s!"T{k}: Writable, ")
+  let messages := String.join ((List.range n).map fun k => s!", {name k}: T{k}")
+  s!"
+def debug_assert[{types}{if n == 0 then "" else "//, "}assert_mode: StaticString = \"none\", cpu_only: Bool = False](cond: Bool{messages}):
+    comptime assert assert_mode == \"none\" or assert_mode == \"safe\"
+    comptime if assert_mode == \"safe\":
+        if not cond:
+            _outside(\"a `debug_assert` that fails\")
+"
+
+/-- The place of a call: its line, its column and its file. The file of a place in
+the program, for which `?` stands, depends on where the program is. -/
+def locationSource : String := "
+struct SourceLocation(ImplicitlyCopyable, Writable):
+    var _line: Int
+    var _col: Int
+    var _file_name: StaticString
+
+    def __init__(out self, line: Int, col: Int, file_name: StaticString):
+        self._line = line
+        self._col = col
+        self._file_name = file_name
+
+    def line(self) -> Int:
+        return self._line
+
+    def column(self) -> Int:
+        return self._col
+
+    def file_name(self) -> StaticString:
+        if self._file_name == \"?\":
+            _outside(\"the path of the file of the program\")
+        return self._file_name
+
+    def prefix[T: Writable](self, msg: T) -> String:
+        return String(\"At \", self, \": \", msg)
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(self.file_name(), \":\", self._line, \":\", self._col)
+
+def source_location(line: Int, column: Int) -> SourceLocation:
+    if line == 0:
+        return SourceLocation(0, 0, \"<unknown location in parameter context>\")
+    return SourceLocation(line, column, \"?\")
+"
+
+/-- The text of the name `x` of `smallNames` for a program that calls
+`debug_assert` with the numbers `ns` of messages. -/
+def smallSource (ns : List Nat) (x : Name) : String :=
+  match x with
+  | "debug_assert" => String.join (ns.map debugAssertSource)
+  | "breakpoint" => "
+def breakpoint():
+    _outside(\"a breakpoint that is reached\")
+"
+  | "platform_map" => "
+def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
+    comptime assert False
+    return 0
+"
+  | "is_64bit" => "
+def is_64bit() -> Bool:
+    return True
+"
+  | "is_32bit" => "
+def is_32bit() -> Bool:
+    return False
+"
+  | "get_defined_string" => "
+def get_defined_string[name: StaticString]() -> StaticString:
+    comptime assert False
+    return \"\"
+
+def get_defined_string[name: StaticString, default: StaticString]() -> StaticString:
+    return default
+"
+  | "optimization_level" => "
+@fieldwise_init
+struct _OptimizationLevel(ImplicitlyCopyable, Intable, Writable):
+    comptime level = 3
+
+    def __int__(self) -> Int:
+        return 3
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(3)
+
+comptime optimization_level = _OptimizationLevel()
+"
+  | "debug_level" => "
+@fieldwise_init
+struct _DebugLevel(ImplicitlyCopyable, Writable):
+    comptime level: StaticString = \"none\"
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(\"none\")
+
+comptime debug_level = _DebugLevel()
+"
+  | "sanitize_address" => "
+comptime sanitize_address = False
+"
+  | "global_constant" => "
+def _globalConstant():
+    pass
+"
+  | "SourceLocation" | "source_location" => locationSource
+  | "get_function_name" => ""
+  | x => s!"
+def {x}[number: Bool]() -> Float64:
+    comptime assert number
+    return 0
+"
+
+/-- The tokens of a text of `smallSource` with the names that no program can
+write: a call of `_outside` stops the program, since what it does then is
+outside the subset. -/
+def smallTokens (toks : List Token) : List Token :=
+  toks.map fun t => match t.tok with
+    | .ident "_outside" => { t with tok := .ident "$outside" }
+    | .ident "_globalConstant" => { t with tok := .ident "$globalConstant" }
+    | _ => t
+
+/-- The numbers of messages for which the tokens `toks` may call
+`debug_assert`: every number up to the most arguments of a call. -/
+def messageCounts (toks : List Token) : List Nat :=
+  let rec go (inside : Option (Nat × Nat)) (most : Nat) : List Token → Nat
+    | [] => most
+    | t :: ts =>
+      let opens := [.sym "(", .sym "[", .sym "{"].contains t.tok
+      let closes := [.sym ")", .sym "]", .sym "}"].contains t.tok
+      match inside with
+      | none => go (if t.tok == .ident "debug_assert" then some (0, 0) else none) most ts
+      | some (depth, commas) =>
+        let depth := if opens then depth + 1 else if closes then depth - 1 else depth
+        let commas := if t.tok == .sym "," && depth == 1 then commas + 1 else commas
+        let after := ts.head?.map (·.tok)
+        if depth == 0 && !(closes && after == some (.sym "(")) then go none (max most commas) ts
+        else go (some (depth, if closes && depth == 0 then 0 else commas)) most ts
+  List.range (go none 0 toks + 1)
+
+end MojoGrimoire.Parse

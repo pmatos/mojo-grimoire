@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Core.TextView
 import MojoGrimoire.Check.Traits
 
 /-!
@@ -17,7 +18,9 @@ conversion, and it
 passes to a borrowed parameter with one convention mismatch, and to an
 owned one with none, or one when its type is register-passable. A
 function value fits any type its name could convert to. Adding `raises`
-costs one implicit conversion. Renaming parameters and widening their
+costs one implicit conversion. A literal of a number or of a text takes
+the type that it has where none is expected, as `Int` or `String`, at half
+of a conversion. Renaming parameters and widening their
 conventions cost none (#1414). The selected call then checks whether
 the argument itself converts (#418).
 
@@ -66,7 +69,8 @@ structure Candidate where
   name : Name
   fd : FunDecl
 
-/-- How well a candidate fits a call: the implicit conversions it needs,
+/-- How well a candidate fits a call: the halves of the implicit conversions
+it needs,
 the convention mismatches of its arguments, and its number of bound
 parameters. -/
 structure Score where
@@ -82,24 +86,38 @@ inductive Pick where
   | noneFit
   | ambiguous
 
+/-- The halves of an implicit conversion that a text of type `t` needs to
+become one of the other type `u` (#1820): a literal becomes a `String` at
+one half, `StaticString` is a `StringSpan` of a literal, so it becomes one
+for free, and any other of these conversions is a whole one. -/
+def textConversions (t u : Ty) : Option Nat :=
+  let literal := t matches .str _
+  if u == .string then if literal then some 1 else if t == staticText then some 2 else none
+  else if isTextSpan u then
+    if t == staticText then some 0 else if literal || t == .string then some 2 else none
+  else if u == staticText && literal then some 2 else none
+
 /-- Whether the argument `a` fits the parameter `p` by type, and with how
-many implicit conversions; none when it does not fit. A list literal with
-no type of its own converts to a type it fits, with one; any other
-argument fits its own type for free. A function also fits a target
+many halves of an implicit conversion; none when it does not fit. A list
+literal with no type of its own converts to a type it fits, with one
+conversion; any other argument fits its own type for free, but a literal of
+a number, which needs one half. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
-A literal fits a `String` at a cost of one (`converts`, #238), and so does
-an integer literal any number type but `Int`, and a `Bool` the boolean
+A text becomes one of another type as `textConversions` says, and
+an integer literal any number type but `Int` at a cost of one, and so does
+a `Bool` the boolean
 scalar (#1331), and a value or `None` an optional value (`ResArg.wraps`).
 An argument whose type the caller could not find fits any known type. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
-  | some fits, _ => if fits p.ty then some 1 else none
+  | some fits, _ => if fits p.ty then some 2 else none
   | none, some t =>
-    if t == p.ty then some 0
+    if t == p.ty then some (if a.integer then 1 else 0)
+    else if let some n := textConversions t p.ty then some n
     else if nameConverts t p.ty then
-      if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 1 else some 0
-    else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 1
-    else if converts t p.ty || a.integer && p.ty.isNum || t == .bool && p.ty == .num .bool then some 1
+      if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 2 else some 0
+    else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 2
+    else if converts t p.ty || a.integer && p.ty.isNum || t == .bool && p.ty == .num .bool then some 2
     else none
   | none, none => if p.ty == .unknown then none else some 0
 
@@ -110,7 +128,7 @@ def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
 `p`, and none when it cannot be passed to it: a `mut` parameter takes only
 a place that may change, and no `out` parameter is a caller's. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
-  let reg := byValueIn prog p.ty
+  let reg := byValueIn prog p.ty || p.ty == staticText || p.ty matches .listIter _ (.view _)
   let lvalue := a.form matches .place _
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
@@ -124,29 +142,31 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
     | _ => none
   | .out => none
 
-/-- Whether the argument `a` fits the parameter `p` only as a literal
-converted to a `String` (#238), or by an `@implicit` initializer (#1753): a
+/-- Whether the argument `a` fits the parameter `p` only as a text
+converted to a `String` (#238, #1820), or by an `@implicit` initializer (#1753): a
 temporary of its own. -/
 def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
-  a.litFit.isNone && ((a.ty matches some (.str _)) && p.ty == .string ||
+  a.litFit.isNone && (p.ty == .string && (a.ty == some staticText || a.ty matches some (.str _)) ||
     a.ty != some p.ty && !(a.ty matches some (.str _)) && a.initializes p.ty)
 
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p` (`argMismatches`). A temporary that a conversion makes costs none,
-whatever the convention, but binds no `mut` parameter. -/
+whatever the convention, but binds no `mut` parameter. A text that becomes a
+`StringSpan` or a `StaticString` passes as a literal of that type does. -/
 def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   if a.madeTemporary p then
     if p.conv matches .mutable | .out then none else some 0
+  else if a.ty != some p.ty && a.ty.any fun t => (textConversions t p.ty).isSome then
+    argMismatches prog { a with form := .value, constant := true } p
   else argMismatches prog a p
 
 /-- The number of bound parameters of the declaration `fd`: those a caller
-passes, and an origin for each `ref` parameter, which the compiler binds
-too. -/
-def boundCount (fd : FunDecl) : Nat :=
-  let ps := (funSig fd false).params
-  ps.length + ps.countP (·.conv == .ref)
+passes, and an origin for each `ref` parameter and for each view, which the
+compiler binds too. -/
+def boundCount (ps : List Param) : Nat :=
+  ps.length + ps.countP (·.conv == .ref) + ps.countP (·.ty matches .listIter _ (.view _))
 
-/-- The implicit conversions and the convention mismatches of the
+/-- The halves of implicit conversions and the convention mismatches of the
 arguments `args` passed to the parameters `ps`; none when one does not
 fit. -/
 def scoreArgs (prog : Program) : List Param → List ResArg → Option (Nat × Nat)
@@ -163,7 +183,7 @@ convention mismatches, and the candidate's bound parameters. A method's
 receiver is its first argument. -/
 def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
   (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, mism, boundCount c.fd⟩
+    ⟨conv, mism, boundCount (funSig c.fd false).params⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then fewer convention mismatches, then fewer bound
@@ -195,7 +215,7 @@ def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg
   pickScored (cands.filterMap fun (c, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, mism, ps.length + ps.countP (·.conv == .ref)⟩))
+      (c, ⟨conv, mism, boundCount ps⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

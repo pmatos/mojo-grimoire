@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.withBuildSources MojoGrimoire.Parse.buildSource MojoGrimoire.Parse.standingFlags MojoGrimoire.Parse.isOneOf
+:::readable MojoGrimoire.Parse.withBuildSources MojoGrimoire.Parse.buildLibrary MojoGrimoire.Parse.buildSource MojoGrimoire.Parse.standingFlags MojoGrimoire.Parse.isOneOf
 *Rule: a question about the build is a call.* The names that a file imports from
 `std.sys` are declared as functions of the program are. Each gives an answer
 that is fixed for the build, so it may be called while the program is compiled

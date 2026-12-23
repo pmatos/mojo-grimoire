@@ -28,6 +28,7 @@ def inputSig (f : Name) : Option Signature :=
   | "$pathJoin" => some (readingSig [.string, .string] .string)
   | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine" => some (readingSig [.string] .string)
   | "$workingDirectory" => some (readingSig [] .string)
+  | "$outside" => some (readingSig [.string] .noneType)
   | "$arguments" => some (readingSig [] (.list .string))
   | _ => none
 

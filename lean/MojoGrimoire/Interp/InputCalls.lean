@@ -169,6 +169,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
     emit prompt
     .string <$> inputLine
   | "$workingDirectory", [], _ => throw (.outside "the path of the directory of the run")
+  | "$outside", [.string what], _ => throw (.outside what)
   | "$arguments", [], _ => do
     let names ← onFile "" fun s => .done (s.arguments, s)
     pure (.list (.ofList (names.map .string)) names.length)

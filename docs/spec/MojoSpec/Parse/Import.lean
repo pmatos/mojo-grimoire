@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable
+:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable MojoGrimoire.Parse.modelled MojoGrimoire.Parse.memoryOwn
 *Definition: imports.*
 
 $$`\begin{array}{lcl}
@@ -32,7 +32,12 @@ about the build of `std.sys`, which the chapter on compile-time code describes.
 Those stand in inner modules of `std.sys` too. For files and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
-changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. The
+small functions of the library have their modules in a section of the chapter on
+compile-time code. Each of these names, and each name that every file has, may
+also come from any other module of the library that has it, as the tables of the
+next two sections tell: `Int` from `std.simd`, or `sqrt` from
+`std.math.math`. A
 program with any other import is one of several files, whose imports have more
 forms and rules of their own.
 :::
@@ -55,7 +60,8 @@ or a field reads it as that name.
 
 :::readable MojoGrimoire.Parse.withBuildImports
 *Definition: the imported questions.* A program records the names of `std.sys`
-that it imports.
+that it imports, and those of small functions of the library. A call of
+`debug_assert` or `breakpoint` needs no import.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice

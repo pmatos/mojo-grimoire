@@ -71,6 +71,7 @@ def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stm
 /-- The type `t` as a program writes it: a type of tuples or of optional
 values is the application of the generic type again. -/
 def writtenTy (t : Ty) : Ty :=
+  if t == staticText then staticString else
   match t with
   | .struct s =>
     if !isAppliedName s then t else
@@ -107,6 +108,7 @@ def reify (prog : Program) (make : Name → List (Name × Expr) → M Expr) : Na
     | .bool b, _ => pure (.bool b)
     | .string s, _ => pure (.str s)
     | .none, _ => pure (.call noneCall [])
+    | .struct "StaticString[]" [(_, .string s)], _ => pure (.str s)
     | .fn f, _ => pure (.place (.var f))
     | .list es _, .list u | .list es _, .array u _ => do
       pure (.list t (← reifyAll (reify prog make n) es.toList [u]))
@@ -158,7 +160,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
     let some fd := findFun ir valueName | reject sc .failedEvaluation
     let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none⟩
     match (callFun ir evalFuel fd []).run machine with
-    | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), u)
+    | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), if u == staticText then .string else u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"
     | (.error (.outside what), _) => outside what
     | (.error (.error .outOfFuel), _) => outside "compile-time code that runs too long"

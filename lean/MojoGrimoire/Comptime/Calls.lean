@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Expression
 import MojoGrimoire.Comptime.Foreign
+import MojoGrimoire.Comptime.Globals
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -39,6 +40,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   match bracketed? (.var f) with
   | some (g, brackets) =>
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
+    if ← callsGlobal sc g then return ← globalCall r sc brackets args
     if g == "materialize" then
       if let [(none, e)] := brackets then
         if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
@@ -47,6 +49,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       return ← erroneous sc (.arityMismatch g 0 brackets.length)
   | none =>
     if ← callsForeign sc f then return ← foreignCall r sc [] args
+    if ← callsGlobal sc f then return ← globalCall r sc [] args
     if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
   | some (.type t) => pure (construct t (← args'))
@@ -167,6 +170,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some (g, brackets) := bracketed? p then
         if (sc.names.lookup g).isNone then
           if ← callsForeign sc g then return ← foreignCall r sc brackets args
+          if ← callsGlobal sc g then return ← globalCall r sc brackets args
           if g == "materialize" then
             if let [(none, e)] := brackets then
               if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e

@@ -21,6 +21,10 @@ import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Program
 import MojoSpec.Parse.BuildSource
+import MojoSpec.Comptime.Globals
+import MojoSpec.Parse.Places
+import MojoSpec.Parse.SmallCalls
+import MojoSpec.Parse.SmallSource
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -90,3 +94,11 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SmallCalls "Calls that stand for an expression" MojoSpec.Parse.SmallCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Places "The place of a call" MojoSpec.Parse.Places (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Globals "Constants that are places" MojoSpec.Comptime.Globals (level := 1)}

@@ -123,6 +123,9 @@ structure State where
   sizes : List (String × Nat) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
+  /-- The declarations of the variables that hold the constants of the current
+  statement that are places (`global_constant`). -/
+  places : List Stmt := []
   /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
   conforms : List (String × Name × Name) := []
   /-- The traits that a claim gives to the archetype of a type parameter. -/

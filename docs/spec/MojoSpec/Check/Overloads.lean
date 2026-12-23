@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.textConversions MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -77,8 +77,14 @@ type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
 cost nothing. An integer literal is an $`\mathsf{Int}`, and fits a parameter of
 another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
-boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal fits a `String` parameter with one
-implicit conversion, as a temporary whose convention costs nothing but
+boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A literal of
+a number or of a text needs half of a conversion to be of the type that it has
+where none is expected, `Int`, `Float64` or `String`, so `f("a", 1)` is
+ambiguous between `(StaticString, Int)` and `(String, Float64)`. A quoted
+literal needs a whole one to be a `StaticString` or a `StringSpan`, as a
+`String` does to be a `StringSpan` and a `StaticString` to be a `String`. A
+`StaticString` is a `StringSpan` at no cost. A text that becomes a `String` is a
+temporary whose convention costs nothing but
 that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
@@ -99,7 +105,7 @@ one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `mut`
 parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
-parameters, each `ref` one twice, since it binds an origin of its own:
+parameters, each `ref` one and each view twice, since it binds an origin of its own:
 so `mut` fits a place better than `ref`, and `read` better than both.
 The candidate with the fewest conversions, then the fewest mismatches,
 then the fewest bound parameters runs; none that fits is no matching

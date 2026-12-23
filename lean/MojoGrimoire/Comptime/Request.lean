@@ -275,7 +275,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do
   let st ← get
-  let current := st.current
+  let (places, current) := (st.places, st.current)
   let within := match t.slot with
     | .func i => st.out.funs[i]?
     | .init s => st.out.structs[s]?.bind (·.init)
@@ -285,9 +285,9 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let some within := within | outside "a body with no place"
   let owner := ((t.slot.owner st.out).bind fun x => st.structs.lookup x).elim "" (·.1)
   let types := ", ".intercalate ((t.source.params.filter (·.name != "self")).map (Print.tyText ·.ty))
-  set { st with reading := t.slot :: st.reading, current := s!"{owner}.{t.source.name}({types})" }
+  set { st with reading := t.slot :: st.reading, places := [], current := s!"{owner}.{t.source.name}({types})" }
   let body ← r.block { names := t.names, within := { within with body := [] }, facts := t.facts } t.source.body
-  modify fun st => { st with out := setBody st.out t.slot body, reading := st.reading.erase t.slot, current }
+  modify fun st => { st with out := setBody st.out t.slot body, reading := st.reading.erase t.slot, places, current }
 
 /-- Reads the bodies that wait, the next one first. -/
 def drain (r : Reader) : Nat → M Unit

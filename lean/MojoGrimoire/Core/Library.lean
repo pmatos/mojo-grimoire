@@ -141,4 +141,16 @@ model does not have. A program that calls one only where it is not reached is
 in the subset. -/
 def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
 
+/-- The small functions and constants of the library that a text of the library
+declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
+it. Every file has `debug_assert` and `breakpoint` without an import. -/
+def smallNames : List (Name × String) :=
+  [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
+   ("platform_map", "std.sys.info"), ("is_64bit", "std.sys.info"), ("is_32bit", "std.sys.info"),
+   ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
+   ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
+   ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
+   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals")] ++
+    ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics")
+
 end MojoGrimoire.Core

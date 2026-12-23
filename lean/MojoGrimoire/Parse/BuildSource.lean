@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Brackets
+import MojoGrimoire.Parse.SmallSource
 import MojoGrimoire.Parse.Stmt
 
 /-!
@@ -16,7 +17,8 @@ build of the model has no flags, and is for Linux on a plain x86-64 processor
 `inlined_assembly` and `llvm_intrinsic` are here too. A program may hold calls
 of them in the branches for other processors. What such a call does is not
 modelled: a program that reaches one is outside the subset
-(`MojoGrimoire.Core.machineFunctions`).
+(`MojoGrimoire.Core.machineFunctions`). So are the texts of `smallSource`, for
+other small names of the library (#2079).
 -/
 
 namespace MojoGrimoire.Parse
@@ -125,13 +127,22 @@ def callCounts (f : Name) (toks : List Token) : List Nat :=
   let ns := (go toks).eraseDups
   if ns.isEmpty then [0] else ns
 
+/-- The declarations of the library that the names `asked` of a program with the
+tokens `toks` stand for. -/
+def buildLibrary (toks : List Token) (asked : List Name) : Except SyntaxError Program := do
+  let (small, build) := asked.partition fun x => smallNames.any (·.1 == x)
+  let texts := build.map (fun x => buildSource x (callCounts x toks)) ++
+    (small.map (smallSource (messageCounts toks))).eraseDups
+  pure (← parseTokens (smallTokens (← lex ("\n".intercalate texts)))).1
+
 /-- The program `prog`, parsed from the tokens `toks`, with the declaration of
-each question about the build that it imports (`Program.imported`), after its
-own. -/
+each question about the build and each small name of the library that it
+imports (`Program.imported`), after its own. -/
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
-  let asked := prog.imported.filter fun x => buildFunctions.contains x || machineFunctions.contains x
+  let asked := prog.imported.filter fun x =>
+    buildFunctions.contains x || machineFunctions.contains x || smallNames.any (·.1 == x)
   if asked.isEmpty then prog else
-  match parseRaw ("\n".intercalate (asked.map fun x => buildSource x (callCounts x toks))) with
+  match buildLibrary toks asked with
   | .error _ => prog
   | .ok own =>
     let shifted := own.order.map fun
@@ -144,6 +155,8 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       generics := prog.generics ++ own.generics
       defaults := prog.defaults ++ own.defaults
       markers := prog.markers ++ own.markers
+      constants := prog.constants ++ own.constants.map fun c =>
+        if c.owner.isNone then { c with before := c.before + prog.order.length } else c
       signatures := prog.signatures ++ own.signatures }
 
 end MojoGrimoire.Parse

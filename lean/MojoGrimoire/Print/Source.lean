@@ -108,10 +108,13 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` that `prog` imports, as one text, and
+of each of its names of `smallNames` that not every file has. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  let small := smallNames.filter fun (x, _) => prog.imported.contains x && x != "debug_assert" && x != "breakpoint"
+  (if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]) ++
+    small.map fun (x, m) => [s!"from {m} import {x}"]
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
 imports of the generic types of the library that they use: apply, or call as
