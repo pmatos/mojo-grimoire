@@ -100,12 +100,23 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
-/-- The call `f[a](…)` of a generic function `f` of the program, with one
-type argument written, which reads as a call of a value of `f` at an
-index, as the call of the instance it names (`instanceName`). -/
-def explicitCall (prog : Program) : Expr → Expr
-  | e@(.callValue _ (.place (.index (.var f) a)) args) =>
-    if (prog.generics.lookup f).isSome then .call (instanceName f [typeArgText a]) args else e
+/-- The call `f[a](…)` of a function `f` of the program, with
+type arguments written, as the call of the instance it names
+(`instanceName`), with its type arguments in the order of its type parameters
+(`bindTypeArgs`). With one that reads as a value too, it reads as a call of
+a value of `f` at an index. -/
+def explicitCall (prog : Program) (e : Expr) : Expr :=
+  let callee (f : Name) (as : List String) : Name :=
+    let tps := ((prog.generics.lookup f).getD []).map (·.1)
+    let as := bindTypeArgs tps as
+    if !as.isEmpty && as.all (· == "_") then f else instanceName f as
+  match e with
+  | .callValue _ (.place (.index (.var f) a)) args =>
+    if (findFun prog f).isNone then e else
+      .call (callee f (((indices? a).getD [a]).map typeArgText)) args
+  | .call f args => match decodeInstance f with
+    | some (g, as) => if (findFun prog g).isSome then .call (callee g (as.filter (· != ""))) args else e
+    | none => e
   | e => e
 
 /-- The names of the types and calls in a declaration with the type

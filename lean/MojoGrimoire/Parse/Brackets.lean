@@ -107,11 +107,12 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 
 /-- Reads brackets with arguments, from their `[`, and gives their text. The
 arguments are read with `value` and `type` too, so that brackets that hold
-anything else are a syntax error. -/
+anything else are a syntax error, as are two for one name (#1740). -/
 def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
   let st ← get
   expectSym "["
-  let _ ← bracketArgs value type fuel
+  unless ((← bracketArgs value type fuel).filterMap (·.1)).Nodup do
+    fail "a keyword parameter that was already used"
   let some (inner, _) := closedBrackets 0 st.toks | fail "expected `]`"
   pure (spell none inner)
 

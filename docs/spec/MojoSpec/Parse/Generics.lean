@@ -29,7 +29,7 @@ type and expression its body holds, inner ones first.
 :::readable MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.renameCall
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
-instance `g[S]`. A type's name in a call, a construction, a type
+instance `g[S]`, and `g[](x)` is `g(x)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple or the type of
 a static call `T.m(…)`, is
 renamed with the type.
@@ -86,7 +86,7 @@ MojoGrimoire.Parse.FunDecl.mapIn 4025169213243476168
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 
-MojoGrimoire.Parse.explicitCall 8531269432150063892
+MojoGrimoire.Parse.explicitCall 4990404834385370014
 
 MojoGrimoire.Parse.renameCall 17572488661185619091
 

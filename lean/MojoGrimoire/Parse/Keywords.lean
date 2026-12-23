@@ -133,10 +133,38 @@ def TyEnv.knownArg (prog : Program) (env : TyEnv) (e : Expr) : ResArg :=
   let (e, t) := inferExpr prog env .unknown e
   env.resArg prog e t
 
-/-- The parameters of a value of a function type, as a call sees them: one
-written with no name is positional-only. -/
-def valueFormals (ps : FnParams) : List (Param × Formal) :=
-  (fnParamList ps).map fun p => (p, ⟨p.name, if p.name == "" then .positional else .regular, none⟩)
+/-- The parameters of a value of a function type, as a call sees them. -/
+def valueFormals (ps : FnParams) : List (Param × Formal) := (fnParamList ps).zip ps.formals
+
+/-- The parameters of the function type that the field `m` of a value of the
+type `t` holds, if it holds one. -/
+def fieldFormals (prog : Program) (t : Ty) (m : Name) : List (Param × Formal) :=
+  match (fieldOf prog t m).toOption with
+  | some (.fn ps _ _) => valueFormals ps
+  | _ => []
+
+/-- Whether a call of a value whose parameters are `ps` must be bound, though
+its `n` arguments are given by position: some parameter takes only its name,
+or is left its default value. -/
+def bindsValue (ps : List (Param × Formal)) (n : Nat) : Bool :=
+  ps.any fun (_, p) => p.kind == .keyword || p.default.isSome && n < ps.length
+
+/-- The call of the value `c`, whose own calls are bound, as are those of
+its arguments `args`: with an argument for each parameter of its type. The
+type is unknown until the call is bound. -/
+def bindValueCall (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
+  let (names, values) := (args.map splitKeyword).unzip
+  let plain := names.all (·.isNone)
+  match (inferExpr prog env .unknown c).2 with
+  | some t@(.fn ps _ _) =>
+    let formals := valueFormals ps
+    if plain && !bindsValue formals args.length then .callValue t c args else
+    match bindArgs (formals.map (·.2)) names with
+    | .ok filled =>
+      let (f, vs) := boundTo prog env "" formals filled values
+      if (calleeTurns f).1.isEmpty then .callValue t c vs else .callValue t c args
+    | .error why => .call (misboundCallee why) (c :: values)
+  | _ => .callValue .unknown c args
 
 /-- The construction `S(copy=e)` or `S(move=e)` of a value of the struct
 `sd` from another: the copy or the transfer of the place `e` (#1594). -/
@@ -159,7 +187,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
-    if plain && !ps.any (·.2.kind == .keyword) then Expr.call f args else
+    if plain && !bindsValue ps args.length then Expr.call f args else
     match bindArgs (ps.map (·.2)) names with
     | .ok filled =>
       let (g, vs) := boundTo prog env f ps filled values
@@ -228,16 +256,14 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match t with
     | some (.struct s) =>
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
-      if plain && !marked cs then .method p m args else
-      if cs.isEmpty then
-        match (fieldOf prog (.struct s) m).toOption with
-        | some (.fn ps _ _) =>
-          match bindArgs ((valueFormals ps).map (·.2)) names with
-          | .ok filled =>
-            let (g, vs) := boundTo prog env m (valueFormals ps) filled values
-            .method p g vs
-          | .error why => .method p (misboundCallee why) values
-        | _ => .method p m values
+      let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
+      if plain && !marked cs && !bindsValue held args.length then .method p m args else
+      if !held.isEmpty then
+        match bindArgs (held.map (·.2)) names with
+        | .ok filled => let (g, vs) := boundTo prog env m held filled values
+          .method p g vs
+        | .error why => .method p (misboundCallee why) values
+      else if cs.isEmpty then .method p m values
       else
       match bindTo prog env cs names values known (some (env.resArg prog recv t)) with
       | .call g vs => match calleeTurns g with
