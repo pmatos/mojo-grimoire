@@ -1,0 +1,75 @@
+import VersoManual
+import MojoGrimoire.Check.PassedLoc
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Argument exclusivity" =>
+
+:::moduleDocs
+:::
+
+A call that changes a place must be the only one that reaches it: no other
+argument of the call may lead to the same place.
+
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.pointerLocs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
+*Rule: argument exclusivity.* Two places overlap when they have the same
+variable and one path is a prefix of the other, where every element of a
+list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
+`a[1].k` do not. A place whose type is unknown overlaps by its fields
+before its first subscript. The arguments of a call
+that are passed as locations are the located operands whose parameters
+are `read`, `mut` or `ref`, and the receiver of a method unless it is
+passed by value, to a `var self` or as a value used by value to a `read
+self`, except a receiver $`q\,\hat{}` that a `var self` consumes, which
+counts as $`q` passed `mut`; a value used by value (`byValueIn`), such as
+an $`\mathsf{Int}`, passed `read` is copied instead, and so is an element
+of an $`\mathsf{Int}` passed `mut` or `ref`, marked or not. A call is rejected when a location passed `mut`, of
+any type, overlaps another location of the same call. A reference, and a
+call that returns one, overlaps what its origins overlap: `n(first(xs),
+xs)` is rejected when `n` takes its second argument `mut`. A place
+reached through a reference that a call returned may be any part of its
+origins (`stepRests`): with `l = f(w)`, where `f` returns a part of `w`,
+`two(l.xs, w.b.xs)` is rejected when `two` takes both arguments `mut`,
+since `l.xs` may be `w.b.xs`. Any other
+borrow, to a `ref` or a `read` parameter or receiver, is immutable, and
+two immutable borrows may overlap: `pick(r, y, False)` is accepted when
+`pick` takes both arguments `ref` and `r` may point to `y`, and so is a
+list passed `ref` beside a reference to one of its elements passed by
+`read`. A reference with several origins passed by `read` is immutable
+too: `first(pick(a, b, True), b)` is accepted. An element passed `mut`
+beside its list passed by `ref` or `read` clashes, as their places
+overlap. The diagnostic names the place passed, or the first origin of a
+call returning a reference.
+A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
+also counts as $`p` passed mutably.
+The pointers among the arguments count with their targets, whatever holds the
+pointers (`pointerLocs`). A target counts as passed `mut` when the pointer and
+the type of the parameter let the call change it. So `f(p, q)` is rejected when
+$`p` and $`q` may point to one variable and can change it.
+A view passed to a parameter passes the elements that it shows, `mut` when
+it can change them, whatever the convention of the parameter.
+:::
+
+```pins
+MojoGrimoire.Check.overlaps 10244924588313280190
+
+MojoGrimoire.Check.placeShape 7355523813863953404
+
+MojoGrimoire.Check.PassedLoc 3377344548575734829
+
+MojoGrimoire.Check.PassedLoc.located 7669964116042173367
+
+MojoGrimoire.Check.passedPlace 1777500534570349003
+
+MojoGrimoire.Check.shapesOverlap 16177482885940651296
+
+MojoGrimoire.Check.clashes 1486269798824535911
+
+MojoGrimoire.Check.checkExclusive 3008851104848181672
+
+MojoGrimoire.Check.checkExclusive.go 14721679460239271466
+
+MojoGrimoire.Check.pointerLocs 0
+```

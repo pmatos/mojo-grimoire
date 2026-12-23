@@ -90,6 +90,7 @@ first; then errors in the initializer take their ordinary place among the
 duplicate-name and invalid-type diagnostics. -/
 def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   rejectTypeName prog t
+  if init.isNone && leavesOrigin t then throw (CheckError.invalidType t)
   if (← get).vars.any (·.name == x) then
     let own := match init with
       | some e@(.list ..) => if declarableTy prog t then checkInitValue prog t e (checkExpr prog e)
@@ -169,7 +170,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
     let v ← lookup x
     if isView v.ty then return ← assignView prog v e
-    if let (.listIter .., .alias os ..) := (v.ty, v.access) then
+    if let (true, .alias os ..) := (isIterator v.ty, v.access) then
       -- Rebinding changes the iterator snapshot, never the source list.
       -- Both direction and origin are part of the iterator type.
       let t ← checkExprAs prog true e
@@ -188,7 +189,8 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
         if err matches .implicitCopy _ && e matches .call .. | .method .. then
           expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
-      expect (← placeTy prog p) t
+      let wanted ← placeTy prog p
+      unless wanted == t || converts t wanted do throw (misfitPointer wanted t)
   if let .iteratorArray os := (← lookup (splitPlace p).1).access then
     let vars := (← get).vars
     if (iteratorSources e).any fun q => iteratorOrigins vars q != os then
@@ -219,6 +221,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   setVar { v with uninit, moved := outside v.moved, held := uninitialize v.held path,
                   touched := union (outside v.touched) (above path v.held),
                   pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
+  if holdsPointer v.ty then modify fun s => { s with stale := s.stale.erase x }
 
 /-- Checks the statement `s` of the function `sig`, whose name, result type
 and origin a `return` is checked against, when it holds no block: an `if`
@@ -235,6 +238,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
+    if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
     bindReference prog x e t origins m
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
@@ -258,7 +262,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if e matches .call .. then requireDeinitable prog t "(expression temporary)"
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
-    operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
+    operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
       (finishText prog false args)
     for a in args do

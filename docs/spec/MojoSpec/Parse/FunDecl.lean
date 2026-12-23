@@ -70,6 +70,12 @@ A result that is a view names its origin in its type, as in
 that is a view.
 :::
 
+:::readable MojoGrimoire.Parse.takeOrigins
+*Rule: origin parameters.* A function that takes `[o: Origin]`,
+`[o: MutOrigin]` or `[o: ImmOrigin]` names by $`o` the origin of a pointer that
+it is passed. A call does not write it, and it makes no function generic.
+:::
+
 :::readable MojoGrimoire.Parse.marker
 *Rule: the markers.* A `/` after a parameter makes those before it
 positional-only, and a `*` before one makes those after it keyword-only. A
@@ -123,4 +129,6 @@ MojoGrimoire.Parse.MethodDecorator 15226193887309229663
 MojoGrimoire.Parse.methodDecorator 6573227930937153302
 
 MojoGrimoire.Parse.checkImplicit 17454096817366551979
+
+MojoGrimoire.Parse.takeOrigins 0
 ```

@@ -219,6 +219,7 @@ and of `List[u](…)`, before its arguments are checked, as the compiler does
 (#193, #237). -/
 def rejectTypeName (prog : Program) (t : Ty) : CheckM Unit := do
   if let some e := typeNameError prog t then throw e
+  if holdsPointer t then rejectOriginNames t
 
 /-- In a type-shaped expression such as `List[Int]`, a variable
 named `List`, even a loop counter, makes the application a subscript

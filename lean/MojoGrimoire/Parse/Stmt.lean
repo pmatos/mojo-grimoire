@@ -95,6 +95,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next
         let _ ← next
+    if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"
   | _ => fail "expected a field or a method"

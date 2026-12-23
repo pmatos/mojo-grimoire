@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.PointerTemps
 import MojoGrimoire.Parse.InferLine
 
 /-!
@@ -90,9 +90,10 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es)
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.pointsToValue prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es
-  | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es)
+  | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
+      m == pointerMaker && env.madePlace prog p || env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
   | .binary _ a b => Expr.splits prog env a || Expr.splits prog env b
@@ -175,11 +176,33 @@ of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.waits sc.prog e then sc.hoistAll es else pure es
 
+/-- The place `p`, which a pointer keeps, with the value that it is a part of
+in a hidden variable. -/
+def BodyScope.keepPlace (sc : BodyScope) (p : Place) : LowerM Place := do pure (keptPlace (← sc.hoistPlace p))
+
+/-- The arguments `es` of a call that gives a pointer, those that `made` gives
+a parameter for kept in hidden variables, and those before them evaluated
+now (`TyEnv.pointedValues`). -/
+def BodyScope.keepValues (sc : BodyScope) : List (Option Param) → List Expr → LowerM (List Expr)
+  | made :: rest, e :: es => do
+    if made.isNone && rest.all Option.isNone then return e :: es
+    let e ← match made, e with
+      | some _, .place p => do pure (.place (← sc.keepPlace p))
+      | some prm, e => do
+        let h ← hiddenName
+        sc.emit (.decl h (keptTy prm) (some e))
+        pure (.place (.var h))
+      | none, e => sc.hoist e
+    pure (e :: (← sc.keepValues rest es))
+  | _, es => pure es
+
 /-- The call of `f` with the arguments `es`, evaluated now where a
 conversion waits for them (`beforeConversions`). What is left of the call
 is then in the order of the parameters, whatever the order of the text
 (`calleeTurns`). -/
 def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Expr := do
+  let (_, made) := (← get).env.pointedValues sc.prog (.call f es)
+  if !made.isEmpty then return readingValue made (.call f (← sc.keepValues made es))
   if !(← get).env.waits sc.prog (.call f es) then return .call f es
   let es ← sc.hoistAll es
   pure (match boundName? f with
@@ -203,6 +226,8 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
   let env := (← get).env
   let (e', u) := inferExpr sc.prog env .unknown e
   let own := target.any fun x => Expr.names x e
+  -- A pointer in an arm may point to less than the conditional.
+  if isPointer t && u != some t then return ← put (.list t [e])
   let converts := (u.bind (implicitInit? sc.prog · t)).isSome
   if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
   else
@@ -266,10 +291,23 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .place p => do pure (.place (← sc.lowerPlace p))
   | .transfer p => do pure (.transfer (← sc.lowerPlace p))
   | .copy p => do pure (.copy (← sc.lowerPlace p))
+  | .method p "$pointer" es => do
+    let q ← sc.lowerPlace p
+    match madeRoot? q with
+    | some e =>
+      if !(← get).env.madePlace sc.prog q then return .method q pointerMaker es
+      let h ← hiddenName
+      sc.emit (.decl h .unknown (some e))
+      pure (.list (.listIter .unknown (.pointer .reading .open)) [.method (rebase (.var h) q) pointerMaker es])
+    | none => pure (.method q pointerMaker es)
   | .method p m es => do
     let q ← sc.lowerPlace p
     let q ← if Expr.listSplits sc.prog (← get).env es then sc.hoistPlace q else pure q
     let es ← sc.lowerAll [] es
+    let (self, made) := (← get).env.pointedValues sc.prog (.method q m es)
+    if self || !made.isEmpty then
+      let q ← if self then sc.keepPlace q else sc.hoistPlace q
+      return readingValue made (.method q m (← sc.keepValues made es))
     pure (.method q m (← sc.beforeConversions (.method q m es) es))
   | .callValue t c es => do
     let d ← sc.lower .unknown c

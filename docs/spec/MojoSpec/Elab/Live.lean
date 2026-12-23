@@ -103,8 +103,10 @@ which the expression alone does not show: the destruction of values finds it wit
 method's signature.
 :::
 
-:::readable MojoGrimoire.Elab.usesOpt
-*Definition: uses of an optional expression.* None when it is absent.
+:::readable MojoGrimoire.Elab.usesOpt MojoGrimoire.Elab.declUses
+*Definition: uses of an optional expression.* None when it is absent. The
+declaration of a variable uses the slots of its value and those that the
+pointers in its type may point to.
 :::
 
 :::readable MojoGrimoire.Elab.retUses
@@ -244,4 +246,6 @@ MojoGrimoire.Elab.outerOnly_filter_singleton 16821000928041326563
 MojoGrimoire.Elab.paramParts 15140909143938414016
 
 MojoGrimoire.Elab.retUses 9652094097677453309
+
+MojoGrimoire.Elab.declUses 0
 ```

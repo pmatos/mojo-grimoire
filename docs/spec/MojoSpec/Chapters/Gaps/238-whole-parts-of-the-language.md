@@ -12,8 +12,7 @@ be unrecognized.
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop
   over one ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
-- `Span`, pointers and the rest of the
-  standard library's types
+- The rest of the standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
   constructs it rejects.

@@ -56,6 +56,13 @@ later one does something, or when they stand in another order than the
 parameters: what is left of the call then follows the parameters.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.keepPlace MojoGrimoire.Parse.BodyScope.keepValues
+*Rule: values that a pointer keeps.* When a call returns a pointer to an
+argument that no variable holds, or `Pointer(to=e)` is made of such a value, the
+statement first puts the value in a hidden variable. The arguments before it are
+evaluated before it.
+:::
+
 :::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
 *Rule: the value of an arm.* An arm that names a place gives its value as an
 assignment takes it: a variable at its last use moves, and any other place
@@ -111,4 +118,8 @@ MojoGrimoire.Parse.madeByCall 10553371875574522610
 MojoGrimoire.Parse.BodyScope.beforeConversions 3707964554064580653
 
 MojoGrimoire.Parse.BodyScope.lowerCall 12221181611562895207
+
+MojoGrimoire.Parse.BodyScope.keepPlace 0
+
+MojoGrimoire.Parse.BodyScope.keepValues 0
 ```

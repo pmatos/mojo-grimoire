@@ -111,7 +111,7 @@ def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : Lis
   let shapes ← refShapes prog e
   let shapes ← if isView t then viewShapes prog e shapes x
     else if returnsPart e then do
-      let steps ← shownSteps prog false x e
+      let steps ← shownSteps prog (isIterator t) x e
       pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))
     else pure shapes
   let tmp ← tempOrigin prog true e

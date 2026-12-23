@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -92,6 +92,14 @@ not read the old value, or only a nested one does, the values die after
 the statement, as before. While the store writes a proper part, the
 variable and the parts above it stay live, so the part's new value dies
 where its variable does.
+
+An assignment through a reference or a pointer, and one from the target of a
+pointer (`readsPointee`), may read and write one value. The value is then
+copied, also when it is a variable that nothing uses again: with
+`p = Pointer(to=b)`, the statement `p[] = b` copies $`b`, destroys the old value
+of $`b` and stores the copy. When the statement copies the target of a
+reference or a pointer, the values that only this source may name die once the
+copy is made, before the old value.
 :::
 
 ```pins
@@ -124,4 +132,6 @@ MojoGrimoire.Elab.dropGroups 3302306815324650488
 MojoGrimoire.Elab.topEarly 2171288644006049698
 
 MojoGrimoire.Elab.clearEarly 18062159083853491373
+
+MojoGrimoire.Elab.readsPointee 0
 ```

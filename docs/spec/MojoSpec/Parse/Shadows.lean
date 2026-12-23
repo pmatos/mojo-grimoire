@@ -52,11 +52,11 @@ name $`x\$\mathtt{shadow}k`; otherwise it keeps $`x`. The hidden
 variable of each tuple that a pattern takes apart is a new one.
 :::
 
-:::readable MojoGrimoire.Parse.Place.unshadow MojoGrimoire.Parse.Expr.unshadow MojoGrimoire.Parse.Expr.listUnshadow
+:::readable MojoGrimoire.Parse.Place.unshadow MojoGrimoire.Parse.Expr.unshadow MojoGrimoire.Parse.Expr.listUnshadow MojoGrimoire.Parse.Scopes.originTy
 *Definition: renaming an expression.* Each variable of a place or an
 expression is renamed to the name it stands under, the callee of a call
-too, which names a variable when one in scope hides the function. Fields
-and methods keep their names.
+too, which names a variable when one in scope hides the function. So is each
+variable that an origin in a type names. Fields and methods keep their names.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.unshadow MojoGrimoire.Parse.Stmt.blockUnshadow
@@ -105,4 +105,6 @@ MojoGrimoire.Parse.bodyUnshadow 1846078109159984701
 MojoGrimoire.Parse.FunDecl.unshadow 7074669407514745116
 
 MojoGrimoire.Parse.unshadow 9308944020584302981
+
+MojoGrimoire.Parse.Scopes.originTy 0
 ```

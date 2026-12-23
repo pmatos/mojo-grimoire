@@ -57,6 +57,13 @@ declaration tells which elements it may show. So is a conditional expression
 one of whose values is a view.
 :::
 
+:::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
+*Pointers outside the subset.* A pointer in a tuple or in an optional value is
+outside the subset. So is a pointer with an origin of any value, such as
+`MutAnyOrigin`, in a function with a variable whose destruction runs code: each
+use of such a pointer keeps every variable in scope alive.
+:::
+
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
@@ -139,4 +146,18 @@ MojoGrimoire.Parse.outsideValueTransfer 7102121154704917826
 MojoGrimoire.Parse.TypedScope.methodOutside 6833120308174806254
 
 MojoGrimoire.Parse.inferSimpleStmt 7975002785058741337
+
+MojoGrimoire.Parse.outsideHeldPointer 0
+
+MojoGrimoire.Parse.hidesPointer 0
+
+MojoGrimoire.Parse.outsideAnyPointer 0
+
+MojoGrimoire.Parse.pointsAnywhere 0
+
+MojoGrimoire.Parse.endShows 0
+
+MojoGrimoire.Parse.TyEnv.pointersOutside 0
+
+MojoGrimoire.Parse.TyEnv.pointerArgOutside 0
 ```

@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Elab.Slots
+import MojoGrimoire.Elab.PointerSlots
 
 /-!
 The uses, moves and liveness that ASAP elaboration needs.
@@ -121,6 +122,11 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | some e => uses sl e
   | none => []
 
+/-- The slots that the declaration of a variable of type `t` uses: those of its
+value, and what the pointers in it may point to (`Slots.pointed`). -/
+def declUses (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
+  union (usesOpt sl init) (sl.pointed t)
+
 /-- The slots that `return` with the optional value `value` uses: those of
 the value, but in a function that returns a reference, where `return x`
 of a variable only locates it, so that `x` dies at its last use before,
@@ -151,7 +157,7 @@ a slot uses the slot. A `ref` binding uses only what its expression
 evaluates, not the place it binds (`bindUses`). A place on a line of its
 own uses only what locating it reads (`locatedUses`). -/
 def usesStmt (sl : Slots) : Stmt → List Place
-  | .decl _ _ init => usesOpt sl init
+  | .decl _ t init => declUses sl t init
   | .refDecl _ e => bindUses sl e
   | .assign p e =>
     if sl.isSlot p then union (uses sl e) (sl.above p)

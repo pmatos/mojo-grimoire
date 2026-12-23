@@ -19,7 +19,7 @@ local instance : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl :=
 theorem stmtSum_exits (sl : Slots) (s : Stmt) (x : Exits) :
     stmtSum {sl with exits := x} s = stmtSum sl s := by
   cases s <;> simp only [stmtSum, uses_exits, usesList_exits, indexUses_exits] <;> try rfl
-  case decl _ _ init => cases init <;> simp only [usesOpt, uses_exits] <;> rfl
+  case decl _ _ init => cases init <;> simp only [declUses, usesOpt, uses_exits] <;> rfl
   case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits] <;> rfl
   case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
   case ret v => cases v <;> simp only [retUses, usesOpt, uses_exits] <;> rfl

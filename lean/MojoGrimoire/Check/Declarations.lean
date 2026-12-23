@@ -33,6 +33,7 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
   for prm in fd.params do
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
+  if let some e := signatureOriginError fd then throw e
 
 /-- The kind of the convention `c` that tells two declarations of one name
 apart: the compiler takes `imm` and `mut` as one, and `var` and `deinit` as

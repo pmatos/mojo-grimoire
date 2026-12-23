@@ -50,7 +50,8 @@ into the slots that the place touches; one returned by a call, into the
 slots that the arguments passed to the parameters its origin names point
 into, the receiver of a method first: a place's, or, for a call that
 returns a reference in turn, its own, and for a temporary, its hidden
-variable (`MojoGrimoire.Elab.tempBlock`). A signature with no
+variable (`MojoGrimoire.Elab.tempBlock`). A value that holds pointers points
+into the slots of every place that its type names. A signature with no
 origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 The slots of $`p` are used directly for a transfer $`p\,\hat{}`
@@ -102,12 +103,13 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
+:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.heldSlots MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
 A function starts with its parameter types, the mutable parameters the
 caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
 that follow it in the same block. An array holding borrowed list iterators
-keeps their source slots live through its last use. Each reference records the slots that
+keeps their source slots live through its last use, and a variable that holds a
+pointer keeps the slots that it may point to live (`heldSlots`). Each reference records the slots that
 its expression can reach through the bindings already in scope. A
 reference bound to a direct target (`directTarget`), possibly through
 another such reference, also records that place. After `ref r = x^`,
@@ -121,7 +123,9 @@ name for references into different slots.
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
 evaluated. Any other place is passed by reference, and used until the call
-returns, and so is what a view shows, however the view is passed (`readsOnce`). The signature of what is called gives each parameter's
+returns, and so is what a view shows or a pointer points to, however the view
+or the pointer is passed (`readsOnce`). A comparison of pointers reads only the
+pointers. The signature of what is called gives each parameter's
 convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
@@ -196,4 +200,6 @@ MojoGrimoire.Elab.wholeOrigins 16477457179297085463
 MojoGrimoire.Elab.callParams 6333760135297437983
 
 MojoGrimoire.Elab.methodSigOn 17153319336438051436
+
+MojoGrimoire.Elab.heldSlots 0
 ```

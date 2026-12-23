@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
+import MojoSpec.Core.Origin
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
@@ -52,6 +53,7 @@ import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
+import MojoSpec.Parse.PointerSyntax
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.Lines
@@ -115,6 +117,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Decimal "Decimal floating-point literals" MojoSpec.Parse.Decimal (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 
@@ -213,6 +217,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Slices "The syntax of slices" MojoSpec.Parse.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 

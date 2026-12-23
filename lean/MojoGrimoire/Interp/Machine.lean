@@ -294,7 +294,9 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
   | .method p m args =>
     (((placeTy prog env p).bind fun t => (methodSig prog t m args.length).toOption).map
       (·.result)).getD .unknown
-  | .withDrops e _ _ _ => refTy prog env e
+  | .withDrops e _ _ _ | .temp _ e => refTy prog env e
+  | .transfer p | .copy p => (placeTy prog env p).getD .unknown
+  | .list t _ => t
   | _ => .unknown
 end
 

@@ -83,7 +83,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     Except Rejection Resolution := do
   let mut r := initial
   for (_, t) in sd.fields do
-    if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
+    if badParamOrder t || leavesOrigin t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t false t
     unless validTy prog t || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩

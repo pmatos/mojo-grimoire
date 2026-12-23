@@ -205,6 +205,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
     (if star == some i then ["*"] else []) ++
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
+  let sig := { sig with params := originParams fd ++ sig.params }
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
     (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 

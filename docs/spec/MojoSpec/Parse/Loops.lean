@@ -12,7 +12,7 @@ open MojoSpecSite
 
 A `for` loop over a range, a list or an array, in terms of simpler steps.
 
-:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.TyEnv.forLoop
+:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.ForLoop.located MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.TyEnv.forLoop
 *Traversal.* The source is evaluated in the enclosing scope.
 A range supplies its own cursor. A list or an array in a place, or a
 reference to one, supplies a borrowed iterator. A transfer, a fresh list or
@@ -28,7 +28,8 @@ the body, so that `continue` reaches the next element.
 element, or the element or the range's value itself. `for ref` binds a
 reference to the element at the cursor's position of a borrowed list or
 array, which may change where the list or array may, or a range's value as
-a variable.
+a variable. A pointer to a loop variable that is a reference points to the
+element, and it can only read it unless the loop is `for ref`.
 :::
 
 ```pins
@@ -42,4 +43,6 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 MojoGrimoire.Parse.TyEnv.listLoop 16678424272330704536
 
 MojoGrimoire.Parse.TyEnv.forLoop 12918494970470262797
+
+MojoGrimoire.Parse.ForLoop.located 0
 ```

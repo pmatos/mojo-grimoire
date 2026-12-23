@@ -49,7 +49,8 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
     else Expr.typedOutside sc env e
   | .decl _ (.listIter _ (.view _)) none => some outsideLateView
-  | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
+  | .decl _ t init => env.pointersOutside t <|> init.bind (Expr.typedOutside sc env)
+  | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: _)) =>
     (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e

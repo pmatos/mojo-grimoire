@@ -85,6 +85,9 @@ structure PState where
   /-- The names of the origin written in the type of a view last read, if
   it names one (`viewArgs`). -/
   viewOrigin : Option (List Name) := none
+  /-- The origin parameters of the function being read, `[o: Origin]`, and
+  what a pointer with each may do (#1822). -/
+  originParams : List (Name × PointerKind) := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

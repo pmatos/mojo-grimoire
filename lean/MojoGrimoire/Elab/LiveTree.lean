@@ -78,7 +78,7 @@ theorem simple_plain (sl : Slots) (U A : List Place) (q : Place) :
 def stmtSum (sl : Slots) (s : Stmt) : LiveSum :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => LiveSum.id
-  | .decl x _ init => simple sl (usesOpt sl init) (.var x :: sl.partsUnder x) (sl.partsUnder x) []
+  | .decl x t init => simple sl (declUses sl t init) (.var x :: sl.partsUnder x) (sl.partsUnder x) []
   | .refDecl _ e => simple sl (bindUses sl e) [] [] []
   | .assign p e =>
     if sl.isSlot p then
@@ -131,8 +131,8 @@ theorem stmtSum_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
     simp only [liveStmt, stmtSum, id_mem]
   | .decl x t init =>
     simp only [liveStmt, stmtSum]
-    have h := simple_mem sl (usesOpt sl init) (.var x :: sl.partsUnder x) (sl.partsUnder x) []
-      (live := union (usesOpt sl init) (diff A (.var x :: sl.partsUnder x))) (A := A)
+    have h := simple_mem sl (declUses sl t init) (.var x :: sl.partsUnder x) (sl.partsUnder x) []
+      (live := union (declUses sl t init) (diff A (.var x :: sl.partsUnder x))) (A := A)
       (fun d => by simp only [contains_union, contains_diff]) q
     rwa [contains_union_nil] at h
   | .refDecl _ e => simp only [liveStmt, stmtSum]; exact simple_plain ..

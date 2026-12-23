@@ -85,7 +85,9 @@ and a parameter's name may be left out. A function type with no `thin`
 is not a type of the subset.
 The kind $`k` may also be that of a view, $`\mathsf{Span}[t]`, which shows
 consecutive elements of a list or an array. The kind says whether the view
-can change them, or that its origin decides.
+can change them, or that its origin decides. The kind of a pointer,
+$`\mathsf{Pointer}[t, o]`, says whether the pointer can change its target, a
+value of type $`t`, and names the origin $`o` of the target.
 :::
 
 :::readable MojoGrimoire.Core.Ty.int MojoGrimoire.Core.Ty.isNum

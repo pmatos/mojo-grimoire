@@ -4,6 +4,9 @@ import MojoSpec.Check.Errors
 import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.PointerConvert
+import MojoSpec.Check.PointerTypes
+import MojoSpec.Check.PointerMethods
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.LibraryNames
@@ -12,6 +15,7 @@ import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
+import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.PreludeAttributes
@@ -22,6 +26,9 @@ import MojoSpec.Check.Printable
 import MojoSpec.Check.Phase
 import MojoSpec.Check.State
 import MojoSpec.Check.Places
+import MojoSpec.Check.PointerValid
+import MojoSpec.Check.PointerUse
+import MojoSpec.Check.PassedLoc
 import MojoSpec.Check.Loc
 import MojoSpec.Check.GenericLocs
 import MojoSpec.Check.OwnedOrigin
@@ -31,6 +38,7 @@ import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
+import MojoSpec.Check.OperandTy
 import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
 import MojoSpec.Check.Operators
@@ -116,6 +124,12 @@ reports.
 {includeReadable "." MojoGrimoire.Check.MethodSignature "The methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerConvert "Conversion of pointers" MojoSpec.Check.PointerConvert (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerTypes "Origins in a signature" MojoSpec.Check.PointerTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerMethods "The methods of a pointer" MojoSpec.Check.PointerMethods (level := 1)}
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
@@ -129,6 +143,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerPlaces "The origin of a place" MojoSpec.Check.PointerPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
 
@@ -144,6 +160,12 @@ reports.
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Places "Variables and places" MojoSpec.Check.Places (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerValid "When a pointer is valid" MojoSpec.Check.PointerValid (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PointerUse "Pointers among the variables in scope" MojoSpec.Check.PointerUse (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PassedLoc "Argument exclusivity" MojoSpec.Check.PassedLoc (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
 
@@ -164,6 +186,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OperandTy "The type of an operand" MojoSpec.Check.OperandTy (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FunValue "Functions as values" MojoSpec.Check.FunValue (level := 1)}
 

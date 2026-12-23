@@ -60,35 +60,6 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.argumentTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy MojoGrimoire.Check.operandTy.formTys (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
-*Definition: the type of an operand from its form.* The type of an
-operand is found, without checking or reading it, from its form: a
-literal's, a place's type, the result of the function, struct or method
-it calls, the literal that a literal's copy or a sum of literals gives
-(`StringOp.literalResult`, `formTys`), an $`\mathsf{Int}` for the built-in `len` that nothing hides,
-the range type selected by the number of bounds and the scalar type
-of the first bound of the built-in `range` (through open literals and
-including the result of a call through a function value),
-the same range type for `iter` or its element type for `next`
-(again including an argument supplied by a function value,
-even through inversion), the element type for a range's `__getitem__`,
-`Int` for its `__len__`,
-the result of its operator, the type of the `__invert__` of the operand
-for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
-on operands whose forms give the same struct type, $`\mathsf{Int}`,
-String or list type, that type, where a quoted literal counts as a String, an array of its first element's type for a
-literal with no type expected each of whose elements' forms gives that
-type, a quoted literal again counting as a String (one whose element's form gives none, or another type, is left to
-checking), a list or an array literal's type, an $`\mathsf{Int}` for $`[e]` of type $`\mathsf{Int}`, and
-$`\mathsf{List}[u]` for $`\mathsf{List}[u](\ldots)`. A call of a name
-that a variable hides, and any other form, gives none, and so does a
-lookup that fails. The operand itself then reports the error.
-Bounds of a range, iterator arguments and String positions also use
-the result type of a call through a function value, or `None` for
-a call of the prelude `print`. For example, when `f` stores a function
-that gives an `Int`, the index in `s[f(s)]` is an integer.
-:::
-
 :::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
 *Rule: a method that a type lacks.* A value whose type is known and lacks
 the method $`m` gives `missingMethod` of that type and $`m`. Every type of
@@ -266,25 +237,7 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 6985041296482454891
-
-MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
-
-MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
-
-MojoGrimoire.Check.iterationResult 8210781129244449919
-
-MojoGrimoire.Check.declaredResult 15085948307730834526
-
-MojoGrimoire.Check.operandTy.rangeElem 11168695006195229558
-
 MojoGrimoire.Check.afterMethod 16650066109394698455
-
-MojoGrimoire.Check.operandTy 6681728815086618907
-
-MojoGrimoire.Check.operandTy.formTy 16091124524978477457
-
-MojoGrimoire.Check.operandTy.sameTy 17581391626098775612
 
 MojoGrimoire.Check.lacks 9165118788855733721
 
@@ -326,8 +279,6 @@ MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 MojoGrimoire.Check.requireInPlace 14226137122703313525
 
 MojoGrimoire.Check.noAttributes 13278359881491026912
-
-MojoGrimoire.Check.operandTy.formTys 7087221529181940626
 
 MojoGrimoire.Check.settleOperands 994267892300395126
 

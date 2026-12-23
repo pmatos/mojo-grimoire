@@ -93,6 +93,7 @@ def opRaises (prog : Program) (env : TyEnv) : Expr → Bool
   | .call f _ => (findCallee prog f).elim (callRaises prog f) (·.raises)
   | .method p m _ => match placeTyOf prog env p with
     | some (.struct s) => (findCallee prog (methodCallee s m)).any (·.raises)
+    | some (.listIter _ (.pointer ..)) => false
     | _ => methodRaises prog m
   | .withDrops e .. => opRaises prog env e
   | _ => false

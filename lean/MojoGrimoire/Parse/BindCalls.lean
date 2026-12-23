@@ -51,7 +51,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
   | .unary op a => .unary op (bindExpr prog env a)
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (bindList prog env es)
+  | .list t es => .list t (typedArguments t (bindList prog env es))
   | .listInit t es => .listInit t (bindList prog env es)
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post

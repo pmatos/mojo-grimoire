@@ -1,0 +1,104 @@
+import VersoManual
+import MojoGrimoire.Core.Origin
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Origins" =>
+
+:::moduleDocs
+:::
+
+A pointer's type says which values the pointer may point to. It names them
+by an origin.
+
+:::readable MojoGrimoire.Core.OriginStep MojoGrimoire.Core.OriginPart MojoGrimoire.Core.OriginStep.key MojoGrimoire.Core.OriginPart.key
+*Definition: places in an origin.* A place in an origin is a variable and a
+path of steps to a part of its value. A step is a field or an element of a
+list. The position of the element is not recorded, so every element of a list
+has the same place. An element of an array has the place of the array itself.
+
+A program may also write a subscript, the target of a pointer, `p[]`, and the
+origin of a pointer, `p.origin`. They stand for the places that they lead to.
+:::
+
+:::readable MojoGrimoire.Core.PointerKind
+*Definition: what a pointer may do.* A pointer can change its target or can
+only read it. In the signature of a function it may depend on what the caller
+passes: a pointer to a `ref` parameter can change its target when the caller's
+place can change. When a program does not say, the place that the pointer is
+made of decides.
+:::
+
+:::readable MojoGrimoire.Core.PointerOrigin MojoGrimoire.Core.OriginPart.insert MojoGrimoire.Core.PointerOrigin.of MojoGrimoire.Core.PointerOrigin.places
+*Definition: origins.* An origin is a set of places. Their order in the text
+has no meaning: `origin_of(a, b)` and `origin_of(b, a)` are one origin. Three
+origins name no variable. An untracked origin says nothing about what the
+target is. The origin `ImmStaticOrigin` is that of values that live as long as
+the program. A pointer with one of the origins `MutAnyOrigin` and
+`ImmAnyOrigin` may point to any value. In a type, `_` leaves the origin to the
+value.
+:::
+
+:::readable MojoGrimoire.Core.OriginPart.within
+*Definition: a place within another.* A place is within itself, and a field is
+within the value that holds it. An element of a list is not within the list,
+because the list leaves its elements behind when it moves them to new storage.
+The value that an optional value holds is not within it either.
+:::
+
+:::readable MojoGrimoire.Core.openRoot MojoGrimoire.Core.originName? MojoGrimoire.Core.isOpenRoot
+*Definition: an origin that the caller gives.* A parameter
+`p: Pointer[T, _]` takes a pointer of any origin. In the function, that origin
+is a place of its own, which no variable has. An origin parameter
+`[o: Origin]` is one too.
+:::
+
+:::readable MojoGrimoire.Core.consumedRoot
+*Definition: a value that a call took.* A `var` parameter ends with its call.
+A pointer that a function returns to such a parameter points to nothing. Any use
+of it is `uninitializedUse`.
+:::
+
+:::readable MojoGrimoire.Core.PointerKind.join MojoGrimoire.Core.PointerKind.join.insert MojoGrimoire.Core.PointerOrigin.join
+*Definition: one of two pointers.* What `p if c else q` gives may point to
+the places of both pointers, and can change its target only when both can. An
+untracked origin adds no place.
+:::
+
+```pins
+MojoGrimoire.Core.OriginStep 0
+
+MojoGrimoire.Core.OriginPart 0
+
+MojoGrimoire.Core.OriginStep.key 0
+
+MojoGrimoire.Core.OriginPart.key 0
+
+MojoGrimoire.Core.PointerKind 0
+
+MojoGrimoire.Core.PointerOrigin 0
+
+MojoGrimoire.Core.OriginPart.insert 0
+
+MojoGrimoire.Core.PointerOrigin.of 0
+
+MojoGrimoire.Core.PointerOrigin.places 0
+
+MojoGrimoire.Core.OriginPart.within 0
+
+MojoGrimoire.Core.openRoot 0
+
+MojoGrimoire.Core.originName? 0
+
+MojoGrimoire.Core.isOpenRoot 0
+
+MojoGrimoire.Core.consumedRoot 0
+
+MojoGrimoire.Core.PointerKind.join 0
+
+MojoGrimoire.Core.PointerKind.join.insert 0
+
+MojoGrimoire.Core.PointerOrigin.join 0
+```

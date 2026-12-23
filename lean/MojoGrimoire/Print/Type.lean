@@ -39,6 +39,29 @@ def stringText (s : String) : String :=
       else acc.push c) "\""
   body.push '"'
 
+/-- The place that an origin names, as Mojo writes it: any index stands for all
+those of a list or an array. -/
+def originPartText (p : OriginPart) : String :=
+  p.root ++ String.join (p.steps.map fun
+    | .field f => "." ++ f
+    | .element | .index => "[0]"
+    | .pointee => "[]"
+    | .origin => ".origin")
+
+/-- The origin of a pointer type, as Mojo writes it. One that is left to what
+is passed for a parameter (`MojoGrimoire.Core.originName?`) is written by
+the name of the origin parameter. -/
+def originText (kind : PointerKind) : PointerOrigin → String
+  | .open => "_"
+  | .untracked => if kind == .reading then "ImmUntrackedOrigin" else "MutUntrackedOrigin"
+  | .any => if kind == .reading then "ImmUnsafeAnyOrigin" else "MutUnsafeAnyOrigin"
+  | .static => "ImmStaticOrigin"
+  | .parts [⟨x, steps⟩] =>
+    if let some o := originName? x then o
+    else if steps.getLast? == some .origin then originPartText ⟨x, steps⟩
+    else s!"origin_of({originPartText ⟨x, steps⟩})"
+  | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
+
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
@@ -59,6 +82,11 @@ def tyText : Ty → String
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
+  | .listIter t (.pointer k o) =>
+    (match k with
+      | .changing => "MutPointer["
+      | .reading => "ImmPointer["
+      | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"

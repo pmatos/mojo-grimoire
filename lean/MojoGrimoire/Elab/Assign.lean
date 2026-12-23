@@ -58,6 +58,11 @@ def topDrops : Expr → List Place
   | .withDrops _ _ early post => early ++ post
   | _ => []
 
+/-- Whether `e` is the target of a pointer. -/
+def readsPointee (ctx : Ctx) : Expr → Bool
+  | .method p m _ => pointeeMethod m && (placeTyOf ctx.prog ctx.env p).any isPointer
+  | _ => false
+
 /-- The slots of `d` that die before the store, in the order of `owned`,
 when the top operation of `e` reads the old value of `p` where it is
 (#252), directly or, for a slot, through a reference (#453); `none`
@@ -73,8 +78,10 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
     else none
   else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
     let h : Place := .var (splitPlace p).1
-    if (topPlaces ctx e).any (overlaps p) then some (before h) else none
-  else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
+    if (topPlaces ctx e).any (overlaps p) then some (before h)
+    else if readsPointee ctx e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place) then some d
+    else none
+  else if (ctx.sl.of p).any (union (topDirect ctx e) (locSlots ctx.prog ctx.sl ctx.env e)).contains then some d
   else none
 
 /-- The values that the operation at the top of `e` destroys once it is
@@ -90,9 +97,11 @@ def clearEarly : Expr → Expr
   | .withDrops x pre _ post => .withDrops x pre [] post
   | e => e
 
-/-- The value of an assignment, which destroys `ds` once it is read. -/
-def beforeStore (e : Expr) : List Place → Expr
-  | [] => e
+/-- The value of an assignment, which destroys `ds` once it is read. A
+variable that the target may be, `over`, is copied, and does not move into
+itself (`MojoGrimoire.Elab.movedCopy?`). -/
+def beforeStore (over : Bool) (e : Expr) : List Place → Expr
+  | [] => if over && e matches .place (.var _) then .withDrops e [] [] [] else e
   | ds => .withDrops (.withDrops e [] [] []) (outerOnly ds) [] []
 
 /-- The owned slots that a reference that the operation at the top of `e`,
@@ -195,13 +204,17 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
   let stored := (placeTyOf ctx.prog ctx.env p).any (byValueIn ctx.prog)
-  let returned := keptSlots ctx e
+  -- A pointer reads nothing of what it may point to.
+  let returned := if (placeTyOf ctx.prog ctx.env p).any isPointer then [] else keptSlots ctx e
   let kept := if stored then (p :: target) :: (late.drop 1).reverse ++ storedSlots ctx e :: late.take 1 else [p :: target ++ returned]
-  match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
+  -- What a copy through a reference reads dies before the value that it replaces.
+  let through := (sl.aliases.lookup x).isSome || readsPointee ctx e
+  match (storeSplit ctx p e e'.out d).map fun pre =>
+      if through then pre else diff pre (locSlots ctx.prog sl ctx.env e) with
   | none =>
     .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
   | some pre =>
-    .assign q (beforeStore out pre) ::
+    .assign q (beforeStore through out pre) ::
       dropsAfter ctx kept (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
 
 end MojoGrimoire.Elab

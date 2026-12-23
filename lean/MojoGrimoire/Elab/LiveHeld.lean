@@ -73,9 +73,9 @@ one is still live. The control-flow cases keep their original rules. -/
 def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) :
     List Place :=
   match s with
-  | .decl x _ init =>
+  | .decl x t init =>
     let parts := sl.partsUnder x
-    heldFrom sl (usesOpt sl init) (diff after (.var x :: parts)) after parts
+    heldFrom sl (declUses sl t init) (diff after (.var x :: parts)) after parts
   | .assign p e =>
     let used := uses sl e
     if sl.isSlot p then

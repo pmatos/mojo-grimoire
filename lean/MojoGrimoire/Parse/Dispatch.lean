@@ -79,6 +79,9 @@ structure TyEnv where
   localRefs : List Name := []
   counters : List Name := []
   readParams : List Name := []
+  /-- The places that references are bound to, and whether each may change
+  what it is bound to (#1822). -/
+  origins : List (Name × PointerOrigin × PointerKind) := []
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
@@ -153,7 +156,9 @@ def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
     | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog os prms args
     | _ => false
   | .method p m args =>
-    match (env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption with
+    let t := env.placeTy prog p
+    if let some (_, k, _) := t.bind pointerTy? then pointeeMethod m && k == .changing else
+    match t.bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
       (self.all fun s => !os.contains s.name || s.conv == .mutable ||
         (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog os prms args

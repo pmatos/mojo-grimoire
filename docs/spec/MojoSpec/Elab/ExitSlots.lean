@@ -23,9 +23,9 @@ for indices and argument lists as well. A place or a reference result
 still points into the same slots.
 :::
 
-:::readable MojoGrimoire.Elab.expandPlace_exits MojoGrimoire.Elab.refPlaces_exits MojoGrimoire.Elab.originPlaces_exits MojoGrimoire.Elab.refSlots_exits MojoGrimoire.Elab.scopeAfter_exits MojoGrimoire.Elab.scopeAfter_keeps_exits MojoGrimoire.Elab.scopeAfter_keeps_raising MojoGrimoire.Elab.scopeAfter_keeps_returning
-*Theorem.* The origins of a reference and the places it may name
-are independent of where the surrounding loop exits. A declaration can
+:::readable MojoGrimoire.Elab.expandPlace_exits MojoGrimoire.Elab.pointeeOrigins_exits MojoGrimoire.Elab.refPlaces_exits MojoGrimoire.Elab.originPlaces_exits MojoGrimoire.Elab.refSlots_exits MojoGrimoire.Elab.scopeAfter_exits MojoGrimoire.Elab.scopeAfter_keeps_exits MojoGrimoire.Elab.scopeAfter_keeps_raising MojoGrimoire.Elab.scopeAfter_keeps_returning
+*Theorem.* The origins of a reference, those of the target of a pointer and
+the places that they may name are independent of where the surrounding loop exits. A declaration can
 therefore extend the scope with the same bindings before the live slots
 at either destination are known. It passes the destinations, and where
 an error or a `return` goes, unchanged to the rest of the block.
@@ -57,4 +57,6 @@ MojoGrimoire.Elab.scopeAfter_exits 8310149752654653175
 MojoGrimoire.Elab.scopeAfter_keeps_exits 2803247940083462848
 
 MojoGrimoire.Elab.scopeAfter_keeps_returning 7555157470999986256
+
+MojoGrimoire.Elab.pointeeOrigins_exits 0
 ```

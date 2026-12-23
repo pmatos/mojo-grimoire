@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.ViewMethods
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
@@ -43,6 +44,7 @@ def typeName : Ty → Name
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
   | .listIter _ (.view _) => "Span"
+  | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -209,8 +211,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
+  if m == pointerMaker then pure (pointerMakerSig t) else
   match t with
-  | .listIter u k => match viewMethod u k m <|> iteratorMethod u k m with
+  | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
       if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig

@@ -45,6 +45,13 @@ unless it converts to it (`converts`): a function type as a function
 value converts (`fnConverts`), or a quoted literal to `String`.
 :::
 
+:::readable MojoGrimoire.Check.misfitPointer (pin := MojoGrimoire.Check.pointerMismatch)
+*Rule: a pointer that does not convert.* Where a variable, a place or a result
+takes a pointer that does not convert to its type, the error is
+`typeMismatch`, or, when only the origins differ and the expected pointer can
+only read, an error with no class of its own.
+:::
+
 :::readable MojoGrimoire.Check.checkTemp
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
@@ -247,4 +254,8 @@ MojoGrimoire.Check.storedBack 11414149265093893214
 MojoGrimoire.Check.recheckBack 8902973067337520831
 
 MojoGrimoire.Check.requireMutableIndices 14578907257054820558
+
+MojoGrimoire.Check.misfitPointer 0
+
+MojoGrimoire.Check.pointerMismatch 0
 ```

@@ -45,10 +45,11 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
-the number of arguments (`formatTemplate`). -/
+the number of arguments (`formatTemplate`). Any other callee names the
+origins of its arguments in its result (`settledSig`, #1822). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
-  unless stringLiteralCall f do return sig
+  unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
     if (formatTemplate text (args.length - 1)) matches .error _ then

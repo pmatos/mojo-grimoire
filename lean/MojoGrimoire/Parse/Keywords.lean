@@ -156,6 +156,7 @@ reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=

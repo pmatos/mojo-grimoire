@@ -21,6 +21,9 @@ A type is expected by a `var` with a type, an assignment, a `return`, and
 an element of a list or tuple literal that has one itself. Nothing is
 expected by an argument, an operand or an arm of another conditional.
 
+Two pointers to one type of value give one that may point to what either does
+(#1822).
+
 An arm names storage when it is a variable, a parameter or `self`, or a
 field of one of these at any depth. A `ref` binding, the variable of a
 `for`, an element and the result of a call do not, nor does a `read`
@@ -93,6 +96,7 @@ def ArmTy.alike : ArmTy → ArmTy → Bool
 common. -/
 def mergedTy (prog : Program) (exp : Ty) (a b : ArmTy) : Option Ty :=
   if a == b then some a.ty else
+  if let some t := joinPointers a.ty b.ty then some t else
   match a.converts prog b, b.converts prog a with
   | true, false => some b.ty
   | false, true => some a.ty

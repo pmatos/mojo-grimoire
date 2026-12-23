@@ -63,8 +63,8 @@ reads, for a branch that cannot run, the slots of the other (`runArms`). -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
-  | .decl x _ init =>
-    withHeld sl (union (usesOpt sl init) (diff after (.var x :: sl.partsUnder x))) after
+  | .decl x t init =>
+    withHeld sl (union (declUses sl t init) (diff after (.var x :: sl.partsUnder x))) after
       (sl.partsUnder x)
   | .refDecl _ e => withHeld sl (union (bindUses sl e) after) after []
   | .assign p e =>

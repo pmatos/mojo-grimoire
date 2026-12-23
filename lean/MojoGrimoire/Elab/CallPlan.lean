@@ -32,7 +32,8 @@ structure OperandPlan (ctx : Ctx) (es : List Expr) where
 def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPlan ctx args) :
     CallPlan ctx (.call f args) :=
   { slots := match callSig ctx.prog f with
-      | .ok sig => plan.origins (sig.origin.getD []) sig.params
+      | .ok sig => union (plan.origins (sig.origin.getD []) sig.params)
+          (givenPointed ctx.prog ctx.sl ctx.env sig (.call f args))
       | .error _ => []
     run := fun top after =>
       let backs := backReads ctx args (callParams ctx.prog f)
