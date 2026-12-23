@@ -1,11 +1,4 @@
-import MojoGrimoire.Interp.Run
-import MojoGrimoireProofs.Soundness.ScalarCallValue
-import MojoGrimoireProofs.Soundness.StructEval
-import MojoGrimoireProofs.Soundness.ScalarStore
-import MojoGrimoireProofs.Soundness.ScalarPrintValue
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
-import MojoGrimoireProofs.Soundness.StructCallCheck
+import MojoGrimoireProofs.Soundness.ScalarCall
 import MojoGrimoireProofs.Soundness.ListMethodRun
 import MojoGrimoireProofs.Check.ListMethods
 import MojoGrimoireProofs.Soundness.ListIndexCheck
@@ -18,6 +11,7 @@ import MojoGrimoireProofs.Soundness.ScalarPrintCheck
 import MojoGrimoireProofs.Soundness.ScalarCheckState
 import MojoGrimoireProofs.Soundness.ScalarAssignCheck
 import MojoGrimoireProofs.Soundness.ListDeclCheck
+import MojoGrimoireProofs.Soundness.ScalarLocals
 
 /-!
 The typed discard `_: T = e` of the fragment binds nothing (#401). It runs

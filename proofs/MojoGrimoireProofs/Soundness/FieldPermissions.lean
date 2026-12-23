@@ -4,13 +4,7 @@ import MojoGrimoireProofs.Soundness.CheckFunctions
 import MojoGrimoireProofs.Soundness.ScalarFrame
 import MojoGrimoireProofs.Soundness.StructArgs
 import MojoGrimoireProofs.Soundness.ScalarCallValue
-import MojoGrimoire.Interp.Run
-import MojoGrimoireProofs.Soundness.StructEval
-import MojoGrimoireProofs.Soundness.ScalarStore
-import MojoGrimoireProofs.Soundness.ScalarPrintValue
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
-import MojoGrimoireProofs.Soundness.StructCallCheck
+import MojoGrimoireProofs.Soundness.ScalarCall
 import MojoGrimoireProofs.Check.KeepBlock
 import MojoGrimoireProofs.Soundness.StructFragment
 import MojoGrimoireProofs.Soundness.StructElab

@@ -55,6 +55,16 @@ theorem Spares.fresh {store new : Array Value} {w : Value}
     (h : Spares [⟨store.size, []⟩] (store.push w) new) : Spares [] store new :=
   (Spares.push store w).afterFresh h (by simp)
 
+/-- Destroying values in order is safe when destroying each is. -/
+theorem destroyValues {α : Type} {act : α → EvalM Unit} : ∀ (xs : List α) (m : Machine),
+    (∀ x ∈ xs, ∀ s : Machine, Executes (act x) s (fun _ store => Spares [] s.store store)) →
+    Executes (xs.forM act) m (fun _ store => Spares [] m.store store)
+  | [], _, _ => Executes.pure (Spares.refl _ _)
+  | x :: xs, m, each => by
+    rw [List.forM]
+    exact (each x (.head _) m).bind fun _ s first =>
+      (destroyValues xs s fun y mem => each y (.tail _ mem)).weaken fun _ _ rest => first.trans rest
+
 /-- Whole fields carry the declared names in order and pair each value
 with its declared type. -/
 theorem WholeFields.layout {prog : Program} : {ds : List (Name × Ty)} → {fs : List (Name × Value)} →

@@ -83,27 +83,6 @@ theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t 
       simp [partAt, ← same, lt, get_set_apart w r.path q.path paths set, inner]
     · simp [partAt, Array.getElem?_setIfInBounds_ne same, cell, inner]
 
-/-- Making the blanks of the declared fields `ds`, each of whose types
-makes a blank (`BlankExecution`), gives blank fields of that shape. -/
-theorem initializeBlankFields {prog : Program} {fuel : Nat} :
-    ∀ (ds : List (Name × Ty)), (∀ f t, (f, t) ∈ ds → BlankExecution prog fuel t) →
-    ∀ m : Machine, Executes (ds.mapM fun (f, t) => do pure (f, ← blankOf prog fuel t)) m
-      (fun fs store => InitializerFields prog ds fs ∧ Value.emptyFields fs = true ∧ store = m.store)
-  | [], _, _ => Executes.pure ⟨.nil, rfl, rfl⟩
-  | (f, t) :: ds, blank, m => by
-    rw [List.mapM_cons]
-    apply Executes.bind (Executes.bind (blank f t (.head _) m) fun w m' hw =>
-      Executes.pure (post := fun (p : Name × Value) store =>
-        p.1 = f ∧ InitializerValue prog t p.2 ∧ p.2.empty = true ∧ store = m.store)
-        ⟨rfl, hw.1, hw.2.1, hw.2.2⟩)
-    intro field next head
-    apply Executes.bind (initializeBlankFields ds (fun g u mem => blank g u (.tail _ mem)) next)
-    intro fs _ tail
-    rcases field with ⟨g, w⟩
-    obtain ⟨rfl, typed, empty, store⟩ := head
-    exact Executes.pure ⟨.cons typed tail.1, by simp [Value.emptyFields, empty, tail.2.1],
-      tail.2.2.trans store⟩
-
 /-- When every field of a struct type names a struct of the program, the
 blank of any type whose struct is declared has the receiver's shape. -/
 theorem blankOfInitializer {prog : Program}
@@ -182,20 +161,5 @@ theorem InitializerValue.writeField_of_check {prog : Program} {m : Machine} {r :
         (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
           Spares [r] m.store store) :=
   building.writeField whole slot path (acceptedFieldsDistinct ok)
-
-/-- After binding the other parameters, an `out self` parameter binds the
-same reference as a non-owned receiver. Binding it needs no initialized
-value and adds no change to the store. -/
-theorem bindOutReceiver {prog : Program} {fuel : Nat} {s : Name} {r : Ref} {params : List Param}
-    {args : List Arg} {m : Machine} {post : Env → Array Value → Prop}
-    (tail : Executes (bindParams prog fuel params args) m post) :
-    Executes (bindParams prog fuel (⟨.out, "self", .struct s⟩ :: params) (.place r :: args)) m
-      (fun env store => ∃ rest, env = ("self", ⟨r, false, .struct s, false⟩) :: rest ∧ post rest store) := by
-  rw [bindParams]
-  simp only [bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true,
-    pure_bind]
-  apply tail.bind
-  intro rest next bound
-  exact Executes.pure ⟨rest, rfl, bound⟩
 
 end MojoGrimoire.Soundness

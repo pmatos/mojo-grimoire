@@ -33,6 +33,25 @@ theorem fieldSteps_of_root : ∀ {p : Place} {x : Name}, placeRoot p = some x �
     exact ⟨steps ++ [.field f], by simp [fieldSteps, hs]⟩
   | .index .., _, h | .transferred _, _, h => by simp [placeRoot] at h
 
+/-- The fragment and the checker give a place of fields the same type. -/
+theorem typeOfPath_of_pathTy {prog : Program} {t : Ty} : ∀ {p : Place} {u : Ty},
+    pathTy prog t p = some u → typeOfPath prog t p = some u
+  | .var _, u, h => h
+  | .field q f, u, h => by
+    simp only [pathTy] at h
+    split at h
+    · rename_i s hq
+      have hq' := typeOfPath_of_pathTy hq
+      simp only [typeOfPath, hq', Option.bind_some]
+      cases found : findStruct prog s with
+      | none => simp [found] at h
+      | some sd =>
+        simp only [found, Option.bind_some] at h
+        rw [Check.fieldOf_found found h]
+        rfl
+    · cases h
+  | .index .., _, h | .transferred _, _, h => by simp [pathTy] at h
+
 /-- A field read of the fragment starts from a struct parameter and reads
 a scalar of the type that its path of fields leads to. -/
 theorem fieldRead_parts {prog : Program} {P : List (Name × Ty)} {p : Place}

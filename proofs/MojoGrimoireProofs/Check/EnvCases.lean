@@ -31,6 +31,17 @@ theorem byValueIn_scalar (prog : Program) {t : Ty} (h : t = .int ∨ t = .bool �
     byValueIn prog t = true := by
   rcases h with rfl | rfl | rfl <;> rfl
 
+/-- A struct of the program has its own declaration as its data. Only a name
+that the program does not declare is looked up among the types of `range`. -/
+theorem dataStruct_found {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
+    dataStruct prog s = some sd := by
+  simp [dataStruct, found]
+
+/-- A struct is passed by value exactly when it is register passable. -/
+theorem byValueIn_struct (prog : Program) (s : Name) :
+    byValueIn prog (.struct s) = (dataStruct prog s).any (·.registerPassable) := by
+  simp [byValueIn, Ty.byValue]
+
 theorem funSig_origin (fd : FunDecl) (method : Bool) :
     (funSig fd method).origin = fd.resultOut.elim fd.origin fun _ => none := by
   unfold funSig
@@ -46,6 +57,13 @@ theorem funSig_result (fd : FunDecl) (method : Bool) :
     (funSig fd method).result = fd.resultOut.elim fd.result Param.ty := by
   unfold funSig
   cases fd.resultOut <;> cases method <;> rfl
+
+/-- A function's signature says nothing of its body. -/
+theorem funSig_body (fd : FunDecl) (body : List Stmt) (method : Bool) :
+    funSig { fd with body } method = funSig fd method := by
+  have result : ({ fd with body } : FunDecl).resultOut = fd.resultOut := rfl
+  have origins : originParam { fd with body } = originParam fd := rfl
+  cases method <;> simp only [funSig, result, origins]
 
 /-- A function with no `out` parameter has none that is its result. -/
 theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
@@ -69,5 +87,33 @@ theorem lateGetter_of_none (prog : Program) {f : Name} (h : calleeMethod f = non
 theorem deinit_of_declaresDestructor {sd : StructDecl} (h : declaresDestructor sd = false) : sd.deinit = none := by
   simp only [declaresDestructor, Bool.or_eq_false_iff, Option.isSome_eq_false_iff] at h
   exact Option.isNone_iff_eq_none.mp h.1
+
+/-- A field of a struct of the program has its declared type. -/
+theorem fieldOf_found {prog : Program} {s f : Name} {sd : StructDecl} {t : Ty} (found : findStruct prog s = some sd)
+    (declared : fieldTy sd f = some t) : fieldOf prog (.struct s) f = .ok t := by
+  simp [fieldOf, dataStruct_found found, declared]; rfl
+
+/-- Only the length of a list and a field of a struct have a type. -/
+theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f = .ok u) :
+    (∃ e, t = .list e ∧ u = .int) ∨
+      ∃ s sd, t = .struct s ∧ dataStruct prog s = some sd ∧ fieldTy sd f = some u := by
+  cases t with
+  | struct s =>
+    simp only [fieldOf] at h
+    cases found : dataStruct prog s with
+    | none => simp [found] at h
+    | some sd =>
+      cases declared : fieldTy sd f with
+      | none => simp [found, declared] at h
+      | some ft =>
+        simp only [found, declared] at h
+        cases h
+        exact .inr ⟨s, sd, rfl, found, declared⟩
+  | list e =>
+    simp only [fieldOf] at h
+    split at h
+    · cases h; exact .inl ⟨e, rfl, rfl⟩
+    · cases h
+  | _ => simp [fieldOf] at h
 
 end MojoGrimoire.Check

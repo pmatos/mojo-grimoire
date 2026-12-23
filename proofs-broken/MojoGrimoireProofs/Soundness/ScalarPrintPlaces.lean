@@ -57,22 +57,5 @@ theorem printGettersCleanup {P : List (Name × Ty)} (prog : Program) (args : Lis
     rw [Check.gettersHaveCleanup_cons, clean, ih fun b mem => fields b (.tail _ mem)]
     rfl
 
-/-- A scalar print argument has no wrapped literal, so the drops of the
-wrapped literals are absent from the scalar fragment's print. -/
-theorem printDrops (prog : Program) {P : List (Name × Ty)} (args : List Expr)
-    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) :
-    args.forM (checkPrintLiteralDrops prog) = pure () := by
-  induction args with
-  | nil => rfl
-  | cons a t ih =>
-    have ha : checkPrintLiteralDrops prog a = pure () := by
-      apply Check.checkPrintLiteralDrops_other
-      rcases fields a (.head _) with arg | ⟨text, rfl⟩
-      · exact notWrapped_of_opArg arg
-      · intro _ _ _ _ _ eq; cases eq
-    change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
-    rw [ha, pure_bind]
-    exact ih (fun b mem => fields b (.tail _ mem))
-
 end ScalarStmtCheck
 end MojoGrimoire.Soundness

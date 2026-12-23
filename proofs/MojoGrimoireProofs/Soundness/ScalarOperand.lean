@@ -56,6 +56,12 @@ theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
   have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
   exact readSlot at_ typed elements
 
+/-- A read-only computation runs, keeping every cell of the store. -/
+theorem Gives.exec {fields : List Ref} {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
+    (h : Gives act m q) : Executes act m (fun a store => q a ∧ OverwritesAt fields env m.store store) ret := by
+  obtain ⟨a, qa, read⟩ := h
+  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ OverwritesAt.refl _ _⟩
+
 /-- The value, operand and result forms of an expression of the type `t`,
 run from the machine `m` at the fuel `fuel`. Each gives a value of the
 type and keeps every cell of the store, but may overwrite a scalar in a

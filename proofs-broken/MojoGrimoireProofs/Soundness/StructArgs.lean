@@ -41,23 +41,6 @@ theorem pendingTemps_cons (p : Pending) (ps : List Pending) :
     pendingTemps (p :: ps) = pendingTemps [p] ++ pendingTemps ps := by
   rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> rfl
 
-/-- A struct parameter is passed by reference. -/
-theorem passedByValue_struct {prog : Program} {prm : Param} (h : structParam prog prm = true) :
-    passedByValue prog prm = false ∧ prm.conv = .read := by
-  simp only [structParam, Bool.and_eq_true, beq_iff_eq] at h
-  obtain ⟨conv, ty⟩ := h
-  refine ⟨?_, conv⟩
-  split at ty
-  · rename_i s hs
-    simp only [Option.any_eq_true] at ty
-    obtain ⟨sd, found, reg⟩ := ty
-    rw [Check.passedByValue_read prog conv, hs, Check.byValueIn_struct, found]
-    simpa using reg
-  · cases ty
-
-theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm = true) : ArgParam prog prm :=
-  ⟨.inl (passedByValue_struct h).2, fun _ => .inr h⟩
-
 /-- Preparing a list variable for either borrowing convention passes the
 existing root, without a temporary. Permission to borrow it is separate. -/
 theorem prepareArg_listRoot {env : Env} {x : Name} {loc : Nat} {v : VarState} {c : Conv}

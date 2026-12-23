@@ -26,10 +26,4 @@ theorem fieldName_of_typedField {prog : Program} {s f : Name} {sd : StructDecl} 
     f ∈ fieldNames prog (.struct s) := by
   simpa [fieldNames, found] using fieldName_of_declared (fieldTy_some.mp typed)
 
-/-- Traversing one known field uses its declared type. -/
-theorem partTy_single_field {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty}
-    (found : findStruct prog s = some sd) (typed : fieldTy sd f = some u) :
-    partTy prog (.struct s) [f] = u := by
-  simp [partTy, fieldOf_found found typed]
-
 end MojoGrimoire.Check

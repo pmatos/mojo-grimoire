@@ -25,6 +25,21 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- Reading at a path of fields reads at its first part, then at the rest. -/
+theorem get_field_append (v : Value) (first last : Path) :
+    v.get ((first ++ last).map Step.field) =
+      (v.get (first.map Step.field)).bind (·.get (last.map Step.field)) := by
+  induction first generalizing v with
+  | nil => rfl
+  | cons f rest ih =>
+    cases v with
+    | struct name fields =>
+      cases h : fields.lookup f with
+      | none => simp [Value.get, h]
+      | some child => simpa [Value.get, List.cons_append, h] using ih child
+    | uninit => cases last <;> rfl
+    | _ => rfl
+
 /-- A field of a list of fields that each hold a value holds a value. -/
 theorem initializedField_of_lookup {fields : List (Name × Value)} {f : Name} {v : Value}
     (init : Value.initializedFields fields = true) (found : fields.lookup f = some v) : v.initialized = true := by
@@ -37,6 +52,23 @@ theorem initializedField_of_lookup {fields : List (Name × Value)} {f : Name} {v
     · exact ih init.2 (by simpa [List.lookup, same] using found)
     · simp [List.lookup, same] at found
       exact found ▸ init.1
+
+/-- A value that holds a value all the way down has no blank part. -/
+theorem initializedPath_not_blank (v : Value) (path : Path) (full : v.initialized = true) :
+    v.get (path.map Step.field) ≠ some .uninit := by
+  induction path generalizing v with
+  | nil =>
+    intro h
+    obtain rfl : v = Value.uninit := Option.some.inj h
+    cases full
+  | cons f rest ih =>
+    intro h
+    cases v with
+    | struct name fields =>
+      obtain ⟨child, found, result⟩ := Option.bind_eq_some_iff.mp h
+      exact ih child (initializedField_of_lookup full found) result
+    | uninit => cases full
+    | _ => cases h
 
 /-- The blank at receiver entry is covered by the root pending marker. -/
 theorem ReceiverPathReady.blank {prog : Program} {t : Ty} {v : Value} (typed : InitializerValue prog t v) :

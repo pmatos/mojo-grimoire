@@ -263,4 +263,9 @@ theorem binaryTy_scalar {op : BinOp} {ta tb t : Ty} (a : ValueTy ta) (b : ValueT
   rcases a with rfl | rfl | rfl <;> rcases b with rfl | rfl | rfl <;> cases op <;>
     first | (simp; done) | cases checked | simp [binaryTy] at checked
 
+/-- A binary operator on scalars gives a scalar. -/
+theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .bool)
+    (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
+  rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> first | (cases checked; decide) | cases checked
+
 end MojoGrimoire.Soundness

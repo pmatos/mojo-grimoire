@@ -48,16 +48,6 @@ theorem SafeDestructors.none {prog : Program} (no : ∀ sd ∈ prog.structs, sd.
   rw [no sd (findStruct_some found).1] at deinit
   cases deinit
 
-/-- Destroying values in order is safe when destroying each is. -/
-theorem destroyValues {α : Type} {act : α → EvalM Unit} : ∀ (xs : List α) (m : Machine),
-    (∀ x ∈ xs, ∀ s : Machine, Executes (act x) s (fun _ store => Spares [] s.store store)) →
-    Executes (xs.forM act) m (fun _ store => Spares [] m.store store)
-  | [], _, _ => Executes.pure (Spares.refl _ _)
-  | x :: xs, m, each => by
-    rw [List.forM]
-    exact (each x (.head _) m).bind fun _ s first =>
-      (destroyValues xs s fun y mem => each y (.tail _ mem)).weaken fun _ _ rest => first.trans rest
-
 /-- Destroying a complete value is safe at a fuel when every destructor is
 safe with less, and changes no part of the store, whatever the destructors
 it runs print and allocate. -/

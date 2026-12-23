@@ -20,6 +20,31 @@ namespace MojoGrimoireTest.Soundness.DestroyOrder
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse MojoGrimoire.Soundness
 
+/-- An operation that drops `p` and then `q` prints the line of `p`'s
+destruction before that of `q`'s. -/
+example {prog : Program} {env : Env} {p q : Place} {n : Nat} {m : Machine} {lp lq : String}
+    (first : RunsAs (dropPlace prog n env p) m fun _ s => s.output = m.output.push lp)
+    (second : ∀ s : Machine, RunsAs (dropPlace prog n env q) s fun _ t => t.output = s.output.push lq) :
+    RunsAs (dropAll prog (n + 1) env [p, q]) m fun _ t => t.output = (m.output.push lp).push lq :=
+  dropAllOrder (first.weaken fun _ s h => (second s).weaken fun _ t h' => by
+    show t.output = (m.output.push lp).push lq
+    rw [h', h])
+
+/-- A function that returns owning `x`, then `y`, in its scope's list
+`[y, x]`, where `x` holds a value and `y` holds nothing, destroys `x`'s
+value and then skips `y`: it prints only the lines of `x`'s destruction. -/
+example {prog : Program} {n : Nat} {m : Machine} {x y : Name} {rx ry : Ref} {tx ty : Ty} {v v' w u : Value}
+    {lx : String} (slot : m.store[rx.loc]? = some v) (part : v.get rx.path = some w)
+    (set : v.set rx.path w.blank = some v') (present : w.empty = false) (empty : u.empty = true)
+    (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! rx.loc v'} fun _ s =>
+      s.output = m.output.push lx ∧ partAt s.store ry = some u) :
+    RunsAs (destroyOwned prog (n + 1) [(y, ⟨ry, true, ty, false⟩), (x, ⟨rx, true, tx, false⟩)]) m fun _ s =>
+      s.output = m.output.push lx :=
+  destroyOwnedOrder (destroyRefOrder slot part set (.inr present) (destroyed.weaken fun _ s ⟨out, held⟩ =>
+    (destroyRef_skip held empty).runs.weaken fun _ t ⟨_, same⟩ => by
+      show t.output = m.output.push lx
+      rw [same, out]))
+
 private def parameters : String :=
   "@fieldwise_init\nstruct D(Movable):\n    var id: Int\n\n    def __deinit__(deinit self):\n" ++
   "        print(\"drop\", self.id)\n\n\n" ++

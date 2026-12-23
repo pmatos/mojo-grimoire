@@ -12,21 +12,6 @@ separate, since it can itself update the borrowed value.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- Writing below a part is equivalent to replacing that part by the
-result of the inner write. The outer path can include list elements. -/
-theorem Value.set_append {v part w next : Value} {path rest : List Step}
-    (get : v.get path = some part) (set : part.set rest w = some next) :
-    v.set (path ++ rest) w = v.set path next := by
-  induction path generalizing v with
-  | nil =>
-    obtain rfl : v = part := Option.some.inj get
-    exact set
-  | cons step path ih =>
-    cases step <;> cases v <;> try rfl
-    all_goals
-      obtain ⟨old, found, sub⟩ := Option.bind_eq_some_iff.mp get
-      simp [Value.set, found, ih sub]
-
 variable {prog : Program} {s : Name} {path : Path} {t : Ty} {v w : Value} {m : Machine} {base : Ref}
 
 /-- A whole value has no pending parts. Filling a declared field with a

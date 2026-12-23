@@ -37,38 +37,6 @@ theorem FieldPath.declaredNames {prog : Program} {t u : Ty} {path : Path}
       rw [partTy_single_field found field]
       exact ih tail
 
-/-- Reading at a path of fields reads at its first part, then at the rest. -/
-theorem get_field_append (v : Value) (first last : Path) :
-    v.get ((first ++ last).map Step.field) =
-      (v.get (first.map Step.field)).bind (·.get (last.map Step.field)) := by
-  induction first generalizing v with
-  | nil => rfl
-  | cons f rest ih =>
-    cases v with
-    | struct name fields =>
-      cases h : fields.lookup f with
-      | none => simp [Value.get, h]
-      | some child => simpa [Value.get, List.cons_append, h] using ih child
-    | uninit => cases last <;> rfl
-    | int _ | intLit _ | bool _ | none | list _ => rfl
-
-/-- A value that holds a value all the way down has no blank part. -/
-theorem initializedPath_not_blank (v : Value) (path : Path) (full : v.initialized = true) :
-    v.get (path.map Step.field) ≠ some .uninit := by
-  induction path generalizing v with
-  | nil =>
-    intro h
-    obtain rfl : v = Value.uninit := Option.some.inj h
-    cases full
-  | cons f rest ih =>
-    intro h
-    cases v with
-    | struct name fields =>
-      obtain ⟨child, found, result⟩ := Option.bind_eq_some_iff.mp h
-      exact ih child (initializedField_of_lookup full found) result
-    | uninit => cases full
-    | int _ | intLit _ | bool _ | none | list _ => cases h
-
 /-- A blank part left after writing a whole value is apart from the
 written path: neither is a prefix of the other. -/
 theorem blank_after_set_apart {v next w : Value} {write blank : Path}

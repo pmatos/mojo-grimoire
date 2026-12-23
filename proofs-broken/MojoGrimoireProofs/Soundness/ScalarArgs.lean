@@ -272,13 +272,6 @@ theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param}
   rw [evalArgs]
   exact (first.nested 1).bind later
 
-/-- Once every argument is evaluated, the evaluated arguments are given
-in the order of the arguments, and nothing changes. -/
-theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine}
-    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
-    RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
-  (RunsAs.pure h).nested 1
-
 /-- The arguments `args` of a call of `fd`: one for each parameter, each an
 expression of its parameter's type that runs at it, a scalar expression
 or, for a struct parameter, a construction or a forwarded borrow.

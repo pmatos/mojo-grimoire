@@ -21,6 +21,24 @@ namespace MojoGrimoire.Soundness
 variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- Destroying `None` changes nothing. -/
+theorem destroy_none (prog : Program) (fuel : Nat) (m : Machine) :
+    Executes (destroy prog fuel .none) m (fun _ store => store = m.store) := by
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ n =>
+    rw [destroy.eq_def]
+    change Executes (nested 3 (pure ())) m _
+    exact Executes.nested 3 (Executes.pure (a := ()) rfl)
+
+/-- Destroying a value that a function returns changes nothing. -/
+theorem destroy_returned {t : Ty} {r : Result} (typed : Returns t r) (prog : Program) (fuel : Nat)
+    (m : Machine) : Executes (destroy prog fuel r.owned) m (fun _ store => store = m.store) := by
+  obtain ⟨v, rfl, none | scalar⟩ := typed
+  · rw [none.1]
+    exact destroy_none prog fuel m
+  · exact (destroyScalar scalar prog fuel m).executes.weaken fun _ _ h => h.2
+
 /-- The variables of `env` that the arguments `args` pass to the `mut`
 parameters among `params`. -/
 def mutBindings (env : Env) (args : List Expr) (params : List Param) : Env :=
@@ -30,5 +48,14 @@ def mutBindings (env : Env) (args : List Expr) (params : List Param) : Env :=
 theorem mutBindings_sub (env : Env) (args : List Expr) (params : List Param) :
     ∀ b ∈ mutBindings env args params, b ∈ env :=
   fun _ mem => (List.mem_filter.mp mem).1
+
+/-- Evaluating a call as a result charges one step before the call
+itself. The same rule handles functions and both kinds of construction. -/
+theorem evalResult_call {prog env f args fuel m post}
+    (step : ∀ n, n + 1 < fuel → Executes (evalCall prog (n + 1) env (.call f args) [] [] [] false) m post) :
+    ∀ k ≤ fuel, Executes (evalResult prog k env (.call f args)) m post
+  | 0, _ => Executes.out _ _
+  | 1, _ => constructResult (by rw [evalCall]; exact Executes.out _ _)
+  | n + 2, le => constructResult (step n le)
 
 end MojoGrimoire.Soundness

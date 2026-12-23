@@ -37,12 +37,6 @@ theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup 
     simp only [placeRef, lookupVar, name]
     exact (ReadOnly.pure _ _).nested 1
 
-/-- A read-only computation runs, keeping every cell of the store. -/
-theorem Gives.exec {fields : List Ref} {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
-    (h : Gives act m q) : Executes act m (fun a store => q a ∧ OverwritesAt fields env m.store store) ret := by
-  obtain ⟨a, qa, read⟩ := h
-  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ OverwritesAt.refl _ _⟩
-
 /-- The root of a cell that holds a list can be read without its elements,
 at every depth, without changing the machine. -/
 theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store[loc]? = some (.list es)) :

@@ -93,4 +93,11 @@ theorem placeLocs_cons (prm : Param) (prms : List Param) (p : Pending) (ps : Lis
     placeLocs (prm :: prms) (p :: ps) = placeLocs [prm] [p] ++ placeLocs prms ps := by
   rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> first | rfl | simp [placeLocs]; split <;> rfl
 
+/-- Once every argument is evaluated, the evaluated arguments are given
+in the order of the arguments, and nothing changes. -/
+theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine}
+    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
+    RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
+  (RunsAs.pure h).nested 1
+
 end MojoGrimoire.Soundness

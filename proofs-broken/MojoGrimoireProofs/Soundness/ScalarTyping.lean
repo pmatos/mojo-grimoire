@@ -33,11 +33,6 @@ theorem unaryTy_result {op : UnOp} {ta t : Ty} (checked : unaryTy op ta = .ok t)
     | (injection checked with h; subst h; exact Or.inr rfl)
     | cases checked
 
-/-- A binary operator on scalars gives a scalar. -/
-theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .bool)
-    (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
-  rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> cases checked <;> simp
-
 /-- Every derivation of an expression that is no construction gives a
 value type. -/
 theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t)
