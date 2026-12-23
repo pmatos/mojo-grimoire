@@ -1,3 +1,5 @@
+import MojoGrimoire.Core.BitFunctions
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
 import MojoGrimoire.Check.HashCalls
 
@@ -35,10 +37,10 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
 /-- The names of the functions of numbers: those of one or two floating-point
 numbers, the product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
-there is one. -/
+there is one, those of the bits of an integer and a turn of them. -/
 def numberFunctions : List Name :=
-  floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++
-    ["fma", "scale", "root", "digits", "powmod", "haspowmod"]
+  floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++ bitFunctionTable.map (·.1) ++
+    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -48,6 +50,7 @@ def numberSig (f : Name) : Option Signature := do
   let t := Ty.num t
   match g with
   | "digits" => some (readingSig [t, .int] .string)
+  | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)
   | "copysign" | "remainder" => some (readingSig [t, t] t)
   | "scale" => some (readingSig [t, .num (.int .int32)] t)
@@ -62,22 +65,22 @@ def misfitMark : String := "$misfit "
 of the kind that the function needs. -/
 def unmetMark : String := "$unmet "
 
-/-- The kind of numbers that the function `f` of `std.math` needs, when there
-is one: floating-point numbers (`true`) or integers. -/
+/-- The kind of numbers that the function `f` of `std.math` or `std.bit` needs,
+when there is one: floating-point numbers (`true`) or integers. -/
 def numbersOfKind (f : Name) : Option Bool :=
   match f with
   | "remainder" | "frexp" | "ldexp" => some true
   | "align_up" | "align_down" => some false
-  | _ => none
+  | f => if bitFunctions.contains f then some false else none
 
 /-- The error of the callee `f` when its name starts with `unmetMark`. -/
 def unmetError? (f : Name) : Option CheckError :=
   if f.startsWith unmetMark then some (.violatedConstraint .unknown (f.drop unmetMark.length).toString) else none
 
-/-- The signature of the function `f` of `std.math` or `std.testing` that a call
+/-- The signature of the function `f` that a program imports that a call
 which does not fit is held against; none when `f` has several declarations.
 The parameters that take only values of some types have a type that no value
-has. -/
+has. The count that a turn of bits takes in brackets is its second one. -/
 def mathSig (f : Name) : Option Signature :=
   match f with
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
@@ -88,7 +91,8 @@ def mathSig (f : Name) : Option Signature :=
   | "fma" | "clamp" => some (numbers 3)
   | "factorial" => some (readingSig [.int] .int)
   | "comb" | "perm" => some (readingSig [.int, .int] .int)
-  | _ => none
+  | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
+  | f => if bitFunctions.contains f then some (numbers 1) else none
 where
   /-- The type of a parameter that takes only numbers of some types. -/
   number : Ty := .struct "SIMD"

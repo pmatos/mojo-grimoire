@@ -132,7 +132,7 @@ imports. -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
+    [("std.bit", bitFunctions), ("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
       let used := prog.imported.filter xs.contains
       if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
 
