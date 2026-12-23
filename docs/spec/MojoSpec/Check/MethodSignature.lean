@@ -214,7 +214,7 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.overloaded 16580772971760937214
+MojoGrimoire.Check.overloaded 8033063076660260036
 
 MojoGrimoire.Check.searchResult 12669459475045216727
 
