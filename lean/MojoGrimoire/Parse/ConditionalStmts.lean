@@ -63,7 +63,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.emit (.decl x u none)
       sc.choose (fun e => sc.emit (.assign (.var x) e)) none u c a b
       pure []
-    | none => pure [.decl x t (some (← sc.lower exp e))]
+    | none => pure [.decl x t (some (← sc.loadLiteral (← sc.lower exp e)))]
   | .refDecl x e =>
     match sc.madeInPlace? env .unknown e with
     | some (u, c, a, b) =>
@@ -91,7 +91,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
       pure []
     | none =>
-      let e ← sc.lower exp e
+      let e ← sc.loadLiteral (← sc.lower exp e)
       let p ← sc.lowerPlace p
       let own := match e with
         | .call "$if" [_, a, b] => Expr.names (splitPlace p).1 a || Expr.names (splitPlace p).1 b
@@ -114,23 +114,24 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
     let r ← sc.lower .unknown e
     pure (if r matches .call "$none" [] then [] else [.expr r])
   | .discard e => pure [.discard (← sc.lower .unknown e)]
-  | .print es => pure [.print (← sc.lowerAll [] es)]
+  | .print es => pure [.print (← sc.beforeConversions (.call "print" es) (← sc.lowerAll [] es))]
   | .ret (some e) =>
     match sc.madeInPlace? env sc.result e with
     | some (u, c, a, b) =>
       sc.choose (fun e => sc.emit (.ret (some e))) none u c a b
       pure []
-    | none => pure [.ret (some (← sc.lower sc.result e))]
+    | none => pure [.ret (some (← sc.loadLiteral (← sc.lower sc.result e)))]
   | s => pure [s]
 
 /-- Whether the simple statement `s` makes the value of a conditional,
 assigns from or to one, which has an order of its own, or stores a value
 before a setter converts it or its index. -/
 def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
-  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) => Expr.splits prog env e
-  | .assign p e => Place.splits prog env p || Expr.splits prog env e || Place.names condCall p ||
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) =>
+    Expr.splits prog env e || env.mixedLiteral prog e
+  | .assign p e => Place.splits prog env p || Expr.splits prog env e || env.mixedLiteral prog e || Place.names condCall p ||
       Expr.names condCall e || (storedAs? prog env p e).isSome
-  | .print es => Expr.listSplits prog env es
+  | .print es => Expr.splits prog env (.call "print" es)
   | _ => false
 
 /-- Infers the statement `s`, which holds no block, before the statements

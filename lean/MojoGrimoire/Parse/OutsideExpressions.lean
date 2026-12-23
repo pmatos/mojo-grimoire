@@ -80,7 +80,10 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
-  | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
+  | .struct s =>
+    if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
+      some s!"the member `{m}` of a file or a path" else
+    if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
@@ -159,6 +162,44 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
+/-- A pointer in a tuple or in an optional value is outside the subset
+(#1822): the text that names such a type hides what the pointer may point to. -/
+def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
+
+/-- Whether the type `t` holds a pointer where `holdsPointer` does not see
+it. -/
+def hidesPointer : Ty → Bool
+  | .struct s => isAppliedName s && (s.splitOn "Pointer[").length > 1
+  | .list t | .array t _ | .listIter t _ => hidesPointer t
+  | _ => false
+
+/-- A pointer to any origin beside a value whose end shows is outside the
+subset (#1822): each use of the pointer keeps every variable in scope
+alive. -/
+def outsideAnyPointer := "a pointer to any origin beside a value that is destroyed"
+
+/-- Whether the type `t` is that of a pointer that may point to any
+variable. -/
+def pointsAnywhere (t : Ty) : Bool := t matches .listIter _ (.pointer _ .any)
+
+/-- Whether the end of a value of the type `t` runs code. -/
+def endShows : Ty → Bool
+  | t@(.struct _) => (rangeType? t).isNone
+  | .list t | .array t _ => endShows t
+  | _ => false
+
+/-- What is outside the subset in a new variable of the type `t`, for the
+pointers that it or a variable in scope holds. -/
+def TyEnv.pointersOutside (env : TyEnv) (t : Ty) : Option String :=
+  if hidesPointer t then some outsideHeldPointer
+  else if pointsAnywhere t && env.vars.any (endShows ·.2) || endShows t && env.vars.any (pointsAnywhere ·.2)
+  then some outsideAnyPointer else none
+
+/-- What is outside the subset in an argument passed for the parameter `prm`,
+for the pointers that it holds. -/
+def TyEnv.pointerArgOutside (env : TyEnv) (prm : Option Param) : Option String :=
+  if prm.any (pointsAnywhere ·.ty) && env.vars.any (endShows ·.2) then some outsideAnyPointer else none
+
 /-- A variable of a view with no first value is outside the subset (#1225):
 nothing tells which elements it may show. -/
 def outsideLateView := "a variable of a view with no initial value"
@@ -203,7 +244,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []
-    Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
+    foreignOutside sc.prog t c <|> Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call "$if" [c, a, b] =>
     if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
       some outsideViewConditional
@@ -228,6 +269,7 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
   match es with
   | [] => none
   | e :: es => Expr.typedOutside sc env e <|> env.rangeArgOutside sc.prog params.head? e <|> env.lateLiteral sc.prog e es <|>
+      env.pointerArgOutside params.head? <|>
       Expr.listTypedOutside sc env es params.tail
 end
 

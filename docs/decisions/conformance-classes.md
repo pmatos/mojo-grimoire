@@ -303,6 +303,14 @@ the body.
 See [compile-time code](conformance-classes-comptime.md) for the classes
 that only such code has, and for the messages it shares with older classes.
 
+## Calls of one C function that differ
+
+`conflictingSignature` is a class of its own (#1907), for "existing function
+with conflicting signature" and "existing function with conflicting
+attributes": two calls of one C function that pass or take values of
+different kinds. No older class says the same, since each call alone is
+right. It is the last error that the compiler finds.
+
 ## Errors of decorators
 
 The human leaves the names of classes to the implementer since 2026-12-23

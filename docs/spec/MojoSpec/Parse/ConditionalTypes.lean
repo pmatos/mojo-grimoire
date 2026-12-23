@@ -45,6 +45,8 @@ expected to have one.
 The conditional then converts to the type expected of it as any value of its
 type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
 `Int` does not convert to a `Float64`.
+Two pointers to one type of value give a pointer that may point to what either
+does, and can change its target only when both can.
 :::
 
 :::readable MojoGrimoire.Parse.truthTest
@@ -82,7 +84,7 @@ MojoGrimoire.Parse.armTy? 1616070531722816545
 
 MojoGrimoire.Parse.ArmTy.converts 10946826730650493768
 
-MojoGrimoire.Parse.mergedTy 15067735948114352051
+MojoGrimoire.Parse.mergedTy 4083314106988511630
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 

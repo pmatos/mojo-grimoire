@@ -4,8 +4,8 @@ import MojoGrimoire.Check.Instantiate
 
 /-!
 A program with compile-time code as the program without it that runs: its
-functions and structs that `main` reaches, each as many times as it has
-values of its parameters (`tests/sweep/comptime/README.md`).
+functions and structs that `main` or an exported function reaches, each as many
+times as it has values of its parameters (`tests/sweep/comptime/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -40,13 +40,27 @@ def plainTrait (tr : StructDecl) : StructDecl :=
     { fd with body := if tr.required.contains fd.name then fd.body else stubBody }
   { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
 
-/-- The program that runs, from the functions that `main` reaches. -/
+/-- Reads the exported function or method at the place `w`, whether or not
+`main` reaches it (#1819). One of a struct with parameters is none. -/
+def requestExported (r : Reader) (w : Name) : M Unit := do
+  match (baseName w).splitOn "." with
+  | [f] => requestPlain r f
+  | [s, m] =>
+    if (signature? (← get).source s).isNone then
+      let x ← requestStruct r s []
+      callMethod r x m
+  | _ => pure ()
+
+/-- The program that runs, from the functions that `main` reaches and those
+that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
       modules := source.modules, imported := source.imported } }
   requestPlain r "main"
+  drain r 1000000
+  for (w, _) in exports source do requestExported r w
   drain r 1000000
   pure (← get).out
 

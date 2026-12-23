@@ -55,7 +55,7 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 14216154185851983544
 
-MojoGrimoire.Parse.optionalMembers 8828208388529743808
+MojoGrimoire.Parse.optionalMembers 4783460220536040449
 
 MojoGrimoire.Parse.errorTyText 9179980977213364800
 

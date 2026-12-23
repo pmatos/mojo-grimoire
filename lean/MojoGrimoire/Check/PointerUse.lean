@@ -1,0 +1,110 @@
+import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.PointerPlaces
+
+/-!
+What the checker knows of the origins of the variables in scope, and the
+places that a pointer names (#1822).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- Whether a variable held this way may be changed: assigned to, or passed
+`mut`. -/
+def Access.canChange : Access → Bool
+  | .readOnly | .refParam | .iteration => false
+  | .alias _ _ m _ => m
+  | _ => true
+
+/-- The origins of the variables `vars`: a variable is its own place, and a
+reference the places that it is bound to. -/
+def scopeOrigins (vars : List VarState) : OriginEnv := fun x => do
+  let v ← vars.find? (·.name == x)
+  let own : PointerOrigin := .parts [⟨x, []⟩]
+  match v.access with
+  | .readOnly | .iteration => some ⟨v.ty, own, .reading⟩
+  | .refParam => some ⟨v.ty, own, .same [x]⟩
+  | .alias _ ss m _ =>
+    let kind := if m then .changing else if !ss.any (byCaller ·.1) then .reading else
+      (ss.map fun (y, _) => if byCaller y then .same [y] else
+        if (vars.find? (·.name == y)).any (·.access.canChange) then .changing else .reading).foldl .join .changing
+    let steps (s : ShapeStep) : List OriginStep := match s with
+      | .field f => [.field f]
+      | .listElem => [.element]
+      | .arrayElem | .intElem | .part _ => []
+    some ⟨v.ty, .of (ss.map fun (y, s) => ⟨y, s.flatMap steps⟩), kind⟩
+  | _ => some ⟨v.ty, own, .changing⟩
+where
+  /-- Whether the caller decides whether the variable `y` may change. -/
+  byCaller (y : Name) : Bool := vars.any fun w => w.name == y && w.access == .refParam
+
+/-- The signature `sig` as a call that passes `args`, with the receiver
+`self`, meets it (`Signature.settled`). -/
+def settledSig (prog : Program) (sig : Signature) (self : Option Place) (args : List Expr) :
+    CheckM Signature := do
+  pure (sig.settled prog (scopeOrigins (← get).vars) self args)
+
+/-- The type `t` of what the call `e` gives, once each origin in it is that of
+what the call passes (`MojoGrimoire.Check.exprTyAt`). -/
+def settledResult (prog : Program) (e : Expr) (t : Option Ty) : CheckM (Option Ty) := do
+  if t.any holdsPointer then pure ((exprTyAt prog (scopeOrigins (← get).vars) e).orElse fun _ => t)
+  else pure t
+
+/-- The type that the elements `es` of a literal share, the first of the type
+`t`: for pointers, that of one that may point to what any of them does. -/
+def sharedPointer (prog : Program) (t : Ty) (es : List Expr) : CheckM Ty := do
+  if !isPointer t then return t
+  pure ((elemTyAt prog (scopeOrigins (← get).vars) es).getD t)
+
+/-- Rejects the elements `es` of a literal, pointers of the type `t` that they
+share, when they may change what they point to: each may then change what
+another points to. -/
+def checkSharedAccess (t : Ty) (es : List Expr) : CheckM Unit := do
+  if let some (_, .changing, .parts (p :: _)) := pointerTy? t then
+    if es.length ≥ 2 then throw (.argumentExclusivity p.place)
+
+/-- The places that the method `m` of a pointer of type `t` may give, and
+whether they may be changed through it; none for any other method. -/
+def pointeesOf (m : Name) (t : Ty) : Option (List Place × Bool) := do
+  guard (pointeeMethod m)
+  let (_, k, o) ← pointerTy? t
+  return ((o.places.filter (·.root != consumedRoot)).map (·.place), k == .changing)
+
+/-- The places that the method `m` of a pointer in the place `p` may give
+(`pointeesOf`). -/
+def pointees (prog : Program) (p : Place) (m : Name) : CheckM (Option (List Place × Bool)) :=
+  tryCatch (do pure (pointeesOf m (← placeTy prog p))) fun _ => pure none
+
+/-- The type `t` written before the pointer `e`, which has the type `u`, when
+`e` can be made one of that type (`pointerGiven`). -/
+def givenPointer (t u : Ty) : CheckM Ty := do
+  unless pointerGiven t u do throw (.noMatchingInit t)
+  pure t
+
+/-- Reads the place `p` as the argument or the receiver of a call of
+`callee`: the call may reach the targets of the pointers in it, but for the
+methods of a pointer, which read only the pointer, and those that name its
+target, whose use of it is checked where the place is used. -/
+def readPassed (prog : Program) (callee : Name) (p : Place) : CheckM Ty := do
+  let t ← placeTy prog p
+  if !holdsPointer t then return ← readPlace prog p
+  let v ← lookup (splitPlace p).1
+  if isPointer t && pointeeMethod callee then
+    requireInit v p
+    requireFresh v p
+    -- What a call took over is gone.
+    if (originParts t).any (·.root == consumedRoot) then flowThrow (.uninitializedUse p)
+  else if (pointerMethod .int (.pointer .changing .any) callee 1).isSome then
+    discard (readPlace prog p)
+  else
+    requireInit v p
+    requirePointers v p true
+  pure t
+
+/-- Rejects the read of the target of a pointer of type `t` that its method
+`m` names, when the target is gone. -/
+def readTarget (t : Ty) (m : Name) (asRef : Bool) : CheckM Unit := do
+  if !asRef && isPointer t && pointeeMethod m then requireTargets t true
+
+end MojoGrimoire.Check

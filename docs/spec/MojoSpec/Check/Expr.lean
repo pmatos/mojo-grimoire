@@ -276,6 +276,10 @@ instantiated. A source-visible destruction is checked at its annotated use. Gett
 In either form of `print`, an unresolved literal gives `typeMismatch`
 after the arguments' own expressions are typed. Literal text prints
 directly. Other values are read by reference at a printable type.
+A pointer written with its type needs a pointer that can be made one of that
+type, or is `noMatchingInit`. The pointers in a literal share a type with the
+origins of all of them, and two that may change their target are
+`argumentExclusivity`.
 :::
 
 ```pins
@@ -287,7 +291,7 @@ MojoGrimoire.Check.printArg 10150647998398576404
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 3906013685736610360
+MojoGrimoire.Check.checkExprAs 7658494162698029436
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 

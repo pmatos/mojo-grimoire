@@ -15,14 +15,15 @@ what a `print` statement does. The builtins include `len` of a list,
 an array, a range or an `Int`, `range`, `iter`, `next`, `String` and `print`,
 which writes its arguments' line and gives `None`.
 
-:::readable MojoGrimoire.Interp.lenOf MojoGrimoire.Interp.writingResult MojoGrimoire.Interp.printStmt (pin := MojoGrimoire.Interp.rangeLength)
+:::readable MojoGrimoire.Interp.lenOf MojoGrimoire.Interp.writingResult MojoGrimoire.Interp.outputNumber MojoGrimoire.Interp.printLine MojoGrimoire.Interp.printStmt (pin := MojoGrimoire.Interp.rangeLength)
 *Definition: the value of a builtin.* `len` gives the number of elements
 of a list or array, the remaining length of a range and `1` for a number.
 The String constructor joins its arguments' text with no separator,
 giving the empty String for no arguments. A call of `print` writes
 their text separated by spaces and ends the line. It gives `None`.
 Both calls read the values before releasing their temporaries. As a
-statement `print` writes the line and keeps the variables. `w.write(…)`
+statement `print` writes the line and keeps the variables. A `print` that names
+an output of the program writes there. `w.write(…)`
 on a writer `w` locates `w`, then writes its arguments to it (the section on
 writers), and gives `None`.
 The length of a view is that of the elements that it shows.
@@ -51,7 +52,8 @@ getter, is stored back then.
 :::
 
 :::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult
-*The operations on a hasher, on a table and on vectors.* Each reads its arguments before it releases
+*The operations on a hasher, on a table, on vectors and on the surroundings.*
+Each reads its arguments, and does its work, before it releases
 the values last used there. The one that takes a value into a hasher then
 changes the hasher in its place.
 :::
@@ -75,11 +77,11 @@ MojoGrimoire.Interp.lenOf 535338610497926250
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writingResult 3104155353687651315
+MojoGrimoire.Interp.writingResult 10708922632524981449
 
-MojoGrimoire.Interp.printStmt 8533311766934558903
+MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 7186227033881980507
+MojoGrimoire.Interp.builtinResult 1860049873116706182
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -88,4 +90,8 @@ MojoGrimoire.Interp.hashIntoResult 2416932260659689415
 MojoGrimoire.Interp.readingResult 8337430720738119578
 
 MojoGrimoire.Interp.computedResult 1067385663069257696
+
+MojoGrimoire.Interp.outputNumber 10318675294920926459
+
+MojoGrimoire.Interp.printLine 6652935991560347642
 ```

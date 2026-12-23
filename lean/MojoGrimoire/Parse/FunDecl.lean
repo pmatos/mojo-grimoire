@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
 
@@ -25,6 +26,15 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
   | [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] => if own u then moveInitName else "__init__"
   | _ => "__init__"
 
+/-- Takes the origin parameters, `[o: Origin]`, from the parameters in brackets
+`ps`, and records what a pointer with each may do (`PState.originParams`,
+#1822). A call gives them by the pointers that it passes. -/
+def takeOrigins (ps : List CtParam) : P (List CtParam) := do
+  let bound (p : CtParam) : Option PointerKind :=
+    if p.ty == .unknown && p.default.isNone then originBound? p.name p.bounds else none
+  modify fun s => { s with originParams := ps.filterMap fun p => (bound p).map (p.name, ·) }
+  pure (ps.filter fun p => (bound p).isNone)
+
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
@@ -40,6 +50,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   let ctps ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  let ctps ← takeOrigins ctps
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params expr annotation selfTy (f == "__init__") (untyped := false) fuel true
@@ -48,7 +59,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let m := (← get).paramMarkers
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (·.name)
-  let raises ← acceptKw "raises"
+  let (_, effect) ← effects false
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
@@ -83,8 +94,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
   let body ← withLocals names (block true fuel)
-  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
-  let d : Declared := ⟨owner, line, fd, raises, m⟩
+  let fd : FunDecl := ⟨f, ps, result, body, origin, effect⟩
+  let d : Declared := ⟨owner, line, fd, fd.raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }

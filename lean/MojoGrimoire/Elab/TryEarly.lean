@@ -58,7 +58,7 @@ def exprRaises (prog : Program) : Expr → Bool
   | .call f args => callRaises prog f || exprsRaise prog args
   | .method p m args => methodRaises prog m || placeRaises prog p || exprsRaise prog args
   | .callValue t c args =>
-    (match t with | .fn _ _ r => r | _ => true) || exprRaises prog c || exprsRaise prog args
+    (match t with | .fn _ _ effect => effect == .mayRaise | _ => true) || exprRaises prog c || exprsRaise prog args
   | .unary _ a => operatorRaises prog || conditionRaises prog || exprRaises prog a
   | .withDrops a _ _ _ | .temp _ a => exprRaises prog a
   | .binary _ a b => operatorRaises prog || conditionRaises prog || exprRaises prog a || exprRaises prog b
