@@ -72,12 +72,14 @@ def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Uni
     | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)
     | _ => throw ((nameError prog false c).getD (.unknownVariable c))
 
-/-- The struct that the elements of a list or an array of type `t` lead
-to, under any number of lists and arrays; none for any other type. -/
+/-- The struct that the elements of a list or an array of type `t`, or of one
+that a pointer points to, lead to, under any number of lists and arrays; none
+for any other type. -/
 def containerStruct : Ty → Option Name
   | .list u | .array u _ => match elemBase u with
     | .struct v => some v
     | _ => none
+  | .listIter u (.pointer ..) => containerStruct u
   | _ => none
 
 /-- Whether `t` is a list or an array whose elements are lists or arrays

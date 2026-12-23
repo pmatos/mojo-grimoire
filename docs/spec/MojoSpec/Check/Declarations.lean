@@ -57,6 +57,8 @@ initializer a list or array of a struct, at any depth, reaches the
 struct. For `mut`, `var` and `ref`, it takes at least two layers of lists
 or arrays. So `mut x: Array[List[Pair], 2]` reaches `Pair`, while
 `mut x: List[Pair]` and `x: Pair` reach no struct declaration.
+A pointer to a list or an array reaches what that list or array does, and one to
+a struct reaches nothing.
 :::
 
 :::readable MojoGrimoire.Check.DeclChecks MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.initParams MojoGrimoire.Check.checkInits MojoGrimoire.Check.checkInitDecls
@@ -107,7 +109,7 @@ MojoGrimoire.Check.checkSignature 2781114944930507817
 
 MojoGrimoire.Check.checkConformances 9570565090500803075
 
-MojoGrimoire.Check.containerStruct 4402289356835674062
+MojoGrimoire.Check.containerStruct 0
 
 MojoGrimoire.Check.nestedContainer 15257486730128099263
 
