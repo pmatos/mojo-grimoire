@@ -100,7 +100,7 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
 
-MojoGrimoire.Parse.inferBlock 889847060136699671
+MojoGrimoire.Parse.inferBlock 3305653945860857362
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 

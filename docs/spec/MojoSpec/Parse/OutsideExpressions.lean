@@ -22,7 +22,7 @@ construction or $`p \mathrel{+}= e` calls.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
+or of a quoted literal that are not specified yet, such as `append` or `reserve_bytes`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
 (`unmodelledFileMember`). A bare `__init__` or `__deinit__` on a list
@@ -64,6 +64,12 @@ outside the subset. So is a pointer with an origin of any value, such as
 use of such a pointer keeps every variable in scope alive.
 :::
 
+:::readable MojoGrimoire.Parse.viewListOutside MojoGrimoire.Parse.holdsViews MojoGrimoire.Parse.outsideViewList MojoGrimoire.Parse.outsideViewListCopy
+*Excluded lists of views.* A list of views comes from `split` or `splitlines`. A list literal
+of views, a copy or a transfer of a list of views, and its methods, such as `append` and
+`pop`, are outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
@@ -101,7 +107,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
+MojoGrimoire.Parse.TypedScope.memberOutside 13505465093661641772
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -125,7 +131,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
+MojoGrimoire.Parse.Expr.typedOutside 14538133807698748844
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 
@@ -143,9 +149,9 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
-MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
+MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
+MojoGrimoire.Parse.inferSimpleStmt 17411029542932039759
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
@@ -161,4 +167,11 @@ MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
 
 MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
 
+MojoGrimoire.Parse.viewListOutside 4985706770234207561
+
+MojoGrimoire.Parse.holdsViews 7002583954608872122
+
+MojoGrimoire.Parse.outsideViewList 1239325242473434725
+
+MojoGrimoire.Parse.outsideViewListCopy 331845555367959175
 ```

@@ -34,7 +34,7 @@ dictionaries, of their pairs, of sets or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
   -- A type of vectors is declared in the same way (#1813).
   isTupleName s || isOptionalName s || isLibraryName s || isVectorName s || s == sliceTyName ||
-    s == staticName -- `StaticString` is written with no arguments either.
+    s == staticName || s == codepointName -- These are written with no arguments either.
 
 /-- Whether `t` is a type whose name `isAppliedName` accepts. -/
 def isAppliedTy : Ty → Bool

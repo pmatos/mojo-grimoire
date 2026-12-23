@@ -64,7 +64,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
             (loop.next ++ inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
-        let (source, t) := inferExpr prog env .unknown source
+        let (source, t) := env.loopSource prog source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'
         let loop := env.forLoop prog x source t b |>.located prog

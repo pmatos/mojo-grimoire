@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
+import MojoGrimoire.Parse.TextLoops
 
 /-!
 What a conditional expression does, as statements (#1753).
@@ -312,7 +313,7 @@ def BodyScope.comprehend (sc : BodyScope) (put : Expr → LowerM (Option Ty)) : 
     let source := bindExpr sc.prog outer.env source
     let (x, parts) := loopTarget b target (shadowName (unpackName ++ eachMark) outer.env.vars.length)
     let loop := (outer.env.dictLoop? sc.prog (inferExpr sc.prog outer.env .unknown) x source b).getD <|
-      let (source, t) := inferExpr sc.prog outer.env .unknown source
+      let (source, t) := outer.env.loopSource sc.prog source
       let t := t.getD .unknown
       let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
       outer.env.forLoop sc.prog x source t b

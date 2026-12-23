@@ -111,7 +111,8 @@ The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
 `origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
-hold views, such as a list of views, is outside the subset.
+hold views, such as an optional view, is outside the subset, except a list of views
+of a text.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
 $`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
 The section on the syntax of pointers gives its other names and origins.
@@ -145,7 +146,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 3519213769205758162
+MojoGrimoire.Parse.ty 704261946180141695
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -167,7 +168,7 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 11055070640883273546
 
-MojoGrimoire.Parse.heldType 14240023610052063269
+MojoGrimoire.Parse.heldType 11135220129100382810
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
 

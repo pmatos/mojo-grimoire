@@ -60,6 +60,18 @@ def returnsPart : Expr → Bool
   | .withDrops e _ _ _ => returnsPart e
   | _ => false
 
+/-- Whether the expression `e` is a call that cuts a text into a list: the
+list shows what the text holds, whatever its elements are (#1820). -/
+def cutsText : Expr → Bool
+  | .call f _ => (stringOp f matches some (.pieces ..))
+  | .withDrops e _ _ _ => cutsText e
+  | _ => false
+
+/-- Whether `t` is the type of an iterator over a list of views. -/
+def iteratesViews : Ty → Bool
+  | .listIter t _ => isView t
+  | _ => false
+
 /-- Install the origins and lifetime of an explicit binding or a call
 that supplies a place, without evaluating any operands. A reference that
 a call returns points to a part of its origins that only the callee knows
@@ -67,7 +79,7 @@ a call returns points to a part of its origins that only the callee knows
 def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : List Place)
     (m : Bool) : CheckM Unit := do
   let shapes ← refShapes prog e
-  let shapes ← if isView t then viewShapes prog e shapes x
+  let shapes ← if isView t || iteratesViews t || cutsText e then viewShapes prog e shapes x
     else if returnsPart e then do
       let steps ← shownSteps prog false x e
       pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))

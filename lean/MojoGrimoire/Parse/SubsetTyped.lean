@@ -113,7 +113,7 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
   let source := bindExpr sc.prog env source
   if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
     return loop.inner
-  let (source, t) := inferExpr sc.prog env .unknown source
+  let (source, t) := env.loopSource sc.prog source
   sc.loopOutside env x b source (t.getD .unknown)
 
 /-- Walks the clauses of a comprehension as the loops and tests that they
