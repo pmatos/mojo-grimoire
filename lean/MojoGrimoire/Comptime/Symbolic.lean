@@ -330,8 +330,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks : Except Rejection Unit := do
-    let missing ← checkTypes terms false
-    checkTraitRequirements terms
+    let missing ← checkDecls terms false
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
   checks.mapError fun r => .rejected (unmarked st.marks r)

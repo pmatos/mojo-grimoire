@@ -80,9 +80,7 @@ of these classes, each with the names or types it concerns:
 * declarations: a parameter of a convention its function may not have
   (`invalidConvention`), a method or initializer whose `self` is wrong
   (`invalidSelf`), a free function named `__init__` or `__deinit__`, a name
-  that only a method has (`notAMethod`), a construction of
-  a struct with no initializer
-  (`noInitializer`), a field of a struct that declares `Copyable`, or
+  that only a method has (`notAMethod`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
   (`uncopyableField`), a struct that breaks a rule of a trait it
   declares, such as a `TrivialRegisterPassable` one with a field that is
@@ -132,7 +130,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 3433213566029317871
+MojoGrimoire.Check.CheckError 12713411844446181142
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

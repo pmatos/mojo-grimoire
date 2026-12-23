@@ -34,14 +34,18 @@ needed it.
      - (c) using a member adds that member alone, a method with all its
        overloads (`st_method_*`, `st_static_*`, `st_comptime_*`).
 
-     A body is never needed.
+     A body is never needed. A value that a call returns needs nothing of
+     its struct where it is stored, passed on or thrown away, and neither
+     does an argument that is only read or is moved into the parameter; a
+     value alone as a statement, an element of a list or a tuple, `len(xs)`
+     and `xs[0]` need level (b) (`need_*`).
    - *A generic type of a struct*, such as `List[S]`, needs level (b) of `S`
      when whether it can be copied or moved depends on `S`, which holds for
      `List`, `Array`, `Optional`, `Dict`, `Span`, tuples and a program's own
-     types that say so. It does in a read or `var` parameter, a result, a
-     field and inside another such type; it does not in a `mut` or `ref`
-     parameter or in `var s: List[S]`, nor for a pointer or a function type
-     (`su_*`, `ge_*`, `gt_*`).
+     types that say so. It does in a parameter that is only read, a result, a
+     field and inside another such type; it does not in a `var`, `mut` or
+     `ref` parameter or in `var s: List[S]`, nor for a pointer or a function
+     type (`su_*`, `ge_*`, `gt_*`, `param_*`).
 2. **The turns.** What no use brings forward is checked in rounds, each in
    the order of the text.
    - *Round 0*: names used twice at the top level, unless both are
@@ -54,11 +58,12 @@ needed it.
    - *Round 2*, the same order again: a function's `comptime` constants
      that nothing uses, and the members of each struct and trait, each name
      at its first declaration with all its overloads. After a struct's own
-     members come those that its traits give it, and then the check that it
-     has all that they require (`p2_*`, `fl_*`, `cf_*`,
-     `order_overloads_method*`).
+     members come the signatures of those that its traits require (`p2_*`,
+     `fl_*`, `cf_*`, `order_overloads_method*`).
+   - *Then* the check that each struct has all that its traits require,
+     `Comparable` among them, in the order of the text (`req_*`).
    - *Round 3*: the unused `comptime` constants of methods
-     (`lc_struct_method`).
+     (`lc_struct_method`, `cf_missing_last`).
    - *Last*: the errors that need the paths of a body, a missing return and
      a variable without a value (`order_flow*`, `p3_*`, `fl_flow`).
 3. **Inside a function** the text decides, from left to right. A type
@@ -73,6 +78,10 @@ needed it.
 errors, each about a name of its own. The predictor of these points gives
 the name that the compiler reports in each, and gave it for 400 more,
 written after its last change, that are not recorded.
+
+`uses_random_*` are forty programs from a second generator, with no constants
+but with all kinds of uses of functions and structs in their bodies. The model
+gives the compiler's first error in each, and in all but 3 of 1,100 more.
 
 ## Folded issues
 
@@ -97,5 +106,6 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 731 probes here the model agrees with 453. The others are in this
-folder's `behind.json`.
+Of the 852 probes here the model agrees with 664. The others are in this
+folder's `behind.json`: most need constants checked where they are first
+used, default values other than literals, or functions as values.

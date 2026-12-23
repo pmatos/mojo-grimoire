@@ -2,7 +2,9 @@
 
 This page continues [semantics-error-order.md](semantics-error-order.md)
 with the order in which the type phase, the compiler's first pass,
-reports a program's errors.
+reports a program's errors. Which error of a rejected program is the first
+is then settled by the uses of its declarations,
+[as names need them](semantics-names.md).
 
 ## Recorded declaration order
 
@@ -84,8 +86,7 @@ reports it at the declaration, in step 2 for a free function and in step
 3 for a method. A use resolves:
 
 - for `f(...)`, all overloads in order, even for an ambiguous call or
-  no match (`namedFuns`, #854). For repeated names left unrenamed only
-  the first resolves here (#1217). Check each name, `out` parameters,
+  no match (`namedFuns`, #854). Check each name, `out` parameters,
   parameters with structs reached through lists or arrays, result,
   conventions, then origin names and finally the remaining
   register-passable origins (`funResolution`). Arguments follow,
@@ -95,9 +96,9 @@ reports it at the declaration, in step 2 for a free function and in step
   field of `S`.
 - for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
   struct's declaration (`resolveStruct`), then the method's signature
-  (`methodResolution`), before the arguments are typed. Mojo also
-  checks there the conformances of the structs the signature names,
-  which the model does not yet do (#951). A
+  (`methodResolution`), before the arguments are typed. The
+  conformances of the structs that the signature names are checked there
+  too (`resolveMethod`). A
   subscript's receiver is typed first: `xs[zz][0]` with a bad getter is
   `zz`'s error. `u[i] = v` resolves `__getitem__` and then
   `__setitem__`, and a subscript, read or
@@ -216,8 +217,7 @@ second `f` comes before `g`'s parameter type. Move `g` before both and its
 parameter type comes first (#854, `order/type_854_origin_before_signature`
 and `order/type_854_signature_before_origin`).
 
-Still open: a struct is not resolved where a body first refers to it,
-by its initializer or a parameter's type (#790). A subscript read
+Still open: a subscript read
 resolves its setter after its getter. An operator method, a getter or a
 `__call__` called by
 name resolves before its arguments, which the model cannot tell from

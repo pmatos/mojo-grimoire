@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funGroup MojoGrimoire.Check.groupFuns MojoGrimoire.Check.typeOrder
+:::readable MojoGrimoire.Check.funGroup MojoGrimoire.Check.groupFuns MojoGrimoire.Check.overloadsTogether MojoGrimoire.Check.typeOrder
 *Rule: a name's declarations.* The type phase visits free functions by
 the names written in the source. It visits all overloads of a name in
 their order at the first declaration of that name. Each struct keeps
@@ -19,6 +19,13 @@ its place among the first declarations. For example, with `f()`, then
 come first, then the signature and body of `f(i: Int)`, then the
 declaration of `S`, and then `g()`. Flow still visits the bodies in
 source order.
+:::
+
+:::readable MojoGrimoire.Check.turnOrder
+*Definition: the order of turns.* A declaration that no use needs earlier has
+its turn at its place in the text, with the overloads of its name. A struct
+may have members that only its traits supply; they have no place in the text
+and change nothing for the others.
 :::
 
 :::readable MojoGrimoire.Check.typeOrder_perm
@@ -41,7 +48,7 @@ MojoGrimoire.Check.funGroup 6413838543321243025
 
 MojoGrimoire.Check.groupFuns 1782900219969960985
 
-MojoGrimoire.Check.typeOrder 15127396338987701384
+MojoGrimoire.Check.typeOrder 2874795987014019865
 
 MojoGrimoire.Check.typeOrder_perm 11616017274113464017
 
@@ -52,4 +59,8 @@ MojoGrimoire.Check.storedOrder 2882200781318839204
 MojoGrimoire.Check.matchingFuns 9797556852439575535
 
 MojoGrimoire.Check.namedFuns 8333665947778464732
+
+MojoGrimoire.Check.overloadsTogether 259691013281863546
+
+MojoGrimoire.Check.turnOrder 6981690749605540971
 ```

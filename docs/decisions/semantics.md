@@ -18,7 +18,8 @@ subset](semantics-subset.md), [error order](semantics-error-order.md),
 [functions as values](semantics-function-values.md),
 [keyword arguments](semantics-keyword-arguments.md),
 [compile-time code](semantics-compile-time.md),
-[memory with addresses](semantics-memory.md) and
+[memory with addresses](semantics-memory.md),
+[names and when they are checked](semantics-names.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
