@@ -54,17 +54,6 @@ private def main (body : List String) : List String := "def main():" :: body.map
     ("p/__init__", []),
     ("p/m", f 1 ++ ["@fieldwise_init", "struct S:", "    var n: Int"])] == .prints ["1 3"]
 
--- `import`, `import … as` and `import *` (`imp`, `imp_as`, `star`).
-#guard runFiles [("main", ["import a", "import p.m", "import p.m as x", "from b import *"] ++
-      main ["print(a.f(), p.m.f(), x.f(), f())"]),
-    ("a", f 1), ("p/__init__", []), ("p/m", f 2), ("b", f 3)] == .prints ["1 2 2 3"]
-
--- A declaration uses the names of its own file, and a printed struct shows
--- its bare name (`fn_same_name`, `prog_name_print`).
-#guard runFiles [("main", ["from a import g, S", "def f() -> Int:", "    return 1"] ++ main ["print(f(), g(), S(4))"]),
-    ("a", f 2 ++ ["def g() -> Int:", "    return f()", "@fieldwise_init", "struct S(Writable):", "    var n: Int"])] ==
-  .prints ["1 2 S(n=4)"]
-
 -- A docstring goes with its constant, needed or not, and a constant that a
 -- trait asks for is needed (`ds_both`, `ds_none_used`, `ds_trait`).
 private def documented : List String :=
@@ -77,6 +66,17 @@ private def documented : List String :=
     ("a", ["trait T:", "    comptime A: Int", "    comptime B: Int", "struct P(T):"] ++ documented)] == .prints ["1"]
 #guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
     ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .other
+
+-- `import`, `import … as` and `import *` (`imp`, `imp_as`, `star`).
+#guard runFiles [("main", ["import a", "import p.m", "import p.m as x", "from b import *"] ++
+      main ["print(a.f(), p.m.f(), x.f(), f())"]),
+    ("a", f 1), ("p/__init__", []), ("p/m", f 2), ("b", f 3)] == .prints ["1 2 2 3"]
+
+-- A declaration uses the names of its own file, and a printed struct shows
+-- its bare name (`fn_same_name`, `prog_name_print`).
+#guard runFiles [("main", ["from a import g, S", "def f() -> Int:", "    return 1"] ++ main ["print(f(), g(), S(4))"]),
+    ("a", f 2 ++ ["def g() -> Int:", "    return f()", "@fieldwise_init", "struct S(Writable):", "    var n: Int"])] ==
+  .prints ["1 2 S(n=4)"]
 
 -- A parameter and a variable hide an imported name; a member does not.
 #guard runFiles [("main", ["from a import f", "struct S:", "    var f: Int", "    def __init__(out self):",
